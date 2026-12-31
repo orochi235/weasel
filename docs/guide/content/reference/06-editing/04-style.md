@@ -375,7 +375,7 @@ Rules that bite:
 `presets/composites.ts`, `presets.ts`, `namedPresets.ts`, `engineStandardActions.ts`, and `index.ts`;
 `packages/editing/package.json`; `packages/core/src/interactions/actions/params/actionParamSchema.ts`,
 `regionSelectDeps.ts`, `defaultCommitAdapter.ts`, and `defaults/requiresOperands.ts`;
-`packages/core/src/canvas/deps/colorAt.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/useSceneColorAt.ts` and
+`packages/core/src/canvas/deps/colorAt.ts`; `packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts` and
 `sampleProps.ts`; `packages/core/src/core/scene/nodeFields/inheritedPaint.ts`; `packages/modes/src/presets/default.ts`;
 `packages/paint/src/paintDefaults.ts`; `packages/ui/src/components/PaintInput/` (`PaintInput.tsx`,
 `paintKindEditor.tsx`); `packages/ui/src/components/GradientEditor/` (`GradientEditor.tsx`, `GradientHandles.tsx`,

@@ -6,9 +6,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath, type Path } from '@weasel-js/geom';
-import { scenePickSource } from 'canvas/pickWalk';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
-import { effectivePose } from 'core/scene/effectivePose';
+import { scenePickSource } from 'canvas/picking/pickWalk';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type AddNodeSpec, type RectPose } from 'core/scene/types';

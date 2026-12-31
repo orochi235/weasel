@@ -1,7 +1,7 @@
 import { isDev, useLatest } from '@weasel-js/react';
 import { itemsFromFiles, type ActionsRegistry, type IngestItem } from '@weasel-js/routing';
 import type { InsertAdapter } from 'core/adapters/types';
-import type { ClipboardIngestCtx } from 'interactions/actions/depSchema';
+import type { ClipboardIngestCtx } from 'interactions/actions/depTypes/depSchema';
 import { useCallback, useEffect, useMemo } from 'react';
 import { dwarn } from '../../debug';
 import { admitHandlerMimes, type ContentHandlerEntry } from './contentHandlers';

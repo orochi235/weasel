@@ -7,11 +7,11 @@ import {
   shapeCoversPoint,
 } from '@weasel-js/core';
 import { expect, it, vi } from 'vitest';
-import type { WorldRect } from './frac';
 import { MarkHistory } from '../records/history';
-import { createMarkScenes } from './markScenes';
 import { createMarkStore } from '../records/store';
 import type { AnnotationData } from '../types';
+import type { WorldRect } from './frac';
+import { createMarkScenes } from './markScenes';
 
 const pose: WorldRect = { x: 50, y: 50, width: 0, height: 0 };
 const point = {

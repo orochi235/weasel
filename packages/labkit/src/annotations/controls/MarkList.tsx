@@ -1,8 +1,8 @@
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
-import { useAnnotations } from './AnnotationsContext';
 import { useMarkGesture } from '../markModel/markGesture';
 import type { AnnotationMeaning } from '../types';
+import { useAnnotations } from './AnnotationsContext';
 
 /** Props for `<MarkList>`. */
 export interface MarkListProps {

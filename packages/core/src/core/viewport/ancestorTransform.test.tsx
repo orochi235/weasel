@@ -8,8 +8,8 @@
  */
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { useClientToWorld } from 'canvas/useClientToWorld';
-import { regionOnCanvas } from 'canvas/readback';
+import { useClientToWorld } from 'canvas/viewWiring/useClientToWorld';
+import { regionOnCanvas } from 'canvas/pixelReads/readback';
 import { sceneNodeClientRect } from './sceneNodeClientRect';
 import { useElementSize } from '@weasel-js/routing/react';
 import { clientToWorld } from './clientToWorld';

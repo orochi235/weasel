@@ -12,14 +12,14 @@ import type { ToolOptionValues } from '@weasel-js/routing';
 import { createTextTool } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
 import { useMemo } from 'react';
-import { boundsOf, toShape, type WorldRect } from '../markModel/frac';
-import { typedMark } from './markTextEdit';
 import { markStyleFrom } from '../controls/options';
+import { useLabToolOptionValues } from '../controls/useLabToolOptions';
+import { boundsOf, toShape, type WorldRect } from '../markModel/frac';
 import { pastedMarksReviver } from '../markModel/pasteMarks';
 import { seenPosition } from '../markModel/staleness';
-import { ANNOTATION_WEASEL_TOOLS, annotationToolInfo, annotationToolOptions } from './toolMap';
 import type { AnnotationData, AnnotationKind, AnnotationTarget, FracPoint } from '../types';
-import { useLabToolOptionValues } from '../controls/useLabToolOptions';
+import { typedMark } from './markTextEdit';
+import { ANNOTATION_WEASEL_TOOLS, annotationToolInfo, annotationToolOptions } from './toolMap';
 
 /** Every vertex the insert carried, in world units. */
 function verticesOf(extras: Record<string, unknown>): readonly FracPoint[] | undefined {

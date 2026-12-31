@@ -3,7 +3,7 @@ import type { Scene } from 'core/scene/types';
 import { pageNodeOf, pageRunOf } from 'core/pages/pageNodes';
 import { followerLandings, homeOfPage, keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
 import { takingPage } from 'canvas/deps/insertParent';
-import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
+import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { siteIn, type InsertSite } from '../deps/insertSite';
 
 /** Where one pasted root lands in a paged scene, and how much further it moves, with its subtree, to get there. */

@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
-import type { OperandsDep } from 'interactions/actions/operands';
+import type { OperandsDep } from 'interactions/actions/depTypes/operands';
 
 /** The registry's `operands`, read on each call; empty, and taking nothing, while none answers. */
 export function useLiveOperands(): OperandsDep {

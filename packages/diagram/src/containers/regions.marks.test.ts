@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { commitOps, createScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { insertParent } from 'canvas/deps/insertParent';
 import { withDiagramRegistry } from '../edge';

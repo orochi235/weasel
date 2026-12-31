@@ -6,7 +6,7 @@ import type {
 } from './types';
 import type { ChromeState, Bounds } from 'core/selection/chromeState';
 import { asNodeId } from 'core/scene/types';
-import { layerAffordance } from 'canvas/affordanceAt';
+import { layerAffordance } from 'canvas/hitTargets/affordanceAt';
 import type { RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { AffordanceClaim } from '@weasel-js/routing';

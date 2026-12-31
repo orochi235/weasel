@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { createLabMarkStores } from './labMarkStores';
 import type { AnnotationsApi } from '../types';
+import { createLabMarkStores } from './labMarkStores';
 
 function fakeStore(): AnnotationsApi & { poke(): void } {
   const listeners = new Set<() => void>();

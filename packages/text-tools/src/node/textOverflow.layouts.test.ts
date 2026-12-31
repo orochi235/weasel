@@ -4,7 +4,7 @@ import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { hitTestRect } from 'canvas/deps/hitTestArea';
-import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { pickIndexBuildCount } from 'canvas/pickIndex/scenePickIndex';

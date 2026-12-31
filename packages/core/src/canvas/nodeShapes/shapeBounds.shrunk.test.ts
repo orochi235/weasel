@@ -3,8 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Stroke } from '@weasel-js/paint';
-import { findShapeBounds } from 'canvas/NodeShape';
-import { findShapeDrawnBounds } from 'canvas/drawnBounds';
+import { findShapeBounds } from 'canvas/shapeTrait/NodeShape';
+import { findShapeDrawnBounds } from 'canvas/bounds/drawnBounds';
 import { pathForShape } from './shapePainter';
 import { strokedBounds } from './strokedBounds';
 

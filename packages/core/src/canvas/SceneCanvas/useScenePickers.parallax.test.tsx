@@ -7,7 +7,7 @@ import { renderHook } from '@testing-library/react';
 import { useScene } from 'core/scene/useScene';
 import { asNodeId } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
-import { useSceneAdapter } from 'canvas/useSceneAdapter';
+import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { useScenePickers } from './useScenePickers';
 
 type Pose = { x: number; y: number; width: number; height: number };

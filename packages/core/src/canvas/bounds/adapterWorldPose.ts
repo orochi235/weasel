@@ -1,6 +1,6 @@
 /** Where a bare adapter's node is drawn, when the adapter composes poses but cannot say so itself. */
-import { composeWorldPose, type PoseAdapter } from 'core/scene/composeFrame';
-import { definesFrame } from 'core/scene/effectivePose';
+import { composeWorldPose, type PoseAdapter } from 'core/scene/posing/composeFrame';
+import { definesFrame } from 'core/scene/posing/effectivePose';
 import type { DerivingAdapter } from '../nodeDraw/adapterDerivedPath';
 
 /** What folding reads of an adapter: its tree, and how it composes. */

@@ -1,4 +1,4 @@
-import type { SnapBegin, SnapDep, SnapSession } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapDep, SnapSession } from 'interactions/actions/depTypes/snapDep';
 
 /** A session of `dep` that begins on its first `at` or `angle`, so a press
  *  that never moves reads nothing of the scene. Null without a dep. */

@@ -440,7 +440,7 @@ clipped to the near and far planes, for a host to draw through its own renderer.
 `probes2d.ts`, `inputSubspace.ts`, `gather.ts`, `registry.ts`, `resizeBox.ts`, `angle2d.ts`, `stepAngles.ts`,
 `rotationSource.ts`, `outcomeStore.ts`, `marks.ts`, `screen.ts`, `sceneReads.ts`, `debugCandidates.ts`,
 `readoutLayer.ts`, `readoutDraw.ts`, and `readoutDep.ts`; `packages/core/src/canvas/deps/snap.ts`,
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/useSceneStandardActions.ts`, `SceneCanvasInput.tsx`, and
+`packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts`, `SceneCanvasInput.tsx`, and
 `useSceneCanvasLayers.ts`; `packages/core/src/domains/paths/pathSnap/pathSnapSource.ts`;
 `packages/core/src/kitSettingsSchema.ts`; `packages/core/src/barrel/snap.ts`, `barrel/editingSeams.ts`, and
 `import-shims/engine.ts`; `packages/geom/src/snap/`: `resolve.ts`, `flat.ts`, `screenMetric.ts`, `stepLine.ts`,

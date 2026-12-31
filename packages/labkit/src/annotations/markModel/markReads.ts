@@ -1,10 +1,10 @@
 import { asNodeId } from '@weasel-js/core';
+import type { Annotation, AnnotationTargetInfo, FracRect } from '../types';
 import { fromShape, roundFrac, roundPoints, worldToFrac } from './frac';
 import { sceneBoxOf } from './markContent';
 import { markIdOf, splitMarkId } from './markId';
 import type { MarkPose, MarkScene } from './markScenes';
 import { settledMarkData } from './markShape';
-import type { Annotation, AnnotationTargetInfo, FracRect } from '../types';
 
 type Content = { width: number; height: number };
 

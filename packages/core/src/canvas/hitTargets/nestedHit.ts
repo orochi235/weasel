@@ -1,11 +1,11 @@
-import { worldPoseLookup } from 'core/scene/composePose';
+import { worldPoseLookup } from 'core/scene/posing/composePose';
 import { poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { WorldPoint } from '@weasel-js/routing';
-import { annotationLayerIds, type AnnotationFlag } from 'core/scene/annotation';
-import { DRAWS_SELF } from 'core/scene/drawnParts';
-import { definesFrame } from 'core/scene/effectivePose';
-import { nodeGates, type GatedLayer, type GatedNode, type NodeGates } from 'core/scene/nodeGates';
+import { annotationLayerIds, type AnnotationFlag } from 'core/scene/layers/annotation';
+import { DRAWS_SELF } from 'core/scene/nodeFields/drawnParts';
+import { definesFrame } from 'core/scene/posing/effectivePose';
+import { nodeGates, type GatedLayer, type GatedNode, type NodeGates } from 'core/scene/nodeState/nodeGates';
 import { adapterDerivedPathOf } from '../nodeDraw/adapterDerivedPath';
 import { withoutInheritedFrame } from '../nodeDraw/derivedPath';
 import { pickTopmost, type PickCandidate, type PickSource } from '../picking/pickWalk';

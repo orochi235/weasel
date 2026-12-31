@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { PoseLinear } from '@weasel-js/geom';
-import { composeRigidPose, decomposeRigidPose, frameInverts, rebaseLocalPose, RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
-import type { PoseAdapter } from 'core/scene/composePose';
+import { composeRigidPose, decomposeRigidPose, frameInverts, rebaseLocalPose, RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import type { PoseAdapter } from 'core/scene/posing/composePose';
 import type { RectPose } from 'core/scene/types';
 
 const box = (transform?: PoseLinear): RectPose => ({ x: 0, y: 0, width: 100, height: 100, ...(transform ? { transform } : {}) });

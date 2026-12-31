@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createArrangeOp } from './arrange';
 import { defaultOpRegistry } from './registry';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 
 describe('createArrangeOp', () => {

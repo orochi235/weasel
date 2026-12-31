@@ -1,6 +1,6 @@
 import { transformPath, type Affine, type Path } from '@weasel-js/geom';
 import type { PickCandidate, PickQuery } from './pickWalk';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 
 /** What {@link reaches} needs from the walk, each memoized per walk there. */

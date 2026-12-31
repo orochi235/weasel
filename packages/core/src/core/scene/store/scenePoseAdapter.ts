@@ -1,4 +1,4 @@
-import { definesFrame, documentPose, type PoseSource } from 'core/scene/effectivePose';
+import { definesFrame, documentPose, type PoseSource } from 'core/scene/posing/effectivePose';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { PoseAdapter } from '../posing/composePose';
 import { viewPoseAdapter } from '../layout/scrollOffsets';

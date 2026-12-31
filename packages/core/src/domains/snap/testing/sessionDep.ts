@@ -1,8 +1,8 @@
 import type { PolygonPath, Point } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { drawnBoxes } from 'interactions/actions/drawnBoxes';
-import type { SnapDep } from 'interactions/actions/snapDep';
+import { drawnBoxes } from 'interactions/actions/targets/drawnBoxes';
+import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
 import { sourcesForRequest } from '../gather';
 import { createSnapOutcomeStore } from '../outcomeStore';
 import { createSceneSession2d } from '../sceneSession2d';

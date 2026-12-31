@@ -5,7 +5,7 @@ import { defaultOpRegistry } from '../registry';
 import { createHistory } from '../createHistory';
 import type { Op } from '../types';
 import { createScene } from 'core/scene/scene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 
 interface FakeAdapter {

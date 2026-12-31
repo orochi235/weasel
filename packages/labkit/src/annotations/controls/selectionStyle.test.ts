@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MARK_COLOR, MARK_WIDTH } from '../export/paint';
-import { markHasField, selectionStyle } from './selectionStyle';
 import type { Annotation, AnnotationKind } from '../types';
+import { markHasField, selectionStyle } from './selectionStyle';
 
 const mark = (kind: AnnotationKind, extra: Partial<Annotation> = {}): Annotation => ({
   id: `t/${Math.random()}`,

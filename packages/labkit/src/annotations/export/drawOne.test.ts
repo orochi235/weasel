@@ -1,8 +1,8 @@
 import type { SceneNode, View } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
-import { createMarkDrawOne } from './drawOne';
 import type { WorldRect } from '../markModel/frac';
 import type { AnnotationData } from '../types';
+import { createMarkDrawOne } from './drawOne';
 
 const CONTENT = { width: 100, height: 60 };
 const VIEW = { x: 0, y: 0, zoom: 1 } as unknown as View;

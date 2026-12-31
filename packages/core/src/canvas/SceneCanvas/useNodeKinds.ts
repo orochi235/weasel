@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createNodeRouting, type NodeRoutingEntry } from 'core/scene/NodeRouting';
+import { createNodeRouting, type NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 import type { NodeId, Scene } from 'core/scene/types';
 import { inferredNodeRouting } from './defaultNodeRouting';
 

@@ -1,5 +1,5 @@
 import { stepLine, type Flat } from '@weasel-js/geom/nd';
-import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { canLockAspect } from 'interactions/gestures/resizeHandles';
 import { diagonal, edgeAxis, type ResizeSubject } from './resizeBox';
 import { SNAP_AXIS_STEP } from './roles';

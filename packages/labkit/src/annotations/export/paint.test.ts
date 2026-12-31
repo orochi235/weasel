@@ -1,8 +1,8 @@
 import { registerNodeShape, type SceneNode, shapeCoversPoint } from '@weasel-js/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { WorldRect } from '../markModel/frac';
-import { markCommands, POINT_MARK_SHAPE } from './paint';
 import type { AnnotationData, AnnotationKind, FracPoint } from '../types';
+import { markCommands, POINT_MARK_SHAPE } from './paint';
 
 const POSE = { x: 20, y: 10, width: 60, height: 40 };
 const AT_50: WorldRect = { x: 50, y: 50, width: 0, height: 0 };

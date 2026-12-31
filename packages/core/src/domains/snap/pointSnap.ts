@@ -1,4 +1,4 @@
-import type { SnapBegin, SnapDep, SnapMods, SnapOutcome, SnapSession } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapDep, SnapMods, SnapOutcome, SnapSession } from 'interactions/actions/depTypes/snapDep';
 import { createBareSnapSession } from './session2d';
 import type { Point } from '@weasel-js/geom';
 

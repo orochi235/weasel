@@ -9,7 +9,7 @@ import { useLatest } from '@weasel-js/react';
 import { createEmitter } from '@weasel-js/registry';
 import { createTraceRing, type ActionsRegistry, type Contribution, type DepRegistry, type TraceRing } from '@weasel-js/routing';
 import { useActionsRegistry, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
-import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
+import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 import type { Scene } from 'core/scene/types';
 import type { DebugFlags } from '../../debug/types';
 import { resolveDebugFlags } from '../../debug/parseDebugFlags';

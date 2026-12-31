@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { multiplier, present } from '@weasel-js/quantity';
 import { isDev } from '@weasel-js/registry';
 import type { Scene } from 'core/scene/types';
-import { undeclaredMagnifications } from 'interactions/actions/magnification';
+import { undeclaredMagnifications } from 'interactions/actions/transforms/magnification';
 
 const SETTLE_MS = 250;
 const times = (n: number): string => present(n, multiplier({ places: 3 })).text;

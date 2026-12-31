@@ -12,7 +12,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import type { NodeId } from 'core/scene/types';
 import { createSetSelectionOp } from 'core/ops/select';
-import { documentReads, sceneMutators } from 'core/scene/sceneMutators';
+import { documentReads, sceneMutators } from 'core/scene/store/sceneMutators';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import type { OperandsDep } from './depTypes/operands';

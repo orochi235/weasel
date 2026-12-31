@@ -5,7 +5,7 @@ import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { solid } from '@weasel-js/paint';
 import { findNodeShape, shapeCoversPoint, type SceneNode as Node } from '@weasel-js/core';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 type Pose = { x: number; y: number; width: number; height: number };

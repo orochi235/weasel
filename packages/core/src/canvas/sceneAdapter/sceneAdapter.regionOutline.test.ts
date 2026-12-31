@@ -3,7 +3,7 @@
  * not by its bounding box.
  */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import type { Node, NodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';

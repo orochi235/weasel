@@ -33,7 +33,7 @@ import type { Node } from 'core/scene/types';
 import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne } from '../sceneView/sceneViewRender';
 import { defaultDrawOne, paintBoundsFor } from '../nodeDraw/defaultDrawOne';
 import { straightTopDown } from './rasterReadback';
-import { annotationLayerIds } from 'core/scene/annotation';
+import { annotationLayerIds } from 'core/scene/layers/annotation';
 import { sceneLayerKey } from '../sceneView/sceneLayerPaint';
 import { layerNameClaims } from 'core/layers/layerGroup';
 import { isLost, rasterTarget } from './rasterTarget';

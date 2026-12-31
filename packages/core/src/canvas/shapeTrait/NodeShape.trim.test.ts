@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/geom';
 import { trimSpan } from '@weasel-js/stroke';
 import { INHERIT, type PaintedStroke, type Stroke, solid } from '@weasel-js/paint';
-import { pathFromParts, type DerivedPart } from 'core/scene/derivedParts';
+import { pathFromParts, type DerivedPart } from 'core/scene/derived/derivedParts';
 import { _framedPartOutlineForTests } from '../nodeShapes/derivedPainter';
 import type { Node } from 'core/scene/types';
 import { findShapeInk, shapeCoversPoint } from './NodeShape';

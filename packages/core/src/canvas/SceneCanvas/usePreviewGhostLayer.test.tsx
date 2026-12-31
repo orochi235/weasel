@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import type { Node, RectPose } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import type { OngoingHandle } from '@weasel-js/routing';

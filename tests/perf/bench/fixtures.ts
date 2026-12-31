@@ -8,7 +8,7 @@ import {
   PATH_M, PATH_L, PATH_C, PATH_Z,
   type PolygonPath, type RectPath,
 } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
 import type { ResolvedRun } from '@weasel-js/text';

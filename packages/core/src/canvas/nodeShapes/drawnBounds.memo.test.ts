@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import { solidStroke } from '@weasel-js/paint';
 import { tessellateStroke } from '@weasel-js/stroke';
-import { pathFromParts } from 'core/scene/derivedParts';
+import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { PATH_POSE_PAINTER } from './pathPosePainter';
 import { DERIVED_PAINTER } from './derivedPainter';
 

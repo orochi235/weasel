@@ -2,7 +2,7 @@ import { createArrangeOp } from './arrange';
 
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 import { createMoveToIndexOp } from './reorder';
 import { createOpRegistry } from './registry';
@@ -15,7 +15,7 @@ import { createSetChildOrderOp } from './reorder';
 import { createSetLayerOp } from './setLayer';
 import { createSetSelectionOp } from './select';
 import { commitAdapter } from 'core/scene/testing/commitAdapter';
-import { OUTPUT_GRID_KEY, quantizeSize } from 'core/scene/outputGrid';
+import { OUTPUT_GRID_KEY, quantizeSize } from 'core/scene/poseWrites/outputGrid';
 import type { Op } from './types';
 import { writesLocked, writtenBy } from './writtenBy';
 

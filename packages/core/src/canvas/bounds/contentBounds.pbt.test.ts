@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { transformPoint, multiply, rotateAboutPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId } from 'core/scene/types';
 import { sceneContentBounds } from './contentBounds';

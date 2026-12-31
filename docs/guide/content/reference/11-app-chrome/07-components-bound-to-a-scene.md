@@ -379,7 +379,7 @@ with no names, so every name it writes is qualified, such as `icon('core:bold')`
 `useParamsPolicy.ts` (heads); `packages/ui/src/components/Disabled/Disabled.tsx` (`HoldProps`);
 `packages/prefs/src/scopedUnit.ts` and `sources/prefsSource.ts` (`sharedReading`);
 `packages/core/src/core/scene/nodeState/NodeProperties.ts`, `unitScopes.ts` (`sceneSharedUnitScopes`), and `nodeGates.ts`
-(`withoutPageStructure`); `packages/core/src/canvas/SceneCanvas/SceneCanvas/nodeTraits.ts` and `presetTraits.ts`;
+(`withoutPageStructure`); `packages/core/src/canvas/SceneCanvas/nodeTraits.ts` and `presetTraits.ts`;
 `packages/core/src/domains/paths/useAnchorFields.ts`; `packages/geom/src/paths/anchorFields.ts`; and
 `packages/icons/src/react/IconRegistryProvider.tsx` (2026-12-13).
 

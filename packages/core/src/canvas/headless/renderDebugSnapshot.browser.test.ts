@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene, renderDebugSnapshot, rasterToPng, createDebugSink } from '@weasel-js/core';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RasterImage } from './renderSceneToPixels';
 

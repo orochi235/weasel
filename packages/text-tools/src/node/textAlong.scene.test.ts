@@ -9,14 +9,14 @@ import { _resetFontRegistryForTests, _resetFontOutlinesForTests } from '@weasel-
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { pathFromD } from '@weasel-js/geom';
 import { loadTextOutlines, type TextOutlineSource } from '@weasel-js/text';
-import { sceneDerivedPathOf } from 'canvas/derivedPath';
-import { derivedPartsOf } from 'core/scene/derivedParts';
-import { documentPose, effectivePose } from 'core/scene/effectivePose';
+import { sceneDerivedPathOf } from 'canvas/nodeDraw/derivedPath';
+import { derivedPartsOf } from 'core/scene/derived/derivedParts';
+import { documentPose, effectivePose } from 'core/scene/posing/effectivePose';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { PATH_EFFECT_DERIVATIONS, withPathEffectsRegistry } from 'domains/pathEffects/index';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 const BARS: OutlineFace = {

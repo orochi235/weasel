@@ -10,8 +10,8 @@ import type { RenderLayer } from 'core/layers/render';
 import {
   type Path, type PolygonPath, type View, asPolygonPath, rectMarkerPath, viewRectToScreen, viewWorldToScreen, type Rect,
 } from '@weasel-js/geom';
-import type { GesturePreviewSource } from 'canvas/gestureBounds';
-import { chromeStateFrom, previewSourcesFrom, isVisibleFrom } from 'canvas/drawEnvelope';
+import type { GesturePreviewSource } from 'canvas/frame/gestureBounds';
+import { chromeStateFrom, previewSourcesFrom, isVisibleFrom } from 'canvas/nodeDraw/drawEnvelope';
 import { chromeColorFrom } from 'core/selection/chromeColors';
 import { paintsLayer } from 'core/selection/chromeState';
 import {

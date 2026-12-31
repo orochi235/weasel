@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { flatDim, type Flat } from '@weasel-js/geom/nd';
-import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { inputFlat } from './inputSubspace';
 import { resizeSubject } from './resizeBox';
 

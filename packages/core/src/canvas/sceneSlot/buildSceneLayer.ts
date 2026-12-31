@@ -8,7 +8,7 @@ import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
-import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/drawnParts';
+import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/nodeFields/drawnParts';
 import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from '../sceneView/proposedBoxes';

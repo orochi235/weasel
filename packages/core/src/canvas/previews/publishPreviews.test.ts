@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OngoingHandle } from '@weasel-js/routing';
 import { publishPreviews } from './publishPreviews';
-import { resolvePreviews } from 'interactions/actions/resolvePreviews';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { resolvePreviews } from 'interactions/actions/previews/resolvePreviews';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 

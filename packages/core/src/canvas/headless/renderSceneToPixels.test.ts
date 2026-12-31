@@ -5,8 +5,8 @@ import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { rotateAboutAabbCenter } from '../shapeTrait/poseRotation';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node, Scene } from 'core/scene/types';
-import { createPoseOverrides } from 'core/scene/poseOverrides';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { createPoseOverrides } from 'core/scene/poseOverrides/poseOverrides';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 
 interface RectPose { x: number; y: number; width: number; height: number; rotation?: number }
 

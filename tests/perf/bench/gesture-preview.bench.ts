@@ -10,13 +10,13 @@ import { scatterScene, type BenchScene } from './fixtures';
 import type { OngoingHandle } from '@weasel-js/routing';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { NodeId } from 'core/scene/types';
-import { buildSceneLayers } from 'canvas/buildSceneLayer';
-import { publishPreviews } from 'canvas/publishPreviews';
-import { sceneToAdapter } from 'canvas/sceneAdapter';
-import { wireSceneSlotToScene } from 'canvas/sceneSlotWiring';
-import { buildSceneViewCommands } from 'canvas/sceneViewRender';
-import { createTransformPreview } from 'interactions/actions/transformFinish';
-import { resolvePreviews } from 'interactions/actions/resolvePreviews';
+import { buildSceneLayers } from 'canvas/sceneSlot/buildSceneLayer';
+import { publishPreviews } from 'canvas/previews/publishPreviews';
+import { sceneToAdapter } from 'canvas/sceneAdapter/sceneAdapter';
+import { wireSceneSlotToScene } from 'canvas/sceneSlot/sceneSlotWiring';
+import { buildSceneViewCommands } from 'canvas/sceneView/sceneViewRender';
+import { createTransformPreview } from 'interactions/actions/transforms/transformFinish';
+import { resolvePreviews } from 'interactions/actions/previews/resolvePreviews';
 
 type RectPose = { x: number; y: number; width: number; height: number };
 

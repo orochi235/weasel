@@ -6,7 +6,7 @@
 
 import type { BodyClassification } from '@weasel-js/gestures';
 import type { ChromeState } from 'core/selection/chromeState';
-import type { EditAnchorsDep } from 'interactions/actions/depSchema';
+import type { EditAnchorsDep } from 'interactions/actions/depTypes/depSchema';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { pathFromPlane } from '../picking/planeClips';
 import type { View } from 'core/viewport/view';

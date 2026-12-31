@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createMarkStore, loadAnnotations } from './store';
 import type { AnnotationTargetInfo } from '../types';
+import { createMarkStore, loadAnnotations } from './store';
 
 const TARGETS: AnnotationTargetInfo[] = [{ id: 't', content: { width: 200, height: 100 } }];
 const BOX = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 };

@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { defaultDrawOne, type NodeId } from '@weasel-js/core';
 import { useDepartureGhostLayer } from 'canvas/SceneCanvas/useDepartureGhostLayer';
 import { usePreviewGhostLayer } from 'canvas/SceneCanvas/usePreviewGhostLayer';
-import { wireSceneSlotToScene } from 'canvas/sceneSlotWiring';
+import { wireSceneSlotToScene } from 'canvas/sceneSlot/sceneSlotWiring';
 import { flatGrid, sceneOf, type BenchScene, type Pose } from './visibilityScenes';
 
 const OUT = process.env.WEASEL_PERF_OUT ?? 'tests/perf/results';

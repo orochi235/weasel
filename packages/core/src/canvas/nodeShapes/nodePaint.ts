@@ -1,14 +1,14 @@
-import { pathColorsOrBase } from 'canvas/paintOverrides';
+import { pathColorsOrBase } from 'canvas/nodeDraw/paintOverrides';
 import type { Stroke, Fill, Inherit, MarkerRef } from '@weasel-js/paint';
 import { resolveScreenLength, resolveFill, resolveStroke, strokeHasInk, strokeTrimKey } from '@weasel-js/paint';
-import type { NodeInk, NodeInkCtx, NodePaintCtx } from 'canvas/NodeShape';
+import type { NodeInk, NodeInkCtx, NodePaintCtx } from 'canvas/shapeTrait/NodeShape';
 import { boundsOfPath, countPathAnchors, type Path } from '@weasel-js/geom';
 import { markerReach, quantizeStrokeScale, strokeMetricOf } from '@weasel-js/stroke';
 import { widthHasInk, widestStrokeWidth } from '@weasel-js/stroke';
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { commandFill, commandStroke, paintDrawKindRegistry } from '@weasel-js/renderer';
-import { bumpNodeMemoGeneration } from 'core/scene/nodeMemo';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
+import { bumpNodeMemoGeneration } from 'core/scene/nodeState/nodeMemo';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 
 // The painters memoize a node's paint and resolve a fill's frame inside the
 // memo, so the kind set is ambient state that memo cannot see change.

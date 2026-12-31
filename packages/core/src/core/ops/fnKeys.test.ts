@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Path } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { POSE, type Data, type Layer } from 'core/scene/testing/makeScene';
 import { asNodeId } from 'core/scene/types';
 import { createDeleteOp } from './delete';

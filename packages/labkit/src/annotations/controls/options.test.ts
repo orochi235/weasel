@@ -1,13 +1,13 @@
 import { createToolOptionValues, setToolOption } from '@weasel-js/routing';
 import { createMemoryAdapter, openRecords } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
+import { MARK_COLOR, MARK_TEXT_SIZE, MARK_WIDTH } from '../export/paint';
 import {
   labToolOptionValues,
   MARK_LINE_OPTIONS,
   MARK_TEXT_OPTIONS,
   markStyleFrom,
 } from './options';
-import { MARK_COLOR, MARK_TEXT_SIZE, MARK_WIDTH } from '../export/paint';
 
 describe('markStyleFrom', () => {
   it('reads the defaults with nothing set', () => {

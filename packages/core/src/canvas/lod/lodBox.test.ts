@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INHERIT } from '@weasel-js/paint';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { paintLodBox } from './lodBox';
 
 const solid = (color: string): InheritedPaint => ({ fill: { paint: { kind: 'solid', color } }, stroke: null });

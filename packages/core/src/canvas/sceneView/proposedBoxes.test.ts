@@ -1,7 +1,7 @@
 /** The boxes a tiled layer is drawn live over, against where the live draw puts a proposed node. */
 import { describe, expect, it } from 'vitest';
 import type { ProposedNode } from '@weasel-js/routing';
-import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { createScene } from 'core/scene/scene';
 import { asNodeId as id, type RectPose } from 'core/scene/types';
 import { buildSceneLayers } from '../sceneSlot/buildSceneLayer';

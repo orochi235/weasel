@@ -132,8 +132,6 @@ export {
   seenValues,
   worldToFrac,
 } from './annotations';
-export type { AnnotationOverlayProps } from './annotations/overlay/AnnotationOverlay';
-export { AnnotationOverlay } from './annotations/overlay/AnnotationOverlay';
 export {
   AnnotationsContext,
   useAnnotations,
@@ -141,12 +139,7 @@ export {
 } from './annotations/controls/AnnotationsContext';
 export type { AnnotationTargetsProps } from './annotations/controls/AnnotationTargets';
 export { AnnotationTargets } from './annotations/controls/AnnotationTargets';
-export type { CaptureArgs, CapturePlan, ComposeSvgArgs } from './annotations/export/capture';
-export { capturePlan, captureTarget, composeCaptureSvg } from './annotations/export/capture';
-export type { MarkDrawOptions } from './annotations/export/drawOne';
-export { createMarkDrawOne, resolveMarkStyle } from './annotations/export/drawOne';
 export { ExportMenu } from './annotations/controls/ExportMenu';
-export { useHoldMarks } from './annotations/records/labMarks';
 export type { MarkListProps } from './annotations/controls/MarkList';
 export { MarkList } from './annotations/controls/MarkList';
 export {
@@ -157,9 +150,19 @@ export {
   MARK_WIDTH_KEY,
   markStyleFrom,
 } from './annotations/controls/options';
+export { useLabToolOptionValues } from './annotations/controls/useLabToolOptions';
+export type { CaptureArgs, CapturePlan, ComposeSvgArgs } from './annotations/export/capture';
+export { capturePlan, captureTarget, composeCaptureSvg } from './annotations/export/capture';
+export type { MarkDrawOptions } from './annotations/export/drawOne';
+export { createMarkDrawOne, resolveMarkStyle } from './annotations/export/drawOne';
 export type { MarkStyle, PaintableMark } from './annotations/export/paint';
 export { MARK_COLOR, MARK_TEXT_SIZE, MARK_WIDTH, markCommands } from './annotations/export/paint';
 export { markSvgNodes } from './annotations/export/svgNodes';
+export type { AnnotationOverlayProps } from './annotations/overlay/AnnotationOverlay';
+export { AnnotationOverlay } from './annotations/overlay/AnnotationOverlay';
+export type { ContentSize, ContentWindow, PaneSize } from './annotations/overlay/view';
+export { fitView, fromWeaselView, toWeaselView } from './annotations/overlay/view';
+export { useHoldMarks } from './annotations/records/labMarks';
 export type { AnnotationToolInfo, AnnotationWeaselTool } from './annotations/tools/toolMap';
 export {
   ANNOTATION_TOOLS,
@@ -167,9 +170,6 @@ export {
   annotationToolInfo,
   annotationToolOptions,
 } from './annotations/tools/toolMap';
-export { useLabToolOptionValues } from './annotations/controls/useLabToolOptions';
-export type { ContentSize, ContentWindow, PaneSize } from './annotations/overlay/view';
-export { fitView, fromWeaselView, toWeaselView } from './annotations/overlay/view';
 export type {
   CameraContextValue,
   CameraGestures,

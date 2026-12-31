@@ -5,9 +5,9 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { pathOverlayRoleStyle } from 'canvas/pathOverlay';
-import { sceneDepLookup } from 'canvas/derivedPath';
-import { chromeStateFrom } from 'canvas/drawEnvelope';
+import { pathOverlayRoleStyle } from 'canvas/layers/pathOverlay';
+import { sceneDepLookup } from 'canvas/nodeDraw/derivedPath';
+import { chromeStateFrom } from 'canvas/nodeDraw/drawEnvelope';
 import type { RenderLayer } from 'core/layers/render';
 import { sourcesHiddenBy } from './hiddenSources';
 import type { NodeId, Scene } from 'core/scene/types';

@@ -1,7 +1,7 @@
 /** What `renderDebugSnapshot` asks of the headless render, without a GPU. */
 import { describe, it, expect } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
 import { createDebugSink } from '../../debug/createDebugSink';
 import { debugSnapshotArgs } from './renderDebugSnapshot';

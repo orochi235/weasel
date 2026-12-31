@@ -1,6 +1,6 @@
 import { invert, multiply, scale as scaleMat, transformPoint, meanScale, pathContainsPoint, type Affine } from '@weasel-js/geom';
-import type { PickBroad, PickCandidate, PickQuery } from 'canvas/pickWalk';
-import { findNodeShape, findShapeSilhouette, mayOverflow, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/NodeShape';
+import type { PickBroad, PickCandidate, PickQuery } from 'canvas/picking/pickWalk';
+import { findNodeShape, findShapeSilhouette, mayOverflow, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/shapeTrait/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { ScreenSlop } from 'core/viewport/screenSlop';

@@ -19,15 +19,15 @@ import {
 import { createMarkDrawOne, type MarkDrawOptions, resolveMarkStyle } from '../export/drawOne';
 import type { WorldRect } from '../markModel/frac';
 import { fitMarksToContent } from '../markModel/markContent';
+import type { MarkScene } from '../records/store';
 import { MarkTextEditDep, useMarkTextEdit, withoutGlyphs } from '../tools/markTextEdit';
 import { useMarkTools } from '../tools/markTools';
-import { useOverlayCanvas } from './overlayCanvas';
-import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
-import { useOverlayTile } from './overlayTile';
-import type { MarkScene } from '../records/store';
 import { ToolBridge } from '../tools/toolBridge';
 import { annotationToolInfo } from '../tools/toolMap';
 import type { AnnotationData, AnnotationMeaning, AnnotationTarget } from '../types';
+import { useOverlayCanvas } from './overlayCanvas';
+import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
+import { useOverlayTile } from './overlayTile';
 import { useWheelHandOff } from './wheelScroll';
 
 export { insertedGeometry } from '../tools/markTools';

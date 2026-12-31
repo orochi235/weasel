@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { createSetDependsOnOp } from './setDependsOn';
 import { defaultOpRegistry } from './registry';
 

@@ -435,7 +435,7 @@ and `presetDeps.tsx`; `packages/editing/src/index.ts`, `engine.ts`, `engineStand
 `resizeOptions.ts`, `rotateOptions.ts`, `transformFinish.ts`, `transform-again/memory.ts`, `moveNodes.ts`,
 `selectionSubtree.ts`, `canSwap.ts`, `duplicateOffset.ts`, `defaults/nudgeSteps.ts`, `engineDeps.ts`,
 `spatialReference.ts`); `packages/core/src/core/scene/posing/minSize.ts`; `packages/core/src/domains/snap/roles.ts`;
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/selectToolProps.ts` and `features.ts`;
+`packages/core/src/canvas/SceneCanvas/selectToolProps.ts` and `features.ts`;
 `packages/core/src/canvas/deps/transformFollowers.ts`; `packages/quantity/src/spin.ts` (`arrowMove`);
 `packages/routing/src/vocabulary.ts` and `interactions/dispatcher/routes/predicates.ts` (2026-12-12).
 

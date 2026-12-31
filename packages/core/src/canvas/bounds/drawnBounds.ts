@@ -15,8 +15,8 @@ import {
 import { localToWorld, targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { axisAlignedBounds, unionAabb, unionBounds } from 'core/geometry/unionBounds';
 import type { Node, NodeId } from 'core/scene/types';
-import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/drawnParts';
-import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeGates';
+import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/nodeFields/drawnParts';
+import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeState/nodeGates';
 import { planeToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom';

@@ -1,9 +1,9 @@
 import type { Path } from '@weasel-js/geom';
-import { findShapeSilhouette, type NodeShapes } from 'canvas/NodeShape';
-import { clipOutlineBy, ownClipBy, type ClipBearing } from 'core/scene/booleanOfChildren';
+import { findShapeSilhouette, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
+import { clipOutlineBy, ownClipBy, type ClipBearing } from 'core/scene/derived/booleanOfChildren';
 import type { Node } from 'core/scene/types';
 
-export type { ClipBearing } from 'core/scene/booleanOfChildren';
+export type { ClipBearing } from 'core/scene/derived/booleanOfChildren';
 
 /**
  * What a node declaring `clip: 'outline'` clips its children to, in world

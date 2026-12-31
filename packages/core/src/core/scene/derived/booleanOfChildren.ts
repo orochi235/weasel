@@ -26,10 +26,10 @@ export function booleanOpOf(data: unknown): BooleanShapeOp {
 export type DepOutline = (dep: DerivedDep<unknown>) => Path | null;
 
 // The built-in painters' outlines, which every host derives the same way. The painter registry
-// (`canvas/NodeShape`) installs a reader over this when it loads, which adds an app's own painters.
+// (`canvas/shapeTrait/NodeShape`) installs a reader over this when it loads, which adds an app's own painters.
 let outlineOf: DepOutline = (dep) => dep.path ?? builtInOutline(dep.node, dep.pose, null);
 
-/** @internal Installed by the painter registry (`canvas/NodeShape`). */
+/** @internal Installed by the painter registry (`canvas/shapeTrait/NodeShape`). */
 export function setDepOutlineReader(read: DepOutline): void {
   outlineOf = read;
 }

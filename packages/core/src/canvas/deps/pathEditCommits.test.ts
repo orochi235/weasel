@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { createReparentOp } from 'core/ops/reparent';
 import { pathEditPathOf } from 'domains/paths/editablePath';
 import { shownNodeOf } from 'domains/paths/nodeFrame';

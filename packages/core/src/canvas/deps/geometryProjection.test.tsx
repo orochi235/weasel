@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { useGeometryProjection } from './geometryProjection';
-import type { GeometryProjection } from 'interactions/actions/geometryProjection';
+import type { GeometryProjection } from 'interactions/actions/transforms/geometryProjection';
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
   const r = useDepRegistry();

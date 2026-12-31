@@ -4,7 +4,7 @@ import { createPart, getOwn } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { isPageStructure } from 'core/scene/nodeGates';
+import { isPageStructure } from 'core/scene/nodeState/nodeGates';
 import { findNodeShape } from '../shapeTrait/NodeShape';
 import { defaultNodeShapes, effectiveShapes, evaluationOrder, type NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import { pixelScaleAt } from '../headless/pixelScale';

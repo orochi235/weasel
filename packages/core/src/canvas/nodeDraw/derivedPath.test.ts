@@ -136,7 +136,7 @@ describe('resolveDerivedPath', () => {
   });
 
   it('re-derives once the scene drops the node\'s pose-keyed memo slots', async () => {
-    const { dropPoseKeyedMemoSlots } = await import('core/scene/nodeMemo');
+    const { dropPoseKeyedMemoSlots } = await import('core/scene/nodeState/nodeMemo');
     const derivePath = vi.fn(() => linePath({ x: 0, y: 0 }, { x: 1, y: 1 }));
     const node = makeNode(derivePath);
     const poses = new Map([[asNodeId('a'), pose(0)], [asNodeId('b'), pose(100)]]);

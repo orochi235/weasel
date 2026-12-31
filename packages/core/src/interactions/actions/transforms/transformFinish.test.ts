@@ -2,7 +2,7 @@ import { previewDataIn } from '../../../canvas/previews/previewLookup';
 import { describe, expect, it } from 'vitest';
 import { snapToPitch } from '@weasel-js/geom';
 import { createSetPoseOp } from 'core/ops/setPose';
-import { OUTPUT_GRID_KEY, quantizedPreview, quantizeSize } from 'core/scene/outputGrid';
+import { OUTPUT_GRID_KEY, quantizedPreview, quantizeSize } from 'core/scene/poseWrites/outputGrid';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
 import { createTransformPreview, type TransformFollower } from './transformFinish';

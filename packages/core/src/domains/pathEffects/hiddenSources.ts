@@ -4,7 +4,7 @@
  * deleting a node loads no typography.
  */
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
-import { sourcesOf } from 'core/scene/dependents';
+import { sourcesOf } from 'core/scene/derived/dependents';
 import type { NodeId, Scene } from 'core/scene/types';
 
 /**

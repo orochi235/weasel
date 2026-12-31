@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
+import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 import type { InsertNodeFactories } from '../deps/insertFactories';
 import type { EnabledPresets } from './features';
 import { insertBuilds, presetInsertFactories, presetRouting, usePresetShapes } from './presetTraits';

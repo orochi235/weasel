@@ -338,7 +338,7 @@ canvasRef.current?.ingest(files);
 ## Read from
 
 `packages/core/src/domains/ingestion/`: `README.md`, `contentHandlers.ts`, `placement.ts`, `openFilePicker.ts`,
-`useCanvasIngestion.ts`, and `index.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/ingestionProps.ts` and
+`useCanvasIngestion.ts`, and `index.ts`; `packages/core/src/canvas/SceneCanvas/ingestionProps.ts` and
 `features.ts`; `packages/core/src/canvas/extension/canvasExtension.ts`; `packages/core/src/canvas/deps/ingestion.ts`;
 `packages/core/src/canvas/viewWiring/useViewOwnDeps.ts`; `packages/core/src/interactions/actions/depTypes/ingestionDeps.ts` and
 `actionParamSchema.ts`; `packages/core/src/barrel/canvas.ts`, `editingSeams.ts`, `routing.ts`, and

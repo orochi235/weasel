@@ -4,9 +4,9 @@ import { Callout } from '@weasel-js/ui/components/Callout';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { useId, useState } from 'react';
 import { icon } from '../../icons.gen';
-import { useAnnotationsOptional } from './AnnotationsContext';
 import { copyCapture, downloadCapture } from '../export/saveCapture';
 import type { AnnotationsApi, CaptureOptions, CaptureResult } from '../types';
+import { useAnnotationsOptional } from './AnnotationsContext';
 
 const SCALES = [1, 2, 4] as const;
 const FORMATS = [

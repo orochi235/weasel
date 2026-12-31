@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createMarkGesture } from '../markModel/markGesture';
-import { selectionBar, selectionToRestyle } from './paletteSelection';
 import { createMarkStore } from '../records/store';
 import type { AnnotationsApi } from '../types';
+import { selectionBar, selectionToRestyle } from './paletteSelection';
 
 const TARGETS = [{ id: 'pane', content: { width: 100, height: 100 } }];
 const FRAC = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };

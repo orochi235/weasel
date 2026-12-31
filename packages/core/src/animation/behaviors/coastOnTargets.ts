@@ -4,7 +4,7 @@ import type { MovedNode } from 'interactions/gestures/types';
 import type { Target, TargetAxes } from '@weasel-js/animator';
 import type { AnimationHandle } from '@weasel-js/animator';
 import { poseKey } from '../poseHelpers';
-import { samePoseValue } from 'core/scene/poseSnapshot';
+import { samePoseValue } from 'core/scene/poseWrites/poseSnapshot';
 import { startWatched, type WatchedEnd } from '../watchedStart';
 import { enterBounds, stepCorner, type Coast, type CoastArgs } from './coast';
 

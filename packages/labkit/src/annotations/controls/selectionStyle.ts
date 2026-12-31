@@ -1,7 +1,7 @@
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
-import { MARK_COLOR_LEAF, MARK_SIZE_LEAF, MARK_WIDTH_LEAF } from './options';
 import { MARK_COLOR, MARK_TEXT_SIZE, MARK_WIDTH } from '../export/paint';
 import type { Annotation, AnnotationKind, AnnotationMeaning } from '../types';
+import { MARK_COLOR_LEAF, MARK_SIZE_LEAF, MARK_WIDTH_LEAF } from './options';
 
 /** A style field the palette edits on a selection. */
 export type MarkStyleField = 'width' | 'color' | 'fontSize';

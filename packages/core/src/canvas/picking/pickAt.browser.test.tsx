@@ -11,7 +11,7 @@ import {
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { registerProgram, type DrawCommand } from '@weasel-js/renderer';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { renderHook } from '@testing-library/react';
 import { useSceneAdapter } from '@weasel-js/core';
 import { useScenePickers } from '@weasel-js/core/testing/canvas';

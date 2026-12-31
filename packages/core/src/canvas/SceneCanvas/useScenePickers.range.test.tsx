@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useScene } from 'core/scene/useScene';
-import { useSceneAdapter } from 'canvas/useSceneAdapter';
+import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { useScenePickers } from './useScenePickers';
 import type { RectPose } from 'core/geometry/rectPose';
 

@@ -41,5 +41,5 @@ export type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 export { translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
 export { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 export { rotatePoint } from 'core/geometry/rotatedRect';
-export { CLIP_NOTHING, clipNothing } from 'core/scene/clipNothing';
-export { checkPixelRenderRect, pixelRenderSize } from 'canvas/pixelRenderRect';
+export { CLIP_NOTHING, clipNothing } from 'core/scene/nodeFields/clipNothing';
+export { checkPixelRenderRect, pixelRenderSize } from 'canvas/headless/pixelRenderRect';

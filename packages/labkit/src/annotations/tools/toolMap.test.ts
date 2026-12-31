@@ -3,8 +3,8 @@ import { TEXT_TOOLS } from '@weasel-js/text-tools';
 import { describe, expect, it } from 'vitest';
 import type { InstrumentList } from '../../instrument/types';
 import { resolveLabTool } from '../../tools/labTool';
-import { ANNOTATION_TOOLS, annotationToolInfo, labAnnotationTools } from './toolMap';
 import type { AnnotationKind, AnnotationToolId } from '../types';
+import { ANNOTATION_TOOLS, annotationToolInfo, labAnnotationTools } from './toolMap';
 
 const KINDS: AnnotationKind[] = ['stroke', 'line', 'arrow', 'rect', 'ellipse', 'text'];
 

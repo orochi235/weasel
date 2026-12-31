@@ -2,8 +2,8 @@ import { pathThroughPoseFrame, worldCoords, type Path, type PathSnapTarget } fro
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { poseOutline } from 'core/geometry/regionHit';
 import type { Node } from 'core/scene/types';
-import { findNodeShape } from 'canvas/NodeShape';
-import type { NodeSilhouetteCtx } from 'canvas/nodeShapeTypes';
+import { findNodeShape } from 'canvas/shapeTrait/NodeShape';
+import type { NodeSilhouetteCtx } from 'canvas/shapeTrait/nodeShapeTypes';
 import { groupBoxPath, paintsGroupBox } from 'canvas/nodeShapes/groupBoxPainter';
 import { nodeOutline } from '../strokeOutline';
 

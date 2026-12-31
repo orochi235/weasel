@@ -2,13 +2,13 @@ import type { Fill, Stroke } from '@weasel-js/paint';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import { commandFill, commandStroke, type DrawCommand } from '@weasel-js/renderer';
 import type { Path } from '@weasel-js/geom';
-import type { NodeInkCtx } from 'canvas/NodeShape';
-import { nodeMemo } from 'core/scene/nodeMemo';
+import type { NodeInkCtx } from 'canvas/shapeTrait/NodeShape';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import type { RectPose } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { poseBoxBounds } from './poseBox';
-import { boxPath } from 'core/scene/builtInOutlines';
+import { boxPath } from 'core/scene/derived/builtInOutlines';
 import { poseOutlineDrawnBounds } from './strokedBounds';
 
 /**

@@ -3,14 +3,14 @@ import {
   leadUnder, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead,
 } from 'core/geometry/poseDescriptor';
 import { createSetPoseOp } from 'core/ops/setPose';
-import { sameValue } from 'core/scene/sameValue';
+import { sameValue } from 'core/scene/posing/sameValue';
 import { finiteThroughout } from './finiteFrame';
 import type { Op } from 'core/ops/types';
 import type { NodeId } from 'core/scene/types';
 import { createGeometryDataOp, translationTaken, type GeometryProjection } from './geometryProjection';
 import { nodeDescriptors, poseDescriptorOf } from '../depTypes/poseDescriptorDep';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';
-import { composesFrames } from 'core/scene/composeFrame';
+import { composesFrames } from 'core/scene/posing/composeFrame';
 import { moveSources, rootsAmong, storedDelta, subtreeIds, translateTargets } from '../targets/selectionSubtree';
 import { commitTransformOps } from './transformFinish';
 import { planeScaleBetween } from '../planes/planeScale';

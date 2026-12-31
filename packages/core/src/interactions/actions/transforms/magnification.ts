@@ -1,6 +1,6 @@
 import { transformPoint, invert, type Affine, type Point } from '@weasel-js/geom';
 import { magnificationOf } from '@weasel-js/quantity';
-import { sceneDeclaredScopes } from 'core/scene/unitScopes';
+import { sceneDeclaredScopes } from 'core/scene/nodeFields/unitScopes';
 import type { NodeId, Scene } from 'core/scene/types';
 import { sceneBoxFrames, scenePoseFrame } from './poseFrame';
 

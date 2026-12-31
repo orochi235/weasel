@@ -3,7 +3,7 @@ import { createSetLayerOp } from './setLayer';
 import { defaultOpRegistry } from './registry';
 import { createHistory } from './createHistory';
 import { createScene } from 'core/scene/scene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 
 describe('createSetLayerOp', () => {

@@ -1,8 +1,8 @@
 import { asNodeId } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import { splitMarkId } from './markId';
 import { createMarkStore } from '../records/store';
 import type { AnnotationTargetInfo } from '../types';
+import { splitMarkId } from './markId';
 
 function storeOn(content: { width: number; height: number }) {
   const targets: AnnotationTargetInfo[] = [{ id: 't', content }];

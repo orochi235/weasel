@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { asNodeId, type InsertedNode } from '@weasel-js/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { typedMark, useMarkTextEdit, withoutGlyphs } from './markTextEdit';
-import { useMarkTools } from './markTools';
 import { createMarkStore } from '../records/store';
 import type { AnnotationData } from '../types';
+import { typedMark, useMarkTextEdit, withoutGlyphs } from './markTextEdit';
+import { useMarkTools } from './markTools';
 
 const TARGET = { id: 't', content: { width: 200, height: 100 } };
 

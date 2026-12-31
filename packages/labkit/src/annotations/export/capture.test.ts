@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { capturePlan, captureTarget, composeCaptureSvg } from './capture';
 import { fitMarksToContent } from '../markModel/markContent';
 import { createMarkStore } from '../records/store';
 import type { AnnotationTargetInfo, CaptureSource } from '../types';
+import { capturePlan, captureTarget, composeCaptureSvg } from './capture';
 
 const SVG_BASE = '<svg viewBox="0 0 100 60"><rect width="100" height="60" fill="#f00"/></svg>';
 

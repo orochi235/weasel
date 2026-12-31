@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { boundsOfPath, pathContainsPoint, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene, loadScene } from 'core/scene/scene';
-import { booleanGroupFields } from 'core/scene/booleanGroup';
+import { booleanGroupFields } from 'core/scene/derived/booleanGroup';
 import { asNodeId, type NodeId, type RectPose, type Scene } from 'core/scene/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createEnteredGroup, reachableInGroup } from '../deps/enteredGroup';
@@ -16,7 +16,7 @@ import { buildSceneViewCommands } from '../sceneView/sceneViewRender';
 import { pickWalk, scenePickSource } from '../picking/pickWalk';
 import { scenePointQuery } from '../SceneCanvas/scenePointQuery';
 import type { View } from 'core/viewport/view';
-import { moveNodesOps } from 'interactions/actions/moveNodes';
+import { moveNodesOps } from 'interactions/actions/transforms/moveNodes';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
 
 type Data = { shape?: string; fill?: unknown; boolean?: string };

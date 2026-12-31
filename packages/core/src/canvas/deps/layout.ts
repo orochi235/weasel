@@ -9,7 +9,7 @@
 import { useEffect } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { LayoutDep } from 'interactions/actions/depSchema';
+import type { LayoutDep } from 'interactions/actions/depTypes/depSchema';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import type { ReflowTransition } from '../../layout/types';

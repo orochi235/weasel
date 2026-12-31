@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { pathContainsPoint, type Affine, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Bounds, ChromeState } from 'core/selection/chromeState';
-import { createSlopsDebugLayer } from 'canvas/slopsDebugLayer';
+import { createSlopsDebugLayer } from 'canvas/layers/slopsDebugLayer';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import type { View } from 'core/viewport/view';
 import { composeAffordanceLayer } from './composeAffordanceLayer';

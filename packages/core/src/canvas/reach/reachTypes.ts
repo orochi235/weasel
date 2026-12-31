@@ -3,7 +3,7 @@
  * a box is `[min…, max…]` in the tree's dimension.
  */
 import type { HalfSpace } from '@weasel-js/geom/nd';
-import type { SceneTouches } from 'core/scene/sceneTouches';
+import type { SceneTouches } from 'core/scene/store/sceneTouches';
 
 /** What a box holds: nothing, a finite box, or everything (a node nothing can bound). */
 export type BoxKind = 0 | 1 | 2;

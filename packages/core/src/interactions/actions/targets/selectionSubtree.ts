@@ -1,9 +1,9 @@
 import { outermost } from '@weasel-js/select';
 import type { NodeId } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
-import { withoutPageStructure } from 'core/scene/nodeGates';
+import { withoutPageStructure } from 'core/scene/nodeState/nodeGates';
 import { scenePoseFrame, type PoseFrame } from '../transforms/poseFrame';
-import { composesFrames } from 'core/scene/composeFrame';
+import { composesFrames } from 'core/scene/posing/composeFrame';
 import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { AnyScene } from 'core/scene/anyScene';
 

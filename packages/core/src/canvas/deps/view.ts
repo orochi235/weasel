@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type React from 'react';
-import type { ViewApi } from 'interactions/actions/depSchema';
+import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';
 import type { View } from 'core/viewport/view';

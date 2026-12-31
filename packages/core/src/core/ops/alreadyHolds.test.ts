@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import type { Op } from './types';
 import { createSetHiddenOp, createSetLockedOp } from './nodeFlags';
 import { createSetLayerOp } from './setLayer';

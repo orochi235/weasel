@@ -2,16 +2,16 @@ import type {
   Path
 } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
-import type { NodeShapeEntry } from 'canvas/NodeShape';
-import { nodeMemo } from 'core/scene/nodeMemo';
+import type { NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import type { RectPose } from 'core/scene/types';
 import { boundsOfPath, pathInPoseBox } from '@weasel-js/geom';
-import { derivedPartsOf } from 'core/scene/derivedParts';
+import { derivedPartsOf } from 'core/scene/derived/derivedParts';
 import { DERIVED_PAINTER, derivedDrawnBounds } from './derivedPainter';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveStroke } from '@weasel-js/paint';
 import { poseBoxBounds } from './poseBox';
-import { claimsDataPath, dataPathOutline } from 'core/scene/builtInOutlines';
+import { claimsDataPath, dataPathOutline } from 'core/scene/derived/builtInOutlines';
 import { positiveBox, unionBounds } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { strokedPoseBox } from './strokedBounds';

@@ -6,13 +6,13 @@
 import { linePath, rotateAboutPoint, translate, PATH_L, PATH_M, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import type { SelectRegion } from 'core/geometry/regionHit';
-import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { regionPickQuery } from 'canvas/deps/hitTestArea';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
-import type { PickQuery } from 'canvas/pickWalk';
+import type { PickQuery } from 'canvas/picking/pickWalk';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** The select tool's point query at `(x, y)` under view scale `s`. */

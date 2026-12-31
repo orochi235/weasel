@@ -14,11 +14,11 @@
  * fold, so a pose an action stores is the content position.
  */
 import { boxFrameOf, type Affine } from '@weasel-js/geom';
-import { definesFrame, effectivePose, type PoseSource } from 'core/scene/effectivePose';
+import { definesFrame, effectivePose, type PoseSource } from 'core/scene/posing/effectivePose';
 import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
-import { viewPoseAdapter, type ScrollSource } from 'core/scene/scrollOffsets';
-import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { viewPoseAdapter, type ScrollSource } from 'core/scene/layout/scrollOffsets';
+import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import {
   childFrameAt,
   composeChildFrame,
@@ -27,7 +27,7 @@ import {
   rebaseLocalPose,
   type PoseAdapter,
   type PoseComposition,
-} from 'core/scene/composePose';
+} from 'core/scene/posing/composePose';
 
 /** The two directions an action needs, over one composition strategy. */
 export interface PoseFrame<TPose> {

@@ -1,7 +1,7 @@
 import type { ActionDeps } from '@weasel-js/routing';
 import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
-import { documentOf } from 'core/scene/documentOf';
-import { isPageStructure } from 'core/scene/nodeGates';
+import { documentOf } from 'core/scene/saving/documentOf';
+import { isPageStructure } from 'core/scene/nodeState/nodeGates';
 import { admitsChild } from './admitsChild';
 import { nodeDescriptors, poseDescriptorOf } from '../depTypes/poseDescriptorDep';
 import { scenePoseFrame } from '../transforms/poseFrame';

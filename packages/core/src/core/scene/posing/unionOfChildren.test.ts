@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { effectivePose } from 'core/scene/effectivePose';
-import { UNION_OF_CHILDREN } from 'core/scene/kitRegistry';
+import { effectivePose } from 'core/scene/posing/effectivePose';
+import { UNION_OF_CHILDREN } from 'core/scene/nodeFields/kitRegistry';
 import { unionOfChildrenVia } from './unionOfChildren';
 import {
   circle,

@@ -11,7 +11,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import { pathToAnchors, type AnchorSet, type PointOrigin, type PolygonPath, type View } from '@weasel-js/geom';
 import type { OngoingOverlay, WorldPoint } from '@weasel-js/routing';
 import type { HandleLocks } from 'interactions/actions/edit-anchors/params';
-import type { SnapDep } from 'interactions/actions/snapDep';
+import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
 import type { PathRepresentation } from './pathRepresentation';
 
 /** A mark an extension drew that is selected in place of anchors: Delete

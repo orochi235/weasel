@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
-import { effectivePose } from 'core/scene/effectivePose';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import { pathEffectNode, pathEffectOf } from 'core/scene/pathEffects/derive';
 import { createScene, loadScene } from 'core/scene/scene';
 import { asNodeId, type AddNodeSpec, type RectPose } from 'core/scene/types';

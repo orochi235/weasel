@@ -12,7 +12,7 @@ import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { resolveEditablePathOf, storeEditablePath } from 'domains/paths/editablePath';
-import { nodeShapesOf, type NodeShapes } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf, type NodeShapes } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { documentFramesOf, drawnNodeOf, nodeFrameOf, shownIn } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import { withoutGeometryBoundData } from 'domains/paths/pathEditExtension';

@@ -2,7 +2,7 @@
  *  pick index so the two cannot disagree about a node's ancestors or path. */
 import type { Path } from '@weasel-js/geom';
 import { asNodeId, type Node, type Scene } from 'core/scene/types';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { sceneDerivedPathOf, showsComputedPath } from '../nodeDraw/derivedPath';
 import type { PickCandidate } from './pickWalk';
 

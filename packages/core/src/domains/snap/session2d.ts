@@ -4,7 +4,7 @@ import type { DebugSink } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
-import type { SnapBegin, SnapOutcome, SnapSession } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapOutcome, SnapSession } from 'interactions/actions/depTypes/snapDep';
 import { canLockAspect } from 'interactions/gestures/resizeHandles';
 import { snapAngle } from './angle2d';
 import { inputFlat } from './inputSubspace';
@@ -16,7 +16,7 @@ import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { lockedResizeProbes, resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
 import { pxPerUnit, screenOf } from './screen';
 import { snapDetail } from './detail';
-import type { DrawnRungs } from 'core/scene/nodeLod';
+import type { DrawnRungs } from 'core/scene/nodeState/nodeLod';
 import type { SnapCollect, SnapFrame, SnapMark, SnapProbeAt, SnapSource } from './types';
 
 /** The canvas's reach when neither a source nor the kit settings name one. */

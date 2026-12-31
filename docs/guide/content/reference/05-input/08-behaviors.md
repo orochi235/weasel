@@ -400,7 +400,7 @@ An action that takes behaviors runs them with core's helpers, as the editing act
 `packages/core/src/interactions/actions/`: `runLifecycle.ts`, `resizeOptions.ts`, `rotateOptions.ts`,
 `moveOptions.ts`, `actionParamSchema.ts` (`MoveParams`, `SwapOnDrop`), and `engineDeps.ts` (`ResizePolicy`);
 `packages/core/src/core/adapters/types.ts` (`SnapTarget`); `packages/core/src/animation/behaviors/momentum.ts`;
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/selectToolProps.ts` and `features.ts` (`moveBehaviors`, `presetAmbient`);
+`packages/core/src/canvas/SceneCanvas/selectToolProps.ts` and `features.ts` (`moveBehaviors`, `presetAmbient`);
 `packages/core/src/index.ts`, `barrel/routing.ts`, `barrel/interactions.ts`, `barrel/editingSeams.ts`, and
 `import-shims/engine.ts`; `packages/routing/src/interactions/scratchKey.ts`;
 `packages/editing/src/actions/move/behaviors/` (every file), `move/action.ts`, `move/session.ts`, `move/frame.ts`,

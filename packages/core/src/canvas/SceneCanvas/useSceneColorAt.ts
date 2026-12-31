@@ -2,7 +2,7 @@
 import type { RefObject } from 'react';
 import type { FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
 import { paintedLayers, type RenderLayer } from 'core/layers/render';
-import { annotationLayerIds } from 'core/scene/annotation';
+import { annotationLayerIds } from 'core/scene/layers/annotation';
 import type { Scene } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import { resolveDpr } from '../backend/canvasRenderer';

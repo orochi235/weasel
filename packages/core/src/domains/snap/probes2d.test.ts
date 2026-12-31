@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { asNodeId, type RectPose, type Scene } from 'core/scene/types';
-import { inkBoxes } from 'canvas/inkBoxes';
+import { inkBoxes } from 'canvas/bounds/inkBoxes';
 import { buildProbes } from './probes2d';
 import { sceneProbeReads } from './sceneReads';
 

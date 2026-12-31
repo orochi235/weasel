@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { copyCapture } from './saveCapture';
 import type { CaptureResult } from '../types';
+import { copyCapture } from './saveCapture';
 
 afterEach(() => {
   vi.unstubAllGlobals();

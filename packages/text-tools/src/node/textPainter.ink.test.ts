@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { solidStroke } from '@weasel-js/paint';
 import { findShapeBounds, findShapeInk, shapeCoversPoint, type SceneNode as Node } from '@weasel-js/core';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 interface RectPose { x: number; y: number; width: number; height: number }

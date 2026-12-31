@@ -6,9 +6,9 @@
  * painter given to one scene paints nothing in another.
  */
 import { createEmitter, createHolds, createPart, ExtensionConflictError } from '@weasel-js/registry';
-import { bumpNodeMemoGeneration, nodeMemoGeneration } from 'core/scene/nodeMemo';
-import { documentScene } from 'core/scene/editingSession';
-import { addOutsideSource } from 'core/scene/outsideReads';
+import { bumpNodeMemoGeneration, nodeMemoGeneration } from 'core/scene/nodeState/nodeMemo';
+import { documentScene } from 'core/scene/sessions/editingSession';
+import { addOutsideSource } from 'core/scene/derived/outsideReads';
 import type { NodeShapeEntry } from './nodeShapeTypes';
 import { DERIVED_PAINTER } from '../nodeShapes/derivedPainter';
 import { IMAGE_PAINTER } from '../nodeShapes/imagePainter';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { pathFromD } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { pathOverlayRoleStyle } from 'canvas/pathOverlay';
+import { pathOverlayRoleStyle } from 'canvas/layers/pathOverlay';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';

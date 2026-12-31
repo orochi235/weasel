@@ -1,5 +1,5 @@
 import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
-import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
+import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 
 function isObj(d: unknown): d is Record<string, unknown> {
   return typeof d === 'object' && d !== null;

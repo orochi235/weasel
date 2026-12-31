@@ -4,8 +4,8 @@ import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-j
 import { createScene } from 'core/scene/scene';
 import type { Scene } from 'core/scene/types';
 import { createDebugSink } from 'debug/createDebugSink';
-import { drawnBoxes } from 'interactions/actions/drawnBoxes';
-import type { SnapDep } from 'interactions/actions/snapDep';
+import { drawnBoxes } from 'interactions/actions/targets/drawnBoxes';
+import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { SnapSource } from 'domains/snap/types';
 import type { OriginProjection } from 'interactions/gestures/shared/originProjection';

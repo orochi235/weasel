@@ -1,7 +1,7 @@
 /** What a world point lands on in a scene, by the pose walk, the caller's `geometry.pickEvery` or the id frame. */
 import { createPart } from '@weasel-js/registry';
 import { useMemo } from 'react';
-import { passesPickGates, pickWalk, scenePickSource, type PickCandidate, type ViewPickGates } from 'canvas/pickWalk';
+import { passesPickGates, pickWalk, scenePickSource, type PickCandidate, type ViewPickGates } from 'canvas/picking/pickWalk';
 import type { View } from 'core/viewport/view';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';

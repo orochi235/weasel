@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import type { Paint, PatternTransform } from '@weasel-js/paint';
 import { composePatternTransform } from '@weasel-js/paint';
 import { createScene, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { resolvePaintPattern } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
 

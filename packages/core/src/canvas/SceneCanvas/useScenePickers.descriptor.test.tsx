@@ -4,9 +4,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { useScene } from 'core/scene/useScene';
-import { useSceneAdapter } from 'canvas/useSceneAdapter';
+import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { useScenePickers } from './useScenePickers';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 

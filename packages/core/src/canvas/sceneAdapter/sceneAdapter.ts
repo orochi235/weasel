@@ -17,14 +17,14 @@ import type {
 import type { LayoutStrategy } from '../../layout/types';
 import type { Op } from 'core/ops/types';
 import type { Node, Scene } from 'core/scene/types';
-import { definesFrame, effectivePose } from 'core/scene/effectivePose';
-import { sceneMutators } from 'core/scene/sceneMutators';
-import type { NodeFnKeys } from 'core/scene/nodeFnFields';
+import { definesFrame, effectivePose } from 'core/scene/posing/effectivePose';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
+import type { NodeFnKeys } from 'core/scene/nodeFields/nodeFnFields';
 import { asNodeId } from 'core/scene/types';
-import { nodeGates } from 'core/scene/nodeGates';
+import { nodeGates } from 'core/scene/nodeState/nodeGates';
 import { applyOpsTo } from 'core/applyOps';
 import { hitTestRect, hitTestLassoPolygon, regionPickOptions } from 'canvas/deps/hitTestArea';
-import type { ScenePickSourceOptions } from 'canvas/pickWalk';
+import type { ScenePickSourceOptions } from 'canvas/picking/pickWalk';
 import {
   poseDescriptorForNode,
   translatePoseViaDescriptor,
@@ -32,11 +32,11 @@ import {
   type PoseDescriptor,
 } from 'core/geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { composeChildFrame, composesFrames, composeWorldPose, frameAtOrAbove, type PoseAdapter } from 'core/scene/composePose';
-import { memoizeCompose } from 'core/scene/composeFrame';
-import { scrolledFrames } from 'core/scene/scrollOffsets';
+import { composeChildFrame, composesFrames, composeWorldPose, frameAtOrAbove, type PoseAdapter } from 'core/scene/posing/composePose';
+import { memoizeCompose } from 'core/scene/posing/composeFrame';
+import { scrolledFrames } from 'core/scene/layout/scrollOffsets';
 import { insertSite } from '../deps/insertSite';
-import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
+import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { scenePickIds } from '../pixelReads/scenePickIds';
 import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import { scenePoseTarget } from '../../animation/poseTarget';

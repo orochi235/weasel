@@ -6,7 +6,7 @@
  * the nearest clip above: a container's clip goes inside its own copies and outside those below it, so past a clip there
  * is cut content to carry, never a transform.
  */
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';

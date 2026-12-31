@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ON_PAGE, PAGE_A, PAGE_B, pagedScene } from 'core/pages/pagedFixture';
 import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { childVerdict } from './admitsChild';
 import { insertParent } from '../../../canvas/deps/insertParent';
 

@@ -4,7 +4,7 @@ import type { VertexColorChannel } from '@weasel-js/animator';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import type { NodeShapes } from './nodeShapeRegistry';

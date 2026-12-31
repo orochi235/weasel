@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { SceneCanvas } from './SceneCanvas';
 import type { SceneCanvasApi } from '../extension/canvasExtension';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { createDragPanContribution } from '../../tools/builtin/hand/createDragPanContribution';
 import type { CanvasDebugSink, DebugFlags } from '../../debug/types';

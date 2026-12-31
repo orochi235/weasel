@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { scenePoseFrame, worldPoseOf } from './poseFrame';
 import type { NodeId } from 'core/scene/types';
-import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
 import {
   makeFrameFixture,
   expectSamePose,
   FRAME_FIXTURE_IDS,
   FRAME_FIXTURE_WORLD,
   FRAME_FIXTURE_LOCAL,
-} from 'core/scene/frameFixture';
+} from 'core/scene/posing/frameFixture';
 import type { RectPose } from 'core/scene/types';
 
 function fixtureFrame() {

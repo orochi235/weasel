@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import type { RectPose } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 import { defaultCommitAdapter } from '../defaultCommitAdapter';

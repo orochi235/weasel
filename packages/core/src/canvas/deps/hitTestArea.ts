@@ -10,7 +10,7 @@
 import type { Node, Scene, NodeId } from 'core/scene/types';
 import { transformPoint, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
-import { derivedPartsOf } from 'core/scene/derivedParts';
+import { derivedPartsOf } from 'core/scene/derived/derivedParts';
 import { regionTakesParts, somePartFill } from '../nodeShapes/derivedPainter';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
@@ -18,7 +18,7 @@ import {
   poseDescriptorForNode,
   type PoseDescriptor,
 } from 'core/geometry/poseDescriptor';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { AUTO_POSE_DESCRIPTOR, isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import {
   pickWalk,
@@ -26,11 +26,11 @@ import {
   type PickCandidate,
   type PickQuery,
   type ScenePickSourceOptions,
-} from 'canvas/pickWalk';
+} from 'canvas/picking/pickWalk';
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
-import type { PickingView } from 'interactions/actions/depSchema';
-import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
+import type { PickingView } from 'interactions/actions/depTypes/depSchema';
+import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
 import { gateSnapshot } from '../sceneView/sceneLayerPaint';
 import {

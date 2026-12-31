@@ -1,8 +1,8 @@
 import type { Dims } from '@weasel-js/core';
 import { distance, lerpPoint, pointSegmentDistance } from '@weasel-js/geom';
 import { tryParseColor } from '@weasel-js/paint';
-import { drawnVertices } from '../markModel/frac';
 import { MARK_COLOR, MARK_WIDTH } from '../export/paint';
+import { drawnVertices } from '../markModel/frac';
 import type { Annotation } from '../types';
 import type { Box, Exercise, Guide, Pt } from './exercises';
 

@@ -1,10 +1,10 @@
 import type { Stroke } from '@weasel-js/paint';
-import type { NodeInkCtx } from 'canvas/NodeShape';
+import type { NodeInkCtx } from 'canvas/shapeTrait/NodeShape';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { strokeReachAt } from '@weasel-js/renderer';
 
-export { paintsPose } from 'core/scene/builtInOutlines';
+export { paintsPose } from 'core/scene/derived/builtInOutlines';
 
 /** The `overflowBounds` of a painter whose silhouette the pose box always holds:
  *  one function, so a pick tells it from a painter that has to be asked (`mayOverflow`) and asks nothing of it. */

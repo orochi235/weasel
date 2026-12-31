@@ -6,10 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { sceneToAdapter } from './sceneAdapter';
 import { createScene } from 'core/scene/scene';
-import { unionOfChildren } from 'core/scene/kitRegistry';
+import { unionOfChildren } from 'core/scene/nodeFields/kitRegistry';
 import { asNodeId, type RectPose, type Scene } from 'core/scene/types';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
-import { expectSamePose } from 'core/scene/frameFixture';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { expectSamePose } from 'core/scene/posing/frameFixture';
 
 type D = { label: string };
 type S = Scene<D, 'main', RectPose>;

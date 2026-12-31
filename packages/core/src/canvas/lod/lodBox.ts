@@ -2,8 +2,8 @@
 import { boundsOfPath } from '@weasel-js/geom';
 import { resolveFill, type Fill, type Inherit, type PaintedFill } from '@weasel-js/paint';
 import { commandFill, type DrawCommand } from '@weasel-js/renderer';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
-import { nodeMemo } from 'core/scene/nodeMemo';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 
 /** The fill a `box` rung takes when the node names none: a mid gray that reads on light and dark pages. */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { createScene } from 'core/scene/scene';
 import type { RectPose, Scene } from 'core/scene/types';
-import { poseBoxes } from 'interactions/actions/drawnBoxes';
+import { poseBoxes } from 'interactions/actions/targets/drawnBoxes';
 import { createSnapSession2d } from './sceneSession2d';
 import type { SnapCollect, SnapSource } from './types';
 

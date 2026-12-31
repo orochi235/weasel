@@ -1,17 +1,17 @@
 import { createScene } from 'core/scene/scene';
-import { booleanGroupFields } from 'core/scene/booleanGroup';
+import { booleanGroupFields } from 'core/scene/derived/booleanGroup';
 import type { RectPose } from 'core/geometry/rectPose';
 import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { asNodeId, type Scene } from 'core/scene/types';
-import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import { createSnapReach2d } from 'domains/snap/reach';
 import { createSession2d } from 'domains/snap/session2d';
 import type { SnapCollect, SnapSource } from 'domains/snap/types';
 import { ownGeometryAt, pathSnapSource, type PathSnapSourceOptions } from './pathSnapSource';
 import { createSceneSnapIndexer } from './sceneIndex';
-import { registerNodeShape } from 'canvas/NodeShape';
+import { registerNodeShape } from 'canvas/shapeTrait/NodeShape';
 import { rectPath } from '@weasel-js/geom';
 
 const FREE: SnapMods = { suspend: false, constrain: false };

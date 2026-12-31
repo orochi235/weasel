@@ -4,9 +4,9 @@ import type { DebugSink } from '@weasel-js/routing';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { PlaneMap } from 'core/viewport/parallax';
 import type { OriginProjection } from 'interactions/gestures/shared/originProjection';
-import type { DrawnBoxes, DrawnBoxesSource } from 'interactions/actions/drawnBoxes';
-import { inkBoxes } from 'canvas/inkBoxes';
-import type { SnapBegin, SnapConstrain, SnapGeometry, SnapResizeBox, SnapSession } from 'interactions/actions/snapDep';
+import type { DrawnBoxes, DrawnBoxesSource } from 'interactions/actions/targets/drawnBoxes';
+import { inkBoxes } from 'canvas/bounds/inkBoxes';
+import type { SnapBegin, SnapConstrain, SnapGeometry, SnapResizeBox, SnapSession } from 'interactions/actions/depTypes/snapDep';
 import { ownGeometryAt } from 'domains/paths/pathSnap/pathSnapSource';
 import { snapSourcesFor, sourcesForRequest } from './gather';
 import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
@@ -17,7 +17,7 @@ import { snapDetail } from './detail';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
 import type { SnapAnchors, SnapGesture, SnapSource } from './types';
 import type { AnyScene } from 'core/scene/anyScene';
-import type { DrawnRungs } from 'core/scene/nodeLod';
+import type { DrawnRungs } from 'core/scene/nodeState/nodeLod';
 
 /** What a session over a scene runs on: its subject's probes and boxes come
  *  from `scene`, measured through `boxes`. */

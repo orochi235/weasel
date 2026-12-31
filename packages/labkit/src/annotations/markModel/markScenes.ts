@@ -6,11 +6,11 @@ import {
   type SerializedScene,
 } from '@weasel-js/core';
 import { ownAt } from '../../config/path';
-import type { WorldRect } from './frac';
-import { type MarkHistory, restoreSceneHistory } from '../records/history';
-import { fitMarksToContent } from './markContent';
 import { POINT_MARK_SHAPE } from '../export/paint';
+import { type MarkHistory, restoreSceneHistory } from '../records/history';
 import type { AnnotationData } from '../types';
+import type { WorldRect } from './frac';
+import { fitMarksToContent } from './markContent';
 
 /** A mark's box in its target's world. Matches weasel's default `RectPose`. */
 export type MarkPose = WorldRect;

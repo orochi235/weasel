@@ -5,8 +5,8 @@
  */
 import type { Path } from '@weasel-js/geom';
 import type { NodeId, Scene } from 'core/scene/types';
-import { operandParts } from 'core/scene/booleanOfChildren';
-import { sceneDepLookup } from 'canvas/derivedPath';
+import { operandParts } from 'core/scene/derived/booleanOfChildren';
+import { sceneDepLookup } from 'canvas/nodeDraw/derivedPath';
 
 /** The world outline of each shown node under the outermost node at or above `entered` that
  *  consumes its children, a group's members each on their own and cut to the clips of the groups

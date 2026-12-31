@@ -8,15 +8,15 @@
  * Nodes it cannot box conservatively hold everything and meet every query.
  */
 import { createPart } from '@weasel-js/registry';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { createSettledCache, type SettledCache } from '@weasel-js/geom/nd';
 import { markerGeneration } from '@weasel-js/stroke';
-import { findNodeShape, mayOverflow, nodeShapeEntries } from 'canvas/NodeShape';
-import { inheritedPaintOf, inheritsPaint } from 'core/scene/inheritedPaint';
-import { nodeAsShown, nodesAsShown } from 'core/scene/nodeAsShown';
-import { nodeMemoGeneration } from 'core/scene/nodeMemo';
-import { outsideGeneration } from 'core/scene/outsideReads';
-import { renderRanksOf } from 'core/scene/renderRank';
+import { findNodeShape, mayOverflow, nodeShapeEntries } from 'canvas/shapeTrait/NodeShape';
+import { inheritedPaintOf, inheritsPaint } from 'core/scene/nodeFields/inheritedPaint';
+import { nodeAsShown, nodesAsShown } from 'core/scene/nodeState/nodeAsShown';
+import { nodeMemoGeneration } from 'core/scene/nodeState/nodeMemo';
+import { outsideGeneration } from 'core/scene/derived/outsideReads';
+import { renderRanksOf } from 'core/scene/layers/renderRank';
 import { asNodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';

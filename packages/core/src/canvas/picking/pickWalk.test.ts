@@ -9,11 +9,11 @@
 import { describe, it, expect } from 'vitest';
 import { createScene, loadScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
-import { documentOf } from 'core/scene/documentOf';
+import { documentOf } from 'core/scene/saving/documentOf';
 import { pickWalk, scenePickSource, type ScenePickSourceOptions } from './pickWalk';
 import { hitTestRect } from '../deps/hitTestArea';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { Path } from '@weasel-js/geom';
 
 function rectScene() {

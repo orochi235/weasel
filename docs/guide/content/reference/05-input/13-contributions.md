@@ -348,7 +348,7 @@ Each is a function returning a `SurfaceContribution`, installed with `<SceneCanv
 `packages/routing/src/eligibility/`: `rule.ts`, `ruleCtx.ts`, `exclusive.ts`, `deviceProfile.ts`, and `index.ts`;
 `packages/routing/src/tools/useTools.ts` (`alwaysOn`); `packages/routing/src/index.ts`, `src/react.ts`, and
 `package.json`; `packages/core/src/canvas/extension/surfaceContribution.ts`, `ambientContributions.tsx`, and
-`kitRequirements.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/`: `SurfaceDeclarations.tsx`, `useCanvasTools.ts`,
+`kitRequirements.ts`; `packages/core/src/canvas/SceneCanvas/`: `SurfaceDeclarations.tsx`, `useCanvasTools.ts`,
 `useContributionRoles.ts`, `contributionFrameHooks.ts`, `useSceneGestureDispatcher.ts` (`entriesById`), `props.ts`
 (`ambient`, `versionCheck`), and `features.ts` (`contributions`); `packages/core/src/tools/overlayBinding.ts`;
 `packages/core/src/barrel/renderer.ts`, `canvas.ts`, and `chrome.ts`; `packages/minimap/src/createMinimapContribution.ts`;

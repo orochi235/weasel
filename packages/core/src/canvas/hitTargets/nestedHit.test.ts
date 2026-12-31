@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { createNestedHitTester } from './nestedHit';
-import { composeRectPose, RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { composeRectPose, RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { PathBuilder } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from 'core/scene/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 

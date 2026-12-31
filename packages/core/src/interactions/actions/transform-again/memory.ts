@@ -4,7 +4,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { translatePoseViaDescriptor, type TranslateLead } from 'core/geometry/poseDescriptor';
 import { poseDescriptorOf } from '../depTypes/poseDescriptorDep';
 import { scenePoseFrame } from '../transforms/poseFrame';
-import { sameValue } from 'core/scene/sameValue';
+import { sameValue } from 'core/scene/posing/sameValue';
 import type { AnyScene } from 'core/scene/anyScene';
 import type { NodeId } from 'core/scene/types';
 

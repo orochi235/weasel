@@ -1,7 +1,7 @@
 import { createMenuHost } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { contextMenuAction, keyboardAnchor, menuHitFor, openContextMenu } from './contextMenu';
 

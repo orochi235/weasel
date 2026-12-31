@@ -1,4 +1,4 @@
-import type { NodeFnKeys } from 'core/scene/nodeFnFields';
+import type { NodeFnKeys } from 'core/scene/nodeFields/nodeFnFields';
 import type { PoseAnimationAdapter } from '../poseHelpers';
 import { createEntrances } from './entrances';
 import { createExits } from './exits';

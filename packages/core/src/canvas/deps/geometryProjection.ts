@@ -5,7 +5,7 @@
  */
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { GeometryProjection } from 'interactions/actions/geometryProjection';
+import type { GeometryProjection } from 'interactions/actions/transforms/geometryProjection';
 
 export function useGeometryProjection(
   projection: GeometryProjection | undefined,

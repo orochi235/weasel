@@ -1,6 +1,6 @@
 /** How presets' node-kind traits merge with the consumer's own: `nodeTraitsOf`'s precedence. */
 import { describe, expect, it } from 'vitest';
-import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
+import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 import { inferredNodeRouting } from './defaultNodeRouting';
 import { inferredNodeProperties } from './defaultNodeProperties';
 import { createNodeKindPreset, nodeTraitsOf } from './nodeTraits';

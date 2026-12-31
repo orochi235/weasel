@@ -1,9 +1,9 @@
 import { transformPoint, invert, type Point } from '@weasel-js/geom';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { NodeId, Scene } from 'core/scene/types';
-import type { DrawnBoxes } from 'interactions/actions/drawnBoxes';
-import { nodeDescriptors, poseDescriptorOf } from 'interactions/actions/poseDescriptorDep';
-import { sceneBoxFrames, scenePoseFrame } from 'interactions/actions/poseFrame';
+import type { DrawnBoxes } from 'interactions/actions/targets/drawnBoxes';
+import { nodeDescriptors, poseDescriptorOf } from 'interactions/actions/depTypes/poseDescriptorDep';
+import { sceneBoxFrames, scenePoseFrame } from 'interactions/actions/transforms/poseFrame';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { AUTO_ORIGIN_PROJECTION, type OriginProjection } from 'interactions/gestures/shared/originProjection';
 import type { ProbeReads } from './probes2d';

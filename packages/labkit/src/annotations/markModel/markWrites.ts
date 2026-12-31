@@ -1,13 +1,13 @@
 import { asNodeId } from '@weasel-js/core';
+import { type MarkStyleField, markHasField } from '../controls/selectionStyle';
+import type { AnnotationKind, AnnotationsApi, AnnotationTargetInfo } from '../types';
 import { fracToWorld, worldToFrac } from './frac';
 import { markDataFrom } from './markData';
 import { markIdOf } from './markId';
 import type { FoundMark } from './markReads';
 import type { MarkPose, MarkScene } from './markScenes';
 import { boundsFor, settledMarkData, shapeFor } from './markShape';
-import { type MarkStyleField, markHasField } from '../controls/selectionStyle';
 import { seenPosition } from './staleness';
-import type { AnnotationKind, AnnotationsApi, AnnotationTargetInfo } from '../types';
 
 const isStyleField = (key: string): key is MarkStyleField =>
   key === 'width' || key === 'color' || key === 'fontSize';

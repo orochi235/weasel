@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { translate } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { NodeId, Scene } from 'core/scene/types';
 import { sceneContentBounds } from './contentBounds';
 

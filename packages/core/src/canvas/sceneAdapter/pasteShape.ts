@@ -1,5 +1,5 @@
 /** The shape a paste needs of clipboard items, which arrive as text any app can write. */
-import { nodeShapeFault } from 'core/scene/snapshotShape';
+import { nodeShapeFault } from 'core/scene/saving/snapshotShape';
 import type { Bounds } from '../../core/viewport/fitViewToBounds';
 
 const finite = (b: Bounds): boolean =>

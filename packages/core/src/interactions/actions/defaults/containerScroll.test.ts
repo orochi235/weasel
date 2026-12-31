@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import type { LayoutStrategy } from '../../../layout/types';

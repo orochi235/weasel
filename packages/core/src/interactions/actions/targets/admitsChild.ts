@@ -3,8 +3,8 @@ import { asFollower, followerLandings } from 'core/pages/pagePlacement';
 import { pageIdOf } from 'core/pages/pageNodes';
 import type { DropVerdict } from '../previews/dropVerdict';
 import type { CanDropIntoDep } from '../depTypes/layoutDeps';
-import { composesFrames, frameInverts, type PoseComposition } from 'core/scene/composeFrame';
-import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
+import { composesFrames, frameInverts, type PoseComposition } from 'core/scene/posing/composeFrame';
+import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** What deciding whether a parent takes children reads of a scene. A `Scene` satisfies it; one with a

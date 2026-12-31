@@ -6,15 +6,15 @@
  * pose alone reads as a rect `data.path` the size of its pose, and gains one
  * on the first edit.
  */
-import { scopedShapeClaims, type NodeShapes } from 'canvas/nodeShapeRegistry';
+import { scopedShapeClaims, type NodeShapes } from 'canvas/shapeTrait/nodeShapeRegistry';
 import {
   asPolygonPath, pathInWorld, rectPath, worldEditToStorage, type Path, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
-import type { GesturePreviewSource } from 'canvas/gestureBounds';
-import { previewLookup } from 'canvas/previewLookup';
-import { findNodeShape } from 'canvas/NodeShape';
+import type { GesturePreviewSource } from 'canvas/frame/gestureBounds';
+import { previewLookup } from 'canvas/previews/previewLookup';
+import { findNodeShape } from 'canvas/shapeTrait/NodeShape';
 import { RECT_FALLBACK_PAINTER } from 'canvas/nodeShapes/rectFallbackPainter';
-import { pathFromPlane } from 'canvas/planeClips';
+import { pathFromPlane } from 'canvas/picking/planeClips';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import type { RectPose } from 'core/scene/types';
 import type { PlaneMap } from 'core/viewport/parallax';

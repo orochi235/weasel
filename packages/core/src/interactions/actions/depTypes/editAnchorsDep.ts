@@ -3,7 +3,7 @@ import type { Op } from 'core/ops/types';
 import type { CommitSelection } from '../defaultCommitAdapter';
 import type { PathEditExtension, PathEditMark, PathEditOther, PathEditStore } from 'domains/paths/pathEditExtension';
 import type { HandleLocks } from '../edit-anchors/params';
-import type { NodeShapes } from 'canvas/nodeShapeRegistry';
+import type { NodeShapes } from 'canvas/shapeTrait/nodeShapeRegistry';
 
 /** An edit as {@link EditAnchorsDep.finishEdit} finishes it: the edited node's world path, and the other nodes it
  *  changes with it, as the extensions answered them: a new world path, data to set, or a removal. */

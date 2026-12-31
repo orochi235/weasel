@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import { createHistory } from '@weasel-js/history';
 import type { Journal } from '@weasel-js/history';
 import { useScene } from 'core/scene/useScene';
-import { sceneToAdapter } from 'canvas/sceneAdapter';
+import { sceneToAdapter } from 'canvas/sceneAdapter/sceneAdapter';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { asNodeId } from 'core/scene/types';
 

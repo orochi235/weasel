@@ -5,19 +5,19 @@ import type { Path } from '@weasel-js/geom';
 import { commandsBox, type DrawCommand } from '@weasel-js/renderer';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
-import { annotationLayerIds } from 'core/scene/annotation';
-import { nodeGates } from 'core/scene/nodeGates';
-import { composesFrames } from 'core/scene/composeFrame';
-import { isDocument } from 'core/scene/documentOf';
+import { annotationLayerIds } from 'core/scene/layers/annotation';
+import { nodeGates } from 'core/scene/nodeState/nodeGates';
+import { composesFrames } from 'core/scene/posing/composeFrame';
+import { isDocument } from 'core/scene/saving/documentOf';
 import { planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { derivedFramePose, resolveDerivedPath, sceneDepLookupAt, scenePaintedPoseOf } from '../nodeDraw/derivedPath';
-import { effectivePose } from 'core/scene/effectivePose';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import { indexedCandidates, indexedCopies } from '../pickIndex/scenePickIndex';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
 import { sceneParentsOf, sceneShownPathOf } from './scenePickReads';
-import { flagsAsShown, nodeAsShown, nodesAsShown, shownGateSource } from 'core/scene/nodeAsShown';
+import { flagsAsShown, nodeAsShown, nodesAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
 
 /** How a pick over a scene reads it: the asking view's poses, alpha, layers and camera, and whether to index it. */
 export interface ScenePickSourceOptions<TPose> extends ViewPickGates {

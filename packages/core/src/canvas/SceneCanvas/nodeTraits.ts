@@ -2,8 +2,8 @@
  * The node-kind traits a set of presets brings, as one public reading: what a
  * canvas classifies, builds and paints with, and what a properties panel edits.
  */
-import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
-import type { NodePropertiesEntry } from 'core/scene/NodeProperties';
+import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
+import type { NodePropertiesEntry } from 'core/scene/nodeState/NodeProperties';
 import type { InsertNodeFactories } from '../deps/insertFactories';
 import type { NodeShapeEntry } from '../shapeTrait/NodeShape';
 import { resolveFeatures, type FeaturePreset, type PresetNodeShape } from './features';

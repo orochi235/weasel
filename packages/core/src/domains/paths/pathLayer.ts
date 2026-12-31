@@ -9,10 +9,10 @@
 import { type DrawCommand } from '@weasel-js/renderer';
 import { type CommandStroke, type CommandFill, type VertexWidth } from '@weasel-js/paint';
 import { subscribeToSources, type RenderLayer } from 'core/layers/render';
-import { paintOverrideSources, pathColorsOrBase, type PaintOverrides } from 'canvas/paintOverrides';
+import { paintOverrideSources, pathColorsOrBase, type PaintOverrides } from 'canvas/nodeDraw/paintOverrides';
 import { type Path, countPathAnchors } from '@weasel-js/geom';
 import type { TrimOverride, VertexColorChannel } from '@weasel-js/animator';
-import { overrideTrim } from 'canvas/trimOverrides';
+import { overrideTrim } from 'canvas/nodeDraw/trimOverrides';
 import { isDev } from '@weasel-js/react';
 
 const PLACEHOLDER_FILL: CommandFill = { paint: { color: '#ffffff' } };

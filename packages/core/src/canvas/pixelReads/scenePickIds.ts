@@ -5,7 +5,7 @@
 import { createPart } from '@weasel-js/registry';
 import { MAX_PICK_ID } from '@weasel-js/renderer';
 import { asNodeId, type NodeId } from 'core/scene/types';
-import { documentScene } from 'core/scene/editingSession';
+import { documentScene } from 'core/scene/sessions/editingSession';
 
 /** One scene's node ids and the numbers its paint carries for them. */
 export interface ScenePickIds {

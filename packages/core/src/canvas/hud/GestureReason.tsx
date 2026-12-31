@@ -10,7 +10,7 @@ import { type View } from 'core/viewport/view';
 import { viewScreenToWorld } from '@weasel-js/geom';
 import type { CanvasProps } from '../surface/canvasProps';
 import { surfaceWorldToClient } from '../deps/surface';
-import { resolveOverlays } from 'interactions/actions/resolveOverlays';
+import { resolveOverlays } from 'interactions/actions/previews/resolveOverlays';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { useOptionalViewRegistry } from '../subviews/viewRegistry';
 import s from './GestureReason.module.css';

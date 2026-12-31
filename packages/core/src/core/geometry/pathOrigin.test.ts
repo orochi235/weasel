@@ -5,9 +5,9 @@ import {
 import { parseSnapshot, stringifySnapshot } from 'core/persistence/codec';
 import { regionTakes, polygonRegion, rectRegion } from './regionHit';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { pathFromParts } from 'core/scene/derivedParts';
+import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { createScene, loadScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import type { SavedScene } from 'core/scene/types';
 
 const FAR = 262_144;

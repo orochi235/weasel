@@ -135,7 +135,7 @@ Keymaps answer the same question for their own sequences (`keymapShortcuts`, [§
 `modal.ts`, and `gestureDispatcherOptions.ts`; `packages/routing/src/tools/types.ts`, `routeTypes.ts`,
 `toolShortcuts.ts`, `useToolShortcuts.ts`, and `describeShortcuts.ts`; `packages/routing/src/index.ts`;
 `packages/core/src/interactions/actions/defaults/toolActivate.ts`, `packages/core/src/tools/useKeybindings.ts`, and
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts`; `packages/editor/src/editorCommands.ts`; and
+`packages/core/src/canvas/SceneCanvas/props.ts`; `packages/editor/src/editorCommands.ts`; and
 `packages/ui/src/components/ShortcutSheet/` (2026-12-12). Read at the level of exported signatures and doc
 comments, with the keyboard channel's keydown handler read in full.
 

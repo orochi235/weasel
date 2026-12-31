@@ -13,9 +13,9 @@ import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
-import type { DrawnBoxes } from 'interactions/actions/drawnBoxes';
-import type { ColorAtDep, NodeAtPointDep, ViewApi } from 'interactions/actions/depSchema';
-import type { SnapDep } from 'interactions/actions/snapDep';
+import type { DrawnBoxes } from 'interactions/actions/targets/drawnBoxes';
+import type { ColorAtDep, NodeAtPointDep, ViewApi } from 'interactions/actions/depTypes/depSchema';
+import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
 import type { View } from 'core/viewport/view';
 import type { LayerSampleArgs } from '../pixelReads/layerSample';
 import { useSnapDepSource } from '../deps/snap';

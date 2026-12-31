@@ -6,12 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
-import { expectSamePose } from 'core/scene/frameFixture';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { expectSamePose } from 'core/scene/posing/frameFixture';
 import type { DerivedDep, Node, RectPose } from 'core/scene/types';
 import { linePath, type Path } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
-import { resolvePreviews } from 'interactions/actions/resolvePreviews';
+import { resolvePreviews } from 'interactions/actions/previews/resolvePreviews';
 import { buildSceneTree } from './buildSceneTree';
 import { insertSite } from '../deps/insertSite';
 import { pickWalk, scenePickSource } from '../picking/pickWalk';

@@ -13,7 +13,7 @@ import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId } from 'core/scene/types';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
 import type { TextOutlineSource } from '@weasel-js/text';
-import { NodeOutlineError } from 'canvas/nodeOutline';
+import { NodeOutlineError } from 'canvas/shapeTrait/nodeOutline';
 import { textOutlineOf } from './textOutline';
 import type { TextNodeData } from './textPainter';
 import { applyCreateOutlines, type CreateOutlinesAdapter } from '@weasel-js/path-tools';

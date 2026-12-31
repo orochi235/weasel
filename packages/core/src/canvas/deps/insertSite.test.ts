@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_A, PAGE_B, pagedScene } from 'core/pages/pagedFixture';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { insertSite, siteIn } from './insertSite';
 
 describe('insertSite', () => {

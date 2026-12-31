@@ -7,7 +7,7 @@ import type { Scene, NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { createPathEditState } from 'domains/paths/pathEditState';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import type { RectPose } from 'core/scene/types';
 import { viewerSelection } from 'core/selection/viewerSelection';
 import { PathBuilder } from '@weasel-js/geom';

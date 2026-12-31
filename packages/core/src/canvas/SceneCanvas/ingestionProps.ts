@@ -1,7 +1,7 @@
 import type { PasteOmission } from 'core/adapters/types';
 import type { NodeId } from 'core/scene/types';
 import type { ContentHandlerEntry, KitHandlersOption } from 'domains/ingestion';
-import type { SvgIngestOptions } from 'interactions/actions/depSchema';
+import type { SvgIngestOptions } from 'interactions/actions/depTypes/depSchema';
 
 /** `<SceneCanvas ingestion>`: external content arriving by OS drop, clipboard
  *  paste, or the file picker. Memoize `handlers` and `clipboard.reviver`:

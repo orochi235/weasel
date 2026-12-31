@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createScene, type DrawCommand } from '@weasel-js/core';
 import { ellipsePath } from '@weasel-js/geom';
 import { parseLbx, type ImageObject, type RectObject } from 'bil-lbx';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { lbxObjectsCommand, Printers, renderLabel, sceneToLbx, tapeForWidthMm } from '@weasel-js/p-touch';
 
 const tape = tapeForWidthMm(12)!;

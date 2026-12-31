@@ -3,7 +3,7 @@ import { fitViewToPage, pageInView } from 'core/pages/fitViewToPage';
 import type { FitViewToBoundsOptions, ViewportDims } from 'core/viewport/fitViewToBounds';
 import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from 'interactions/actions/depSchema';
+import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 
 /**
  * Where a step goes: `by` places along the page order from the page in view

@@ -1,12 +1,12 @@
-import { drawnBoundsOf, inkExtentsOf, type DrawnBoundsOptions, type DrawnBoundsScene } from 'canvas/drawnBounds';
-import { drawnBoundsScene } from 'canvas/derivedPath';
+import { drawnBoundsOf, inkExtentsOf, type DrawnBoundsOptions, type DrawnBoundsScene } from 'canvas/bounds/drawnBounds';
+import { drawnBoundsScene } from 'canvas/nodeDraw/derivedPath';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
-import { documentOf } from 'core/scene/documentOf';
+import { documentOf } from 'core/scene/saving/documentOf';
 import type { NodeId } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { DrawnBoxesSource } from 'interactions/actions/drawnBoxes';
-import { poseDescriptorOf } from 'interactions/actions/poseDescriptorDep';
-import { scenePoseFrame } from 'interactions/actions/poseFrame';
+import type { DrawnBoxesSource } from 'interactions/actions/targets/drawnBoxes';
+import { poseDescriptorOf } from 'interactions/actions/depTypes/poseDescriptorDep';
+import { scenePoseFrame } from 'interactions/actions/transforms/poseFrame';
 
 const NO_SCENE: DrawnBoundsScene = { get: () => undefined };
 

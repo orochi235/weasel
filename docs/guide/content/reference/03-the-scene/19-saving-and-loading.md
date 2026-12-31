@@ -314,7 +314,7 @@ filled nodes still paint.
 (`loadScene`, `loadState`, `sceneSessions`), and `types.ts` (`toJSON`, `loadState`);
 `packages/core/src/core/persistence/codec.ts` and `sceneDocument.ts`; `packages/geom/src/typedArrayJson.ts`;
 `packages/core/src/core/pages/pageRunLayout.ts` and `pageClip.ts`;
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/sceneProps.ts` and `useBakedScene.ts`;
+`packages/core/src/canvas/SceneCanvas/sceneProps.ts` and `useBakedScene.ts`;
 `apps/site/demos/SceneDemo.tsx` and `apps/site/demos/__tests__/sceneDocuments.test.ts`; and
 `packages/core/src/barrel/scene.ts`, `barrel/persistence.ts`, `import-shims/engine.ts`, `import-shims/json.ts`,
 and `package.json` for the exports (2026-12-12).

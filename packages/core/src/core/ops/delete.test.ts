@@ -4,7 +4,7 @@ import { defaultOpRegistry } from './registry';
 import { createHistory } from './createHistory';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
 import { asNodeId } from 'core/scene/types';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 
 interface Obj { id: string; value: number; parent: string | null }
 

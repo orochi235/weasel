@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { asNodeId } from 'core/scene/types';
-import { defaultPaintBounds } from 'canvas/defaultDrawOne';
+import { defaultPaintBounds } from 'canvas/nodeDraw/defaultDrawOne';
 import { sceneSubtreeCull } from 'canvas/reach/sceneVisibility';
 import { reachTreeBuildCount } from 'canvas/reach/reachTree';
 import { streamScene, type SceneCell, type SceneSource } from './streamScene';

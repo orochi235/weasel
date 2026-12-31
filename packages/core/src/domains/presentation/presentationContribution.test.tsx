@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { SceneCanvas } from 'canvas/SceneCanvas';
+import { SceneCanvas } from 'canvas/SceneCanvas/SceneCanvas';
 import { createScene } from 'core/scene/scene';
 import { createPageRun, placedPagesOf } from 'core/pages/pageNodes';
 import { fitViewToPage } from 'core/pages/fitViewToPage';

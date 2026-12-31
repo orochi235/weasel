@@ -1,11 +1,11 @@
 /** What a text node offers path snapping: its box, since its silhouette is line boxes, not a drawn outline. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { asNodeId, type Scene } from '@weasel-js/core';
-import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import { createSession2d } from 'domains/snap/session2d';
 import { pathSnapSource, type PathSnapSourceOptions } from 'domains/paths/pathSnap/pathSnapSource';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 const FREE: SnapMods = { suspend: false, constrain: false };

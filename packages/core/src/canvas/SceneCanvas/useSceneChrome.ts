@@ -3,7 +3,7 @@ import { useCallback, useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Dispatcher, RuleCtx } from '@weasel-js/routing';
 import type { NodeId } from 'core/scene/types';
-import type { SceneChanges } from 'core/scene/sceneChanges';
+import type { SceneChanges } from 'core/scene/store/sceneChanges';
 import type { View } from 'core/viewport/view';
 import { mergeVisibilityRules, never, useHoverTracking, type HoverTracking, type VisibilityRules } from 'domains/chrome-caps';
 import {

@@ -2,7 +2,7 @@
  * The scene walks' half of `PoseOverride.data`: handing painters and cull
  * bounds each node as the scene shows it, through `nodeAsShown`.
  */
-import { nodeAsShown, type ShownDataSource } from 'core/scene/nodeAsShown';
+import { nodeAsShown, type ShownDataSource } from 'core/scene/nodeState/nodeAsShown';
 import type { NodeId } from 'core/scene/types';
 
 /** `fn`, a painter or a cull's bounds, handed each node as it shows. */

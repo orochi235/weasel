@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { loadScene } from 'core/scene/scene';
-import type { SavedScene } from 'core/scene/serializedTypes';
+import type { SavedScene } from 'core/scene/saving/serializedTypes';
 import type { Scene } from 'core/scene/types';
-import type { PoseComposition } from 'core/scene/composePose';
+import type { PoseComposition } from 'core/scene/posing/composePose';
 import type { SceneCanvasSceneProps } from './sceneProps';
 
 /**

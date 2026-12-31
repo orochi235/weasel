@@ -10,8 +10,8 @@
  * costs.
  */
 import { group } from './group';
-import { derivedDepOf, effectivePose } from 'core/scene/effectivePose';
-import { resolveDerivedPath } from 'core/scene/derivedPath';
+import { derivedDepOf, effectivePose } from 'core/scene/posing/effectivePose';
+import { resolveDerivedPath } from 'core/scene/derived/derivedPath';
 import type { NodeId } from 'core/scene/types';
 import { diagramScene, type BenchPose } from './fixtures';
 

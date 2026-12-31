@@ -16,10 +16,10 @@ import { SurfaceCanvasContext, SurfaceContext } from '../../surface/SurfaceConte
 import type { SurfaceClear, SurfaceHandle } from '../../surface/useTiledSurface';
 import { useTiledSurface } from '../../surface/useTiledSurface';
 import { insertedGeometry } from '../overlay/AnnotationOverlay';
-import { AnnotationTargets } from './AnnotationTargets';
 import { Harness, stubBox } from '../overlay/overlay.fixture';
 import { createMarkStore } from '../records/store';
 import type { AnnotationsCapability, AnnotationTarget } from '../types';
+import { AnnotationTargets } from './AnnotationTargets';
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(

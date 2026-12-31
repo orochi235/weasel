@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 import { defaultDrawOne } from './defaultDrawOne';
 import { createScene } from 'core/scene/scene';
-import { nodeMemoSlotCount } from 'core/scene/nodeMemo';
+import { nodeMemoSlotCount } from 'core/scene/nodeState/nodeMemo';
 import type { DerivedDep, Node, RectPose } from 'core/scene/types';
 import { linePath } from '@weasel-js/geom';
 

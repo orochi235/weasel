@@ -1,6 +1,6 @@
 import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
-import { samePoseValue, snapshotPose } from 'core/scene/poseSnapshot';
+import { samePoseValue, snapshotPose } from 'core/scene/poseWrites/poseSnapshot';
 import type { AnimationHandle } from '@weasel-js/animator';
 import { startWatched } from '../watchedStart';
 import { poseKey } from '../poseHelpers';

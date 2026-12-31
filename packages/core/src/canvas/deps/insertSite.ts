@@ -1,16 +1,16 @@
 import type { NodeId } from 'core/scene/types';
-import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
+import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { insertParent, type LayerPlaneOf } from 'canvas/deps/insertParent';
-import { admitsChild } from 'interactions/actions/admitsChild';
-import { composesFrames } from 'core/scene/composeFrame';
-import { scenePoseFrame } from 'interactions/actions/poseFrame';
+import { admitsChild } from 'interactions/actions/targets/admitsChild';
+import { composesFrames } from 'core/scene/posing/composeFrame';
+import { scenePoseFrame } from 'interactions/actions/transforms/poseFrame';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
 import { pageIdOf, pageNodeOf } from 'core/pages/pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 import { planeToPlane, rectToPlane } from 'core/viewport/parallax';
-import { childInsertLayerOf, insertLayerOf } from 'core/scene/insertLayer';
+import { childInsertLayerOf, insertLayerOf } from 'core/scene/hierarchy/insertLayer';
 
 /** Where a new node lands: its parent, its layer, and how a world pose becomes its stored one. */
 export interface InsertSite {

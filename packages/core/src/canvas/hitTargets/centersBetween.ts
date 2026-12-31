@@ -1,7 +1,7 @@
 import { boundsOfPaths, invert, meanScale, multiply, transformPath, type Affine, type Path } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
-import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/pickWalk';
-import { adapterPickSource, type PickAdapter } from 'canvas/adapterPickSource';
+import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/picking/pickWalk';
+import { adapterPickSource, type PickAdapter } from 'canvas/picking/adapterPickSource';
 import { framedBounds, poseDescriptorForNode, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import { poseOutline, regionBoundsOf } from 'core/geometry/regionHit';

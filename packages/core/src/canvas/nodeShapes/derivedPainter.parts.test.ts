@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ellipsePath, linePath } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { INHERIT, type Fill, type Stroke, solid, solidStroke } from '@weasel-js/paint';
-import { pathFromParts, type DerivedPart } from 'core/scene/derivedParts';
+import { pathFromParts, type DerivedPart } from 'core/scene/derived/derivedParts';
 import { DERIVED_PAINTER, partsCover } from './derivedPainter';
 import { PATH_PAINTER } from './pathPainter';
 import { SHAPE_PAINTER } from './shapePainter';

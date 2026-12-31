@@ -4,7 +4,7 @@ import { blur, type DrawCommand } from '@weasel-js/renderer';
 import { buildSceneViewCommands, sceneViewFrame } from './sceneViewRender';
 import { defaultDrawOne, defaultPaintBounds } from '../nodeDraw/defaultDrawOne';
 import { translate } from '@weasel-js/geom';
-import { OUTPUT_GRID_KEY } from 'core/scene/outputGrid';
+import { OUTPUT_GRID_KEY } from 'core/scene/poseWrites/outputGrid';
 
 type Pose = { x: number; y: number; width: number; height: number };
 

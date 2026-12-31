@@ -6,8 +6,8 @@ import { useLabChromeContext } from '../../chrome/LabChrome';
 import { useLabCommandsOptional } from '../../lab/LabContext';
 import { PersistedFloatingPanel } from '../../primitives/PersistedFloatingPanel';
 import type { TrialTool } from '../../tools/types';
-import { useLabMarkStores } from '../records/labMarkStores';
 import { useMarkGesture } from '../markModel/markGesture';
+import { useLabMarkStores } from '../records/labMarkStores';
 import { selectionBar, selectionToRestyle } from './paletteSelection';
 import { useLabToolOptionValues } from './useLabToolOptions';
 

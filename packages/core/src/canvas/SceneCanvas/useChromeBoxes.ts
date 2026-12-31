@@ -1,7 +1,7 @@
 /** The boxes a canvas's chrome, content bounds and dispatcher read its nodes by: as drawn, or a `geometry.boundsOf`'s. */
 import { useMemo, type RefObject } from 'react';
-import { createLayerPlaneLookup } from 'canvas/pickWalk';
-import { drawnBoundsOf, ownDrawnBoundsOf, type ReaderOptions, type DrawnBoundsScene, type PaintsOwn } from 'canvas/drawnBounds';
+import { createLayerPlaneLookup } from 'canvas/picking/pickWalk';
+import { drawnBoundsOf, ownDrawnBoundsOf, type ReaderOptions, type DrawnBoundsScene, type PaintsOwn } from 'canvas/bounds/drawnBounds';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { asNodeId, type Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';

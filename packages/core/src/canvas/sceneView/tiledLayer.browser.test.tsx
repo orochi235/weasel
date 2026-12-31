@@ -8,7 +8,7 @@ import { createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { SceneCanvas, SceneViewCanvas, createScene, readCanvasPixels, tileHostOf, type SceneCanvasApi } from '@weasel-js/core';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { cachedCanvasRenderer } from '../backend/canvasRenderer';
 
 const roots: { root: Root; host: HTMLDivElement }[] = [];

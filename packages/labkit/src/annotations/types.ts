@@ -2,10 +2,10 @@ import type { Rect } from '@weasel-js/geom';
 import type { RefObject } from 'react';
 import type { ViewTransform2D } from '../instrument/types';
 import type { TrialInfo } from '../state/types';
-import type { SerializedMarkHistory } from './records/history';
 import type { MarkStyle, PaintableMark } from './export/paint';
-import type { MarkScene } from './records/store';
 import type { ContentSize, ContentWindow } from './overlay/view';
+import type { SerializedMarkHistory } from './records/history';
+import type { MarkScene } from './records/store';
 
 /** A point in fractions of a target's content box. */
 export interface FracPoint {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { translate, type Path } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import type { RectPose } from 'core/scene/composePose';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import type { RectPose } from 'core/scene/posing/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import type { NodeId } from 'core/scene/types';
 import { planeMap } from 'core/viewport/parallax';
-import { worldPoses } from 'interactions/actions/poseFrame';
+import { worldPoses } from 'interactions/actions/transforms/poseFrame';
 import { sceneContentBounds, type ContentBoundsOptions } from './contentBounds';
 import { drawnBoundsScene } from '../nodeDraw/derivedPath';
 import { contentBoxes, drawnAabbOf } from './drawnBounds';

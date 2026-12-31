@@ -10,7 +10,7 @@ import { worldPoseOf } from '../../interactions/actions/transforms/poseFrame';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose } from 'core/scene/types';
-import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
 import { type Path, linePath } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
 import type { DrawCommand } from '@weasel-js/renderer';

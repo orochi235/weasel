@@ -19,9 +19,9 @@ import {
   type UseSceneTextEditReturn,
   useSceneTextEdit,
 } from '@weasel-js/text-tools';
+import { MARK_COLOR, MARK_TEXT_SIZE } from '../export/paint';
 import type { WorldRect } from '../markModel/frac';
 import type { MarkScene } from '../markModel/markScenes';
-import { MARK_COLOR, MARK_TEXT_SIZE } from '../export/paint';
 import type { AnnotationData } from '../types';
 
 /** A mark as the text editor reads it: none of text-tools' default fields is ever written to it. */

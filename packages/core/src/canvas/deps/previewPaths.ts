@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { createLatest } from '@weasel-js/registry';
 import { useDepSource } from '@weasel-js/routing/react';
-import { createPathOverlay, type TransientPath } from 'canvas/pathOverlay';
+import { createPathOverlay, type TransientPath } from 'canvas/layers/pathOverlay';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 
 /** Paths drawn over the canvas until the function `show` returns is called.

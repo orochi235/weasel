@@ -19,7 +19,7 @@ import { WeaselRenderer } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { TEXT_PAINTER } from '@weasel-js/text-tools';
 import { hitTestLassoPolygon, hitTestRect } from 'canvas/deps/hitTestArea';
-import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { benchFontJson } from '../bench/fixtures';

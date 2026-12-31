@@ -254,7 +254,7 @@ frame. A loop whose target is portaled into another window is gated on, and time
 `useRedrawOn.ts`, `useLateContentRedraw.ts`, `useLayerStack.ts`, `useCanvasView.ts`, `viewSnap.ts`, `Canvas.tsx`,
 `canvasProps.ts`, `canvasExtension.ts`, `surfaceContribution.ts`, `paintOverrides.ts`, `SceneCanvas.tsx`,
 `DrawCanvas.tsx`, `SceneViewCanvas.tsx`, and the tests `Canvas.frameLoop.test.tsx`, `Canvas.redrawOn.test.tsx`, and
-`Canvas.lateContent.test.tsx`), `packages/core/src/canvas/SceneCanvas/SceneCanvas/` (`useSceneRedrawSources.ts`,
+`Canvas.lateContent.test.tsx`), `packages/core/src/canvas/SceneCanvas/` (`useSceneRedrawSources.ts`,
 `contributionFrameHooks.ts`, `useSceneCanvasHandle.ts`, `props.ts`, `canvasPassThrough.ts`),
 `packages/core/src/core/layers/redrawSource.ts`, `packages/core/src/core/layers/render.ts`,
 `packages/core/src/barrel/canvas.ts`, `packages/core/src/barrel/viewport.ts`,

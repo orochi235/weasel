@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import { booleanGroupFields } from 'core/scene/booleanGroup';
+import { booleanGroupFields } from 'core/scene/derived/booleanGroup';
 import type { RectPose } from 'core/scene/types';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
-import 'canvas/NodeShape';
-import 'canvas/ownClip';
+import 'canvas/shapeTrait/NodeShape';
+import 'canvas/nodeDraw/ownClip';
 import { enteredOperandOutlines } from './enteredOperands';
 import { createEnteredGroupFrameLayer } from './enteredGroupFrame';
 

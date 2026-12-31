@@ -1,6 +1,6 @@
 /** The core's built-in outlines answer what the painters do, for every built-in kind: one copy of the geometry. */
 import { describe, expect, it } from 'vitest';
-import { findShapeSilhouette } from 'canvas/NodeShape';
+import { findShapeSilhouette } from 'canvas/shapeTrait/NodeShape';
 import { asNodeId, type Node } from '../types';
 import { builtInOutline } from './builtInOutlines';
 

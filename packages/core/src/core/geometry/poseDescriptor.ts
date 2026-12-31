@@ -2,7 +2,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { extentScale, lerp, multiply, poseLinearOf, rotate, wrapAngle, type PoseLinear } from '@weasel-js/geom';
 import type { TargetAxes } from '@weasel-js/animator';
-import type { PoseComposition } from 'core/scene/composeFrame';
+import type { PoseComposition } from 'core/scene/posing/composeFrame';
 
 const IDENTITY_LINEAR = [1, 0, 0, 1] as const;
 

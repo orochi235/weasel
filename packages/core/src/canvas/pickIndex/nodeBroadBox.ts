@@ -11,11 +11,11 @@
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
-import { derivedWorldBounds, findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
+import { derivedWorldBounds, findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { regionBoundsOf } from 'core/geometry/regionHit';
-import type { InheritedPaint } from 'core/scene/inheritedPaint';
+import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 
 /** `[minX, minY, maxX, maxY]`, the layout `createBvh(2)` takes. */

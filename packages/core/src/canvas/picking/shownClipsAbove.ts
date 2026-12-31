@@ -1,7 +1,7 @@
 import type { Path } from '@weasel-js/geom';
 import type { AnyScene } from 'core/scene/anyScene';
 import type { NodeId } from 'core/scene/types';
-import { worldPoses } from 'interactions/actions/poseFrame';
+import { worldPoses } from 'interactions/actions/transforms/poseFrame';
 import { mayClip } from '../bounds/contentLevels';
 import { sceneDerivedPathOf } from '../nodeDraw/derivedPath';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';

@@ -1,6 +1,6 @@
 import { hitPredicate } from '@weasel-js/gestures';
 import type { Action, AffordanceHit, InvocationCtx } from '@weasel-js/routing';
-import type { SurfaceContribution } from 'canvas/surfaceContribution';
+import type { SurfaceContribution } from 'canvas/extension/surfaceContribution';
 import type { ViewMarkerGrab } from './viewMarker';
 
 /** The action id a drag on a view marker routes to. */

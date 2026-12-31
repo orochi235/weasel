@@ -7,7 +7,7 @@ import { _resetPaintKindsForTests } from '@weasel-js/paint-kinds/test-seams';
 import { getPaintKind, registerPaintKindLoader } from '@weasel-js/paint-kinds';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { getImageBitmap, imageStatus, type ImageRasterSize } from '@weasel-js/renderer';
 import { registerMarker } from '@weasel-js/stroke';

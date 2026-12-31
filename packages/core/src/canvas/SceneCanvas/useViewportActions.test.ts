@@ -10,7 +10,7 @@ vi.mock('@weasel-js/routing/react', async (importOriginal) => ({
 }));
 
 const { useViewportActions } = await import('./useViewportActions');
-const { actionSetKeyOf, useActionSet } = await import('interactions/actions/useActionSet');
+const { actionSetKeyOf, useActionSet } = await import('interactions/actions/params/useActionSet');
 const { createTouchZoomAction } = await import('interactions/actions/defaults/touchZoom');
 
 function fakeRegistry(): { reg: ActionsRegistry; ids: Set<string> } {

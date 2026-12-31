@@ -11,7 +11,7 @@
  * coordinate an integer.
  */
 import { createScene } from 'core/scene/scene';
-import { RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
+import { RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
 import { asNodeId, type RectPose, type Scene } from 'core/scene/types';
 
 /** The data each frame fixture node carries. */

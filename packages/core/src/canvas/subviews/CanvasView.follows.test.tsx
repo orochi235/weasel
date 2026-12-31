@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { SceneCanvas } from '../SceneCanvas/SceneCanvas';
 import { CanvasView } from './CanvasView';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import type { View } from 'core/viewport/view';
 import type { NodeId } from 'core/scene/types';
 import type { RenderLayer } from 'core/layers/render';

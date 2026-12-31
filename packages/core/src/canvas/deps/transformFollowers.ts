@@ -1,5 +1,5 @@
 import { useDepSource } from '@weasel-js/routing/react';
-import type { TransformFollower } from 'interactions/actions/transformFinish';
+import type { TransformFollower } from 'interactions/actions/transforms/transformFinish';
 
 /**
  * Add a follower to the `transformFollowers` dep for the lifetime of the

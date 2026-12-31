@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import { documentOf } from 'core/scene/documentOf';
-import { createEditingSession } from 'core/scene/editingSession';
+import { documentOf } from 'core/scene/saving/documentOf';
+import { createEditingSession } from 'core/scene/sessions/editingSession';
 import type { View } from 'core/viewport/view';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { buildSceneTree } from '../sceneSlot/buildSceneTree';

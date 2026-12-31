@@ -357,7 +357,7 @@ actions.
 
 ## Read from
 
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/`: `features.ts`, `presetBuild.ts`, `presetMerge.ts`, `presetOrder.ts`,
+`packages/core/src/canvas/SceneCanvas/`: `features.ts`, `presetBuild.ts`, `presetMerge.ts`, `presetOrder.ts`,
 `presetTraits.ts`, `usePresetTraits.ts`, `PresetComponents.tsx`, `describePresets.ts`, `nodeTraits.ts`,
 `useCanvasTools.ts` (`useEnabledFeatures`, the action order), `useSceneStandardActions.ts` and
 `useViewportWithoutView.ts` (the `view` id), `useSceneChrome.ts`, `props.ts` (`features`), `builtinToolSets.ts`,

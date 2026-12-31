@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useScene } from 'core/scene/useScene';
 import { asNodeId, type NodeId } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
-import { useSceneAdapter } from 'canvas/useSceneAdapter';
+import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegistry';
 import { useScenePickers } from './useScenePickers';
 import { useSceneCanvasChrome } from './useSceneChrome';

@@ -3,7 +3,7 @@ import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { pathContainsPoint, type PolygonPath } from '@weasel-js/geom';
 import { findShapeSilhouette, type SceneNode as Node } from '@weasel-js/core';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 /** Serve FIXTURE_FONT (glyphs 'A' and 'B') to `registerFont`. */

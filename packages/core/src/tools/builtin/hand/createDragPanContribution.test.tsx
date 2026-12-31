@@ -3,7 +3,7 @@ import { render, act } from '@testing-library/react';
 import { createRef } from 'react';
 import type { SceneCanvasApi } from '../../../canvas/extension/canvasExtension';
 import { SceneCanvas } from '../../../canvas/SceneCanvas/SceneCanvas';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import type { View } from 'core/viewport/view';
 import { createDragPanContribution } from './createDragPanContribution';

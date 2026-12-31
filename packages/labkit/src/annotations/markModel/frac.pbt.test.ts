@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { labWorldToScreen } from '../../canvas/canvasCoords';
 import { configValueAt, hasConfigPath, withConfigValueAt } from '../../config/path';
 import { configTree, leafValue, path, runs, tally, timeoutFor } from '../../pbt.fixture';
+import { fitView } from '../overlay/view';
+import type { FracPoint, FracRect } from '../types';
 import {
   boundsOf,
   fracContains,
@@ -20,8 +22,6 @@ import {
   worldToFrac,
 } from './frac';
 import { isStale, seenValues } from './staleness';
-import type { FracPoint, FracRect } from '../types';
-import { fitView } from '../overlay/view';
 
 const RUNS = 200;
 

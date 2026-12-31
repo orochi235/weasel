@@ -7,10 +7,10 @@
  */
 import type { Affine, Rect } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/composePose';
-import { OUTPUT_GRID_KEY } from 'core/scene/outputGrid';
+import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { OUTPUT_GRID_KEY } from 'core/scene/poseWrites/outputGrid';
 import { createScene } from 'core/scene/scene';
-import type { NodeLod } from 'core/scene/nodeLod';
+import type { NodeLod } from 'core/scene/nodeState/nodeLod';
 import type { Node, Scene } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';

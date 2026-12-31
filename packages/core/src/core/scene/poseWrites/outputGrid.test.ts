@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alignToGrid, snapToPitch, type OutputGrid } from '@weasel-js/geom';
 import { createSetPoseOp } from 'core/ops/setPose';
-import { buildSceneViewCommands } from 'canvas/sceneViewRender';
+import { buildSceneViewCommands } from 'canvas/sceneView/sceneViewRender';
 import { createScene, loadScene } from '../scene';
 import { asNodeId, type RectPose, type Scene } from '../types';
 import type { QuantizeRule } from '../store/useSceneOptions';

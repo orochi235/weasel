@@ -1,8 +1,8 @@
 /** A scene's painters answer for it alone, ahead of the default's, and leave when released. */
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { documentOf } from 'core/scene/documentOf';
-import { createEditingSession, readingWith } from 'core/scene/editingSession';
+import { documentOf } from 'core/scene/saving/documentOf';
+import { createEditingSession, readingWith } from 'core/scene/sessions/editingSession';
 import { asNodeId } from 'core/scene/types';
 import { findNodeShape, findShapeSilhouette, nodeShapeEntries, registerNodeShape, shapeCoversPoint } from './NodeShape';
 import { createNodeShapes, defaultNodeShapes, nodeShapesOf, resetNodeShapesForTests, scopedShapeClaims } from './nodeShapeRegistry';

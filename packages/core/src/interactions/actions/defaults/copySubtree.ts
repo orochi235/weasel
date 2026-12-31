@@ -6,9 +6,9 @@ import { createSetLockedOp } from 'core/ops/nodeFlags';
 import { copiedRoots, subtreeIds } from '../targets/selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
 import { worldEditToStorage, type Path } from '@weasel-js/geom';
-import { effectivePose } from 'core/scene/effectivePose';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { sceneDerivedPathOf } from 'canvas/derivedPath';
+import { sceneDerivedPathOf } from 'canvas/nodeDraw/derivedPath';
 import { scenePoseFrame } from '../transforms/poseFrame';
 
 /** What a copy is stored with. */

@@ -8,9 +8,9 @@
  */
 import { meanScale, type Affine, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { carryBoxPath } from 'core/scene/depFrame';
-import { inheritedPaintOf, inheritsPaint } from 'core/scene/inheritedPaint';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { carryBoxPath } from 'core/scene/derived/depFrame';
+import { inheritedPaintOf, inheritsPaint } from 'core/scene/nodeFields/inheritedPaint';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { Node, Scene } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';

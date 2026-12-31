@@ -4,7 +4,7 @@
  * canvas.
  */
 import { mergeContributions as mergeRoutingContributions } from '@weasel-js/routing';
-import type { DepName, DepSchema } from 'interactions/actions/depSchema';
+import type { DepName, DepSchema } from 'interactions/actions/depTypes/depSchema';
 import type { Contribution } from '../../tools/overlayBinding';
 import type { CanvasExtensionApi } from './canvasExtension';
 import type { CanvasViewProps } from '../subviews/CanvasView';

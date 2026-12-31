@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { CANVAS_CONTEXT_ATTRIBUTES, createScene, createRasterSession, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { blur, registerProgram, type DrawCommand } from '@weasel-js/renderer';
 
 interface Box { color: string }

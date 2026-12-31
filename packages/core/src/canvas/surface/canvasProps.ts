@@ -13,7 +13,7 @@ import type { ToolsApi } from '../../tools/overlayBinding';
 import type { DrawnBoundsScene } from '../bounds/drawnBounds';
 import type { CanvasBackend } from '../backend/canvasBackend';
 import type { ChromeColors } from 'core/selection/chromeColors';
-import type { RungId } from 'core/scene/nodeLod';
+import type { RungId } from 'core/scene/nodeState/nodeLod';
 import type { GestureSource } from '../frame/gestureBounds';
 import type { CanvasLayers } from '../layers/layerSlots';
 import type { CanvasViewState } from '../viewWiring/useCanvasView';

@@ -8,8 +8,8 @@ import { defineInstrument } from '../../instrument/defineInstrument';
 import { Lab } from '../../lab/Lab';
 import { LabContext, type LabContextValue } from '../../lab/LabContext';
 import { useAnnotations } from '../controls/AnnotationsContext';
-import { MARKS_COMMAND, useHoldMarks } from './labMarks';
 import type { AnnotationsApi } from '../types';
+import { MARKS_COMMAND, useHoldMarks } from './labMarks';
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(

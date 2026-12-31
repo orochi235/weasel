@@ -3,7 +3,7 @@
  *
  * The failure this file exists to prevent is chrome you can see but cannot
  * grab: paint size lives in `SceneCanvas` / `domains/selection/overlay` and
- * hit radius lives in `affordances/cornerResize` / `canvas/affordanceAt`, and
+ * hit radius lives in `affordances/cornerResize` / `canvas/hitTargets/affordanceAt`, and
  * before this they were five independent literal `8`s. Scaling one of them
  * for a coarse pointer and missing another is a silent, touch-only bug — and
  * one no assertion on a single constant can catch, so one test here takes

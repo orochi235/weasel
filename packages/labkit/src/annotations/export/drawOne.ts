@@ -1,9 +1,9 @@
 import type { DrawCommand, SceneNode, View } from '@weasel-js/core';
 import type { WorldRect } from '../markModel/frac';
 import { settledMarkData } from '../markModel/markShape';
-import { type MarkStyle, markCommands } from './paint';
 import { isMarkStale } from '../markModel/staleness';
 import type { AnnotationData, AnnotationMeaning, AnnotationTargetInfo } from '../types';
+import { type MarkStyle, markCommands } from './paint';
 
 /** What resolving a mark's appearance needs beyond the mark itself. The target's `positionDependsOn` and
  *  `positionValues` are what a mark is judged stale against. */

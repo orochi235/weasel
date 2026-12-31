@@ -1,5 +1,5 @@
 import type { View } from '@weasel-js/geom';
-import type { SnapBegin, SnapSession } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapSession } from 'interactions/actions/depTypes/snapDep';
 import { sourcesForRequest } from './gather';
 import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { resizeSubject } from './resizeBox';

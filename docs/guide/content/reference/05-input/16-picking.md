@@ -389,7 +389,7 @@ names in bold. It pins to the canvas's top-right corner, below `CursorCoordsHud`
 
 ## Read from
 
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/`: `geometryProps.ts`, `selectToolProps.ts`, `scenePointQuery.ts`,
+`packages/core/src/canvas/SceneCanvas/`: `geometryProps.ts`, `selectToolProps.ts`, `scenePointQuery.ts`,
 `useScenePickers.ts`, `usePointPick.ts`, `poseGeometry.ts`, `useNodeKinds.ts`, `defaultNodeRouting.ts`,
 `presetTraits.ts`, `useScenePicking.ts`, and `pointerProps.ts`; `packages/core/src/canvas/`: `pickWalk.ts`,
 `scenePickSource.ts`, `adapterPickSource.ts`, `topmostOf.ts`, `NodeShape.ts`, `nodeShapeTypes.ts`,

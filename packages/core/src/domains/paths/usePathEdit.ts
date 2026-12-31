@@ -1,7 +1,7 @@
 /**
  * The path-edit state and its anchor overlay for one canvas surface.
  */
-import type { NodeShapes } from 'canvas/nodeShapeRegistry';
+import type { NodeShapes } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { useLatest } from '@weasel-js/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PathEditHost, PathEditOpening } from 'canvas/SceneCanvas/pathEditHost';
@@ -11,7 +11,7 @@ import type { View } from 'core/viewport/view';
 import { liveAnchorMarkers, liveDrawnPath, liveEditablePath, type EditableShape } from './editablePath';
 import { shownIn, type NodeFrame } from './nodeFrame';
 import { createPathEditingOverlayLayer } from './pathEditingOverlayLayer';
-import type { PathEditingOverlaySlotConfig } from 'canvas/layerSlots';
+import type { PathEditingOverlaySlotConfig } from 'canvas/layers/layerSlots';
 import { createPathEditState, type PathEditState } from './pathEditState';
 import type { PathEditExtension } from './pathEditExtension';
 import { heldMark } from './selectedMark';

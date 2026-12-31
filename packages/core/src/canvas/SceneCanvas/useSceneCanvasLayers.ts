@@ -1,6 +1,6 @@
 import { useStableByContent } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { type RedrawSource, type RenderLayer } from 'core/layers/render';
 import type { PaintOverrides } from '../nodeDraw/paintOverrides';

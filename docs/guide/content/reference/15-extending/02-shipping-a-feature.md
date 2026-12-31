@@ -260,7 +260,7 @@ The checks that hold the line. All but `check:unnameable` run in `prepublishOnly
 ## Read from
 
 `packages/core/src/canvas/extension/surfaceContribution.ts`, `ambientContributions.tsx`, and `kitRequirements.ts`;
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/`: `contributionFrameHooks.ts`, `useContributionRoles.ts`, and `props.ts`
+`packages/core/src/canvas/SceneCanvas/`: `contributionFrameHooks.ts`, `useContributionRoles.ts`, and `props.ts`
 (`versionCheck`); `packages/core/src/version.ts`, `kitSettings.ts`, `kitSettingsSchema.ts`, `entries.ts`,
 `barrel/renderer.ts`, and `index.ts`; `packages/core/package.json`; `packages/routing/src/interactions/actions/action.ts`
 (`requires`, `params`) and `src/internal.ts`; `packages/path-tools/src/kitSettings.ts`, `presets.ts`, and its

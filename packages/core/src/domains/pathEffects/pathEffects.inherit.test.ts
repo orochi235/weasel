@@ -5,12 +5,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
-import { derivedPartsOf } from 'core/scene/derivedParts';
-import { effectivePose } from 'core/scene/effectivePose';
+import { derivedPartsOf } from 'core/scene/derived/derivedParts';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type AddNodeSpec, type RectPose } from 'core/scene/types';
-import { sceneDerivedPathOf } from 'canvas/derivedPath';
+import { sceneDerivedPathOf } from 'canvas/nodeDraw/derivedPath';
 import { PATH_EFFECT_DERIVATIONS, withPathEffectsRegistry } from './index';
 
 const G = asNodeId('g');

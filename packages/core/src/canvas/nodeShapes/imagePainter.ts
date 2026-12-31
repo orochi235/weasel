@@ -2,7 +2,7 @@ import {
   linePath, poseLinearOf, type Rect, type Scale2
 } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import type { NodeShapeEntry } from 'canvas/NodeShape';
+import type { NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
 import type { Node, RectPose } from 'core/scene/types';
 import {
   getImageBitmap, imageStatus, type ImageNodeData, type ImageRasterSize,
@@ -10,7 +10,7 @@ import {
 import type { DrawCommand } from '@weasel-js/renderer';
 import { standInImageBitmap } from '@weasel-js/renderer/internal';
 import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
-import { boxPath, claimsImage } from 'core/scene/builtInOutlines';
+import { boxPath, claimsImage } from 'core/scene/derived/builtInOutlines';
 
 // ─── Built-in painters ─────────────────────────────────────────────────
 

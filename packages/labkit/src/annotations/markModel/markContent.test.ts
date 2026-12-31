@@ -1,8 +1,8 @@
 import { asNodeId } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import { fitMarksToContent } from './markContent';
 import { createMarkStore, loadAnnotations } from '../records/store';
 import type { AnnotationTargetInfo, FracPoint } from '../types';
+import { fitMarksToContent } from './markContent';
 
 const at = (width: number, height = width): AnnotationTargetInfo[] => [
   { id: 't', content: { width, height } },

@@ -1,9 +1,9 @@
 import { act, render, waitFor } from '@testing-library/react';
 import { type RefObject, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AnnotationTargets } from './AnnotationTargets';
 import { createMarkStore } from '../records/store';
 import type { AnnotationsCapability } from '../types';
+import { AnnotationTargets } from './AnnotationTargets';
 
 type Fire = (target: Element, width: number, height: number) => void;
 

@@ -14,13 +14,13 @@ import {
   makeFrameFixture,
   type FrameFixtureData,
   type FrameFixtureLayer,
-} from 'core/scene/frameFixture';
+} from 'core/scene/posing/frameFixture';
 import {
   IDENTITY_POSE_COMPOSITION,
   RIGID_POSE_COMPOSITION,
   RECT_POSE_COMPOSITION,
   type PoseComposition,
-} from 'core/scene/composePose';
+} from 'core/scene/posing/composePose';
 import type { RectPose, Node } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import type { DrawCommand } from '@weasel-js/renderer';

@@ -241,7 +241,7 @@ In `packages/routing/src/interactions/actions/`: `lastOperation.ts`, `lastOperat
 `packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx` (`endOutgoingTool`);
 `packages/routing/src/tools/tuneToolOptions.ts`; `packages/routing/src/index.ts` (the `selectionSnapshot` dep) and
 `react.ts`; `packages/core/src/barrel/routing.ts`; `packages/core/src/canvas/deps/selectionSnapshot.ts` and
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/useSceneStandardActions.ts`;
+`packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts`;
 `packages/ui-canvas/package.json`, `packages/ui-canvas/src/index.ts`, and in
 `packages/ui-canvas/src/components/LastOperationPanel/`, `LastOperationPanel.tsx`, `LastOperationPanel.module.css`,
 and `index.ts`; `packages/editing/src/actions/insert/params.ts`; `packages/path-tools/src/tug/tugPath.ts`,

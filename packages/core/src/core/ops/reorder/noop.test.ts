@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { createMoveToIndexOp, createSetChildOrderOp } from './index';
 
 function twoRoots() {

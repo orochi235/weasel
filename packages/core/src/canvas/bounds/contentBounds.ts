@@ -1,8 +1,8 @@
 import type { Scale2 } from '@weasel-js/geom';
 import { unionAabb } from 'core/geometry/unionBounds';
-import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts, type DrawnParts } from 'core/scene/drawnParts';
-import { flagsAsShown, shownGateSource } from 'core/scene/nodeAsShown';
-import { hiddenLayerIds, partsGate, type GateSource } from 'core/scene/nodeGates';
+import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts, type DrawnParts } from 'core/scene/nodeFields/drawnParts';
+import { flagsAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
+import { hiddenLayerIds, partsGate, type GateSource } from 'core/scene/nodeState/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';

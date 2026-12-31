@@ -6,7 +6,7 @@ import { asNodeId } from 'core/scene/types';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import type { PathEffect } from 'core/scene/pathEffects/effects';
 import { PATH_EFFECT_DERIVATIONS, withPathEffectsRegistry } from 'domains/pathEffects/index';
-import { outsideGeneration } from 'core/scene/outsideReads';
+import { outsideGeneration } from 'core/scene/derived/outsideReads';
 import type { EffectItem } from 'core/scene/pathEffects/source';
 import { createSceneSnapIndexer } from 'domains/paths/pathSnap/sceneIndex';
 import { effectSourceFor } from 'domains/pathEffects/effectSources';

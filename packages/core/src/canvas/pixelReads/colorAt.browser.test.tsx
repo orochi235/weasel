@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom';
 import { SceneCanvas, createScene, readCanvasPixels, type RenderLayer, type SceneCanvasApi } from '@weasel-js/core';
 import { useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { blur, registerProgram, type DrawCommand } from '@weasel-js/renderer';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 
 let root: Root | null = null;
 let host: HTMLDivElement | null = null;

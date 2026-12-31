@@ -1,8 +1,8 @@
 import { invert, multiply, transformPath, type Affine, type Path } from '@weasel-js/geom';
-import { ownClipOf } from 'canvas/ownClip';
-import { ownCopiesOf } from 'canvas/copiesAbove';
-import type { NodeShapes } from 'canvas/NodeShape';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { ownClipOf } from 'canvas/nodeDraw/ownClip';
+import { ownCopiesOf } from 'canvas/bounds/copiesAbove';
+import type { NodeShapes } from 'canvas/shapeTrait/NodeShape';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 
 type SnapNode = Node<unknown, string, unknown>;

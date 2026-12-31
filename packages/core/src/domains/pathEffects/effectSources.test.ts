@@ -7,7 +7,7 @@ import { asNodeId, type RectPose } from 'core/scene/types';
 import { effectSourceFor, effectsShowing } from './effectSources';
 import { hiddenSourcesTakenWith } from './hiddenSources';
 import { PATH_EFFECT_DERIVATIONS, withPathEffectsRegistry } from './index';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import type { EffectItem } from 'core/scene/pathEffects/source';
 
 const T = asNodeId('t');

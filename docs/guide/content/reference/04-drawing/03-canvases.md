@@ -345,7 +345,7 @@ resize.
 `packages/core/src/canvas/` (`SceneCanvas.tsx`, `Canvas.tsx`, `canvasProps.ts`, `canvasExtension.ts`,
 `SceneViewCanvas.tsx`, `DrawCanvas.tsx`, `CanvasView.tsx`, `canvasViewProps.ts`, `SurfaceCanvas.tsx`,
 `useSurfaceSize.ts`, `useCanvasSurface.ts`, `useFrameLoop.ts`, `useCanvasRenderer.ts`, `useCanvasView.ts`),
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/` (`props.ts`, `sceneProps.ts`, `sceneViewBounds.ts`, `geometryProps.ts`,
+`packages/core/src/canvas/SceneCanvas/` (`props.ts`, `sceneProps.ts`, `sceneViewBounds.ts`, `geometryProps.ts`,
 `pointerProps.ts`, `toolProps.ts`, `actionProps.ts`, `selectToolProps.ts`, `longPressProps.ts`,
 `ingestionProps.ts`, `sampleProps.ts`, `devProps.ts`, `workerProps.ts`, `builtinToolSets.ts`,
 `canvasPassThrough.ts`, `useIgnoredProps.ts`, `useSceneCanvasHandle.ts`), `packages/core/src/WeaselProvider.tsx`,

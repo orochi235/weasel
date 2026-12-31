@@ -16,18 +16,18 @@
 import { boundsOfPath, boundsOfPaths, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
-import { nodeMemo } from 'core/scene/nodeMemo';
-import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
+import { setDepOutlineReader } from 'core/scene/derived/booleanOfChildren';
 import type { Node } from 'core/scene/types';
 import { positiveBox } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
-import { derivedPartsOf } from 'core/scene/derivedParts';
+import { derivedPartsOf } from 'core/scene/derived/derivedParts';
 import { partsCover, partsStrokeRegions } from '../nodeShapes/derivedPainter';
 import {
   copiedHeadsCover, dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from '../nodeShapes/pickOutline';
-import { derivesPath } from 'core/scene/builtInOutlines';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { NO_OVERFLOW, paintsPose } from '../nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
@@ -40,7 +40,7 @@ export {
 } from './nodeShapeRegistry';
 import type { RegisterNodeShapeOptions } from './nodeShapeRegistry';
 export type { NodePaintCtx, SceneViewDrawOne, NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
-export type { InheritedPaint } from 'core/scene/inheritedPaint';
+export type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 
 /** What a painter that declares no `ink` is assumed to do. */
 export const DEFAULT_INK: Readonly<NodeInk> = Object.freeze({ filled: true, outset: 0, inset: 0 });

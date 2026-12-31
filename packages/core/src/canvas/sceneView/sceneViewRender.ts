@@ -5,7 +5,7 @@
  */
 
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
-import { drawnPoseOf } from 'core/scene/outputGrid';
+import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
 import type { WeaselRenderer } from '@weasel-js/renderer';
 import { cachedCanvasRenderer, paintCanvas, resolveDpr } from '../backend/canvasRenderer';
 import { viewToMat3 } from '@weasel-js/geom';
@@ -31,7 +31,7 @@ import { noteOnceWalk, sceneSubtreeCull } from '../reach/sceneVisibility';
 import { paintMissesView, type CullTally, type PaintBoundsFn } from '../nodeDraw/paintCull';
 import { paintBoundsFor } from '../nodeDraw/defaultDrawOne';
 import { pixelScaleCtx } from '../headless/pixelScale';
-import { shownNodeReader, shownLookup } from 'core/scene/nodeAsShown';
+import { shownNodeReader, shownLookup } from 'core/scene/nodeState/nodeAsShown';
 import { previewPathsOf, proposedWalkOf, withProposedLookup } from '../sceneSlot/proposedWalk';
 import type { TiledViewLayers } from './sceneViewTiles';
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { solid, type Stroke } from '@weasel-js/paint';
 import { registerMarker } from '@weasel-js/stroke';
-import { pathFromParts } from 'core/scene/derivedParts';
+import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { findNodeShape, shapeCoversPoint } from './NodeShape';
 import { defaultOpenFill, pathFromD, setDefaultOpenFill, PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
 

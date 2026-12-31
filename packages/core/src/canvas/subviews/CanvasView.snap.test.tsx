@@ -11,12 +11,12 @@ import { ViewInputsProvider } from './viewInputs';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createBareSnapSession } from 'domains/snap/session2d';
-import type { SnapBegin, SnapDep } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapDep } from 'interactions/actions/depTypes/snapDep';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { createScene } from 'core/scene/scene';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { SnapSource } from 'domains/snap/types';
-import type { DrawnBoxes } from 'interactions/actions/drawnBoxes';
+import type { DrawnBoxes } from 'interactions/actions/targets/drawnBoxes';
 import type { View } from 'core/viewport/view';
 import { useSnapDepSource } from '../deps/snap';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { transformPoint, multiply, poseFrameOf, translate, type Affine } from '@weasel-js/geom';
-import { composeRigidPose, decomposeRigidPose } from 'core/scene/composePose';
+import { composeRigidPose, decomposeRigidPose } from 'core/scene/posing/composePose';
 import type { RectPose } from 'core/scene/types';
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];

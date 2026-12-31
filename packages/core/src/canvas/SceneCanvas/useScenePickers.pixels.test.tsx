@@ -10,9 +10,9 @@ import { ViewRegistryProvider } from '../subviews/viewRegistry';
 import type { IdBuffer } from '@weasel-js/renderer';
 import { useScene } from 'core/scene/useScene';
 import { asNodeId, type Scene, type UseSceneOptions } from 'core/scene/types';
-import { useSceneAdapter } from 'canvas/useSceneAdapter';
-import { scenePickIds } from 'canvas/scenePickIds';
-import type { CanvasIdReadOptions } from 'canvas/canvasExtension';
+import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
+import { scenePickIds } from 'canvas/pixelReads/scenePickIds';
+import type { CanvasIdReadOptions } from 'canvas/extension/canvasExtension';
 import { useScenePickers, type PickView } from './useScenePickers';
 
 type Pose = { x: number; y: number; width: number; height: number };

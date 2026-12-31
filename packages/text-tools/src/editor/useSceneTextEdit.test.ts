@@ -14,7 +14,7 @@ import { Hang } from '@weasel-js/react/testing/abandonRender';
 import { useSceneTextEdit } from './useSceneTextEdit';
 import { openAt } from '../testing/openAt';
 import { asNodeId, useScene, type View } from '@weasel-js/core';
-import { registerMountedCanvas } from 'canvas/mountedCanvases';
+import { registerMountedCanvas } from 'canvas/backend/mountedCanvases';
 
 interface TextItem {
   id: string;

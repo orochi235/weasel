@@ -1,4 +1,4 @@
-import type { PoseComposition } from 'core/scene/composePose';
+import type { PoseComposition } from 'core/scene/posing/composePose';
 import type { Scene, SerializedScene } from 'core/scene/types';
 
 /** `<SceneCanvas>`'s scene: a live one, or a saved one it bakes. */

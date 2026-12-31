@@ -14,7 +14,7 @@ import type { AimHeldViewProps, CameraHeldViewProps, CanvasViewCommonProps } fro
 import type { CanvasViewCamera } from '../extension/canvasExtension';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from 'interactions/actions/depSchema';
+import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 
 /** What a test sets on the camera-held view the harness mounts. */
 type HarnessProps = Partial<CanvasViewCommonProps> & CameraHeldViewProps;

@@ -7,15 +7,15 @@
 import { describe, expect, it } from 'vitest';
 import { sceneToAdapter } from './sceneAdapter';
 import { createScene } from 'core/scene/scene';
-import { unionOfChildren } from 'core/scene/kitRegistry';
+import { unionOfChildren } from 'core/scene/nodeFields/kitRegistry';
 import { asNodeId, type Node, type RectPose, type Scene } from 'core/scene/types';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import {
   FRAME_FIXTURE_IDS,
   FRAME_FIXTURE_WORLD,
   expectSamePose,
   makeFrameFixture,
-} from 'core/scene/frameFixture';
+} from 'core/scene/posing/frameFixture';
 
 type D = { label: string };
 type S = Scene<D, 'main', RectPose>;

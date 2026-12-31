@@ -4,14 +4,14 @@
  */
 import { pathThroughPoseFrame, poseLinearOf } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { findNodeShape, nodeShapesOf, type NodeShapeEntry, type NodeShapes } from 'canvas/NodeShape';
+import { findNodeShape, nodeShapesOf, type NodeShapeEntry, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { noteOutsideRead } from 'core/scene/outsideReads';
+import { noteOutsideRead } from 'core/scene/derived/outsideReads';
 import type { EffectSource } from 'core/scene/pathEffects/source';
 import type { DerivedDep } from 'core/scene/types';
 import { pathPaintOf } from 'canvas/nodeShapes/nodePaint';
-import { withInheritedPaint } from 'core/scene/inheritedPaint';
-import { derivedPartsOf, resolvePartPaint } from 'core/scene/derivedParts';
+import { withInheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
+import { derivedPartsOf, resolvePartPaint } from 'core/scene/derived/derivedParts';
 
 /** `dep` as a path effect's source, or `null` when it supplies neither an outline nor items. A
  *  source whose painter lays it out as items (`effectItems`) carries them,

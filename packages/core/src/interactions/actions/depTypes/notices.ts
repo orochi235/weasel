@@ -3,7 +3,7 @@
  * publishes, shown however it shows such things (draw raises a toast). Without
  * one the message goes to the console.
  */
-import type { NodeOutlineError } from 'canvas/nodeOutline';
+import type { NodeOutlineError } from 'canvas/shapeTrait/nodeOutline';
 
 /** What a notice says beyond its title. */
 export interface NoticeOptions {

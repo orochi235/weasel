@@ -346,7 +346,7 @@ mounts a `ContextMenuHost`.
 `defineTool.ts`; `packages/gestures/src/ui/spec.ts`, `inputEvent.ts`, `match.ts`, and `platform.ts`;
 `packages/gestures/src/recognizer/pointerRecognizer.ts` and `pressFacts.ts`;
 `packages/core/src/interactions/actions/defaults/contextMenu.ts`; `packages/core/src/canvas/deps/surface.ts`;
-`packages/core/src/canvas/SceneCanvas/SceneCanvas/useContributionRoles.ts`; `packages/core/src/barrel/routing.ts`;
+`packages/core/src/canvas/SceneCanvas/useContributionRoles.ts`; `packages/core/src/barrel/routing.ts`;
 `packages/editing/src/presets/edit.ts` and `presets.ts`; `packages/prefs-kernel/src/action.ts`;
 `packages/ui/src/components/Menu/ContextMenuHost.tsx`, `useMenuTrigger.tsx`, `useContextMenu.ts`,
 `useMenuPortal.tsx`, `useDismiss.ts`, `menuUnder.ts`, and `index.ts`; `packages/hud/src/menu/attachMenuHost.ts`

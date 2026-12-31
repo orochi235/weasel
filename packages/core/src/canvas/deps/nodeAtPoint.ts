@@ -12,7 +12,7 @@
 import type { WorldPoint } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { NodeAtPointDep } from 'interactions/actions/depSchema';
+import type { NodeAtPointDep } from 'interactions/actions/depTypes/depSchema';
 import { asNodeId, type NodeId } from 'core/scene/types';
 
 /** The topmost of `ids`, picked back to front as `pickEvery` answers, that `exclude` does not name, or null. */

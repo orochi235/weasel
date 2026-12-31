@@ -1,5 +1,5 @@
-import { nodeAsShown } from 'core/scene/nodeAsShown';
-import { hiddenLayerIds } from 'core/scene/nodeGates';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
+import { hiddenLayerIds } from 'core/scene/nodeState/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { rectFromPlane } from 'core/viewport/parallax';

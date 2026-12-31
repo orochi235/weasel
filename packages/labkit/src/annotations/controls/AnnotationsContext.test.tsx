@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { type ReactNode, useEffect } from 'react';
 import { expect, it } from 'vitest';
-import { AnnotationsContext, useAnnotations } from './AnnotationsContext';
 import { createMarkStore } from '../records/store';
 import type { AnnotationsApi } from '../types';
+import { AnnotationsContext, useAnnotations } from './AnnotationsContext';
 
 function Count({ children }: { children?: ReactNode }) {
   const marks = useAnnotations();

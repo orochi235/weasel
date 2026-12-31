@@ -1,4 +1,4 @@
-import { isPageStructure } from 'core/scene/nodeGates';
+import { isPageStructure } from 'core/scene/nodeState/nodeGates';
 
 /** The reads `pressTarget` makes: the tree, and each node's kind. */
 export interface PressTargetTree {

@@ -20,7 +20,7 @@ import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import type { Dispatcher } from '@weasel-js/routing';
 import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
-import { resolveOverlays } from 'interactions/actions/resolveOverlays';
+import { resolveOverlays } from 'interactions/actions/previews/resolveOverlays';
 import { gestureOverlaysFrom, isVisibleFrom } from '../nodeDraw/drawEnvelope';
 import { insertPreviewCommands } from './insertPreviewCommands';
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';

@@ -318,7 +318,7 @@ changed. A binding that declines through `enabled()` so a lower one takes the in
 `useContributions.ts`; `packages/routing/src/tools/routeTypes.ts` and `defineTool.ts`;
 `packages/routing/src/keymaps/createKeymapContribution.ts`; `packages/routing/src/tools/routing/index.ts` and
 `reflection/`: `index.ts`, `conflicts.ts`, `conflictTies.ts`, `conflictKeys.ts`, `shadows.ts`, and `registry.ts`;
-`packages/gestures/src/ui/keySugar.ts` (`bindingSpec`, `unbound`); `packages/core/src/canvas/SceneCanvas/SceneCanvas/`:
+`packages/gestures/src/ui/keySugar.ts` (`bindingSpec`, `unbound`); `packages/core/src/canvas/SceneCanvas/`:
 `actionProps.ts`, `useActionsPropResolver.ts`, `useActionTunings.ts`, and `useSceneStandardActions.ts`;
 `packages/core/src/barrel/routing.ts`, `renderer.ts`, and `interactions.ts`; `packages/core/src/import-shims/routing.ts`
 (2026-12-12).

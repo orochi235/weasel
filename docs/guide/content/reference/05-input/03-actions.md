@@ -404,7 +404,7 @@ declarations in `binding.ts`; `packages/routing/src/interactions/dispatcher/surf
 `packages/core/src/import-shims/groups.ts`; `packages/core/src/interactions/actions/depTypes/useNotices.ts`,
 `notices.ts`, `actionGroups.ts`, `useActionSet.ts`, and `defaults/` (`undoRedo.ts`, `cancelAll.ts`,
 `contextMenu.ts`, `toolResetToDefault.ts`, `viewportZoom.ts`, `viewportWheelPan.ts`, `viewportDragPan.ts`,
-`touchZoom.ts`, `containerScroll.ts`, `nudgeSteps.ts`); `packages/core/src/canvas/SceneCanvas/SceneCanvas/presets/` and
+`touchZoom.ts`, `containerScroll.ts`, `nudgeSteps.ts`); `packages/core/src/canvas/SceneCanvas/presets/` and
 `useViewportActions.ts`; `packages/editing/package.json`, `src/useStandardActions.ts`, `namedPresets.ts`,
 `engine.ts`, `engineStandardActions.ts`, `groups.ts`, `actionGroups.ts`, `presets/`, and the descriptors under
 `src/actions/` for ids and default bindings (2026-12-12).

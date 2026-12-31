@@ -5,7 +5,7 @@ import { createDeleteOp } from './delete';
 import { createHistory } from './createHistory';
 import { defaultOpRegistry } from './registry';
 import { makeScene, POSE, type Layer } from 'core/scene/testing/makeScene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 import type { Op } from './types';
 

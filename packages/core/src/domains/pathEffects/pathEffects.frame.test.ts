@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, identity, multiply, rectPath, transformPath, type Affine, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { defaultDrawOne } from 'canvas/defaultDrawOne';
-import { scenePickSource } from 'canvas/pickWalk';
-import { buildSceneViewCommands } from 'canvas/sceneViewRender';
-import { RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
-import { effectivePose } from 'core/scene/effectivePose';
+import { defaultDrawOne } from 'canvas/nodeDraw/defaultDrawOne';
+import { scenePickSource } from 'canvas/picking/pickWalk';
+import { buildSceneViewCommands } from 'canvas/sceneView/sceneViewRender';
+import { RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type AddNodeSpec, type RectPose } from 'core/scene/types';

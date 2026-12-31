@@ -1,8 +1,8 @@
 import { serializeSvg, svgNeeds } from '@weasel-js/svg';
 import { describe, expect, it } from 'vitest';
+import type { AnnotationData, AnnotationKind } from '../types';
 import { markCommands } from './paint';
 import { markSvgNodes } from './svgNodes';
-import type { AnnotationData, AnnotationKind } from '../types';
 
 const mark = (kind: AnnotationKind, extra: Partial<AnnotationData> = {}) => ({
   pose: { x: 10, y: 12, width: 30, height: 20 },

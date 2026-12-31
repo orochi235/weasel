@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { translate } from '@weasel-js/geom';
 import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import { createScene } from 'core/scene/scene';
-import { effectivePose } from 'core/scene/effectivePose';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import type { RectPose } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';

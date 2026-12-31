@@ -1,6 +1,6 @@
-import type { NodeShapeEntry } from 'canvas/NodeShape';
+import type { NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
 import type { RectPose } from 'core/scene/types';
-import { boxPath, claimsPoseBox } from 'core/scene/builtInOutlines';
+import { boxPath, claimsPoseBox } from 'core/scene/derived/builtInOutlines';
 import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { paintShape, SHAPE_PAINTER } from './shapePainter';
 import { NO_OVERFLOW } from './poseBox';

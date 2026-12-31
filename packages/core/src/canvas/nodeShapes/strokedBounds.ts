@@ -7,8 +7,8 @@ import {
 } from '@weasel-js/stroke';
 import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { nodeMemo } from 'core/scene/nodeMemo';
-import type { NodeInkCtx } from 'canvas/NodeShape';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
+import type { NodeInkCtx } from 'canvas/shapeTrait/NodeShape';
 import { strokeOutsetPerAxis } from './nodePaint';
 
 /**

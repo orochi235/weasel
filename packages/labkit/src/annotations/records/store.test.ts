@@ -1,8 +1,8 @@
 import { asNodeId } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
 import { markCommands } from '../export/paint';
-import { createMarkStore, loadAnnotations } from './store';
 import type { AnnotationInit, AnnotationsApi, AnnotationTargetInfo, FracPoint } from '../types';
+import { createMarkStore, loadAnnotations } from './store';
 
 const TARGETS: AnnotationTargetInfo[] = [
   { id: 'naive', content: { width: 256, height: 170 }, positionDependsOn: ['angle', 'shading'] },

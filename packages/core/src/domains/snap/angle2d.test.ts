@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { createSnapOutcomeStore } from './outcomeStore';
 import { rotationSnapSource } from './rotationSource';
 import { createSession2d } from './session2d';

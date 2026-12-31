@@ -14,7 +14,7 @@ import { markerGeneration } from '@weasel-js/stroke';
 import type { View } from 'core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
-import { shownLookup } from 'core/scene/nodeAsShown';
+import { shownLookup } from 'core/scene/nodeState/nodeAsShown';
 import { drawnScenePoseOf } from '../bounds/drawnScenePose';
 import { defaultPaintBounds, defaultReachBounds } from '../nodeDraw/defaultDrawOne';
 import type { PaintBoundsFn } from '../nodeDraw/paintCull';

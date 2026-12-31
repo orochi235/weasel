@@ -3,7 +3,7 @@ import { linePath, polygonFromPoints, type Path } from '@weasel-js/geom';
 import {
   findNodeShape, findShapeBounds, findShapeSilhouette, registerNodeShape, shapeCoversPoint,
   _resetShapePaintersForTests, type NodeShapeEntry,
-} from 'canvas/NodeShape';
+} from 'canvas/shapeTrait/NodeShape';
 import { solid, solidStroke } from '@weasel-js/paint';
 import type { Node } from 'core/scene/types';
 

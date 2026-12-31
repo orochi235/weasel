@@ -8,10 +8,10 @@ import { render, act } from '@testing-library/react';
 import { SelectionContextProvider, useSelectionContext } from '@weasel-js/routing/react';
 import { SceneCanvas } from './SceneCanvas';
 import { useOptionalViewInputs } from '../subviews/viewInputs';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type Node, type NodeId, type Scene } from 'core/scene/types';
-import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
+import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 
 type D = Record<string, unknown>;
 type L = 'main';

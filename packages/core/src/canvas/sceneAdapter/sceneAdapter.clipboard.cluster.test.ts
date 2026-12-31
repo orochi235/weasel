@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sceneToAdapter } from './sceneAdapter';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from 'core/scene/types';
-import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 
 type D = { label: string };
 

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import { INHERIT } from '@weasel-js/paint';
-import { sceneDepLookup } from 'canvas/derivedPath';
-import { derivedDepOf } from 'core/scene/effectivePose';
-import { operandOf } from 'core/scene/booleanOfChildren';
+import { sceneDepLookup } from 'canvas/nodeDraw/derivedPath';
+import { derivedDepOf } from 'core/scene/posing/effectivePose';
+import { operandOf } from 'core/scene/derived/booleanOfChildren';
 import { createScene } from 'core/scene/scene';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { asNodeId, type RectPose } from 'core/scene/types';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import type { EffectItem } from 'core/scene/pathEffects/source';
 import { effectParts } from 'core/scene/pathEffects/effects';
 import { readEffectSource } from './readSource';

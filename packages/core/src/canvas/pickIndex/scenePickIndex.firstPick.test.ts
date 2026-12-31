@@ -4,10 +4,10 @@
  */
 import { expect, it } from 'vitest';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type Scene } from 'core/scene/types';
-import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { pointPick } from './pickIndexFixture';
 import { pickIndexBuildCount } from './scenePickIndex';
 

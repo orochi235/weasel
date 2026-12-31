@@ -1,7 +1,7 @@
 /** What a copy captures and where a paste lands it. */
 import { describe, expect, it } from 'vitest';
 import { linePath } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { parseSnapshot, stringifySnapshot } from 'core/persistence/codec';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose, Scene } from 'core/scene/types';

@@ -8,7 +8,7 @@
  */
 import type { Op } from 'core/ops/types';
 import { writesLocked } from 'core/ops/writtenBy';
-import { SceneArrivalRefused } from 'core/scene/arrivals';
+import { SceneArrivalRefused } from 'core/scene/layout/arrivals';
 import type { Scene } from 'core/scene/types';
 import type { BehaviorEnd } from 'interactions/gestures/types';
 import type { NodeId, PoseHold } from 'core/scene/types';

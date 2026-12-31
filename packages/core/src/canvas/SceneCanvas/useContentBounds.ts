@@ -2,7 +2,7 @@ import { faceGeneration } from '@weasel-js/font';
 import { textEngineGeneration } from '@weasel-js/text';
 import { useCallback, useEffect, useRef } from 'react';
 import { unionAabb } from 'core/geometry/unionBounds';
-import { hiddenLayerIds } from 'core/scene/nodeGates';
+import { hiddenLayerIds } from 'core/scene/nodeState/nodeGates';
 import type { Node, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';

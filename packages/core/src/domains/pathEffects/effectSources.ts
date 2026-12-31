@@ -2,10 +2,10 @@
  * A path effect that hides its sources is edited through itself: the source it
  * lays as items (a text node) and its path are reached from the effect node.
  */
-import { findNodeShape, nodeShapesOf } from 'canvas/NodeShape';
+import { findNodeShape, nodeShapesOf } from 'canvas/shapeTrait/NodeShape';
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
 import { effectLaysItems } from 'core/scene/pathEffects/effects';
-import { sourcesOf } from 'core/scene/dependents';
+import { sourcesOf } from 'core/scene/derived/dependents';
 import type { NodeId, Scene } from 'core/scene/types';
 
 /** Which of a path effect's sources an edit goes to. */

@@ -7,7 +7,7 @@ import { renderHook } from '@testing-library/react';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createDispatcher, type OngoingHandle, type ProposedNode } from '@weasel-js/routing';
 import { createScene } from 'core/scene/scene';
-import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { publishPreviews } from './publishPreviews';
 import { resolvePreviews } from '../../interactions/actions/previews/resolvePreviews';

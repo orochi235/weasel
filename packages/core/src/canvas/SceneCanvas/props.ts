@@ -20,7 +20,7 @@ import type { Node } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { SelectionOptions } from 'core/selection/selectionContract';
 import type { SceneCanvasSnap } from 'domains/snap/types';
-import type { GeometryProjection } from 'interactions/actions/geometryProjection';
+import type { GeometryProjection } from 'interactions/actions/transforms/geometryProjection';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { ReactNode } from 'react';
 import type { Animator } from '@weasel-js/animator';

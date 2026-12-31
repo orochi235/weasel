@@ -21,10 +21,10 @@
 import { invert, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import type { CopiesFromPoseFn } from 'core/scene/types';
-import { DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/drawnParts';
+import { DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/nodeFields/drawnParts';
 import { ownCopiesOf } from '../bounds/copiesAbove';
 import { ownClipOf, type ClipBearing } from '../nodeDraw/ownClip';
-import { inheritedPaintOf, inheritsPaint, type InheritedPaint } from 'core/scene/inheritedPaint';
+import { inheritedPaintOf, inheritsPaint, type InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import { clipCarrier, copyCarrier } from './planeClips';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';

@@ -12,7 +12,7 @@ import { useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegi
 import { mergeContributions, type SurfaceContribution } from '../extension/surfaceContribution';
 import type { RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
-import type { SnapDep } from 'interactions/actions/depSchema';
+import type { SnapDep } from 'interactions/actions/depTypes/depSchema';
 
 type D = { kind: 'rect' };
 type P = { x: number; y: number; width: number; height: number };

@@ -1,5 +1,5 @@
-import { nodeAsShown } from 'core/scene/nodeAsShown';
-import { drawnPoseOf } from 'core/scene/outputGrid';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
+import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { paintedPoseWithLookup } from '../nodeDraw/derivedPath';
 

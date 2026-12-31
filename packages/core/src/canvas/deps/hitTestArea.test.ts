@@ -12,14 +12,14 @@ import { describe, it, expect } from 'vitest';
 import { PATH_M, PATH_L, PATH_C, PATH_Z, type Path, type PolygonPath } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
-import { registerNodeShape } from 'canvas/NodeShape';
-import { pathFromParts } from 'core/scene/derivedParts';
+import { registerNodeShape } from 'canvas/shapeTrait/NodeShape';
+import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { nodeOutline } from 'domains/paths/strokeOutline';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 
 /** The hand-rolled scenes below stand in for a real `Scene`, which always

@@ -2,7 +2,7 @@ import { Activity, StrictMode, useLayoutEffect, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { asNodeId } from 'core/scene/types';
 import type { SceneSource, SceneStream } from './streamScene';
 import { useSceneStream } from './useSceneStream';

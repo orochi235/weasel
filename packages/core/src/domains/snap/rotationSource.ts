@@ -1,5 +1,5 @@
-import { nodeGates } from 'core/scene/nodeGates';
-import { shownGateSource } from 'core/scene/nodeAsShown';
+import { nodeGates } from 'core/scene/nodeState/nodeGates';
+import { shownGateSource } from 'core/scene/nodeState/nodeAsShown';
 import type { AngleCandidate, AngleCollect, SnapSource } from './types';
 
 const QUARTER = Math.PI / 2;

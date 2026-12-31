@@ -1,10 +1,9 @@
 import { createEmitter } from '@weasel-js/registry';
 import { isRecord, setOwn } from '../../config/path';
+import { createMarkPictures } from '../export/markPictures';
 import { FRAC_SLACK, fracContains, fracEncloses } from '../markModel/frac';
-import { MarkHistory, markHistoryOf, markUndo } from './history';
 import { fitMarksToContent, sceneBoxOf } from '../markModel/markContent';
 import { splitMarkId } from '../markModel/markId';
-import { createMarkPictures } from '../export/markPictures';
 import { createMarkReads } from '../markModel/markReads';
 import { createMarkScenes, type MarkScene } from '../markModel/markScenes';
 import { createMarkWrites } from '../markModel/markWrites';
@@ -20,6 +19,7 @@ import type {
   FracRect,
   SerializedMarkStore,
 } from '../types';
+import { MarkHistory, markHistoryOf, markUndo } from './history';
 
 export { createMarkScene, type MarkPose, type MarkScene } from '../markModel/markScenes';
 

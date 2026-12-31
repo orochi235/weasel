@@ -24,7 +24,7 @@ import {
   type PoseClosure,
   type PoseComposition,
   type ScrollOffset,
-} from 'core/scene/composeFrame';
+} from 'core/scene/posing/composeFrame';
 export { IDENTITY_POSE_COMPOSITION, childFrameAt, composeChildFrame, composesFrames, composeWorldPose, frameAtOrAbove, frameInverts, rebaseLocalPose };
 export type { PoseAdapter, PoseClosure, PoseComposition, ScrollOffset };
 

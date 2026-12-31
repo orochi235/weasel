@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { inferredNodeRouting, defaultNodeRouting, groupNodeRouting } from './defaultNodeRouting';
-import { createNodeRouting } from 'core/scene/NodeRouting';
+import { createNodeRouting } from 'core/scene/nodeState/NodeRouting';
 
 describe('inferredNodeRouting', () => {
   function classify(data: unknown): string {

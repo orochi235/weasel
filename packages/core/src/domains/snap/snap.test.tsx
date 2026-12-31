@@ -4,12 +4,12 @@ import { useEffect, type ReactNode } from 'react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useDepRegistry } from '@weasel-js/routing/react';
 import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
-import { SceneCanvas } from 'canvas/SceneCanvas';
+import { SceneCanvas } from 'canvas/SceneCanvas/SceneCanvas';
 import type { FeaturePreset } from 'canvas/SceneCanvas/features';
 import { pathFromD, DEG_TO_RAD } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
-import type { SnapDep } from 'interactions/actions/snapDep';
+import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
 import { useSnapSource } from './registry';
 import type { SnapSource } from './types';
 

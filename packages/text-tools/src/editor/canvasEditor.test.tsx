@@ -10,7 +10,7 @@ import { useDepRegistry } from '@weasel-js/routing/react';
 import { useSceneTextEdit } from './useSceneTextEdit';
 import type { CanvasTextEditorOptions } from './canvasEditor';
 import { asNodeId, createScene, SceneCanvas, type FeaturePreset } from '@weasel-js/core';
-import { paintStandInsOver } from 'canvas/paintStandIns';
+import { paintStandInsOver } from 'canvas/nodeDraw/paintStandIns';
 import { createTextPreset, textPreset } from '../featurePresets';
 
 beforeAll(() => {

@@ -1,5 +1,5 @@
 import { createPart, isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { GesturePreviewSource } from '../frame/gestureBounds';
 

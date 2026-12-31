@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { polygonFromPoints, rectPath, type PolygonPath } from '@weasel-js/geom';
-import type { GesturePreviewSource } from 'canvas/gestureBounds';
+import type { GesturePreviewSource } from 'canvas/frame/gestureBounds';
 import {
   classifyPathStorage, liveAnchorMarkers, liveDrawnPath, liveEditablePath, pathEditPathOf, resolveEditablePathOf, storeEditablePath,
 } from './editablePath';
 import type { PathEditExtension } from './pathEditExtension';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 

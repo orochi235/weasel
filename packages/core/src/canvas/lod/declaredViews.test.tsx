@@ -7,7 +7,7 @@ import { act, render } from '@testing-library/react';
 import { useOptionalDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
-import type { SnapDep } from 'interactions/actions/snapDep';
+import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
 import { hitTestRect, regionPickOptions } from '../deps/hitTestArea';
 import { SceneCanvas } from '../SceneCanvas/SceneCanvas';
 import type { FeaturePreset } from '../SceneCanvas/features';

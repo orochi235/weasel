@@ -1,13 +1,13 @@
 import { asNodeId, renderSceneToPixels, warmRender } from '@weasel-js/core';
 import { xmlParseError } from '@weasel-js/registry';
 import { serializeSvg } from '@weasel-js/svg';
-import { createMarkDrawOne, type MarkDrawOptions, resolveMarkStyle } from './drawOne';
 import { fitMarksToContent } from '../markModel/markContent';
 import { detachedMarkScene } from '../markModel/markScenes';
 import { settledMarkData } from '../markModel/markShape';
 import type { MarkScene } from '../records/store';
-import { markSvgNodes } from './svgNodes';
 import type { AnnotationData, CaptureOptions, CaptureResult, CaptureSource } from '../types';
+import { createMarkDrawOne, type MarkDrawOptions, resolveMarkStyle } from './drawOne';
+import { markSvgNodes } from './svgNodes';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

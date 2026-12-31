@@ -5,9 +5,9 @@
  */
 import { createScene } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
+import type { AnnotationInit, AnnotationTargetInfo } from '../types';
 import { asHistoryScene, type HistoryScene, MarkHistory } from './history';
 import { createMarkStore } from './store';
-import type { AnnotationInit, AnnotationTargetInfo } from '../types';
 
 const TARGETS: AnnotationTargetInfo[] = [
   { id: 'left', content: { width: 200, height: 100 } },

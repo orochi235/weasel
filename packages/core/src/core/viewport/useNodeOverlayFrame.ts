@@ -18,8 +18,8 @@ import { deriveParallaxView, type ParallaxOptions } from './parallax';
 import { asNodeId, type Node, type RectPose, type Scene } from '../scene/types';
 import { useCanvasSize } from './useCanvasSize';
 import type { View } from './view';
-import { composeRectPose, composeWorldPose } from 'core/scene/composePose';
-import { definesFrame, effectivePose } from 'core/scene/effectivePose';
+import { composeRectPose, composeWorldPose } from 'core/scene/posing/composePose';
+import { definesFrame, effectivePose } from 'core/scene/posing/effectivePose';
 
 /** Structural point, matching every other `{ x, y }` the kit passes across a
  *  boundary. */

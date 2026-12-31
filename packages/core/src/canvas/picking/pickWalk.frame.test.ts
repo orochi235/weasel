@@ -14,8 +14,8 @@ import {
   makeFrameFixture,
   type FrameFixtureData,
   type FrameFixtureLayer,
-} from 'core/scene/frameFixture';
-import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
+} from 'core/scene/posing/frameFixture';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
 import type { RectPose } from 'core/scene/types';
 
 /** Center of node `a`: local (20,25), world (75,20). The two are far apart,

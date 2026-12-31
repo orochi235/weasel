@@ -10,7 +10,7 @@ import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import type { RenderLayer } from 'core/layers/render';
 import type { SurfaceContribution } from '../extension/surfaceContribution';
 import { useTools } from '../../tools/overlayBinding';

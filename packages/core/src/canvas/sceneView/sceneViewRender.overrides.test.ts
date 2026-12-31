@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { asNodeId } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { scenePickSource } from '../picking/scenePickSource';
 import { sceneShownToPose } from '../nodeDraw/derivedPath';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { boundsOfPath, linePath, type Path } from '@weasel-js/geom';
 

@@ -10,7 +10,7 @@ import { getPaintKind, paintKindRegistry } from '@weasel-js/paint-kinds';
 import { _resetPaintKindsForTests } from '@weasel-js/paint-kinds/test-seams';
 import { createScene, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
 import { warmPaintKinds } from '@weasel-js/renderer';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';
 
 /** One straight-edged patch over the 64×48 output, green on the left, blue on

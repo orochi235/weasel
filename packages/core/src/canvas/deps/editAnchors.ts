@@ -13,7 +13,7 @@
 import { useState } from 'react';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { EditAnchorsDep } from 'interactions/actions/depSchema';
+import type { EditAnchorsDep } from 'interactions/actions/depTypes/depSchema';
 import { createCommitSelectionOps } from 'interactions/actions/defaultCommitAdapter';
 import { locksOf, type EditAnchorsParams } from 'interactions/actions/edit-anchors/params';
 import type { Scene, NodeId } from 'core/scene/types';
@@ -23,7 +23,7 @@ import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
 import { classifyPathStorage, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
 import { documentFramesOf, shownNodeOf } from 'domains/paths/nodeFrame';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { representationOf } from 'domains/paths/pathRepresentation';
 import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import {
@@ -35,7 +35,7 @@ import { createSetAnchorSelectionOp, type AnchorSelectionHolder } from 'domains/
 import { resolveParams, type ActionTunings } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import { writtenBy } from 'core/ops/writtenBy';
-import { quantizedShape } from 'core/scene/outputGrid';
+import { quantizedShape } from 'core/scene/poseWrites/outputGrid';
 import { deriveParallaxView } from 'core/viewport/parallax';
 import { heldMark, identifiedMark } from 'domains/paths/selectedMark';
 import type { View } from 'core/viewport/view';

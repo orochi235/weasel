@@ -1,23 +1,23 @@
-import { nodeAsShown, shownGateSource } from 'core/scene/nodeAsShown';
+import { nodeAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
 import { createPart } from '@weasel-js/registry';
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import {
   createPathSnapIndex, pathContainsPoint, transformPath, transformPoint, type Path, type PathSnapIndex, type PathSnapQuery, type PathSnapTarget,
 } from '@weasel-js/geom';
 import type { Node, NodeId, Scene } from 'core/scene/types';
-import { isAnnotationLayer } from 'core/scene/annotation';
-import { nodeGates } from 'core/scene/nodeGates';
-import { DRAWS_SELF } from 'core/scene/drawnParts';
+import { isAnnotationLayer } from 'core/scene/layers/annotation';
+import { nodeGates } from 'core/scene/nodeState/nodeGates';
+import { DRAWS_SELF } from 'core/scene/nodeFields/drawnParts';
 import { drawnNodeOf, nodeFramesOf, shownIn } from '../nodeFrame';
-import type { SnapGeometry } from 'interactions/actions/snapDep';
-import { drawnBoundsScene, scenePaintPathOf, showsComputedPath } from 'canvas/derivedPath';
-import { paintsOwn } from 'canvas/drawnBounds';
-import { derivesPath } from 'core/scene/builtInOutlines';
-import { dependencyIdsOf } from 'core/scene/dependents';
+import type { SnapGeometry } from 'interactions/actions/depTypes/snapDep';
+import { drawnBoundsScene, scenePaintPathOf, showsComputedPath } from 'canvas/nodeDraw/derivedPath';
+import { paintsOwn } from 'canvas/bounds/drawnBounds';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
+import { dependencyIdsOf } from 'core/scene/derived/dependents';
 import { snapPlacementsOf, type SnapPlacement } from './snapPlacements';
 import { nodeSnapGeometry, type NodeSnapGeometry } from './snapGeometry';
-import { geometryGenerationOf } from 'canvas/nodeOutline';
-import { nodeMemoGeneration } from 'core/scene/nodeMemo';
+import { geometryGenerationOf } from 'canvas/shapeTrait/nodeOutline';
+import { nodeMemoGeneration } from 'core/scene/nodeState/nodeMemo';
 
 type SnapScene = Scene<unknown, string, unknown>;
 

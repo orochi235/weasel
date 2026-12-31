@@ -18,7 +18,7 @@ import {
 } from '@weasel-js/geom';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { LassoHitMode } from 'core/adapters/types';
-import { nodeMemo } from 'core/scene/nodeMemo';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import type { Vec2 } from './vec2';
 import { pathThroughPoseFrame, poseFrameOf } from '@weasel-js/geom';
 import { isPolygonPathPose } from './autoPoseDescriptor';

@@ -5,18 +5,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
-import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
 import { rectPath, translate } from '@weasel-js/geom';
 import { applyOpsTo, createSetPoseOp } from 'core/ops';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { registerNodeShape } from 'canvas/NodeShape';
-import { pickWalk, scenePickSource, type PickQuery } from 'canvas/pickWalk';
+import { registerNodeShape } from 'canvas/shapeTrait/NodeShape';
+import { pickWalk, scenePickSource, type PickQuery } from 'canvas/picking/pickWalk';
 import { pointPick, regionPick } from './pickIndexFixture';
 import { indexedCopies, pickIndexBuildCount } from './scenePickIndex';
-import { addOutsideSource, noteOutsideRead } from 'core/scene/outsideReads';
+import { addOutsideSource, noteOutsideRead } from 'core/scene/derived/outsideReads';
 import type { AnyScene } from 'core/scene/anyScene';
 
 type Box = { x: number; y: number; width: number; height: number };

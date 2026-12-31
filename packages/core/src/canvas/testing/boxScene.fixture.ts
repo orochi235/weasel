@@ -2,7 +2,7 @@
  * Generated box scenes, less the generating: what a spec holds, the scene it describes, and the model of its flags.
  * Nothing here imports fast-check, so `test-seams` can hand it to another package. Test-only.
  */
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
 import type { Rect } from '@weasel-js/geom';

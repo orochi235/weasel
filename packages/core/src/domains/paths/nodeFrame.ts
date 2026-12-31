@@ -6,11 +6,11 @@
  */
 import type { NodeId, Scene } from 'core/scene/types';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
-import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
-import { viewPoseAdapter } from 'core/scene/scrollOffsets';
-import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
-import { documentPose, effectivePose, type PosedNode, type PoseSource } from 'core/scene/effectivePose';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
+import { viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
+import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/transforms/poseFrame';
+import { documentPose, effectivePose, type PosedNode, type PoseSource } from 'core/scene/posing/effectivePose';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 
 /** The two directions between a node's stored pose and its world pose. */
 export interface NodeFrame {

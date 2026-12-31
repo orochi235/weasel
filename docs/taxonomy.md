@@ -792,7 +792,7 @@ bundles parts with consumer-facing composition rules) in that domains are intern
 to the kit — though a domain often exports one.
 
 The `<SceneCanvas features>` prop is a different thing. It takes behavior presets: `FeaturePreset` objects
-(`packages/core/src/canvas/SceneCanvas/SceneCanvas/features.ts`), core's by name (`select`,
+(`packages/core/src/canvas/SceneCanvas/features.ts`), core's by name (`select`,
 `move`, `draw`) or a package's by import. A preset turns behavior on for one
 canvas, where a domain directory only organizes source, and neither list is
 drawn from the other. The directory was `features/`, sharing the prop's word. Ruled 2026-10-11

@@ -6,8 +6,8 @@ import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineInstrument } from '../../instrument/defineInstrument';
 import { Lab } from '../../lab/Lab';
-import { useAnnotations } from './AnnotationsContext';
 import type { AnnotationsApi } from '../types';
+import { useAnnotations } from './AnnotationsContext';
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(

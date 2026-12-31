@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
 import { useScenePickers } from '../SceneCanvas/useScenePickers';
-import { useSceneAdapter } from 'canvas/useSceneAdapter';
+import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { CanvasView } from './CanvasView';
 import { ViewInputsProvider } from './viewInputs';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';

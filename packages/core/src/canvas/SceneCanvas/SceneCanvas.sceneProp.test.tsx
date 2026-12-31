@@ -5,7 +5,7 @@ import { SceneCanvas } from './SceneCanvas';
 import { useOptionalViewInputs } from '../subviews/viewInputs';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type Scene } from 'core/scene/types';
-import type { PoseComposition } from 'core/scene/composePose';
+import type { PoseComposition } from 'core/scene/posing/composePose';
 
 type D = { kind: 'rect' };
 type L = 'main';

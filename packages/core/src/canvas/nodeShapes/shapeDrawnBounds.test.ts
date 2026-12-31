@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stroke } from '@weasel-js/paint';
-import type { NodeInkCtx } from 'canvas/NodeShape';
+import type { NodeInkCtx } from 'canvas/shapeTrait/NodeShape';
 import type { RectPose } from 'core/scene/types';
 import { SHAPE_PAINTER } from './shapePainter';
 import { groupBoxDrawnBounds } from './groupBoxPainter';

@@ -1,7 +1,7 @@
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { edgeAspect, fixedCornerOf, movedEdges, movingPoint } from 'interactions/gestures/resizeHandles';
-import type { SnapResizeBox } from 'interactions/actions/snapDep';
+import type { SnapResizeBox } from 'interactions/actions/depTypes/snapDep';
 import type { SnapProbeAt, SnapSide } from './types';
 import type { Point } from '@weasel-js/geom';
 import { invert, maxOf, minOf, transformPoint, type Affine } from '@weasel-js/geom';

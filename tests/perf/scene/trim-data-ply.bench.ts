@@ -24,9 +24,9 @@ import { PATH_L, PATH_M, type PolygonPath } from '@weasel-js/geom';
 import { createTrimOverrideRegistry } from '@weasel-js/animator';
 import { buildSceneViewCommands, defaultDrawOne, showDataField, type DataLens, type NodeId } from '@weasel-js/core';
 import { WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
-import { wireSceneSlotToScene } from 'canvas/sceneSlotWiring';
+import { wireSceneSlotToScene } from 'canvas/sceneSlot/sceneSlotWiring';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createGLRecorder } from '../../../packages/renderer/src/testing/glRecorder';
 
 type Data = { path: PolygonPath; stroke: { width: number; paint: { kind: 'solid'; color: string }; trim?: { start: number; end: number } } };

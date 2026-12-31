@@ -4,11 +4,11 @@ import type { Op } from 'core/ops/types';
 import { landedRootOf, rehomedFollowers } from 'core/pages/pagePlacement';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { poseDescriptorForNode, translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
-import { authoredWorldPose } from 'core/scene/authoredWorldPose';
-import { documentPose } from 'core/scene/effectivePose';
-import { sameValue } from 'core/scene/sameValue';
-import { composeWorldPose, rebaseLocalPose } from 'core/scene/composePose';
-import { sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
+import { authoredWorldPose } from 'core/scene/posing/authoredWorldPose';
+import { documentPose } from 'core/scene/posing/effectivePose';
+import { sameValue } from 'core/scene/posing/sameValue';
+import { composeWorldPose, rebaseLocalPose } from 'core/scene/posing/composePose';
+import { sceneViewPoseAdapter } from 'core/scene/store/scenePoseAdapter';
 import type { Node, NodeId } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 

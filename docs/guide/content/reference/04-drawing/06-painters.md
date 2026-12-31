@@ -405,7 +405,7 @@ rendering is [§4.10](10-rendering-off-screen.md).
 `packages/core/src/canvas/nodeShapes/` (`derivedPainter.ts`, `pathPainter.ts`, `shapePainter.ts`,
 `imagePainter.ts`, `pathPosePainter.ts`, `rectFallbackPainter.ts`, `groupBoxPainter.ts`, `poseBox.ts`,
 `memo.ts`, `nodePaint.ts`, and the signatures in `strokedBounds.ts`), `packages/core/src/canvas/lod/` (`ladder.ts`,
-`lodBox.ts`, `lodState.ts`, `lodWalk.ts`), `packages/core/src/canvas/SceneCanvas/SceneCanvas/` (`features.ts`,
+`lodBox.ts`, `lodState.ts`, `lodWalk.ts`), `packages/core/src/canvas/SceneCanvas/` (`features.ts`,
 `presetTraits.ts`, `nodeTraits.ts`), `packages/core/src/core/scene/` (`inheritedPaint.ts`, `nodeLod.ts`,
 `nodeMemo.ts`), `packages/core/src/barrel/` (`canvas.ts`, `paint.ts`, `renderer.ts`, `input.ts`,
 `editingSeams.ts`), `packages/core/src/import-shims/engine.ts`, `packages/text-tools/src/node/textPainter.ts`,

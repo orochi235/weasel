@@ -5,10 +5,10 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import { deriveParallaxView } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
-import { DRAWS_SELF } from 'core/scene/drawnParts';
-import { hiddenLayerIds, nodeGates } from 'core/scene/nodeGates';
-import { drawnPoseOf } from 'core/scene/outputGrid';
-import { nodeAsShown, shownGateSource } from 'core/scene/nodeAsShown';
+import { DRAWS_SELF } from 'core/scene/nodeFields/drawnParts';
+import { hiddenLayerIds, nodeGates } from 'core/scene/nodeState/nodeGates';
+import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
+import { nodeAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
 import { asNodeId, type Scene } from 'core/scene/types';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';

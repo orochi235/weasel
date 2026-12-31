@@ -1,8 +1,8 @@
 /** What of a scene a gesture's view shows at its zoom, as a snap source asks it. */
 import type { NodeId } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
-import { drawnAsIn } from 'core/scene/drawnAs';
-import type { DrawnRungs } from 'core/scene/nodeLod';
+import { drawnAsIn } from 'core/scene/nodeFields/drawnAs';
+import type { DrawnRungs } from 'core/scene/nodeState/nodeLod';
 import type { SnapDetail } from './types';
 
 /** {@link SnapDetail} over what the view last drew, or nothing in a host that says nothing of it. Flags and ids alone, so

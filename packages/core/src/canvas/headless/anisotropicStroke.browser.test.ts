@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { type CommandStroke, type Path, createScene, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
 import { ellipsePath, linePath } from '@weasel-js/geom';
 import { registerFont, registerFontOutlines, outlineStatus } from '@weasel-js/font';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';
 import metricsUrl from '../../../../../assets/fonts/inter/inter.json?url';
 import atlasUrl from '../../../../../assets/fonts/inter/inter.png?url';

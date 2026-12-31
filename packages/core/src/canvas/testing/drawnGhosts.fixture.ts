@@ -2,7 +2,7 @@
 import { renderHook } from '@testing-library/react';
 import type { Rect } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { PoseRemoval } from 'core/scene/poseWrites';
+import type { PoseRemoval } from 'core/scene/poseWrites/poseWrites';
 import type { NodeId } from 'core/scene/types';
 import type { Departures } from '../../animation/departures';
 import type { GesturePreviewSource } from '../frame/gestureBounds';

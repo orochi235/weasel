@@ -16,7 +16,7 @@ import { asPaint, type PaintKindEntry } from '@weasel-js/paint-kinds';
 import { _resetPaintKindsForTests } from '@weasel-js/paint-kinds/test-seams';
 import { warmPaintKinds } from '@weasel-js/renderer';
 import { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
-import { findNodeShape } from 'canvas/NodeShape';
+import { findNodeShape } from 'canvas/shapeTrait/NodeShape';
 import { getProgramSource, registerProgram } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { WeaselRenderer } from '@weasel-js/renderer';

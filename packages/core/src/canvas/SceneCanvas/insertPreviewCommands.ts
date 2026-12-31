@@ -2,7 +2,7 @@ import { boundsOfPath, ellipsePath, mat3, transformPath, type Affine } from '@we
 import { insertPreviewPath } from '../previews/insertPreviewExtent';
 import { getImageBitmap, type DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
-import type { ResolvedOverlay } from 'interactions/actions/resolveOverlays';
+import type { ResolvedOverlay } from 'interactions/actions/previews/resolveOverlays';
 
 /** Alpha for content previewed inside an in-flight gesture. Matches the
  *  preview-ghost layer, so a dragged node and an uncommitted insert read as

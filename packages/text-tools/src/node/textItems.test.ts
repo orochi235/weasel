@@ -10,7 +10,7 @@ import { boundsOfPath, type PathInWorldPose } from '@weasel-js/geom';
 import { loadTextOutlines, type TextOutlineSource } from '@weasel-js/text';
 import { textEffectItems } from './textItems';
 import { TEXT_PAINTER } from './textPainter';
-import { withOutsideReads } from 'core/scene/outsideReads';
+import { withOutsideReads } from 'core/scene/derived/outsideReads';
 
 vi.mock('@weasel-js/text', async (importOriginal) => {
   const real = await importOriginal<typeof import('@weasel-js/text')>();

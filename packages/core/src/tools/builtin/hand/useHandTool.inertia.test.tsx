@@ -9,14 +9,14 @@ import { render, act } from '@testing-library/react';
 import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry, useAction } from '@weasel-js/routing/react';
 import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
-import 'interactions/actions/depSchema';
+import 'interactions/actions/depTypes/depSchema';
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { viewportDragPanAction } from 'interactions/actions/defaults/viewportDragPan';
 import { useTools } from '../../overlayBinding';
 import { useHandTool } from './useHandTool';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from 'interactions/actions/depSchema';
+import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';
 import type { UseHandToolOptions } from './useHandTool';
 

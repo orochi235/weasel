@@ -6,11 +6,11 @@ import type { WorldPoint } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
-import type { SnapGeometry, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapGeometry, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import type { OriginProjection } from 'interactions/gestures/shared/originProjection';
 import type { Point } from '@weasel-js/geom';
 import type { SnapReach } from './reach';
-import type { RungId } from 'core/scene/nodeLod';
+import type { RungId } from 'core/scene/nodeState/nodeLod';
 
 /** The positions a target allows: `at` plus any combination of `dirs`. No
  *  dirs is a point, one a line, two a plane. */

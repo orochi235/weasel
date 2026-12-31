@@ -1,7 +1,7 @@
 import { boundsOfPath, pathFromD, type Path } from '@weasel-js/geom';
 import type { RectPose } from 'core/geometry/rectPose';
 import type { AddNodeSpec } from 'core/scene/nodeTypes';
-import type { StatedNodeFields } from 'core/scene/statedFields';
+import type { StatedNodeFields } from 'core/scene/nodeFields/statedFields';
 import { asNodeId, type NodeId } from 'core/scene/types';
 
 /** Where {@link pathNode} puts the node, besides its data. */

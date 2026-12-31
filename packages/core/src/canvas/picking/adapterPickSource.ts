@@ -1,7 +1,7 @@
 import { createPart } from '@weasel-js/registry';
-import { DRAWS_CHILDREN, DRAWS_NOTHING, drawnParts } from 'core/scene/drawnParts';
-import { isPageStructure } from 'core/scene/nodeGates';
-import { definesFrame } from 'core/scene/effectivePose';
+import { DRAWS_CHILDREN, DRAWS_NOTHING, drawnParts } from 'core/scene/nodeFields/drawnParts';
+import { isPageStructure } from 'core/scene/nodeState/nodeGates';
+import { definesFrame } from 'core/scene/posing/effectivePose';
 import { derivedFramePose } from '../nodeDraw/derivedPath';
 import { adapterDerivedPathOf } from '../nodeDraw/adapterDerivedPath';
 import { composedReads, type ComposingAdapter } from '../bounds/adapterWorldPose';

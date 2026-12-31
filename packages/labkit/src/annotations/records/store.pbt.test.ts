@@ -8,7 +8,6 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { own, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { fracToWorld, roundFrac } from '../markModel/frac';
-import { createMarkStore, loadAnnotations } from './store';
 import type {
   AnnotationKind,
   AnnotationsApi,
@@ -16,6 +15,7 @@ import type {
   FracPoint,
   FracRect,
 } from '../types';
+import { createMarkStore, loadAnnotations } from './store';
 
 const RUNS = 60;
 

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Path } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
 import { planeMap } from 'core/viewport/parallax';

@@ -2,7 +2,7 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { defaultDrawOne, type SceneNode as Node } from '@weasel-js/core';
 import type { TextDrawCommand } from '@weasel-js/renderer';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 function node<TData>(data: TData): Node<TData, 'default', { x: number; y: number; width: number; height: number }> {

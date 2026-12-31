@@ -7,7 +7,7 @@ import {
   composeWorldPose,
   decomposeRigidPose,
   type PoseAdapter,
-} from 'core/scene/composePose';
+} from 'core/scene/posing/composePose';
 import type { RectPose } from 'core/scene/types';
 
 /** The four corners a pose occupies in the frame it is expressed in:

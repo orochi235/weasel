@@ -1,4 +1,4 @@
-import type { GeometryProjection } from 'interactions/actions/geometryProjection';
+import type { GeometryProjection } from 'interactions/actions/transforms/geometryProjection';
 import { useGeometryProjection } from '../deps';
 
 /** Subcomponent so we can conditionally render (and thus conditionally call) `useGeometryProjection`: the dep is

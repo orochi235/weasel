@@ -1,6 +1,6 @@
 import { roleMods, roleReader, type ModifierRoles, type ModifierState } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
-import type { SnapMods } from 'interactions/actions/snapDep';
+import type { SnapMods } from 'interactions/actions/depTypes/snapDep';
 
 /** The modifier roles a snapping action declares. */
 export const SNAP_ROLES = {

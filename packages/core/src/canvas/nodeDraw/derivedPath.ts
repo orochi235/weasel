@@ -11,19 +11,19 @@ import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import type { DerivedDep, Node, NodeId, Scene } from 'core/scene/types';
 import { multiply, poseFrameInverseOf, poseFrameOf, type Path } from '@weasel-js/geom';
 import { asNodeId } from 'core/scene/types';
-import { definesFrame, derivedDepOf, effectivePose } from 'core/scene/effectivePose';
-import { composesFrames, composeWorldPose, type PoseAdapter } from 'core/scene/composeFrame';
-import { viewPoseAdapter } from 'core/scene/scrollOffsets';
-import { resolveDerivedPath } from 'core/scene/derivedPath';
-import { inheritedPaintIn, type InheritedPaint } from 'core/scene/inheritedPaint';
-import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeMemo';
-import { carryBoxPath, carryPathBy, pathAsPainted } from 'core/scene/depFrame';
+import { definesFrame, derivedDepOf, effectivePose } from 'core/scene/posing/effectivePose';
+import { composesFrames, composeWorldPose, type PoseAdapter } from 'core/scene/posing/composeFrame';
+import { viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
+import { resolveDerivedPath } from 'core/scene/derived/derivedPath';
+import { inheritedPaintIn, type InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
+import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeState/nodeMemo';
+import { carryBoxPath, carryPathBy, pathAsPainted } from 'core/scene/derived/depFrame';
 import type { SceneViewDrawOne } from '../shapeTrait/NodeShape';
 import type { PaintBoundsFn } from './paintCull';
 import type { DrawnBoundsScene } from '../bounds/drawnBounds';
-import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { nodeAsShown, shownLookup } from 'core/scene/nodeState/nodeAsShown';
 
-export { resolveDerivedPath } from 'core/scene/derivedPath';
+export { resolveDerivedPath } from 'core/scene/derived/derivedPath';
 
 type ToPose<TData, TLayer extends string, TPose> = (node: Node<TData, TLayer, TPose>) => TPose;
 

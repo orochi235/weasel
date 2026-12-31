@@ -1,5 +1,5 @@
 import type { Path } from '@weasel-js/geom';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { Node, Scene } from 'core/scene/types';
 import { scenePaintPathOf } from './derivedPath';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';

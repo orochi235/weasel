@@ -4,10 +4,10 @@
  * They carry no `pickId`, so an id frame passes them by.
  */
 import { createPart } from '@weasel-js/registry';
-import { readingWith } from 'core/scene/editingSession';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
-import { effectivePose } from 'core/scene/effectivePose';
-import { proposedTree, type ProposedTree } from 'core/scene/proposedNodes';
+import { readingWith } from 'core/scene/sessions/editingSession';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
+import { effectivePose } from 'core/scene/posing/effectivePose';
+import { proposedTree, type ProposedTree } from 'core/scene/poseOverrides/proposedNodes';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { HierarchicalAdapter, SubtreeCullFor } from './buildSceneTree';
 import { sceneDerivedPathOf, scenePaintPathOf, sceneShownToPose } from '../nodeDraw/derivedPath';

@@ -6,7 +6,7 @@ import { bidi } from '@weasel-js/bidi';
 import { registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import { findNodeShape, findShapeSilhouette, type SceneNode as Node } from '@weasel-js/core';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
 import { withTextPainter } from '../testing/textPainter';
 
 interface RectPose { x: number; y: number; width: number; height: number }

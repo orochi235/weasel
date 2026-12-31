@@ -3,7 +3,7 @@ import { getImageBitmap, imageLoadsSettled, imageStatus, loadImageBitmap, releas
 import { __setImageLoaderForTests } from '@weasel-js/renderer/test-seams';
 import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { depsUnchanged } from 'core/layers/render';
 import { buildSceneLayers } from '../sceneSlot/buildSceneLayer';
 import { nodeShapesOf } from '../shapeTrait/NodeShape';

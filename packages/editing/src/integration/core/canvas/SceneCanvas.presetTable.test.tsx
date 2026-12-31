@@ -11,10 +11,10 @@ import { createScene } from 'core/scene/scene';
 import type { NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { ToolsApi } from 'tools/overlayBinding';
-import { SceneCanvas } from 'canvas/SceneCanvas';
+import { SceneCanvas } from 'canvas/SceneCanvas/SceneCanvas';
 import { presetToolIds, resolveFeatures, type FeaturePreset } from 'canvas/SceneCanvas/features';
 import { BASELINE_ACTION_IDS } from 'canvas/SceneCanvas/presets/baseline';
-import type { CanvasHelpers } from 'canvas/useViewHelpers';
+import type { CanvasHelpers } from 'canvas/viewWiring/useViewHelpers';
 import { KIT_STANDARD_ACTION_IDS, FEATURE_NAMES, FEATURE_PRESETS } from '@weasel-js/editing';
 
 type P = { x: number; y: number; width: number; height: number; rotation: number };

@@ -3,7 +3,7 @@ import type { Paint } from '@weasel-js/paint';
 import type { DragSample, WorldPoint } from '@weasel-js/routing';
 import type { NodeId } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
-import type { SceneBatchOptions } from 'core/scene/recorder';
+import type { SceneBatchOptions } from 'core/scene/undoRecording/recorder';
 import type { CommitSelection } from '../defaultCommitAdapter';
 import type { PlaneMap } from 'core/viewport/parallax';
 

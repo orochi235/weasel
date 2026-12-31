@@ -1,9 +1,9 @@
 /** What builds a node for an `insert` of a kind: the contract between the tools that insert, the canvas's
  *  `insertNodeFactories` and presets' traits, and the `insert` dep that mints the node. */
 import type { DepRegistry } from '@weasel-js/routing/react';
-import type { InsertExtras } from 'interactions/actions/depSchema';
-import type { InsertExtrasByKind, KitInsertExtrasByKind } from 'interactions/actions/insertDeps';
-import type { SceneBatchOptions } from 'core/scene/recorder';
+import type { InsertExtras } from 'interactions/actions/depTypes/depSchema';
+import type { InsertExtrasByKind, KitInsertExtrasByKind } from 'interactions/actions/depTypes/insertDeps';
+import type { SceneBatchOptions } from 'core/scene/undoRecording/recorder';
 import type { Rect } from '@weasel-js/geom';
 
 /**

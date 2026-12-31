@@ -8,7 +8,7 @@ import { useMemo, type RefObject } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { contentBoxOf } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
-import type { ClipboardIngestCtx, IngestionDep, SvgIngestOptions } from 'interactions/actions/depSchema';
+import type { ClipboardIngestCtx, IngestionDep, SvgIngestOptions } from 'interactions/actions/depTypes/depSchema';
 import type { ContentHandlerEntry } from 'domains/ingestion/contentHandlers';
 import { viewportWorldRect, worldPerPxOf } from 'core/viewport/viewportWorldRect';
 import type { View } from 'core/viewport/view';

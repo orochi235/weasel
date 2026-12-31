@@ -5,15 +5,15 @@
  * shows and leaves the document where it is.
  */
 import { invert, transformPoint, pathContainsPoint, type Rect, rectContainsPoint } from '@weasel-js/geom';
-import { ownClipOf } from 'canvas/ownClip';
+import { ownClipOf } from 'canvas/nodeDraw/ownClip';
 import { defineAction, type ActionDeps } from '@weasel-js/routing';
 import { poseDescriptorForNode, translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
-import { composeWorldPose } from 'core/scene/composePose';
-import { sceneLayoutSource } from 'core/scene/layoutPass';
-import { nodeGates } from 'core/scene/nodeGates';
-import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
-import { strategyView, viewedContainer } from 'core/scene/strategyView';
+import { composeWorldPose } from 'core/scene/posing/composePose';
+import { sceneLayoutSource } from 'core/scene/layout/layoutPass';
+import { nodeGates } from 'core/scene/nodeState/nodeGates';
+import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
+import { strategyView, viewedContainer } from 'core/scene/layout/strategyView';
 import type { NodeId } from 'core/scene/types';
 import { wheelPan } from 'core/viewport/wheelHandler';
 import { scenePoseFrame } from '../transforms/poseFrame';

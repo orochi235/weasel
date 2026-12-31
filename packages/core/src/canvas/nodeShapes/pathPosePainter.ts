@@ -1,9 +1,9 @@
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
-import type { NodeShapeEntry } from 'canvas/NodeShape';
-import { claimsPathPose } from 'core/scene/builtInOutlines';
+import type { NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
+import { claimsPathPose } from 'core/scene/derived/builtInOutlines';
 import { unionBounds } from 'core/geometry/unionBounds';
-import { nodeMemo } from 'core/scene/nodeMemo';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
 import { strokedPosePathBounds } from './strokedBounds';

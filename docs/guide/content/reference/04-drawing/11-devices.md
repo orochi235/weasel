@@ -196,7 +196,7 @@ The profile's `dpr` is kept live by this watcher.
 
 `packages/core/src/core/device/` (`index.ts`, `types.ts`, `targets.ts`, `useDeviceProfile.ts`,
 `useTargetBasePx.ts`), `packages/core/src/core/stylus/stylus.ts` and `usePointerStylus.ts`,
-`packages/core/src/kitSettingsSchema.ts`, `packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts` (the `device`
+`packages/core/src/kitSettingsSchema.ts`, `packages/core/src/canvas/SceneCanvas/props.ts` (the `device`
 prop), `packages/core/src/barrel/viewport.ts` and `barrel/input.ts` (the exports),
 `packages/routing/src/vocabulary.ts` and `packages/routing/src/eligibility/deviceProfile.ts`, and
 `packages/react/src/watchDevicePixelRatio.ts` (2026-12-12).

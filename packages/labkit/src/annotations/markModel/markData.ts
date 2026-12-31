@@ -1,5 +1,5 @@
-import type { SeenPosition } from './staleness';
 import type { AnnotationData, AnnotationInit, FracPoint } from '../types';
+import type { SeenPosition } from './staleness';
 
 /** The fields a new mark carries over from its init only when they are set. */
 const OPTIONAL = ['title', 'status', 'tags', 'meta', 'width', 'color', 'fontSize'] as const;

@@ -3,16 +3,16 @@
  * extension, the other nodes the extensions change with it, and the same for
  * a whole-node transform's batch.
  */
-import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
+import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { createDeleteOp } from 'core/ops/delete';
 import { stagedWrites, writtenBy } from 'core/ops/writtenBy';
-import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from 'interactions/actions/transformFinish';
+import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from 'interactions/actions/transforms/transformFinish';
 import type { Node, NodeId } from 'core/scene/types';
-import { sceneDependentsOf } from 'core/scene/dependents';
+import { sceneDependentsOf } from 'core/scene/derived/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
 import { documentFramesOf, drawnNodeOf, shownIn, shownNodeOf, type DocumentNodeSource, type NodeFrame } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';

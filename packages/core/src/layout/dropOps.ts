@@ -1,6 +1,6 @@
 import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
-import { sameValue } from 'core/scene/sameValue';
+import { sameValue } from 'core/scene/posing/sameValue';
 import type { LayoutChild, LayoutDrop } from './types';
 
 /** The labels {@link dropOpsFor} gives its two kinds of op. */

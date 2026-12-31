@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { asNodeId, type Scene } from 'core/scene/types';
 import type { GesturePreviewSource } from '../../../canvas/frame/gestureBounds';
 import { flattenPreviews, resolvePreviews } from './resolvePreviews';

@@ -1,7 +1,7 @@
 import type { SnapCandidate, SnapResolution, Vec } from '@weasel-js/geom/nd';
 import { distinct } from './marks';
 import type { SnapCollect, SnapGesture, SnapMark, SnapProbeAt, SnapSource, SourceCandidate } from './types';
-import type { SnapBegin } from 'interactions/actions/snapDep';
+import type { SnapBegin } from 'interactions/actions/depTypes/snapDep';
 
 const DEFAULT_GESTURES: readonly SnapGesture[] = ['point', 'move', 'resize'];
 

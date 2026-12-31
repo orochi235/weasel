@@ -5,10 +5,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { AnnotationsContext } from './AnnotationsContext';
-import { ExportMenu } from './ExportMenu';
 import { createMarkStore } from '../records/store';
 import type { AnnotationsApi, AnnotationTargetInfo, CaptureOptions } from '../types';
+import { AnnotationsContext } from './AnnotationsContext';
+import { ExportMenu } from './ExportMenu';
 
 const TARGETS: AnnotationTargetInfo[] = [
   { id: 'flat', content: { width: 200, height: 100 } },

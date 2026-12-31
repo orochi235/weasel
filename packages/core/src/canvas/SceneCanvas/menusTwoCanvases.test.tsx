@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { useMenuHost } from '@weasel-js/routing/react';
 import type { MenuDef, MenuHost } from '@weasel-js/routing';
 import { SceneCanvas } from './SceneCanvas';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
 import type { SurfaceContribution } from '../extension/surfaceContribution';
 import type { Tool } from '../../tools/overlayBinding';

@@ -1,6 +1,6 @@
 import type { ActionDeps, ProposedNode, ResizeAnchor } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
-import { quantizedHeldPreview, type QuantizePreviewScene } from 'core/scene/outputGrid';
+import { quantizedHeldPreview, type QuantizePreviewScene } from 'core/scene/poseWrites/outputGrid';
 import type { NodeId } from 'core/scene/types';
 import { commitOps } from '../defaultCommitAdapter';
 

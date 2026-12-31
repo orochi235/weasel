@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { multiply, translate } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import { composedCopies, copiesWithin, copyLevels } from './copiesAbove';
 
 const BOX: RectPose = { x: 0, y: 0, width: 0, height: 0 };

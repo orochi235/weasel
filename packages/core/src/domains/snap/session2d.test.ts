@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { View, Point } from '@weasel-js/geom';
-import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import type { SnapBegin, SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { createSnapOutcomeStore } from './outcomeStore';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
 import { resizeProbes, resizeSubject } from './resizeBox';

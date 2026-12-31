@@ -1,8 +1,8 @@
 import type { Path } from '@weasel-js/geom';
 import { isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import type { Node } from 'core/scene/types';
-import { findShapeSilhouette } from 'canvas/NodeShape';
-import type { NodeSilhouetteCtx } from 'canvas/nodeShapeTypes';
+import { findShapeSilhouette } from 'canvas/shapeTrait/NodeShape';
+import type { NodeSilhouetteCtx } from 'canvas/shapeTrait/nodeShapeTypes';
 
 /** The outline `node` is drawn with at `pose` (default its own), in world
  *  coords: its painter's silhouette, else the pose when it is a polygon. Null

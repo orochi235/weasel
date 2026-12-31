@@ -3,8 +3,8 @@ import { createRasterSession, renderSceneToPixels, type HeadlessCanvasLike } fro
 import { createGLRecorder, type GLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 import type { Node, Scene } from 'core/scene/types';
-import { createPoseOverrides } from 'core/scene/poseOverrides';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { createPoseOverrides } from 'core/scene/poseOverrides/poseOverrides';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 
 interface RectPose { x: number; y: number; width: number; height: number }
 

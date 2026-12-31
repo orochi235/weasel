@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { pathContainsPoint, type Path } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
-import { booleanGroupFields } from 'core/scene/booleanGroup';
-import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
-import { documentOf } from 'core/scene/documentOf';
-import { derivedDepOf } from 'core/scene/effectivePose';
+import { booleanGroupFields } from 'core/scene/derived/booleanGroup';
+import { RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { documentOf } from 'core/scene/saving/documentOf';
+import { derivedDepOf } from 'core/scene/posing/effectivePose';
 import type { NodeId, RectPose, Scene } from 'core/scene/types';
-import type { PoseComposition } from 'core/scene/composeFrame';
+import type { PoseComposition } from 'core/scene/posing/composeFrame';
 import { sceneDerivedPathOf, scenePaintedPoseOf } from './derivedPath';
 import { scenePickSource } from '../picking/pickWalk';
 import '../shapeTrait/NodeShape';

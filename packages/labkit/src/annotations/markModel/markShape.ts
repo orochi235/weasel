@@ -1,5 +1,5 @@
-import { boundsOf, toShape, type WorldRect, worldToFrac } from './frac';
 import type { AnnotationData, FracPoint, FracRect } from '../types';
+import { boundsOf, toShape, type WorldRect, worldToFrac } from './frac';
 
 /** Where a mark's vertices sit in its own bounds, from points in the content
  *  box. A point has none to store: its bounds are its position. Unrounded, as the pose is: reads round. */

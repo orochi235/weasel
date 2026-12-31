@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { translate, pathFromD, type Path } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import { scenePickSource } from '../picking/scenePickSource';

@@ -1,6 +1,6 @@
 import type { LabMarkEntry } from '../records/labMarkStores';
-import { type MarkStyleField, markTakes, selectionStyle } from './selectionStyle';
 import type { Annotation, AnnotationMeaning, AnnotationsApi } from '../types';
+import { type MarkStyleField, markTakes, selectionStyle } from './selectionStyle';
 
 /** A selected mark and the trial store holding it. */
 export interface Selected {

@@ -13,7 +13,7 @@ import { hitTestRect } from 'canvas/deps/hitTestArea';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
 import { regionPickQuery } from 'canvas/deps/hitTestArea';
-import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePickIndex } from 'canvas/pickIndex/scenePickIndex';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { aabbOfPose } from 'canvas/SceneCanvas/poseGeometry';

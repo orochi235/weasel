@@ -19,7 +19,7 @@ import type { ChromeCaps } from 'domains/chrome-caps/useChromeCaps';
 import type { PickView } from '../SceneCanvas/useScenePickers';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { SelectionChrome } from '../hitTargets/selectionChrome';
-import type { RungId } from 'core/scene/nodeLod';
+import type { RungId } from 'core/scene/nodeState/nodeLod';
 
 export type { ViewRuleInputs } from 'domains/chrome-caps/useChromeCaps';
 

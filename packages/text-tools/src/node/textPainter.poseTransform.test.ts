@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GroupDrawCommand } from '@weasel-js/renderer';
 import { findNodeShape, type RectPose } from '@weasel-js/core';
-import { _resetShapePaintersForTests } from 'canvas/NodeShape';
-import { wrapNodeOutput } from 'canvas/wrapNodeOutput';
+import { _resetShapePaintersForTests } from 'canvas/shapeTrait/NodeShape';
+import { wrapNodeOutput } from 'canvas/sceneSlot/wrapNodeOutput';
 import { withTextPainter } from '../testing/textPainter';
 
 beforeEach(() => _resetShapePaintersForTests());

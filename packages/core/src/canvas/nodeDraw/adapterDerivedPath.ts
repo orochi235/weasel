@@ -7,10 +7,10 @@
  */
 import { createPart } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/geom';
-import { pathAsPainted } from 'core/scene/depFrame';
+import { pathAsPainted } from 'core/scene/derived/depFrame';
 import { derivedFramePose } from './derivedPath';
-import { resolveDerivedPath, type PathDerivingNode } from 'core/scene/derivedPath';
-import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeMemo';
+import { resolveDerivedPath, type PathDerivingNode } from 'core/scene/derived/derivedPath';
+import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeState/nodeMemo';
 import type { DerivedDep, Node, NodeId } from 'core/scene/types';
 
 /** What deriving reads of an adapter. */

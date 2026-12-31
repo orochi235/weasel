@@ -1,7 +1,7 @@
 import type { WorldPoint } from '@weasel-js/routing';
-import type { MoveOptions } from 'interactions/actions/moveOptions';
-import type { ResizeOptions } from 'interactions/actions/resizeOptions';
-import type { RotateOptions } from 'interactions/actions/rotateOptions';
+import type { MoveOptions } from 'interactions/actions/params/moveOptions';
+import type { ResizeOptions } from 'interactions/actions/params/resizeOptions';
+import type { RotateOptions } from 'interactions/actions/params/rotateOptions';
 
 /** `<SceneCanvas selectTool>`. `pickBest` configures the internal select tool, and is
  *  ignored under a `tools` takeover; `handleHitRadius` sizes the handles' hit area, and

@@ -4,7 +4,7 @@ import { fromPlane, type PlaneMap } from 'core/viewport/parallax';
  *  the same resolver as a point, with reach carried through the radius. */
 import { RAD_TO_DEG, wrapPositive } from '@weasel-js/geom';
 import { resolveSnap, type SnapCandidate } from '@weasel-js/geom/nd';
-import type { SnapMods } from 'interactions/actions/snapDep';
+import type { SnapMods } from 'interactions/actions/depTypes/snapDep';
 import { distinct, markFromPlane } from './marks';
 import { screenOf } from './screen';
 import { snapDetail } from './detail';

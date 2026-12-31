@@ -1,6 +1,4 @@
 import { asNodeId } from '@weasel-js/core';
-import { captureTarget } from './capture';
-import { type MarkDrawOptions, resolveMarkStyle } from './drawOne';
 import { fitMarksToContent, rescaledPose, sceneBoxOf } from '../markModel/markContent';
 import type { MarkPose, MarkScene } from '../markModel/markScenes';
 import { settledMarkData } from '../markModel/markShape';
@@ -11,6 +9,8 @@ import type {
   AnnotationTargetInfo,
   CaptureResult,
 } from '../types';
+import { captureTarget } from './capture';
+import { type MarkDrawOptions, resolveMarkStyle } from './drawOne';
 
 /** What drawing a target's marks outside its pane reads. */
 export interface MarkPicturesOptions {

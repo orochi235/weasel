@@ -4,7 +4,7 @@
  * cannot be kept as tiles.
  */
 import type { LayerRecord, Node, Scene } from 'core/scene/types';
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { asNodeId } from 'core/scene/types';
 import { ownCopiesOf } from '../bounds/copiesAbove';
 import { drawnScenePoseOf } from '../bounds/drawnScenePose';

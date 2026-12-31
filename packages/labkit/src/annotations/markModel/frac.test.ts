@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FracRect } from '../types';
 import {
   boundsOf,
   fracContains,
@@ -9,7 +10,6 @@ import {
   toShape,
   worldToFrac,
 } from './frac';
-import type { FracRect } from '../types';
 
 const CONTENT = { width: 256, height: 170 };
 

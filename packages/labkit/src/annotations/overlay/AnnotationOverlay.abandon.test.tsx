@@ -14,10 +14,10 @@ import { type Ref, useLayoutEffect } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { SurfaceCanvasContext, SurfaceContext } from '../../surface/SurfaceContext';
 import type { SurfaceClear, SurfaceHandle, TilePainter } from '../../surface/useTiledSurface';
-import { AnnotationOverlay } from './AnnotationOverlay';
 import { seenValues } from '../markModel/staleness';
 import { createMarkScene } from '../records/store';
 import type { AnnotationTarget } from '../types';
+import { AnnotationOverlay } from './AnnotationOverlay';
 
 const frames = new Set<() => void>();
 let factories: Record<string, InsertNodeFactory> = {};

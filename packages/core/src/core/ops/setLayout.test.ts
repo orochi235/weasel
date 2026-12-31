@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { sceneMutators } from 'core/scene/sceneMutators';
+import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import type { LayoutStrategy } from '../../layout/types';
 import { createHistory } from './createHistory';

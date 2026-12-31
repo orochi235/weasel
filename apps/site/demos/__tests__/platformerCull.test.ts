@@ -4,8 +4,8 @@ import {
   type DrawCommand, type RectPose, type View,
 } from '@weasel-js/core';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
-import { buildSceneLayer } from 'canvas/buildSceneLayer';
-import { mergeLayersWithDefaults } from 'canvas/SceneCanvas';
+import { buildSceneLayer } from 'canvas/sceneSlot/buildSceneLayer';
+import { mergeLayersWithDefaults } from 'canvas/SceneCanvas/SceneCanvas';
 import { WORLD } from '../platformer/worldLevel';
 import { freshGame, POLE } from '../platformer/world';
 import { cameraView } from '../platformer/camera';

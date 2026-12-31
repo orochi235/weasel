@@ -52,20 +52,20 @@ export {
   IDENTITY_POSE_COMPOSITION,
   RECT_POSE_COMPOSITION,
   RIGID_POSE_COMPOSITION,
-} from 'core/scene/composePose';
-export type { PoseAdapter, PoseComposition, PoseClosure, ScrollOffset } from 'core/scene/composePose';
-export { scenePoseAdapter, sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
-export { createScrollOffsets, scrolledFrames, viewPoseAdapter } from 'core/scene/scrollOffsets';
-export type { SceneScroll, ScrollOffsets, ScrollSource } from 'core/scene/scrollOffsets';
-export { carriedDescendants, heldInFrame, sceneCarrySource } from 'core/scene/carryDescendants';
-export type { CarrySource } from 'core/scene/carryDescendants';
-export { createNestedHitTester } from 'canvas/nestedHit';
-export { unionOfChildrenVia } from 'core/scene/unionOfChildren';
+} from 'core/scene/posing/composePose';
+export type { PoseAdapter, PoseComposition, PoseClosure, ScrollOffset } from 'core/scene/posing/composePose';
+export { scenePoseAdapter, sceneViewPoseAdapter } from 'core/scene/store/scenePoseAdapter';
+export { createScrollOffsets, scrolledFrames, viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
+export type { SceneScroll, ScrollOffsets, ScrollSource } from 'core/scene/layout/scrollOffsets';
+export { carriedDescendants, heldInFrame, sceneCarrySource } from 'core/scene/posing/carryDescendants';
+export type { CarrySource } from 'core/scene/posing/carryDescendants';
+export { createNestedHitTester } from 'canvas/hitTargets/nestedHit';
+export { unionOfChildrenVia } from 'core/scene/posing/unionOfChildren';
 export type {
   NestedHitAdapter,
   NestedHitOptions,
   NestedHitTester,
-} from 'canvas/nestedHit';
+} from 'canvas/hitTargets/nestedHit';
 
 // ─── Groups: union the bounds of a node set ─────────────────────────────────
 export { unionBounds, unionAabb, axisAlignedBounds, positiveBox } from '../core/geometry/unionBounds';
@@ -204,14 +204,14 @@ export {
 } from '../core/ops/reorder';
 
 // ─── Annotation layers, and the measurements kept on them ───────────────────
-export { isAnnotationLayer, isAnnotationNode, annotationLayerIds, type AnnotationFlag } from 'core/scene/annotation';
+export { isAnnotationLayer, isAnnotationNode, annotationLayerIds, type AnnotationFlag } from 'core/scene/layers/annotation';
 
 // ─── Whether a node is shown and in reach ────────────────────────────────────
-export { drawnParts, partsAtRung, DRAWS_NOTHING, DRAWS_SELF, DRAWS_CHILDREN, DRAWS_STAND_IN } from 'core/scene/drawnParts';
-export type { DrawnParts, PartsNode } from 'core/scene/drawnParts';
-export { shownGateSource } from 'core/scene/nodeAsShown';
-export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
-export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
+export { drawnParts, partsAtRung, DRAWS_NOTHING, DRAWS_SELF, DRAWS_CHILDREN, DRAWS_STAND_IN } from 'core/scene/nodeFields/drawnParts';
+export type { DrawnParts, PartsNode } from 'core/scene/nodeFields/drawnParts';
+export { shownGateSource } from 'core/scene/nodeState/nodeAsShown';
+export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeState/nodeGates';
+export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeState/nodeGates';
 export { keptWorldPoses } from '../core/scene/posing/keptWorldPoses';
 
 // Types the signatures above name from sibling packages, so a consumer names them from core too.

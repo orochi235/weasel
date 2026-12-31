@@ -1,7 +1,7 @@
 /** Nested picking hits a boolean group by the path it paints, never the inputs it paints in place of. */
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import { booleanGroupFields } from 'core/scene/booleanGroup';
+import { booleanGroupFields } from 'core/scene/derived/booleanGroup';
 import { createNestedHitTester } from './nestedHit';
 import type { NodeId, RectPose } from 'core/scene/types';
 

@@ -382,7 +382,7 @@ re-renders, so both read the same picture ([§6.4](../06-editing/04-style.md#the
 `lite/hostLoupe.ts`, `lite/useLoupe.ts`, `lite/types.ts`, `sources/stackSource.ts`, `sources/pixelSource.ts`, and
 `src/trial/dropperPick.ts`, with every import of `@weasel-js/loupe` under `src`. `packages/geom/src/view.ts`
 (`normalizeZoom`, `ZOOM_FLOOR`), `packages/paint/src/hex.ts` (`opaqueHexOfBytes`). `apps/draw/src/LoupeProvider.tsx`
-and `Workspace.tsx`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/useSceneColorAt.ts`. `scripts/check-package-needs.mjs` and
+and `Workspace.tsx`; `packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts`. `scripts/check-package-needs.mjs` and
 the root `README.md`'s package table, for what §1.2's map marks (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the HUD lens controls' drawing and hit areas

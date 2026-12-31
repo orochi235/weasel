@@ -6,7 +6,7 @@ import { act, renderHook } from '@testing-library/react';
 import { linear, pathFromD } from '@weasel-js/geom';
 import { INHERIT, type StrokeTrim, solidStroke } from '@weasel-js/paint';
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
-import { pathFromParts } from 'core/scene/derivedParts';
+import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { createPathLayer } from 'domains/paths/pathLayer';
 import { defaultDrawOne } from './defaultDrawOne';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';

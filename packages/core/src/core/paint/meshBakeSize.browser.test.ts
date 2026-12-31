@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Paint } from '@weasel-js/paint';
 import { createScene, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
-import type { RectPose } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/posing/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { meshFromStops } from '@weasel-js/renderer/mesh';
 import '@weasel-js/core/mesh';
