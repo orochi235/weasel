@@ -367,7 +367,7 @@ describe('folding old storage — two opens at once, under Web Locks', () => {
   });
 });
 
-it.each(['theme', 'saves'])(
+it.each(['theme', 'saves'] as const)(
   'gives an aliased layout to the legacy lab identified by its %s bucket',
   async (bucket) => {
     const backing = new Map<string, unknown>([

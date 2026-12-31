@@ -169,7 +169,6 @@ function loadedState(
   hooks: InstrumentHooks,
 ): Pick<
   LabStoreState,
-  SavedSnapshot,
   'trials' | 'savedSnapshots' | 'unreadable' | 'mode' | 'layout' | 'undockedPanels'
 > {
   const initial = options.initial ?? emptyDocument(options.initialMode ?? 'auto');
