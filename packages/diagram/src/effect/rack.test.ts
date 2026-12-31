@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { slotsAlong } from '../reorder';
+import { bezier } from '../routers';
 import { PROBLEM_COLOR } from './draw';
 import { mainChain, skipDecisions } from './mainChain';
 import { rack, SIDE_PORT_GAP } from './rack';
@@ -421,14 +422,35 @@ it.each([
   const specs = diagramScene(data, scene);
   const box = specs.find((s) => s.id === 'b')!.pose;
   const path = diagramEdgeOf(specs.find((s) => s.id === edgeIdOf(shortcut))!)!.waypoints;
-  expect(path).toHaveLength(2);
   const start = direction === 'right' ? box.y : box.x;
   const end = start + (direction === 'right' ? box.height : box.width);
-  for (const point of path ?? []) {
+  const along = direction === 'right' ? 'x' : 'y';
+  const portEnd = (stage: string, port: string) => {
+    const { pose } = specs.find((s) => s.id === stage)!;
+    const { u, v } = data.nodes.find((n) => n.id === stage)!.ports!.find((p) => p.id === port)!.at as { u: number; v: number };
+    const out = side === 'above' ? 1 : -1;
+    return {
+      id: port, nodeId: stage,
+      point: { x: pose.x + u * pose.width, y: pose.y + v * pose.height },
+      normal: direction === 'right' ? { x: 0, y: out } : { x: out, y: 0 },
+    };
+  };
+  const [near, past] = direction === 'right' ? [box.x, box.x + box.width] : [box.y, box.y + box.height];
+  const passing = bezier({ from: portEnd('a', shortcut.fromPort!), to: portEnd('c', shortcut.toPort!), waypoints: path! })
+    .filter((p) => p[along] >= near && p[along] <= past);
+  expect(passing).not.toHaveLength(0);
+  for (const point of passing) {
     const cross = direction === 'right' ? point.y : point.x;
     if (side === 'above') expect(cross).toBeGreaterThan(end);
     else expect(cross).toBeLessThan(start);
   }
+
+  // It also stays between its two ports along the line, rather than swinging out past either to turn.
+  const from = portEnd('a', shortcut.fromPort!);
+  const to = portEnd('c', shortcut.toPort!);
+  const drawn = bezier({ from, to, waypoints: path! }).map((p) => p[along]);
+  expect(Math.min(...drawn)).toBeGreaterThanOrEqual(from.point[along] - 1e-6);
+  expect(Math.max(...drawn)).toBeLessThanOrEqual(to.point[along] + 1e-6);
 });
 
 it('gives two skip arcs landing at one stage their own typed inputs', () => {

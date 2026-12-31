@@ -41,6 +41,10 @@ import FirstFailedSequencer from './scripts/vitest-first-sequencer.mjs';
 
 assertOwnInstall(import.meta.dirname);
 
+// On a fleet node alpo would serve that node's own checkouts of blits and windease, months old on some; CI has it take
+// the installed ones, as the suite does (`.onto/tests`). `CI=0` on the job's command keeps the checkouts.
+if (process.env.ONTO_JOB) process.env.CI ??= '1';
+
 // One vitest config; named projects per surface. Each project owns its
 // include glob so suites can run independently (`vitest --project=weasel-ui`).
 // Default `npm test` runs the jsdom projects plus `browser`, which runs

@@ -7,6 +7,9 @@ import { cssCacheKey } from '../../scripts/vitest-css-cache-key.ts';
 const pkg = process.env.MEASURE_PKG ?? 'geom';
 const root = new URL('../..', import.meta.url).pathname;
 
+// As in the root vitest config: a fleet job takes the installed libraries, not its node's checkouts.
+if (process.env.ONTO_JOB) process.env.CI ??= '1';
+
 export default defineConfig({
   root,
   resolve: { alias: weaselAliases(root) },
