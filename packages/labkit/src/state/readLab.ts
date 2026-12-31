@@ -1,4 +1,4 @@
-import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { createPart, getOwn, isPlainObject } from '@weasel-js/registry';
 import type { OwnedRecordCache, StorageAdapter } from '@weasel-js/storage';
 import {
   CURRENT_DOCUMENT_VERSION,
@@ -46,20 +46,32 @@ function ordersOf(doc: LabDocument): Map<string, number> {
   return new Map(doc.trials.map((t, i) => [t.id, i]));
 }
 
+const foldingOn = createPart((_storage: StorageAdapter) => new Map<string, Promise<ReadLab>>());
+
 /** Read the lab `records` hold, folding storage from before records existed into them. */
 export async function readLab(
   options: OpenLabStoreOptions,
   records: OwnedRecordCache,
 ): Promise<ReadLab> {
   const mode = options.initialMode ?? 'auto';
-  if (!records.writable) return emptyLab(mode);
+  const folds = foldingOn(options.storage);
+  const pending = folds.get(records.prefix);
+  if (pending) await pending;
+  if (!pending && !records.writable) return emptyLab(mode);
 
   const joined = documentOfRecords(ownEntries(records));
-  if (!joined) {
-    if (!(await foldAliased(options, records))) return emptyLab(mode);
-    return foldOldStorage(options, records);
+  if (joined) return labOfJoined(joined, mode, records);
+  if (!records.writable) return emptyLab(mode);
+
+  const fold = async () =>
+    (await foldAliased(options, records)) ? foldOldStorage(options, records) : emptyLab(mode);
+  const underway = fold();
+  folds.set(records.prefix, underway);
+  try {
+    return await underway;
+  } finally {
+    folds.delete(records.prefix);
   }
-  return labOfJoined(joined, mode, records);
 }
 
 /** The records as this lab's own copies: another lab open on them holds the cache's. */

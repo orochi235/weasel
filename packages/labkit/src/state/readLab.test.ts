@@ -404,3 +404,42 @@ it('parses a legacy layout stored alone as JSON', async () => {
   expect(opened.store.getState().layout).toEqual({ w: { h: 3 } });
   await opened.close();
 });
+
+it('keeps another opener behind a fold until the adapter confirms it', async () => {
+  const backing = new Map<string, unknown>();
+  storeV3(backing, { trials: [trial('w1')], mode: 'auto' });
+  const memory = createMemoryAdapter(backing);
+  let unblock = () => {};
+  let entered = () => {};
+  const paused = new Promise<void>((resolve) => {
+    unblock = resolve;
+  });
+  const writing = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const storage: StorageAdapter = {
+    ...memory,
+    set: async (key, value) => {
+      if (key === P + trialRecord('w1')) {
+        entered();
+        await paused;
+      }
+      await memory.set(key, value);
+    },
+  };
+  const first = openLabStore({ storage, storageKey: 'test' });
+  await writing;
+  let secondOpened = false;
+  const second = openLabStore({ storage, storageKey: 'test' }).then((lab) => {
+    secondOpened = true;
+    return lab;
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(secondOpened).toBe(false);
+  } finally {
+    unblock();
+    await (await first).close();
+    await (await second).close();
+  }
+});
