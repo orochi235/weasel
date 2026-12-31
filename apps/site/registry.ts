@@ -183,7 +183,7 @@ const DEMO_META: DemoMeta[] = [
     id: 'multi-select',
     title: 'Multi-select',
     category: 'Selection & actions',
-    description: "Several shapes, handled as one. With `selection={{ mode: 'multiple' }}`, two or more selected shapes share a single box: dragging inside it moves them all, even from the gaps between them, and its handles resize them together, spacing included.",
+    description: "Several shapes, handled as one. With `selection={{ mode: 'multiple' }}` you can select more than one, and they then share a single box. Dragging any one of them moves them all, and the box's handles resize them together, spacing included.",
     hint: 'Click a shape, then <kbd>Mod</kbd>-click others to add them, or <kbd>Shift</kbd>-click to take in everything between. Drag a corner of the shared box.',
     load: () => import('./demos/MultiSelectDemo').then((m) => m.MultiSelectDemo),
     path: 'apps/site/demos/MultiSelectDemo.tsx',
