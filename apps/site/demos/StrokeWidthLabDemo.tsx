@@ -1,18 +1,17 @@
-import { solid } from '@weasel-js/paint';
-import { boundsOfPath, createScene, nodeAsShown, shownNodeOf, useLatest, type Path, PathBuilder, pathInWorld, type RectPose, type RenderLayer, type Scene, type Stroke } from '@weasel-js/core';
+import {
+  asNodeId, createScene, nodeAsShown, pathInWorld, pathNode, type RectPose, type RenderLayer, type Scene, shownNodeOf,
+} from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { DEG_TO_RAD, type Path, PathBuilder } from '@weasel-js/geom';
+import { type ConfigOf, f, TrialSceneCanvas, useTrialConfigChange, useTrialScene } from '@weasel-js/labkit';
+import { solid, type Stroke } from '@weasel-js/paint';
 import { useGirthTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
+import { useLatest } from '@weasel-js/react';
 import { strokeToPath } from '@weasel-js/stroke';
-import {
-  type ConfigOf, defineInstrument, f, Lab, type RenderContext, type SceneTrialState, TrialSceneCanvas,
-  useTrialConfigChange, useTrialScene,
-} from '@weasel-js/labkit';
 import { useLayoutEffect, useMemo } from 'react';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { DEG_TO_RAD } from '@weasel-js/geom';
-import { draw } from '@weasel-js/editing/presets';
+import { pathLab, type PathTrial } from './pathLab/pathLab';
 
 const config = f.schema({
   width: f.number(14).range(1, 40).step(1).suffix('px').label('Base width'),
@@ -26,8 +25,10 @@ const config = f.schema({
 });
 type Config = ConfigOf<typeof config>;
 type Data = { path?: Path; stroke?: Stroke; fill?: null };
-type State = SceneTrialState<Data, 'default', RectPose>;
+type LabScene = Scene<Data, 'default', RectPose>;
 type Style = Pick<Config, 'width' | 'cap' | 'join' | 'nib' | 'nibAngle' | 'nibRatio'>;
+
+const FEATURES = [draw, pathTools.paths];
 
 const radians = (deg: number) => deg * DEG_TO_RAD;
 
@@ -47,36 +48,30 @@ function handwriting(y: number): Path {
   return b.build();
 }
 
-const strokeNode = (path: Path, color: string, stroke: Partial<Stroke>) => {
-  const b = boundsOfPath(path);
-  return {
-    kind: 'mark' as const,
-    layer: 'default' as const,
-    pose: { x: b.x, y: b.y, width: b.width, height: b.height },
-    data: { path, fill: null, stroke: { paint: solid(color), width: 8, cap: 'round' as const, join: 'round' as const, ...stroke } },
-  };
-};
+function strokeNode(id: string, path: Path, color: string, style: Partial<Stroke> = {}) {
+  const stroke: Stroke = { paint: solid(color), width: 8, cap: 'round', join: 'round', ...style };
+  return pathNode(id, path, { fill: null, stroke });
+}
 
-function seed(): Scene<Data, 'default', RectPose> {
+function createLabScene(): LabScene {
   const scene = createScene<Data, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
-      strokeNode(wave(40), '#5b7c99', {}),
-      strokeNode(wave(130), '#7fb069', { vertexWidths: [2, { left: 4, right: 16 }, 4] }),
-      strokeNode(wave(220), '#d4a574', { vertexWidths: [14, 4, 14], dash: [20, 10], cap: 'butt' }),
-      strokeNode(wave(310), '#a48bd4', { vertexWidths: [4, 16, 6], markerStart: 'circle', markerEnd: 'arrow' }),
-      strokeNode(handwriting(520), '#2d2a32', { width: 14, nib: { angle: radians(30), ratio: 0.15 } }),
+      strokeNode('plain', wave(40), '#5b7c99'),
+      strokeNode('two-sided', wave(130), '#7fb069', { vertexWidths: [2, { left: 4, right: 16 }, 4] }),
+      strokeNode('dashed', wave(220), '#d4a574', { vertexWidths: [14, 4, 14], dash: [20, 10], cap: 'butt' }),
+      strokeNode('markers', wave(310), '#a48bd4', { vertexWidths: [4, 16, 6], markerStart: 'circle', markerEnd: 'arrow' }),
+      strokeNode('handwriting', handwriting(520), '#2d2a32', { width: 14, nib: { angle: radians(30), ratio: 0.15 } }),
     ],
   });
   // The handwriting is what the style controls start on, and their defaults are its style.
-  const last = scene.roots.at(-1);
-  if (last) scene.setSelection([last]);
+  scene.setSelection([asNodeId('handwriting')]);
   return scene;
 }
 
 /** Every stroke's region as `strokeToPath` answers it, outlined in a
  *  hairline over the drawn ribbon: each read as the canvas draws it, with a gesture's preview and in world. */
-export function outlineLayer(scene: Scene<Data, 'default', RectPose>): RenderLayer<unknown> {
+export function outlineLayer(scene: LabScene): RenderLayer<unknown> {
   return {
     id: 'stroke-outline',
     label: 'strokeToPath outline',
@@ -124,7 +119,7 @@ function styleOf(stroke: Stroke, style: Style): Style {
 /** Writes a change of the panel's style settings onto the selected strokes, inside the settings change's undo
  *  step: one Undo takes back the panel and the strokes together. The panel shows the first selected stroke's
  *  style, as the selection changes and as an edit or undo changes the stroke, without a step of its own. */
-function useStyleControls(scene: Scene<Data, 'default', RectPose>, ctx: RenderContext<State, Config>): void {
+function useStyleControls(scene: LabScene, ctx: PathTrial<typeof config, Data>['ctx']): void {
   const { showConfig } = ctx;
   const latest = useLatest(ctx.config);
   useLayoutEffect(() => {
@@ -159,38 +154,19 @@ function useStyleControls(scene: Scene<Data, 'default', RectPose>, ctx: RenderCo
   });
 }
 
-function WidthTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
-  const scene = useTrialScene(ctx, seed);
+function StrokeWidthTrial({ ctx }: PathTrial<typeof config, Data>) {
+  const scene = useTrialScene(ctx, createLabScene);
   useStyleControls(scene, ctx);
-  const girthTool = useGirthTool({ reachPx: ctx.config.reach });
-  const tools = useMemo(() => ({ girth: girthTool }), [girthTool]);
-  const layers = useMemo(
-    () => (ctx.config.outline ? { outline: { layer: outlineLayer(scene) } } : {}),
-    [ctx.config.outline, scene],
-  );
-  return (
-    <TrialSceneCanvas features={[draw, pathTools.paths]} scene={scene} trial={ctx.trial} tools={tools} layers={layers} />
-  );
+  const { reach, outline } = ctx.config;
+  const girth = useGirthTool({ reachPx: reach });
+  const layers = useMemo(() => (outline ? { outline: { layer: outlineLayer(scene) } } : {}), [outline, scene]);
+  return <TrialSceneCanvas features={FEATURES} tools={{ girth }} layers={layers} scene={scene} trial={ctx.trial} />;
 }
 
-const widthInstrument = defineInstrument<State, Config>({
-  name: 'Width',
+export const StrokeWidthLabDemo = pathLab({
+  title: 'Stroke width and nib',
   config,
-  initialState: () => ({ scene: null }),
-  tools: {
-    tools: [
-      { id: 'select', label: 'Select', icon: icon('editing:select') },
-      { id: 'girth', label: 'Girth', icon: icon('path-tools:girth') },
-    ],
-    initial: 'girth',
-  },
-  render: (ctx) => <WidthTrial ctx={ctx} />,
+  tools: [{ id: 'girth', label: 'Girth', icon: icon('path-tools:girth') }],
+  initial: 'girth',
+  Trial: StrokeWidthTrial,
 });
-
-export function StrokeWidthLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Stroke width and nib" instruments={[widthInstrument]} />
-    </div>
-  );
-}

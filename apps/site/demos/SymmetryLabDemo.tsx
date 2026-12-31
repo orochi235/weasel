@@ -1,43 +1,28 @@
+import { asNodeId, pathNode, type RectPose } from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { boundsOfPath, DEG_TO_RAD, ellipsePath, type Path, pathFromD } from '@weasel-js/geom';
+import { type ConfigOf, f, TrialSceneCanvas, useTrialConfigChange, useTrialScene } from '@weasel-js/labkit';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, boundsOfPath, createScene, ellipsePath, pathFromD, type NodeId, type RectPose, pathNode } from '@weasel-js/core';
-import { usePenTool, usePencilTool } from '@weasel-js/path-tools';
+import { usePencilTool, usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
-  type ConfigOf, defineInstrument, f, Lab, type RenderContext, type SceneTrialState, TrialSceneCanvas,
-  useTrialConfigChange, useTrialScene,
-} from '@weasel-js/labkit';
-import {
-  createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperGroupOf, wallpaperSpec, type SymmetryChange, type SymmetryKind,
-  type SymmetryReading, type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
+  createSymmetry, SYMMETRY_KINDS, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperGroupOf, wallpaperSpec, type SymmetryChange,
+  type SymmetryKind, type SymmetryReading, type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
 } from '@weasel-js/symmetry';
-import { DEG_TO_RAD } from '@weasel-js/geom';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { draw } from '@weasel-js/editing/presets';
+import { labScene, pathLab, type PathTrial } from './pathLab/pathLab';
 
 export const GROUP_ID = 'symmetry';
 /** A leaf symmetric about the kaleidoscope's first mirror, open in path edit. */
 export const PETAL_ID = 'petal';
 const CENTER = { x: 320, y: 240 };
 
-const KINDS: { value: SymmetryKind; label: string }[] = [
-  { value: 'mirror', label: 'Mirror' },
-  { value: 'both', label: 'Both axes' },
-  { value: 'point', label: 'Point' },
-  { value: 'radial', label: 'Radial' },
-  { value: 'kaleidoscope', label: 'Kaleidoscope' },
-  { value: 'repeat', label: 'Repeat' },
-  { value: 'wallpaper', label: 'Wallpaper' },
-];
+const kindOption = <K extends SymmetryKind>(value: K) => ({ value, label: SYMMETRY_KINDS[value].label });
+const KINDS = (Object.keys(SYMMETRY_KINDS) as SymmetryKind[]).map(kindOption);
 const CELLS: { value: WallpaperCell; label: string }[] = [
   { value: 'none', label: 'None' },
-  { value: 'mirror', label: 'Mirror' },
-  { value: 'both', label: 'Both axes' },
-  { value: 'point', label: 'Point' },
-  { value: 'radial', label: 'Radial' },
-  { value: 'kaleidoscope', label: 'Kaleidoscope' },
+  ...(['mirror', 'both', 'point', 'radial', 'kaleidoscope'] as const).map(kindOption),
 ];
 /** A wallpaper whose fields match none of the groups, one edited after it was picked. */
 const CUSTOM = 'custom';
@@ -72,7 +57,6 @@ const config = f.schema({
   drawInto: f.boolean(true).label('Draw into the group'),
 });
 type Config = ConfigOf<typeof config>;
-type State = SceneTrialState<unknown, 'default', RectPose>;
 
 /** The group's spec to start with, matching the panel's defaults. */
 const INITIAL: Partial<SymmetrySpec> = {
@@ -82,31 +66,17 @@ const INITIAL: Partial<SymmetrySpec> = {
 /** `box`, given in world, as a child of the group stores it: in the group's frame, whose origin is its center. */
 const inGroup = (box: RectPose): RectPose => ({ ...box, x: box.x - CENTER.x, y: box.y - CENTER.y });
 
-function pathLeaf(id: string, d: string, color: string) {
-  const path = pathFromD(d);
+function groupLeaf(id: string, path: Path, color: string) {
   return pathNode(id, path, { fill: { paint: solid(color) } }, { parent: GROUP_ID, pose: inGroup(boundsOfPath(path)) });
 }
 
-function createLabScene() {
-  const dot = { x: CENTER.x + 110 * Math.cos(15 * DEG_TO_RAD) - 12, y: CENTER.y + 110 * Math.sin(15 * DEG_TO_RAD) - 12, width: 24, height: 24 };
-  const scene = createScene<unknown, 'default', RectPose>({
-    systemLayers: [{ id: 'default' }],
-    registry: symmetryRegistry,
-    initial: [
-      symmetryGroupSpec({ id: asNodeId(GROUP_ID), layer: 'default', center: CENTER, symmetry: INITIAL }),
-      pathLeaf(PETAL_ID, 'M350 240 C385 205 435 205 470 240 C435 275 385 275 350 240 Z', '#7fb069'),
-      {
-        id: asNodeId('dot'), kind: 'mark', layer: 'default', parent: asNodeId(GROUP_ID),
-        pose: inGroup(dot), data: { path: ellipsePath(dot), fill: { paint: solid('#d4a574') } },
-      },
-    ],
-  });
-  scene.setSelection([asNodeId(PETAL_ID)]);
-  return scene;
-}
-
-/** The petal opens in path edit. */
-const OPENING = { id: PETAL_ID };
+const createLabScene = () => labScene([
+  symmetryGroupSpec({ id: asNodeId(GROUP_ID), layer: 'default', center: CENTER, symmetry: INITIAL }),
+  groupLeaf(PETAL_ID, pathFromD('M350 240 C385 205 435 205 470 240 C435 275 385 275 350 240 Z'), '#7fb069'),
+  groupLeaf('dot', ellipsePath({
+    x: CENTER.x + 110 * Math.cos(15 * DEG_TO_RAD) - 12, y: CENTER.y + 110 * Math.sin(15 * DEG_TO_RAD) - 12, width: 24, height: 24,
+  }), '#d4a574'),
+], [PETAL_ID], symmetryRegistry);
 
 /** The config fields a group's spec and center show as. */
 function fieldsOf(spec: SymmetrySpec, center: { x: number; y: number }) {
@@ -150,13 +120,15 @@ type Fields = ReturnType<typeof fieldsOf>;
 const near = (a: unknown, b: unknown) =>
   typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.5 : a === b;
 
-function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
+const FEATURES = [draw, pathTools.paths];
+
+function SymmetryTrial({ ctx }: PathTrial<typeof config>) {
   const pen = usePenTool();
   const pencil = usePencilTool();
   const scene = useTrialScene(ctx, createLabScene);
   const sym = useMemo(() => createSymmetry(scene), [scene]);
   const ambient = useMemo(() => [sym.contribution], [sym]);
-  const group = asNodeId(GROUP_ID) as NodeId;
+  const group = asNodeId(GROUP_ID);
   const { config, showConfig } = ctx;
   const { drawInto } = config;
 
@@ -209,37 +181,25 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
 
   return (
     <TrialSceneCanvas
-      features={[draw, pathTools.paths]}
+      features={FEATURES}
       defaultTools={['rect', 'ellipse']}
       tools={{ pen, pencil }}
+      ambient={ambient}
       scene={scene}
       trial={ctx.trial}
-      ambient={ambient}
-      defaultPathEdit={OPENING}
+      defaultPathEdit={{ id: PETAL_ID }}
     />
   );
 }
 
-const symmetryInstrument = defineInstrument<State, Config>({
-  name: 'Symmetry',
+export const SymmetryLabDemo = pathLab({
+  title: 'Symmetry',
   config,
-  initialState: () => ({ scene: null }),
-  tools: {
-    tools: [
-      { id: 'select', label: 'Select', icon: icon('editing:select') },
-      { id: 'rect', label: 'Rectangle', icon: icon('editing:rect') },
-      { id: 'ellipse', label: 'Ellipse', icon: icon('editing:ellipse') },
-      { id: 'pen', label: 'Pen', icon: icon('core:pen') },
-      { id: 'pencil', label: 'Pencil', icon: icon('core:pencil') },
-    ],
-  },
-  render: (ctx) => <SymmetryTrial ctx={ctx} />,
+  tools: [
+    { id: 'rect', label: 'Rectangle', icon: icon('editing:rect') },
+    { id: 'ellipse', label: 'Ellipse', icon: icon('editing:ellipse') },
+    { id: 'pen', label: 'Pen', icon: icon('core:pen') },
+    { id: 'pencil', label: 'Pencil', icon: icon('core:pencil') },
+  ],
+  Trial: SymmetryTrial,
 });
-
-export function SymmetryLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Symmetry" instruments={[symmetryInstrument]} />
-    </div>
-  );
-}

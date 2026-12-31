@@ -1,28 +1,13 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { f, TrialSceneCanvas, useTrialScene } from '@weasel-js/labkit';
+import { solidStroke } from '@weasel-js/paint';
 import { usePathEditMode, useTugTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import {
-  type ConfigOf, defineInstrument, f, Lab, type RenderContext, type SceneTrialState,
-  TrialSceneCanvas, useTrialScene, useTrialSceneReset,
-} from '@weasel-js/labkit';
+import { useLatest } from '@weasel-js/react';
 import { useMemo } from 'react';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { draw } from '@weasel-js/editing/presets';
-
-const FEATURES = [draw, pathTools.paths, pathTools.tug] as const;
-
-const PATHS = {
-  straight: { d: 'M60 70 L280 70', color: '#7fb069' },
-  gentle: { d: 'M60 170 C160 170 240 165 320 120', color: '#e0a458' },
-  tight: { d: 'M60 300 C130 300 180 290 190 250', color: '#a48bd4' },
-} as const;
-type PathId = keyof typeof PATHS;
-
-/** The path the lab opens in path edit. */
-export const SEEDED_PATH_ID: PathId = 'gentle';
+import { labScene, pathLab, type PathTrial } from './pathLab/pathLab';
 
 const config = f.schema({
   mode: f.enum('tangent', [
@@ -31,71 +16,41 @@ const config = f.schema({
     { value: 'eased', label: 'Eased' },
   ]).radio().label('Tug along'),
 });
-type Config = ConfigOf<typeof config>;
-type State = SceneTrialState<unknown, 'default', RectPose>;
 
-const tugNode = (id: PathId) => pathNode(id, PATHS[id].d, { stroke: { paint: solid(PATHS[id].color), width: 3 } });
+const FEATURES = [draw, pathTools.paths, pathTools.tug];
 
-const createLabScene = () => {
-  const scene = createScene<unknown, 'default', RectPose>({
-    systemLayers: [{ id: 'default' }],
-    initial: (Object.keys(PATHS) as PathId[]).map(tugNode),
-  });
-  scene.setSelection([asNodeId(SEEDED_PATH_ID)]);
-  return scene;
-};
+/** The path the lab opens in path edit: a gentle curve, between a straight path and a tight curl. */
+export const SEEDED_PATH_ID = 'gentle';
 
-// Each edit is its own undo step, as the lab's Undo button steps them.
-const NO_MODE_JOURNAL = (): boolean => false;
+const createLabScene = () => labScene([
+  pathNode('straight', 'M60 70 L280 70', { stroke: solidStroke('#7fb069', 3) }),
+  pathNode(SEEDED_PATH_ID, 'M60 170 C160 170 240 165 320 120', { stroke: solidStroke('#e0a458', 3) }),
+  pathNode('tight', 'M60 300 C130 300 180 290 190 250', { stroke: solidStroke('#a48bd4', 3) }),
+], [SEEDED_PATH_ID]);
 
-function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
+function TugTrial({ ctx }: PathTrial<typeof config>) {
   const scene = useTrialScene(ctx, createLabScene);
-  const { modes, pathEdit } = usePathEditMode(scene, { id: SEEDED_PATH_ID, journalSoftModes: NO_MODE_JOURNAL });
-  // The mode opens on the path only as it mounts; a Reset reopens it here, on the fresh scene's selection.
-  useTrialSceneReset(scene, () => {
-    pathEdit.setEditingId(SEEDED_PATH_ID);
-    pathEdit.setSelectedAnchors(new Set());
-  });
+  // Path edit as a mode, which is what makes Tug usable there and Escape return to Anchors. Unjournaled, so each drag is an undo step.
+  const { modes, pathEdit } = usePathEditMode(scene, { id: SEEDED_PATH_ID, journalSoftModes: () => false });
   const tug = useTugTool();
-  const tools = useMemo(() => ({ tug }), [tug]);
+  // Read on every call, so a change in the panel reaches a drag already under way.
   const live = useLatest(ctx.config);
-  // Thunked, so a change reaches a drag already under way.
-  const tune = useMemo<ActionTunings>(() => ({
-    tugPath: { params: () => ({ mode: live.current.mode }) },
-  }), [live]);
-
+  const tune = useMemo(() => ({ tugPath: { params: () => live.current } }), [live]);
   return (
     <TrialSceneCanvas
-      features={FEATURES}
-      scene={scene}
-      trial={ctx.trial}
-      modes={modes}
-      pathEdit={pathEdit}
-      tools={tools}
-      tune={tune}
+      features={FEATURES} tools={{ tug }} scene={scene} trial={ctx.trial}
+      modes={modes} pathEdit={pathEdit} defaultPathEdit={{ id: SEEDED_PATH_ID }} tune={tune}
     />
   );
 }
 
-const tugInstrument = defineInstrument<State, Config>({
-  name: 'Tug',
+export const TugLabDemo = pathLab({
+  title: 'Tug',
   config,
-  initialState: () => ({ scene: null }),
-  tools: {
-    tools: [
-      { id: 'select', label: 'Select', icon: icon('editing:select') },
-      { id: 'anchors', label: 'Anchors', icon: icon('core:anchors') },
-      { id: 'tug', label: 'Tug', icon: icon('path-tools:tug') },
-    ],
-    initial: 'tug',
-  },
-  render: (ctx) => <TugTrial ctx={ctx} />,
+  tools: [
+    { id: 'anchors', label: 'Anchors', icon: icon('core:anchors') },
+    { id: 'tug', label: 'Tug', icon: icon('path-tools:tug') },
+  ],
+  initial: 'tug',
+  Trial: TugTrial,
 });
-
-export function TugLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Tug" instruments={[tugInstrument]} />
-    </div>
-  );
-}

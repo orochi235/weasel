@@ -1,7 +1,6 @@
 /**
- * What the three warp labs share: a palette command that expands the
- * selection's warp, the control panel's settings reaching a warp already
- * held, and the shapes they open on.
+ * What the warp labs share: a palette command that expands the selection's
+ * warp, and the control panel's settings reaching a warp already held.
  */
 import { solid } from '@weasel-js/paint';
 import { type PolygonPath, useActionsRegistry, pathNode } from '@weasel-js/core';
