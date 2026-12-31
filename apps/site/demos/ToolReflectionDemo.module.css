@@ -1,10 +1,4 @@
 /* Layout for ToolReflectionDemo — three panels side by side where they fit, stacking by the demo's width. */
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wzl-space-6);
-}
-
 .grid {
   display: flex;
   flex-wrap: wrap;
