@@ -1,0 +1,680 @@
+{
+ "area": "apps.guide-stoat.src.steps.25-followers.model",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/25-followers/commands.ts",
+  "apps/guide-stoat/src/steps/25-followers/connect.ts",
+  "apps/guide-stoat/src/steps/25-followers/document.ts",
+  "apps/guide-stoat/src/steps/25-followers/drawBox.ts",
+  "apps/guide-stoat/src/steps/25-followers/edits.ts",
+  "apps/guide-stoat/src/steps/25-followers/file.ts",
+  "apps/guide-stoat/src/steps/25-followers/lane.ts",
+  "apps/guide-stoat/src/steps/25-followers/link.ts",
+  "apps/guide-stoat/src/steps/25-followers/model.ts",
+  "apps/guide-stoat/src/steps/25-followers/pages.ts",
+  "apps/guide-stoat/src/steps/25-followers/paint.ts",
+  "apps/guide-stoat/src/steps/25-followers/preset.ts",
+  "apps/guide-stoat/src/steps/25-followers/properties.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2495351,
+   "minutes": 1.6118666666666666,
+   "at": "2026-12-24T09:20:28.356Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.360207,
+   "minutes": 1.4398666666666666,
+   "at": "2026-12-24T09:21:57.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3443942,
+   "minutes": 1.4780166666666665,
+   "at": "2026-12-24T09:23:28.295Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.37026760000000003,
+   "minutes": 1.6174666666666668,
+   "at": "2026-12-24T09:25:06.337Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41698290000000005,
+   "minutes": 1.8676833333333331,
+   "at": "2026-12-24T09:26:59.740Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6741448,
+   "minutes": 3.670233333333333,
+   "at": "2026-12-26T07:13:04.721Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6046709,
+   "minutes": 3.1342833333333333,
+   "at": "2026-12-26T07:16:20.369Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A link reverses direction when its boxes partly overlap",
+   "where": "apps/guide-stoat/src/steps/25-followers/link.ts:33 (endsOf)",
+   "severity": "medium",
+   "scenario": "Connect two 120-by-80 boxes and move them onto the same horizontal line with their centers 100 units apart. With the centers at x=0 and x=100, the source edge is x=60 and the target edge is x=40. The arrow points back toward the source through the overlap. The link should disappear when there is no segment between the facing boundaries.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/link.ts"
+   ],
+   "size": "function",
+   "cause": "independent endpoint tests miss crossed endpoints",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Rounded corners leave connector endpoints visibly detached",
+   "where": "apps/guide-stoat/src/steps/25-followers/link.ts:23 (edgeToward)",
+   "severity": "low",
+   "scenario": "Draw and connect two equal boxes on a diagonal that goes from center through corner. The line terminates at the square bounds' corner, outside the visible rounded shape, so the incoming arrow stops short of the box. It should meet the same outline that BOX_PAINTER draws.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "rectangular intersection for a rounded outline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Deleting an earlier added box causes duplicate visible labels",
+   "where": "apps/guide-stoat/src/steps/25-followers/edits.ts:42 (addBox)",
+   "severity": "low",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then add another box. One non-opening box remains, so the new box is also labeled Box 2. The generated name should distinguish the boxes still in the document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "function",
+   "cause": "live box count used as a label sequence",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Add box stays enabled for a locked lane and throws when invoked",
+   "where": "apps/guide-stoat/src/steps/25-followers/edits.ts:31 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the empty lane from its tree row and invoke Add box. The capacity check returns true, then addBox tries to add a child under the locked lane, which Scene.add rejects with an exception. The action should refuse with a lock reason.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "function",
+   "cause": "availability checks capacity without checking editability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A single locked box makes Recolor fail for the whole document",
+   "where": "apps/guide-stoat/src/steps/25-followers/edits.ts:59 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work from its tree row and choose Edit → Recolor. The command still offers a batch that writes Work. The scene throws on the locked write and rolls back the other changes. Recolor should either exclude locked boxes from the cycle or refuse before offering that batch.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/commands.ts",
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "function",
+   "cause": "recolor builds writes for locked nodes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The Start color slider tries to repaint a locked Start",
+   "where": "apps/guide-stoat/src/steps/25-followers/edits.ts:78 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Lock Start from its tree row, then move the Start's color slider. Its input handler calls setBoxColor, which checks the box's role and attempts an update that throws on the lock. The slider should refuse the edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "function",
+   "cause": "direct color edit ignores the scene lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A hidden box remains a connection snap target",
+   "where": "apps/guide-stoat/src/steps/25-followers/centers.ts:16 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide Work from its tree row and drag a connection from Start toward Work's old center. Render order still includes Work and drawnBox still computes bounds for its pose, so the end and center mark can snap onto empty canvas. The release pick rejects the hidden box. Only boxes eligible for the drop should be offered as center targets.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/centers.ts"
+   ],
+   "size": "line",
+   "cause": "structural render order used without visibility filtering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resizing a box leaves its label centered on the old bounds",
+   "where": "apps/guide-stoat/src/steps/25-followers/document.ts:40 (label)",
+   "severity": "medium",
+   "scenario": "Select Start and drag its right edge outward by 100 units. The label uses its original 120-by-80 pose, and resize holds the child content in place, so the text stays at the old center while the box's center shifts 50 units right. The label should follow the box's center.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts",
+    "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/25-followers/document.ts",
+    "apps/guide-stoat/src/steps/25-followers/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "label stores independent fixed bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An earlier Open can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/25-followers/commands.ts:60 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Open a large saved document, then open a small one while the first file is still being read. Each invocation independently loads its scene and reports completion. If the small read completes first, the earlier selection then replaces it and its history. The most recent Open should own the resulting document and status.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/file.ts",
+    "apps/guide-stoat/src/steps/25-followers/commands.ts"
+   ],
+   "size": "function",
+   "cause": "outstanding file reads have no supersession check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "100% jumps back to the origin from a later page",
+   "where": "apps/guide-stoat/src/steps/25-followers/commands.ts:76 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Use Next page, then choose View → 100% to inspect that page at actual size. Setting HOME_VIEW resets translation as well as scale, sending the user back to the first page instead of zooming around the current view as Zoom in and Zoom out do.",
+   "size": "line",
+   "cause": "Actual-size command applies the full home view.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Duplicating a box in a full lane exceeds the lane's four-box capacity",
+   "where": "apps/guide-stoat/src/steps/25-followers/lane.ts:7 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Use Add box four times, then select one of those boxes and invoke Duplicate. Duplicate keeps the source parent and inserts without going through LaneDrops, and the row arrangement supplies five positions on request. The lane accepts and arranges a fifth box even though Add box and drag-in both enforce four.",
+   "size": "design",
+   "cause": "Capacity is checked at some entry points but is absent from the layout.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Open accepts a different app's scene as a Stoat document",
+   "where": "apps/guide-stoat/src/steps/25-followers/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a scene-document envelope from another guide app. The decoder checks the envelope and generic scene shape, then casts to the supplied types. A structurally valid document can replace Stoat's scene and undo history even though it uses other node data and has no Stoat lane or pages. Open should reject incompatible data before replacing the current scene.",
+   "fix": [
+    "packages/core/src/core/persistence/sceneDocument.ts",
+    "apps/guide-stoat/src/steps/25-followers/file.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked application data type at decode",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Connect requires a box to be the topmost hit among non-link nodes, so a box under another node is not found",
+   "where": "apps/guide-stoat/src/steps/25-followers/connect.ts:62 (boxAt)",
+   "severity": "low",
+   "scenario": "Move a lane across an existing box so the lane overlaps one end of the box, leaving the rest exposed. Release a connection drag over the portion where the lane wins the pick. The lookup stops at the lane and discards it instead of picking the topmost box under the point as documented. The center snap and the final hit test can likewise disagree if a center falls in the covered portion.",
+   "size": "function",
+   "cause": "one best hit is checked after filtering only links and the source",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A modified click falls through the connection handle's bindings",
+   "where": "apps/guide-stoat/src/steps/25-followers/connect.ts:118 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift or Ctrl over a selected box's connection handle and press and release without dragging → the exclusive region claims the press, but its click binding accepts only an unmodified click. The claimed click is dropped and can warn in development, which the grab action is intended to prevent.",
+   "size": "line",
+   "cause": "modifier coverage differs between the claimed press and its click binding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Opening a Stoat save from before Chapter 25 loses its visible links",
+   "where": "apps/guide-stoat/src/steps/25-followers/file.ts:37 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Connect Start to Work in Chapter 23, save stoat.json, and open it in Chapter 25. The old link loads as a mark with data.from, data.to and a stored pose. Chapter 25 removed the painter that understood that mark and its derived painter requires dependsOn and derivePath, so Open reports success while the connector disappears. The saved endpoints are available to upgrade the link or keep rendering it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/link.ts"
+   ],
+   "size": "design",
+   "cause": "connector schema changed without a load migration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Next page navigates to hidden paper and Fit page keeps the view there",
+   "where": "apps/guide-stoat/src/steps/25-followers/commands.ts:40 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Hide Page 2 in the tree, fit Page 1, and click Next page. The command advances through all placed pages and fits Page 2 even though Stoat omits its paper, caption and contents. Fit page then picks the same hidden page based on its geometric overlap. Both commands should choose among the pages the canvas actually shows.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "navigation uses the unfiltered page list",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A link ends away from a box outline after a nonuniform resize",
+   "where": "apps/guide-stoat/src/steps/25-followers/link.ts:31 (edgeToward)",
+   "severity": "medium",
+   "scenario": "Connect Start to Work, turn Work's group, then select the link and resize its width while keeping its height. Resize propagates to both endpoints, and the nonuniform resize of the turned Work box writes a residual affine transform through remapRotatedLeaf. The box painter draws with the full transform but the connector intersects an outline accounting for rotation alone. Its endpoint can cross the painted box or leave a gap instead of touching it.",
+   "size": "function",
+   "cause": "endpoint intersection ignores the residual affine",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Grouping lane boxes bypasses the four-box limit",
+   "where": "apps/guide-stoat/src/steps/25-followers/lane.ts:12 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Add four boxes, select two of them and invoke Group. Group uses their shared lane as the parent of the new group. The lane's layout accepts this non-box child and counts it as one of three occupied slots. Add box now accepts a fifth box in the lane even though none of the first four was removed. The restriction already applied to drops should also apply to arrivals created by editing.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "design",
+   "cause": "layout caps direct children and validates no roles",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Inspector position edits are undone by the lane layout",
+   "where": "apps/guide-stoat/src/steps/25-followers/properties.ts:17 (BOX_PROPERTIES)",
+   "severity": "medium",
+   "scenario": "Add a box to the lane and enter a new X or Y in the box inspector. The inspector offers both fields as writable, but the pose edit asks the lane to lay out its children again and the box returns to its slot. The inspector should present the layout-owned coordinates as read-only or omit them for a slotted child.",
+   "size": "function",
+   "cause": "position fields ignore layout ownership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A full lane rejects a box-for-box swap",
+   "where": "apps/guide-stoat/src/steps/25-followers/lane.ts:31 (LaneDrops)",
+   "severity": "low",
+   "scenario": "Fill the lane with four Add box presses and select one of its boxes and Start, which has the same size. Swap checks whether Start can enter the lane and the lane counts all four occupants plus Start. It refuses even though the selected lane box would leave during the swap and the lane would still have four children.",
+   "fix": [
+    "packages/core/src/interactions/actions/admitsChild.ts",
+    "packages/core/src/interactions/actions/canSwap.ts"
+   ],
+   "size": "design",
+   "cause": "admission receives incoming ids without outgoing ids",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A connection drag can outlive the document it started in",
+   "where": "apps/guide-stoat/src/steps/25-followers/connect.ts:85 (connectAction)",
+   "severity": "medium",
+   "scenario": "Open a saved document without Start from a slow file and begin dragging Start's connection handle while it is still reading. After Open replaces the scene in place, release over an existing box. The drag resolves its destination in the new document but writes the old source id into dependsOn. The resulting invisible link is recorded in the new document's history. Release should discard the connection if its source was removed or replaced.",
+   "size": "function",
+   "cause": "commit uses a captured id without validating the source incarnation",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.25-followers",
+ "lines": 1016,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "changed": false
+  }
+ ],
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.848,
+   "gained": 1,
+   "lost": 6
+  }
+ ],
+ "firstArea": "apps.guide-stoat.src.steps.25-followers_2"
+}

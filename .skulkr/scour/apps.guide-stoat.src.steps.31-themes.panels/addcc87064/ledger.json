@@ -1,0 +1,682 @@
+{
+ "area": "apps.guide-stoat.src.steps.31-themes.panels",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/31-themes/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/31-themes/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/31-themes/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/31-themes/Panels.tsx",
+  "apps/guide-stoat/src/steps/31-themes/Preferences.tsx",
+  "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/31-themes/Stoat.css",
+  "apps/guide-stoat/src/steps/31-themes/Stoat.fixture.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.19898729999999998,
+   "minutes": 1.1685833333333333,
+   "at": "2026-12-24T09:42:45.559Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3683217,
+   "minutes": 1.7156833333333332,
+   "at": "2026-12-24T09:44:30.250Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3718327,
+   "minutes": 1.5828166666666668,
+   "at": "2026-12-24T09:46:06.721Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3724657,
+   "minutes": 1.6736333333333333,
+   "at": "2026-12-24T09:47:52.031Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.43330579999999996,
+   "minutes": 1.9364166666666667,
+   "at": "2026-12-24T09:49:56.221Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-26T07:26:11.122Z",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5516926,
+   "minutes": 2.7960166666666666,
+   "at": "2026-12-26T07:29:04.645Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.49351259999999997,
+   "minutes": 2.3404666666666665,
+   "at": "2026-12-26T07:31:34.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4974254,
+   "minutes": 2.3324,
+   "at": "2026-12-26T07:34:03.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5205849,
+   "minutes": 2.6775166666666665,
+   "at": "2026-12-26T07:36:49.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.48316840000000005,
+   "minutes": 2.481466666666667,
+   "at": "2026-12-26T07:39:34.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Long box and group names hide their page names",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.css:187 (.stoat-list-row)",
+   "severity": "medium",
+   "scenario": "Narrow the sidebar and group several boxes, or give a box a long label. The name's flex item keeps its intrinsic width under ItemList's nowrap rule, pushing the page name into the clipped portion of the label. The row should truncate the item name while keeping the page visible.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.css",
+    "apps/guide-stoat/src/steps/31-themes/SelectionList.tsx"
+   ],
+   "size": "line",
+   "cause": "flex child minimum width under inherited nowrap",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Concurrent stencil carries overwrite and clear each other's ghost",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:84 (StencilPalette)",
+   "severity": "low",
+   "scenario": "On a touchscreen, press and drag two stencil rows with two fingers. Both pointer sessions can deliver drops, but their moves overwrite the same ghost and releasing either removes it while the other carry is still active. Either limit the palette to one carry or keep each accepted carry's feedback through its own release.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer-specific sessions share unowned ghost state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Drawing inside an entered group inserts the box outside the group",
+   "where": "apps/guide-stoat/src/steps/31-themes/BoxInsert.tsx:31 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Group boxes, enter the group, and draw a new box in it. The insert action resolves the entered group for placement and snapping, but the custom commit supplies only a point to insertSite. It adds the box as a page child instead of making it a member of the entered group.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/BoxInsert.tsx"
+   ],
+   "size": "function",
+   "cause": "custom commit omits insertInto and canDropInto",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Escape can turn a canceled stencil carry into a click insertion",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:100 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Drag beyond the threshold, move back onto the original stencil row, press Escape while holding the pointer down, then release on the row. The cancellation clears the ghost and ends the session without suppressing the click for that press. A browser-generated click on the row invokes add and places a box even though the carry was canceled.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression only runs on normal carry completion",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Returning to a canvas can permanently skip its latest dispatch in the log",
+   "where": "apps/guide-stoat/src/steps/31-themes/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "Use the main canvas, interact with the overview, then press in the main canvas again. The root dep lookup follows the active scope. A matching dispatch recorded before the effect attaches to the newly active trace is skipped because the effect starts at the trace's current cursor. It should consume unread records from that trace, including the dispatch that accompanied the switch when available.",
+   "size": "design",
+   "cause": "cursor reset to the tail on trace changes",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Page captions can extend from the paper into the workspace",
+   "where": "apps/guide-stoat/src/steps/31-themes/PageCaption.tsx:11 (PageCaption)",
+   "severity": "low",
+   "scenario": "Zoom out on a page with a long name until the projected paper is narrower than its caption. The caption keeps its fixed CSS text size and the stage clips only to the canvas rectangle, so the text spills into the workspace or onto a neighboring page. Its visible area should stay within the projected paper.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "caption uses the projected origin without projected page bounds",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Dispatch log switches to the active canvas but keeps the previous canvas's rows",
+   "where": "apps/guide-stoat/src/steps/31-themes/DispatchLog.tsx:73 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "Run a shortcut on the main canvas, then activate the overview. The root dep lookup follows the active canvas, so the panel stops listening to the main trace and appends overview records to the main canvas’s rows without any source label. The main-canvas log should remain bound to the main trace, or identify and reset its source when following focus.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "active-scope lookup paired with source-independent record state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Grid field documentation promises CSS units the field cannot parse",
+   "where": "apps/guide-stoat/src/steps/31-themes/GridField.tsx:4 (SPACING_DISPLAY)",
+   "severity": "low",
+   "scenario": "A reader following the documented support for any CSS length unit enters 2rem. The accepted table only contains absolute units, so the field discards the edit. The documentation should describe support for absolute lengths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/GridField.tsx"
+   ],
+   "size": "line",
+   "cause": "documented unit set exceeds parser configuration",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The minimum sidebar width crops the overview canvas",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.css:79 (.stoat-side)",
+   "severity": "low",
+   "scenario": "Drag the seam to its supported 200px minimum. The overview canvas remains 240px wide, and the sidebar becomes a horizontal scroll container because overflow-y is auto. The right part of the fitted overview is out of sight until the sidebar is scrolled sideways, even on a wide screen. The overview should fit at every supported sidebar width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/prefs.ts",
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "sidebar minimum is smaller than its fixed-width overview",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Escape leaves a stencil pointer session alive after unmount",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:112 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Begin a stencil drag, press Escape while holding the pointer, then unmount the palette before releasing it. The carry is already removed from the cleanup set and the replacement session keeps its document and window listeners. On release it can still install a window-wide click suppressor after the palette is gone. Unmount should cancel both sessions.",
+   "size": "function",
+   "cause": "untracked release-wait session",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A secondary stencil drag can swallow a primary tap",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:105 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Hold one finger still on Note and drag a second finger from Risk. Release the second finger first on a touch browser that generates a click only for the primary contact, then release Note within 500 ms. The Risk release armed a window-wide listener with no pointer or target check, so it swallows Note's click even though Note never moved. Suppression should match the pointer and source of the completed carry.",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/swallowClick.ts",
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression shared across pointers",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Holding Space inserts a stream of stencils",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:73 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Tab to Note and hold Space through the keyboard's repeat delay. Each repeated keydown produces an activate result from rowKey and calls ingest, so a single held press stacks boxes and adds multiple undo entries. A stencil activation should insert once per press.",
+   "size": "line",
+   "cause": "activation accepts repeated keydown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The horizontal stencil grid exposes its cells as vertical neighbors",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:121 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Inspect Stencils with a screen reader that reports grid coordinates. Note, Step, and Risk each have their own row, so they are exposed as three rows in one column. Their visual order and Left/Right focus movement instead place them in one row across three columns. A screen-reader user following the announced neighboring rows cannot move between them with Up/Down.",
+   "size": "function",
+   "cause": "grid row structure disagrees with keyboard axis",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The sidebar falls outside the guide frame at widths where the canvas fits",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.css:78 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open chapter 31 in a 700 px guide frame, or narrow the chapter window to that width. The 560 px canvas and the sidebar's minimum 240 px of content are forced onto one flex row. Even the minimum sidebar width pushes inspection and history controls outside the initial viewport, requiring horizontal scrolling between the workspace and the panels. Chapter 30 stacks the panels at these widths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
+    "apps/guide-stoat/src/steps/31-themes/Panels.tsx"
+   ],
+   "size": "design",
+   "cause": "missing narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Explicit no-paint styles fall back to the box preferences",
+   "where": "apps/guide-stoat/src/steps/31-themes/BoxInsert.tsx:54 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Extend the documented box-tool binding with `fill: null` for an outline-only box, or `stroke: null` for a fill-only box. The insert action forwards the explicit null per the documented `InsertStyle` contract, but the dep substitutes the preference paint. The preference should supply paint only for an omitted option.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/model.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "nullish fallback conflates absent and explicitly disabled paint",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The stencil carry captures even a press that leaves the row below the drag threshold",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:105 (StencilPalette)",
+   "severity": "low",
+   "scenario": "With a mouse, press just inside a stencil row's edge, move one pixel outside it, then release. Pointer capture retargets the click to the stencil and the movement falls below slop, so the row adds a box even though the mouse was released outside it.",
+   "size": "function",
+   "cause": "pointer capture starts before drag recognition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The stencil strip moves focus in the opposite direction in RTL",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:67 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Mount the palette in an RTL document and focus Step, the middle stencil. ArrowRight moves to Risk on its left. The flex strip follows the inherited direction, but the `rowKey` shape omits `dir` and therefore uses LTR arrow ordering.",
+   "size": "line",
+   "cause": "roving keys omit the strip's inherited direction",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The handle fixture times out when the requested box is already selected",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.fixture.tsx:83 (atHome.showHandle)",
+   "severity": "low",
+   "scenario": "Call `showHandle('Start', START_HANDLE)` twice without changing selection. The second call samples the handle's painted pixel as its baseline and clicks the already selected row. The handle stays visible, but the fixture times out waiting for its color to change.",
+   "size": "function",
+   "cause": "readiness depends on a pixel transition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Widening the sidebar pushes it out of the chapter's documented frame",
+   "where": "apps/guide-stoat/src/steps/31-themes/Panels.tsx:34 (Panels)",
+   "severity": "medium",
+   "scenario": "In the guide's 832 px embed, focus Resize panels and press End. The separator offers a 480 px width and persists it even though the main column already needs 560 px. The right side of the overview and panels then lies beyond the frame. The preceding chapter constrains the displayed width to the available space and stacks the panels when they cannot fit beside the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Panels.tsx",
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
+    "apps/guide-stoat/src/steps/31-themes/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "viewport-independent width bounds and no stacked layout",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The sidebar resize direction reverses in a right-to-left frame",
+   "where": "apps/guide-stoat/src/steps/31-themes/Panels.tsx:39 (Panels)",
+   "severity": "low",
+   "scenario": "Render Stoat in a right-to-left frame. The flex row puts the sidebar to the left of the separator. Dragging the separator right should grow the left pane, but the unconditional invert flag subtracts that movement from its width. The right arrow also shrinks the pane.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Panels.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed physical resize direction",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Record and Replay buttons discard their pressed state",
+   "where": "apps/guide-stoat/src/steps/31-themes/ActionButton.tsx:45 (ActionButton)",
+   "severity": "low",
+   "scenario": "Start recording or replaying in the replay guide, which imports this button. The actions in recording.ts report active while running, and the wrapper reads that state, but only passes the disabled state to the kit button. The button never displays or exposes its active state via aria-pressed.",
+   "size": "line",
+   "cause": "omitted active prop",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.31-themes",
+ "lines": 891,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  }
+ ],
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.954,
+   "gained": 1,
+   "lost": 5
+  }
+ ],
+ "firstArea": "apps.guide-stoat.src.steps.31-themes_1"
+}

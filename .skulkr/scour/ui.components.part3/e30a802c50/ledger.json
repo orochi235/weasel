@@ -403,7 +403,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D40"
    }
   },
@@ -526,7 +526,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D41"
    }
   },
@@ -657,7 +657,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D72"
    }
   },
@@ -873,7 +873,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D42"
    }
   },
@@ -1003,7 +1003,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D22",
     "sightings": [
@@ -1027,7 +1027,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D15",
     "sightings": [
@@ -1035,7 +1035,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D43"
    }
   },
@@ -1051,7 +1051,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D21",
     "sightings": [
@@ -1059,7 +1059,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D44"
    }
   },
@@ -1075,7 +1075,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D25",
     "sightings": [
@@ -1083,7 +1083,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D45"
    }
   },
@@ -1099,7 +1099,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D27",
     "sightings": [
@@ -1107,7 +1107,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D46"
    }
   },
@@ -2018,7 +2018,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D47"
    }
   },
@@ -2077,7 +2077,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D2",
     "sightings": [
@@ -2089,7 +2089,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D48"
    }
   },
@@ -2105,7 +2105,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D10",
     "sightings": [
@@ -2113,7 +2113,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D49"
    }
   },
@@ -2129,7 +2129,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D16",
     "sightings": [
@@ -2139,7 +2139,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D50"
    }
   },
@@ -2155,7 +2155,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D17",
     "sightings": [
@@ -2163,7 +2163,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D51"
    }
   },
@@ -2182,7 +2182,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D18",
     "sightings": [
@@ -2191,7 +2191,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D52"
    }
   },
@@ -2207,7 +2207,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D24",
     "sightings": [
@@ -2215,7 +2215,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D53"
    }
   },
@@ -2231,7 +2231,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D39",
     "sightings": [
@@ -2239,7 +2239,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D54"
    }
   },
@@ -2458,7 +2458,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D10",
     "sightings": [
@@ -2482,7 +2482,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D11",
     "sightings": [
@@ -2507,7 +2507,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D12",
     "sightings": [
@@ -2534,7 +2534,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D15",
     "sightings": [
@@ -2555,7 +2555,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D17",
     "sightings": [
@@ -2576,7 +2576,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D21",
     "sightings": [
@@ -2601,7 +2601,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D27",
     "sightings": [
@@ -2623,7 +2623,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D29",
     "sightings": [
@@ -2646,7 +2646,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D33",
     "sightings": [
@@ -2673,7 +2673,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part4_2",
+    "area": "ui.components.history-icon-markdown",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D34",
     "sightings": [
@@ -2701,7 +2701,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D40",
     "sightings": [],
@@ -2716,7 +2716,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D73"
    }
   },
@@ -2732,7 +2732,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D41",
     "sightings": [],
@@ -2746,7 +2746,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D74"
    }
   },
@@ -2762,7 +2762,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D42",
     "sightings": [],
@@ -2776,7 +2776,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D75"
    }
   },
@@ -2792,7 +2792,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D47",
     "sightings": [],
@@ -2806,7 +2806,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D76"
    }
   },
@@ -2837,7 +2837,7 @@
      "id": "D102",
      "sightings": [],
      "from": {
-      "area": "ui.components.part4_2",
+      "area": "ui.components.history-icon-markdown",
       "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
       "id": "D34",
       "sightings": [
@@ -2879,7 +2879,7 @@
     "packages/ui/src/components/Dialog/ContainedModal.tsx"
    ],
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D77"
    }
   },
@@ -3076,7 +3076,7 @@
     ]
    },
    "movedTo": {
-    "area": "gestures.ui_1",
+    "area": "gestures.ui.input-events",
     "id": "D55"
    }
   },
@@ -3130,7 +3130,7 @@
     ]
    },
    "movedTo": {
-    "area": "gestures.ui_1",
+    "area": "gestures.ui.input-events",
     "id": "D56"
    }
   },
@@ -3452,7 +3452,7 @@
        "id": "D102",
        "sightings": [],
        "from": {
-        "area": "ui.components.part4_2",
+        "area": "ui.components.history-icon-markdown",
         "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
         "id": "D34",
         "sightings": [
@@ -3603,7 +3603,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
     "id": "D72",
     "sightings": [],
@@ -3617,7 +3617,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.components.part2_3",
+    "area": "ui.components.dialog-disclosure-details",
     "id": "D78"
    }
   },

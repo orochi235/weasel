@@ -219,7 +219,7 @@
    "size": "line",
    "confidence": "sure",
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D1"
    }
   },
@@ -370,7 +370,7 @@
     "packages/geom/src/typedArrayJson.ts"
    ],
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D2"
    }
   },
@@ -488,7 +488,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D3"
    }
   },
@@ -779,7 +779,7 @@
     "packages/geom/src/typedArrayJson.ts"
    ],
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D4"
    }
   },
@@ -830,7 +830,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D5"
    }
   },
@@ -914,7 +914,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D6"
    }
   },
@@ -939,7 +939,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_3",
+    "area": "geom.splines",
     "id": "D7"
    }
   },

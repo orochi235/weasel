@@ -253,7 +253,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D11"
    }
   },
@@ -282,7 +282,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D12"
    }
   },
@@ -341,7 +341,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D14"
    }
   },
@@ -369,7 +369,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D15"
    }
   },
@@ -468,7 +468,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D16"
    }
   },
@@ -560,7 +560,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D17"
    }
   },
@@ -645,7 +645,7 @@
     ]
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D13"
    }
   },
@@ -718,7 +718,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
     "id": "D11",
     "sightings": [],
@@ -735,7 +735,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D18"
    }
   },
@@ -751,7 +751,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
     "id": "D12",
     "sightings": [],
@@ -768,7 +768,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D19"
    }
   },
@@ -784,7 +784,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
     "id": "D13",
     "sightings": [],
@@ -798,7 +798,7 @@
     }
    },
    "movedTo": {
-    "area": "ui.part2_1",
+    "area": "ui.overlays-reorder",
     "id": "D20"
    }
   },

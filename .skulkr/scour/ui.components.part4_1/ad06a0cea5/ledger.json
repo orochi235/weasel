@@ -80,7 +80,7 @@
     "id": "D102",
     "sightings": [],
     "from": {
-     "area": "ui.components.part4_2",
+     "area": "ui.components.history-icon-markdown",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D34",
      "sightings": [
@@ -125,7 +125,7 @@
       "id": "D102",
       "sightings": [],
       "from": {
-       "area": "ui.components.part4_2",
+       "area": "ui.components.history-icon-markdown",
        "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
        "id": "D34",
        "sightings": [
@@ -260,7 +260,7 @@
  "target": 1000,
  "parent": "ui.components.part4",
  "carried": {
-  "area": "ui.components.part4_2",
+  "area": "ui.components.history-icon-markdown",
   "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
   "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
   "occasions": [

@@ -1,0 +1,1443 @@
+{
+ "area": "ui.components.live-quantity",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Jog/Jog.stories.module.css",
+  "packages/ui/src/components/Jog/Jog.stories.tsx",
+  "packages/ui/src/components/Jog/Jog.tsx",
+  "packages/ui/src/components/Jog/JogAlong.module.css",
+  "packages/ui/src/components/Jog/JogAlong.tsx",
+  "packages/ui/src/components/Jog/index.ts",
+  "packages/ui/src/components/Jog/jogScrub.ts",
+  "packages/ui/src/components/KeymapHint/KeymapHint.module.css",
+  "packages/ui/src/components/KeymapHint/KeymapHint.stories.tsx",
+  "packages/ui/src/components/KeymapHint/KeymapHint.tsx",
+  "packages/ui/src/components/KeymapHint/index.ts",
+  "packages/ui/src/components/Legend/Legend.module.css",
+  "packages/ui/src/components/Legend/Legend.stories.tsx",
+  "packages/ui/src/components/Legend/Legend.tsx",
+  "packages/ui/src/components/Legend/index.ts",
+  "packages/ui/src/components/ListEditor/AddEntry.tsx",
+  "packages/ui/src/components/ListEditor/ListEditor.module.css",
+  "packages/ui/src/components/ListEditor/ListEditor.stories.tsx",
+  "packages/ui/src/components/ListEditor/ListEditor.tsx",
+  "packages/ui/src/components/ListEditor/entryDraft.ts",
+  "packages/ui/src/components/ListEditor/index.ts",
+  "packages/ui/src/components/ListEditor/listEntries.ts",
+  "packages/ui/src/components/LiveQuantity/LiveQuantity.module.css",
+  "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx",
+  "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx",
+  "packages/ui/src/components/LiveQuantity/index.ts",
+  "packages/ui/src/components/MenuButton/MenuButton.module.css",
+  "packages/ui/src/components/MenuButton/MenuButton.stories.module.css",
+  "packages/ui/src/components/MenuButton/MenuButton.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008650799999999998,
+   "minutes": 0.14315,
+   "at": "2026-12-06T03:38:59.033Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2596504,
+   "minutes": 2.4540333333333333,
+   "at": "2026-12-06T03:41:28.653Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.286808,
+   "minutes": 2.12415,
+   "at": "2026-12-06T03:43:37.694Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3116096,
+   "minutes": 2.501316666666667,
+   "at": "2026-12-06T03:46:09.061Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2870728,
+   "minutes": 2.2638333333333334,
+   "at": "2026-12-06T03:48:33.377Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3871135,
+   "minutes": 1.86205,
+   "at": "2026-12-23T00:24:31.069Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3135218,
+   "minutes": 1.4786833333333333,
+   "at": "2026-12-23T00:26:34.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3257208,
+   "minutes": 1.5736666666666665,
+   "at": "2026-12-23T00:28:31.567Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.31153620000000004,
+   "minutes": 1.5981166666666669,
+   "at": "2026-12-23T00:30:25.648Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3275384,
+   "minutes": 1.5761166666666666,
+   "at": "2026-12-23T00:32:19.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3624,
+   "minutes": 1.99865,
+   "at": "2026-12-23T00:34:32.676Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Settling a list text draft can overwrite a different entry after the list changes.",
+   "where": "packages/ui/src/components/ListEditor/entryDraft.ts:11 (commit at line 15)",
+   "severity": "medium",
+   "scenario": "The owner reorders the list or inserts entries while a draft is open, moving the original entry. Settling the draft then overwrites the entry now occupying the original index.",
+   "cause": "The draft tracks the entry only by its array index.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/ListEditor/ListEditor.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Legend loses its list semantics in Safari.",
+   "where": "packages/ui/src/components/Legend/Legend.tsx:25 (Legend)",
+   "severity": "low",
+   "scenario": "A VoiceOver user in Safari reads a chart legend outside a navigation landmark. The reset removes list markers and Safari drops the implicit list role, so the color key is no longer announced as a list.",
+   "size": "line",
+   "cause": "marker reset without an explicit list role",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "KeymapHint strips the semantic grouping of shortcut rows.",
+   "where": "packages/ui/src/components/KeymapHint/KeymapHint.module.css:26 (.row)",
+   "severity": "low",
+   "scenario": "On Safari with VoiceOver, opening the Loupe keymap puts its shortcuts in a markerless list whose items use display: contents. The list and row grouping can disappear from the accessibility tree, losing the item boundaries between each key and its action.",
+   "fix": [
+    "packages/ui/src/components/KeymapHint/KeymapHint.tsx"
+   ],
+   "size": "function",
+   "cause": "marker reset and display: contents applied to semantic list elements",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An open add menu writes from stale list state.",
+   "where": "packages/ui/src/components/ListEditor/AddEntry.tsx:38 (AddEntry)",
+   "severity": "medium",
+   "scenario": "Open a two-kind add menu when the list contains [A]. A parent update replaces it with [A, B] and reaches maxItems while the menu is open. Choosing a kind still invokes the captured onAdd with the old list and old enabled state, emitting [A, new] and dropping B instead of declining the add. useMenuTrigger stores the entries and their run callbacks at opening.",
+   "fix": [
+    "packages/ui/src/components/ListEditor/ListEditor.tsx",
+    "packages/ui/src/components/ListEditor/AddEntry.tsx"
+   ],
+   "size": "function",
+   "cause": "menu action captures the insertion handler at open time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Disabling reordering mid-drag still allows a drop.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:50 (useEntryMoves)",
+   "severity": "medium",
+   "scenario": "Start dragging the first row, then have the host switch the list to readOnly before releasing at the bottom. The existing pointer session still invokes onReorder and writes the reordered list, because enabled only gates keyboard moves.",
+   "size": "function",
+   "cause": "drag completion ignores current access",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A custom entry can still write through a disabled list.",
+   "where": "packages/ui/src/components/ListEditor/ListEditor.tsx:125 (ListEditor)",
+   "severity": "medium",
+   "scenario": "Use the supported renderEntry callback to draw a native button whose click calls set, then pass readOnly. A native button does not consume the kit's hold context, and invoking the supplied setter still changes the list.",
+   "size": "line",
+   "cause": "custom-entry setter bypasses the list access check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Adding or removing an entry can send focus to a disabled text input.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:21 (useListFocus)",
+   "severity": "medium",
+   "scenario": "Use entryDisabled to lock index zero. Remove index one via its focused Remove button. The focus request targets the previous row, tries its disabled input and takes no fallback, losing keyboard focus instead of placing it on a usable control. Adding an entry with a disabled input can fail the same way.",
+   "size": "function",
+   "cause": "focus routing tests input presence without checking focusability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Removing entries down to minItems can leave no focus target in a full list configuration.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:27 (useListFocus)",
+   "severity": "medium",
+   "scenario": "Use custom entries, maxItems=2, minItems=1, and newEntry=[] to allow removal only. Remove the second of two rows. The remaining Remove button is now disabled and the fallback Add is always disabled, even if the remaining entry has a usable reorder handle.",
+   "size": "function",
+   "cause": "removal fallback assumes Add is enabled",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A short curved Jog can stack all three transport buttons at one endpoint.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:42 (JogAlong)",
+   "severity": "medium",
+   "scenario": "Render a seekable Jog on a 20px arc. With three 24px buttons, a 30px readout and 4px gaps, the 198px row starts at -89px. The three buttons end at -65px, -37px and -9px, so useRunRow holds all three at the start of the arc. They overlap and the covered buttons cannot be clicked. The reserved 80px scrubber is also clipped to at most 20px.",
+   "size": "design",
+   "cause": "centered overflow pins whole controls to the same endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "LiveQuantity initially shows stale text when measurement is delayed.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:51 (LiveQuantity)",
+   "severity": "low",
+   "scenario": "Mount a duration readout whose measurement arrived 400ms earlier at 0.2 seconds and advances at 0.001 per ms. The current value is 0.6 seconds and formats as 0:01, but the component commits 0:00 and only corrects it from a timer and frame scheduled after that commit.",
+   "size": "function",
+   "cause": "initial render uses measurement time instead of host time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A scaled LiveQuantity feeds its own transformed width back into layout.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:73 (LiveQuantity)",
+   "severity": "medium",
+   "scenario": "Put a ticking duration in an ancestor with transform: scale(2). A natural 40px readout measures 80px and sets its CSS minimum to 80px, then measures at least 160px on the next tick and keeps doubling on subsequent renders.",
+   "size": "function",
+   "cause": "viewport-space width reused as layout-space minimum",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The timed LiveQuantity stories start running before they are opened.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx:12 (module-level story arguments)",
+   "severity": "low",
+   "scenario": "Load the story module, spend a minute on another story, then open Countdown or Ago. They catch up using that original module timestamp, so Countdown no longer starts at one minute and Ago skips the advertised 58-second starting state.",
+   "size": "function",
+   "cause": "timestamp captured at module evaluation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Editing the menu items in ReadsItsValue can crash the story.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.stories.tsx:45 (ReadsItsValue)",
+   "severity": "low",
+   "scenario": "Supply an items arg containing a value outside INSTRUMENTS, then choose that item. The trigger renders the supplied menu and stores the chosen value, but the label lookup uses INSTRUMENTS, so the non-null assertion is followed by reading label on undefined.",
+   "size": "function",
+   "cause": "label lookup uses a different item source than the menu",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "MenuButton's asymmetric padding swaps its intended sides in RTL.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.module.css:6 (.trigger)",
+   "severity": "low",
+   "scenario": "Open a framed MenuButton in an RTL panel. The row reverses so the caret points out from the label on the left, but the physical left padding still receives the larger label-side inset, making the caret side the wider side.",
+   "size": "line",
+   "cause": "physical padding on a direction-sensitive row",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An idle text draft can commit after the list becomes read-only.",
+   "where": "packages/ui/src/components/ListEditor/ListEditor.tsx:100 (ListEditor)",
+   "severity": "medium",
+   "scenario": "Type in an enabled field with the default idle settling, then have the parent set readOnly before the idle delay expires. The native field stops accepting typing but the outstanding idle callback still sends onChange while held. The blur handler can likewise settle a pending draft after the hold.",
+   "fix": [
+    "packages/ui/src/components/ListEditor/entryDraft.ts"
+   ],
+   "size": "function",
+   "cause": "access changes do not gate or cancel automatic draft commits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Inserting a row above an active drag changes which entry is dropped.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:46 (useEntryMoves)",
+   "severity": "medium",
+   "scenario": "Begin dragging B from [A, B, C]. The parent prepends X during the drag. The drag still carries id \"1\", which now identifies A, so dropping at the end moves A instead of B.",
+   "size": "design",
+   "cause": "drag IDs are recomputed from mutable positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ListEditor/ListEditor.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A bare current menu label ignores its hover foreground.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.module.css:16 (.trigger[data-current] .label)",
+   "severity": "low",
+   "scenario": "Render a MenuButton with bare and current together and hover its label. The trigger changes to the accent foreground, but the label's more specific current rule overrides the bare rule that would inherit it. The caret changes color while the label stays at the default foreground.",
+   "size": "line",
+   "cause": "current-label specificity defeats bare-label inheritance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The bottom-rim Jog scrubber increases in the opposite direction to the row's reading order.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:83 (scrubStretch)",
+   "severity": "medium",
+   "scenario": "Put a Jog with onSeek on a clockwise bottom semicircle from 90° to 270°. Jog reverses the run to place its buttons in left-to-right order, but sorting the slice bounds loses that reversal. The LTR Slider puts its minimum at the slice's clockwise start, on the right, so dragging left increases the step.",
+   "size": "function",
+   "cause": "slice loses reading direction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A deferred controlled update can consume the add-focus request before the new row exists.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:17 (useListFocus)",
+   "severity": "low",
+   "scenario": "Have onChange accept edits after an asynchronous save, then use Add on a string list. The focus effect runs against the old list and clears its request while there is no input at the new index. When the accepted row renders, it never receives focus.",
+   "fix": [
+    "packages/ui/src/components/ListEditor/ListEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "focus request consumed before the edit renders",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "ListEditor rows lose list semantics in Safari and VoiceOver.",
+   "where": "packages/ui/src/components/ListEditor/ListEditor.tsx:132 (ListEditor)",
+   "severity": "low",
+   "scenario": "Navigate a populated ListEditor with Safari and VoiceOver. Its markerless ul relies on implicit list semantics, so the user can reach the individual controls but loses the list grouping and item count.",
+   "size": "line",
+   "cause": "list-style reset suppresses implicit role",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The curved Jog fails to preserve the minimum scrub length on short arcs.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:78 (scrubStretch)",
+   "severity": "medium",
+   "scenario": "Put a multi-step Jog on a short arc with a long caption. If the run is 30 px and the caption is 260 px, centering the overflowing row puts the scrubber's entire nominal 80 px span before the arc. Both fractions clamp to the same endpoint, so the scrubber degenerates to a point and cannot seek along the arc despite the reserved minimum length.",
+   "size": "design",
+   "cause": "overflow placement and scrub clipping disagree",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/track/slice.ts"
+   ],
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A wider LiveQuantity shifts the inline content that follows it.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.module.css:3 (live)",
+   "severity": "low",
+   "scenario": "Place the elapsed readout directly before an inline label in an LTR paragraph. When 59:59 changes to 1:00:00, the inline-block widens from its starting edge and pushes the label to the right. text-align: end only aligns text inside the box and does not keep the following label stationary as documented.",
+   "fix": [
+    "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx",
+    "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "text alignment does not anchor the box",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Dot entries shift the legend's label column.",
+   "where": "packages/ui/src/components/Legend/Legend.module.css:35 (dot swatch)",
+   "severity": "low",
+   "scenario": "Render AllMarks with the stock theme → the dot occupies 6 + 5 + 4 = 15 px today, but a host changing the spacing scale to 8 px for space-2 makes it occupy 19 px while every other swatch stays 15 px. Labels should share a column across marks.",
+   "size": "line",
+   "cause": "mixed fixed and theme-scaled swatch dimensions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A delayed reading can move the displayed count backward despite the hold window.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:54 (LiveQuantity)",
+   "severity": "medium",
+   "scenario": "A counter starting at 0 advances at 1/s and already displays 2 at host time 2000 ms. It receives a reading timestamped 1000 ms, with value 1 and rate 0.25/s. nextReading sees agreement at 1000 ms and adds no hold, but LiveQuantity draws the new line at 2000 ms, showing 1.25 in place of 2. With a 4000 ms maxHold, the new line would catch up to the visible value in 3000 ms and should hold until then.",
+   "size": "function",
+   "cause": "reconciliation and rendering use different timestamps",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pressing Alt+Down in a nested list reorders both lists.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:57 (useEntryMoves)",
+   "severity": "medium",
+   "scenario": "Use renderEntry to put a reorderable ListEditor inside the first row of another reorderable ListEditor. On the inner first row, press Alt+Down. The inner handler moves the row and prevents default, but the outer handler receives the same event and ignores defaultPrevented, also moving the outer row. Only the inner row should move.",
+   "size": "line",
+   "cause": "reorder handler ignores a consumed shortcut",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Long action names can make the keymap hint overflow a narrow canvas.",
+   "where": "packages/ui/src/components/KeymapHint/KeymapHint.module.css:40 (.label)",
+   "severity": "low",
+   "scenario": "Dock the hint inside a 320px canvas and show a binding with a label such as “Export the selected layers as separate images.” The unbreakable label plus shortcut column forces the grid past the available width, where a clipped canvas hides part of the instruction.",
+   "size": "line",
+   "cause": "action labels cannot wrap",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Jog stories switch to Pause without advancing.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:15 (useLive)",
+   "severity": "medium",
+   "scenario": "Click Play in the Steps or Beats story and wait → the button changes to Pause, but the index and scrubber stay where they were. The story should advance while playing and settle at its endpoint so it shows how to wire the controlled transport.",
+   "size": "function",
+   "cause": "story toggles playback state without driving the index",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Live Jog stories ignore updates to the index and playing args.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:17 (useLive)",
+   "severity": "low",
+   "scenario": "Change index or playing in the story controls after the preview mounts → Jog keeps the old local state because the args only seed useState and the return object overwrites them. The controls should update the preview even after a user has interacted with it.",
+   "size": "function",
+   "cause": "state initialized from args without handling later arg changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An empty caption takes up space that the Jog scrubber could use.",
+   "where": "packages/ui/src/components/Jog/Jog.tsx:152 (jogParts)",
+   "severity": "low",
+   "scenario": "Pass caption={showCaption && hasCaption} when both flags are true, or pass an empty mapped caption array. React has no caption content to draw, but Jog adds an empty caption span. The straight flex row adds a gap and the curved layout deducts a gap from the run available to the scrubber.",
+   "size": "line",
+   "cause": "caption presence check accepts React nodes that draw nothing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A long Jog caption shrinks the scrubber and shifts the readout.",
+   "where": "packages/ui/src/components/Jog/Jog.module.css:24 (.caption)",
+   "severity": "medium",
+   "scenario": "In a fixed-width straight Jog, switch from a short caption to a long beat caption → the caption uses its text width as its flex basis, so it competes with the scrubber for space before ellipsizing and shifts the readout. The Steps story describes the caption as unable to shove the row.",
+   "size": "line",
+   "cause": "the caption has an intrinsic flex basis while the scrubber is shrinkable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D19",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An Input adornment can become the label target of the enclosing Field.",
+   "where": "packages/ui/src/components/Input/Input.tsx:82 (Input)",
+   "severity": "low",
+   "scenario": "Put an Input inside a labeled Field and give it a trailing adornment containing a compact Select with its own visible label → the Select's field hook claims no target for the outer label. That claim overrides the Field's fallback target, so clicking the outer label no longer focuses the text input. The adornment should have its own field semantics.",
+   "size": "function",
+   "cause": "adornments inherit the primary input's field scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Clicking inside the visible Input frame can fail to focus the text field.",
+   "where": "packages/ui/src/components/Input/Input.tsx:81 (Input)",
+   "severity": "medium",
+   "scenario": "Click in the vertical space above the text or in the horizontal padding inside the bordered field. The frame is a flex div with a centered intrinsic-height input, so a click in those areas lands on the div and does not focus the input.",
+   "fix": [
+    "packages/ui/src/components/Input/Input.module.css"
+   ],
+   "size": "function",
+   "cause": "the focusable input covers only part of its visual frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     3,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A null adornment leaves an empty gap inside Input.",
+   "where": "packages/ui/src/components/Input/Input.tsx:82 (Input)",
+   "severity": "low",
+   "scenario": "Pass `leadingAdornment={showIcon ? <Icon /> : null}` with `showIcon` false → Input renders an empty span and the flex gap still pushes the text inward. Omitting the adornment entirely leaves no gap. The trailing slot behaves the same way.",
+   "size": "line",
+   "cause": "slot guards test only for undefined",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.input-jog-list-editor",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A short curved Jog can stack all three transport buttons at one endpoint.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:42 (JogAlong)",
+   "severity": "medium",
+   "scenario": "Render a seekable Jog on a 20px arc. With three 24px buttons, a 30px readout and 4px gaps, the 198px row starts at -89px. The three buttons end at -65px, -37px and -9px, so useRunRow holds all three at the start of the arc. They overlap and the covered buttons cannot be clicked. The reserved 80px scrubber is also clipped to at most 20px.",
+   "size": "design",
+   "cause": "centered overflow pins whole controls to the same endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.live-quantity",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The bottom-rim Jog scrubber increases in the opposite direction to the row's reading order.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:83 (scrubStretch)",
+   "severity": "medium",
+   "scenario": "Put a Jog with onSeek on a clockwise bottom semicircle from 90° to 270°. Jog reverses the run to place its buttons in left-to-right order, but sorting the slice bounds loses that reversal. The LTR Slider puts its minimum at the slice's clockwise start, on the right, so dragging left increases the step.",
+   "size": "function",
+   "cause": "slice loses reading direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.live-quantity",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D18",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The curved Jog fails to preserve the minimum scrub length on short arcs.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:78 (scrubStretch)",
+   "severity": "medium",
+   "scenario": "Put a multi-step Jog on a short arc with a long caption. If the run is 30 px and the caption is 260 px, centering the overflowing row puts the scrubber's entire nominal 80 px span before the arc. Both fractions clamp to the same endpoint, so the scrubber degenerates to a point and cannot seek along the arc despite the reserved minimum length.",
+   "size": "design",
+   "cause": "overflow placement and scrub clipping disagree",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/track/slice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.input-jog-list-editor",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.live-quantity",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D21",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The Jog story keeps advancing playback while the control is held.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:38 (useLive)",
+   "severity": "low",
+   "scenario": "Start playback in Steps and enable disabled or readOnly in the story controls → the readout keeps advancing four times a second until the end, even though the held story is supposed to show a fixed step.",
+   "size": "function",
+   "cause": "playback loop ignores hold props",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An external reorder can leave the open draft and the typing caret on different rows.",
+   "where": "packages/ui/src/components/ListEditor/entryDraft.ts:25 (useEntryDraft)",
+   "severity": "medium",
+   "scenario": "With idle settling off, type into the first of two distinct strings, then have the owner reverse them while the input is focused. The draft follows the original string to the second row, but index-keyed inputs leave the caret in the first row. The next keystroke edits the other string and commits the first draft in the background. Continued typing should keep editing the original entry.",
+   "fix": [
+    "packages/ui/src/components/ListEditor/ListEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "draft relocation without focus relocation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Replacing a row with an equal string can transfer an open draft to a different entry.",
+   "where": "packages/ui/src/components/ListEditor/entryDraft.ts:25 (useEntryDraft)",
+   "severity": "medium",
+   "scenario": "Begin typing over the first value of ['*.ts', '*.ts', '*.tsx'] with idle settling off, then have the owner remove that first entry. The remaining '*.ts' occupies the same index, so the uniqueness check is skipped and blur overwrites the surviving entry with the removed entry's draft. The old draft cannot be safely attributed to that survivor.",
+   "size": "function",
+   "cause": "same-position text bypasses draft ownership check",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Removing a row can steal focus back from an unrelated control.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:49 (useListFocus)",
+   "severity": "medium",
+   "scenario": "A host delays applying a removal. Click Remove on the last row, then tab to a control outside the editor before the host commits. When the pressed button unmounts, its isConnected becomes false and the focus effect moves focus to the previous row anyway. The user's later focus choice should survive the commit.",
+   "size": "line",
+   "cause": "disconnected origin bypasses focus-movement check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A long legend label overflows a narrow host.",
+   "where": "packages/ui/src/components/Legend/Legend.module.css:16 (.row)",
+   "severity": "low",
+   "scenario": "In a narrow chart sidebar, use a label such as “Projected operating costs for the next quarter.” The forced nowrap and flex item's automatic minimum width extend the label outside the sidebar even though it has ordinary word breaks and space for another line.",
+   "size": "line",
+   "cause": "forced unbroken label width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The Jog story steps from the hidden out-of-range index after the count shrinks.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:46 (useLive)",
+   "severity": "low",
+   "scenario": "In Long, scrub to step 100, then set count to 9 through story controls. Jog shows 9/9, but Previous computes from the old index and clamps back to 9/9. The first Previous press should show 8/9.",
+   "size": "function",
+   "cause": "step callback uses unclamped state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A curved Jog's caption can push the transport off the curve.",
+   "where": "packages/ui/src/components/Jog/JogAlong.tsx:40 (JogAlong)",
+   "severity": "low",
+   "scenario": "In AlongTopRim replace “intro” with the full caption from Long, or a longer snapshot description. The caption wrapper contributes its full max-content width before the scrubber gets space. The row overflows the rim and moves the buttons, while the straight Jog gives its caption leftover space and truncates it to keep the controls in place.",
+   "fix": [
+    "packages/ui/src/components/Jog/JogAlong.module.css"
+   ],
+   "size": "function",
+   "cause": "unbounded caption reservation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "LiveQuantity can shrink after a paused readout is revealed.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:82 (LiveQuantity)",
+   "severity": "low",
+   "scenario": "Mount a paused hour-long duration inside a panel hidden with display:none, then reveal the panel by changing an ancestor's CSS. The hidden layout supplied no usable intrinsic width, and revealing the paused readout schedules no component render. A subsequent update to a shorter duration measures only the new string, so neighboring content shifts even though the longer readout was visible.",
+   "size": "function",
+   "cause": "width sampled only on React commits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An edit the owner ignores leaves its focus request pending, so a later unrelated update moves focus.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:46 (useListFocus)",
+   "severity": "low",
+   "scenario": "A controlled editor validates an add and declines it while keeping the same value array. With focus still on Add, a later reload returns a new array with the same entries. The pending add request survives the rejection and can focus the requested index on an unrelated update, for example if the reload adds another entry at that index.",
+   "size": "design",
+   "cause": "array identity is treated as acknowledgment of a specific edit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A replacement reading can render against an old clock before catching up.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:39 (followed)",
+   "severity": "medium",
+   "scenario": "Mount a paused value of zero, then ten seconds later replace it with a running measurement of 20 seconds taken two seconds earlier. The replacement first draws 20 seconds because the render time is advanced only to the measurement timestamp. The effect then requests a frame to catch up to 22 seconds. The replacement's first render should account for its measurement age, just as the initial render does.",
+   "size": "function",
+   "cause": "replacement render time omits the current host time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Jog stories cannot restart playback after reaching the last step.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:36 (useLive)",
+   "severity": "medium",
+   "scenario": "Let Steps play to its last step, then press the enabled Play button → the render immediately clears playing again, leaving the same step and the same Play button. The preview should either start playback or disable the action at the end.",
+   "size": "function",
+   "cause": "end-of-playback guard also cancels a fresh play request",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Keyboard reordering can interrupt IME composition in a list entry.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:91 (useEntryMoves)",
+   "severity": "low",
+   "scenario": "In a reorderable text list, press Alt+Up or Alt+Down while an IME composition is active. The input handler defers the event to the IME, but the row handler still prevents its default and moves the entry. The row should leave composition keystrokes to the IME as the input handler does.",
+   "size": "line",
+   "cause": "bubbling reorder handler omits the composition guard",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The Countdown story counts below zero after its minute expires.",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx:28 (Countdown)",
+   "severity": "low",
+   "scenario": "Leave the one-minute countdown open past zero → the reading continues at its negative rate indefinitely, producing negative elapsed values instead of finishing at zero.",
+   "size": "function",
+   "cause": "countdown fixture never stops its negative rate",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "LiveQuantity discards an active hold carried by its initial measurement",
+   "where": "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx:63 (LiveQuantity)",
+   "severity": "medium",
+   "scenario": "Mount a readout with a reading produced by nextReading whose line is at 9 seconds and whose hold is at 10 seconds until the line catches up. The initializer calls nextReading with no preceding reading, which strips the hold and displays 9 seconds. A readout mounting during a hold should display the same 10 seconds as readingAt on the supplied measurement.",
+   "size": "line",
+   "cause": "the initializer regenerates an already-held reading from its bare line",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Pressing Enter silently adds the first entry kind when the list offers several kinds.",
+   "where": "packages/ui/src/components/ListEditor/ListEditor.tsx:120 (onKeyDown)",
+   "severity": "low",
+   "scenario": "Use the string editor with the Hit and Cue add kinds from the access test and press Enter in an entry → it adds Hit with no choice, although the add button offers both kinds and the prop declares no default. Enter should preserve the choice or use an explicitly declared default.",
+   "size": "design",
+   "cause": "menu order doubles as an undeclared keyboard default",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Reordering entries can leave focus on a different entry from the one moved.",
+   "where": "packages/ui/src/components/ListEditor/listEntries.ts:23 (targetOf)",
+   "severity": "medium",
+   "scenario": "In a reorderable string list with `entryDisabled={(i) => i === 1}`, press Alt+Down in the input at index zero → the entry moves to index one, but its destination input is disabled. Focus stays in the input at index zero, which now edits the other entry, even though the moved entry has an enabled reorder handle.",
+   "size": "line",
+   "cause": "input focus requests lack a handle fallback for reorder",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A delayed edit from a custom entry control can overwrite changes made to the list in the meantime.",
+   "where": "packages/ui/src/components/ListEditor/ListEditor.tsx:127 (set)",
+   "severity": "medium",
+   "scenario": "A custom entry control starts an asynchronous picker and retains its supplied setter until the picker returns. The user adds another entry while waiting → the setter maps the list captured before the picker opened and reports a replacement that drops the addition. The edit should apply to the current entry in the current list or be discarded if its target no longer exists.",
+   "size": "design",
+   "cause": "setters capture a whole list snapshot and a positional target",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The Jog story keeps advancing playback after the control is disabled.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:38 (useLive)",
+   "severity": "low",
+   "scenario": "Start Steps or Beats and change the disabled or read-only arg while it is playing → the buttons stop taking input but the frame loop keeps advancing the step. The story should demonstrate the held Jog keeping the step it was showing.",
+   "size": "function",
+   "cause": "the story's playback loop only checks playing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part5",
+ "lines": 1110,
+ "reviewAt": "8f1d57d857a5b4341f81c125ab89ec89670559b9",
+ "fixMoves": [
+  {
+   "run": 540,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "22117675c4ac91caa33170909c5b6a66389d597f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "22117675c4ac91caa33170909c5b6a66389d597f",
+   "to": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+   "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 11,
+   "from": "8f1d57d857a5b4341f81c125ab89ec89670559b9",
+   "to": "8f1d57d857a5b4341f81c125ab89ec89670559b9",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "70078668afe7ca5ba6f34637dc2945fa23d03476",
+   "to": "8f1d57d857a5b4341f81c125ab89ec89670559b9",
+   "kept": 0.996,
+   "gained": 4
+  }
+ ],
+ "firstArea": "ui.components.part5_1"
+}

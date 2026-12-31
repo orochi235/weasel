@@ -579,7 +579,7 @@
    "size": "design",
    "confidence": "sure",
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D26"
    }
   },
@@ -672,7 +672,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D27"
    }
   },
@@ -738,7 +738,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D28"
    }
   },
@@ -978,7 +978,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D29"
    }
   },
@@ -1096,7 +1096,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D30"
    }
   },
@@ -1180,7 +1180,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D31"
    }
   },
@@ -1211,7 +1211,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D32"
    }
   },
@@ -1359,7 +1359,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D33"
    }
   },
@@ -1450,7 +1450,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D34"
    }
   },
@@ -1477,7 +1477,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D35"
    }
   },
@@ -1500,7 +1500,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D36"
    }
   },
@@ -1550,7 +1550,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D37"
    }
   },
@@ -1577,7 +1577,7 @@
     ]
    },
    "movedTo": {
-    "area": "history_2",
+    "area": "history.sessions-restore",
     "id": "D38"
    }
   },

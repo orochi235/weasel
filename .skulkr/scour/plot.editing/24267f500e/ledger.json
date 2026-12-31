@@ -299,7 +299,7 @@
     "packages/plot/src/chartTitle.ts"
    ],
    "movedTo": {
-    "area": "plot.part1_1",
+    "area": "plot.view",
     "id": "D1"
    }
   },
@@ -354,7 +354,7 @@
     "packages/plot/src/PlotView.tsx"
    ],
    "movedTo": {
-    "area": "plot.part1_1",
+    "area": "plot.view",
     "id": "D2"
    }
   },
@@ -536,7 +536,7 @@
     ]
    },
    "movedTo": {
-    "area": "plot.part1_1",
+    "area": "plot.view",
     "id": "D3"
    }
   },
@@ -622,7 +622,7 @@
     ]
    },
    "movedTo": {
-    "area": "plot.part1_1",
+    "area": "plot.view",
     "id": "D4"
    }
   },
@@ -645,7 +645,7 @@
     ]
    },
    "movedTo": {
-    "area": "plot.part1_1",
+    "area": "plot.view",
     "id": "D5"
    }
   },

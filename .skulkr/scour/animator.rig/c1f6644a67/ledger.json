@@ -415,7 +415,7 @@
    },
    "firstOccasion": 5,
    "movedTo": {
-    "area": "animator_2",
+    "area": "animator.stagger-tables",
     "id": "D1"
    }
   },

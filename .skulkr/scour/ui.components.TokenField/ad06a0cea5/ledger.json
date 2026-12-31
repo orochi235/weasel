@@ -86,7 +86,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part9_2",
+    "area": "ui.components.tool-palette-rail-tooltip",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D1",
     "sightings": [
@@ -107,7 +107,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part9_2",
+    "area": "ui.components.tool-palette-rail-tooltip",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D6",
     "sightings": [
@@ -134,7 +134,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part9_2",
+    "area": "ui.components.tool-palette-rail-tooltip",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D23",
     "sightings": [
@@ -160,12 +160,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D106",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D5",
      "sightings": [
@@ -189,12 +189,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D107",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D7",
      "sightings": [
@@ -218,12 +218,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D108",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D8",
      "sightings": [
@@ -249,12 +249,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D109",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D9",
      "sightings": [
@@ -280,12 +280,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D110",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D10",
      "sightings": [
@@ -307,12 +307,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D111",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D11",
      "sightings": [
@@ -334,12 +334,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D115",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D17",
      "sightings": [
@@ -360,12 +360,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D116",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D18",
      "sightings": [
@@ -390,12 +390,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D117",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D19",
      "sightings": [
@@ -419,12 +419,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D118",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D20",
      "sightings": [
@@ -450,12 +450,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D119",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D21",
      "sightings": [
@@ -476,12 +476,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D120",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D22",
      "sightings": [
@@ -504,12 +504,12 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part8_2",
+    "area": "ui.components.tabs-toast-switch",
     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
     "id": "D124",
     "sightings": [],
     "from": {
-     "area": "ui.components.part9_2",
+     "area": "ui.components.tool-palette-rail-tooltip",
      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
      "id": "D29",
      "sightings": [
@@ -906,7 +906,7 @@
  ],
  "target": null,
  "carried": {
-  "area": "ui.components.part9_2",
+  "area": "ui.components.tool-palette-rail-tooltip",
   "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
   "reviewAt": "838ea90c483570f2a9a0d3736703f2e3e4a13226",
   "occasions": [

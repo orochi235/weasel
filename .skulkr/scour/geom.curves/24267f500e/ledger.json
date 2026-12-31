@@ -214,7 +214,7 @@
    ],
    "confidence": "sure",
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D27"
    }
   },
@@ -246,7 +246,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D1",
     "sightings": [
@@ -262,7 +262,7 @@
     }
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D28"
    }
   },
@@ -278,7 +278,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D10",
     "sightings": [
@@ -286,7 +286,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D29"
    }
   },
@@ -380,7 +380,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D30"
    }
   },
@@ -405,7 +405,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D31"
    }
   },
@@ -432,7 +432,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D32"
    }
   },
@@ -464,7 +464,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D33"
    }
   },
@@ -574,7 +574,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D34"
    }
   },
@@ -688,7 +688,7 @@
     "packages/geom/src/intersect/segmentIntersections.ts"
    ],
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D35"
    }
   },
@@ -716,7 +716,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D36"
    }
   },
@@ -819,7 +819,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D39"
    }
   },
@@ -894,7 +894,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D37"
    }
   },
@@ -923,7 +923,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom_3",
+    "area": "geom.intersect-hit",
     "id": "D38"
    }
   },

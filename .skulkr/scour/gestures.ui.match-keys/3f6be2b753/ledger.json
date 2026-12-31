@@ -1,0 +1,1453 @@
+{
+ "area": "gestures.ui.match-keys",
+ "commit": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+ "files": [
+  "packages/gestures/src/ui/keyLegendsFromShortcut.ts",
+  "packages/gestures/src/ui/keyLetter.ts",
+  "packages/gestures/src/ui/keyOwner.ts",
+  "packages/gestures/src/ui/keySugar.ts",
+  "packages/gestures/src/ui/match.ts",
+  "packages/gestures/src/ui/matchTarget.ts",
+  "packages/gestures/src/ui/modal.ts",
+  "packages/gestures/src/ui/nativeMenus.ts",
+  "packages/gestures/src/ui/ownElements.ts",
+  "packages/gestures/src/ui/phase.ts",
+  "packages/gestures/src/ui/platform.ts",
+  "packages/gestures/src/ui/pointerEnd.ts",
+  "packages/gestures/src/ui/pressButton.ts",
+  "packages/gestures/src/ui/releaseListeners.ts",
+  "packages/gestures/src/ui/spec.ts",
+  "packages/gestures/src/ui/specificity.ts",
+  "packages/gestures/src/ui/stylus.ts",
+  "packages/gestures/src/ui/usLayout.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5357165,
+   "minutes": 3.3044333333333333,
+   "at": "2026-12-26T18:35:30.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5514051,
+   "minutes": 3.0141333333333336,
+   "at": "2026-12-26T18:38:36.385Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5649114,
+   "minutes": 3.1577166666666665,
+   "at": "2026-12-26T18:42:02.564Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5725214000000001,
+   "minutes": 3.045383333333333,
+   "at": "2026-12-26T18:45:35.121Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5123203,
+   "minutes": 2.6530833333333335,
+   "at": "2026-12-26T18:48:27.685Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "focusedControlOwnsKey reads the retargeted target, so page shortcuts steal Space/arrow keys from focused shadow-root controls",
+   "where": "packages/gestures/src/ui/keyOwner.ts:88 (focusedControlOwnsKey)",
+   "severity": "medium",
+   "scenario": "a document-level keydown listener gets Space on a custom element whose open shadow root has a focused `<button>` (or a `<select>`, or a range input) inside it. The event is retargeted, so `e.target` is the shadow host. `isEditableTarget` follows `shadowRoot.activeElement` to the inner field, but `activatesFocusedControl`, `selectOwnsKey` and `stepperOwnsKey` test the host itself. So `focusedControlOwnsKey` answers false, the page claims the key (for example space-to-pan `keyHeld`), and its preventDefault cancels the inner button's activation or the select's type-ahead. It should resolve to the shadow root's focused element the same way `isEditableTarget` does.",
+   "cause": "shadow-root resolution exists only in isEditableTarget",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts",
+    "packages/gestures/src/ui/controlTarget.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "gestures.keys",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "from": {
+      "area": "gestures",
+      "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "held('Shift') / key('Alt') sugar builds a spec that its own modifier key event can never match",
+   "where": "packages/gestures/src/ui/keySugar.ts:45 (held); packages/gestures/src/ui/match.ts:217 (matchSpec)",
+   "severity": "low",
+   "scenario": "`held('Shift')` → `{ kind: 'keyHeld', key: 'Shift' }` with no mods. The Shift keydown carries `shiftKey: true`; matchModifiers treats the omitted `shift` as forbidden, so the spec never matches. Callers in core/routing work around it by hand with `mods: { shift: 'optional' }` (toolOffhand's `heldKeySpec`, useGestureDispatcher.keyCode.test). The sugar should mark the modifier the key itself is as optional (or the matcher should ignore the modifier flag a modifier key sets on itself).",
+   "fix": [
+    "packages/gestures/src/ui/keySugar.ts"
+   ],
+   "size": "function",
+   "cause": "modifier key's own flag counted against strict mods",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "gestures.keys",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "gestures",
+      "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+      "id": "D8",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "ARIA slider/radio widgets don't own their arrow keys, though native range and radio inputs do, so page shortcuts take arrows from them",
+   "where": "packages/gestures/src/ui/keyOwner.ts:62 (stepperOwnsKey)",
+   "severity": "low",
+   "scenario": "focus on a `[role=\"slider\"]` (or a `[role=\"radio\"]` in a radiogroup) and press ArrowLeft: `stepperOwnsKey` returns false because it checks only `isInputElement` with `type` `range`/`radio`, so a page-level arrow binding (nudge selection) fires alongside the widget's own step. The same file already treats ARIA roles as equivalent to native controls for Space/Enter (`[role=\"checkbox\"]`, `[role=\"radio\"]`, `[role=\"switch\"]` in `ACTIVATED_BY_SPACE`), so the native/ARIA question is answered two ways.",
+   "size": "function",
+   "cause": "native-only check in stepperOwnsKey",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "gestures.keys",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "keySpecRoute returns null for a spec spelled `Esc` or `space`, though the route grammar accepts those spellings",
+   "where": "packages/gestures/src/ui/keySugar.ts:95 (readsBack)",
+   "severity": "low",
+   "scenario": "`keySpecRoute({ kind: 'key', key: 'Esc' })` builds `[*:*] keyDown(Esc)`. That parses back to `key: 'Escape'` (through `eventKeyName`), and `back.key === k` compares `'Escape'` with `'Esc'`, so it returns `null`. The host is then told the spec can't be written as a route. A spec with key `'space'` does the same (it reads back as `' '`). Both specs match the same keystrokes as the route, so the round-trip check should compare `eventKeyName(k)` with `back.key`.",
+   "size": "line",
+   "cause": "round-trip compares spellings, not normalized key names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "gestures.keys",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D11",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "matchKey does not resolve the `Esc`/`Space` aliases its legend doc says it reads, so a hand-written KeySpec naming them never matches",
+   "where": "packages/gestures/src/ui/match.ts:76 (matchKey)",
+   "severity": "medium",
+   "scenario": "`{ kind: 'key', key: 'Space' }` or `{ kind: 'key', key: 'Esc' }` is written as a spec (not through `key()` or a route). `matchKey` compares `' '` against `'space'` and `'escape'` against `'esc'` case-insensitively and fails, so the binding never fires. Meanwhile `keyLegendFromKey('Space')` draws ␣, and its doc says \"`Esc` and `Space` are read in any case, as the matcher reads them\". Only `eventKeyName` in the grammar and in `keySugar` folds the aliases. That leaves two answers to which key `'Space'` names: legends and the grammar say the space bar, the matcher says no key.",
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ],
+   "size": "line",
+   "cause": "alias folding lives only in the grammar and sugar, not in the matcher",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "gestures.matching",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "gestures",
+      "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+      "id": "D6",
+      "sightings": [
+       3,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "matchSpec accepts a multitouch termination as a new gesture match",
+   "where": "packages/gestures/src/ui/match.ts:295 (matchSpec)",
+   "severity": "low",
+   "scenario": "Pass the recognizer's two-finger termination sample with end: 'commit' to matchSpec with a two-finger binding. The match returns true even though this event is documented to start nothing. The dispatcher explicitly handles the termination before matching, so a consumer using the pure matcher directly gets a different answer.",
+   "size": "line",
+   "cause": "multitouch matching checks kind and finger count but omits the end flag",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D34",
+    "sightings": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A focused select blocks modifier shortcuts that use Space or Enter",
+   "where": "packages/gestures/src/ui/keyOwner.ts:50 (activatesFocusedControl)",
+   "severity": "medium",
+   "scenario": "Bind Ctrl+Enter to a page action and press it while a native select is focused. focusedControlOwnsKey returns true through the unconditional select entry in ACTIVATED_BY_EITHER, so the routing keyboard channel returns before it can offer the chord. The helper explicitly reserves modifier chords on selects for page listeners.",
+   "size": "function",
+   "cause": "activation checks bypass the select modifier guard",
+   "confidence": "sure",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D35",
+    "sightings": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "matchSpec fails to match a crossing made with a modifier held, so hover UI can stay visible over the wrong target",
+   "where": "packages/gestures/src/ui/match.ts:283 (matchSpec)",
+   "severity": "medium",
+   "scenario": "An unmodified hover over a rect shows a preview, with a matching unmodified leave binding to clear it. Hold Shift and move onto empty canvas, then release Shift and move again. The crossing's modifiers reject the leave, and the next move's previous target is already empty, so cleanup is lost.",
+   "fix": [
+    "packages/gestures/src/ui/inputEvent.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "design",
+   "cause": "leave eligibility uses the outgoing move's modifiers instead of prior hover state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D37",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "isEditableTarget does not recognize SVG descendants of an editable region, so they escape typing ownership",
+   "where": "packages/gestures/src/ui/keyOwner.ts:27 (isEditableTarget)",
+   "severity": "low",
+   "scenario": "An editor contains an inline SVG with a focusable SVG descendant inside a contenteditable HTML wrapper. A key event targeted to that descendant has neither HTMLElement.isContentEditable nor a local contenteditable attribute. The ownership helper returns false even though the event is inside the editable region, allowing surrounding shortcuts to take it.",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts"
+   ],
+   "size": "function",
+   "cause": "editable fallback reads only the target's own attribute",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D38",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Blank MIME filters are given catch-all specificity",
+   "where": "packages/gestures/src/ui/specificity.ts:102 (exactRank)",
+   "severity": "low",
+   "scenario": "A drop binding for types [''] handles files with no reported MIME type and overlaps a generic drop binding. Both receive the same exact rank, so registration order can give the generic binding precedence. The blank filter does not accept a known type such as image/png and should rank as restrictive.",
+   "fix": [
+    "packages/gestures/src/ui/specificity.ts"
+   ],
+   "size": "line",
+   "cause": "empty MIME used as a proxy for whether a glob is universal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D39",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Press-end subscriptions can survive a pointer release that happens outside the window",
+   "where": "packages/gestures/src/ui/pointerEnd.ts:6 (onPointerEnd)",
+   "severity": "medium",
+   "scenario": "Start a mouse press on a Prefs row, switch windows while holding it, and release in the other window. If the original document misses the release, its two capture listeners and Prefs press state remain until the next press or teardown. A missed release should clear the press when the window loses focus.",
+   "fix": [
+    "packages/gestures/src/ui/pointerEnd.ts",
+    "packages/ui/src/components/Prefs/selection.ts"
+   ],
+   "size": "design",
+   "cause": "end detection has no window-loss path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D44",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Double-click binding documentation presents default thresholds as fixed ones",
+   "where": "packages/gestures/src/ui/spec.ts:152 (DoubleClickSpec)",
+   "severity": "low",
+   "scenario": "Set gestures.doubleClickMs to 800 and click twice 700ms apart at the same point. The dispatcher passes the setting to the recognizer, so the clicks can trigger a double-click binding despite the documented 600ms limit. The stated 8px limit is configurable in the same way.",
+   "fix": [
+    "packages/gestures/src/ui/spec.ts"
+   ],
+   "size": "line",
+   "cause": "documentation omits the threshold settings",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D45",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A custom body kind ending in :selected cannot be targeted literally",
+   "where": "packages/gestures/src/ui/matchTarget.ts:55 (parseTargetSpec)",
+   "severity": "low",
+   "scenario": "An app supplies bodyKind 'app:selected' for a classifier's semantic label and uses 'kind:app:selected' to bind that kind. The matcher instead requires a selected body with kind 'app'. The public target and body kind types allow the name, and there is no literal kind form that can express the selection-agnostic match.",
+   "fix": [
+    "packages/gestures/src/ui/spec.ts",
+    "packages/gestures/src/ui/matchTarget.ts"
+   ],
+   "size": "design",
+   "cause": "reserved suffix overlaps permitted kind names",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "gestures.ui",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D46",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D14",
+   "claim": "Keyboard and paste events can escape a modal in an open shadow root.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:49 (inModalOver)",
+   "severity": "medium",
+   "scenario": "Open an aria-modal dialog in an open shadow root and focus a button inside it while a canvas outside still holds the keys. A composed Escape event reaches the window with the shadow host as its target. The modal walk starts at the host, misses the inner dialog, and the canvas can take Escape.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/paste.ts",
+    "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+   ],
+   "size": "function",
+   "cause": "modal detection uses retargeted DOM ancestry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D10",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "routing.interactions.dispatcher.channels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D32",
+     "sightings": [
+      4,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A sibling canvas that a modal hides with ARIA can still take keys through a shadow root.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:23 (hiddenBy)",
+   "severity": "medium",
+   "scenario": "Put an active canvas inside a shadow host. Open an ARIA dialog without aria-modal beside it and set aria-hidden on the host. Press an unclaimed shortcut in the dialog. hiddenBy hits the shadow root boundary before it can see the hidden host, so the background canvas can handle the key or paste.",
+   "size": "function",
+   "cause": "hidden ancestor traversal stops at shadow boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher.channels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D41",
+     "sightings": [
+      7,
+      8,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A canvas-less dispatcher misses React Aria-style modals, so page keys fire behind the dialog",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:33 (inModalOver)",
+   "severity": "low",
+   "scenario": "a modal that marks the page `inert`/`aria-hidden` instead of setting `aria-modal` (React Aria, as the doc comment says) counts as modal only through `canvas !== null && hiddenBehind(canvas)`. A dispatcher with no canvas (`usePageActions`, or any `canvasRef` resolving to null with `keyboard: 'page'`) passes `canvas === null`, so `inModalOver` returns false. A shortcut key pressed while focus is on a button inside such a dialog then reaches the page's actions behind it. An `aria-modal=\"true\"` dialog or a native modal `<dialog>` does block the same dispatcher, so whether a modal blocks page keys depends on how the dialog library marks it. With no canvas, the check should fall back to whether the dialog's surroundings are inert or hidden (for example, whether the document body outside the dialog is).",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+   ],
+   "size": "function",
+   "cause": "inert check keyed only on the canvas",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher.channels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D68",
+     "sightings": [],
+     "from": {
+      "area": "routing.interactions.dispatcher",
+      "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+      "id": "D38",
+      "sightings": [
+       27,
+       28,
+       29
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A non-modal ARIA dialog is treated as modal whenever any ancestor of the canvas is aria-hidden or inert",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:33 (inModalOver)",
+   "severity": "low",
+   "scenario": "the canvas sits inside a wrapper that has `aria-hidden=\"true\"` for an unrelated reason (a decorative or offscreen container, or a closed drawer marked inert). A non-modal `role=\"dialog\"` popover elsewhere has focus, with no `aria-modal`. `hiddenBehind(canvas)` is true, so `inModalOver` reports a modal. Keys and pastes typed in the popover are dropped by the keyboard and ingest channels, although nothing modal is open. The check cannot tell whether *this* dialog caused the hiding.",
+   "size": "function",
+   "cause": "inert/aria-hidden heuristic not tied to the dialog",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher.channels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D71",
+     "sightings": [],
+     "from": {
+      "area": "routing.interactions.dispatcher",
+      "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+      "id": "D44",
+      "sightings": [
+       30
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A released secondary press can consume a different pointer's context-menu action.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts:50 (nativeMenus.take)",
+   "severity": "low",
+   "scenario": "On a platform that sends the native menu after pointerup, release a dispatcher-owned secondary drag, then open a context menu at that point within 500 ms using a different pointer whose press opened no session. Even if the event explicitly names that different pointer, the released-press check matches only position and time and skips dispatching the context-menu action.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+   ],
+   "size": "function",
+   "cause": "lost pointer identity on release",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D26",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A canvasless keyboard dispatcher misses inert-backed dialogs in a shadow tree",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:35 (hiddenOutside)",
+   "severity": "medium",
+   "scenario": "Open an ARIA dialog inside an open shadow root, with the dialog the only child of its root and all page siblings of the host inert. Focus a button inside the dialog and press a shortcut that the canvasless page dispatcher binds. Focus resolution reaches the button correctly, but the outside check stops at the shadow boundary and counts zero hidden siblings. The page shortcut runs behind the dialog.",
+   "size": "function",
+   "cause": "outside walk stops at the shadow root",
+   "confidence": "sure",
+   "recurs": "D17",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D31",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The page-only modal check counts a forwarded dialog as content outside itself",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:37 (hiddenOutside)",
+   "severity": "low",
+   "scenario": "A page keyboard or paste dispatcher has no canvas. Focus is in an ARIA dialog without explicit aria-modal, forwarded through two open-shadow slots. The surrounding page is aria-hidden. When the walk reaches the inner slot, the outer slot's flattened assignments contain the dialog instead of the inner slot. The dialog is treated as a visible sibling, so this modal check lets the page dispatcher handle the input.",
+   "size": "line",
+   "cause": "flattened siblings compared with an unflattened child",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D43",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A context menu opened from the keyboard can be swallowed during a secondary drag",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts:49 (nativeMenus.take)",
+   "severity": "low",
+   "scenario": "On a browser reporting contextmenu as MouseEvent, hold the secondary mouse button on a binding that accepts a secondary drag and invoke the focused control's keyboard context menu. The event does not name a pointer and held.size is positive, so the channel consumes it regardless of the focused control's position. The context-menu binding should receive the keyboard request.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+   ],
+   "size": "function",
+   "cause": "unnamed events attributed to any held secondary press",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D44",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A native modal dialog in an XHTML document is not recognized as modal, so background canvas shortcuts stay active",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:59 (inModalOver)",
+   "severity": "low",
+   "scenario": "In an XHTML host, showModal() opens a lowercase dialog element containing a focused button. Its tagName is lowercase, so without an explicit ARIA role the modal walk skips it. A background canvas holding keys can still take a shortcut from the button. The native modal should block the background canvas as it does in an HTML host.",
+   "size": "line",
+   "cause": "HTML-only tagName casing assumption",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D49",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An interactive live region can make a nonmodal dialog look modal to the page dispatcher",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:39 (hiddenOutside)",
+   "severity": "low",
+   "scenario": "A page-level dispatcher has no canvas. An ordinary ARIA dialog has focus, a hidden sibling is present, and another visible sibling is an aria-live notification container with a dismiss button. The walk ignores the whole live region, counts the hidden sibling, and concludes the page outside the dialog is hidden from interaction. The visible notification control is still interactive, so that layout should not establish modality or block page shortcuts and paste from the dialog.",
+   "size": "function",
+   "cause": "live region exemption ignores interactive descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D51",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A modeless native dialog marked aria-modal is not recognized as modal, so it does not shield the canvas behind it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:58 (inModalOver)",
+   "severity": "medium",
+   "scenario": "An embedder shows a native dialog with show(), marks it aria-modal=\"true\", and implements focus containment and background hiding itself. With focus on a button in the dialog, a canvas behind it can still consume a page-level shortcut or paste. The native element enters the walk but only passes the :modal test or the explicit role selector, so its implicit dialog role never qualifies for the ARIA modal checks.",
+   "size": "line",
+   "cause": "ARIA modal checks require an explicit role",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D52",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A context menu arriving after the release with the right pointer ID can be treated as a fresh menu instead of the released press's own",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts:53 (nativeMenus.take)",
+   "severity": "medium",
+   "scenario": "An owned secondary press releases over a fractional CSS-pixel position and the browser names the same pointer in its post-release contextmenu but reports rounded mouse coordinates. The channel consumes the pending record and rejects the event on exact coordinate equality, so contextMenuInput dispatches it again after a stationary press or opens a menu after an owned drag. A named, timely event can be correlated by pointer ID, with coordinate matching reserved for the unnamed fallback.",
+   "size": "line",
+   "cause": "exact coordinate fallback applied to identified events",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D53",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The app-level modal check treats a slot whose assigned content is inert as interactive background, so the modal is not recognized",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:39 (hiddenOutside)",
+   "severity": "low",
+   "scenario": "A web component places an ARIA dialog and a named background slot side by side in its open shadow root. The host makes the assigned background wrapper inert while the dialog is open. Focus a button in the dialog and press an app shortcut with no canvas. The modal walk reaches the dialog, but hiddenOutside rejects the background slot because the slot itself has no inert attribute. The shortcut should stay with the dialog because the rendered background is inert.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+   ],
+   "size": "function",
+   "cause": "physical slot siblings checked instead of assigned content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D55",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A canvas that is itself accessibility-hidden loses its shortcuts to a modeless dialog, which is wrongly treated as modal",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:27 (hiddenBy)",
+   "severity": "medium",
+   "scenario": "A host puts aria-hidden=\"true\" on the visual canvas and supplies an accessible representation elsewhere. A modeless settings dialog with role=\"dialog\" sits beside the canvas under the same parent. With focus on a button in that dialog, hiddenBy treats the canvas's permanent attribute as evidence that the dialog made the page modal. The canvas's held keyboard shortcuts and paste bindings are blocked even though the settings dialog is modeless.",
+   "size": "design",
+   "cause": "static accessibility hiding mistaken for modal ownership",
+   "confidence": "sure",
+   "recurs": "D19",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D62",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "German Mac Option+L cannot match an Alt+L binding",
+   "where": "packages/gestures/src/ui/keyLetter.ts:32 (chordKey)",
+   "severity": "medium",
+   "scenario": "On the German Mac layout, Option+L reports `key: '@'`, `code: 'KeyL'` and `altKey: true`. A binding for `key('Alt+L')` misses because the physical-letter fallback skips printable ASCII punctuation on letter keys. The chord contract says the physical letter is used when a chord types no Latin letter or digit.",
+   "fix": [
+    "packages/gestures/src/ui/keyLetter.ts"
+   ],
+   "size": "function",
+   "cause": "printable ASCII treated as alphanumeric",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A closed native dialog can expose a modal's keyboard events to page shortcuts",
+   "where": "packages/gestures/src/ui/modal.ts:66 (isHidden)",
+   "severity": "medium",
+   "scenario": "A host keeps a closed native settings dialog mounted beside an open ARIA dialog. The ARIA dialog marks the page inert in place of setting `aria-modal`. A page dispatcher with no canvas uses `hiddenOutside`, which counts the closed native dialog as a visible sibling and lets a key from the open dialog reach page bindings.",
+   "fix": [
+    "packages/gestures/src/ui/modal.ts"
+   ],
+   "size": "function",
+   "cause": "hidden sibling detection ignores closed native dialogs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A shared aria-hidden ancestor makes a modeless dialog count as modal",
+   "where": "packages/gestures/src/ui/modal.ts:44 (hiddenBy)",
+   "severity": "low",
+   "scenario": "A host sets `aria-hidden` on an editor wrapper for an assistive-technology presentation and keeps both the canvas and a focusable modeless palette inside it. A key from the palette suppresses the canvas bindings because the wrapper's parent contains the dialog. The inference requires a hidden branch beside the dialog's branch, so a shared ancestor should not qualify.",
+   "fix": [
+    "packages/gestures/src/ui/modal.ts"
+   ],
+   "size": "line",
+   "cause": "common ancestry mistaken for a hidden sibling branch",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "NumberField keeps stepping after its initiating mouse button is released",
+   "where": "packages/gestures/src/ui/pointerEnd.ts:23 (onPointerEnd)",
+   "severity": "medium",
+   "scenario": "Hold a NumberField stepper with the primary mouse button, press the secondary button, then release primary while secondary stays down. The mouse reports the chord change as a pointer move with a nonzero buttons mask. The stepper continues repeating until secondary is released because the tracker only tests for a completely empty mask.",
+   "fix": [
+    "packages/gestures/src/ui/pointerEnd.ts"
+   ],
+   "size": "function",
+   "cause": "checks the whole buttons mask instead of the initiating button",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Native right-click drops the modifiers declared by ContextMenuSpec",
+   "where": "packages/gestures/src/ui/spec.ts:170 (ContextMenuSpec)",
+   "severity": "medium",
+   "scenario": "Register Shift+context-menu and unmodified context-menu actions. Shift-right-click on a surface with no secondary drag binding goes through the native context-menu channel, which omits all modifier flags. Only the unmodified action matches. Adding a secondary drag binding changes the path for the same stationary click, and the synthesized menu carries Shift from the press.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts"
+   ],
+   "size": "function",
+   "cause": "native event conversion omits modifier flags",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An always-matching named phase can change the winning binding",
+   "where": "packages/gestures/src/ui/specificity.ts:83 (phaseRank)",
+   "severity": "medium",
+   "scenario": "Register two same-tier Escape bindings with the same target and modifiers. The later one declares `phase: [{ channel: 'pen', phase: '*' }]`. It wins by phase specificity even if the Pen tool is absent. The matcher accepts that atom in every state, so it should tie with the binding that omits phase and follow registration order.",
+   "fix": [
+    "packages/gestures/src/ui/specificity.ts"
+   ],
+   "size": "function",
+   "cause": "atom scoring counts a channel whose engagement is never checked",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Capturing canvas shortcuts can take arrow navigation from focused tabs",
+   "where": "packages/gestures/src/ui/keyOwner.ts:109 (focusedControlOwnsKey)",
+   "severity": "medium",
+   "scenario": "A page uses PageTabs alongside a canvas configured with `keyboard: 'first'` and a live ArrowRight nudge binding. Focus a tab while the canvas can receive shortcuts. The window capture listener can take and prevent ArrowRight before the tab list handles it. The focused-control check reserves Enter and Space for tabs and leaves their navigation keys available to the canvas.",
+   "fix": [
+    "packages/gestures/src/ui/keyOwner.ts"
+   ],
+   "size": "function",
+   "cause": "tab ownership covers activation only",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Slotted items can be found by delegation but omitted from the owned item list",
+   "where": "packages/gestures/src/ui/ownElements.ts:22 (ownMatches)",
+   "severity": "low",
+   "scenario": "A custom element renders an instance root containing a slot inside its shadow root. A light-DOM button assigned to that slot belongs to the instance according to `ownClosest(root, button, selector, boundary)`. The same button is absent from `ownMatches`, so a widget using the list for navigation and the lookup for event delegation can handle a click on an item it cannot navigate to.",
+   "fix": [
+    "packages/gestures/src/ui/ownElements.ts"
+   ],
+   "size": "function",
+   "cause": "DOM queries omit assigned nodes traversed by the ownership check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A second device's press discards a pending native menu from the first device",
+   "where": "packages/gestures/src/ui/nativeMenus.ts:57 (nativeMenus)",
+   "severity": "low",
+   "scenario": "A mouse secondary drag finishes on a platform that posts its native menu after release. Before the menu arrives, a pen barrel press begins on the same surface. That press clears the mouse release record even though the pointers have different IDs. The dispatcher can then open the mouse's menu after a completed drag, despite the native event identifying the mouse pointer.",
+   "fix": [
+    "packages/gestures/src/ui/nativeMenus.ts"
+   ],
+   "size": "function",
+   "cause": "pending secondary releases share one slot across devices",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A target predicate written as a method loses its receiver when matchTarget calls it",
+   "where": "packages/gestures/src/ui/matchTarget.ts:102 (matchTarget)",
+   "severity": "low",
+   "scenario": "A caller builds a drag target with a method that reads its own configuration, for example `{ accepted: 'handle:nw', kindOf: Object.assign(function (this: { accepted: string }, hit: unknown) { return hit === this.accepted }, { readsAffordance: true }) }`. The object satisfies the predicate target type, and calling its method directly uses its configuration. Matching calls the function on the parsed form, so it reads an undefined `accepted` and rejects the configured hit.",
+   "size": "function",
+   "cause": "predicate extracted from its receiver",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Capitalized input types lose activation-key ownership in XHTML documents",
+   "where": "packages/gestures/src/ui/keyOwner.ts:64 (activatesFocusedControl)",
+   "severity": "low",
+   "scenario": "In an XHTML document a focused `<input type=\"CHECKBOX\"/>` is a checkbox and its reflected `type` is `checkbox`. Space should toggle it. The XML attribute selector for lowercase `checkbox` misses the uppercase markup, so a page-level Space binding can prevent the toggle. Arrow ownership already uses the normalized property for radio inputs.",
+   "size": "function",
+   "cause": "raw CSS attribute comparison for native input types",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Greek final sigma and capital sigma fail a case-insensitive key binding match",
+   "where": "packages/gestures/src/ui/match.ts:73 (matchKey)",
+   "severity": "low",
+   "scenario": "Bind an unmodified key to capital sigma `Σ` and press the Greek final-sigma key `ς`. Both have the same uppercase form, but the matcher lowers them to `σ` and `ς` and refuses the binding. The same mismatch occurs between a binding captured as `ς` and its shifted form `Σ` when Shift is optional.",
+   "size": "function",
+   "cause": "lowercasing in place of case folding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "AltGr type-ahead on a focused native select can trigger a canvas binding",
+   "where": "packages/gestures/src/ui/keyOwner.ts:91 (selectOwnsKey)",
+   "severity": "medium",
+   "scenario": "Focus a native select containing an option beginning with Polish `ł` and type AltGr+L on Windows. The event carries Ctrl and Alt, so the select declines it before checking whether it is a printable character. The routing keyboard channel already recognizes this keystroke as AltGr text and retries it without Ctrl and Alt, where a page binding for `ł` can prevent the select's type-ahead.",
+   "size": "function",
+   "cause": "raw command flags checked before AltGr typing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A closed shadow root hides the modal ancestry of slotted controls, so they are not recognized as inside the modal",
+   "where": "packages/gestures/src/ui/modal.ts:91 (inModalOver)",
+   "severity": "low",
+   "scenario": "A web component puts an ARIA modal with `aria-modal=\"true\"` and a slot inside its closed shadow root. A light-DOM button assigned to that slot has focus while a canvas outside the component holds the keys. The event names the slotted button, but its public `assignedSlot` is null. The walk jumps to the host, never checks the modal, and allows the outside canvas to take a key such as Delete.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+   ],
+   "size": "design",
+   "cause": "modal ownership inferred solely from externally visible ancestry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A recovered (missed) release is recorded as a real release that will produce a native context menu",
+   "where": "packages/gestures/src/ui/nativeMenus.ts:62 (nativeMenus)",
+   "severity": "low",
+   "scenario": "A secondary button comes up outside the document during a drag. Its next buttonless pointermove ends the session through the routing pointer channel's missed-release path, which calls `ended` with that move. The tracker saves it as a new pending native menu at the move's point and time. An unnamed menu near that point can then be swallowed even though the reported move was never a menu-producing release.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "line",
+   "cause": "a recovery sample is treated as a pointerup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "PasteSpec accepts required modifiers that the paste channel cannot supply, so such a binding never matches",
+   "where": "packages/gestures/src/ui/spec.ts:304 (PasteSpec)",
+   "severity": "medium",
+   "scenario": "A caller declares a plain-text paste binding with `mods: { shift: true }` for Shift+Ctrl+V. If the browser delivers a paste event, the clipboard channel always fills in false for Shift and every other modifier. The binding can never run on a system paste, even though both the public spec and the route grammar accept the qualifier.",
+   "fix": [
+    "packages/gestures/src/grammar/routeToSpec.ts",
+    "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+   ],
+   "size": "design",
+   "cause": "paste exposes modifier requirements without a modifier source",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A pointer press dispatched on a foreign document has its end listeners attached to the wrong document",
+   "where": "packages/gestures/src/ui/pointerEnd.ts:13 (onPointerEnd)",
+   "severity": "low",
+   "scenario": "A popout or iframe integration dispatches a synthetic pointerdown directly on that document and uses `onPointerEnd` to track the press. The Document target is a Node with a null `ownerDocument`, so the helper registers on the calling realm's global document. The release in the iframe never ends the press, and listeners stay installed until explicitly stopped or a matching event reaches the wrong document.",
+   "size": "line",
+   "cause": "Document targets have no ownerDocument",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The physical-key option (KeySpec.code) promises a modifier-independent match that it does not provide",
+   "where": "packages/gestures/src/ui/spec.ts:100 (KeySpec.code)",
+   "severity": "low",
+   "scenario": "Follow the code documentation with { kind: 'key', key: ']', code: 'BracketRight' } and hold Shift while pressing that key on a US layout. The code matches but matchSpec still rejects the held Shift, as strict modifier matching requires. The option's documentation promises the binding holds whatever a held modifier makes it type and should explain that mods still have to allow the held modifier. KeyHeldSpec inherits this description.",
+   "size": "line",
+   "cause": "documentation conflates physical-key identity with complete gesture match",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A shifted non-ASCII digit-row symbol also fires the shortcut for the digit",
+   "where": "packages/gestures/src/ui/keyLetter.ts:32 (chordKey)",
+   "severity": "low",
+   "scenario": "On a UK keyboard, Ctrl+Shift+3 reports key \"£\" and code \"Digit3\". A key spec for \"3\" with Ctrl and Shift required matches this event as well as a spec for \"£\". A US keyboard's Ctrl+Shift+3 reports \"#\" and only matches the symbol spec. The documented digit-row fallback applies to unshifted punctuation and says a shifted symbol keeps what it typed.",
+   "size": "line",
+   "cause": "the non-ASCII fallback runs before the shifted digit-row check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Canvas shortcuts can take the arrow keys from a focused menu bar",
+   "where": "packages/gestures/src/ui/keyOwner.ts:113 (menuOwnsKeys)",
+   "severity": "medium",
+   "scenario": "With a capture-phase canvas keyboard dispatcher still holding keys, focus the File title of the kit's MenuBar. Its titleKey handler uses Left and Right to move focus through the titles. A matching canvas arrow shortcut can run first because the titles sit inside role=\"menubar\" and the ownership walk only recognizes role=\"menu\". Space and Enter already bypass the dispatcher through focusedControlOwnsKey, but the arrows do not.",
+   "size": "line",
+   "cause": "ownership selector omits the menu bar role",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A focusable descendant of a summary loses its activation key",
+   "where": "packages/gestures/src/ui/keyOwner.ts:69 (activatesFocusedControl)",
+   "severity": "low",
+   "scenario": "Put a focusable span inside a details summary and focus the span. A summary-level key handler can use the bubbling Space or Enter event to activate the summary, but the ownership check only matches the span. A page capture shortcut can take the key first. The same problem affects a custom ARIA button with a focusable child that delegates activation to its parent.",
+   "size": "function",
+   "cause": "activation ownership checks only the focused element",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "gestures.ui",
+ "carried": {
+  "area": "gestures.ui",
+  "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+  "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.37704940000000003,
+    "minutes": 1.5151166666666667,
+    "at": "2026-12-22T22:42:52.275Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.35429679999999997,
+    "minutes": 1.3437833333333333,
+    "at": "2026-12-22T22:44:13.838Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3676655,
+    "minutes": 1.41015,
+    "at": "2026-12-22T22:45:41.500Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.41793199999999997,
+    "minutes": 1.9747333333333332,
+    "at": "2026-12-22T22:47:46.366Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3838339,
+    "minutes": 1.81495,
+    "at": "2026-12-22T22:49:44.924Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 5,
+  "lines": 2649,
+  "earlier": [
+   {
+    "area": "gestures",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.1652334,
+      "minutes": 0.13146666666666668,
+      "at": "2026-11-25T21:19:04.796Z",
+      "findings": 2
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 2.055786,
+      "minutes": 4.330733333333334,
+      "at": "2026-11-26T17:40:35.210Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 1.8887204,
+      "minutes": 4.188766666666666,
+      "at": "2026-11-26T23:01:00.239Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 1.1587636000000001,
+      "minutes": 5.176550000000001,
+      "at": "2026-11-26T23:06:11.008Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 0.9638312,
+      "minutes": 3.522383333333333,
+      "at": "2026-11-26T23:09:42.510Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     }
+    ],
+    "after": 5,
+    "lines": 4641,
+    "kept": 0.987
+   }
+  ]
+ },
+ "reviewAt": "a99f9502f1742b4605012297da8bfe12707b7402",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "to": "c19370f10155822efeef9f294f0948b3c865009f",
+   "kept": 1
+  }
+ ],
+ "lines": 1629,
+ "spotFixes": [
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c19370f10155822efeef9f294f0948b3c865009f",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  }
+ ],
+ "firstArea": "gestures.ui_2"
+}

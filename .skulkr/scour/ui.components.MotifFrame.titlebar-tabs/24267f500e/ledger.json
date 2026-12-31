@@ -1,0 +1,1506 @@
+{
+ "area": "ui.components.MotifFrame.titlebar-tabs",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/MotifFrame/motifs/rule.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/sheet.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/sheet.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/stereo.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/tab.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/well.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/well.tsx",
+  "packages/ui/src/components/MotifFrame/root.ts",
+  "packages/ui/src/components/MotifFrame/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0084888,
+   "minutes": 0.14535,
+   "at": "2026-12-06T03:05:39.601Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1744508,
+   "minutes": 1.6052166666666667,
+   "at": "2026-12-06T03:07:18.091Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1982812,
+   "minutes": 1.6815833333333332,
+   "at": "2026-12-06T03:08:59.478Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.25227520000000003,
+   "minutes": 2.4157166666666665,
+   "at": "2026-12-06T03:11:24.853Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2276928,
+   "minutes": 1.9780666666666666,
+   "at": "2026-12-06T03:13:24.154Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3841876,
+   "minutes": 2.1229666666666667,
+   "at": "2026-12-23T21:41:26.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2758252,
+   "minutes": 1.0666666666666667,
+   "at": "2026-12-23T21:42:35.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2557831,
+   "minutes": 0.9175833333333333,
+   "at": "2026-12-23T21:43:32.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3044721,
+   "minutes": 1.2475666666666667,
+   "at": "2026-12-23T21:44:51.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3211179,
+   "minutes": 1.2757166666666666,
+   "at": "2026-12-23T21:46:10.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2794509,
+   "minutes": 0.9863000000000001,
+   "at": "2026-12-23T21:47:12.336Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.30916869999999996,
+   "minutes": 1.2995833333333333,
+   "at": "2026-12-23T21:48:31.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.450502,
+   "minutes": 2.238166666666667,
+   "at": "2026-12-27T20:28:56.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3562164,
+   "minutes": 1.9710666666666667,
+   "at": "2026-12-27T20:31:20.849Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.34586530000000004,
+   "minutes": 7.350666666666667,
+   "at": "2026-12-27T20:38:45.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3865685,
+   "minutes": 2.1323833333333333,
+   "at": "2026-12-27T20:41:01.437Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3713584,
+   "minutes": 2.0648833333333334,
+   "at": "2026-12-27T20:43:12.249Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The rule motif exposes two decorative horizontal lines as structural separators.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:26 and :33",
+   "severity": "low",
+   "scenario": "In the untitled form with inline controls, both decorative lines appear in the ordinary content sequence as structural stops within a single section.",
+   "cause": "Decorative horizontal rules retain native separator semantics.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Empty React child arrays create headings and nameless groups.",
+   "where": "packages/ui/src/components/MotifFrame/root.ts:21 (drawn)",
+   "severity": "medium",
+   "scenario": "Pass `title={items.map(renderTitle)}` with no items. React renders no title text, but the frame gains a group or landmark with an empty accessible name and draws the motif's title chrome. An empty mapped `actions` array alone also produces an empty heading row.",
+   "size": "function",
+   "cause": "Any React child array is treated as visible content.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Adding a sheet header action resets the inline control.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.tsx:27 (sheet)",
+   "severity": "medium",
+   "scenario": "Type into an uncontrolled inline input next to a sheet title, then show a Reset action when the input becomes dirty. The title and input move from a direct child of the frame into a new header wrapper, so React remounts the input and discards its value and focus.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+   ],
+   "size": "function",
+   "cause": "Optional header controls change the title's parent element.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Adding a rule header action resets the inline control.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:38 (rule)",
+   "severity": "medium",
+   "scenario": "Type into an uncontrolled inline input on a rule heading, then show a Reset action when the input becomes dirty. The heading moves from a direct child of the frame into a new header wrapper. React replaces the input and loses its value and focus.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "Optional header controls change the title's parent element.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Long stereo titles overflow the frame along the bar.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:48 (.bar)",
+   "severity": "medium",
+   "scenario": "Give a 240px-wide frame a top stereo bar with a multiword title longer than 240px. The label forbids wrapping and has no clipping or truncation, so the text paints beyond the border and can cause horizontal scrolling.",
+   "size": "function",
+   "cause": "Unbounded nowrap text inside a constrained bar.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An untitled stereo frame reserves padding for a missing bar.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:111 (.stereo side-specific body borders)",
+   "severity": "low",
+   "scenario": "Remove the title from a left-side stereo frame with no heading controls. The bar disappears, but the body still has the extra transparent left border intended to separate content from the bar. The same extra inset persists on the selected edge for all four sides.",
+   "size": "line",
+   "cause": "The bar-side inset depends on the configured side alone.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Long unbroken tab titles spill past the colored tab.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:41 (.text)",
+   "severity": "medium",
+   "scenario": "Use a long filename without spaces as the title in a narrow inspector. The tab respects its width cap, but the text flex item retains its min-content width and overflows the colored background and frame.",
+   "size": "line",
+   "cause": "The title's automatic minimum width preserves unbreakable text.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Gradient titlebars break the muted foreground color.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:26 (.strip)",
+   "severity": "medium",
+   "scenario": "Use the Win9x theme's gradient titlebar and give the frame low emphasis. `emphasisStyle` resolves low emphasis to `--wzl-fg-muted`, which supplies a gradient as an argument to `color-mix()`. A header control using that emphasis gets an invalid color value and falls back through the cascade instead of receiving the strip's muted ink.",
+   "size": "line",
+   "cause": "A background hook that accepts images is reused as a color operand.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A tint can make Platinum titlebar text disappear against its label patch.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:55 (.label)",
+   "severity": "medium",
+   "scenario": "Use light Platinum with a dark navy tint on a titlebar frame. The tint switches the title ink to white, but the label keeps Platinum's light surface patch behind the letters. The title loses contrast even though the strip is painted navy.",
+   "size": "line",
+   "cause": "The tinted strip overrides the ink and strip fill without adjusting the label's background.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A well's inline control stays next to short titles instead of reaching the far end.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:41 (.title)",
+   "severity": "low",
+   "scenario": "Put an inline checkbox next to a short title in a wide well. The heading flex item expands, but its two children still pack at the start with a fixed gap. The checkbox sits immediately after the label, contrary to the stylesheet's far-end placement.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/well.tsx"
+   ],
+   "size": "function",
+   "cause": "The inline control has no wrapper or flex alignment to absorb the heading's spare width.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A long rule title can push the fold control outside the frame.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:28 (rule)",
+   "severity": "medium",
+   "scenario": "Render a collapsible rule frame with a width-filling title in a narrow sidebar. The title occupies the center grid track and the leading rule track can shrink below the fold control's width. The absolutely positioned control still hangs to the left of the title and can land outside the frame or be clipped by the sidebar.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "The out-of-flow control has no reserved track width.",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Win9x titlebar hides the fold control’s plus and minus marks.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:22 (.strip)",
+   "severity": "medium",
+   "scenario": "A collapsible PropertyGroup draws in the titlebar motif under Win9x. The strip sets the disclosure lozenge fill to the title ink, which is white. The disclosure sign keeps the theme's white on-accent stroke, so the open and closed marks both look like the same white square.",
+   "fix": [
+    "packages/ui/src/components/Disclosure/Disclosure.module.css"
+   ],
+   "size": "line",
+   "cause": "disclosure fill overridden without its sign color",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A wide inline control can cover a titlebar action.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:41 (.mid)",
+   "severity": "medium",
+   "scenario": "A narrow inspector titlebar has a wide native select in `inline` and a compact close button in `actions`. The middle flex item can shrink below the select's width, while the select's wrapper cannot shrink and the middle allows visible overflow. Even after the title has clipped to zero, the select extends into the close button's space instead of the controls laying out without overlap.",
+   "size": "function",
+   "cause": "shrinking middle region with inflexible inline content",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An unbroken well title overlaps trailing controls.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:41 (.title)",
+   "severity": "medium",
+   "scenario": "A narrow settings well uses a long unbroken identifier as the title and has a trailing remove button. The heading can shrink, but its inner title span retains its min-content width and can paint over the remove button. The title should fit or wrap within the space left by the controls.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/well.tsx"
+   ],
+   "size": "line",
+   "cause": "unconstrained text flex item inside shrinkable heading",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A rule heading with only a disclosure control reserves almost no height.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:24 (rule)",
+   "severity": "medium",
+   "scenario": "Supply a normal disclosure button in twisty with no title or inline content. The central span contains only the absolutely positioned twisty, so only the one-pixel rules size the heading row. The button overhangs the frame and can overlap the first body control instead of getting its own row.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "out-of-flow control with no in-flow height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Tab heading actions can inherit a foreground color that disappears against the tint.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:33 (.label)",
+   "severity": "medium",
+   "scenario": "On a light theme, place a ghost Button action on a black-tinted tab or stereo bar. The title inherits the calculated white ink, but the button explicitly reads --wzl-fg and stays nearly black on the black background. A heading action should be legible on the same surface as the title.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ],
+   "size": "line",
+   "cause": "bar ink does not reach foreground tokens",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Stereo heading actions can inherit a foreground color that disappears against the tint.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:33 (.label)",
+   "severity": "medium",
+   "scenario": "On a light theme, place a ghost Button action on a black-tinted tab or stereo bar. The title inherits the calculated white ink, but the button explicitly reads --wzl-fg and stays nearly black on the black background. A heading action should be legible on the same surface as the title.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ],
+   "size": "line",
+   "cause": "bar ink does not reach foreground tokens",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Stereo swaps physical edges under CSS direction overrides.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:20 (RTL side rules)",
+   "severity": "medium",
+   "scenario": "Put stereo({ side: 'left' }) inside an LTR document's inspector styled with direction: rtl. The flex row follows computed RTL, while :dir(rtl) follows document directionality and does not match. The bar appears on the right and its extra body inset is still on the left.",
+   "size": "design",
+   "cause": "semantic direction differs from computed CSS direction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    12
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The disabled prop documentation promises to block input, but the frame still allows it.",
+   "where": "packages/ui/src/components/MotifFrame/types.ts:105 (MotifFrameProps)",
+   "severity": "medium",
+   "scenario": "Use a native body button inside a disabled MotifFrame based on the documented “takes no input” behavior. The frame only adds a data attribute and dims the title, so the button remains focusable and its handler still runs. The prop documentation should describe the actual scope and say who disables the body.",
+   "size": "line",
+   "cause": "documentation conflates disabled styling with input suppression",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Decorative rules are rendered as invalid heading children.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:26 (rule)",
+   "severity": "low",
+   "scenario": "Render a default titled PropertyGroup and navigate its contents with assistive technology. The title's two decorative lines are semantic horizontal rules, which introduce separators inside the heading. The lines should be visual decoration without separator semantics, and heading children should be phrasing content.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "semantic hr used for decoration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An RTL stereo side bar starts at the opposite end from the one documented.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:10 (StereoParams)",
+   "severity": "low",
+   "scenario": "Under `dir=\"rtl\"`, request `stereo({ side: 'left', labelAlign: 'start' })` based on the documented bottom position. The sideways-lr flex axis reverses with RTL, so the label starts at the top. The right side similarly starts at the bottom. The public documentation should state that those physical positions describe LTR.",
+   "size": "line",
+   "cause": "LTR-specific coordinates documented as unconditional",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Titlebar controls shift a centered title away from the center of the titlebar.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:47 (.mid)",
+   "severity": "low",
+   "scenario": "In the Platinum theme, add a trailing Close action to a titlebar with no leading control. The title is centered in the remaining middle area and shifts left by half the space consumed by the action and gap. A titlebar configured to center its title should keep it centered along the strip while space permits.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx"
+   ],
+   "size": "design",
+   "cause": "center alignment is relative to the leftover flex column",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The keyboard-only panel disclosure detaches from the titlebar header.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:19 (.strip)",
+   "severity": "medium",
+   "scenario": "Render a PropertyPanel with `motif={titlebar()}` and `twisty=\"folded\"`, then tab to the disclosure while the panel is open. The quiet trailing disclosure is absolutely positioned, but the strip establishes no containing block. It becomes visible at the end and vertical center of a positioned ancestor or of the initial containing block. It should appear at the end of its own header, as it does in a sheet.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/well.module.css"
+   ],
+   "size": "line",
+   "cause": "alternative heading containers omit the disclosure's positioning anchor",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stereo drops the action width hook on its default side",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:47 (stereo render)",
+   "severity": "medium",
+   "scenario": "Wrap a titled ControlMatrix in DefaultMotif with panel={stereo()}. The matrix sends its column headings through PropertyPanel actions and sets --wzl-prop-panel-actions-basis. The default left bar renders the headers directly in its sideways row, so they cannot use the hook or line up over their body columns. The top and bottom branches consume the hook.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+    "packages/labkit/src/controls/ControlMatrix.tsx",
+    "packages/ui/src/components/MotifFrame/types.ts"
+   ],
+   "size": "design",
+   "cause": "side bars lack a layout for column-aligned actions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    17
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The quiet twisty is displaced in a sideways stereo bar",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:65 (side bar writing modes)",
+   "severity": "medium",
+   "scenario": "Use PropertyPanel with twisty=\"folded\" and stereo({ side: 'right' }). Tab to the quiet twisty while the panel is open. The button uses inset-inline-end together with physical top and a physical Y translation. Both insets address the vertical axis in the sideways bar and the translation shifts the button up along that axis, away from the bar end it occupies when folded.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyPanel.css"
+   ],
+   "size": "line",
+   "cause": "quiet twisty mixes logical and physical axes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Tab drops the action width and alignment hooks",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.tsx:33 (tab render)",
+   "severity": "medium",
+   "scenario": "Give the titled ControlMatrix's PropertyPanel a tab() via DefaultMotif. The matrix's action headers size to their content inside the tab, ignoring the width and alignment hooks the matrix sets to keep its headers over its columns.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ],
+   "size": "design",
+   "cause": "actions are drawn inside the intrinsic-width label without consuming the hooks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Centered titlebars size matrix headers against a side region",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:53 (centered strip layout)",
+   "severity": "medium",
+   "scenario": "Give a titled ControlMatrix a titlebar() panel default in Platinum, which sets --wzl-titlebar-align to center. The matrix's percentage-based --wzl-prop-panel-actions-basis must resolve against the full panel content width. The center style query makes the end wrapper its own flex container, so the action basis references that wrapper and the column headings no longer align with the table.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx"
+   ],
+   "size": "design",
+   "cause": "centered layout changes the reference size of the shared actions hook",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Well title opacity fades the live heading control",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:53 (title opacity)",
+   "severity": "medium",
+   "scenario": "Render a labeled object panel in PanelCells with a setting promoted to its heading. ObjectLeaf passes that setting through inline and uses the labeled well fallback. PanelCells sets --wzl-well-title-opacity to 0.55, and the well applies it to the whole Heading containing the control, fading its text and focus indicator along with the title.",
+   "size": "line",
+   "cause": "title opacity applied to ancestor of the control",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Switching panel motifs overrides the panel's title weight",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:52 (label font weight)",
+   "severity": "low",
+   "scenario": "Set --wzl-panel-title-weight in a theme, then switch a PropertyPanel from sheet() to stereo() or titlebar() through DefaultMotif. Sheet uses the resolved panel weight. Stereo always uses bold and titlebar falls back to bold, so the panel title type changes despite the documented promise that a panel keeps its title type across motifs.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+   ],
+   "size": "line",
+   "cause": "motif weight bypasses the resolved title slot",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Moving a focused disclosure to the other end of the heading remounts it.",
+   "where": "packages/ui/src/components/MotifFrame/root.ts:17 (twistySides)",
+   "severity": "medium",
+   "scenario": "While keyboard focus is on a collapsed PropertyPanel's disclosure, change its twisty display policy between always shown and `'folded'` while the panel stays collapsed. PropertyPanel changes `twistyAt` while retaining a disclosure. The helper moves the node between different React child slots, such as in sheet, so the focused button unmounts and the replacement loses focus. Moving a visible control should preserve its identity.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/sheet.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+   ],
+   "size": "design",
+   "cause": "placement implemented by switching React child slots",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Rule puts the end twisty before the heading actions",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:31 (rule)",
+   "severity": "low",
+   "scenario": "Give a frame a title, a remove action and a fold button with twistyAt=\"end\". Rule puts the button in the center track before the trailing decorative rule and the remove action. The requested end position is after the actions, where sheet and the other row motifs put it.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "end slot rendered inside the title track",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A collapsed panel retains an empty body in boxed motifs",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:51 (stereo)",
+   "severity": "low",
+   "scenario": "Render a collapsible PropertyPanel with stereo({ side: 'top' }) and close it. PropertyPanel hides its inner body and sets data-collapsed, but the motif's outer body still paints its padding, fill and extra transparent top border. Tab and titlebar also retain their own empty padded bodies when used on a collapsed PropertyPanel. The folded panel should occupy just its heading, as the sheet's collapsed treatment specifies.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+   ],
+   "size": "line",
+   "cause": "body chrome stays visible around the hidden caller content",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The sheet keeps its heading-to-body gap when only the heading remains",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.module.css:44 (.sheet[data-collapsed] > .head)",
+   "severity": "low",
+   "scenario": "Fold a PropertyGroup drawn with sheet(), with a title and no note. The margin below its head stays even after the body goes away, because PropertyGroup hides the body without setting data-collapsed on the frame.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyGroup.tsx"
+   ],
+   "size": "line",
+   "cause": "folded state is not exposed on the frame root",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Stereo gives untitled side frames a different body layout from untitled top frames",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:109 (.stereo > .body)",
+   "severity": "low",
+   "scenario": "Render an untitled stereo frame with two inline links in its body. At side=\"top\" they follow each other on one line. At side=\"left\" they become separate flex items stacked vertically, even though there is no bar to center the body against.",
+   "size": "line",
+   "cause": "side-bar centering does not check whether a bar is rendered",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Bottom stereo bars put keyboard focus below the body before its first control",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:37 (stereo)",
+   "severity": "medium",
+   "scenario": "A bottom stereo bar holds a Help button and the body above it holds two form controls. Tab enters at Help, jumps up to the body, then moves out of the frame. The bar and body should follow their visible vertical order for keyboard traversal.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ],
+   "size": "function",
+   "cause": "column-reverse changes visual order while DOM order always starts with the bar",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A bottom stereo bar puts its help text above the content it introduces",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:51 (stereo)",
+   "severity": "low",
+   "scenario": "Give a bottom stereo frame a title, a note, and settings rows. The column reversal puts the entire body above the title bar, and the note renders at the top of that body. The help text should appear under the heading as the note prop specifies.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ],
+   "size": "function",
+   "cause": "note placement assumes the bar precedes the body visually",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Horizontal stereo headers measure the actions column against a wider box than the rows",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:85 (.body)",
+   "severity": "medium",
+   "scenario": "Use a top or bottom stereo motif on a titled ControlMatrix with percentage-based header actions. The actions wrapper measures its percentage against the bar, whose inline padding differs from the body's. Its start and end therefore miss the columns in the body, even though the actions wrapper reads the shared basis token.",
+   "size": "function",
+   "cause": "actions and grid have different width and inset references",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Stereo places its bar on the wrong physical edge in vertical writing modes",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:10 (.stereo side selectors)",
+   "severity": "low",
+   "scenario": "Render stereo({ side: 'top' }) in a vertical-rl settings surface. The column flex axis follows the horizontal block direction, placing the bar on the right instead of the top. A left bar likewise uses a row that runs vertically. The physical padding rules still reserve space on the named side.",
+   "size": "function",
+   "cause": "physical edge selection uses the inherited logical flex axes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A ruled well puts its separator beside the heading's inline end in vertical text instead of between the heading and the body",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:29 (.head[data-ruled])",
+   "severity": "low",
+   "scenario": "Render `well({ ruled: true })` in a `writing-mode: vertical-rl` settings form. The flex column places the body to the left of the heading, but the physical bottom border and padding land at the bottom of the heading. The rule and its padding should separate the heading from the body along the block axis.",
+   "size": "line",
+   "cause": "physical border and padding in a logical column",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A zero blur radius still traps fixed descendants inside a sheet",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.module.css:10 (.sheet)",
+   "severity": "medium",
+   "scenario": "A PropertyPanel sets the dimension hook --wzl-panel-blur to 0px to turn off blur and renders an in-place fixed overlay. The computed filter is blur(0px), so the sheet still establishes the overlay's containing block. A zero-blur sheet should leave the overlay viewport-relative.",
+   "fix": [
+    "packages/ui/scripts/stanceSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "identity filter still establishes a containing block",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An overflowing stereo body can hide its first controls",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:112 (side stereo body rule)",
+   "severity": "medium",
+   "scenario": "Put a side stereo frame in a short fixed-height scrollable inspector and give it a stack of fixed-height controls taller than the available body. The body stretches to the frame height and center justification distributes the extra content above and below it. With enough overflow the first controls extend past the scroll origin. The stack should start at the top when it cannot fit.",
+   "size": "line",
+   "cause": "unsafe center alignment of overflowing body content",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Changing a stereo bar between side and top or bottom remounts its actions",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:46 (stereo)",
+   "severity": "medium",
+   "scenario": "Render a stereo frame with an uncontrolled input in actions, type into it, and change side from left to top. The action gains a span parent and React replaces the input, losing its value and focus. The keyed bar is intended to preserve the caller's controls during side changes.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/stereo.tsx"
+   ],
+   "size": "function",
+   "cause": "action wrapper changes with side",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Stereo's physical edge goes stale when CSS changes the writing mode",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:87 (useWriting)",
+   "severity": "medium",
+   "scenario": "Put a top stereo frame in a responsive container whose stylesheet switches to vertical-rl at a media-query breakpoint. Resize across the breakpoint without rerendering React. The frame keeps its horizontal flex-axis mapping and the bar moves to the right. It should stay on top as it does when first mounted in vertical-rl.",
+   "size": "design",
+   "cause": "writing mode sampled only on React commits",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Folding a frame can hide its plain-text help note",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:61 (collapsed box)",
+   "severity": "medium",
+   "scenario": "Use a MotifFrame with note=\"Paints the inside\", a twisty, and children in a hidden element while attrs sets data-collapsed. The box has a text node and a hidden element, so :has(> :not([hidden])) misses the note and the box disappears. Titlebar and top or bottom stereo do the same. Sheet and rule keep the text but remove the gap above it for the same reason. The note should remain visible with its spacing, as it does when supplied in an element.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/tab.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/stereo.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/sheet.tsx",
+    "packages/ui/src/components/MotifFrame/motifs/rule.tsx"
+   ],
+   "size": "function",
+   "cause": "collapse selectors only detect element children or siblings",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Sheet blur extends beyond a panel with its border disabled",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.module.css:20 (sheet blur layer)",
+   "severity": "low",
+   "scenario": "A glass theme sets --wzl-panel-blur: 3px and --wzl-panel-border-style: none while retaining the theme's border width. The actual border has zero width, but the negative inset uses the width token and blurs a band outside the sheet. The blur layer should stop at the sheet's actual border edge.",
+   "size": "function",
+   "cause": "blur inset uses specified width instead of used border width",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A sheet traps its fixed descendants below overlapping sibling chrome",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.module.css:11 (sheet)",
+   "severity": "medium",
+   "scenario": "Put a viewport-fixed overlay with z-index: 100 inside a plain sheet and overlap it with a sibling toolbar at z-index: 1. The overlay is positioned against the viewport but the sheet's isolation makes it paint under the toolbar, which can intercept clicks in the overlap. The same overlay can layer above the toolbar when the panel uses a non-isolating motif.",
+   "size": "design",
+   "cause": "unconditional root stacking context for the blur layer",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A well's title label styling changes the inline control's caption",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:64 (well label rules)",
+   "severity": "low",
+   "scenario": "Render well({ label: 'wide' }) with an inline link captioned \"Edit profile\". Its caption inherits the heading's uppercase transform and tracking, even though the label option is documented to style the title. The same happens with 'wider'.",
+   "size": "line",
+   "cause": "label recipe targets the shared heading instead of the title text",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A trailing fold control displaces ControlMatrix column headers",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.module.css:69 (sheet actions)",
+   "severity": "medium",
+   "scenario": "Open a titled, collapsible ControlMatrix with twisty=\"folded\". PropertyPanel places the quiet fold control after the actions, and beside actions the control takes space even while transparent. The sheet gives the headers their percentage width but ends them before the fold control and its gap, shifting them left of their table cells in LTR. Top and bottom stereo and titlebar have the same layout conflict. The headers should align with their cells while the fold control is reachable.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css",
+    "packages/ui/src/components/Properties/PropertyPanel.css",
+    "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+   ],
+   "size": "design",
+   "cause": "trailing fold control shares the row with column-aligned actions",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An explicit auto action basis trips the centered strip's style query and shifts a centered titlebar title off center",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:64 (centered strip style query)",
+   "severity": "low",
+   "scenario": "Apply --wzl-titlebar-align: center to a wide titlebar with a Close button, then explicitly set --wzl-prop-panel-actions-basis: auto on the same scope, using the documented default. The button still sizes to its content, but merely defining the property disables the equal side tracks. The title moves toward the opposite side by half the space taken by the button and its gap.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+   ],
+   "size": "line",
+   "cause": "style query treats auto as a fixed action basis",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A folded sheet drops the title gap above a plain-text note that is still visible",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.module.css:60 (collapsed heading rule)",
+   "severity": "low",
+   "scenario": "A sheet frame with a string note and a hidden body is marked collapsed. The heading loses its bottom margin because the note is a text sibling, which the selector cannot see. The sheet's collapse rule expressly keeps the gap when a note stays visible. An equivalent note wrapped in a span keeps the gap.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/sheet.tsx"
+   ],
+   "size": "line",
+   "cause": "element-only sibling check with an unwrapped note",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Moving an already focused Stereo header to the bottom clears keyboard focus",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:60 (stereo)",
+   "severity": "medium",
+   "scenario": "Focus a heading button in a top Stereo frame, then switch its side to bottom while keeping the same button. React keeps the keyed bar mounted but moves its existing DOM node after the body. The DOM move disconnects the focused descendant and clears focus. The switch from bottom to top can similarly clear focus inside the body when React moves the body after the bar.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.tsx"
+   ],
+   "size": "function",
+   "cause": "keyed DOM reorder without focus restoration",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A rule header's start twisty is placed after its leading control instead of before it",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:40 (rule)",
+   "severity": "low",
+   "scenario": "A MotifFrame with a drag-handle button in leading and a disclosure button at twistyAt=\"start\" draws and tabs through the drag handle first under rule(). The start twisty sits in the middle track after the handle, although its position is specified as the start of the heading, where sheet and well put it with the same props.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "start twisty is nested inside the title's grid instead of at the start of the heading row",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.MotifFrame",
+ "carried": {
+  "area": "ui.components.MotifFrame",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2196516,
+    "minutes": 0.3657166666666667,
+    "at": "2026-11-27T00:29:03.982Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ],
+  "lines": 1753
+ },
+ "lines": 839,
+ "reviewAt": "aaecab1db33bec1b346bc31c45c508dc27d840ff",
+ "fixMoves": [
+  {
+   "run": 363,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "83e2e3f532520518d04c1dd7316497c1db2395c9",
+   "changed": true
+  },
+  {
+   "run": 1713,
+   "after": 12,
+   "from": "2dde80fae58c830c68c270f789f6a4778651baf1",
+   "to": "aaecab1db33bec1b346bc31c45c508dc27d840ff",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "83e2e3f532520518d04c1dd7316497c1db2395c9",
+   "to": "2dde80fae58c830c68c270f789f6a4778651baf1",
+   "kept": 0.938
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "filed",
+   "after": 12,
+   "from": "2dde80fae58c830c68c270f789f6a4778651baf1",
+   "to": "2dde80fae58c830c68c270f789f6a4778651baf1",
+   "changed": false
+  }
+ ],
+ "firstArea": "ui.components.MotifFrame_2"
+}
