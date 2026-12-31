@@ -3,6 +3,7 @@ import { insert } from '@weasel-js/editing/presets';
 import { plotMarkOf } from '@weasel-js/plot';
 import { isTextData } from '@weasel-js/text';
 import { createTextPreset } from '@weasel-js/text-tools';
+import { boxToolIn, type NewBoxPrefs } from '../23-containers/boxColors';
 import { BoxInsert } from './BoxInsert';
 import { chartPreset } from './chart';
 import { connectPreset } from '../36-large/connect';
@@ -52,3 +53,9 @@ export const stoatPreset: FeaturePreset = {
   includes: [insert, connectPreset, text, chartPreset],
   // --8<-- [end:includes]
 };
+
+/** Stoat's preset, its box tool passing the "New boxes" preferences in `prefs` as each box is drawn, as params of the
+ *  insert: a rerun of the draw paints in the colors it recorded, not in preferences changed since. */
+export function stoatPresetFor(prefs: NewBoxPrefs): FeaturePreset {
+  return { ...stoatPreset, tools: [boxToolIn(BOX_TOOL, prefs)] };
+}

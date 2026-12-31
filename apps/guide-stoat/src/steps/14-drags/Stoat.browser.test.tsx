@@ -58,13 +58,13 @@ async function atHome() {
   // The kit's select is a button named for its value and its label; its list opens in a layer over the page.
   const useOwnMove = () => {
     fireEvent.click(view.getByRole('button', { name: /Drag with$/ }));
-    fireEvent.click(within(document.body).getByRole('option', { name: "Boxes' own move" }));
+    fireEvent.click(within(document.body).getByRole('option', { name: "Stoat's own move" }));
   };
   const color = (at: At) => colorAt(canvas, at.x, at.y);
   return { click, press, pointer, drag, entries, useOwnMove, color };
 }
 
-it("previews Boxes' own move without writing, then writes it as one undo entry", async () => {
+it("previews Stoat's own move without writing, then writes it as one undo entry", async () => {
   const { click, press, pointer, entries, useOwnMove, color } = await atHome();
   useOwnMove();
   click(ON_START);

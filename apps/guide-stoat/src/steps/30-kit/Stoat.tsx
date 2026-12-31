@@ -37,7 +37,7 @@ import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
 import { useSideWidth, useStoatPrefs } from './prefs';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
 import { DOCKS, OVERVIEW } from './shell';
@@ -117,12 +117,14 @@ function StoatEditor() {
   // guides, drawn and snapped to in both canvases whether or not the rulers show. The main canvas adds its rulers while
   // the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has
   // an editor of its own for them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, MEASURE, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, boxes, MEASURE, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run, guides],
+    [boxes, spacing, accentEvery, snap.toBoxes, run, guides],
   );
   const mainFeatures = useMemo(
     () => [...features, ...(showRulers ? [rulersPreset] : [])],

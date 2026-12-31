@@ -44,7 +44,7 @@ import { paintAction } from '../27-clipboard/paint';
 import { OVERVIEW, useStoatPrefs, useSideWidth } from '../22-editing/prefs';
 import { SEAM, useSideFit } from '../21-surfaces/sideFit';
 import { PREFS_ID, Preferences } from '../22-editing/Preferences';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { DOCUMENT_UNITS, useRulers } from '../23-containers/rulers';
 import { SelectionList, listedOf } from '../27-clipboard/SelectionList';
 import { StencilPalette } from './StencilPalette';
@@ -127,12 +127,14 @@ function StoatEditor() {
   // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
   // preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has an
   // editor of its own for them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run, guides],
+    [boxes, spacing, accentEvery, snap.toBoxes, run, guides],
   );
   const mainFeatures = useMemo(
     () => [...features, ...(showRulers ? [rulersPreset] : [])],

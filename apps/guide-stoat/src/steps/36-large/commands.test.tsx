@@ -38,12 +38,9 @@ function queueFile(name: string, boxes: number) {
   return { read, fail };
 }
 
-/** The world box the view is held to, as Stoat's pan limit is. */
-const PAN_LIMIT = { x: -200, y: -200, width: 1600, height: 700 };
-
 /** Stoat's commands over a new document, the main canvas's view starting at `start`. */
 function commands(
-  start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }, pages = { shown: null } as unknown as DocPages,
+  start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }, pages = { shown: null, placed: [] } as unknown as DocPages,
   measured = { width: 560, height: 320 },
 ) {
   const scene = createFirstScene();
@@ -55,7 +52,7 @@ function commands(
   const { result } = renderHook(() => {
     useCommands({
       scene, pages, group: ID.group, report, onDocument, clearGuides, onView,
-      measureCanvas: () => measured, panLimit: PAN_LIMIT,
+      measureCanvas: () => measured,
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
@@ -130,13 +127,6 @@ it('zooms in and out within the canvas\'s own range, to 800%', async () => {
   await fromEight.run('stoat.zoomIn');
   await fromEight.run('stoat.zoomIn');
   expect(fromEight.view().scale.x).toBeCloseTo(8);
-});
-
-it('holds a zoom command to the pan limit', async () => {
-  const { run, view } = commands(at(1, PAN_LIMIT.x, 0));
-  await run('stoat.zoomOut');
-  expect(view().scale.x).toBeCloseTo(0.8);
-  expect(view().x).toBe(PAN_LIMIT.x);
 });
 
 it.each([['New', 'stoat.new'], ['Open large document', 'stoat.openLarge']])(

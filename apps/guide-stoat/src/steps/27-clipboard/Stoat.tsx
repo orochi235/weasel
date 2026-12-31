@@ -43,7 +43,7 @@ import { useShownPages } from '../23-containers/paper';
 import { OVERVIEW, useStoatPrefs, useSideWidth } from '../22-editing/prefs';
 import { SEAM, useSideFit } from '../21-surfaces/sideFit';
 import { PREFS_ID, Preferences } from '../22-editing/Preferences';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { DOCUMENT_UNITS, useRulers } from '../23-containers/rulers';
 import { SelectionList, listedOf } from './SelectionList';
 import { StencilPalette } from './StencilPalette';
@@ -119,22 +119,24 @@ function StoatEditor() {
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
   // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
-  // `accentEvery`. The main canvas adds its rulers while the preferences show them. Stoat's preset includes the kit's
-  // text preset, so each canvas paints the labels and has an editor of its own for them.
+  // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
+  // preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has an
+  // editor of its own for them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [boxes, spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);

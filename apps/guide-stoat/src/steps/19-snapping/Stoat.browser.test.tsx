@@ -104,7 +104,7 @@ it('places a guide off the top ruler as one undo step, and a dragged box snaps t
   expect(color(70, 152)).toBe(BACKDROP);
 });
 
-it("snaps the end of a connection onto a box center, from Boxes' own source", async () => {
+it("snaps the end of a connection onto a box center, from Stoat's own source", async () => {
   const { pressAndMove, release, entries, selectStart, color } = await atHome();
   await selectStart();
   const before = entries();

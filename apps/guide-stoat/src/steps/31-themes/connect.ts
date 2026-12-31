@@ -87,8 +87,11 @@ export const connectAction = defineAction({
       const origin = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
       // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
-      // pressed: `incarnation` tells it from another box that has its id.
-      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
+      // pressed (`incarnation` tells it from another box that has its id), or it is hidden or locked, itself or
+      // through a group, a page, or its layer.
+      const sourceCenter = () => (
+        scene.incarnation(from) === pressed && !scene.isHidden(from) && !scene.isLocked(from) ? centerOf(scene, from) : null
+      );
       // The topmost box under a point, the source among them: a pick, so it lands on what is drawn there. It passes
       // through anything else, so a link or a picture over a box does not hide it from the drop.
       const topBoxAt = (at: At): NodeId | null => {
@@ -103,7 +106,7 @@ export const connectAction = defineAction({
       // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
       // than reach a box it covers.
       const boxAt = (at: At): NodeId | null => {
-        if (scene.incarnation(from) !== pressed) return null;
+        if (!sourceCenter()) return null;
         const id = topBoxAt(at);
         return id !== null && id !== from && canLink(scene, from, id) ? id : null;
       };

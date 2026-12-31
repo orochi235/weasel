@@ -1,6 +1,7 @@
 import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
 import { text } from '@weasel-js/text-tools/presets';
+import { boxToolIn, type NewBoxPrefs } from '../23-containers/boxColors';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
 import { BOX_PAINTER, GROUP_FACTORIES, LANE_PAINTER } from './drawBox';
@@ -39,3 +40,9 @@ export const stoatPreset: FeaturePreset = {
   // preset paints the labels, and opens one in place on a double-click.
   includes: [insert, connectPreset, text],
 };
+
+/** Stoat's preset, its box tool passing the "New boxes" preferences in `prefs` as each box is drawn, as params of the
+ *  insert: a rerun of the draw paints in the colors it recorded, not in preferences changed since. */
+export function stoatPresetFor(prefs: NewBoxPrefs): FeaturePreset {
+  return { ...stoatPreset, tools: [boxToolIn(BOX_TOOL, prefs)] };
+}

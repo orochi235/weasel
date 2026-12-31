@@ -1,5 +1,6 @@
 import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
+import { boxToolIn, type NewBoxPrefs } from './boxColors';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
 import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER, LANE_PAINTER } from './drawBox';
@@ -28,3 +29,9 @@ export const stoatPreset: FeaturePreset = {
   // The box tool binds the `insert` action, which this preset registers. Connecting comes with Stoat.
   includes: [insert, connectPreset],
 };
+
+/** Stoat's preset, its box tool passing the "New boxes" preferences in `prefs` as each box is drawn, as params of the
+ *  insert: a rerun of the draw paints in the colors it recorded, not in preferences changed since. */
+export function stoatPresetFor(prefs: NewBoxPrefs): FeaturePreset {
+  return { ...stoatPreset, tools: [boxToolIn(BOX_TOOL, prefs)] };
+}

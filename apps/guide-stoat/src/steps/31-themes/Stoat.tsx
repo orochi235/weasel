@@ -39,7 +39,7 @@ import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
 import { useSideWidth, useStoatPrefs } from './prefs';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from '../27-clipboard/SelectionList';
 import { DOCKS, OVERVIEW } from './shell';
@@ -140,12 +140,14 @@ function StoatEditor() {
   // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
   // `accentEvery`. The main canvas adds its rulers while the preferences show them. Stoat's preset includes the kit's
   // text preset, so each canvas paints the labels and has an editor of its own for them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => run }),
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [boxes, spacing, accentEvery, snap.toBoxes, run],
   );
   const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // The guides stay, drawn and snapped to, while the rulers are hidden, and the overview draws and snaps to them too:

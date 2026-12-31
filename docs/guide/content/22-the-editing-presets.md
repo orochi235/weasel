@@ -189,7 +189,8 @@ any kind. Both read the scene, so each shows the other's edit: set Start's fill 
 and the inspector's "Fill" row leaves, as it always has for Done, which opens with a gradient.
 
 Stoat mounts no gradient handles, so a gradient set here keeps the direction its editor gave it. A box set to None is
-still picked anywhere inside it: its painter declares no `ink`, and Chapter 18 said such a painter is read as filled.
+picked on its outline alone, as Chapter 18 said of an unfilled shape: its painter's `ink` counts the interior only
+while the box has a fill.
 
 ### Paints for the next shape
 

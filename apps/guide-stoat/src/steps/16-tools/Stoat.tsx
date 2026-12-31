@@ -72,7 +72,7 @@ type Mover = 'own' | 'kit';
 /** The "Drag with" select's choices. */
 const MOVERS: { value: Mover; label: string }[] = [
   { value: 'kit', label: "the kit's move and resize" },
-  { value: 'own', label: "Boxes' own move" },
+  { value: 'own', label: "Stoat's own move" },
 ];
 /** Stoat's own move, registered beside Chapter 13's actions. */
 const OWN_ACTIONS: ActionsProp = { ...ACTIONS, 'stoat.move': moveBoxesAction };
@@ -291,10 +291,10 @@ function StoatEditor() {
                 height={OVERVIEW.height}
                 scene={scene}
                 selection={selection}
-                features={FEATURES}
+                features={mover === 'kit' ? KIT_FEATURES : FEATURES}
                 selectTool={DRAG_OPTIONS}
                 insertNodeFactories={GROUP_FACTORIES}
-                actions={ACTIONS}
+                actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
                 yoke={yoke}

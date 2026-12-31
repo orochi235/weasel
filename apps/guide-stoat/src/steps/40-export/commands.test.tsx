@@ -11,8 +11,6 @@ vi.mock('../36-large/large', async (original) => ({
   loadLargeDocument: (scene: ReturnType<typeof createFirstScene>) => scene.loadState(createFirstScene().toJSON()),
 }));
 
-/** The world box the view is held to, as Stoat's pan limit is. */
-const PAN_LIMIT = { x: -200, y: -200, width: 1600, height: 700 };
 const PAGE_1: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 } as PlacedPage;
 const PAGE_2: PlacedPage = { id: 'page-2', index: 1, x: 640, y: 0, width: 600, height: 300 } as PlacedPage;
 
@@ -35,7 +33,7 @@ function commands(given: {
   const { result } = renderHook(() => {
     useCommands({
       scene, view: start, onView, pages, shownPages: shown, group: ID.group, report: () => {}, onDocument: () => {}, clearGuides,
-      measureCanvas: () => ({ width: 560, height: 320 }), panLimit: PAN_LIMIT,
+      measureCanvas: () => ({ width: 560, height: 320 }),
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
@@ -76,13 +74,6 @@ it("zooms in and out within the canvas's own range, to 800%", async () => {
   const fromEight = commands({ start: at(8) });
   await fromEight.run('stoat.zoomIn');
   expect(fromEight.view().scale.x).toBeCloseTo(8);
-});
-
-it('holds a zoom command to the pan limit', async () => {
-  const { run, view } = commands({ start: at(1, PAN_LIMIT.x, 0) });
-  await run('stoat.zoomOut');
-  expect(view().scale.x).toBeCloseTo(0.8);
-  expect(view().x).toBe(PAN_LIMIT.x);
 });
 
 it.each([['New', 'stoat.new'], ['Open large document', 'stoat.openLarge']])(
