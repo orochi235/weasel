@@ -9468,8 +9468,8 @@ Calls the lanes made without a ruling:
   fields that open on auto.
 - 2026-12-24 (the ruling's direction): opening a lab with no records of its own first folds any lab from before records
   whose unencoded keys sit among them (`a%3Ab` for `a:b`, `a:trial` or `a:save` for `a`) into that lab's own records. If
-  that cannot be confirmed, the lab opens empty and does not persist. A layout with no `workspaces` beside it stays the
-  opening lab's.
+  that cannot be confirmed, the lab opens empty and does not persist. An object at a shared layout key stays with the opening lab unless a legacy `workspaces`,
+  `saves`, or `theme` bucket identifies its neighbor. A layout stored as a JSON string belongs to the old lab.
 ## Audit scour fix 1411 (2026-12-24): what an animated SVG shows
 
 - 2026-12-24 (the fixer's call): a pose override's `hidden` is read by painting, picking, content bounds, and the live
@@ -12344,3 +12344,21 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   surfaces. If a page paint left a worker frame owed, a read waits for the workers' in-flight frames, then paints
   the whole stack before copying any canvas or requesting a worker read. If the stack cannot paint, the read
   returns null.
+
+## Labkit persisted values
+
+- 2026-12-30 (the ruling's direction): kept values and persisted state share one record format. The existing
+  `@labkit/undefined` marker still reads as undefined. A user object whose only key is the marker or the escape
+  key is stored inside an escape wrapper, which reading removes once (D44).
+
+- 2026-12-30 (the ruling's direction): a persisted setter or kept-value callback cannot recreate values of a trial
+  that has closed. A closed records holder refuses kept-value writes, and an update reports false on refusal.
+  An unstored lab still keeps values in memory (D28, D49).
+
+- 2026-12-30 (the ruling's direction): when a replacement instrument rejects a saved snapshot's config, the lab
+  keeps its saved record and refuses to load it, with a warning. A successful migration or a replacement snapshot
+  can be loaded normally (D41).
+
+- 2026-12-30 (the ruling's direction): a successful instrument replacement carries live undo through the same
+  config migration and restore path as saved undo. Instrument history that cannot be restored is retired as on a
+  restart. A trial whose conversion fails keeps its existing history with its existing state (D31).

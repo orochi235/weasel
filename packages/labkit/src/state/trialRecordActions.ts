@@ -5,6 +5,7 @@ import { applyConfigWrite } from '../config/configWrite';
 import { ownAt } from '../config/path';
 import { withoutUnreadable } from './hydrate';
 import { withColorMode, withSectionCollapsed, withSidebarWidth, withTitle } from './trialFields';
+import { forgetTrialRestarts } from './trialRestarts';
 import type { InstrumentHooks, LabStoreState, TrialRecord } from './types';
 
 /** The store's actions that add, remove, or write one field of a trial. */
@@ -36,6 +37,7 @@ export interface TrialRecordActions {
 export function trialRecordActions(
   set: (next: (s: LabStoreState) => Partial<LabStoreState>) => void,
   hooks: () => InstrumentHooks,
+  store: object,
 ): TrialRecordActions {
   return {
     addTrial: (record) => {
@@ -46,6 +48,7 @@ export function trialRecordActions(
     },
 
     removeTrial: (id) => {
+      forgetTrialRestarts(store, id);
       set((s) => ({ trials: s.trials.filter((w) => w.id !== id) }));
     },
 

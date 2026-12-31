@@ -40,8 +40,10 @@ function unpark(h: Held, trialId: string): void {
 
 /** What a source's subscribers hear that its saved form could change on: a
  *  scene notifies on every frame of a drag, which moves no step. */
-function stepKey(source: TrialHistorySource): string {
-  return `${source.canUndo()}:${source.canRedo()}:${source.undoStamp?.()}:${source.redoStamp?.()}`;
+function stepKey(source: TrialHistorySource): string | number {
+  const version = source.getVersion?.();
+  if (version !== undefined) return version;
+  return `${source.canUndo()}:${source.canRedo()}:${source.undoStamp?.()}:${source.redoStamp?.()}:${source.undoId?.()}:${source.redoId?.()}`;
 }
 
 /** Tells, at each notification, whether `source` stepped since the last. A source with stamps steps when they or
@@ -49,7 +51,8 @@ function stepKey(source: TrialHistorySource): string {
  *  that can be saved has only its saved form to tell a second step from the first, so it is serialized and compared
  *  with a copy of the last. */
 function stepWatch(source: TrialHistorySource): () => boolean {
-  const byForm = () =>
+  const byForm = (key: string | number) =>
+    typeof key !== 'number' &&
     source.serialize !== undefined &&
     source.undoStamp === undefined &&
     source.redoStamp === undefined;
@@ -62,10 +65,10 @@ function stepWatch(source: TrialHistorySource): () => boolean {
     }
   };
   let key = stepKey(source);
-  let form = byForm() ? formOf() : undefined;
+  let form = byForm(key) ? formOf() : undefined;
   return () => {
     const nextKey = stepKey(source);
-    const nextForm = byForm() ? formOf() : undefined;
+    const nextForm = byForm(nextKey) ? formOf() : undefined;
     const stepped = nextKey !== key || !cloneEqualNow(nextForm, form);
     key = nextKey;
     form = nextForm;
@@ -99,6 +102,7 @@ export function holdOwnUndo(
   // A load moved the history, and nothing has restored it since.
   let owed = false;
   const off = source.subscribe(() => {
+    if (h.sources.get(trialId) !== source) return;
     if (restoring > 0) {
       owed = false;
       // What was restored or cleared into it is saved already, and holds no step of a replaced state.
@@ -107,15 +111,18 @@ export function holdOwnUndo(
     // Under a restore the baseline still moves, so the step after it is told from what was restored.
     if (!stepped() || restoring > 0) return;
     if (loading === 0) {
-      if (h.retired.get(trialId)?.save === 'record' && h.sources.get(trialId) === source)
-        h.retired.delete(trialId);
+      if (h.retired.get(trialId)?.save === 'record') {
+        // One that could be neither restored nor cleared still holds steps of the replaced state.
+        if (source.restore || source.clear) h.retired.delete(trialId);
+        else h.retired.set(trialId, { source, save: 'none' });
+      }
       h.steps.emit(trialId);
       return;
     }
     if (owed) return;
     owed = true;
     queueMicrotask(() => {
-      if (owed) h.steps.emit(trialId);
+      if (owed && h.sources.get(trialId) === source) h.steps.emit(trialId);
       owed = false;
     });
   });
@@ -169,10 +176,29 @@ export function restartingOwnUndo(store: object, trialId: string, restart: () =>
   }
 }
 
+/** A replacement can rebuild a source only from a form that its restore accepts. */
+export function ownUndoForReplacement(store: object, trial: TrialRecord): TrialRecord {
+  const h = byStore.get(store);
+  if (!h?.sources.has(trial.id) && !h?.parked.has(trial.id)) return trial;
+  const source = h.sources.get(trial.id);
+  const { own: _previous, ...undo } = trial.undo ?? {};
+  try {
+    const data = !source || source.restore ? ownUndoOf(store, trial.id)?.data : undefined;
+    if (typeof data === 'object' && data !== null)
+      return { ...trial, undo: { ...undo, own: structuredClone(data) } };
+  } catch (error) {
+    console.warn(
+      `[labkit] trial "${trial.id}": its instrument undo could not be carried forward; leaving it out`,
+      error,
+    );
+  }
+  return { ...trial, undo };
+}
+
 /** Retire the instrument history of each trial in `replaced`, trials read from records that take the place of ones
  *  `store` holds, before the store is set to them. The parked history goes, since the record says what is saved. The
- *  mounted one is cleared, without telling the listeners, where the record saves none; one it saves is restored into
- *  the mounted history once the store holds it. */
+ *  mounted one is cleared, without telling the listeners, where the record saves none or it has no `restore`; otherwise
+ *  the saved one is restored into it once the store holds it. What the record saves is kept until the next step. */
 export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): void {
   const h = byStore.get(store);
   if (!h) return;
@@ -180,11 +206,13 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
     unpark(h, id);
     const source = h.sources.get(id);
     if (!source) continue;
-    h.retired.set(id, { source, save: 'record' });
-    if (undo?.own === undefined && source.clear) {
-      restoringOwnUndo(() => source.clear?.());
-      h.retired.delete(id);
-    }
+    const recorded = undo?.own !== undefined;
+    h.retired.set(id, { source, save: recorded ? 'record' : 'none' });
+    if ((recorded && source.restore) || !source.clear) continue;
+    restoringOwnUndo(() => source.clear?.());
+    // Hearing itself cleared ends the retirement, but what the record saves still stands until the next step.
+    if (recorded) h.retired.set(id, { source, save: 'record' });
+    else h.retired.delete(id);
   }
 }
 

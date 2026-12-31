@@ -1,4 +1,4 @@
-import { isPlainObject } from '@weasel-js/registry';
+import { createPart, getOwn, isPlainObject } from '@weasel-js/registry';
 import type { OwnedRecordCache, StorageAdapter } from '@weasel-js/storage';
 import {
   CURRENT_DOCUMENT_VERSION,
@@ -46,25 +46,41 @@ function ordersOf(doc: LabDocument): Map<string, number> {
   return new Map(doc.trials.map((t, i) => [t.id, i]));
 }
 
+const foldingOn = createPart((_storage: StorageAdapter) => new Map<string, Promise<ReadLab>>());
+
 /** Read the lab `records` hold, folding storage from before records existed into them. */
 export async function readLab(
   options: OpenLabStoreOptions,
   records: OwnedRecordCache,
 ): Promise<ReadLab> {
   const mode = options.initialMode ?? 'auto';
-  if (!records.writable) return emptyLab(mode);
+  const folds = foldingOn(options.storage);
+  const pending = folds.get(records.prefix);
+  if (pending) await pending;
+  if (!pending && !records.writable) return emptyLab(mode);
 
   const joined = documentOfRecords(ownEntries(records));
-  if (!joined) {
-    if (!(await foldAliased(options, records))) return emptyLab(mode);
-    return foldOldStorage(options, records);
+  if (joined) return labOfJoined(joined, mode, records);
+  if (!records.writable) return emptyLab(mode);
+
+  const fold = async () =>
+    (await foldAliased(options, records)) ? foldOldStorage(options, records) : emptyLab(mode);
+  const underway = fold();
+  folds.set(records.prefix, underway);
+  try {
+    return await underway;
+  } finally {
+    folds.delete(records.prefix);
   }
-  return labOfJoined(joined, mode, records);
 }
 
 /** The records as this lab's own copies: another lab open on them holds the cache's. */
 function ownEntries(records: OwnedRecordCache): [string, unknown][] {
-  return records.entries().map(([name, value]) => [name, ownCopy(value)]);
+  return copyEntries(records.entries());
+}
+
+function copyEntries(entries: [string, unknown][]): [string, unknown][] {
+  return entries.map(([name, value]) => [name, ownCopy(value)]);
 }
 
 /** The lab records joined into `joined` hold, migrated; empty, with writing stopped, when they will not migrate. */
@@ -77,7 +93,9 @@ function labOfJoined(
   if (outcome.ok) {
     const doc = normalizeDocument(outcome.doc, mode);
     // Stored in the new shape and stamped with the new version, so a tab on the older labkit stops writing.
-    const rewrite = outcome.migrated ? recordsOfDocument(doc, joined.orders) : undefined;
+    const rewrite = outcome.migrated
+      ? copyEntries(recordsOfDocument(doc, joined.orders))
+      : undefined;
     return { doc, orders: joined.orders, hasStoredMode: true, ...(rewrite ? { rewrite } : {}) };
   }
   const why =
@@ -110,49 +128,65 @@ async function foldAliased(
   { storage, storageKey }: OpenLabStoreOptions,
   records: OwnedRecordCache,
 ): Promise<boolean> {
-  for (const at of aliasedAt(records, storageKey)) {
-    const alias = records.prefix.slice('lk:'.length) + at;
-    const theirKey = alias.slice(0, -1);
-    if (!(await foldOther(storage, theirKey))) {
+  const groups =
+    records.prefix === `lk:${storageKey}:` ? ['trial:', 'save:'] : ['', 'trial:', 'save:'];
+  for (const at of groups) {
+    const theirKey = (records.prefix.slice('lk:'.length) + at).slice(0, -1);
+    const old = legacyEntries(theirKey, records.prefix, false, (key) =>
+      records.get(key.slice(records.prefix.length)),
+    );
+    if (old.size === 0) continue;
+    if (!(await foldOther(storage, theirKey, [...old.keys()]))) {
       console.warn(
         `[labkit] could not move the old storage of lab "${theirKey}" out of the records of "${storageKey}"; not persisting`,
       );
       records.stopWriting();
       return false;
     }
-    records.seed([...OLD_BUCKETS, 'doc'].map((bucket) => [at + bucket, undefined]));
+    records.seed([...old.keys()].map((key) => [key.slice(records.prefix.length), undefined]));
   }
   return true;
 }
 
-const OLD_BUCKETS = ['workspaces', 'saves', 'layout', 'theme'];
-
-/** Where among `records`' names an old lab's keys sit: what goes before the bucket in each. Its tiles, or its one
- *  document, tell it from a trial or snapshot whose id is a bucket's name. A layout alone is this lab's own. */
-function aliasedAt(records: OwnedRecordCache, storageKey: string): string[] {
-  const found: string[] = [];
-  // Straight under the prefix are this lab's own old keys, unless its key was encoded. Only a layout is then at risk.
-  const encoded = records.prefix !== `lk:${storageKey}:`;
-  if (encoded && records.has('workspaces') && records.has(LAYOUT_RECORD)) found.push('');
-  for (const at of ['trial:', 'save:']) {
-    const tiles = records.has(`${at}workspaces`);
-    if (
-      (tiles && !isPlainObject(parseStored(records.get(`${at}workspaces`)))) ||
-      isOldDocument(parseStored(records.get(`${at}doc`)))
-    ) {
-      found.push(at);
+/** Old buckets under a lab's literal key, with records belonging to the encoded prefix removed. */
+function legacyEntries(
+  storageKey: string,
+  owner: string,
+  hasMeta: boolean,
+  get: (key: string) => unknown,
+): Map<string, unknown> {
+  const buckets = legacyKeys(storageKey);
+  const entries = new Map<string, unknown>();
+  const overlapsLayout = buckets.find((key) => key === owner + LAYOUT_RECORD);
+  for (const key of [...buckets, labDocumentKey(storageKey)]) {
+    const value = get(key);
+    if (value === undefined) continue;
+    const record = parseRecordName(key.slice(owner.length));
+    if (key.startsWith(owner)) {
+      if (
+        (record?.kind === 'trial' || record?.kind === 'save') &&
+        isPlainObject(value) &&
+        typeof getOwn(value, 'instrumentName') === 'string'
+      )
+        continue;
+      if (key === overlapsLayout && isPlainObject(value)) continue;
     }
+    entries.set(key, value);
   }
-  return found;
-}
-
-/** Whether `value` is a version-3 document or older, rather than a trial or snapshot, which has no version. */
-function isOldDocument(value: unknown): boolean {
-  return isPlainObject(value) && typeof value.version === 'number' && !('id' in value);
+  // An object alone at a shared layout key belongs to the current records.
+  if (overlapsLayout && !hasMeta && buckets.some((key) => entries.has(key))) {
+    const layout = get(overlapsLayout);
+    if (layout !== undefined) entries.set(overlapsLayout, layout);
+  }
+  return entries;
 }
 
 /** Fold the old lab under `storageKey` into its records and delete its old keys; whether both are confirmed. */
-async function foldOther(storage: StorageAdapter, storageKey: string): Promise<boolean> {
+async function foldOther(
+  storage: StorageAdapter,
+  storageKey: string,
+  oldKeys: string[],
+): Promise<boolean> {
   const prefix = labPrefix(storageKey);
   try {
     const theirs = await holdRecords(storage, prefix);
@@ -164,7 +198,7 @@ async function foldOther(storage: StorageAdapter, storageKey: string): Promise<b
   } catch {
     return false;
   }
-  return deleteConfirmed(storage, [labDocumentKey(storageKey), ...legacyKeys(storageKey)]);
+  return deleteConfirmed(storage, oldKeys);
 }
 
 /** Run `fold` holding the exclusive Web Lock `name`, so two tabs opening one lab fold its old storage one at a
@@ -191,34 +225,27 @@ async function foldOldStorageNow(
 ): Promise<ReadLab> {
   const { storage, storageKey } = options;
   const mode = options.initialMode ?? 'auto';
-  // An old key that is also one of this lab's record names: the layout bucket is the layout record when the
-  // storage key needs no encoding. It holds a live record unless another old bucket says the lab is old.
-  const ownRecord = (key: string): boolean =>
-    key.startsWith(records.prefix) && parseRecordName(key.slice(records.prefix.length)) !== null;
-
   let raw: unknown;
   let oldKeys: string[];
-  let theirs: Set<string>;
+  let quarantineAvailable: boolean;
   try {
-    theirs = await othersRecords(
-      storage,
-      [labDocumentKey(storageKey), quarantineKey(storageKey), ...legacyKeys(storageKey)],
-      records.prefix,
-    );
-    const get = (key: string): Promise<unknown> =>
-      theirs.has(key) ? Promise.resolve(undefined) : storage.get(key);
-    const stored = await get(labDocumentKey(storageKey));
+    const document = labDocumentKey(storageKey);
+    const quarantine = quarantineKey(storageKey);
+    const values = new Map<string, unknown>();
+    for (const key of [document, ...legacyKeys(storageKey)])
+      values.set(key, await storage.get(key));
+    const owner = document.slice(0, document.indexOf(':', 'lk:'.length) + 1);
+    const hasMeta =
+      owner !== records.prefix && (await storage.get(owner + META_RECORD)) !== undefined;
+    quarantineAvailable = !hasMeta || !parseRecordName(quarantine.slice(owner.length));
+    const old = legacyEntries(storageKey, owner, hasMeta, (key) => values.get(key));
+    const stored = old.get(document);
     if (stored !== undefined) {
       raw = stored;
-      oldKeys = [labDocumentKey(storageKey)];
+      oldKeys = [document];
     } else {
-      const legacy = legacyKeys(storageKey).filter((key) => !theirs.has(key));
-      const values = new Map<string, unknown>();
-      for (const key of legacy) values.set(key, await storage.get(key));
-      const present = legacy.filter((key) => values.get(key) !== undefined);
-      if (present.every(ownRecord)) return labWithoutMeta(records, mode);
-      raw = await readLegacyDocument(async (key) => values.get(key), storageKey, mode);
-      oldKeys = legacy;
+      raw = await readLegacyDocument(async (key) => old.get(key), storageKey, mode);
+      oldKeys = [...old.keys()];
       if (raw === null) return labWithoutMeta(records, mode);
     }
   } catch (error) {
@@ -232,8 +259,7 @@ async function foldOldStorageNow(
 
   const setAside = async (value: unknown, why: string, error?: unknown): Promise<ReadLab> => {
     const quarantined =
-      !theirs.has(quarantineKey(storageKey)) &&
-      (await quarantineDocument(storage, storageKey, value));
+      quarantineAvailable && (await quarantineDocument(storage, storageKey, value));
     if (!quarantined) {
       console.warn(
         `[labkit] ${why} and could not be quarantined; leaving it in place and not persisting`,
@@ -246,10 +272,7 @@ async function foldOldStorageNow(
       `[labkit] ${why}; quarantined it and opening whatever records the lab already holds`,
       error,
     );
-    await deleteConfirmed(
-      storage,
-      oldKeys.filter((key) => !ownRecord(key)),
-    );
+    await deleteConfirmed(storage, oldKeys);
     // Records an interrupted fold wrote are recovered, as a first write left without meta is, with the meta
     // written at binding, so this open, the next and another tab all read the same lab.
     return labWithoutMeta(records, mode);
@@ -279,7 +302,7 @@ async function foldOldStorageNow(
   if (done) return done;
   const doc = normalizeDocument(outcome.doc, mode);
   const entries = recordsOfDocument(doc);
-  records.seed(entries);
+  records.seed(copyEntries(entries));
   if (await writeConfirmed(storage, records.prefix, entries)) {
     // The old layout bucket and the layout record share a key when the storage
     // key needs no encoding.
@@ -324,30 +347,11 @@ async function foldedElsewhere(
     if (since) return since;
     const joined = documentOfRecords(entries);
     if (!joined) return null;
-    records.seed(entries);
+    records.seed(copyEntries(entries));
     return labOfJoined(joined, mode, records);
   } catch {
     return null;
   }
-}
-
-/** Which of `keys`, a lab's keys from before records, are another lab's live records: `lk:<E>:<name>`,
- *  where `E` is not this lab's encoded key, `name` is a record name, and `lk:<E>:meta` is stored. The
- *  old keys were never encoded, so a storage key holding `:` or `%` can name one. */
-async function othersRecords(
-  storage: StorageAdapter,
-  keys: string[],
-  prefix: string,
-): Promise<Set<string>> {
-  const theirs = new Set<string>();
-  for (const key of keys) {
-    const end = key.indexOf(':', 'lk:'.length);
-    if (!key.startsWith('lk:') || end < 0) continue;
-    const owner = key.slice(0, end + 1);
-    if (owner === prefix || !parseRecordName(key.slice(owner.length))) continue;
-    if ((await storage.get(owner + META_RECORD)) !== undefined) theirs.add(key);
-  }
-  return theirs;
 }
 
 /** Write `entries` and read every one back; `meta`, which says the records are whole, goes down

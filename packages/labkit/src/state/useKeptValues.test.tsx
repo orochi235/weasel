@@ -1,8 +1,9 @@
 import { act, render, waitFor } from '@testing-library/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { expect, it } from 'vitest';
-import { TrialIdContext } from './context';
+import { LabStoreProvider, TrialIdContext } from './context';
 import { Persistence } from './Persistence';
+import { createLabStore } from './store';
 import { type KeptValues, useKeptValues } from './useKeptValues';
 import { usePersistedState } from './usePersistedState';
 
@@ -83,4 +84,75 @@ it('is null with nothing above it to keep values', () => {
   }
   render(<Probe />);
   expect(kept).toBeNull();
+});
+
+it.each(['@labkit/undefined', '@labkit/escaped'])(
+  'round-trips a value shaped like %s through both hooks',
+  async (key) => {
+    let kept: KeptValues | null = null;
+    let set: (value: unknown) => void = () => {};
+    let seen: unknown;
+    function Probe() {
+      kept = useKeptValues();
+      [seen, set] = usePersistedState<unknown>('value', 1);
+      return null;
+    }
+    render(
+      <Persistence storageKey="value-codec" storage={createMemoryAdapter()}>
+        <Probe />
+      </Persistence>,
+    );
+    await waitFor(() => expect(kept).not.toBeNull());
+    const values = kept as unknown as KeptValues;
+    const tagged = { [key]: true };
+    act(() => set(tagged));
+    expect(values.read('value')).toEqual(tagged);
+    expect(seen).toEqual(tagged);
+    act(() => expect(values.update('value', () => undefined)).toBe(true));
+    expect(seen).toBeUndefined();
+    act(() => values.set('value', tagged));
+    expect(seen).toEqual(tagged);
+  },
+);
+
+it('refuses late trial writes and reports updates refused by a closed holder', async () => {
+  const store = createLabStore();
+  store.getState().addTrial({ id: 't', instrumentName: 'T', config: {}, state: {}, view: null });
+  let set: (value: number) => void = () => {};
+  let trialValues: KeptValues | null = null;
+  let labValues: KeptValues | null = null;
+  function Probe() {
+    [, set] = usePersistedState('n', 0);
+    trialValues = useKeptValues();
+    labValues = useKeptValues({ scope: 'lab' });
+    return null;
+  }
+  const storage = createMemoryAdapter();
+  const key = 'late-keep';
+  const view = render(
+    <Persistence storageKey={key} storage={storage}>
+      <LabStoreProvider store={store}>
+        <TrialIdContext.Provider value="t">
+          <Probe />
+        </TrialIdContext.Provider>
+      </LabStoreProvider>
+    </Persistence>,
+  );
+  await waitFor(() => expect(trialValues).not.toBeNull());
+  const trial = trialValues as unknown as KeptValues;
+  const lab = labValues as unknown as KeptValues;
+  act(() => set(1));
+  expect(trial.read('n')).toBe(1);
+  act(() => lab.set('n', 1));
+  act(() => store.getState().removeTrial('t'));
+  act(() => {
+    set(2);
+    trial.set('new', 3);
+    expect(trial.update('n', () => 4)).toBe(false);
+  });
+  expect(trial.read('n')).toBe(1);
+  expect(trial.read('new')).toBeUndefined();
+  view.unmount();
+  await waitFor(async () => expect(await storage.get('lk:late-keep:value:lab:n')).toBe(1));
+  expect(lab.update('n', () => 1)).toBe(false);
 });

@@ -1,9 +1,18 @@
+import { createHistory, type Op } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
+import { trialHistoryOf } from '../trial/trialHistoryOf';
 import { cloneTrial } from '../trial/trialOps';
 import { serializeTrials } from './helpers';
-import { holdOwnUndo, onOwnUndoStep, ownUndoOf, restoringOwnUndo } from './ownUndo';
+import {
+  holdOwnUndo,
+  loadingOwnUndo,
+  onOwnUndoStep,
+  ownUndoOf,
+  restoringOwnUndo,
+  retireOwnUndo,
+} from './ownUndo';
 import { createLabStore } from './store';
 
 const counter: Instrument = {
@@ -275,3 +284,121 @@ describe('onOwnUndoStep', () => {
     error.mockRestore();
   });
 });
+
+it('ignores both queued and subsequent steps from a superseded history', async () => {
+  const store = storeWithTrial();
+  const heard = vi.fn();
+  onOwnUndoStep(store, heard);
+  let notify = () => {};
+  let id = 0;
+  holdOwnUndo(store, 't', {
+    ...source,
+    undoStamp: () => id,
+    subscribe: (listener) => {
+      notify = listener;
+      return () => {};
+    },
+  });
+  loadingOwnUndo(() => {
+    id++;
+    notify();
+  });
+  holdOwnUndo(store, 't', source);
+  id++;
+  notify();
+  await Promise.resolve();
+  expect(heard).not.toHaveBeenCalled();
+});
+
+it.each(['version', 'id'])('detects changes to history by %s', (tracking) => {
+  const store = storeWithTrial();
+  const heard = vi.fn();
+  onOwnUndoStep(store, heard);
+  let notify = () => {};
+  let count = 0;
+  holdOwnUndo(store, 't', {
+    ...source,
+    undoStamp: () => 1,
+    ...(tracking === 'version' ? { getVersion: () => count } : { undoId: () => String(count) }),
+    subscribe: (listener) => {
+      notify = listener;
+      return () => {};
+    },
+  });
+  notify();
+  expect(heard).not.toHaveBeenCalled();
+  count++;
+  notify();
+  expect(heard).toHaveBeenCalledExactlyOnceWith('t');
+});
+
+it('never saves the former undo of a replaced state when its source cannot clear', () => {
+  const store = storeWithTrial();
+  let notify = () => {};
+  let version = 0;
+  holdOwnUndo(store, 't', {
+    ...source,
+    getVersion: () => version,
+    subscribe: (listener) => {
+      notify = listener;
+      return () => {};
+    },
+  });
+  retireOwnUndo(store, store.getState().trials);
+  expect(saved(store)?.undo).toBeUndefined();
+  version++;
+  notify();
+  expect(saved(store)?.undo).toBeUndefined();
+});
+
+it('reports a discarded branch even when the active undo and redo tops stay put', () => {
+  const store = storeWithTrial();
+  const history = createHistory(null, { branching: true });
+  const step: Op = { name: 'test:step', apply: () => {}, invert: () => step };
+  holdOwnUndo(store, 't', trialHistoryOf(history));
+  history.applyOps([step], 'first');
+  const branch = history.entries().undo[0]?.id;
+  if (branch === undefined || !history.dropBranch) throw new Error('expected a branch');
+  history.undo();
+  history.applyOps([step], 'second');
+  const heard = vi.fn();
+  onOwnUndoStep(store, heard);
+  history.dropBranch(branch);
+  expect(heard).toHaveBeenCalledExactlyOnceWith('t');
+});
+
+it.each([false, true])(
+  'keeps the undo a record brings until a source with no restore steps, clearing: %s',
+  (clears) => {
+    const store = storeWithTrial();
+    let notify = () => {};
+    let version = 0;
+    let data = 'old';
+    holdOwnUndo(store, 't', {
+      ...source,
+      getVersion: () => version,
+      serialize: () => data,
+      subscribe: (listener) => {
+        notify = listener;
+        return () => {};
+      },
+      ...(clears && {
+        clear: () => {
+          data = 'empty';
+          version++;
+          notify();
+        },
+      }),
+    });
+    const replaced = store
+      .getState()
+      .trials.map((trial) => ({ ...trial, undo: { own: 'incoming' } }));
+    retireOwnUndo(store, replaced);
+    store.setState({ trials: replaced });
+    expect(saved(store)?.undo).toEqual({ own: 'incoming' });
+    data += ' and new';
+    version++;
+    notify();
+    expect(saved(store)?.undo).toEqual(clears ? { own: 'empty and new' } : undefined);
+  },
+);

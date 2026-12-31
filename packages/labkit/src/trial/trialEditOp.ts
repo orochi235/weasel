@@ -61,9 +61,7 @@ function captureEdit(
     capture.runtimeState = { value: structuredClone(state) };
   const edit = {
     ...settings,
-    state: structuredClone(
-      state !== undefined && codec?.serialize ? codec.serialize(state) : state,
-    ),
+    state: structuredClone(codec?.serialize ? codec.serialize(state) : state),
   };
   captures.set(edit, capture);
   return edit;
@@ -86,7 +84,7 @@ function stateFor(value: TrialEdit, codec: StateCodec, config: unknown): unknown
   if (captured?.runtimeState && captured.codec === codec)
     return structuredClone(captured.runtimeState.value);
   const state = structuredClone(value.state);
-  if (state === undefined || !codec?.deserialize) return state;
+  if (!codec?.deserialize) return state;
   // A deserialize-only codec never encoded this runtime value.
   if (captured && captured.codec === codec && !codec.serialize) return state;
   return codec.deserialize(state, config);
@@ -102,8 +100,7 @@ export function trialEditOp(args: TrialEditArgs, store: LabStore, trialId: strin
       const codec = codecOf(store, record, hooks);
       if (codec?.deserialize) {
         for (const side of [args.before, args.after]) {
-          if (side?.state !== undefined)
-            stateFor(side, codec, settingsFor(store, record, hooks, side).config);
+          if (side) stateFor(side, codec, settingsFor(store, record, hooks, side).config);
         }
       }
     }

@@ -77,7 +77,7 @@ describe("the store's restart of a trial's undo", () => {
 });
 
 describe("a trial's restarts", () => {
-  it('count its loads and resets, and are forgotten once the trial is closed and another restarts', () => {
+  it('count its loads and resets, and are forgotten as soon as the trial closes', () => {
     const store = storeWithTrial();
     const add = (id: string) =>
       store.getState().addTrial({
@@ -93,8 +93,8 @@ describe("a trial's restarts", () => {
     expect(trialRestarts(store, 't')).toEqual({ loads: 1, resets: 1, last: 'reset' });
     add('u');
     store.getState().removeTrial('t');
-    store.getState().resetTrial('u', [counter]);
     expect(trialRestarts(store, 't').last).toBeNull();
+    store.getState().resetTrial('u', [counter]);
     expect(trialRestarts(store, 'u').resets).toBe(1);
   });
 });

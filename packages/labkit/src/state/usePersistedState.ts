@@ -6,10 +6,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { TrialIdContext } from './context';
+import { LabStoreContext, TrialIdContext } from './context';
 import { valueRecord } from './labRecords';
 import { PersistenceContext } from './Persistence';
-import { decoded, encoded } from './storedValue';
+import { readStoredValue, writeStoredValue } from './storedValue';
 
 /** Options for `usePersistedState`. */
 export interface PersistedStateOptions {
@@ -35,11 +35,12 @@ export function usePersistedState<T>(
   options: PersistedStateOptions = {},
 ): [T, Dispatch<SetStateAction<T>>] {
   const records = useContext(PersistenceContext);
-  const trialId = useContext(TrialIdContext);
+  const currentTrial = useContext(TrialIdContext);
+  const store = useContext(LabStoreContext)?.store;
+  const trialId = options.scope === 'lab' ? null : currentTrial;
   const [local, setLocal] = useState(initial);
 
-  const record =
-    records && name != null ? valueRecord(options.scope === 'lab' ? null : trialId, name) : null;
+  const record = records && name != null ? valueRecord(trialId, name) : null;
 
   const subscribe = useCallback(
     (notify: () => void) =>
@@ -51,16 +52,19 @@ export function usePersistedState<T>(
     [records, record],
   );
   const read = (): T =>
-    records && record && records.has(record) ? (decoded(records.get(record)) as T) : local;
+    records && record && records.has(record) ? (readStoredValue<T>(records, record) as T) : local;
   const persisted = useSyncExternalStore(subscribe, read, read);
 
   const setPersisted = useCallback<Dispatch<SetStateAction<T>>>(
     (next) => {
       if (!records || !record) return;
-      const prev = records.has(record) ? (decoded(records.get(record)) as T) : local;
-      records.set(record, encoded(typeof next === 'function' ? (next as (p: T) => T)(prev) : next));
+      writeStoredValue(records, record, store, trialId, () => {
+        if (typeof next !== 'function') return next;
+        const prev = records.has(record) ? (readStoredValue<T>(records, record) as T) : local;
+        return (next as (p: T) => T)(prev);
+      });
     },
-    [records, record, local],
+    [records, record, store, trialId, local],
   );
 
   return records && record ? [persisted, setPersisted] : [local, setLocal];
