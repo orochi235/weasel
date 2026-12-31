@@ -1,5 +1,5 @@
 /** Reading where a run's params say it happens. */
-import type { ImmediateParams } from '../dispatcher/inputFacts';
+import type { ImmediateParams } from '../dispatcher/surface/inputFacts';
 import type { WorldPoint } from './invoker';
 
 /** The world point a trigger's params carry, if any. */

@@ -8,7 +8,7 @@ import { useEffect, type ReactNode } from 'react';
 import type { DepName } from '@weasel-js/routing';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import { SceneCanvas } from '../SceneCanvas';
+import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import type { FeaturePreset } from './features';

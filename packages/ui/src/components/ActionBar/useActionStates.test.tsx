@@ -6,7 +6,7 @@ import type { Action, ActionItem, ActionsRegistry, DepName } from '@weasel-js/ro
 import { actionItems, ActionDisabledReason, dynamicActionId } from '@weasel-js/routing';
 import { getOwn } from '@weasel-js/registry';
 import { usePaletteItems } from '../CommandPalette/usePaletteItems';
-import { useRegisteredActions } from '../Prefs/registeredActions';
+import { useRegisteredActions } from '../Prefs/leafKinds/registeredActions';
 import { useActionStates } from './useActionStates';
 
 const action: Action = {

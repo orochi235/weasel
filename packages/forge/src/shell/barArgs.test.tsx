@@ -5,7 +5,7 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import * as stories from '../../../ui/src/components/Bar/Bar.stories';
+import * as stories from '../../../ui/src/components/Bar/fields/Bar.stories';
 import { PROP_ARG_TYPES_EXPORT } from '../csf/propArgTypes';
 import type { IndexEntry } from '../story/types';
 import { createPropReader, type PropTable } from '../vite/propTypes';
@@ -15,7 +15,7 @@ import { useStoryRegistry } from './useStoryRegistry';
 installResizeObserver();
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
-const file = resolve(ROOT, 'packages/ui/src/components/Bar/Bar.stories.tsx');
+const file = resolve(ROOT, 'packages/ui/src/components/Bar/fields/Bar.stories.tsx');
 const entry: IndexEntry = { id: 'ui-bar--groups', title: 'ui/Bar', name: 'Groups', exportName: 'Groups', file };
 
 const CHECKBOXES = ['Disabled', 'Divided', 'Fit', 'Off', 'Read only', 'Roving', 'Wrap'];

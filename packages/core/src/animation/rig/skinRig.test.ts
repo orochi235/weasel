@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PATH_L, polygonFromPoints, worldCoords, type Path, type PolygonPath } from '@weasel-js/geom';
 import { createScene } from '../../core/scene/scene';
-import { effectivePose } from '../../core/scene/effectivePose';
+import { effectivePose } from '../../core/scene/posing/effectivePose';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import { bindRig } from './bindRig';
 import { remapSkin } from './skinBinding';

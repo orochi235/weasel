@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { dynamicActionId, type Action, type ActionsRegistry } from '@weasel-js/routing';
 import { ActionsProvider, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
-import { ActionLeaf } from '../Prefs/ActionLeaf';
+import { ActionLeaf } from '../Prefs/leafKinds/ActionLeaf';
 import { ActionButton, type ActionButtonProps } from './ActionButton';
 
 /** A button whose previews are logged as `+name` and `-name`. */

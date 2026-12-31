@@ -1,11 +1,11 @@
 import type { Action } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 import { axisZoomFactor, holdViewToAxis, widenZoomClamp, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { viewToTransform } from 'core/viewport/view';
 import { screenToWorld } from 'core/viewport/viewTransform';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
-import { VIEWPORT_GROUP } from '../actionGroups';
+import { VIEWPORT_GROUP } from '../params/actionGroups';
 
 interface PinchScratch {
   view: ViewApi;

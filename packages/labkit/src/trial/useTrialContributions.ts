@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { withMarks } from '../annotations/labMarks';
+import { withMarks } from '../annotations/records/labMarks';
 import { builtinContributions, TRANSIENT_BUILTINS } from '../chrome/builtins';
 import { mergeContributions, suppressContributions } from '../chrome/merge';
 import { isDocked } from '../chrome/regions/docked';

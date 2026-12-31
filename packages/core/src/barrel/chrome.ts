@@ -77,11 +77,11 @@ export {
   type PathAnchorAffordanceOptions,
   type TargetTransform,
 } from '../affordances';
-export { layerAffordance } from '../canvas/affordanceAt';
+export { layerAffordance } from '../canvas/hitTargets/affordanceAt';
 export type { ClaimableGesture } from '@weasel-js/gestures';
 export type { ChromeState } from '../core/selection/chromeState';
 export { paintsLayer } from '../core/selection/chromeState';
-export { canvasKeyFrom, isVisibleFrom } from '../canvas/drawEnvelope';
+export { canvasKeyFrom, isVisibleFrom } from '../canvas/nodeDraw/drawEnvelope';
 export { CHROME_COLORS, chromeColorFrom, resolveChromeColor } from '../core/selection/chromeColors';
 export type { ChromeColorReader, ChromeColorRole, ChromeColors } from '../core/selection/chromeColors';
 
@@ -148,7 +148,7 @@ export type {
   SelectionOverlayLayerOptions,
   SelectionHandleStyle,
   SelectionLayerCommon,
-} from '../canvas/selectionChrome';
+} from '../canvas/hitTargets/selectionChrome';
 
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type { AllowedCapabilities, CapabilityTag, CapabilityVerb, NodeScope } from '@weasel-js/modes';

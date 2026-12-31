@@ -1,14 +1,14 @@
 import { cmdWithholdsKeyup } from './cmdKeyup';
-import type { PointerReach } from '../pointerPresence';
+import type { PointerReach } from '../surface/pointerPresence';
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
 import { keyOwner } from '@weasel-js/gestures';
 import { isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
-import type { KeyReach } from '../dispatcherApi';
+import type { KeyReach } from '../contract/dispatcherApi';
 import { keptByHeldKeymap } from './keymapHolders';
 import { keymapKeys } from './keymapKeys';
-import { keptByKeymap } from '../keymapRoute';
-import { firesInKeymap } from '../predict';
+import { keptByKeymap } from '../routes/keymapRoute';
+import { firesInKeymap } from '../records/predict';
 import { codeOf, keystrokeEvents, pressKeystroke } from './keystroke';
 import { passOn, type TakeKey } from './keyPeers';
 import { keysDown, physicalKey } from './keysDown';

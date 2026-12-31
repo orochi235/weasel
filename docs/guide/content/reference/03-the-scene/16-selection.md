@@ -170,9 +170,9 @@ node is what they hear about. `loadState` drops the selected ids its snapshot do
 
 ## Read from
 
-`packages/core/src/core/scene/sceneSelection.ts`; `selectionContract.ts`, `viewerSelection.ts`,
+`packages/core/src/core/scene/sessions/sceneSelection.ts`; `selectionContract.ts`, `viewerSelection.ts`,
 `readOnlySelection.ts`, and `legalSelection.ts` in `packages/core/src/core/selection/`;
-`packages/core/src/interactions/actions/operands.ts`; `packages/core/src/canvas/SceneCanvas/props.ts` (the
+`packages/core/src/interactions/actions/depTypes/operands.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts` (the
 `selection` and `selectable` props); `packages/editing/src/selection/useSelection.ts`;
 `packages/routing/src/vocabulary.ts` and `packages/routing/src/ambient/SelectionContext.tsx`; and
 `packages/select/src/select.ts` (2026-12-12).

@@ -1,6 +1,6 @@
 import type { Op } from './types';
 import { samePolygon, type PolygonPath } from '@weasel-js/geom';
-import { sameValue } from '../scene/sameValue';
+import { sameValue } from '../scene/posing/sameValue';
 import { priorFor } from './alreadyHolds';
 
 /** The geometry fields a `setPath` op replaces together — the path itself,

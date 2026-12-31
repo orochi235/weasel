@@ -10,8 +10,8 @@ import { faceMetricsOf } from './faceMetrics';
 import { warmFonts } from './warmFonts';
 import { setDefaultFontFamily, _resetFallbackForTests } from './fallback';
 import { _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
-import { outlineFace, registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
-import type { OutlineFace } from './outline/OutlineFace';
+import { outlineFace, registerFontOutlines, _resetFontOutlinesForTests } from './outline/registering/outlineRegistry';
+import type { OutlineFace } from './outline/parsing/OutlineFace';
 import { registerTestFont } from './testing/registerTestFont';
 
 let warn: MockInstance<typeof console.warn>;

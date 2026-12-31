@@ -9,7 +9,7 @@ import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import type { SnapDep } from 'interactions/actions/snapDep';
 import { hitTestRect, regionPickOptions } from '../deps/hitTestArea';
-import { SceneCanvas } from '../SceneCanvas';
+import { SceneCanvas } from '../SceneCanvas/SceneCanvas';
 import type { FeaturePreset } from '../SceneCanvas/features';
 import type { PresetBuildContext } from '../SceneCanvas/presetBuild';
 

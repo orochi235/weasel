@@ -250,8 +250,8 @@ reload. The one definition is `@weasel-js/routing`'s; core passes it on, so ever
 
 `packages/core/src/debug/` (`index.ts`, `types.ts`, `features.ts`, `parseDebugFlags.ts`, `createDebugSink.ts`,
 `createDebugOverlayLayer.ts`, `defaultTheme.ts`, `useDebugSink.ts`, `flag.ts`),
-`packages/core/src/canvas/renderDebugSnapshot.ts`, `packages/core/src/canvas/canvasProps.ts` and
-`packages/core/src/canvas/SceneCanvas/devProps.ts` (the `debug` props),
+`packages/core/src/canvas/headless/renderDebugSnapshot.ts`, `packages/core/src/canvas/surface/canvasProps.ts` and
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/devProps.ts` (the `debug` props),
 `packages/core/src/canvas/deps/debug.ts`, `packages/routing/src/vocabulary.ts` (`DebugSink`, `HitShape`), and
 `packages/routing/src/dlog.ts` (2026-12-12).
 

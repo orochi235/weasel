@@ -272,9 +272,9 @@ action passes, so the wheel pans the view. A node painted over a container takes
 `packages/core/src/core/scene/nodeTypes.ts`, `nodeFnTypes.ts`, `statedFields.ts`, `declaredFieldSetters.ts`,
 `clipNothing.ts`, `unitScopes.ts`, `nodeLod.ts`, `scrollOffsets.ts`, `composeFrame.ts`, `composePose.ts`,
 `nodeFnFields.ts`, `serialization.ts`, `snapshotShape.ts`, `reconcileSpecs.ts`, and `editingSession.ts`;
-`packages/core/src/canvas/ownClip.ts`, `copiesAbove.ts`, `contentBounds.ts`, `lod/ladder.ts`,
+`packages/core/src/canvas/nodeDraw/ownClip.ts`, `copiesAbove.ts`, `contentBounds.ts`, `lod/ladder.ts`,
 `lod/lodWalk.ts`, and the doc comments of `pickWalk.ts`, `buildSceneTree.ts`, and `buildSceneLayer.ts`;
-`packages/core/src/interactions/actions/magnification.ts` and
+`packages/core/src/interactions/actions/transforms/magnification.ts` and
 `packages/core/src/interactions/actions/defaults/containerScroll.ts`; `packages/quantity/src/scope.ts`;
 `packages/svg/src/export/fromKit.ts` for export; the tests `scene.units.test.ts`, `scrollOffsets.test.ts`,
 `clipNothing.test.ts`, and `buildSceneTree.copies.test.ts`; and `packages/core/src/barrel/*.ts` and

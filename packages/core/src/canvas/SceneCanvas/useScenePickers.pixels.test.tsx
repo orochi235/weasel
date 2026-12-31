@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { ViewRegistryProvider } from '../viewRegistry';
+import { ViewRegistryProvider } from '../subviews/viewRegistry';
 import type { IdBuffer } from '@weasel-js/renderer';
 import { useScene } from 'core/scene/useScene';
 import { asNodeId, type Scene, type UseSceneOptions } from 'core/scene/types';

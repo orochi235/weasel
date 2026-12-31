@@ -3,7 +3,7 @@
  * spans of their texts a line is drawn in.
  */
 import { graphemeEnds, trackedEnd } from './measure/graphemes';
-import type { LineOrder } from './layout/bidiLines';
+import type { LineOrder } from './layout/bidi/bidiLines';
 import type { RunCluster } from './markdownText';
 
 /** The code points of a layout's runs in one sequence. */

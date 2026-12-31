@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { u16 } from '../gposTable.fixture';
+import { u16 } from '../kerning/gposTable.fixture';
 import { settleGdef, settleGpos } from './staticLayout';
 
 const words = (...values: number[]): number[] => values.flatMap(u16);

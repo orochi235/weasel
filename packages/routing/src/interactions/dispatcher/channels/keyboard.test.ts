@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DispatchCore } from '../dispatchCore';
-import type { KeyReach } from '../dispatcherApi';
-import type { InputEvent } from '../matcher';
-import { keyHeldGestureId } from '../gestureIds';
+import type { KeyReach } from '../contract/dispatcherApi';
+import type { InputEvent } from '../routes/matcher';
+import { keyHeldGestureId } from '../surface/gestureIds';
 import { keyboardInput } from './keyboard';
 import { joinSurface, passOn } from './keyPeers';
 

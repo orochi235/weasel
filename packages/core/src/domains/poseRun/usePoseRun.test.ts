@@ -13,7 +13,7 @@ import { createElement, StrictMode, useEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { createScene } from '../../core/scene/scene';
 import type { NodeId, RectPose } from '../../core/scene/types';
-import { effectivePose } from '../../core/scene/effectivePose';
+import { effectivePose } from '../../core/scene/posing/effectivePose';
 import { usePoseRun, type PoseRun, type PoseRunCtx, type PoseRunStep } from './usePoseRun';
 
 const LAYERS = [{ id: 'main' as const }];

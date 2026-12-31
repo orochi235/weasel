@@ -12,7 +12,7 @@ it has at smaller sizes on screen. Teaching the kit a new kind of node means reg
 replacing `drawOne`.
 
 Everything on this page comes from the root of `@weasel-js/core` and needs no React; `InheritedPaint` and the
-inheritance functions in `packages/core/src/core/scene/inheritedPaint.ts` are also on `@weasel-js/core/engine`. The painters other
+inheritance functions in `packages/core/src/core/scene/nodeFields/inheritedPaint.ts` are also on `@weasel-js/core/engine`. The painters other
 packages ship are plain values: `TEXT_PAINTER` from `@weasel-js/text-tools`, `MEASURE_PAINTER` from
 `@weasel-js/measure`, and `diagramShape` and `markShape` from `@weasel-js/diagram`. Those packages need React
 elsewhere, and what installs their painters on a canvas (a preset, a contribution, `DiagramView`) does too.
@@ -405,7 +405,7 @@ rendering is [§4.10](10-rendering-off-screen.md).
 `packages/core/src/canvas/nodeShapes/` (`derivedPainter.ts`, `pathPainter.ts`, `shapePainter.ts`,
 `imagePainter.ts`, `pathPosePainter.ts`, `rectFallbackPainter.ts`, `groupBoxPainter.ts`, `poseBox.ts`,
 `memo.ts`, `nodePaint.ts`, and the signatures in `strokedBounds.ts`), `packages/core/src/canvas/lod/` (`ladder.ts`,
-`lodBox.ts`, `lodState.ts`, `lodWalk.ts`), `packages/core/src/canvas/SceneCanvas/` (`features.ts`,
+`lodBox.ts`, `lodState.ts`, `lodWalk.ts`), `packages/core/src/canvas/SceneCanvas/SceneCanvas/` (`features.ts`,
 `presetTraits.ts`, `nodeTraits.ts`), `packages/core/src/core/scene/` (`inheritedPaint.ts`, `nodeLod.ts`,
 `nodeMemo.ts`), `packages/core/src/barrel/` (`canvas.ts`, `paint.ts`, `renderer.ts`, `input.ts`,
 `editingSeams.ts`), `packages/core/src/import-shims/engine.ts`, `packages/text-tools/src/node/textPainter.ts`,

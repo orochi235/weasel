@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { bidi } from '@weasel-js/bidi';
-import type { BidiEngine } from './layout/bidiSeam';
+import type { BidiEngine } from './layout/bidi/bidiSeam';
 import { visualGraphemes as withEngine } from './visualGraphemes';
 
 const visualGraphemes = (g: readonly string[], d: 'ltr' | 'rtl') => withEngine(g, d, bidi);

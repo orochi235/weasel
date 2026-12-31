@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { well } from '../MotifFrame/motifs/well';
-import { HiddenBadge } from './hidden';
+import { HiddenBadge } from './schemaReads/hidden';
 
 /** A settings form's own looks for its framed groups, drawn unless an app's `<DefaultMotif>` names another. */
 export const FORM_FRAMES = {

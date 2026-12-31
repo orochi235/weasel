@@ -12,21 +12,21 @@ import {
   effectiveRangeStyle, resolveTextStyle,
   type InheritedStyle, type RangeRuns, type RangeStyle, type ResolvedTextStyle, type RunStylePatch, type TextStyle,
 } from '@weasel-js/text';
-import { armedOver, usePendingStyle } from './armedStyle';
-import { openEditOverlay, type EditedFrame, type EditedNode } from './editOverlay';
-import { useEditingId } from './editSession';
-import { useHeldNodeStyle } from './heldNodeStyle';
-import { isPlainText, openingRuns, saversFor, type EditDraft } from './overlayDraft';
-import { useEditEnd } from './editEnd';
-import { createOverlayEdits } from './overlayEdits';
-import { useEditCarry, type CarriedEdit } from './overlayCarry';
-import { useOverlayFollow } from './overlayFollow';
-import type { OverlayHistory } from './overlayHistory';
-import { listenToOverlay } from './overlayListeners';
-import { isCaretAt } from './overlaySelection';
-import { usePublishedRange } from './publishedRange';
-import { useSelectionStyling } from './selectionStyling';
-import { useStartEdit, type StartEditHost } from './startEdit';
+import { armedOver, usePendingStyle } from './textEntry/armedStyle';
+import { openEditOverlay, type EditedFrame, type EditedNode } from './editing/editOverlay';
+import { useEditingId } from './editing/editSession';
+import { useHeldNodeStyle } from './editing/heldNodeStyle';
+import { isPlainText, openingRuns, saversFor, type EditDraft } from './textEntry/overlayDraft';
+import { useEditEnd } from './editing/editEnd';
+import { createOverlayEdits } from './textEntry/overlayEdits';
+import { useEditCarry, type CarriedEdit } from './editing/overlayCarry';
+import { useOverlayFollow } from './overlayBox/overlayFollow';
+import type { OverlayHistory } from './textEntry/overlayHistory';
+import { listenToOverlay } from './editing/overlayListeners';
+import { isCaretAt } from './domText/overlaySelection';
+import { usePublishedRange } from './editing/publishedRange';
+import { useSelectionStyling } from './editing/selectionStyling';
+import { useStartEdit, type StartEditHost } from './editing/startEdit';
 import { TEXT_EDIT_FONT_HOLD } from './textEditTypes';
 import type { UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
 

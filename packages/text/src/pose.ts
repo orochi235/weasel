@@ -2,7 +2,7 @@ import type { StyledRun } from './runs';
 import type { TextStyle } from './textStyle';
 import type { Stroke, Fill } from '@weasel-js/paint';
 import type { TextVerticalAlign } from './measure/verticalAlign';
-import type { TextFit } from './layout/textFit';
+import type { TextFit } from './layout/fitting/textFit';
 
 /** Pose for a text node: bounding rect plus the text and optional style. */
 export interface TextPose {

@@ -3,7 +3,7 @@
  * regions of the design space, each with packed deltas for all of the values or a numbered few.
  */
 
-import { tableOf } from '../sfnt';
+import { tableOf } from '../container/sfnt';
 import { axisScalar } from './coordinates';
 import type { Points } from './glyf';
 import { inRange } from './inRange';

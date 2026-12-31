@@ -521,7 +521,7 @@ The pick index and the render worker have no benchmark there.
 (`index.ts`, `scheme.ts`, `cache.ts`, `pyramid.ts`, `pyramidLevel.ts`, `pyramidFiner.ts`, `bakeLedger.ts`,
 `stream.ts`), `packages/tiles/README.md` and `package.json`; `packages/renderer/src/retain/` (`bakeTile.ts`,
 `TileTextures.ts`, `tileCull.ts`, `RetainedSurfaces.ts`) and `packages/renderer/src/index.ts`;
-`packages/kernel3d/src/pickIndex.ts`; and `tests/perf/README.md` (2026-12-12).
+`packages/kernel3d/src/picking/pickIndex.ts`; and `tests/perf/README.md` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: `TileStream` and `TileStreamOptions` in full (its load
 order and bound are §3.20's), `TileCache` and `HeldTile` as a standalone API, `BakeLedger`'s rules for a bake

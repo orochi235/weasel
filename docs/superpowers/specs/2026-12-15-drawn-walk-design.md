@@ -122,7 +122,7 @@ Because the gate cannot say this, each reader rebuilds it. `sceneContentBounds` 
 | Minimap fit | `packages/minimap/src/minimapMath.ts` `sceneLeafBounds` | Its own box per node, then `sceneContentBounds` |
 | SVG | `packages/svg/src/export/sceneSvgWalk.ts`, `fromKit.ts` `svgNodesFromKit` | Top-down, nested as the tree is |
 | Ghosts | `usePreviewGhostLayer.ts`, `useDepartureGhostLayer.ts` | Copies of the painter's |
-| 3D picks | `packages/kernel3d/src/pickIndex.ts` `WorldIndex` | A reach tree in three dimensions, then `passesPickGates` |
+| 3D picks | `packages/kernel3d/src/picking/pickIndex.ts` `WorldIndex` | A reach tree in three dimensions, then `passesPickGates` |
 
 Three facts shape the design:
 

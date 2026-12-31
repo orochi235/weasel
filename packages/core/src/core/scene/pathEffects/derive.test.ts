@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
-import { bumpNodeMemoGeneration } from '../nodeMemo';
+import { bumpNodeMemoGeneration } from '../nodeState/nodeMemo';
 import { createPathEffectDerivations } from './derive';
 import type { PathEffect } from './effects';
 import type { EffectSource } from './source';

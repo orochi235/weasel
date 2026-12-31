@@ -2,10 +2,10 @@ import { useLatest } from '@weasel-js/core';
 import { createEmitter, deepEqual } from '@weasel-js/registry';
 import { onLeave } from '@weasel-js/storage';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { declaredTargets, type TargetCanvas } from '../annotations/canvasTarget';
-import { withoutMarkHistory } from '../annotations/history';
-import { useRegisterTrialMarks } from '../annotations/labMarkStores';
-import { loadAnnotations } from '../annotations/store';
+import { declaredTargets, type TargetCanvas } from '../annotations/overlay/canvasTarget';
+import { withoutMarkHistory } from '../annotations/records/history';
+import { useRegisterTrialMarks } from '../annotations/records/labMarkStores';
+import { loadAnnotations } from '../annotations/records/store';
 import type {
   AnnotationsApi,
   AnnotationsCapability,

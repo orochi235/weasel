@@ -4,11 +4,11 @@ import { act, render } from '@testing-library/react';
 import { boundsOfPath, pathInWorld, poseFrameOf, transformPoint, type Path } from '@weasel-js/geom';
 import type { Skeleton, Skin } from '@weasel-js/animator';
 import { createScene } from '../../core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../../core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../../core/scene/posing/composePose';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import type { Bounds } from '../../core/viewport/fitViewToBounds';
-import { sceneDerivedPathOf } from '../../canvas/derivedPath';
-import { worldPoseOf } from '../../interactions/actions/poseFrame';
+import { sceneDerivedPathOf } from '../../canvas/nodeDraw/derivedPath';
+import { worldPoseOf } from '../../interactions/actions/transforms/poseFrame';
 import type { Rig } from './bindRig';
 import { useRigNode } from './rigNode';
 

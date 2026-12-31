@@ -18,7 +18,7 @@ export {
   _resetDynamicFontsForTests,
   __setGlyphRasterizerForTests,
 } from './dynamic/dynamicAtlas';
-export { _resetFontOutlinesForTests } from './outline/outlineRegistry';
+export { _resetFontOutlinesForTests } from './outline/registering/outlineRegistry';
 export { _resetDomFacesForTests } from './domFace';
 export type { DynamicPage } from './dynamic/dynamicPages';
 export type {

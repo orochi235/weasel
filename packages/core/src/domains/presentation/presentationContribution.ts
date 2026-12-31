@@ -5,9 +5,9 @@ import type { Contribution } from 'tools/overlayBinding';
 import {
   stepPresentation, stepTarget, viewCamera, type PageRequest, type PresentationStepOptions,
 } from './presentationStep';
-import type {} from '../../interactions/actions/actionParamSchema';
+import type {} from '../../interactions/actions/params/actionParamSchema';
 import { isFiniteNumber } from '@weasel-js/registry';
-import { PRESENTATION_GROUP } from '../../interactions/actions/actionGroups';
+import { PRESENTATION_GROUP } from '../../interactions/actions/params/actionGroups';
 
 /** The entry {@link createPresentationContribution} builds. */
 export const PRESENTATION_ID = 'weasel-presentation';

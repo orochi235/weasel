@@ -4,7 +4,7 @@ import type { PrefLeaf } from '@weasel-js/prefs';
 import type { ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { DragGhost, type LeafRenderer } from '@weasel-js/ui';
-import { GHOST_WIDTH, NodeGhost } from '../PrefSchemaEditor/NodeGhost';
+import { GHOST_WIDTH, NodeGhost } from '../PrefSchemaEditor/structure/NodeGhost';
 import s from './KindEditor.module.css';
 
 /**

@@ -1,7 +1,7 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { priorFor } from './alreadyHolds';
-import { sameValue } from '../scene/sameValue';
+import { sameValue } from '../scene/posing/sameValue';
 
 interface ArrangeAdapter {
   getNode?(id: string): { pose: unknown } | undefined;

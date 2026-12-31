@@ -9,7 +9,7 @@ import { clustersIn, clustersOf, continuesPiece, type Piece, type RunSequence } 
 import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
 import { NO_BREAK } from './layout/lineBreak/lineBreaks';
 import { wrapOpportunities } from './layout/lineBreak/wordBreaks';
-import { firstTabFrom, tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
+import { firstTabFrom, tabAdvance, widthWithTabs, type TabStop } from './layout/fitting/tabStops';
 
 /** A run of the sequence with everything resolved that measuring and painting it read. */
 export interface PlacedRun {

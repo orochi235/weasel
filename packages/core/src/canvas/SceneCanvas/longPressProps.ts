@@ -1,4 +1,4 @@
-import type { SurfaceContribution } from '../surfaceContribution';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 
 /** `<SceneCanvas longPress>`. */
 export interface SceneCanvasLongPress {

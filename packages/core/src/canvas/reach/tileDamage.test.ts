@@ -3,8 +3,8 @@ import { boxesMeet, createPlaneScheme, TilePyramid, type PlaneTileKey, type Plan
 import { asNodeId, type Node } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
-import { defaultPaintBounds } from '../defaultDrawOne';
-import type { PaintBoundsFn } from '../paintCull';
+import { defaultPaintBounds } from '../nodeDraw/defaultDrawOne';
+import type { PaintBoundsFn } from '../nodeDraw/paintCull';
 import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createSceneTileSources } from './tileDamage';
 

@@ -4,7 +4,7 @@ import { ACCENT_BASE, type StanceSurface, TINT_BASE, UNSET } from './stanceCss';
 export const STANCE_SURFACES: readonly StanceSurface[] = [
   {
     id: 'panel',
-    file: 'packages/ui/src/components/Properties/PropertyPanel.stance.css',
+    file: 'packages/ui/src/components/Properties/panel/PropertyPanel.stance.css',
     // `[data-motif]` outranks the frame slots on the same root, so a panel keeps them in any motif.
     selector: '.panel[data-motif]',
     nests: true,
@@ -70,7 +70,7 @@ export const STANCE_SURFACES: readonly StanceSurface[] = [
     // A heading and a rule, no box: a stance reaches only the title and the rule. `[data-motif]`
     // outranks the frame slots on the same root, so a subpanel keeps them in any motif.
     id: 'subpanel',
-    file: 'packages/ui/src/components/Properties/Subpanel.stance.css',
+    file: 'packages/ui/src/components/Properties/panel/Subpanel.stance.css',
     selector: '.subpanel[data-motif]',
     base: {
       'border-color': 'var(--wzl-line-subtle)',

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapMark } from '@weasel-js/core';
 import type { Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { projectPoint, rayAt, type Viewport3d } from '../project';
+import { createCamera } from '../orbit/camera';
+import { projectPoint, rayAt, type Viewport3d } from '../projection/project';
 import { projectSnapMarks } from './marks';
 
 // The eye is at z = 10, looking down -z.

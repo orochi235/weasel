@@ -103,7 +103,7 @@ describe('a story drawing one stateful instance passes its args to it', { timeou
   });
 
   it('CurveField DomeContour', async () => {
-    const { DomeContour } = await import('./Properties/CurveField.stories');
+    const { DomeContour } = await import('./Properties/curve/CurveField.stories');
     draw(DomeContour as Story, { height: 77 });
     expect(document.querySelector('svg[height="77"]')).not.toBeNull();
   });
@@ -132,7 +132,7 @@ describe('a story drawing several instances applies its args to each', { timeout
     ['MotifFrame', 'Motifs', () => import('./MotifFrame/MotifFrame.stories'), { className: 'arg-here' }, '.arg-here', 6],
     ['ToolPalette', 'Split', () => import('./ToolPalette/ToolPalette.stories'), { className: 'arg-here' }, '.arg-here', 2],
     ['PropertyField', 'MixedAndUnset', () => import('./Properties/PropertyField.stories'), { rowClassName: 'arg-here' }, '.arg-here', 14],
-    ['PropertyControl', 'Cells', () => import('./Properties/PropertyControl.stories'), { className: 'arg-here' }, '.arg-here', 5],
+    ['PropertyControl', 'Cells', () => import('./Properties/controls/PropertyControl.stories'), { className: 'arg-here' }, '.arg-here', 5],
   ])('%s %s', async (_, name, load, args, selector, count) => {
     draw((await load() as Record<string, Story>)[name], args);
     expect(document.querySelectorAll(selector)).toHaveLength(count);
@@ -157,7 +157,7 @@ describe('a story drawing several instances applies its args to each', { timeout
   });
 
   it('BarField Kinds, one cell per field kind', async () => {
-    const { Kinds } = await import('./Bar/BarField.stories');
+    const { Kinds } = await import('./Bar/fields/BarField.stories');
     draw(Kinds as Story, { disabled: true });
     const controls = [...document.querySelectorAll('input, button, select, textarea')];
     expect(controls.length).toBeGreaterThan(5);

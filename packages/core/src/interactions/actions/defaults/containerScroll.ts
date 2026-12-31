@@ -16,11 +16,11 @@ import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
 import { strategyView, viewedContainer } from 'core/scene/strategyView';
 import type { NodeId } from 'core/scene/types';
 import { wheelPan } from 'core/viewport/wheelHandler';
-import { scenePoseFrame } from '../poseFrame';
-import { poseDescriptorOf } from '../poseDescriptorDep';
+import { scenePoseFrame } from '../transforms/poseFrame';
+import { poseDescriptorOf } from '../depTypes/poseDescriptorDep';
 import type { AnyScene } from 'core/scene/anyScene';
-import type {} from '../actionParamSchema';
-import { VIEWPORT_GROUP } from '../actionGroups';
+import type {} from '../params/actionParamSchema';
+import { VIEWPORT_GROUP } from '../params/actionGroups';
 
 /** How far a container's content can scroll on each axis, in its own units:
  *  `[min, max]`, zero included, so an unscrolled container is in range. */

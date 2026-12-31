@@ -18,7 +18,7 @@ import type { ReflowTransition } from '../../layout/types';
 import type { SnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { SnapSourceRegistry } from 'domains/snap/registry';
 import type { SnapSource } from 'domains/snap/types';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import {
   useDebugDepSource,
   usePreviewPathsDepSource,
@@ -39,7 +39,7 @@ import type { EnteredGroupApi } from '../deps/enteredGroup';
 import type { BridgeAdapter, SceneCanvasProps } from './props';
 import { useActionsPropResolver } from './useActionsPropResolver';
 import { useActionTunings, useBindingOverrides } from './useActionTunings';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import { useOptionalViewRegistry } from '../subviews/viewRegistry';
 import type { LodDrawn } from '../lod/lodState';
 import { useViewportActions, viewportZoomOption, VIEWPORT_ACTION_IDS } from './useViewportActions';
 

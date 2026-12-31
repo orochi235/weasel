@@ -1,19 +1,19 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
-import type { CanvasViewProps } from '../CanvasView';
-import type { SurfaceContribution } from '../surfaceContribution';
+import type { CanvasViewProps } from '../subviews/CanvasView';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 import { SurfaceDeclarations } from './SurfaceDeclarations';
 
 const mounted: string[] = [];
 const viewOrders = new Map<string, number | undefined>();
-vi.mock('../CanvasView', () => ({
+vi.mock('../subviews/CanvasView', () => ({
   CanvasView: ({ id, order }: CanvasViewProps) => {
     mounted.push(`view:${id}`);
     viewOrders.set(id, order);
     return null;
   },
 }));
-vi.mock('../ViewMarker', () => ({ ViewMarker: (p: { id: string }) => { mounted.push(`marker:${p.id}`); return null; } }));
+vi.mock('../subviews/ViewMarker', () => ({ ViewMarker: (p: { id: string }) => { mounted.push(`marker:${p.id}`); return null; } }));
 
 afterEach(() => { mounted.length = 0; viewOrders.clear(); vi.restoreAllMocks(); });
 

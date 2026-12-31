@@ -3,7 +3,7 @@ import { unionAabb } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import type { CameraProps, ViewBoundsOf } from '../useCanvasView';
+import type { CameraProps, ViewBoundsOf } from '../viewWiring/useCanvasView';
 
 /** How `viewBounds: 'content'` bounds the view. */
 export interface ContentViewBounds {

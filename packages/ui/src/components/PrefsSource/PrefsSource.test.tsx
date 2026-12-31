@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
-import { PrefsForm } from '../Prefs/PrefsForm';
+import { PrefsForm } from '../Prefs/form/PrefsForm';
 import { usePrefsSource } from './PrefsSource';
 
 const SCHEMA = {

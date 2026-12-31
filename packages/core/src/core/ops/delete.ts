@@ -1,6 +1,6 @@
 import type { Op } from './types';
 import { createInsertOp } from './create';
-import type { NodeFnKeys } from '../scene/nodeFnFields';
+import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { captureCascade, removeKeeping, treeParent, type CascadeAdapter, type PlacedNode } from './cascade';
 import { captureSlot, parentOf, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 

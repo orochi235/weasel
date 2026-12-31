@@ -39,7 +39,7 @@ import { quantizedShape } from 'core/scene/outputGrid';
 import { deriveParallaxView } from 'core/viewport/parallax';
 import { heldMark, identifiedMark } from 'domains/paths/selectedMark';
 import type { View } from 'core/viewport/view';
-import type {} from '../../interactions/actions/actionParamSchema';
+import type {} from '../../interactions/actions/params/actionParamSchema';
 
 /** What a dep source writes its batch through. An adapter satisfies it. */
 export interface OpsApplier {

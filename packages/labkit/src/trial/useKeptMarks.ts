@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { AnnotationPreloadContext } from '../annotations/preload';
+import { AnnotationPreloadContext } from '../annotations/records/preload';
 import type { AnnotationStorage } from '../annotations/types';
 
 interface Loaded {

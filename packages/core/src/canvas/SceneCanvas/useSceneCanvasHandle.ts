@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react';
 import { relayRef } from '@weasel-js/react';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
-import type { CanvasViewProps } from '../CanvasView';
-import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../canvasExtension';
+import type { CanvasViewProps } from '../subviews/CanvasView';
+import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../extension/canvasExtension';
 import { IDENTITY_VIEW } from 'core/viewport/view';
-import { useOptionalViewRegistry, type ViewRegistration } from '../viewRegistry';
+import { useOptionalViewRegistry, type ViewRegistration } from '../subviews/viewRegistry';
 
 export interface AddedView {
   props: CanvasViewProps;

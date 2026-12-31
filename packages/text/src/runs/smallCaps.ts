@@ -9,8 +9,8 @@
  */
 
 import { faceMetricsOf, cachedFontVariant, type FaceMetrics, type FontStyle } from '@weasel-js/font';
-import { shapesWithFeature } from '../layout/shaperRegistry';
-import type { TextShaper } from '../layout/shaperSeam';
+import { shapesWithFeature } from '../layout/shaping/shaperRegistry';
+import type { TextShaper } from '../layout/shaping/shaperSeam';
 import { graphemeEnds } from '../measure/graphemes';
 import { caseLocale, mappedPieces, type RunSourceMap } from './textTransform';
 

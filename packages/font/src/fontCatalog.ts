@@ -1,7 +1,7 @@
 /** The registered fonts as a font picker sees them: families, variants, weights. */
 
 import type { FontStyle } from './fontStyle';
-import { listFontOutlines } from './outline/outlineRegistry';
+import { listFontOutlines } from './outline/registering/outlineRegistry';
 import { registeredFamilyNames, variantKeysOf } from './registerFont';
 
 /** One family in the registry and the variants registered for it — what a

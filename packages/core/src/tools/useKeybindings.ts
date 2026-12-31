@@ -11,7 +11,7 @@ import {
 import { createToolResetToDefaultAction } from 'interactions/actions/defaults/toolResetToDefault';
 import type { ToolsApi } from './overlayBinding';
 import { getOwn } from '@weasel-js/registry';
-import type {} from '../interactions/actions/actionParamSchema';
+import type {} from '../interactions/actions/params/actionParamSchema';
 
 /** Options for `useKeybindings`. */
 export interface UseKeybindingsOptions {

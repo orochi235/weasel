@@ -22,11 +22,11 @@ import * as core from '@weasel-js/core';
 import { diagramScene, registerDiagramShape, withDiagramRegistry, type DiagramData } from '@weasel-js/diagram';
 import * as plot from '@weasel-js/plot';
 import { WeaselRenderer } from '@weasel-js/renderer';
-import { buildSceneLayer } from '../../../packages/core/src/canvas/buildSceneLayer';
-import { sceneViewFrame } from '../../../packages/core/src/canvas/sceneViewRender';
-import { wireSceneSlotToScene } from '../../../packages/core/src/canvas/sceneSlotWiring';
-import { createFrameWriter } from '../../../packages/core/src/canvas/renderWorker/frameWriter';
-import { hostSceneRender } from '../../../packages/core/src/canvas/renderWorker/serveSceneRender';
+import { buildSceneLayer } from '../../../packages/core/src/canvas/sceneSlot/buildSceneLayer';
+import { sceneViewFrame } from '../../../packages/core/src/canvas/sceneView/sceneViewRender';
+import { wireSceneSlotToScene } from '../../../packages/core/src/canvas/sceneSlot/sceneSlotWiring';
+import { createFrameWriter } from '../../../packages/core/src/canvas/renderWorker/wire/frameWriter';
+import { hostSceneRender } from '../../../packages/core/src/canvas/renderWorker/worker/serveSceneRender';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { flatGrid, nestedGrid, sceneOf, type BenchScene } from './visibilityScenes';
 

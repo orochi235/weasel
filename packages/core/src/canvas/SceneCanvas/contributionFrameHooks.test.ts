@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { runContributionFrameHooks, useContributionFrameHooks } from './contributionFrameHooks';
-import type { ContributionFrameCtx, SurfaceContribution } from '../surfaceContribution';
+import type { ContributionFrameCtx, SurfaceContribution } from '../extension/surfaceContribution';
 
 afterEach(() => { vi.restoreAllMocks(); });
 

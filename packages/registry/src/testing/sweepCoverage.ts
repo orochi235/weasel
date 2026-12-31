@@ -2,9 +2,9 @@
  * Holds a codec's tables to what it does: each field, or key, is set alone on a minimal item, and the output must
  * change, warn, or stay as it was, as its rule says. Each function returns its faults, a sentence each.
  */
-import { deepEqual } from '../deepEqual';
-import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldOf, type FieldRule, type FieldValue, type KeyRule, type Vocabulary } from '../coverage';
-import { getOwn, hasOwnKey } from '../getOwn';
+import { deepEqual } from '../values/deepEqual';
+import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldOf, type FieldRule, type FieldValue, type KeyRule, type Vocabulary } from '../formats/coverage';
+import { getOwn, hasOwnKey } from '../values/getOwn';
 
 /** Values to set one field to. */
 export interface Sample<V, T> {

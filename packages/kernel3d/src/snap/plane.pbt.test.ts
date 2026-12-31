@@ -1,7 +1,7 @@
 /** An unconstrained gesture's input flat is its plane through δ-space's origin. */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { groundAxes } from '../ground';
+import { groundAxes } from '../world/ground';
 import { direction, runs, timeoutFor, v3 } from '../pbt.fixture';
 import { inputFlat3d } from './plane';
 

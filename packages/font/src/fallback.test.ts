@@ -7,8 +7,8 @@ import {
   registerCanvasFont, unregisterCanvasFont, _resetDynamicFontsForTests,
 } from './dynamic/dynamicAtlas';
 import { registerTestFont } from './testing/registerTestFont';
-import { registerFontOutlines, loadFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
-import type { OutlineFace } from './outline/OutlineFace';
+import { registerFontOutlines, loadFontOutlines, _resetFontOutlinesForTests } from './outline/registering/outlineRegistry';
+import type { OutlineFace } from './outline/parsing/OutlineFace';
 import { glyphGeneration, subscribeGlyphReady } from './glyphReady';
 import { _resetFallbackForTests as resetFallbackFromSeams } from './test-seams';
 

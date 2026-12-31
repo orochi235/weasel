@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { View } from 'core/viewport/view';
-import { createNodeShapes } from '../nodeShapeRegistry';
-import type { NodeShapeEntry } from '../nodeShapeTypes';
+import { createNodeShapes } from '../shapeTrait/nodeShapeRegistry';
+import type { NodeShapeEntry } from '../shapeTrait/nodeShapeTypes';
 import type { Ladder } from './ladder';
 import { createLodState } from './lodState';
 import { createLodWalk, type LadderNode } from './lodWalk';

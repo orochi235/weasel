@@ -380,7 +380,7 @@ interface QuantizeRule<TData, TPose> {
 `useSceneOptions.ts`, `sceneMutators.ts`, and `staleReplay.ts` in the same directory;
 `packages/core/src/core/ops/` (each factory, `alreadyHolds.ts`, `registry.ts`, `writtenBy.ts`, and
 `reorder/`); `packages/core/src/core/applyOps.ts`; `packages/core/src/import-shims/ops.ts` and `engine.ts`;
-`packages/core/src/barrel/scene.ts` and `paths.ts`; `packages/core/src/canvas/sceneAdapter.ts`;
+`packages/core/src/barrel/scene.ts` and `paths.ts`; `packages/core/src/canvas/sceneAdapter/sceneAdapter.ts`;
 `packages/core/src/interactions/actions/defaultCommitAdapter.ts` and `geometryProjection.ts`; and
 `packages/history/src/op.ts` and `createSwapOp.ts` (2026-12-12).
 

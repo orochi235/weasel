@@ -24,7 +24,7 @@ const { values } = cli(import.meta.url, {
 
 const SIZES = [1, 10, 1000];
 const REPS = 9;
-const SOURCE = 'packages/registry/src/emitter.ts';
+const SOURCE = 'packages/registry/src/signals/emitter.ts';
 const root = join(import.meta.dirname, '..');
 const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 

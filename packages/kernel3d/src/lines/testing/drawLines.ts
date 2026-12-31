@@ -4,9 +4,9 @@
  */
 import { lengthTable } from '@weasel-js/geom';
 import { add, cross, normalize, pointAtLength, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraEye, cameraFrame, createCamera, type Camera3d } from '../../camera';
-import { logDepthAt } from '../../logDepth';
-import { projectPoint } from '../../project';
+import { cameraEye, cameraFrame, createCamera, type Camera3d } from '../../orbit/camera';
+import { logDepthAt } from '../../projection/logDepth';
+import { projectPoint } from '../../projection/project';
 import { packLines, type Line3 } from '../pack';
 import { createLinePass, type LinePass } from '../pass';
 

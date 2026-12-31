@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { OutlineFace } from './outline/OutlineFace';
+import type { OutlineFace } from './outline/parsing/OutlineFace';
 import { getAtlasFont, _resetFontRegistryForTests, type FontEntry, type ResolveResult } from './registerFont';
 import { cachedFontVariant, resolveFontVariant } from './resolveFontVariant';
 import { registerTestFont } from './testing/registerTestFont';

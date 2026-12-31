@@ -1,7 +1,7 @@
 import { ActionDisabledReason, type Action, type ActionDeps } from '@weasel-js/routing';
 import { icon } from '../../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
-import { HISTORY_GROUP } from '../actionGroups';
+import { HISTORY_GROUP } from '../params/actionGroups';
 
 function historyCan(deps: ActionDeps | undefined, which: 'canUndo' | 'canRedo'): true | ActionDisabledReason {
   return deps?.history?.[which]?.() ? true : ActionDisabledReason.NotApplicable;

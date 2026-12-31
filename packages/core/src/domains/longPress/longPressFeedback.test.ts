@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createLongPressStore, type PendingLongPress } from '@weasel-js/routing';
-import type { CanvasExtensionApi } from '../../canvas/canvasExtension';
+import type { CanvasExtensionApi } from '../../canvas/extension/canvasExtension';
 import type { RenderLayer } from '../../core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createLongPressFeedbackContribution, type LongPressFeedbackOptions } from './longPressFeedback';

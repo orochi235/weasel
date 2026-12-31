@@ -181,7 +181,7 @@ source, and `npm run check:timers` on a `setTimeout` or `setInterval` whose dela
 "Factories are `create…`", "An options bag is named `*Options`", "A layer factory is named `create*Layer`",
 "Preset names", "Kit settings", "Every public export is documented and nameable", "Design tokens", "Sizing",
 "Layers", "Panel labels", "Numeric text", "Font families", "Appearance props"),
-`packages/react/src/useVisibleRaf.ts`, `packages/registry/src/after.ts`, `scripts/check-frame-loops.mjs`,
+`packages/react/src/useVisibleRaf.ts`, `packages/registry/src/signals/after.ts`, `scripts/check-frame-loops.mjs`,
 `scripts/check-timers.ts`, `packages/core/src/domains/chrome-caps/types.ts` (`ChromeId`),
 `packages/theme/src/numeric.module.css`, `packages/ui/src/components/DataGrid/DataGrid.module.css`,
 `packages/ui/src/components/DetailList/DetailList.module.css`, and the

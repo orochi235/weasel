@@ -29,15 +29,15 @@ export {
   gridSource as gridSnapSourceForTests, sceneOfPaths as sceneOfPathsForTests, sessionDep as snapSessionDepForTests,
 } from 'domains/snap/testing/sessionDep';
 
-export { FRAME_FIXTURE_IDS as FRAME_FIXTURE_IDSForTests, FRAME_FIXTURE_LOCAL as FRAME_FIXTURE_LOCALForTests, expectSamePose as expectSamePoseForTests, makeFrameFixture as makeFrameFixtureForTests } from '../core/scene/frameFixture';
+export { FRAME_FIXTURE_IDS as FRAME_FIXTURE_IDSForTests, FRAME_FIXTURE_LOCAL as FRAME_FIXTURE_LOCALForTests, expectSamePose as expectSamePoseForTests, makeFrameFixture as makeFrameFixtureForTests } from '../core/scene/posing/frameFixture';
 
 export { runs as pbtRunsForTests, tally as pbtTallyForTests, timeoutFor as pbtTimeoutForTests } from 'interactions/actions/pbtScene.fixture';
 
 export { CIRCLE_POSE_DESCRIPTOR as CIRCLE_POSE_DESCRIPTORForTests, circle as circleForTests } from '../core/geometry/circlePose.fixture';
 export type { CirclePose as CirclePoseForTests } from '../core/geometry/circlePose.fixture';
-export { FRAME_FIXTURE_WORLD as FRAME_FIXTURE_WORLDForTests } from '../core/scene/frameFixture';
+export { FRAME_FIXTURE_WORLD as FRAME_FIXTURE_WORLDForTests } from '../core/scene/posing/frameFixture';
 export { _resetContentHandlersForTests } from 'domains/ingestion/contentHandlers';
-export type { FrameFixtureData as FrameFixtureDataForTests, FrameFixtureLayer as FrameFixtureLayerForTests } from '../core/scene/frameFixture';
+export type { FrameFixtureData as FrameFixtureDataForTests, FrameFixtureLayer as FrameFixtureLayerForTests } from '../core/scene/posing/frameFixture';
 
 export { assertFinite as assertFiniteForTests, drive as driveForTests } from '../interactions/actions/drag.pbt.fixture';
 export type { Pt as PtForTests } from '../interactions/actions/drag.pbt.fixture';
@@ -55,15 +55,15 @@ export { usePreviewGhostLayer as usePreviewGhostLayerForTests } from '../canvas/
 
 export { pointRegionScreenArea as pointRegionScreenAreaForTests } from '../affordances/hitAffordanceRegions';
 
-export { mergeLayersWithDefaults as mergeLayersWithDefaultsForTests } from '../canvas/SceneCanvas';
+export { mergeLayersWithDefaults as mergeLayersWithDefaultsForTests } from '../canvas/SceneCanvas/SceneCanvas';
 export { useSelectionOverlayLayer as useSelectionOverlayLayerForTests } from '../canvas/SceneCanvas/useSelectionOverlayLayer';
-export { buildAffordanceAt as buildAffordanceAtForTests, chromeAffordances as chromeAffordancesForTests } from '../canvas/affordanceAt';
-export { createSlopsDebugLayer as createSlopsDebugLayerForTests } from '../canvas/slopsDebugLayer';
-export { useViewHelpers as useViewHelpersForTests } from '../canvas/useViewHelpers';
-export type { UseViewHelpersOptions as UseViewHelpersOptionsForTests } from '../canvas/useViewHelpers';
-export { ViewInputsProvider as ViewInputsProviderForTests } from '../canvas/viewInputs';
-export { ViewRegistryProvider as ViewRegistryProviderForTests, useOptionalViewRegistry as useOptionalViewRegistryForTests } from '../canvas/viewRegistry';
-export type { ViewRegistry as ViewRegistryForTests } from '../canvas/viewRegistry';
+export { buildAffordanceAt as buildAffordanceAtForTests, chromeAffordances as chromeAffordancesForTests } from '../canvas/hitTargets/affordanceAt';
+export { createSlopsDebugLayer as createSlopsDebugLayerForTests } from '../canvas/layers/slopsDebugLayer';
+export { useViewHelpers as useViewHelpersForTests } from '../canvas/viewWiring/useViewHelpers';
+export type { UseViewHelpersOptions as UseViewHelpersOptionsForTests } from '../canvas/viewWiring/useViewHelpers';
+export { ViewInputsProvider as ViewInputsProviderForTests } from '../canvas/subviews/viewInputs';
+export { ViewRegistryProvider as ViewRegistryProviderForTests, useOptionalViewRegistry as useOptionalViewRegistryForTests } from '../canvas/subviews/viewRegistry';
+export type { ViewRegistry as ViewRegistryForTests } from '../canvas/subviews/viewRegistry';
 export { targetSizesPx as targetSizesPxForTests } from '../core/device/targets';
 export type { TargetSizesPx as TargetSizesPxForTests } from '../core/device/targets';
 
@@ -73,31 +73,31 @@ export { dispatcherInsertBounds as dispatcherInsertBoundsForTests } from '../can
 export { presetActions as presetActionsForTests, presetAmbient as presetAmbientForTests, presetBuiltinTools as presetBuiltinToolsForTests, presetChromeRules as presetChromeRulesForTests, presetOwnTools as presetOwnToolsForTests, presetToolIds as presetToolIdsForTests, resolveFeatures as resolveFeaturesForTests } from '../canvas/SceneCanvas/features';
 export { layersOverPresets as layersOverPresetsForTests } from '../canvas/SceneCanvas/mergeLayers';
 export { useDispatcherOverlayLayer as useDispatcherOverlayLayerForTests } from '../canvas/SceneCanvas/useDispatcherOverlayLayer';
-export { buildSceneLayer as buildSceneLayerForTests } from '../canvas/buildSceneLayer';
+export { buildSceneLayer as buildSceneLayerForTests } from '../canvas/sceneSlot/buildSceneLayer';
 export { siteIn as siteInForTests } from '../canvas/deps/insertSite';
-export { useOptionalViewInputs as useOptionalViewInputsForTests } from '../canvas/viewInputs';
-export type { SurfaceViewInputs as SurfaceViewInputsForTests } from '../canvas/viewInputs';
+export { useOptionalViewInputs as useOptionalViewInputsForTests } from '../canvas/subviews/viewInputs';
+export type { SurfaceViewInputs as SurfaceViewInputsForTests } from '../canvas/subviews/viewInputs';
 export { legalSelection as legalSelectionForTests, settleSelection as settleSelectionForTests } from '../core/selection/legalSelection';
 
 export {
   buildDrawnScene as buildDrawnSceneForTests, drawnSpecFrom as drawnSpecFromForTests, nodeOfColor as nodeOfColorForTests, without as withoutForTests,
-} from '../canvas/drawnScene.fixture';
-export type { DrawInt as DrawIntForTests, DrawnNodeSpec as DrawnNodeSpecForTests, DrawnScene as DrawnSceneForTests, DrawnSpec as DrawnSpecForTests } from '../canvas/drawnScene.fixture';
+} from '../canvas/testing/drawnScene.fixture';
+export type { DrawInt as DrawIntForTests, DrawnNodeSpec as DrawnNodeSpecForTests, DrawnScene as DrawnSceneForTests, DrawnSpec as DrawnSpecForTests } from '../canvas/testing/drawnScene.fixture';
 export {
   carried as carriedForTests, isOperand as isOperandForTests, itemsOf as itemsOfForTests, modelParts as modelPartsForTests,
   rounded as roundedForTests, seenItems as seenItemsForTests, selfAndAbove as selfAndAboveForTests, unionOfItems as unionOfItemsForTests,
-} from '../canvas/drawnItems.fixture';
-export type { DrawnItem as DrawnItemForTests } from '../canvas/drawnItems.fixture';
-export { modelLocked as modelLockedForTests, nodeIdOf as nodeIdOfForTests } from '../canvas/boxScene.fixture';
+} from '../canvas/testing/drawnItems.fixture';
+export type { DrawnItem as DrawnItemForTests } from '../canvas/testing/drawnItems.fixture';
+export { modelLocked as modelLockedForTests, nodeIdOf as nodeIdOfForTests } from '../canvas/testing/boxScene.fixture';
 
-export type { BuildAffordanceAtOptions, ChromeAffordanceOptions } from '../canvas/affordanceAt';
+export type { BuildAffordanceAtOptions, ChromeAffordanceOptions } from '../canvas/hitTargets/affordanceAt';
 export type { ChromeCaps, ViewRuleInputs } from '../domains/chrome-caps/useChromeCaps';
-export type { CreateSlopsDebugLayerOptions } from '../canvas/slopsDebugLayer';
+export type { CreateSlopsDebugLayerOptions } from '../canvas/layers/slopsDebugLayer';
 export type { DispatcherOverlayStyle } from '../canvas/SceneCanvas/useDispatcherOverlayLayer';
 export type { EnabledPresets } from '../canvas/SceneCanvas/features';
-export type { HierarchicalAdapter } from '../canvas/buildSceneTree';
+export type { HierarchicalAdapter } from '../canvas/sceneSlot/buildSceneTree';
 export type { PickView } from '../canvas/SceneCanvas/useScenePickers';
 export type { Selectable } from '../core/selection/legalSelection';
-export type { SurfaceHandle, ViewRegistration } from '../canvas/viewRegistry';
-export type { ViewMarkerRegistry } from '../canvas/viewMarkers';
-export type { ViewHelpersBundle } from '../canvas/useViewHelpers';
+export type { SurfaceHandle, ViewRegistration } from '../canvas/subviews/viewRegistry';
+export type { ViewMarkerRegistry } from '../canvas/subviews/viewMarkers';
+export type { ViewHelpersBundle } from '../canvas/viewWiring/useViewHelpers';

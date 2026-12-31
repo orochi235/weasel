@@ -375,14 +375,14 @@ with no names, so every name it writes is qualified, such as `icon('core:bold')`
 `components/Rulers/Rulers.tsx`; `components/PlotDataPanel/PlotDataPanel.tsx`, `PlotTableView.tsx`, `rowIds.ts`,
 `valueControl.ts`; and the module stylesheets' class lists. Beside them: `scripts/vite-component-entries.ts`;
 `packages/ui/src/components/PanelCells/model.ts` (`effectiveSections`, `nodeLeafValue`, `sharedValue`,
-`kindBreakdown`) and `conditions.ts` (heads); `packages/ui/src/components/Prefs/hidden.tsx`, `commitPolicy.ts`, and
+`kindBreakdown`) and `conditions.ts` (heads); `packages/ui/src/components/Prefs/schemaReads/hidden.tsx`, `commitPolicy.ts`, and
 `useParamsPolicy.ts` (heads); `packages/ui/src/components/Disabled/Disabled.tsx` (`HoldProps`);
 `packages/prefs/src/scopedUnit.ts` and `sources/prefsSource.ts` (`sharedReading`);
-`packages/core/src/core/scene/NodeProperties.ts`, `unitScopes.ts` (`sceneSharedUnitScopes`), and `nodeGates.ts`
-(`withoutPageStructure`); `packages/core/src/canvas/SceneCanvas/nodeTraits.ts` and `presetTraits.ts`;
+`packages/core/src/core/scene/nodeState/NodeProperties.ts`, `unitScopes.ts` (`sceneSharedUnitScopes`), and `nodeGates.ts`
+(`withoutPageStructure`); `packages/core/src/canvas/SceneCanvas/SceneCanvas/nodeTraits.ts` and `presetTraits.ts`;
 `packages/core/src/domains/paths/useAnchorFields.ts`; `packages/geom/src/paths/anchorFields.ts`; and
 `packages/icons/src/react/IconRegistryProvider.tsx` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: how ui's panel engine draws rows, tabs, and marks for
 `SelectionPanel` (`packages/ui/src/components/PanelCells/panelSections.tsx`, `panelSource.ts`, `selection.tsx`);
-and the `params.panel` settings' values and defaults (`packages/ui/src/components/Prefs/commitPolicy.ts`).
+and the `params.panel` settings' values and defaults (`packages/ui/src/components/Prefs/form/commitPolicy.ts`).

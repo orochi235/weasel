@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type SnapCollect, type SnapMark } from '@weasel-js/core';
 import { nearestInSpan } from '@weasel-js/geom/nd';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { pose3, type Pose3 } from '../pose3';
+import { createCamera } from '../orbit/camera';
+import { pose3, type Pose3 } from '../projection/pose3';
 import { ballReach } from './reach.fixture';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 

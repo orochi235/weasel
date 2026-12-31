@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { closeContours } from '../closeContours';
-import { openTypeParser } from '../opentypeParser';
+import { closeContours } from '../parsing/closeContours';
+import { openTypeParser } from '../parsing/opentypeParser';
 import type { Component, Glyph, GlyphReader } from './glyf';
 import { readGlyphs } from './glyf';
 import { glyphPathData, outlineOf } from './glyphOutline';

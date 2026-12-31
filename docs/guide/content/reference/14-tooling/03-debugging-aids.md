@@ -198,9 +198,9 @@ overlay layer.
 
 `scripts/is-it-stale.mjs`, `scripts/lib/help.mjs`, `scripts/lib/bundle-regions.mjs`, `scripts/dev-ports.json`,
 `scripts/vite-build-info.ts`, `apps/shared/buildInfo.ts`, `packages/core/src/version.ts`,
-`packages/registry/src/isDev.ts`, `packages/routing/src/dlog.ts`, `packages/ui/src/dlog.ts`,
+`packages/registry/src/signals/isDev.ts`, `packages/routing/src/dlog.ts`, `packages/ui/src/dlog.ts`,
 `packages/core/src/debug/` (`flag.ts`, `override.ts`, `parseDebugFlags.ts`, `useDebugSink.ts`, `index.ts`),
 `packages/core/src/canvas/` (`CursorCoordsHud.tsx`, `PickHud.tsx`, `ModalityHud.tsx`, `useHudPointer.ts`,
-`hud.module.css`), `packages/core/src/canvas/SceneCanvas/DevHuds.tsx`,
-`packages/core/src/canvas/SceneCanvas/devProps.ts`, `packages/core/src/canvas/deps/inspection.ts`, and
+`hud.module.css`), `packages/core/src/canvas/SceneCanvas/SceneCanvas/DevHuds.tsx`,
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/devProps.ts`, `packages/core/src/canvas/deps/inspection.ts`, and
 `packages/core/src/barrel/canvas.ts` (2026-12-13).

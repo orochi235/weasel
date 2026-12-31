@@ -7,12 +7,12 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
 import { add, intersectRayPlane, pointOnRay, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { createSnap3dDep } from '../deps';
+import { createSnap3dDep } from '../world/deps';
 import { coord, paneAt, paneFractions, pose, runs, tally, timeoutFor, v3, viewport } from '../pbt.fixture';
-import { aabbOfPose, type Pose3 } from '../pose3';
-import { projectPoint, rayAt, rectOf, viewProjectionOf, type Viewport3d } from '../project';
-import { projectAabbToScreen } from '../screen';
-import type { Scene3d, World3d } from '../world';
+import { aabbOfPose, type Pose3 } from '../projection/pose3';
+import { projectPoint, rayAt, rectOf, viewProjectionOf, type Viewport3d } from '../projection/project';
+import { projectAabbToScreen } from '../projection/screen';
+import type { Scene3d, World3d } from '../world/world';
 import { boxProbes } from './probes3d';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 

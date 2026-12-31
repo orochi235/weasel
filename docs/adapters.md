@@ -125,7 +125,7 @@ fresh at each invocation. A descriptor declares what it reads in `requires`,
 and dev builds warn when an invoker touches a dep it didn't declare.
 
 The schema is `DepSchema` in
-`packages/core/src/interactions/actions/depSchema.ts`. Core keys:
+`packages/core/src/interactions/actions/depTypes/depSchema.ts`. Core keys:
 
 | Dep | What it carries |
 |---|---|

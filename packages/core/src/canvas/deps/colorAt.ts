@@ -12,7 +12,7 @@ import type { RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { ColorAtDep } from 'interactions/actions/depSchema';
 import { DEFAULT_FLATTEN_TOLERANCE_PX, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle } from '@weasel-js/renderer';
-import { createLayerSampler, type LayerSampler } from '../layerSample';
+import { createLayerSampler, type LayerSampler } from '../pixelReads/layerSample';
 
 /** What the dep reads at each sample: the layers and how the canvas draws them now. */
 export interface ColorAtSource {

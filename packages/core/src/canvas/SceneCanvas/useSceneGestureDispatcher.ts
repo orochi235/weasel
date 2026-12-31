@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/routing/react';
 import { routedEntries } from '@weasel-js/routing/internal';
 import type { Affordance } from 'affordances/types';
-import type { SelectionChrome } from '../selectionChrome';
+import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import { EMPTY_CHROME_STATE } from 'core/selection/chromeState';
 import type { View } from 'core/viewport/view';
 import type { RuleCtx } from 'domains/chrome-caps';
@@ -14,11 +14,11 @@ import { useCallback, useLayoutEffect, useEffect, useInsertionEffect, useMemo, u
 import type { Contribution } from '../../tools/overlayBinding';
 import type { ToolsApi } from '../../tools/overlayBinding';
 import { useDispatchDepSources } from '../deps/dispatchSources';
-import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordance } from '../affordanceAt';
+import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordance } from '../hitTargets/affordanceAt';
 import { useChromeAffordances } from './useChromeAffordances';
-import type { CanvasExtensionApi, SceneCanvasApi } from '../canvasExtension';
+import type { CanvasExtensionApi, SceneCanvasApi } from '../extension/canvasExtension';
 import { useKitSettingsDepSource } from '../deps/kitSettings';
-import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
+import { useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegistry';
 import { useSurfaceRouting } from './useSurfaceRouting';
 import { FALLBACK_MAPPING, type CoordMapping, type CoordTraceEntry } from './coordTrace';
 import type { SceneCanvasLongPress } from './props';

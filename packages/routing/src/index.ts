@@ -51,7 +51,7 @@ export interface DepSchema {
   /** The menu host of the `ActionsProvider` in scope. */
   menuHost?: import('./menus/menuHost').MenuHost;
   /** The canvas's dispatch trace, for a dep to record a mode switch into. */
-  dispatchTrace?: import('./interactions/dispatcher/dispatchTrace').DispatchTrace;
+  dispatchTrace?: import('./interactions/dispatcher/records/dispatchTrace').DispatchTrace;
   /** The canvas's rule context now, its surface's own camera's: what an `eligible` rule is evaluated against
    *  outside dispatch, by `ActionsRegistry.trigger`, a menu, a palette or a bar. A dispatcher given
    *  `getRuleCtx` publishes it. */
@@ -177,8 +177,8 @@ export type { ActionParams, ActionTuning, TunedBinding } from './interactions/ac
 export { bindingId, overriddenBindings, resolveBindingOverrides } from './interactions/actions/bindingOverrides';
 export type { BindingOverrides, ResolvedBindingOverrides } from './interactions/actions/bindingOverrides';
 export { roleReader, keysHeld, roleMods } from './interactions/actions/modifierRoles';
-export { modifierStateOf } from './interactions/dispatcher/inputFacts';
-export type { ImmediateParams } from './interactions/dispatcher/inputFacts';
+export { modifierStateOf } from './interactions/dispatcher/surface/inputFacts';
+export type { ImmediateParams } from './interactions/dispatcher/surface/inputFacts';
 export type { ModifierRole, ModifierRoles, RoleKeys, RoleRebinds } from './interactions/actions/modifierRoles';
 
 export type {
@@ -190,8 +190,8 @@ export {
 } from './interactions/actions/toolOffhand';
 export type { ToolOffhandBindingSpec } from './interactions/actions/toolOffhand';
 export { BETWEEN_GESTURES } from './interactions/actions/betweenGestures';
-export { eligibleNow } from './interactions/dispatcher/ranking';
-export { isEmptyOngoingHandle } from './interactions/dispatcher/inFlightGestures';
+export { eligibleNow } from './interactions/dispatcher/routes/ranking';
+export { isEmptyOngoingHandle } from './interactions/dispatcher/running/inFlightGestures';
 export { eligibleViewFor, enabledFor } from './interactions/actions/runGates';
 
 // ─── dispatcher ───────────────────────────────────────────────────────────
@@ -202,12 +202,12 @@ export type {
   DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing, DispatcherContext, KeyReach, UiOngoingControl, UiOngoingStart,
   ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions, Dispatcher,
 } from './interactions/dispatcher/dispatcher';
-export * from './interactions/dispatcher/dispatchRecord';
-export * from './interactions/dispatcher/matcher';
-export * from './interactions/dispatcher/predicates';
+export * from './interactions/dispatcher/records/dispatchRecord';
+export * from './interactions/dispatcher/routes/matcher';
+export * from './interactions/dispatcher/routes/predicates';
 export { createLongPressStore, LONG_PRESS_MS } from '@weasel-js/gestures';
 export type { PendingLongPress, LongPressState, LongPressStore } from '@weasel-js/gestures';
-export type { LongPressOptions } from './interactions/dispatcher/longPressState';
+export type { LongPressOptions } from './interactions/dispatcher/surface/longPressState';
 export {
   ANY_MODS, DRAG_THRESHOLD_PX, pastDragThreshold, CONTROL_SELECTOR, isInControlWithin, isPrimaryPress, pressedElementOf,
 } from '@weasel-js/gestures';
@@ -306,4 +306,4 @@ export type { MenuCustomAt, MenuSources } from './menus/resolveMenu';
 export type { MenuAccess } from './menus/compoundRows';
 
 export { takeSurfaceKeys } from './interactions/dispatcher/dispatchCore';
-export { beginSurfaceReplay } from './interactions/dispatcher/surfaceReplay';
+export { beginSurfaceReplay } from './interactions/dispatcher/surface/surfaceReplay';

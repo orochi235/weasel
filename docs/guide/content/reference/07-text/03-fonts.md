@@ -405,7 +405,7 @@ the head of `distanceTransform.ts`), and `src/outline/` (`outlineRegistry.ts`, `
 `opentypeParser.ts`, `readOutlineSource.ts`, `localFonts.ts`, `fontEmbedding.ts`, and the heads and exports of
 `sfnt.ts`, `woff.ts`, `gposKerning.ts`, and `dataFork.ts`). Beside them: `OUTLINE_MIN_SCREEN_PX` and
 `textOutlineMinScreenSize` in `packages/renderer/src/draw/text.ts` and `rendererTypes.ts`, the font re-exports in
-`packages/core/src/barrel/renderer.ts`, the renderer options in `packages/core/src/canvas/renderSceneToPixels.ts`,
+`packages/core/src/barrel/renderer.ts`, the renderer options in `packages/core/src/canvas/headless/renderSceneToPixels.ts`,
 `apps/shared/defaultFont.ts`, the font lines of `apps/draw/vite.config.ts`, and the head of
 `scripts/check-fonts.ts` (2026-12-13).
 

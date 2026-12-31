@@ -7,12 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
 import { sceneClipTargets } from './animation/clipTargets';
 import { remapSkin } from './animation/rig/skinBinding';
-import { builtLayersOf } from './canvas/layerSlots';
-import { createPathOverlay } from './canvas/pathOverlay';
+import { builtLayersOf } from './canvas/layers/layerSlots';
+import { createPathOverlay } from './canvas/layers/pathOverlay';
 import { insertBuilds } from './canvas/SceneCanvas/presetTraits';
 import { presetOwnTools, resolveFeatures } from './canvas/SceneCanvas/features';
-import { createNodeFnFields } from './core/scene/nodeFnFields';
-import { samePoseValue } from './core/scene/poseSnapshot';
+import { createNodeFnFields } from './core/scene/nodeFields/nodeFnFields';
+import { samePoseValue } from './core/scene/poseWrites/poseSnapshot';
 import { shapeKindInfo } from './core/shapeKinds';
 import type { Tool } from './tools/overlayBinding';
 

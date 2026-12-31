@@ -32,7 +32,7 @@ import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { PickingView } from 'interactions/actions/depSchema';
 import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
-import { gateSnapshot } from '../sceneLayerPaint';
+import { gateSnapshot } from '../sceneView/sceneLayerPaint';
 import {
   polygonRegion,
   poseOutline,

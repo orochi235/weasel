@@ -8,7 +8,7 @@ import type { BmFont, BmFontChar } from './FontAtlas';
 import { verticalPair } from './faceMetrics';
 import { isDefaultIgnorable } from './defaultIgnorable';
 import type { DynamicFace } from './dynamic/dynamicAtlas';
-import type { OutlineFace } from './outline/OutlineFace';
+import type { OutlineFace } from './outline/parsing/OutlineFace';
 import type { ResolveResult } from './registerFont';
 
 /** Where a face's advances, kerning and baseline come from. */

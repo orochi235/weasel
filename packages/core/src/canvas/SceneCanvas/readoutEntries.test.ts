@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RenderLayer } from 'core/layers/render';
-import { composeOrderedLayers } from '../layerOrder';
+import { composeOrderedLayers } from '../layers/layerOrder';
 import { readoutEntries } from './useSceneCanvasLayers';
 
 const layer = (id: string): RenderLayer<unknown> => ({ id, label: id, space: 'screen', draw: () => [] });

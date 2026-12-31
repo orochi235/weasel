@@ -6,8 +6,8 @@ import { createLongPressFeedbackContribution } from '../../domains/longPress/lon
 import { createViewMarkerContribution } from '../../domains/viewports/viewMarkerDrag';
 import { useTools, type Contribution, type Tool, type ToolsApi } from '../../tools/overlayBinding';
 import { alwaysOn } from '@weasel-js/routing/react';
-import { useWithProvidedAmbient } from '../ambientContributions';
-import type { SurfaceContribution } from '../surfaceContribution';
+import { useWithProvidedAmbient } from '../extension/ambientContributions';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 import {
   presetActions,
   presetAmbient,

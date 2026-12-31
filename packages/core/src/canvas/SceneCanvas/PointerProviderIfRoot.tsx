@@ -7,8 +7,8 @@
  */
 import type { MutableRefObject, ReactNode, RefObject } from 'react';
 import { PointerScope } from '@weasel-js/routing/react';
-import type { CanvasExtensionApi } from '../canvasExtension';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { useOptionalViewRegistry } from '../subviews/viewRegistry';
 import { worldPointAt } from './worldPointAt';
 import { usePublishPointer } from '../../input/usePublishPointer';
 

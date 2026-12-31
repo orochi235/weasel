@@ -1,8 +1,8 @@
 import type { TextStyle } from '../textStyle';
 import { resolveTextStyle } from '../textStyle';
 import { resolveRuns } from '../runs/resolveRuns';
-import { cachedLayoutRuns } from '../layout/layoutCache';
-import { scaleRuns, shrinkScale } from '../layout/textFit';
+import { cachedLayoutRuns } from '../layout/caching/layoutCache';
+import { scaleRuns, shrinkScale } from '../layout/fitting/textFit';
 
 /** Options for `measureTextBounds`. */
 export interface MeasureTextBoundsOptions {

@@ -373,16 +373,16 @@ the pointer: `follow(store)` switches to `store` (a no-op for the one followed, 
 `packages/editing/src/tools/` (`rect/`, `ellipse/`, `line/`, `polygon/`, `star/`, `image/`, `shared/`,
 `toolOptions.ts`, `toolSets.ts`); `packages/editing/src/presets/insert.ts`, `tools.ts`, `composites.ts`, and
 `edit.ts`; `packages/editing/src/namedPresets.ts`, `engineStandardActions.ts`, `engine.ts`, `presets.ts`,
-`actionGroups.ts`, and `index.ts`; `packages/core/src/interactions/actions/insertDeps.ts`,
+`actionGroups.ts`, and `index.ts`; `packages/core/src/interactions/actions/depTypes/insertDeps.ts`,
 `actionParamSchema.ts`, `defaultCommitAdapter.ts`, and `planeInput.ts`; `packages/core/src/interactions/gestures/types.ts`;
 `packages/core/src/canvas/deps/insertFactories.ts`, `insertParent.ts`, and `insertSite.ts`;
-`packages/core/src/canvas/insertPreviewExtent.ts`; `packages/core/src/canvas/SceneCanvas/props.ts`,
+`packages/core/src/canvas/previews/insertPreviewExtent.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts`,
 `presetBuild.ts`, `features.ts`, `nodeTraits.ts`, and `toolRegistry.ts`; `packages/core/src/core/shapeKinds.ts`
 and `scene/minSize.ts`; `packages/core/src/domains/paths/shapeGenerator.ts`; `packages/core/src/domains/snap/roles.ts`;
 `packages/routing/src/interactions/actions/overlay.ts`; `packages/text-tools/src/tools/sticky/useStickyTool.ts`
 (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how the dispatcher's overlay layer paints each
-preview kind (`packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts`); the span snap in full
+preview kind (`packages/core/src/canvas/SceneCanvas/SceneCanvas/insertPreviewCommands.ts`); the span snap in full
 (`createSpanSnap`, `packages/core/src/domains/snap/spanSnap.ts`); how `insertLanding` measures a quantized
 landing; and the `copies` a container draws content under (`copiesWithin`).

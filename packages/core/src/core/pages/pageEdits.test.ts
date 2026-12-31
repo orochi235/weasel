@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from '../scene/scene';
-import { composeWorldPose } from '../scene/composePose';
-import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../scene/composeFrame';
-import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import { unionOfChildrenVia } from '../scene/unionOfChildren';
+import { composeWorldPose } from '../scene/posing/composePose';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../scene/posing/composeFrame';
+import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
+import { unionOfChildrenVia } from '../scene/posing/unionOfChildren';
 import { RECT_POSE_DESCRIPTOR } from '../geometry/poseDescriptor';
 import type { NodeId } from '../scene/types';
 import {

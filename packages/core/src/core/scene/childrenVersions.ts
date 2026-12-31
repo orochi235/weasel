@@ -2,9 +2,9 @@
  * The versions behind `Scene.childrenVersion`: the last change after which each container's children may read
  * otherwise, caught up from the touch journal when asked.
  */
-import { createAncestorClimb } from './ancestorClimb';
-import { sourcesOf, type DependentsIndex } from './dependents';
-import type { JournalSpan, TouchJournal } from './touchJournal';
+import { createAncestorClimb } from './hierarchy/ancestorClimb';
+import { sourcesOf, type DependentsIndex } from './derived/dependents';
+import type { JournalSpan, TouchJournal } from './store/touchJournal';
 import type { NodeId } from './types';
 
 export interface ChildrenVersionsEnv {

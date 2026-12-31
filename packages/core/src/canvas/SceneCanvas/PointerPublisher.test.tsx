@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, fireEvent, createEvent } from '@testing-library/react';
 import { useEffect } from 'react';
-import { SceneCanvas } from '../SceneCanvas';
+import { SceneCanvas } from './SceneCanvas';
 import { useScene } from 'core/scene/useScene';
 import { usePointerContext, type PointerContextValue } from '@weasel-js/routing/react';
 

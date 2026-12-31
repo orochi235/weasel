@@ -4,10 +4,10 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { SceneCanvas } from '../SceneCanvas';
+import { SceneCanvas } from './SceneCanvas';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import type { SurfaceContribution } from '../surfaceContribution';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 import { useTools } from '../../tools/overlayBinding';
 import { WeaselProvider } from '../../WeaselProvider';
 

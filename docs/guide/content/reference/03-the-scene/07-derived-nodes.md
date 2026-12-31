@@ -363,8 +363,8 @@ the same table ([§3.8](08-what-a-container-does-for-its-children.md),
 `unionOfChildren.ts`, `booleanGroup.ts`, `booleanOfChildren.ts`, `derivedParts.ts`, `nodeFnFields.ts`,
 `serialization.ts`, `snapshotShape.ts`, and `pathEffects/` (`index.ts`, `derive.ts`, `effects.ts`, `source.ts`,
 `tween.ts`, `textAlong.ts`, `foundHidden.ts`); `packages/core/src/core/ops/setDependsOn.ts`;
-`packages/core/src/core/pages/pagePlacement.ts`; `packages/core/src/interactions/actions/followerMoves.ts`;
-`packages/core/src/canvas/derivedPath.ts`; `packages/core/src/canvas/nodeShapes/derivedPainter.ts`;
+`packages/core/src/core/pages/pagePlacement.ts`; `packages/core/src/interactions/actions/transforms/followerMoves.ts`;
+`packages/core/src/canvas/nodeDraw/derivedPath.ts`; `packages/core/src/canvas/nodeShapes/derivedPainter.ts`;
 `packages/core/src/domains/pathEffects/` (`index.ts`, `readSource.ts`, `hiddenSources.ts`, `effectSources.ts`,
 `useEffectSourcesLayer.ts`); `packages/core/src/barrel/*.ts`, `packages/core/src/import-shims/engine.ts`, and
 `packages/core/src/import-shims/ops.ts` for the exports; the tests `derivedPose.test.ts`, `derivedPath.test.ts`,

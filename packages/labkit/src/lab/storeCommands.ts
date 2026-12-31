@@ -1,7 +1,7 @@
 import type { ClockRegistry } from '@weasel-js/clock';
 import { useMemo } from 'react';
 import { useStore } from 'zustand/react';
-import type { LabMarks } from '../annotations/labMarks';
+import type { LabMarks } from '../annotations/records/labMarks';
 import type { ConfigRule, LeafRenderer } from '../config/types';
 import type { InstrumentList } from '../instrument/types';
 import type { LabStore } from '../state/store';

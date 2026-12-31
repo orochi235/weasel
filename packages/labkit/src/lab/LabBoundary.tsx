@@ -7,9 +7,9 @@ import {
 import { PointerBoundary } from '@weasel-js/routing/react';
 import { ThemeContext } from '@weasel-js/theme/react';
 import { type Context, createElement, type ReactNode } from 'react';
-import { AnnotationsContext } from '../annotations/AnnotationsContext';
-import { LabMarkStoresContext } from '../annotations/labMarkStores';
-import { AnnotationPreloadContext } from '../annotations/preload';
+import { AnnotationsContext } from '../annotations/controls/AnnotationsContext';
+import { LabMarkStoresContext } from '../annotations/records/labMarkStores';
+import { AnnotationPreloadContext } from '../annotations/records/preload';
 import { CameraContext } from '../canvas/CameraInput';
 import { CameraWheelContext } from '../canvas/CameraWheelContext';
 import { CanvasStackContext } from '../canvas/CanvasStackContext';

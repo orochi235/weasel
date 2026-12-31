@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import type { RenderLayer } from 'core/layers/render';
 import { createPreviewPaths, PREVIEW_PATHS_LAYER_ID } from './previewPaths';
 

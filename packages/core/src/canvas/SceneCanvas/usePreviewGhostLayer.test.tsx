@@ -6,8 +6,8 @@ import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
 import type { Node, RectPose } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import type { OngoingHandle } from '@weasel-js/routing';
-import { publishPreviews } from '../publishPreviews';
-import type { GesturePreviewSource } from '../gestureBounds';
+import { publishPreviews } from '../previews/publishPreviews';
+import type { GesturePreviewSource } from '../frame/gestureBounds';
 import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 
 type N = Node<null, 'main' | 'off', RectPose>;

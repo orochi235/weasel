@@ -9,7 +9,7 @@ import { createActionDeps } from './buildDeps';
 import type { DepName, DepRegistry } from './depRegistry';
 import type { ActionDeps } from './invoker';
 import { eligibleViewFor, enabledFor } from './runGates';
-import { eligibleNow } from '../dispatcher/ranking';
+import { eligibleNow } from '../dispatcher/routes/ranking';
 import type { InvocationOrigin } from './pressScope';
 import type { GestureWhere, LastOperationHost } from './lastOperation';
 import { bindKeeps, keepParams, tunedParams, withResolvedParams, type ActionTuning } from './tuning';

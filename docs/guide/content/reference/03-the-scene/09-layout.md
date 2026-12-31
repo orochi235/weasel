@@ -347,9 +347,9 @@ the node without its layout ([§3.19](19-saving-and-loading.md)).
 `types.ts`, `nodeTypes.ts`, `scene.ts`, `useSceneOptions.ts`, `poseWrites.ts`, `sceneRegistry.ts`,
 `serializedTypes.ts`, `serialization.ts`, `nodeFnFields.ts`, and the tests `layoutPass.carry.test.ts`,
 `layoutPass.frame.test.ts`, `layoutPass.resize.test.ts`, and `scene.layout.test.ts`;
-`packages/core/src/core/ops/setLayout.ts`; `packages/core/src/interactions/actions/dropVerdict.ts`,
+`packages/core/src/core/ops/setLayout.ts`; `packages/core/src/interactions/actions/previews/dropVerdict.ts`,
 `layoutDeps.ts`, `admitsChild.ts`, and `defaults/containerScroll.ts`; `packages/core/src/animation/reflow.ts`;
-`packages/core/src/canvas/SceneCanvas/props.ts`; `packages/core/src/barrel/*.ts`, `import-shims/engine.ts`,
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts`; `packages/core/src/barrel/*.ts`, `import-shims/engine.ts`,
 and `import-shims/ops.ts`; `packages/guides/src/index.ts`, `layout/perContainer.ts`, `layout/snaps.ts`, and
 `layout/strategies/` (`index.ts`, `freeform.ts`, `tileGrid.ts`, `snapPoint.ts`, `slots.ts`,
 `arrangements.ts`, `pack.ts`, `quadtree.ts`, `sequence.ts`); and in `packages/editing/src/actions/move/`,

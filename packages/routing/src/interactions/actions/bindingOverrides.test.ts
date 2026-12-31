@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { key } from '@weasel-js/gestures';
 import { createDispatcher } from '../dispatcher/dispatcher';
 import { makeCtx, makeRegistry } from '../dispatcher/testing/dispatcherStubs';
-import type { InputEvent } from '../dispatcher/matcher';
+import type { InputEvent } from '../dispatcher/routes/matcher';
 import type { Contribution } from '../../contributions/types';
 import { ActionsNode } from './ActionsProvider';
 import type { Action } from './action';

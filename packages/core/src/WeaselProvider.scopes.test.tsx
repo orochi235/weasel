@@ -9,7 +9,7 @@ import {
 import type { Action, DepName, DepSource } from '@weasel-js/routing';
 import { asNodeId } from 'core/scene/types';
 import { useScene } from 'core/scene/useScene';
-import { SceneCanvas } from './canvas/SceneCanvas';
+import { SceneCanvas } from './canvas/SceneCanvas/SceneCanvas';
 import { WeaselProvider } from './WeaselProvider';
 
 beforeAll(() => {

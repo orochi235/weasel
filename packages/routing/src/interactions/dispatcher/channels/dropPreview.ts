@@ -7,9 +7,9 @@ import { deepEqual } from '@weasel-js/registry';
 import type { Action } from '../../actions/action';
 import { createActionDeps } from '../../actions/buildDeps';
 import type { ActionDeps } from '../../actions/invoker';
-import type { DispatcherContext, ResolveOnlyResult } from '../dispatcherApi';
-import { previewParams } from '../inputFacts';
-import type { InputEvent } from '../matcher';
+import type { DispatcherContext, ResolveOnlyResult } from '../contract/dispatcherApi';
+import { previewParams } from '../surface/inputFacts';
+import type { InputEvent } from '../routes/matcher';
 
 export interface DropPreview {
   /** Show `winner`'s preview of `event`, replacing what an earlier call showed.

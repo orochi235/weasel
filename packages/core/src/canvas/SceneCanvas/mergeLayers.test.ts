@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defaultDrawOne } from '../defaultDrawOne';
+import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { layersOverPresets, mergeLayersWithDefaults } from './mergeLayers';
 
 describe('mergeLayersWithDefaults', () => {

@@ -9,9 +9,9 @@ import { loadFontOutlines, registerFontOutlines } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { boundsOfPath } from '@weasel-js/geom';
 import { _resetLayoutCacheForTests } from './test-seams';
-import { layoutTextPose, textFitScale, textPoseLayoutInput } from './layout/textPoseLayout';
-import { TEXT_FIT_TOLERANCE, scaleRuns } from './layout/textFit';
-import { layoutRuns } from './layout/layoutRuns';
+import { layoutTextPose, textFitScale, textPoseLayoutInput } from './layout/fitting/textPoseLayout';
+import { TEXT_FIT_TOLERANCE, scaleRuns } from './layout/fitting/textFit';
+import { layoutRuns } from './layout/measure/layoutRuns';
 import { bakeTextFit } from './bakeTextFit';
 import { fitBoxToText } from './fitBoxToText';
 import { measureTextBounds } from './measure/measureTextBounds';
@@ -19,8 +19,8 @@ import { textLineBoxes } from './measure/lineBoxes';
 import { caretIndexAt } from './hitTest';
 import { textToPath } from './textToPath';
 import type { TextPose } from './pose';
-import { registerShaper } from './layout/shaperRegistry';
-import type { ShapedGlyph, TextShaper } from './layout/shaperSeam';
+import { registerShaper } from './layout/shaping/shaperRegistry';
+import type { ShapedGlyph, TextShaper } from './layout/shaping/shaperSeam';
 
 const INTER = resolve(import.meta.dirname, '../../../assets/fonts/inter/inter.ttf');
 

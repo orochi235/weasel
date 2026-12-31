@@ -5,7 +5,7 @@
 import type { View } from 'core/viewport/view';
 import type { LodPick } from './lodState';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { overChildren, splitOverChildren } from '../overChildren';
+import { overChildren, splitOverChildren } from '../sceneSlot/overChildren';
 
 /** How strongly the old drawing and the new one show `t` of the way through a change. With nothing on one side, the other
  *  fades straight in or out. */

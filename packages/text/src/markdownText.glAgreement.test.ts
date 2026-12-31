@@ -7,8 +7,8 @@ import { bidi } from '@weasel-js/bidi';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { layoutCanvasRuns, type CanvasMeasureFn } from './markdownText';
-import { layoutRuns } from './layout/layoutRuns';
-import { registerBidi } from './layout/bidiRegistry';
+import { layoutRuns } from './layout/measure/layoutRuns';
+import { registerBidi } from './layout/bidi/bidiRegistry';
 import type { ResolvedRun } from './runs/resolveRuns';
 
 /** Every glyph of the atlas advances 10 at its size, 32. */

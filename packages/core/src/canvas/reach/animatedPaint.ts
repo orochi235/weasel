@@ -1,6 +1,6 @@
 /** Which nodes animated paint changed, which the scene's own change feed does not say. */
 import type { ColorOverrideRegistry } from '@weasel-js/animator';
-import type { PaintOverrides } from '../paintOverrides';
+import type { PaintOverrides } from '../nodeDraw/paintOverrides';
 
 /** Whether `id`'s color on either channel is a function of time, which paints anew at every frame. */
 const timed = (colors: ColorOverrideRegistry, id: string): boolean =>

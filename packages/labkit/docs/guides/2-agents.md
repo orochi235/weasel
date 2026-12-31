@@ -89,17 +89,17 @@ A map of the library so agents can find what they need quickly.
 | Concept | Source |
 |---|---|
 | Capability, target, store and API types | `src/annotations/types.ts` |
-| `createMarkStore` (scene-backed, one scene per target) | `src/annotations/store.ts` |
-| `useAnnotations` / `useAnnotationsOptional` | `src/annotations/AnnotationsContext.ts` |
-| `<AnnotationOverlay>` (weasel tools + selection over a target) | `src/annotations/AnnotationOverlay.tsx` |
-| `<AnnotationTargets>` (mounts one overlay per declared target) | `src/annotations/AnnotationTargets.tsx` |
-| Tool palette and weasel-tool mapping | `src/annotations/toolMap.ts` |
-| Fraction <-> world conversion | `src/annotations/frac.ts`, `src/annotations/view.ts` |
-| Staleness against `positionDependsOn` | `src/annotations/staleness.ts` |
-| Undo, routed to weasel history | `src/annotations/history.ts` |
-| Draw commands, style resolution, SVG nodes | `src/annotations/paint.ts`, `drawOne.ts`, `svgNodes.ts` |
-| Export (`capture`, `capturePlan`, SVG composition) | `src/annotations/capture.ts` |
-| `<MarkList>` sidebar panel, `<ExportMenu>` | `src/annotations/MarkList.tsx`, `ExportMenu.tsx` |
+| `createMarkStore` (scene-backed, one scene per target) | `src/annotations/records/store.ts` |
+| `useAnnotations` / `useAnnotationsOptional` | `src/annotations/controls/AnnotationsContext.ts` |
+| `<AnnotationOverlay>` (weasel tools + selection over a target) | `src/annotations/overlay/AnnotationOverlay.tsx` |
+| `<AnnotationTargets>` (mounts one overlay per declared target) | `src/annotations/controls/AnnotationTargets.tsx` |
+| Tool palette and weasel-tool mapping | `src/annotations/tools/toolMap.ts` |
+| Fraction <-> world conversion | `src/annotations/markModel/frac.ts`, `src/annotations/overlay/view.ts` |
+| Staleness against `positionDependsOn` | `src/annotations/markModel/staleness.ts` |
+| Undo, routed to weasel history | `src/annotations/records/history.ts` |
+| Draw commands, style resolution, SVG nodes | `src/annotations/export/paint.ts`, `drawOne.ts`, `svgNodes.ts` |
+| Export (`capture`, `capturePlan`, SVG composition) | `src/annotations/export/capture.ts` |
+| `<MarkList>` sidebar panel, `<ExportMenu>` | `src/annotations/controls/MarkList.tsx`, `ExportMenu.tsx` |
 
 ## Capability quick reference
 

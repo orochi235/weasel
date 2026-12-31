@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { linearScale, type ContinuousScaleFactory } from '@weasel-js/scale';
-import { prefNumberScale } from '../Prefs/prefNumberScale';
+import { prefNumberScale } from '../Prefs/leafDrawing/prefNumberScale';
 import type { BandTick } from './BandRuler';
 import { drawnAxis } from './scale';
 import { useTrackPointer } from './useTrackPointer';

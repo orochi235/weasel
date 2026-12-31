@@ -11,7 +11,7 @@ import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import { DepRegistryProvider } from '@weasel-js/routing/react';
-import '../actions/depSchema';
+import '../actions/depTypes/depSchema';
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { createLongPressStore, type LongPressStore } from '@weasel-js/routing';

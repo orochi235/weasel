@@ -3,7 +3,7 @@ import { act, render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { ActionsContext } from './ActionsProvider';
 import type { ActionsRegistry } from './registry';
-import type { UiOngoingControl } from '../dispatcher/dispatcherApi';
+import type { UiOngoingControl } from '../dispatcher/contract/dispatcherApi';
 import { useOngoingAction, type OngoingAction } from './useOngoingAction';
 
 function fakeRegistry(name: string, log: string[]): ActionsRegistry {

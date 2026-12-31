@@ -168,9 +168,9 @@ release land?".
 ## Read from
 
 `docs/releasing.md`, `.changeset/config.json`, `packages/core/src/version.ts`,
-`packages/core/src/canvas/kitRequirements.ts`, `packages/core/src/canvas/surfaceContribution.ts` (`requires`),
-`packages/core/src/canvas/SceneCanvas/useContributionRoles.ts` (`versionCheck`),
-`packages/core/src/core/scene/serializedTypes.ts`, `serialization.ts`, `historyForm.ts`, and `sceneRegistry.ts`
+`packages/core/src/canvas/extension/kitRequirements.ts`, `packages/core/src/canvas/extension/surfaceContribution.ts` (`requires`),
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/useContributionRoles.ts` (`versionCheck`),
+`packages/core/src/core/scene/saving/serializedTypes.ts`, `serialization.ts`, `historyForm.ts`, and `sceneRegistry.ts`
 (`NodeUpgrade`), `packages/core/src/core/persistence/sceneDocument.ts`,
 `packages/prefs/src/open.ts`, `migrate.ts`, and `stamp.ts`, `scripts/check-published-versions.mjs`, and the
 repository's `CLAUDE.md` ("Releases") (2026-12-12).

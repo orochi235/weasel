@@ -11,7 +11,7 @@ import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { useAnnotations } from '../annotations/AnnotationsContext';
+import { useAnnotations } from '../annotations/controls/AnnotationsContext';
 import type { AnnotationsApi } from '../annotations/types';
 import { f } from '../config/builder';
 import { defineInstrument } from '../instrument/defineInstrument';

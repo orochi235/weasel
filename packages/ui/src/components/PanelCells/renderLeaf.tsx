@@ -5,8 +5,8 @@
  */
 import type { ReactNode } from 'react';
 import type { ControlForm } from '../ActionButton/controlForm';
-import { renderLeaf, type LeafParts } from '../Prefs/renderLeaf';
-import { withRowControl } from '../Prefs/surfaceControls';
+import { renderLeaf, type LeafParts } from '../Prefs/leafDrawing/renderLeaf';
+import { withRowControl } from '../Prefs/leafDrawing/surfaceControls';
 import { PropertyControl, type PropertyControlProps } from '../Properties/PropertyField';
 import { ObjectLeaf } from './ObjectLeaf';
 import type { LeafContext, LeafRenderer } from './renderContext';

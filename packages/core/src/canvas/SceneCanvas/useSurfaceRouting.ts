@@ -1,7 +1,7 @@
 /** What the gesture dispatcher reads from the surface's view registry. */
 import { useMemo } from 'react';
 import type { UseGestureDispatcherOptions } from '@weasel-js/routing/react';
-import { surfaceLocal, type ViewRegistry } from '../viewRegistry';
+import { surfaceLocal, type ViewRegistry } from '../subviews/viewRegistry';
 
 /**
  * The dispatcher's routing to registered views, and its canvas-local mapping

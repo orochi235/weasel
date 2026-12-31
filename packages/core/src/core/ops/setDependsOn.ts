@@ -1,5 +1,5 @@
 import type { Op } from './types';
-import { sameDependsOn } from '../scene/dependents';
+import { sameDependsOn } from '../scene/derived/dependents';
 import { priorFor } from './alreadyHolds';
 
 type DependsOn = SetDependsOnArgs['from'];

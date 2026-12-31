@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { nodeShapesOf, type NodeShapeEntry } from '../NodeShape';
+import { nodeShapesOf, type NodeShapeEntry } from '../shapeTrait/NodeShape';
 import { resolveFeatures } from './features';
 import { presetShapes, usePresetShapes } from './presetTraits';
 

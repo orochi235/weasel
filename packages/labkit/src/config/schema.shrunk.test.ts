@@ -1,7 +1,7 @@
 /** Shrunk counterexamples from `schema.pbt.test.ts` and `sectionTree.pbt.test.ts`, kept as plain examples. */
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
-import { isStale, seenValues } from '../annotations/staleness';
+import { isStale, seenValues } from '../annotations/markModel/staleness';
 import { f } from './builder';
 import { drawsOwn } from './drawsOwn';
 import { configFromPrefs } from './fromPrefs';

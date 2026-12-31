@@ -6,8 +6,8 @@
  */
 import { freshId } from '@weasel-js/registry';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
-import { sameValue } from '../scene/sameValue';
-import { heldIndex } from '../scene/stackIndex';
+import { sameValue } from '../scene/posing/sameValue';
+import { heldIndex } from '../scene/hierarchy/stackIndex';
 import type { NodeId, Scene } from '../scene/types';
 import type { Page, PlacedPage } from './pages';
 import { placeOnPages, PAGE_PLACES_WRITTEN_BY_EDIT } from './placeOnPages';

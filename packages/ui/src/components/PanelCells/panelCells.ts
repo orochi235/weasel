@@ -2,16 +2,16 @@
  * A panel row's leaves as cells: each leaf's context over the selected nodes,
  * and the control it draws in a row or in a bar.
  */
-import { withBarLabel } from '../Bar/renderBarLeaf';
+import { withBarLabel } from '../Bar/fields/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import { AUTO, sharedReading, sourceResetPlan, type PrefAliasTargets, type ResetWrite, type SelectionSource } from '@weasel-js/prefs';
 import { sourceLeafContext } from '../PrefsSource/leafContext';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import { leafRendererOf } from '../PrefsSource/rendererOf';
-import { aliasDisabledAt } from '../Prefs/aliasDisabledAt';
-import type { LiveControl } from '../Prefs/commitPolicy';
-import type { EntryAt } from '../Prefs/entry';
-import type { PrefFieldChoice } from '../Prefs/schema';
+import { aliasDisabledAt } from '../Prefs/schemaReads/aliasDisabledAt';
+import type { LiveControl } from '../Prefs/form/commitPolicy';
+import type { EntryAt } from '../Prefs/entries/entry';
+import type { PrefFieldChoice } from '../Prefs/schemaReads/schema';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
 import { panelLeafKey, panelLeafPlace, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
 import { boundWrites, leafAcross } from './nodeBounds';

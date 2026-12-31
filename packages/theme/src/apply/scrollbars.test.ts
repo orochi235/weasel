@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ThemeDefinition } from '../model/definition';
 import { bake } from '../engine/bake';
-import { axisDependencies } from '../engine/deps';
+import { axisDependencies } from '../engine/derivation/deps';
 import { emitCss } from '../engine/emit/css';
 
 const MODE = { mode: { default: 'dark', values: { dark: {}, light: {} } } } as const;

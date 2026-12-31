@@ -1,6 +1,6 @@
 import type { NodeId, Scene } from '../../core/scene/types';
-import { composeWorldPose, rebaseLocalPose, type PoseAdapter, type PoseComposition } from '../../core/scene/composePose';
-import { scenePoseAdapter } from '../../core/scene/scenePoseAdapter';
+import { composeWorldPose, rebaseLocalPose, type PoseAdapter, type PoseComposition } from '../../core/scene/posing/composePose';
+import { scenePoseAdapter } from '../../core/scene/store/scenePoseAdapter';
 
 /** The part of a scene a rig reads: its nodes, and how a container's pose carries what is in it. */
 export interface RigNodeSource<TPose> {

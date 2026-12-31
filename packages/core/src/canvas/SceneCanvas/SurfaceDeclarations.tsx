@@ -1,8 +1,8 @@
-import { CanvasView, type CanvasViewProps } from '../CanvasView';
+import { CanvasView, type CanvasViewProps } from '../subviews/CanvasView';
 import type { AddedView } from './useSceneCanvasHandle';
-import { AddedViewRegistrationContext } from '../viewRegistry';
-import { ViewMarker } from '../ViewMarker';
-import type { SurfaceContribution } from '../surfaceContribution';
+import { AddedViewRegistrationContext } from '../subviews/viewRegistry';
+import { ViewMarker } from '../subviews/ViewMarker';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 
 /** A React key for each of `ids` under `prefix`, a repeated id numbered after its first, so every declaration
  *  mounts and the surface's registry decides which one holds the id. */

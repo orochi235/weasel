@@ -143,8 +143,8 @@ axis, and the parallelogram that a non-uniform scale makes of a turned box goes 
 ## Read from
 
 `packages/core/src/core/geometry/poseDescriptor.ts`, `autoPoseDescriptor.ts`, and `pathPoseDescriptor.ts`;
-`packages/core/src/canvas/deps/poseDescriptor.ts`; `packages/core/src/canvas/SceneCanvas/props.ts` and
-`geometryProps.ts`; `packages/kernel3d/src/deps.ts` (the doc comment and signature of
+`packages/core/src/canvas/deps/poseDescriptor.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts` and
+`geometryProps.ts`; `packages/kernel3d/src/world/deps.ts` (the doc comment and signature of
 `createPoseDescriptor`); `packages/animator/src/target.ts` for `TargetAxes`; and
 `packages/core/src/barrel/interactions.ts`, `barrel/editingSeams.ts`, `barrel/paths.ts`, and
 `import-shims/engine.ts` for the exports (2026-12-12).

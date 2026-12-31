@@ -2,12 +2,12 @@ import { useMemo } from 'react';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { ChromeCaps } from 'domains/chrome-caps/useChromeCaps';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { SurfaceViewInputs } from '../viewInputs';
+import type { SurfaceViewInputs } from '../subviews/viewInputs';
 import type { Scene } from 'core/scene/types';
-import type { SceneSlotLayers } from '../layerSlots';
+import type { SceneSlotLayers } from '../layers/layerSlots';
 import { colorSamplingSettings } from '../deps/colorAt';
 import { documentLayersOf } from './useSceneColorAt';
-import type { CanvasProps } from '../canvasProps';
+import type { CanvasProps } from '../surface/canvasProps';
 
 type Picking = Pick<SurfaceViewInputs, 'boundsOf' | 'planeOfNode' | 'pickEvery' | 'pickBest' | 'kindOfNode' | 'doubleClickNames' | 'drawnNow'>
   & { adapter: unknown; boundsOfPose: unknown };

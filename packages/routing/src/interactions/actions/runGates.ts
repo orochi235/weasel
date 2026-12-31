@@ -6,7 +6,7 @@
 import type { Action } from './action';
 import { checkEnabledWith, type ActionEnabledResult } from './actionEnabled';
 import type { ActionDeps } from './invoker';
-import type { ImmediateParams } from '../dispatcher/inputFacts';
+import type { ImmediateParams } from '../dispatcher/surface/inputFacts';
 import { invokedParams } from './tuning';
 
 /** Whether `a`'s `enabled` allows a run handed `params`, and why not, asked at the point and in the view the run would

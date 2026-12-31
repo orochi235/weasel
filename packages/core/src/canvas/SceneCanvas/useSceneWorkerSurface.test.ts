@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import type { Scene } from 'core/scene/types';
-import { startSceneRenderWorker } from '../renderWorker/startSceneRenderWorker';
-import type { ToWorker } from '../renderWorker/protocol';
+import { startSceneRenderWorker } from '../renderWorker/page/startSceneRenderWorker';
+import type { ToWorker } from '../renderWorker/wire/protocol';
 import { renderHook } from '@testing-library/react';
 import { useSceneWorkerSurface, workerInputs } from './useSceneWorkerSurface';
 

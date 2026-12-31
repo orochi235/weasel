@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { OVERLAY_FACE_STATUS } from '../editOverlay';
+import { OVERLAY_FACE_STATUS } from '../editing/editOverlay';
 import { overlayReady } from './overlayReady';
 
 function loadedOverlay(): HTMLElement {

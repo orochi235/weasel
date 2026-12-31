@@ -16,7 +16,7 @@ import { createKeymapStack } from './keymapStack';
 import { useOpenKeymap } from './useOpenKeymap';
 import type { KeymapDescription } from './describeKeymap';
 import { createDispatcher } from '../interactions/dispatcher/dispatcher';
-import type { InputEvent } from '../interactions/dispatcher/matcher';
+import type { InputEvent } from '../interactions/dispatcher/routes/matcher';
 import { makeCtx, makeDepRegistry, makeRegistry } from '../interactions/dispatcher/testing/dispatcherStubs';
 
 function Probe({ def, outside, overrides, onRegistry }: {

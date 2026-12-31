@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { latnWithLanguage, oneLookup, perScriptKern, u16, u32 } from '../gposTable.fixture';
-import { writeSfnt } from '../writeSfnt';
+import { latnWithLanguage, oneLookup, perScriptKern, u16, u32 } from '../kerning/gposTable.fixture';
+import { writeSfnt } from '../container/writeSfnt';
 import { requiredSubstitution } from './requiredSubstitution';
 
 function single(start: number, count: number, delta: number): number[] {

@@ -4,8 +4,8 @@
  */
 
 import { getOwn } from '@weasel-js/registry';
-import { tableOf } from '../sfnt';
-import { tagAt } from '../tag';
+import { tableOf } from '../container/sfnt';
+import { tagAt } from '../container/tag';
 import { deltaSetIndexes } from './advances';
 import { itemVariationStore } from './itemVariationStore';
 import { inRange } from './inRange';

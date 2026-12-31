@@ -239,7 +239,7 @@ entry left it. A step skips such an op and goes on: refusing it would put every 
 
 ## Read from
 
-`packages/core/src/core/scene/historyFacade.ts`, `historyForm.ts`, `historyIds.ts`, `sceneJournals.ts`,
+`packages/core/src/core/scene/undo/historyFacade.ts`, `historyForm.ts`, `historyIds.ts`, `sceneJournals.ts`,
 `sceneSelection.ts`, `sceneRecording.ts`, `staleReplay.ts`, `opMemory.ts`, `nodeLineage.ts`, `boundOps.ts`, `useSceneOptions.ts`, and `types.ts` in the same
 directory; `packages/core/src/core/ops/registry.ts` and `createHistory.ts`;
 `packages/core/src/core/persistence/sceneDocument.ts`; and `packages/core/src/barrel/scene.ts` and

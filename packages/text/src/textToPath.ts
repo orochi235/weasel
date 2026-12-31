@@ -15,16 +15,16 @@ import {
   assertDrawnRunsOutlinable, assertRunsMeasurable, colorGlyphError, paintsOf, placedGlyphOutline,
   runHasMetrics, runMayInk,
 } from './glyphOutlines';
-import { lineDecorations } from './layout/decorationMetrics';
-import { layoutRuns } from './layout/layoutRuns';
-import { rulePaintOf, runFaces } from './layout/paintRuns';
-import { textPoseLayoutInput, type TextPoseLayoutInput } from './layout/textPoseLayout';
+import { lineDecorations } from './layout/painting/decorationMetrics';
+import { layoutRuns } from './layout/measure/layoutRuns';
+import { rulePaintOf, runFaces } from './layout/painting/paintRuns';
+import { textPoseLayoutInput, type TextPoseLayoutInput } from './layout/fitting/textPoseLayout';
 import { verticalAlignOffset, type TextVerticalAlign } from './measure/verticalAlign';
 import type { TextPose } from './pose';
 import type { StyledRun } from './runs';
 import type { ResolvedRun } from './runs/resolveRuns';
 import type { TextStyle } from './textStyle';
-import type { TextFit } from './layout/textFit';
+import type { TextFit } from './layout/fitting/textFit';
 
 export { TextOutlinesError, type TextOutlinesFailure } from './glyphOutlines';
 

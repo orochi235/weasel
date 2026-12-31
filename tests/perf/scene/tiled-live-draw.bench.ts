@@ -15,9 +15,9 @@ import { cpus, hostname, loadavg } from 'node:os';
 import { dirname } from 'node:path';
 import { createScene } from '../../../packages/core/src/core/scene/scene';
 import type { NodeId } from '../../../packages/core/src/core/scene/types';
-import { buildSceneLayers } from '../../../packages/core/src/canvas/buildSceneLayer';
-import { sceneToAdapter } from '../../../packages/core/src/canvas/sceneAdapter';
-import { createSceneLayerStamps } from '../../../packages/core/src/canvas/sceneLayerStamps';
+import { buildSceneLayers } from '../../../packages/core/src/canvas/sceneSlot/buildSceneLayer';
+import { sceneToAdapter } from '../../../packages/core/src/canvas/sceneAdapter/sceneAdapter/sceneAdapter';
+import { createSceneLayerStamps } from '../../../packages/core/src/canvas/sceneView/sceneLayerStamps';
 import { drawLayers, type LayerCommandCache, type RenderLayer } from '../../../packages/core/src/core/layers/render';
 
 const OUT = process.env.WEASEL_PERF_OUT ?? 'tests/perf/results/tiled-live-draw.json';

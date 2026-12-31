@@ -6,10 +6,10 @@
 import { fillHasInk, paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
 import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
-import type { PlacedGlyph } from './layout/layoutRuns';
+import type { PlacedGlyph } from './layout/measure/layoutRuns';
 import { isHardLineBreak } from './layout/lineBreak/lineBreaks';
-import { hasGlyphQuad } from './layout/glyphQuads';
-import { faceOutlineD } from './layout/paintRuns';
+import { hasGlyphQuad } from './layout/painting/glyphQuads';
+import { faceOutlineD } from './layout/painting/paintRuns';
 import type { ResolvedRun } from './runs/resolveRuns';
 import { glyphTurn } from './glyphTurn';
 import { SYNTHETIC_ITALIC_RADIANS } from './syntheticItalic';

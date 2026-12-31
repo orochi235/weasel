@@ -4,7 +4,7 @@ import type { PrefIcon } from '@weasel-js/prefs-schema';
 import { setOwn } from '@weasel-js/registry';
 import { mergedMenuSchema, mergeMenuDefs } from '@weasel-js/routing';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
-import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
+import { MARKS_COMMAND, takesMarks } from '../annotations/records/labMarks';
 import { headerMenuEntries, labMenuEntryCommandId } from '../chrome/headerMenuEntries';
 import { type LabChromeContext, type LabContribution, labItemCommandId } from '../chrome/labTypes';
 import { groupsOf } from '../chrome/regions/groupsOf';

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHistory, type CreateHistoryOptions, type Op } from '@weasel-js/history';
 import { pref } from '@weasel-js/prefs-schema';
 import { createDispatcher } from '../dispatcher/dispatcher';
-import type { InputEvent } from '../dispatcher/matcher';
+import type { InputEvent } from '../dispatcher/routes/matcher';
 import { makeCtx } from '../dispatcher/testing/dispatcherStubs';
 import type { Action } from './action';
 import { ActionsNode } from './ActionsProvider';

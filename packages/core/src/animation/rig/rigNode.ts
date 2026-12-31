@@ -4,7 +4,7 @@ import { boxFrameOf, invert, mat3, multiply, transformPoint, translate, type Aff
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { NodeId } from '../../core/scene/types';
-import { samePoseValue } from '../../core/scene/poseSnapshot';
+import { samePoseValue } from '../../core/scene/poseWrites/poseSnapshot';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';

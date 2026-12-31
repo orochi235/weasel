@@ -1,7 +1,7 @@
 import { nodeAsShown, type SnapProbeAt } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { add, dot, scale, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
-import { dragBoxAt, drawnSubtreeBoxes, finiteUnion, worldPoses, type Node3d, type World3d } from '../world';
+import { dragBoxAt, drawnSubtreeBoxes, finiteUnion, worldPoses, type Node3d, type World3d } from '../world/world';
 
 /** What a 3D move drags, at press. */
 export interface Subject3d {

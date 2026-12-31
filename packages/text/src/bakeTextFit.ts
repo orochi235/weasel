@@ -1,5 +1,5 @@
-import { textFitScale } from './layout/textPoseLayout';
-import { scaledLength as scaled, scaledStroke } from './layout/textFit';
+import { textFitScale } from './layout/fitting/textPoseLayout';
+import { scaledLength as scaled, scaledStroke } from './layout/fitting/textFit';
 import type { TextPose } from './pose';
 import type { StyledRun } from './runs';
 import { DEFAULT_TEXT_STYLE } from './textStyle';

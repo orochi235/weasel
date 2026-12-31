@@ -80,7 +80,7 @@ describe('findThemeTokenFallbacks', () => {
   });
 
   it('leaves core alone, which draws on a page that may load no theme', () => {
-    expect(run('packages/core/src/canvas/hud.module.css', '.x { z-index: var(--wzl-fg, 900); }')).toEqual([]);
+    expect(run('packages/core/src/canvas/hud/hud.module.css', '.x { z-index: var(--wzl-fg, 900); }')).toEqual([]);
   });
 
   it('leaves TS alone, where SVG markup may render outside the document', () => {

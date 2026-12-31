@@ -31,8 +31,8 @@ export {
   resolveRuns, resolveRunsInto, resolveRunFace, runFontSize, SCRIPT_METRICS, scriptMetrics, scriptMetricsFor, halfLeadingFor, numericWeight, isBoldWeight,
 } from './runs/resolveRuns';
 export type { ResolvedRun, RunSizeStyle, ScriptPreset } from './runs/resolveRuns';
-export { DEFAULT_DECORATION_METRICS, decorationMetrics } from './layout/decorationMetrics';
-export type { DecorationKind } from './layout/decorationMetrics';
+export { DEFAULT_DECORATION_METRICS, decorationMetrics } from './layout/painting/decorationMetrics';
+export type { DecorationKind } from './layout/painting/decorationMetrics';
 export { transformRunTexts } from './runs/textTransform';
 export type { TextTransform, RunSourceMap, TransformedRunText } from './runs/textTransform';
 export {
@@ -40,50 +40,50 @@ export {
 } from './runs/smallCaps';
 export type { FontVariantCaps, SmallCapsText } from './runs/smallCaps';
 
-export { layoutRuns } from './layout/layoutRuns';
+export { layoutRuns } from './layout/measure/layoutRuns';
 export {
   lineBreakOpportunities, isHardLineBreak, NO_BREAK, BREAK_ALLOWED, BREAK_MANDATORY,
 } from './layout/lineBreak/lineBreaks';
 export { hangs } from './layout/lineBreak/wrapLines';
-export { separatesWords } from './layout/layoutLines';
+export { separatesWords } from './layout/measure/layoutLines';
 export {
   cachedLayoutRuns,
   evictRuns,
   evictRunsForRefill,
   LAYOUT_CACHE_VARIANT_LIMIT,
   LAYOUT_CACHE_STRUCTURAL_LIMIT,
-} from './layout/layoutCache';
-export { layoutTextPose, laidOutSource, textPoseLayoutInput, textFitScale } from './layout/textPoseLayout';
-export { TEXT_FIT_TOLERANCE, type TextFit } from './layout/textFit';
+} from './layout/caching/layoutCache';
+export { layoutTextPose, laidOutSource, textPoseLayoutInput, textFitScale } from './layout/fitting/textPoseLayout';
+export { TEXT_FIT_TOLERANCE, type TextFit } from './layout/fitting/textFit';
 export { bakeTextFit } from './bakeTextFit';
-export type { TextPoseLayout, TextPoseLayoutInput } from './layout/textPoseLayout';
-export type { BidiEngine, BidiReordering, BidiAnalysis } from './layout/bidiSeam';
-export { registerBidi, registeredBidi, paragraphDirection, warnRtlWithoutEngine, holdsRtl } from './layout/bidiRegistry';
-export type { TextShaper, ShapedGlyph, ShapedCluster, ShapingContext } from './layout/shaperSeam';
-export { registerShaper, registeredShaper, warnShapingWithoutEngine } from './layout/shaperRegistry';
-export type { RegisterEngineOptions } from './layout/engineSlot';
-export { textEngineGeneration } from './layout/engineGeneration';
-export type { LayoutRunsOptions } from './layout/layoutOpts';
+export type { TextPoseLayout, TextPoseLayoutInput } from './layout/fitting/textPoseLayout';
+export type { BidiEngine, BidiReordering, BidiAnalysis } from './layout/bidi/bidiSeam';
+export { registerBidi, registeredBidi, paragraphDirection, warnRtlWithoutEngine, holdsRtl } from './layout/bidi/bidiRegistry';
+export type { TextShaper, ShapedGlyph, ShapedCluster, ShapingContext } from './layout/shaping/shaperSeam';
+export { registerShaper, registeredShaper, warnShapingWithoutEngine } from './layout/shaping/shaperRegistry';
+export type { RegisterEngineOptions } from './layout/shaping/engineSlot';
+export { textEngineGeneration } from './layout/shaping/engineGeneration';
+export type { LayoutRunsOptions } from './layout/measure/layoutOpts';
 export type {
   LaidOutRuns,
   LaidOutLineBox,
   LaidOutCell,
   PlacedGlyph,
-} from './layout/layoutRuns';
-export { glyphOutlineD, paintRuns } from './layout/paintRuns';
-export { inkCellsOf, inkedUnits, inksCell, type InkCells } from './layout/inkCells';
-export { outlineReach, ruleReaches, type InkReach } from './layout/inkReach';
-export { QUAD_STRIDE } from './layout/glyphQuads';
-export type { LaidOutQuad } from './layout/glyphQuads';
+} from './layout/measure/layoutRuns';
+export { glyphOutlineD, paintRuns } from './layout/painting/paintRuns';
+export { inkCellsOf, inkedUnits, inksCell, type InkCells } from './layout/ink/inkCells';
+export { outlineReach, ruleReaches, type InkReach } from './layout/ink/inkReach';
+export { QUAD_STRIDE } from './layout/painting/glyphQuads';
+export type { LaidOutQuad } from './layout/painting/glyphQuads';
 export type {
   PaintRunsOptions,
   PaintedRuns,
   LaidOutGroup,
   LaidOutOutlineGlyph,
   LaidOutDecoration,
-} from './layout/paintRuns';
-export type { CacheUse } from './layout/layoutCache';
-export { cachedPaintRuns } from './layout/paintCache';
+} from './layout/painting/paintRuns';
+export type { CacheUse } from './layout/caching/layoutCache';
+export { cachedPaintRuns } from './layout/painting/paintCache';
 
 export { graphemeEnds } from './measure/graphemes';
 export { joiningRuns } from './joiningRuns';

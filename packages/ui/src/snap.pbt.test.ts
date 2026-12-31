@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { linearScale, logScale, powScale, type ContinuousScaleFactory } from '@weasel-js/scale';
-import { catchStop } from './components/Properties/sliderStops';
-import { trackPlace } from './components/Properties/sliderScale';
+import { catchStop } from './components/Properties/number/sliderStops';
+import { trackPlace } from './components/Properties/number/sliderScale';
 import { finite, runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 300;

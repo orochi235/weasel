@@ -4,7 +4,7 @@ import { held } from '@weasel-js/gestures';
 import type { RuleCtx } from '../../eligibility';
 import type { DepName } from '../../index';
 import { createDispatcher, type DispatcherContext } from '../dispatcher/dispatcher';
-import type { InputEvent } from '../dispatcher/matcher';
+import type { InputEvent } from '../dispatcher/routes/matcher';
 import { ActionDisabledReason, type Action } from './action';
 import { checkEnabled } from './actionEnabled';
 import { dynamicActionId } from './actionIds';

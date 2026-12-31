@@ -3,14 +3,14 @@ import type { StyledRun } from './runs';
 import type { FaceMetrics, FontStyle } from '@weasel-js/font';
 import { resolveRunFace, scriptMetrics } from './runs/resolveRuns';
 import { piecesOf, sequenceOf, visualPiecesOf, type RunSequence } from './markdownSequence';
-import { registeredBidi, warnRtlWithoutEngine } from './layout/bidiRegistry';
-import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './layout/bidiLines';
+import { registeredBidi, warnRtlWithoutEngine } from './layout/bidi/bidiRegistry';
+import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './layout/bidi/bidiLines';
 import { createLineSetter, type PlacedRun } from './markdownLines';
 import { transformRunTexts } from './runs/textTransform';
 import { rejoinSplitPairs } from './runs/codePointCuts';
 import { hasOwnSmallCaps, smallCapsScale, smallCapsText } from './runs/smallCaps';
 import { endsHyphenated, hangs, wrapLines } from './layout/lineBreak/wrapLines';
-import { DEFAULT_TAB_SIZE } from './layout/tabStops';
+import { DEFAULT_TAB_SIZE } from './layout/fitting/tabStops';
 
 export type { StyledRun };
 

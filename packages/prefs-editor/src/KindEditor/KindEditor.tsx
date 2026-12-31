@@ -6,7 +6,7 @@ import {
   sampleLeafOf, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup } from '@weasel-js/ui';
-import { AttributesPane } from '../PrefSchemaEditor/AttributesPane';
+import { AttributesPane } from '../PrefSchemaEditor/attributes/AttributesPane';
 import { EditorPrefsProvider, useEditorPrefs, useEditorSize, type PrefSchemaEditorPrefs } from '../PrefSchemaEditor/editorPrefs';
 import { useFieldDraft } from '../PrefSchemaEditor/useFieldDraft';
 import { icon } from '../icons.gen';

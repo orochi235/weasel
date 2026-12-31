@@ -33,4 +33,4 @@ export { createSetLayoutOp as setLayout } from '../core/ops/setLayout';
 export { createSetPathOp as setPath } from '../core/ops/setPath';
 export { createSetPoseOp as setPose } from '../core/ops/setPose';
 export { createSetTextOp as setText } from '../core/ops/setText';
-export { createGeometryDataOp as geometryData } from '../interactions/actions/geometryProjection';
+export { createGeometryDataOp as geometryData } from '../interactions/actions/transforms/geometryProjection';

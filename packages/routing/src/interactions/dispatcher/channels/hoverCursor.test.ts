@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DispatchCore } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import { hoverCursorInput } from './hoverCursor';
 
 function setup() {

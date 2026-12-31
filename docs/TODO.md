@@ -481,7 +481,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 - **(P3) [human] At commit, does a text edit's style win over one changed outside the edit, or merge?** (2026-12-02)
   `useTextEdit` dresses its overlay from `getStyle` once, at open, and once the edit rewrites the node's style
-  (`restyleNode`, `packages/text-dom/src/heldNodeStyle.ts`) it holds a full `TextStyle` snapshot that commit writes
+  (`restyleNode`, `packages/text-dom/src/editing/heldNodeStyle.ts`) it holds a full `TextStyle` snapshot that commit writes
   back through `setStyle`, overwriting a change a scene action, collaborator or script made meanwhile; the overlay
   never shows it (scour text-dom_5 D1). Either answer, and redressing the overlay on an outside change, needs a
   node-changed signal `UseTextEditOptions` lacks. Closes when commit's behavior here is documented and tested in
@@ -1053,7 +1053,7 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   remapping. Closes when retargeting onto a visible path then releasing shows it, and undoing a retarget between two
   already-hidden guides leaves the original guide hidden on release.
 - **(P3) [agent] Shifted-punctuation shortcuts match a US layout only: text-dom's `toggleForKey`
-  (`packages/text-dom/src/styleShortcuts.ts`) maps `+`/`_` back through a fixed US table, so on French AZERTY
+  (`packages/text-dom/src/editing/styleShortcuts.ts`) maps `+`/`_` back through a fixed US table, so on French AZERTY
   Ctrl+Shift on the `-` key reports `6` and subscript never fires, against the documented matching on the unshifted
   character.** Give `@weasel-js/gestures` a layout reader (`navigator.keyboard.getLayoutMap()`, cached, refreshed on
   `layoutchange`, the US table as fallback) that `matchKeyEvent` uses to read a key's unshifted character by its
@@ -1316,7 +1316,7 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   makes, so a starved glyph can stay blank after the text shrinks (scour font.atlas D35, D37, D43).** Patching
   `bakeQueue.ts` was tried twice (98df3980e9 on 2026-11-20, 738282d35f on 2026-12-25), and the local fixes for these
   three conflict. Report the canvas-tier glyph records each frame draws, unbaked ones and retained surfaces included,
-  from the paint path (`packages/text/src/layout/paintCache.ts`, the renderer's text draw); compare those identities
+  from the paint path (`packages/text/src/layout/painting/paintCache.ts`, the renderer's text draw); compare those identities
   when a room is blocked; and judge the frame as it ends rather than at the next one. Closes when a test through
   `cachedLayoutRuns` and `cachedPaintRuns` shows a starved glyph baking after the visible text shrinks, with no
   unrelated redraw, and an overfull text beside a readout that changes every frame empties its pages once, with frame

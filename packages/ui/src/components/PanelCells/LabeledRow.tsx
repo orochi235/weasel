@@ -1,9 +1,9 @@
 import { Fragment, type ReactElement, type ReactNode, useId, useMemo } from 'react';
 import { holdScope, useDisabled, type DisableableProps } from '../Disabled';
 import { ReasonTold } from '../Disabled/Disabled';
-import { HiddenBadge } from '../Prefs/hidden';
-import { ResetControl } from '../Properties/ResetControl';
-import { InsideRow, useRowState } from '../Properties/rowScope';
+import { HiddenBadge } from '../Prefs/schemaReads/hidden';
+import { ResetControl } from '../Properties/rowParts/ResetControl';
+import { InsideRow, useRowState } from '../Properties/rowParts/rowScope';
 import type { RenderedCell } from './cells';
 import s from './PanelCells.module.css';
 

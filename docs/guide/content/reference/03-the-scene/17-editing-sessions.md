@@ -137,6 +137,6 @@ Previews and scroll have their own subscriptions on `overrides` and `scroll`; ne
 
 ## Read from
 
-`packages/core/src/core/scene/editingSession.ts`, `readOnlyGate.ts`, `useEditingSession.ts`, `sessionHost.ts`,
+`packages/core/src/core/scene/sessions/editingSession.ts`, `readOnlyGate.ts`, `useEditingSession.ts`, `sessionHost.ts`,
 `scrollOffsets.ts` (the `SceneScroll` doc comment), `sceneChanges.ts`, and `scene.ts` (`loadState`); and
 `packages/core/src/barrel/scene.ts` and `import-shims/engine.ts` for the exports (2026-12-12).

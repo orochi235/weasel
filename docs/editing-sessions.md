@@ -3,7 +3,7 @@
 Who owns what over one scene: the document every editor of it shares, and the editing sessions that each
 select, preview and scroll on their own. For anyone wiring two canvases, a canvas and a 3D host, or a panel
 and a main view over one scene, and for anyone changing selection, previews, scrolling or history in core.
-Designed and built 2026-11-14 (`packages/core/src/core/scene/editingSession.ts`, `sessionHost.ts`).
+Designed and built 2026-11-14 (`packages/core/src/core/scene/sessions/editingSession.ts`, `sessionHost.ts`).
 
 ## What each owns
 

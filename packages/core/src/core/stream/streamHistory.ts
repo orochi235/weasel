@@ -1,5 +1,5 @@
 import type { HistoryStep, Journal } from '@weasel-js/history';
-import { visitHistoryNodeIds } from '../scene/historyIds';
+import { visitHistoryNodeIds } from '../scene/undo/historyIds';
 import { asNodeId, type NodeId, type SceneHistory } from '../scene/types';
 
 export function observeStreamHistory(history: SceneHistory, adopt: (id: NodeId) => boolean, changed: () => void): () => void {

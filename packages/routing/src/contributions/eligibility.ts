@@ -1,4 +1,4 @@
-import type { BindingScope } from '../interactions/dispatcher/matcher';
+import type { BindingScope } from '../interactions/dispatcher/routes/matcher';
 import type { CapabilityTag } from '@weasel-js/modes';
 import type { Eligibility } from './types';
 

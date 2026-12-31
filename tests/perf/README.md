@@ -296,7 +296,7 @@ in the result file as `allocSelf <function>`. With a 5,000-glyph readout changin
 the HUD allocates 5.3 MB a frame against the DOM's 0.10, nearly all of it under the renderer's
 `drawText`, re-laying out every label whose text changed.
 
-A layout keeps its code points in columns (`packages/text/src/layout/layoutColumns.ts`): one
+A layout keeps its code points in columns (`packages/text/src/layout/caching/layoutColumns.ts`): one
 array of numbers and one of references for the whole text, where it used to return a cell and a
 placed glyph per code point with every number boxed. A painting keeps each group's quads in one
 array of numbers, `LaidOutGroup.quadData`, which the renderer draws from. A line's `cells` and

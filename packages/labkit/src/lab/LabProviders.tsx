@@ -1,7 +1,7 @@
 import type { MenuDef } from '@weasel-js/core';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
-import { createLabMarkStores, LabMarkStoresContext } from '../annotations/labMarkStores';
+import { createLabMarkStores, LabMarkStoresContext } from '../annotations/records/labMarkStores';
 import { type LabOver, LabOverProvider, useKeptOver } from '../config/over';
 import { LabStoreProvider } from '../state/context';
 import type { LabStore } from '../state/store';

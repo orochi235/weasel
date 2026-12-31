@@ -1,6 +1,6 @@
 import { createClockRegistry } from '@weasel-js/clock';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMarkStore } from './annotations/store';
+import { createMarkStore } from './annotations/records/store';
 import type { CameraView } from './canvas/CameraInput';
 import { createCameraRegistry } from './canvas/cameraRegistry';
 import { transportHoldOf } from './clock/transportHold';

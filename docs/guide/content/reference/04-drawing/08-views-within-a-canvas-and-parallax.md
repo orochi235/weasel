@@ -402,9 +402,9 @@ contribution already has one in both views; give the main canvas this one beside
 `packages/core/src/canvas/` (`CanvasView.tsx`, `canvasViewProps.ts`, `useViewOwnDeps.ts`, `useViewAim.ts`,
 `viewMarkers.ts`, `ViewMarker.tsx`, `surfaceContribution.ts`, `canvasExtension.ts`, `buildSceneTree.ts`,
 `SceneCanvas/SurfaceDeclarations.tsx`, `SceneCanvas/useSceneCanvasHandle.ts`,
-`SceneCanvas/useSceneStandardActions.ts`); `packages/core/src/interactions/actions/engineDeps.ts` and
+`SceneCanvas/useSceneStandardActions.ts`); `packages/core/src/interactions/actions/depTypes/engineDeps.ts` and
 `planeInput.ts`; `packages/core/src/core/viewport/parallax.ts`; `packages/routing/src/interactions/actions/bindingOpts.ts`,
-`packages/routing/src/interactions/dispatcher/ranking.ts`, and `dispatcherApi.ts`; `packages/parallax/` (`README.md`, `src/`);
+`packages/routing/src/interactions/dispatcher/routes/ranking.ts`, and `dispatcherApi.ts`; `packages/parallax/` (`README.md`, `src/`);
 `packages/minimap/` (`README.md`, `src/`) (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how `viewRegistry.tsx` nests views and gates

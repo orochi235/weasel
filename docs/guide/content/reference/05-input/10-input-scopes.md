@@ -243,7 +243,7 @@ registry on a `pointerdown`, a `wheel`, or a `contextmenu` that landed in its su
 `depRegistry.tsx`, `ActionsProvider.tsx`, `activeToolContext.tsx`, `registry.ts`, `scopeOperationHost.ts`, and
 `keyOrder.ts`; `packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx` and `dispatchCore.ts`
 (activation, `endOutgoingTool`); `packages/routing/src/tools/toolsScope.tsx`; `packages/routing/src/index.ts`,
-`src/react.ts`, and `package.json`; `packages/core/src/canvas/SceneCanvas.tsx` (the wrapper),
+`src/react.ts`, and `package.json`; `packages/core/src/canvas/SceneCanvas/SceneCanvas.tsx` (the wrapper),
 `src/canvas/SceneCanvas/props.ts` (`yoke`), and `useSceneStandardActions.ts` (`setDispatcher`, `history`);
 `packages/core/src/WeaselProvider.tsx`, `src/canvas/SceneCanvas/ActionsProviderIfRoot.tsx` and
 `DepRegistryProviderIfRoot.tsx`, and `src/barrel/routing.ts`; `packages/labkit/src/canvas/CanvasStack.tsx`

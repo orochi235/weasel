@@ -6,10 +6,10 @@
 import { useImperativeHandle, useMemo, type Ref } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Scene } from 'core/scene/types';
-import { isCustomEntry } from '../layerSlots';
-import { isSceneLayer } from '../renderWorker/layerRuns';
-import type { CanvasWorkerSurface } from '../renderWorker/workerStack';
-import type { FollowedClock } from '../renderWorker/startSceneRenderWorker';
+import { isCustomEntry } from '../layers/layerSlots';
+import { isSceneLayer } from '../renderWorker/stack/layerRuns';
+import type { CanvasWorkerSurface } from '../renderWorker/stack/workerStack';
+import type { FollowedClock } from '../renderWorker/page/startSceneRenderWorker';
 import type { LodOptions } from '../lod/lodWalk';
 import type { TileBudgetOptions, WorkerTileOptions } from 'core/layers/tiles';
 

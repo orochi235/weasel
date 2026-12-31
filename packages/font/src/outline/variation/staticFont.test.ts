@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { u16, u32 } from '../gposTable.fixture';
-import { tableOf } from '../sfnt';
-import { writeSfnt } from '../writeSfnt';
+import { u16, u32 } from '../kerning/gposTable.fixture';
+import { tableOf } from '../container/sfnt';
+import { writeSfnt } from '../container/writeSfnt';
 import { openInstance } from './fontInstance';
 import { readGlyphs } from './glyf';
 import { staticFont } from './staticFont';

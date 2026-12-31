@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { matchSorted } from './interactions/dispatcher/matcher';
+import { matchSorted } from './interactions/dispatcher/routes/matcher';
 
 /**
  * A bundle that reads `process.env` bare works everywhere the kit is normally

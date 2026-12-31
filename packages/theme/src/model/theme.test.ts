@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { derive } from '../engine/derive';
+import { derive } from '../engine/derivation/derive';
 import { fromDtcg } from './dtcg/fromDtcg';
 import { bake } from '../engine/bake';
 import { THEME_SOURCES } from '../generated/themes';

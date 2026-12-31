@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, loadScene } from '../scene/scene';
-import { composeWorldPose } from '../scene/composePose';
-import { scenePoseAdapter } from '../scene/scenePoseAdapter';
+import { composeWorldPose } from '../scene/posing/composePose';
+import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import type { NodeId } from '../scene/types';
 import { createPageRun, isPaged, onePage, pageNodeOf, pageIdOf, pageRunOf, replacePages } from './pageNodes';
 import { movePage, pageMembers, pagesOf, placedPagesOf, removePage, renamePage, resizePage, setPages } from './pageEdits';

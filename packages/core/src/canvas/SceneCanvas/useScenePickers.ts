@@ -6,7 +6,7 @@
 import { meanScale } from '@weasel-js/geom';
 import { useCallback, useMemo } from 'react';
 import { useKitSetting, useLatest } from '@weasel-js/react';
-import type { SceneCanvasAdapter } from '../sceneAdapter';
+import type { SceneCanvasAdapter } from '../sceneAdapter/sceneAdapter';
 import { scenePickSource, type ViewPickGates } from 'canvas/pickWalk';
 import type { ScenePickSourceOptions } from 'canvas/scenePickSource';
 import type { PlaneMap } from 'core/viewport/parallax';
@@ -21,10 +21,10 @@ import type { PaintsOwn } from 'canvas/drawnBounds';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { WorldPoint } from '@weasel-js/routing';
-import type { CanvasExtensionApi } from '../canvasExtension';
-import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegistry';
 import { useChromeBoxes } from './useChromeBoxes';
-import { gateSnapshot } from '../sceneLayerPaint';
+import { gateSnapshot } from '../sceneView/sceneLayerPaint';
 import { cameraOf, usePointPick } from './usePointPick';
 
 /**

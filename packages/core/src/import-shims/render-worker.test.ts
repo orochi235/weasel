@@ -8,11 +8,11 @@ import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import {
   defaultDrawOne, defaultPaintBounds, hostSceneRender, registerNodeShape, type NodeShapeEntry, type PaintBoundsFn, type RenderPort,
 } from './render-worker';
-import * as canvasDefaults from '../canvas/defaultDrawOne';
+import * as canvasDefaults from '../canvas/nodeDraw/defaultDrawOne';
 import { createScene } from '../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../core/scene/types';
-import { createFrameWriter } from '../canvas/renderWorker/frameWriter';
-import type { ToWorker } from '../canvas/renderWorker/protocol';
+import { createFrameWriter } from '../canvas/renderWorker/wire/frameWriter';
+import type { ToWorker } from '../canvas/renderWorker/wire/protocol';
 
 describe('@weasel-js/core/render-worker', () => {
   it('paints a node with a painter the worker registered through the entry', () => {

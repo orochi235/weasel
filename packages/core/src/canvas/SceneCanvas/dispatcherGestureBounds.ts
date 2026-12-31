@@ -10,11 +10,11 @@
 import { createEmitter } from '@weasel-js/registry';
 import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { GestureSource } from '../gestureBounds';
+import type { GestureSource } from '../frame/gestureBounds';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { boundsOfPath, transformPath } from '@weasel-js/geom';
-import { insertPreviewExtent, insertPreviewPath, isInsertPreviewDrawn } from '../insertPreviewExtent';
-import { previewPoseIn } from '../previewLookup';
+import { insertPreviewExtent, insertPreviewPath, isInsertPreviewDrawn } from '../previews/insertPreviewExtent';
+import { previewPoseIn } from '../previews/previewLookup';
 
 /**
  * Ids every in-flight handle is previewing.

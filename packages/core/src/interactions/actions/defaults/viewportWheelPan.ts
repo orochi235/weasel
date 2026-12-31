@@ -1,7 +1,7 @@
 import { ActionDisabledReason, defineAction, type Action } from '@weasel-js/routing';
 import { wheelPan } from 'core/viewport/wheelHandler';
-import type {} from '../actionParamSchema';
-import { VIEWPORT_GROUP } from '../actionGroups';
+import type {} from '../params/actionParamSchema';
+import { VIEWPORT_GROUP } from '../params/actionGroups';
 
 /** Tuning for {@link createViewportWheelPanAction}. */
 export interface ViewportWheelPanOptions {

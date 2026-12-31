@@ -7,7 +7,7 @@ import type { Point } from '@weasel-js/geom';
 import type { ActionEnabledResult } from '../interactions/actions/actionEnabled';
 import type { Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
-import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
+import type { UiOngoingControl } from '../interactions/dispatcher/contract/dispatcherApi';
 import type { MenuAccess } from './compoundRows';
 
 /** What resolving reads: the registered actions, each one's deps, how to run

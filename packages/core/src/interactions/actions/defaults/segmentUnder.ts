@@ -1,6 +1,6 @@
 import type { ActionDeps } from '@weasel-js/routing';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
-import type { EditAnchorsDep } from '../editAnchorsDep';
+import type { EditAnchorsDep } from '../depTypes/editAnchorsDep';
 import type { PolygonPath, SegmentHit } from '@weasel-js/geom';
 import { drawnSegmentAt } from './drawnSegments';
 

@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { layoutRuns } from '../layout/layoutRuns';
+import { layoutRuns } from '../layout/measure/layoutRuns';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import { DEFAULT_TEXT_STYLE } from '../textStyle';
 import { measureText } from './measureText';

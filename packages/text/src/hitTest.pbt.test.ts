@@ -7,9 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { bidi } from '@weasel-js/bidi';
 import { caretIndexAt } from './hitTest';
-import { layoutTextPose } from './layout/textPoseLayout';
-import { registerBidi, registeredBidi } from './layout/bidiRegistry';
-import type { LaidOutCell } from './layout/layoutRuns';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
+import { registerBidi, registeredBidi } from './layout/bidi/bidiRegistry';
+import type { LaidOutCell } from './layout/measure/layoutRuns';
 import type { TextPose } from './pose';
 import { mixedText, registerPropertyFont, runs, segmenterEnds, tally, timeoutFor } from './pbt.fixture';
 

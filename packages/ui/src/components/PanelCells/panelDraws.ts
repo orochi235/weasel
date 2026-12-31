@@ -3,7 +3,7 @@
  * field whose renderer does draws nothing inside the object's row.
  */
 import { prefChildrenOf, prefSectionLeaves, type PrefObject } from '@weasel-js/prefs';
-import { objectFieldContext } from '../Prefs/objectFieldContext';
+import { objectFieldContext } from '../Prefs/leafKinds/objectFieldContext';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import type { LeafCell } from './cells';
 import { isPanelSection, nodeLeafValue, panelLeafKey, panelOwnRows, type PanelRow, type PanelSection } from './model';

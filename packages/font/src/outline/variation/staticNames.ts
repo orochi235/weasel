@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { decodeName, isWide, type NameRecord, nameRecords } from '../nameTable';
+import { decodeName, isWide, type NameRecord, nameRecords } from '../container/nameTable';
 import { readInstances } from './coordinates';
 import type { FontInstance } from './fontInstance';
 

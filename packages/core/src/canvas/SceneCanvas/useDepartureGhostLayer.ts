@@ -19,12 +19,12 @@ import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeAsSh
 import type { PoseRemoval, RemovedNode } from 'core/scene/poseWrites';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Departures } from '../../animation/departures';
-import { ownCopiesOf } from '../copiesAbove';
-import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underDepartureLevels, type DepartureLevel, type GhostNode } from '../ghostTree';
-import { ownClipOf } from '../ownClip';
-import { nodeShapesOf } from '../nodeShapeRegistry';
-import type { WiredSceneSlot } from '../buildSceneLayer';
-import { isCustomEntry, type LayersMap } from '../layerSlots';
+import { ownCopiesOf } from '../bounds/copiesAbove';
+import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underDepartureLevels, type DepartureLevel, type GhostNode } from '../previews/ghostTree';
+import { ownClipOf } from '../nodeDraw/ownClip';
+import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
+import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
+import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
 
 /** A removed node with the data and the flag it was shown by, the same object every frame so what is memoized on it holds. */
 const shownAsRemoved = createPart((r: RemovedNode<unknown, { data?: unknown }>): object =>

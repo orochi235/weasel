@@ -1,5 +1,5 @@
 import type { View } from 'core/viewport/view';
-import type { NodeInkCtx } from '../nodeShapeTypes';
+import type { NodeInkCtx } from '../shapeTrait/nodeShapeTypes';
 
 interface Probe {
   view: View;

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createDispatcher, type ActionsRegistry, type Dispatcher } from '@weasel-js/routing';
-import type { SceneCanvasApi } from '../canvasExtension';
-import type { GestureSource } from '../gestureBounds';
+import type { SceneCanvasApi } from '../extension/canvasExtension';
+import type { GestureSource } from '../frame/gestureBounds';
 import { createDispatcherPreviewSources, createGestureSource } from './dispatcherGestureBounds';
-import { publishPreviews } from '../publishPreviews';
+import { publishPreviews } from '../previews/publishPreviews';
 import type { Scene } from 'core/scene/types';
 
 /**

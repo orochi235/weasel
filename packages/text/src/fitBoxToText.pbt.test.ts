@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { fitBoxToText } from './fitBoxToText';
-import { layoutTextPose } from './layout/textPoseLayout';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
 import type { TextPose } from './pose';
 import { mixedText, registerPropertyFont, runs, tally, timeoutFor } from './pbt.fixture';
 

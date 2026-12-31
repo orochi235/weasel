@@ -3,12 +3,12 @@ import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
   add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
 } from '@weasel-js/geom/3d';
-import { cameraBasis, unitUpFor } from '../camera';
-import { groundAxes } from '../ground';
-import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
-import { inDepth } from '../screen';
-import { dragOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from '../screenPose';
-import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
+import { cameraBasis, unitUpFor } from '../orbit/camera';
+import { groundAxes } from '../world/ground';
+import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../projection/project';
+import { inDepth } from '../projection/screen';
+import { dragOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from '../projection/screenPose';
+import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world/world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';

@@ -5,11 +5,11 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { SceneCanvas, type NodeId, type SceneCanvasProps } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
-import { createCamera } from '../camera';
-import { createPickNearest, createPoseDescriptor } from '../deps';
-import type { Viewport3d } from '../project';
+import { createCamera } from '../orbit/camera';
+import { createPickNearest, createPoseDescriptor } from '../world/deps';
+import type { Viewport3d } from '../projection/project';
 import { boundsOfTestNode, createTestScene, type TestData, type TestLayer } from '../testScene';
-import type { World3d } from '../world';
+import type { World3d } from '../world/world';
 import { createAxisMove } from './action';
 
 beforeAll(() => {

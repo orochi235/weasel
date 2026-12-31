@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
-import { useSceneAdapter } from '../useSceneAdapter';
+import { useSceneAdapter } from '../sceneAdapter/useSceneAdapter';
 import { createLodState } from '../lod/lodState';
 import { mergeLayersWithDefaults } from './mergeLayers';
 import { useSceneSlotLayers } from './useSceneSlotLayers';

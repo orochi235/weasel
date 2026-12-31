@@ -1,5 +1,5 @@
 import type { Mat4 } from '@weasel-js/geom/3d';
-import { logDepthUniform, type LogDepth } from '../logDepth';
+import { logDepthUniform, type LogDepth } from '../projection/logDepth';
 import { appendRunSpan, drawLineSpans, type LineSpan } from './cover';
 import { LINE_FLOATS, runEndAt } from './pack';
 import { LINE_FS, LINE_FS_LOG_DEPTH, LINE_VS } from './pass.glsl';

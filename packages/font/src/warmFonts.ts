@@ -2,7 +2,7 @@ import { pickFamilyAtlas, type ChainPick } from './familyFace';
 import { normalizeVariant, type FontStyle } from './fontStyle';
 import { isExplicitCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
-import { loadFontOutlines, outlineStatus } from './outline/outlineRegistry';
+import { loadFontOutlines, outlineStatus } from './outline/registering/outlineRegistry';
 import {
   familyFailure, familyLoads, firstRegisteredFamily, isRegisteredFamily, registeredFamilyNames,
   variantKeysOf, variantLoad, wakeFamily, wakeVariant,

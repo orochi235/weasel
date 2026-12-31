@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { dwarn } from '../../debug';
 import { admitHandlerMimes, type ContentHandlerEntry } from './contentHandlers';
 import type { ImmediateParams } from '@weasel-js/routing';
-import type {} from '../../interactions/actions/actionParamSchema';
+import type {} from '../../interactions/actions/params/actionParamSchema';
 
 const NONE: readonly ContentHandlerEntry[] = [];
 

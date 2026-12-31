@@ -299,6 +299,6 @@ sel.transition()
 In `packages/d3`: `package.json`, `README.md`, and in `src/`: `index.ts`, `types.ts`, `bind.ts`, `selection.ts`,
 `pendingRemovals.ts`, `cancelKey.ts`, `transition.ts`, `transitionHandle.ts`, `transitionRuns.ts`,
 `transitionTweens.ts`, `transitionProgress.ts`, `transitionRemoval.ts`, and `liveTransitions.ts`. Beside them:
-`packages/registry/src/after.ts`, the default easing in `packages/animator/src/engine/tweenAnimation.ts`,
+`packages/registry/src/signals/after.ts`, the default easing in `packages/animator/src/engine/tweenAnimation.ts`,
 `RECT_POSE_DESCRIPTOR` in `packages/core/src/core/geometry/poseDescriptor.ts`, and the join in
 `apps/site/demos/D3SortableDemo.tsx` (2026-12-13).

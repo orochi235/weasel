@@ -4,10 +4,10 @@ import { linear } from '@weasel-js/geom';
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { createScene } from '../core/scene/scene';
-import { effectivePose } from '../core/scene/effectivePose';
+import { effectivePose } from '../core/scene/posing/effectivePose';
 import type { NodeId, RectPose } from '../core/scene/types';
 import { useAnimator } from '@weasel-js/animator/react';
-import { createPoseOverrides } from '../core/scene/poseOverrides';
+import { createPoseOverrides } from '../core/scene/poseOverrides/poseOverrides';
 import { createReflowTransition, useAnimatedReflow, type ReflowScene, type ReflowTransitionOptions } from './reflow';
 import type { Animator, AnimatorEvent } from '@weasel-js/animator';
 

@@ -13,7 +13,7 @@ import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { createDispatcher, type Dispatcher } from '@weasel-js/routing';
 import { createViewResolver } from 'domains/viewports/viewResolver';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../actions/depSchema';
+import type { ViewApi } from '../actions/depTypes/depSchema';
 import { viewportDragPanAction } from '../actions/defaults/viewportDragPan';
 import { createDragPanContribution, DRAG_PAN_ID } from '../../tools/builtin/hand/createDragPanContribution';
 import type { InputEvent } from '@weasel-js/routing';

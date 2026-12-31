@@ -10,7 +10,7 @@
  * @packageDocumentation
  */
 
-export { isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection } from './outline/sfnt';
+export { isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection } from './outline/container/sfnt';
 export { readGlyphs } from './outline/variation/glyf';
 export { glyphPathData } from './outline/variation/glyphOutline';
 export type {

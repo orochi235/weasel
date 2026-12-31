@@ -1,7 +1,7 @@
 import { ANY_MODS } from '@weasel-js/gestures';
 import type { Contribution } from '../../overlayBinding';
 import type { DragPanParams } from '../../../interactions/actions/defaults/viewportDragPan';
-import type {} from '../../../interactions/actions/actionParamSchema';
+import type {} from '../../../interactions/actions/params/actionParamSchema';
 
 /** Id of the entry {@link createDragPanContribution} builds. */
 export const DRAG_PAN_ID = 'viewport.dragPanBinding';

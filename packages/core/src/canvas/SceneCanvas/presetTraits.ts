@@ -9,7 +9,7 @@ import { useStableByContent } from '@weasel-js/react';
 import { createExtensionRegistry, ExtensionConflictError, sameList, getOwn, setOwn } from '@weasel-js/registry';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
 import type { InsertNodeFactories } from '../deps/insertFactories';
-import { nodeShapesOf, type NodeShapeEntry } from '../NodeShape';
+import { nodeShapesOf, type NodeShapeEntry } from '../shapeTrait/NodeShape';
 import type { EnabledPresets, FeaturePreset, PresetNodeShape } from './features';
 import { inferredNodeRouting } from './defaultNodeRouting';
 

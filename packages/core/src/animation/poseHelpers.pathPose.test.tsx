@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear, PATH_L, PATH_M, PATH_Z, type Path } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION } from '../core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from '../core/scene/posing/composeFrame';
 import { createScene } from '../core/scene/scene';
-import { effectivePose } from '../core/scene/effectivePose';
-import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { effectivePose } from '../core/scene/posing/effectivePose';
+import { sceneToAdapter } from '../canvas/sceneAdapter/sceneAdapter';
 import { useAnimator } from '@weasel-js/animator/react';
 import { tweenPose, type PoseAnimationAdapter } from './poseHelpers';
 

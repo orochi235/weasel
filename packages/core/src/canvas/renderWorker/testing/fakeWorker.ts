@@ -1,6 +1,6 @@
 import { vi, type Mock } from 'vitest';
 import type { Scene } from '../../../core/scene/types';
-import type { FromWorker, ToWorker } from '../protocol';
+import type { FromWorker, ToWorker } from '../wire/protocol';
 
 export interface FakeWorker {
   worker: Worker;

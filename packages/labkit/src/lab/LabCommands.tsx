@@ -4,7 +4,7 @@ import { type MenuItemEntry, withLinks } from '@weasel-js/menu';
 import type { PrefIcon } from '@weasel-js/prefs-schema';
 import { navigateMenuLink } from '@weasel-js/ui/components/Menu';
 import { useMemo } from 'react';
-import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
+import { MARKS_COMMAND, takesMarks } from '../annotations/records/labMarks';
 import {
   type LabChromeContext,
   type LabContribution,

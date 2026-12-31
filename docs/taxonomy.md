@@ -115,7 +115,7 @@ declares and removes them with it; `mergeContributions` concatenates features
 and throws on a duplicate entry id, dep name or view id. The minimap
 (`@weasel-js/minimap`) and the HUD (`useHudContribution(hud)`) are built this
 way. `docs/extending.md` has the full map. See
-`packages/core/src/canvas/surfaceContribution.ts`.
+`packages/core/src/canvas/extension/surfaceContribution.ts`.
 
 **Eligibility** is a *set* of conditions, not one value, because one entry holds
 several at once — the hand tool is palette-selectable and space-held:
@@ -260,7 +260,7 @@ canonical z-order: `grid`, `cellHighlight`, `scene`, `selectionOverlay`, with
 slots declare an `after` or `before` anchor naming a standard slot or another
 custom key; unanchored custom slots land at the top of the stack. A standard
 slot takes a config the canvas builds its layer from, a pre-built `{ layer }`,
-or `null` to switch it off. See `packages/core/src/canvas/layerSlots.ts`.
+or `null` to switch it off. See `packages/core/src/canvas/layers/layerSlots.ts`.
 
 ### Adapter
 
@@ -792,7 +792,7 @@ bundles parts with consumer-facing composition rules) in that domains are intern
 to the kit — though a domain often exports one.
 
 The `<SceneCanvas features>` prop is a different thing. It takes behavior presets: `FeaturePreset` objects
-(`packages/core/src/canvas/SceneCanvas/features.ts`), core's by name (`select`,
+(`packages/core/src/canvas/SceneCanvas/SceneCanvas/features.ts`), core's by name (`select`,
 `move`, `draw`) or a package's by import. A preset turns behavior on for one
 canvas, where a domain directory only organizes source, and neither list is
 drawn from the other. The directory was `features/`, sharing the prop's word. Ruled 2026-10-11
@@ -974,7 +974,7 @@ and `parent`, and any node may have `children`. The opaque `data`
 field holds the consumer's domain payload; the kit never inspects it. A node may
 also carry `hidden` (not drawn) and `locked` (drawn, out of reach); each covers its
 whole subtree, and `nodeGates` folds them with the layer's flags into the one
-answer every reader asks — see `packages/core/src/core/scene/nodeGates.ts`. See
+answer every reader asks — see `packages/core/src/core/scene/nodeState/nodeGates.ts`. See
 `packages/core/src/core/scene/types.ts`.
 
 ### Group vs Selection — not the same axis
@@ -1248,7 +1248,7 @@ The kit renders on the GPU through `WeaselRenderer` (`packages/renderer/src/`),
 with WebGL2 or WebGPU; there is no 2D canvas codepath. A canvas's `backend` prop
 (`'webgl2'`, the default, `'webgpu'` or `'auto'`, or the nearest
 `CanvasBackendProvider`'s) picks one, read once when its first renderer is built.
-See `packages/core/src/canvas/canvasBackend.ts`.
+See `packages/core/src/canvas/backend/canvasBackend.ts`.
 
 
 ### Op coalescing

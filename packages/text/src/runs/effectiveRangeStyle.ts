@@ -6,7 +6,7 @@ import { styleHasFlag } from './flagRange';
 import { deepEqual } from '@weasel-js/registry';
 import { rejoinSplitPairs, snapToCodePoints } from './codePointCuts';
 import { inheritedValue, scriptScaleFor, type InheritedStyle } from './inheritedStyle';
-import { scaledLength } from '../layout/textFit';
+import { scaledLength } from '../layout/fitting/textFit';
 import { MIXED, styleAtRange } from './rangeStyle';
 import type { Mixed, RangeStyle } from './rangeStyle';
 

@@ -15,7 +15,7 @@ import { createSetSelectionOp } from 'core/ops/select';
 import { documentReads, sceneMutators } from 'core/scene/sceneMutators';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
-import type { OperandsDep } from './operands';
+import type { OperandsDep } from './depTypes/operands';
 
 /** The selection reads and writes a commit adapter takes. */
 export interface CommitSelectionMethods {

@@ -6,8 +6,8 @@
 import type { LayerRecord, Node, Scene } from 'core/scene/types';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { asNodeId } from 'core/scene/types';
-import { ownCopiesOf } from '../copiesAbove';
-import { drawnScenePoseOf } from '../drawnScenePose';
+import { ownCopiesOf } from '../bounds/copiesAbove';
+import { drawnScenePoseOf } from '../bounds/drawnScenePose';
 import { planeKey } from 'core/viewport/parallax';
 
 type AnyNode = Node<unknown, string, unknown>;

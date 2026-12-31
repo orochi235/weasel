@@ -1,6 +1,6 @@
 import type { NodeId, Scene } from '../scene/types';
-import { untrackedWithCommit } from '../scene/untrackedCommit';
-import { slotIndex } from '../scene/treeOrder';
+import { untrackedWithCommit } from '../scene/layout/untrackedCommit';
+import { slotIndex } from '../scene/hierarchy/treeOrder';
 import { dependenciesOf, type StreamCellPlan, type StreamPayload, type StreamPlacement } from './streamCellPlan';
 
 type SpecOf<TData, TLayer extends string, TPose> = Parameters<Scene<TData, TLayer, TPose>['add']>[0] & StreamPlacement;

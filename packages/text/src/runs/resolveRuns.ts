@@ -21,7 +21,7 @@ import type { ResolvedTextStyle } from '../textStyle';
 import { transformRunTexts, type RunSourceMap } from './textTransform';
 import { hasOwnSmallCaps, smallCapsScaleFor, smallCapsText } from './smallCaps';
 import { rejoinSplitPairs } from './codePointCuts';
-import type { TextShaper } from '../layout/shaperSeam';
+import type { TextShaper } from '../layout/shaping/shaperSeam';
 import { createPart } from '@weasel-js/registry';
 
 /** A run with every style resolved against the node's text style — no

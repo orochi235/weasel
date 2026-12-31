@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapProbeAt, SnapReach } from '@weasel-js/core';
 import { add, cross, multiply, normalize, scale, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraView, createCamera, type Camera3d } from '../camera';
-import { projectThrough, viewProjectionOf } from '../project';
+import { cameraView, createCamera, type Camera3d } from '../orbit/camera';
+import { projectThrough, viewProjectionOf } from '../projection/project';
 import { createSnapReach3d, type Lens3d } from './reach3d';
 
 const PANE = { x: 0, y: 0, width: 800, height: 600 };

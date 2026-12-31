@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { RedrawSource } from '../../core/layers/render';
-import { paintOverrideSources, type PaintOverrides } from '../paintOverrides';
+import { paintOverrideSources, type PaintOverrides } from '../nodeDraw/paintOverrides';
 
 const notifies = (host: { subscribe?: RedrawSource['subscribe'] } | undefined): host is RedrawSource =>
   host?.subscribe !== undefined;

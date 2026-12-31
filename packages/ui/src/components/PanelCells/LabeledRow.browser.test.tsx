@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { RowScope } from '../Properties/rowScope';
+import { RowScope } from '../Properties/rowParts/rowScope';
 import { renderWithIcons } from '../../testing/withIcons';
 import { LabeledRow } from './LabeledRow';
 

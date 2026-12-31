@@ -3,8 +3,8 @@ import { isPaged, pageNodeOf, placedPagesOf } from 'core/pages/pageNodes';
 import { pageForPoint, pasteboardOn } from 'core/pages/pagePlacement';
 import { pageHolding, type PlacedPage } from 'core/pages/pages';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
-import { admitsChild } from '../../interactions/actions/admitsChild';
-import type { CanDropIntoDep } from '../../interactions/actions/layoutDeps';
+import { admitsChild } from '../../interactions/actions/targets/admitsChild';
+import type { CanDropIntoDep } from '../../interactions/actions/depTypes/layoutDeps';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** Maps the world a point is in into the world a layer's nodes are stored in (`ViewApi.planeOf`); null when they

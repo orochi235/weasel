@@ -135,7 +135,7 @@ action set: the canvas registers them under `presets.view`, from the `pan` and `
 
 `packages/core/src/core/viewport/` (`view.ts`, `zoomAt.ts`, `zoomBounds.ts`, `fitViewToBounds.ts`,
 `clampView.ts`, `homeView.ts`, `clientToWorld.ts`, `viewportWorldRect.ts`, `useFitOnce.ts`),
-`packages/core/src/canvas/useCanvasView.ts`, `packages/core/src/canvas/SceneCanvas/viewportProp.ts`, and
+`packages/core/src/canvas/viewWiring/useCanvasView.ts`, `packages/core/src/canvas/SceneCanvas/SceneCanvas/viewportProp.ts`, and
 `docs/hooks.md` and `docs/concepts.md` for which preset registers the navigation actions (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the `InertiaOptions` and `EdgePanOptions` fields,

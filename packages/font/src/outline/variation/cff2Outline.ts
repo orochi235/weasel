@@ -4,8 +4,8 @@
  * reader takes the face's own normalized coordinates, the ones its advances, kerning and metrics use.
  */
 
-import { createReads, readCff2VariationStore, readDict, readFdSelect, readIndex } from '../cffCheck';
-import { tableOf } from '../sfnt';
+import { createReads, readCff2VariationStore, readDict, readFdSelect, readIndex } from '../container/cffCheck';
+import { tableOf } from '../container/sfnt';
 import { type CubicSink, drawCharstring } from './cff2Charstring';
 import { dataRegionScalars } from './itemVariationStore';
 

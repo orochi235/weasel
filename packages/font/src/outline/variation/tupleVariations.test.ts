@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { writeSfnt } from '../writeSfnt';
+import { writeSfnt } from '../container/writeSfnt';
 import { glyfInstance } from './glyfInstance';
 import { cvarDeltas, gvarReader } from './tupleVariations';
 

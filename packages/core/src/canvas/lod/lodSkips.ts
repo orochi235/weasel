@@ -2,7 +2,7 @@
  * The rung a view drew each node at, kept on the far side of a message channel from the view's own `LodState`: the
  * render worker sends what moved with each frame it paints, and the page's picks read the copy.
  */
-import type { LodSkipsDelta } from '../renderWorker/protocol';
+import type { LodSkipsDelta } from '../renderWorker/wire/protocol';
 import type { RungId } from './ladder';
 import { nextLodGeneration, type LodState } from './lodState';
 

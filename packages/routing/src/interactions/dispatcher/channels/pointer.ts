@@ -1,4 +1,4 @@
-import { releasedOver } from '../pointerHit';
+import { releasedOver } from '../surface/pointerHit';
 /**
  * The pointer channel: feeds each held pointer's events to the recognizer,
  * and does for it what needs a DOM — sessions, timers, haptics.
@@ -12,17 +12,17 @@ import {
 import type { KitSettingsStore } from '@weasel-js/react';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
-import { pointerGestureId } from '../gestureIds';
-import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
-import { pressOpens } from '../pressOpens';
-import { underPointer } from '../underPointer';
+import { pointerGestureId } from '../surface/gestureIds';
+import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
+import { pressOpens } from '../records/pressOpens';
+import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
 import { heldMoves } from './heldMoves';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 
 type WorldObserver = ((world: { x: number; y: number }, viewId: string | null) => void) | undefined;
 

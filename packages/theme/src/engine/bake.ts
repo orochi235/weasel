@@ -4,9 +4,9 @@ import { tokenAt } from '../model/chainTokens.ts';
 import type { SerializableColorList } from '../values/colorListItems.ts';
 import type { ThemeDefinition } from '../model/definition.ts';
 import { isSafeTokenName, type RawToken } from '../model/dtcg/types.ts';
-import { derive } from './derive.ts';
-import { mergeChain, type Lookup } from './merge.ts';
-import { declaredSteps } from './steps.ts';
+import { derive } from './derivation/derive.ts';
+import { mergeChain, type Lookup } from './settling/merge.ts';
+import { declaredSteps } from './settling/steps.ts';
 
 /**
  * A definition with every rule run: plain or `by`-varying tokens, references intact.

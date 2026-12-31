@@ -236,7 +236,7 @@ or children of one.
 
 ## Read from
 
-`packages/registry/src/reflectable.ts` and `extensionRegistry.ts`; `packages/core/src/WeaselProvider.tsx`,
+`packages/registry/src/extensions/reflectable.ts` and `extensionRegistry.ts`; `packages/core/src/WeaselProvider.tsx`,
 `canvas/nodeShapeRegistry.ts`, `canvas/NodeShape.ts`, `canvas/mountedCanvases.ts`, `canvas/useExtraLayers.ts`,
 `canvas/layerSlots.ts`, `canvas/canvasExtension.ts`, `canvas/surfaceContribution.ts`,
 `canvas/SceneCanvas/presetTraits.ts`, `canvas/SceneCanvas/useNodeKinds.ts`,
@@ -250,7 +250,7 @@ or children of one.
 `shaders/CustomPrograms.ts`, `effects/types.ts`, `paintKinds.ts`, and `textures/registerTexture.ts`;
 `packages/paint-kinds/src/paintKinds.ts`; `packages/stroke/src/strokeMarkers.ts`;
 `packages/font/src/atlasState.ts`, `registerFont.ts`, and `outline/outlineRegistry.ts`;
-`packages/text/src/layout/shaperRegistry.ts` and `bidiRegistry.ts`; `packages/export/src/exportFormats.ts`;
+`packages/text/src/layout/shaping/shaperRegistry.ts` and `bidiRegistry.ts`; `packages/export/src/exportFormats.ts`;
 `packages/diagram/src/outlines/table.ts`; `packages/quantity/src/catalog.ts` and `present.ts`;
 `packages/modes/src/registry.ts`; `packages/clock/src/registry.ts`; `packages/labkit/src/canvas/cameraRegistry.ts`,
 `lab/panelHost.ts`, `annotations/labMarkStores.ts`, and `trial/TrialScope.tsx` (2026-12-13).

@@ -3,7 +3,7 @@ import { actionItems, actionShortcuts } from '@weasel-js/routing';
 import { matchSpec, type GestureSpec, type InputEvent } from '@weasel-js/gestures';
 import { viewportZoomAction, createViewportZoomAction } from './viewportZoom';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 
 // ---------------------------------------------------------------------------
 // Helpers

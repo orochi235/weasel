@@ -356,7 +356,7 @@ the topmost of inputs given back to front.
 and `package.json`; `packages/editing/src/actions/edit/group.ts` (ungroup's `dissolves`);
 `packages/routing/src/interactions/actions/holdPreview.ts`; `packages/geom/src/booleans/` (`index.ts`, `ops.ts`,
 `adapter.ts`, `clipper.ts`, `curveBoolean.ts`, `curveFaces.ts` for its limits, `arrangement.ts` for
-`requireTolerance`) and `packages/geom/package.json`; `packages/core/src/core/scene/booleanGroup.ts` and
+`requireTolerance`) and `packages/geom/package.json`; `packages/core/src/core/scene/derived/booleanGroup.ts` and
 `booleanOfChildren.ts`; `packages/core/src/core/geometry/booleanOfPaths.ts`; the boolean lines of
 `packages/core/src/core/scene/nodeTypes.ts`, `canvas/NodeShape.ts`, `canvas/SceneCanvas/props.ts`,
 `canvas/SceneCanvas/defaultNodeRouting.ts`, and `canvas/SceneCanvas/defaultNodeProperties.ts`;

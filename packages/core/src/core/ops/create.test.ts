@@ -1,4 +1,4 @@
-import { sceneDerivedPathOf } from '../../canvas/derivedPath';
+import { sceneDerivedPathOf } from '../../canvas/nodeDraw/derivedPath';
 import { describe, expect, it } from 'vitest';
 import { createInsertOp } from './create';
 import { createDeleteOp } from './delete';

@@ -8,8 +8,8 @@ import { registerFontOutlines, loadFontOutlines, type OutlineFace } from '@wease
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { analyze, bidi, paragraphLevel } from '@weasel-js/bidi';
 import { textClusters } from './textClusters';
-import { layoutTextPose } from './layout/textPoseLayout';
-import { registerBidi } from './layout/bidiRegistry';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
+import { registerBidi } from './layout/bidi/bidiRegistry';
 import { mixedText, runs, segmenterEnds, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 150;

@@ -355,11 +355,11 @@ header), `poseWrites.ts`, `fieldEdits.ts` (`setPose`), `types.ts`, `nodeTypes.ts
 `composeRigid.transform.test.ts`, `composeSingular.test.ts`, `composePose.test.ts`,
 `layoutPass.frame.test.ts`, and `loadScene.composition.test.ts`; `packages/core/src/core/geometry/rectPose.ts`
 and `poseDescriptor.ts` (`RotatedPose`); `packages/core/src/core/ops/setPose.ts`;
-`packages/core/src/interactions/actions/poseFrame.ts`; `packages/core/src/canvas/sceneAdapter.ts`
+`packages/core/src/interactions/actions/transforms/poseFrame.ts`; `packages/core/src/canvas/sceneAdapter/sceneAdapter.ts`
 (`scenePoseReads` and the `SceneCanvasAdapter` type) and `SceneCanvas/sceneProps.ts`;
 `packages/core/src/core/adapters/types.ts` (the pose-semantics comment); `packages/geom/src/poseFrame.ts`,
 `poseRotation.ts`, and `path.ts`; `packages/routing/src/vocabulary.ts` (`Bounds`); `packages/text/src/pose.ts`;
-`packages/kernel3d/src/pose3.ts` and `composePose3.ts`; `packages/editing/src/actions/resize/held.ts` and
+`packages/kernel3d/src/projection/pose3.ts` and `composePose3.ts`; `packages/editing/src/actions/resize/held.ts` and
 `resize.contents.test.ts`; and `packages/core/src/barrel/scene.ts`, `barrel/interactions.ts`,
 `barrel/editingSeams.ts`, `barrel/routing.ts`, and `import-shims/engine.ts` for the import paths
 (2026-12-12).

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { axisHandles } from '../axisMove/handles';
-import { createCamera } from '../camera';
-import { pose3, type Pose3 } from '../pose3';
-import type { World3d } from '../world';
+import { createCamera } from '../orbit/camera';
+import { pose3, type Pose3 } from '../projection/pose3';
+import type { World3d } from '../world/world';
 import { subjectOf } from './probes3d';
 
 const UP: Vec3 = { x: 0, y: 1, z: 0 };

@@ -6,7 +6,7 @@ import {
   type PrefUnion,
 } from '@weasel-js/prefs';
 import { setOwn } from '@weasel-js/registry';
-import { entryApplier, type EntryAt } from '../Prefs/entry';
+import { entryApplier, type EntryAt } from '../Prefs/entries/entry';
 import { effectiveSections, narrowSections, nodeLeafValue, panelLeafKey, type PanelRecord, type PanelSchemaEntry, type PanelSection } from './model';
 
 /** No leaf of the schema answers for the path. */

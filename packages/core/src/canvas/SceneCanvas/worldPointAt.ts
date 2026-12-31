@@ -1,5 +1,5 @@
 import type { ViewTarget } from 'domains/viewports/viewResolver';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
 
 /**
  * A client point in the world of the view it resolved to. The canvas's own

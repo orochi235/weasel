@@ -6,7 +6,7 @@ import { targetInBlockUnits } from '../../overlays/blockFrame';
 import { boundaryInFrame, frameBoundary, targetInFrame } from '../../overlays/overlayFrame';
 import { useOverlayTarget, withPortalTarget } from '../../overlays/portalHost';
 import { useOverlayFrame } from '../../overlays/useOverlayFrame';
-import { useInBarLane } from '../Bar/barOnce';
+import { useInBarLane } from '../Bar/fold/barOnce';
 
 /** Props for {@link Popover}: React Aria's, with `open` for its `isOpen`. */
 export type PopoverProps = Omit<RACPopoverProps, 'isOpen'> & {

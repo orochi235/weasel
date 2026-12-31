@@ -2,9 +2,9 @@
 import { cmdWithholdsKeyup } from './cmdKeyup';
 import { noteRefusal } from '../../actions/refusal';
 import { sameRoute, takeEvent, type DispatchCore } from '../dispatchCore';
-import type { KeyReach } from '../dispatcherApi';
-import { reserveHeldTwin } from '../heldKeyReservation';
-import type { InputEvent } from '../matcher';
+import type { KeyReach } from '../contract/dispatcherApi';
+import { reserveHeldTwin } from '../surface/heldKeyReservation';
+import type { InputEvent } from '../routes/matcher';
 import { physicalKey, releaseOf } from './keysDown';
 import { releaseIn, stillHeld, type HeldKey } from './overKeys';
 

@@ -1,9 +1,9 @@
 import { type ReactNode, useId } from 'react';
-import { ControlBody } from './fieldControls';
-import type { PropertyControlProps } from './fieldTypes';
-import { PropertyRow, type PropertyRowLayout, type PropertyRowVariant } from './PropertyRow';
-import { type PropertyMetricProps } from './metrics';
-import { SliderCell, SliderRow } from './NumberControls';
+import { ControlBody } from './controls/fieldControls';
+import type { PropertyControlProps } from './controls/fieldTypes';
+import { PropertyRow, type PropertyRowLayout, type PropertyRowVariant } from './row/PropertyRow';
+import { type PropertyMetricProps } from './lists/metrics';
+import { SliderCell, SliderRow } from './number/NumberControls';
 
 export type {
   PropertyBooleanFieldProps,
@@ -18,7 +18,7 @@ export type {
   PropertyPaintFieldProps,
   PropertyQuantityFieldProps,
   PropertyStringFieldProps,
-} from './fieldTypes';
+} from './controls/fieldTypes';
 
 /** Row props {@link PropertyField} adds to the field it draws. The row's auto, changed, reset, and error state
  *  come from the `<RowScope>` around it. */

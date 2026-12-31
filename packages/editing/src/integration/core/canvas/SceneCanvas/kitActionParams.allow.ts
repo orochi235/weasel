@@ -27,7 +27,7 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
   'packages/diagram/src/sequence/authorActions.ts': { 20: 'reach: how near a lifeline a note click lands over it' },
   'packages/diagram/src/waypointAction.ts': { 6: 'reach: how near a guide a dragged waypoint snaps, a factory option' },
   'packages/forge/src/shell/loupe/CompareMenu.tsx': { 3: 'the device pixel ratios forge compares a story at, a menu\'s choices' },
-  'packages/kernel3d/src/tools.ts': { 0.006: 'view: radians of orbit per pixel dragged', 0.0015: 'view: dolly per pixel dragged' },
+  'packages/kernel3d/src/orbit/tools.ts': { 0.006: 'view: radians of orbit per pixel dragged', 0.0015: 'view: dolly per pixel dragged' },
   'packages/labkit/src/canvas/cameraActions.ts': { '1e-9': 'view: an unclamped zoom\'s floor, above zero' },
   'packages/labkit/src/lab/LabZoom.tsx': { '1e-9': 'view: an unclamped zoom\'s floor and the slack its ends are read with', 16: 'the zoom buttons\' icon size' },
   'packages/labkit/src/loupe/lens/compare.ts': {

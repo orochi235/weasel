@@ -360,9 +360,9 @@ labkit's `examples/3d-lab/SolidInstrument.tsx` builds a select tool this way.
 `packages/editing/src/tools/toolSets.ts`; `packages/editing/src/deps/areaSelect.ts`, `lassoSelect.ts`, and
 `presetDeps.tsx`; `packages/editing/src/presets/select.ts`, `selection.ts`, `tools.ts`, `edit.ts`, and
 `composites.ts`; `packages/editing/src/presets.ts`, `engine.ts`, `engineStandardActions.ts`, and `index.ts`;
-`packages/editing/package.json`; `packages/core/src/interactions/actions/regionSelectDeps.ts` and
-`hitSelection.ts`; `packages/core/src/canvas/selectRange.ts`, `centersBetween.ts`, and
-`SceneCanvas/selectToolProps.ts` and `presetBuild.ts`; `packages/core/src/core/scene/effectivePose.ts`
+`packages/editing/package.json`; `packages/core/src/interactions/actions/depTypes/regionSelectDeps.ts` and
+`hitSelection.ts`; `packages/core/src/canvas/hitTargets/selectRange.ts`, `centersBetween.ts`, and
+`SceneCanvas/selectToolProps.ts` and `presetBuild.ts`; `packages/core/src/core/scene/posing/effectivePose.ts`
 (`isEnvelope`); `packages/core/src/core/shapeKinds.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: `pressSelects` and how `pressTarget` treats pages;

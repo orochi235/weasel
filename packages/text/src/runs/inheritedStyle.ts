@@ -3,7 +3,7 @@ import type { TextPaint, TextStyle } from '../textStyle';
 import type { FontStyle } from '@weasel-js/font';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { StyledRun } from '../runs';
-import { scaledLength } from '../layout/textFit';
+import { scaledLength } from '../layout/fitting/textFit';
 import { numericWeight, resolveRunFace, scriptMetricsFor } from './resolveRuns';
 
 /** The node a run's absent keys inherit from. */

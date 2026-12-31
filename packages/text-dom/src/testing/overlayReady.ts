@@ -1,4 +1,4 @@
-import { OVERLAY_FACE_STATUS } from '../editOverlay';
+import { OVERLAY_FACE_STATUS } from '../editing/editOverlay';
 
 /** Wait until the host's editable overlay has settled in its requested faces, and answer the one it holds then. */
 export async function overlayReady(host: HTMLElement): Promise<HTMLElement> {

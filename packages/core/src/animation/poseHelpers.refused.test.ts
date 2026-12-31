@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
-import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { sceneToAdapter } from '../canvas/sceneAdapter/sceneAdapter';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import type { RectPose } from '../core/scene/types';
 import { springPose, tweenPose, type PoseAnimationAdapter } from './poseHelpers';

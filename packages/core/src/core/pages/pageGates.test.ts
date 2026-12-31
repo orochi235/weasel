@@ -3,12 +3,12 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import { boundsOfPath, pathContainsPoint, type Path } from '@weasel-js/geom';
 import { loadScene } from '../scene/scene';
 import { asNodeId, type RectPose } from '../scene/types';
-import { nodeGates } from '../scene/nodeGates';
-import { buildSceneTree } from '../../canvas/buildSceneTree';
-import { pickWalk, scenePickSource } from '../../canvas/pickWalk';
-import { sceneToAdapter } from '../../canvas/sceneAdapter';
-import { doubleClickTarget } from '../../canvas/doubleClickTarget';
-import { pressTarget } from '../../canvas/pressTarget';
+import { nodeGates } from '../scene/nodeState/nodeGates';
+import { buildSceneTree } from '../../canvas/sceneSlot/buildSceneTree';
+import { pickWalk, scenePickSource } from '../../canvas/picking/pickWalk';
+import { sceneToAdapter } from '../../canvas/sceneAdapter/sceneAdapter';
+import { doubleClickTarget } from '../../canvas/hitTargets/doubleClickTarget';
+import { pressTarget } from '../../canvas/hitTargets/pressTarget';
 import { PAGE_CLIP } from './pageClip';
 import { ON_PAGE as R, PAGE_A as A, PAGE_B as B, pagedScene } from './pagedFixture';
 

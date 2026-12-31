@@ -14,7 +14,7 @@ import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, t
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
-import { eligibleNow } from '../dispatcher/ranking';
+import { eligibleNow } from '../dispatcher/routes/ranking';
 import { createScopeOperationHost, depsFor } from './scopeOperationHost';
 import type { ActionEnabledResult } from './actionEnabled';
 import { eligibleViewFor, enabledFor } from './runGates';

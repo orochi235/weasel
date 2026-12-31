@@ -4,9 +4,9 @@
 
 import type { SnapCollect, SnapMark, SnapProbeAt, SnapSource, SourceCandidate } from '@weasel-js/core/engine';
 import { add, dot, len, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
-import { unitUpFor } from '../camera';
-import { groundAxes } from '../ground';
-import type { World3d } from '../world';
+import { unitUpFor } from '../orbit/camera';
+import { groundAxes } from '../world/ground';
+import type { World3d } from '../world/world';
 import { snapBoxes } from './boxIndex';
 import { boxCorner } from './probes3d';
 

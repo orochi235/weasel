@@ -3,18 +3,18 @@
    because the grid rules cross components (`.listPairs > .subpanel`,
    `.groupBody > :not(.rowColor)` name two in one selector), and a class is
    scoped to the module that declares it. Order is cascade order. */
-@import './family.css';
-@import './PropertyPanel.css';
-@import './PropertyPanel.stance.css';
-@import './PropertyList.css';
-@import './PropertyRow.css';
-@import './PropertyRow.inline.css';
-@import './unitAttach.css';
-@import './PropertyRow.fit.css';
-@import './PropertyRow.variants.css';
-@import './PropertyGroup.css';
-@import './Subpanel.css';
-@import './Subpanel.stance.css';
-@import './PropertyRow.auto.css';
-@import './PropertyRow.message.css';
-@import './ResetControl.css';
+@import './lists/family.css';
+@import './panel/PropertyPanel.css';
+@import './panel/PropertyPanel.stance.css';
+@import './lists/PropertyList.css';
+@import './row/PropertyRow.css';
+@import './row/PropertyRow.inline.css';
+@import './controls/unitAttach.css';
+@import './row/PropertyRow.fit.css';
+@import './row/PropertyRow.variants.css';
+@import './lists/PropertyGroup.css';
+@import './panel/Subpanel.css';
+@import './panel/Subpanel.stance.css';
+@import './row/PropertyRow.auto.css';
+@import './row/PropertyRow.message.css';
+@import './rowParts/ResetControl.css';

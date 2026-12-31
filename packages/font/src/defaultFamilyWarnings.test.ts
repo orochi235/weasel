@@ -3,7 +3,7 @@ import { registerFont, _resetFontRegistryForTests } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
 import { setDefaultFontFamily, _resetFallbackForTests } from './fallback';
 import { _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
-import { registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
+import { registerFontOutlines, _resetFontOutlinesForTests } from './outline/registering/outlineRegistry';
 
 /** Register `family` with an atlas whose fetch fails, so it is registered with no face. */
 async function registerFailedFont(family: string): Promise<void> {

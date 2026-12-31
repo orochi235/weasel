@@ -265,7 +265,7 @@ paint kinds are the ones registered where the render runs.
 
 ## Read from
 
-`packages/core/src/canvas/renderSceneToPixels.ts`, `renderSceneToPixelsTypes.ts`, `warmRender.ts`,
+`packages/core/src/canvas/headless/renderSceneToPixels.ts`, `renderSceneToPixelsTypes.ts`, `warmRender.ts`,
 `rasterToPng.ts`, `pixelRenderRect.ts`, `sceneViewRender.ts`, and `paintOverrides.ts`;
 `packages/core/src/barrel/input.ts` (the exports); and `packages/headless/src/host.ts`, `page.ts`,
 `pageLoad.ts`, `protocol.ts`, and `index.ts`, with the package's `package.json` (2026-12-12).

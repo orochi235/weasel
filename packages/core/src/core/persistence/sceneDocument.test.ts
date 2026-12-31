@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { asPolygonPath, rectPath } from '@weasel-js/geom';
 import { createScene, loadScene } from '../scene';
 import { asNodeId } from '../scene/types';
-import { SnapshotShapeError } from '../scene/snapshotShape';
-import { SCENE_HISTORY_FORM } from '../scene/historyForm';
+import { SnapshotShapeError } from '../scene/saving/snapshotShape';
+import { SCENE_HISTORY_FORM } from '../scene/undo/historyForm';
 import { encodeSnapshot } from './codec';
 import {
   SCENE_DOCUMENT_FORMAT, decodeSceneDocument, encodeSceneDocument, pairHistory, restorePairedHistory, sceneFingerprint,

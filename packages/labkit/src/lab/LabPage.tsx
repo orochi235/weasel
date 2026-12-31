@@ -3,7 +3,7 @@ import { type ColorList, declaredAxisChoice, type Theme } from '@weasel-js/theme
 import { ThemeProvider, useResolvedColorMode } from '@weasel-js/theme/react';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { type CSSProperties, type ReactNode, useState } from 'react';
-import { AnnotationOptions } from '../annotations/AnnotationOptions';
+import { AnnotationOptions } from '../annotations/controls/AnnotationOptions';
 import { LabFooterRegion } from '../chrome/LabChrome';
 import type { LabDensity, LabMode } from '../state/types';
 import { interstellarTheme } from '../theme/interstellar';

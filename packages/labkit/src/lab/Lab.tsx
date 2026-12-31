@@ -3,7 +3,7 @@ import { isDev } from '@weasel-js/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLabMarks } from '../annotations/labMarks';
+import { useLabMarks } from '../annotations/records/labMarks';
 import type { ClockCapability } from '../clock/trialClock';
 import { useLabClocks } from '../clock/useLabClocks';
 import type { InstrumentList } from '../instrument/types';

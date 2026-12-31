@@ -385,9 +385,9 @@ in `packages/icons/src/`, `index.ts`, `names.ts`, `spec.ts`, `mark.ts`, `shapes.
 `react.ts`, `react/IconRegistryProvider.tsx`, `react/useIconGlyph.ts`, and `react/useIconVariant.ts`;
 `packages/icons-plugin/package.json`, `README.md`, `virtual.d.ts`, and in its `src/`, `index.ts`,
 `bundlers.ts`, `virtual.ts`, `collect.ts`, `walk.ts`, `parse.ts`, `rewrite.ts`, `annotate.ts`,
-`catalog.ts`, `tables.ts`, `dev.ts`, `gens.ts`, `literal.ts`, `loaders.ts`, and `scope.ts` (its head); `packages/registry/src/reflectable.ts`
+`catalog.ts`, `tables.ts`, `dev.ts`, `gens.ts`, `literal.ts`, `loaders.ts`, and `scope.ts` (its head); `packages/registry/src/extensions/reflectable.ts`
 (the push and store options); `packages/core/src/WeaselProvider.tsx`;
-`packages/core/src/canvas/SceneCanvas/CanvasKitProviders.tsx`; and `docs/icons.md` (2026-12-13).
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/CanvasKitProviders.tsx`; and `docs/icons.md` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: how `<Icon>` draws a glyph, its
 `filled` and `mark` props, and what a missing name draws (§11.1); hud's `destination-out` mark

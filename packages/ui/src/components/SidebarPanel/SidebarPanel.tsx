@@ -2,7 +2,7 @@ import { useRef, type ReactNode, type Ref } from 'react';
 import { type AppearanceProps, useAppearance } from '../appearance';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { DisclosureMark } from '../Disclosure';
-import { type CollapseProps, useCollapse } from '../Properties/collapse';
+import { type CollapseProps, useCollapse } from '../Properties/lists/collapse';
 import { inertWhen } from '../../inertWhen';
 import { useFoldEase, type EaseFold } from './foldEase';
 import s from './SidebarPanel.module.css';

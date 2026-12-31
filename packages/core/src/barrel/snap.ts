@@ -1,7 +1,7 @@
 // ─── Snap sources and sessions ───
 export type {
   SnapBegin, SnapConstrain, SnapMods, SnapOutcome, SnapResizeBox, SnapSession,
-} from '../interactions/actions/snapDep';
+} from '../interactions/actions/depTypes/snapDep';
 export type {
   AngleCandidate, AngleCollect, Locus, SceneCanvasSnap, SnapCollect, SnapFrame, SnapGesture, SnapMark,
   SnapAnchors, SnapDetail, SnapMarks, SnapProbeAt, SnapReadoutStyle, SnapSide, SnapSource, SourceCandidate,

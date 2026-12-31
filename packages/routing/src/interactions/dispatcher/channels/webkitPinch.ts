@@ -5,8 +5,8 @@
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { containsComposed } from '../../elementAt';
 import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
-import { underPointer } from '../underPointer';
+import type { InputEvent } from '../routes/matcher';
+import { underPointer } from '../surface/underPointer';
 
 interface PinchSurface {
   element: Element;

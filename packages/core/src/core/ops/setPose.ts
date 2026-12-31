@@ -1,6 +1,6 @@
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Op } from './types';
-import { sameValue } from '../scene/sameValue';
+import { sameValue } from '../scene/posing/sameValue';
 import { priorFor } from './alreadyHolds';
 
 interface SetPoseAdapter<TPose> {

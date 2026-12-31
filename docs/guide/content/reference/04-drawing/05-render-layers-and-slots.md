@@ -361,7 +361,7 @@ under the group's id. The tile files in `core/layers/` (`tiles.ts`, `tileHost.ts
 `packages/core/src/canvas/` (`Canvas.tsx`, `canvasProps.ts`, `layerSlots.ts`, `layerOrder.ts`,
 `useLayerStack.ts`, `useExtraLayers.ts`, `layerHover.ts`, `useCanvasPaint.ts`, `buildSceneLayer.ts`,
 `drawEnvelope.ts`, `selectionChrome.ts`, `affordanceAt.ts`, `canvasExtension.ts`, `defaultDrawOne.ts`,
-`sceneLayerPaint.ts`, `SceneCanvas.tsx`), `packages/core/src/canvas/SceneCanvas/` (`mergeLayers.ts`,
+`sceneLayerPaint.ts`, `SceneCanvas.tsx`), `packages/core/src/canvas/SceneCanvas/SceneCanvas/` (`mergeLayers.ts`,
 `useSceneCanvasLayers.ts`, `useSceneSlotLayers.ts`, `usePreviewGhostLayer.ts`, `useDispatcherOverlayLayer.ts`,
 `useSelectionOverlayLayer.ts`, `props.ts`, `features.ts`, `canvasPassThrough.ts`),
 `packages/core/src/affordances/types.ts`, `packages/core/src/barrel/` (`canvas.ts`, `chrome.ts`, `renderer.ts`,

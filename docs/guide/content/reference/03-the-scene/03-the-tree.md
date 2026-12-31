@@ -341,7 +341,7 @@ with a drop is [§3.9](09-layout.md).
 `enteredGroupFrame.ts`; `packages/core/src/core/pages/pagePlacement.ts` (`groupingSite`);
 `packages/editing/src/actions/edit/group.ts`, `actions/group/enterGroup.ts`, `tools/select/groupEntry.ts`,
 `actions/reorder/reorder.ts`, `actions/swap/action.ts`, `actions/lockedWrites.ts`, and `presets/edit.ts`;
-`packages/routing/src/interactions/actions/depRegistry.tsx` (`useDepSource`), `packages/registry/src/part.ts`,
+`packages/routing/src/interactions/actions/depRegistry.tsx` (`useDepSource`), `packages/registry/src/signals/part.ts`,
 and `packages/modes/src/scopingLayer.ts`; `packages/core/src/barrel/`, `import-shims/ops.ts`, and
 `import-shims/engine.ts` for the import paths; and `docs/taxonomy.md` ("Group vs Selection") (2026-12-12).
 

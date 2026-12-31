@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { AnnotationsContext } from '../annotations/AnnotationsContext';
+import { AnnotationsContext } from '../annotations/controls/AnnotationsContext';
 import type { CameraView } from '../canvas/CameraInput';
 import { CameraWheelContext, createCameraWheels } from '../canvas/CameraWheelContext';
 import {

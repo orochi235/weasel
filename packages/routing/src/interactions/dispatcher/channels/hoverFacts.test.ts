@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DispatcherViewTarget } from '../gestureDispatcherOptions';
+import type { DispatcherViewTarget } from '../contract/gestureDispatcherOptions';
 import type { SavedRoute } from '../dispatchCore';
-import type { Dispatcher } from '../dispatcherApi';
-import type { InputEvent } from '../matcher';
+import type { Dispatcher } from '../contract/dispatcherApi';
+import type { InputEvent } from '../routes/matcher';
 import { hoverReports, type Hover } from './hoverFacts';
 
 /** Hover reports over two side-by-side views, A left of x = 100 and B right of it, each finding a body under the

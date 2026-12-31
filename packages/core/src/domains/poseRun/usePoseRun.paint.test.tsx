@@ -7,8 +7,8 @@ import { act, renderHook } from '@testing-library/react';
 import { useEffect } from 'react';
 import { createScene } from '../../core/scene/scene';
 import type { NodeId, RectPose } from '../../core/scene/types';
-import { effectivePose } from '../../core/scene/effectivePose';
-import { useFrameLoop } from '../../canvas/useFrameLoop';
+import { effectivePose } from '../../core/scene/posing/effectivePose';
+import { useFrameLoop } from '../../canvas/frame/useFrameLoop';
 import { usePoseRun } from './usePoseRun';
 
 const box = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });

@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { linear, pathFromD, poseFrameOf, transformPoint } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
-import { effectivePose } from '../core/scene/effectivePose';
-import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { effectivePose } from '../core/scene/posing/effectivePose';
+import { sceneToAdapter } from '../canvas/sceneAdapter/sceneAdapter';
 import { pathMotion } from './pathMotion';
 import { tweenPose, type PoseAnimationAdapter } from './poseHelpers';
 

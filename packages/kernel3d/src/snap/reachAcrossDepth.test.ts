@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
 import type { Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { createSnap3dDep, screenBoxOf } from '../deps';
-import { pose3, type Pose3 } from '../pose3';
-import { projectPoint, type Viewport3d } from '../project';
-import type { World3d } from '../world';
+import { createCamera } from '../orbit/camera';
+import { createSnap3dDep, screenBoxOf } from '../world/deps';
+import { pose3, type Pose3 } from '../projection/pose3';
+import { projectPoint, type Viewport3d } from '../projection/project';
+import type { World3d } from '../world/world';
 import { landing3dOf } from './landing';
 import { alignPlaneSource, boxSnapSource } from './sources';
 

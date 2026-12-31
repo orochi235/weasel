@@ -8,7 +8,7 @@ import { checkEnabled } from './actionEnabled';
 import { resolveParams, type ActionDeps, type BindingOptions, type InvocationCtx, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { dynamicActionId, type DynamicActionId } from './actionIds';
 import { showPreview } from './showPreview';
-import { inView, isEligible } from '../dispatcher/ranking';
+import { inView, isEligible } from '../dispatcher/routes/ranking';
 import { originOf, withImmediateOrigin, pressScopeOf, type PressScope } from './pressScope';
 import { pointOf, viewOf } from './runParams';
 import { runsInvoker, withInvocationSnapshot } from './tuning';

@@ -13,7 +13,7 @@ import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from './test-seams';
 import { fitBoxToText } from './fitBoxToText';
-import { layoutTextPose } from './layout/textPoseLayout';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
 import type { TextPose } from './pose';
 
 const SIZE = 32;

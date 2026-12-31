@@ -11,7 +11,7 @@ import { actionItemShortcuts, actionItemTitle, dynamicActionId, type ActionItem 
 import { useSelectionContext } from '@weasel-js/routing/react';
 import { Dialog } from '../Dialog';
 import { useAppearance } from '../appearance';
-import { PrefsDialog } from '../Prefs/PrefsDialog';
+import { PrefsDialog } from '../Prefs/form/PrefsDialog';
 import { useActionSettings } from '../ActionSettings/useActionSettings';
 import { DEFAULT_REASON_LABELS, reasonLabel } from '../ActionBar/reasonLabels';
 import { KeySequence, ShortcutKeys } from '../Keycaps';

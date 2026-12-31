@@ -4,4 +4,4 @@
  * @packageDocumentation
  */
 
-export { baselineDrop } from '../overlayBaseline';
+export { baselineDrop } from '../overlayBox/overlayBaseline';

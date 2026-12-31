@@ -1,4 +1,4 @@
-import type { ScopedBinding } from '../interactions/dispatcher/matcher';
+import type { ScopedBinding } from '../interactions/dispatcher/routes/matcher';
 import { capabilitiesAllowed, type AllowedCapabilities, type CapabilityTag } from '@weasel-js/modes';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { liveScope, type EligibilityState } from './eligibility';

@@ -9,9 +9,9 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { scenePointQuery } from './scenePointQuery';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { WorldPoint } from '@weasel-js/routing';
-import { pixelPickEvery } from '../pixelPick';
-import { scenePickIds } from '../scenePickIds';
-import type { ViewRegistry } from '../viewRegistry';
+import { pixelPickEvery } from '../pixelReads/pixelPick';
+import { scenePickIds } from '../pixelReads/scenePickIds';
+import type { ViewRegistry } from '../subviews/viewRegistry';
 import type { PickView, UseScenePickersArgs } from './useScenePickers';
 
 /** A pick view that names a whole camera, or null. */

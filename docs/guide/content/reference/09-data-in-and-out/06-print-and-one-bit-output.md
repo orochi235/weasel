@@ -384,7 +384,7 @@ and ORs the masks. The p-touch label demo (`apps/site/demos/PTouchLabelDemo.tsx`
 `packages/p-touch/src/` (`index.ts`, `tape.ts`, `render.ts`, `print.ts`, and `lbx/sceneLbx.ts`, `lbx/writeLbx.ts`,
 `lbx/shapes.ts`, `lbx/style.ts`, `lbx/carried.ts`), `packages/p-touch/package.json` and `README.md`;
 `packages/geom/src/outputGrid.ts`; `packages/renderer/src/effects/types.ts` and `draw/idRender.ts` (`idMask`);
-`packages/core/src/core/layers/layerGroup.ts` and `dims.ts`; `packages/core/src/canvas/commandRasterizer.ts`; obwat
+`packages/core/src/core/layers/layerGroup.ts` and `dims.ts`; `packages/core/src/canvas/headless/commandRasterizer.ts`; obwat
 0.3.1's `printer.d.ts`, `types.d.ts`, `profiles.js`, and `rasterCore.js`, and bil-lbx's `TAPE` and
 `AUTO_LENGTH_MAX_PT`; and the three demos above (2026-12-13).
 

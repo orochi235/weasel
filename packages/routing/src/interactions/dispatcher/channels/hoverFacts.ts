@@ -4,7 +4,7 @@
  */
 import type { EventModifiers, HoverWhere } from '@weasel-js/gestures';
 import { sameRoute, type DispatchCore, type SavedRoute } from '../dispatchCore';
-import { underPointer, type UnderPointer } from '../underPointer';
+import { underPointer, type UnderPointer } from '../surface/underPointer';
 
 export type Hover = EventModifiers & { clientX: number; clientY: number };
 

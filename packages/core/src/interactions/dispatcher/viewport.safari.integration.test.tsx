@@ -13,14 +13,14 @@ import { render, act } from '@testing-library/react';
 import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
-import '../actions/depSchema';
+import '../actions/depTypes/depSchema';
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher, type DispatcherChannels } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import { viewportWheelPanAction } from '../actions/defaults/viewportWheelPan';
 import { viewportZoomAction } from '../actions/defaults/viewportZoom';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../actions/depSchema';
+import type { ViewApi } from '../actions/depTypes/depSchema';
 
 beforeAll(() => {
   Object.defineProperty(globalThis.navigator, 'userAgent', {

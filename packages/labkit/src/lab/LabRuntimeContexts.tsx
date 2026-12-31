@@ -1,7 +1,7 @@
 import type { ClockRegistry } from '@weasel-js/clock';
 import type { RecordCache } from '@weasel-js/storage';
 import { type ReactNode, useState } from 'react';
-import { AnnotationPreloadContext } from '../annotations/preload';
+import { AnnotationPreloadContext } from '../annotations/records/preload';
 import { type CameraGestures, CameraGesturesContext } from '../canvas/cameraGestures';
 import { CameraRegistryContext, createCameraRegistry } from '../canvas/cameraRegistry';
 import { ClockRegistryContext } from '../clock/contexts';

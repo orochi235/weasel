@@ -7,7 +7,7 @@ import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/inges
 import { isNode, type CarriedItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import { dropPreview } from './dropPreview';
 
 /** Toggled on the canvas while an OS drag hovers it; consumers style it. */

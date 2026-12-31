@@ -6,7 +6,7 @@ import {
   registerCanvasFont, resetBakeBudget, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
 } from './dynamic/dynamicAtlas';
 import { BAKE_SIZE } from './dynamic/glyphRasterizer';
-import { glyphOutline, registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
+import { glyphOutline, registerFontOutlines, _resetFontOutlinesForTests } from './outline/registering/outlineRegistry';
 import { registerTestFont } from './testing/registerTestFont';
 import type { FaceMetrics } from './faceMetrics';
 import { glyphMetricsOf } from './glyphMetrics';

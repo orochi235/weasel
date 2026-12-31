@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MARK_COLOR } from '../paint';
+import { MARK_COLOR } from '../export/paint';
 import type { Annotation, AnnotationKind } from '../types';
 import { CALIBRATION_BLUE, CONTENT, EXERCISES, type Exercise, type Pt } from './exercises';
 import {

@@ -8,7 +8,7 @@ import { createLoupe } from './createLoupe';
 // WebGPU reads back later, so what was read before a change must not pass for what is there now.
 
 const gpu = vi.hoisted(() => ({ pixel: [255, 0, 0, 255], fail: false, reads: 0 }));
-vi.mock('../../../core/src/canvas/readCanvasPixels', () => ({
+vi.mock('../../../core/src/canvas/pixelReads/readCanvasPixels', () => ({
   readCanvasPixels: (_c: unknown, rect: { width: number; height: number }) => {
     gpu.reads += 1;
     if (gpu.fail) return Promise.reject(new Error('device lost'));

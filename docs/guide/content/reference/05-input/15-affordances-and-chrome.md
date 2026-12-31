@@ -480,7 +480,7 @@ on every notification.
 `packages/core/src/affordances/`: `types.ts`, `composeAffordanceLayer.ts`, `hitAffordanceRegions.ts`,
 `pathAnchors.ts`, `annulusPaint.ts`, and `index.ts`; `packages/core/src/core/selection/chromeState.ts`;
 `packages/core/src/core/device/targets.ts`; `packages/core/src/interactions/gestures/resizeHandles.ts`;
-`packages/core/src/canvas/affordanceAt.ts` and `selectionChrome.ts`; `packages/core/src/canvas/SceneCanvas/`:
+`packages/core/src/canvas/hitTargets/affordanceAt.ts` and `selectionChrome.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/`:
 `useSceneGestureDispatcher.ts` (`useAffordanceAt`), `useSceneChrome.ts`, `features.ts` (`chromeRules`,
 `presetChromeRules`), `props.ts` (`chromeVisibility`), and `presets/chrome.ts`;
 `packages/core/src/canvas/deps/chromeRules.ts`; `packages/core/src/domains/chrome-caps/`: `types.ts`,

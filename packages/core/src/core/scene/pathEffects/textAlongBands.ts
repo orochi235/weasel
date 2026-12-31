@@ -4,7 +4,7 @@
  */
 import { polygonFromPoints, runPlaceAt, type Point, type TrackRun, type TrackStation, wrapPositive } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
-import type { DerivedPart } from '../derivedParts';
+import type { DerivedPart } from '../derived/derivedParts';
 import type { EffectBand, EffectItem } from './source';
 
 /** One kept item as the band walk reads it: where its leading edge falls along the run, and its anchor line's lift. */

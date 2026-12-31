@@ -3,13 +3,13 @@ import type { NodeId } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import { createInsertOp } from 'core/ops/create';
 import { createSetLockedOp } from 'core/ops/nodeFlags';
-import { copiedRoots, subtreeIds } from '../selectionSubtree';
+import { copiedRoots, subtreeIds } from '../targets/selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
 import { worldEditToStorage, type Path } from '@weasel-js/geom';
 import { effectivePose } from 'core/scene/effectivePose';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { sceneDerivedPathOf } from 'canvas/derivedPath';
-import { scenePoseFrame } from '../poseFrame';
+import { scenePoseFrame } from '../transforms/poseFrame';
 
 /** What a copy is stored with. */
 export interface CopyPlacement {

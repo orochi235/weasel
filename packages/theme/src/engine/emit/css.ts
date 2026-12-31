@@ -5,7 +5,7 @@ import { mixAlpha } from '../../model/dtcg/color.ts';
 import { refTarget, resolveTokens } from '../../model/dtcg/resolve.ts';
 import type { RawToken } from '../../model/dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
-import { VAR_REF, type AxisDependency } from '../deps.ts';
+import { VAR_REF, type AxisDependency } from '../derivation/deps.ts';
 import { scrollbarRules, scrollbarTokensOf } from '../../apply/scrollbars.ts';
 import { chainDecls, gatedDecls, schemeHelper, toggleDecls, type Context, type Stamp } from './contexts.ts';
 

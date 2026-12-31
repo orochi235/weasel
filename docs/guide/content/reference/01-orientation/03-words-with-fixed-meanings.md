@@ -117,6 +117,6 @@ reserved where an app registers its own: registering an op kind that starts `kit
 "Hook", "Group vs Selection", "Marks and groups", "Page"), the repository's `CLAUDE.md` ("Terminology"),
 `docs/conventions.md` ("Panel labels"), `packages/core/src/core/scene/nodeTypes.ts` and `treeShape.ts` (kinds,
 `isLeaf`, `hasChildren`), `packages/core/src/core/scene/types.ts` (`Scene`),
-`packages/core/src/canvas/SceneCanvas/features.ts` (`FeaturePreset`),
-`packages/core/src/core/scene/sceneRecording.ts` (the `kit:` reservation), and `apps/draw/src/app.css`
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/features.ts` (`FeaturePreset`),
+`packages/core/src/core/scene/undoRecording/sceneRecording.ts` (the `kit:` reservation), and `apps/draw/src/app.css`
 (`.wd-canvas-host`) (2026-12-12).

@@ -63,11 +63,11 @@ tree did turn up instances no record in the file names; they are listed with the
 
 ## How it works today
 
-**Registration.** `createReflectable` (`packages/registry/src/reflectable.ts`) already follows the rule:
+**Registration.** `createReflectable` (`packages/registry/src/extensions/reflectable.ts`) already follows the rule:
 `push` makes a frozen registrant and its release removes that registrant only. `createExtensionRegistry`
 follows it with a counted `Holding` per id, so equal values registered twice need two releases.
 
-`createEmitter` (`packages/registry/src/emitter.ts`) does not. `subscribe` finds the token of a listener
+`createEmitter` (`packages/registry/src/signals/emitter.ts`) does not. `subscribe` finds the token of a listener
 already held and returns a release for *that* token. So two owners subscribing one function share one
 subscription, and the first to leave ends it for both. The unit test "holds a listener once however often it
 subscribes, and drops it on unsubscribe" pins this. A ruling of 2026-11-10 (`docs/unruled.md`) says an
@@ -144,7 +144,7 @@ all of its own at once.
 
 ### 2. `createHolds`: something kept while anyone holds it
 
-`packages/registry/src/holds.ts`.
+`packages/registry/src/signals/holds.ts`.
 
 ```ts
 export interface Holds<K> {
@@ -183,7 +183,7 @@ a token of their own where they keep a value per entry.
 
 ### 3. `createClaims` and `useClaim`: one slot, several owners
 
-`packages/registry/src/claims.ts`, on a small addition to `Reflectable`:
+`packages/registry/src/extensions/claims.ts`, on a small addition to `Reflectable`:
 
 ```ts
 /** Put `value` where `registrant` stands under `key`, keeping its place, source, rank and fallback mark. Returns the

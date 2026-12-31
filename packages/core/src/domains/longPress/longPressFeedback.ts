@@ -11,9 +11,9 @@ import { after } from '@weasel-js/registry';
 import type { RenderLayer } from 'core/layers/render';
 import { ellipsePath, polylineFromPoints, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { CanvasExtensionApi } from '../../canvas/canvasExtension';
-import type { ContributionDepReader, SurfaceContribution } from '../../canvas/surfaceContribution';
-import { accentColorOf } from '../../canvas/accentColor';
+import type { CanvasExtensionApi } from '../../canvas/extension/canvasExtension';
+import type { ContributionDepReader, SurfaceContribution } from '../../canvas/extension/surfaceContribution';
+import { accentColorOf } from '../../canvas/backend/accentColor';
 
 /** Entry and layer id of the default feedback, so a host can find or order it. */
 export const LONG_PRESS_FEEDBACK_ID = 'long-press-feedback';

@@ -3,7 +3,7 @@
  * `RangeError` on a record that runs past the table, which `readGlyphs` answers as `null`.
  */
 
-import { tableOf } from '../sfnt';
+import { tableOf } from '../container/sfnt';
 import { inRange } from './inRange';
 
 /** Outline points in font units; `on[i]` is 1 for a point on the curve. */

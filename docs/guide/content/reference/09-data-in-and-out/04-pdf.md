@@ -337,8 +337,8 @@ theme's page color unless told otherwise.
 `strokeOps.ts`, `groupOps.ts`, `shading.ts`, `color.ts`, `images.ts`, `deflate.ts`, `num.ts`, `content.ts`,
 `objects.ts`, `textOps.ts`, `textSegment.ts`, `textOutlines.ts`, `latin1.ts`, `fonts/fontSource.ts`,
 `fonts/embedFont.ts`, `fonts/subset.ts`, and `fonts/toUnicode.ts`, with the package's `package.json`, `tsup.config.ts`,
-and `README.md`; `packages/font/src/outline/OutlineFace.ts` and `fontEmbedding.ts`;
-`packages/renderer/src/effects/compositeOp.ts`; `packages/core/src/canvas/commandRasterizer.ts`;
+and `README.md`; `packages/font/src/outline/parsing/OutlineFace.ts` and `fontEmbedding.ts`;
+`packages/renderer/src/effects/compositeOp.ts`; `packages/core/src/canvas/headless/commandRasterizer.ts`;
 `packages/export/src/exportTypes.ts`; and, for the callers, `apps/draw/src/exportPage.ts` and
 `packages/diagram-formats/src/pageSvg.ts` (2026-12-13).
 

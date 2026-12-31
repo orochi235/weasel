@@ -5,9 +5,9 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { isPageStructure } from 'core/scene/nodeGates';
-import { findNodeShape } from '../NodeShape';
-import { defaultNodeShapes, effectiveShapes, evaluationOrder, type NodeShapes } from '../nodeShapeRegistry';
-import { pixelScaleAt } from '../pixelScale';
+import { findNodeShape } from '../shapeTrait/NodeShape';
+import { defaultNodeShapes, effectiveShapes, evaluationOrder, type NodeShapes } from '../shapeTrait/nodeShapeRegistry';
+import { pixelScaleAt } from '../headless/pixelScale';
 import { DEFAULT_HYSTERESIS, rungIndexAt, type Ladder, type LodHysteresis, type NodeLod, type Rung } from './ladder';
 import type { LodFade, LodPick, LodState } from './lodState';
 

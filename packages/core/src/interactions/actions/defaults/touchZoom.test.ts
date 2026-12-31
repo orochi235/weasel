@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { stubDeps } from '../testUtils';
 import { touchZoomAction } from './touchZoom';
 import type { InvocationCtx } from '@weasel-js/routing';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 import type { View } from 'core/viewport/view';
 
 // ---------------------------------------------------------------------------

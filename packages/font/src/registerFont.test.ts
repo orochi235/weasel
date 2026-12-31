@@ -17,7 +17,7 @@ import {
 import { BAKE_SIZE } from './dynamic/glyphRasterizer';
 import { registerTestFont } from './testing/registerTestFont';
 import { subscribeGlyphReady } from './glyphReady';
-import { registerFontOutlines, outlineStatus, _resetFontOutlinesForTests } from './outline/outlineRegistry';
+import { registerFontOutlines, outlineStatus, _resetFontOutlinesForTests } from './outline/registering/outlineRegistry';
 
 function stubFetch() {
   const encoder = new TextEncoder();

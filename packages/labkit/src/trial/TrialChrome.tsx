@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AnnotationsContext } from '../annotations/AnnotationsContext';
+import { AnnotationsContext } from '../annotations/controls/AnnotationsContext';
 import { drawsDom } from '../chrome/builtins';
 import { canUndock, isDocked } from '../chrome/regions/docked';
 import { createDockFocusHandoff, DockFocusContext } from '../chrome/regions/dockFocus';

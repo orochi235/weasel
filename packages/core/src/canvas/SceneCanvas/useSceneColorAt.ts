@@ -5,11 +5,11 @@ import { paintedLayers, type RenderLayer } from 'core/layers/render';
 import { annotationLayerIds } from 'core/scene/annotation';
 import type { Scene } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
-import { resolveDpr } from '../canvasRenderer';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import { resolveDpr } from '../backend/canvasRenderer';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { colorSamplingSettings, useColorAtDepSource } from '../deps/colorAt';
-import type { SceneSlotLayers } from '../layerSlots';
-import { sceneLayerKey } from '../sceneLayerPaint';
+import type { SceneSlotLayers } from '../layers/layerSlots';
+import { sceneLayerKey } from '../sceneView/sceneLayerPaint';
 
 /** The scene slot's layers the canvas shows as the document, in the order it paints them:
  *  as `layerVisibility` and `layerOrder` leave them, less the annotation layers. */

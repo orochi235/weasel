@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import type { SavedRoute } from '../dispatchCore';
-import type { Dispatcher } from '../dispatcherApi';
+import type { Dispatcher } from '../contract/dispatcherApi';
 import { touchView } from './touchView';
 
 const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };

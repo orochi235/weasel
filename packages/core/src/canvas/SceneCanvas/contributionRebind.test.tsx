@@ -5,8 +5,8 @@ import { StrictMode } from 'react';
 import { DepRegistryProvider, Yoke, useOptionalDepRegistry, useYoke } from '@weasel-js/routing/react';
 import { useContributionRoles } from './useContributionRoles';
 import type { ToolsApi } from '../../tools/overlayBinding';
-import type { CanvasExtensionApi } from '../canvasExtension';
-import type { SurfaceContribution } from '../surfaceContribution';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 
 function fakeApi(name: string): CanvasExtensionApi {
   return { name, registerLayer: vi.fn(() => vi.fn()), requestRedraw: vi.fn() } as unknown as CanvasExtensionApi;

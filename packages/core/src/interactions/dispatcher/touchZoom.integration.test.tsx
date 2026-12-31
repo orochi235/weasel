@@ -5,12 +5,12 @@ import { render, act } from '@testing-library/react';
 import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
-import '../actions/depSchema';
+import '../actions/depTypes/depSchema';
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { touchZoomAction } from '../actions/defaults/touchZoom';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../actions/depSchema';
+import type { ViewApi } from '../actions/depTypes/depSchema';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {

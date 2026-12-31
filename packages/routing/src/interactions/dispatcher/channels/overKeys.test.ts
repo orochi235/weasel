@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Dispatcher } from '../dispatcherApi';
-import type { InputEvent } from '../matcher';
+import type { Dispatcher } from '../contract/dispatcherApi';
+import type { InputEvent } from '../routes/matcher';
 import type { OngoingHandle } from '../../actions/invoker';
 import { followPointer, type HeldKey } from './overKeys';
 

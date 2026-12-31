@@ -2,7 +2,7 @@ import type { KeyboardEvent, MouseEvent, ReactElement, TouchEvent } from 'react'
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
-import { usePropertyRow } from '../Properties/rowScope';
+import { usePropertyRow } from '../Properties/rowParts/rowScope';
 import {
   EASING_NAMES, easingBezier, easingDataOf, easingLabel, sampleEasing, type EasingName, type EasingSpec,
 } from '@weasel-js/geom';

@@ -9,7 +9,7 @@ import { variantKey } from './variantKey';
 import type { FontStyle } from './fontStyle';
 import type { BmFont } from './FontAtlas';
 import type { GlyphTextureSink } from './textureSink';
-import { outlineFace, outlineStatus } from './outline/outlineRegistry';
+import { outlineFace, outlineStatus } from './outline/registering/outlineRegistry';
 import type { FaceMetrics } from './faceMetrics';
 
 /** A registered face: its parsed metrics and the atlas image to sample. */

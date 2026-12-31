@@ -1,9 +1,9 @@
 import { runsToPlainText } from '@weasel-js/text';
-import { domToRuns } from '../domRuns';
+import { domToRuns } from '../domText/domRuns';
 
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { readSelectionOffsets } from '../overlaySelection';
+import { readSelectionOffsets } from '../domText/overlaySelection';
 import { useTextEdit } from '../useTextEdit';
 import {
   appendChar, dispatchBeforeInput, getOverlay, makeHarness, makeRichHarness, makeTrackingHarness, placeCaretAtChar, pressKey, selectChars,

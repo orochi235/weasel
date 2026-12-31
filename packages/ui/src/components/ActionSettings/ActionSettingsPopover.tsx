@@ -4,7 +4,7 @@ import { useOverlayPortal } from '../../overlays/portalHost';
 import { ActionButton, type ActionButtonProps } from '../ActionButton/ActionButton';
 import { FormScope, useControlForm } from '../ActionButton/controlForm';
 import { useDisabled } from '../Disabled';
-import { PrefsForm } from '../Prefs/PrefsForm';
+import { PrefsForm } from '../Prefs/form/PrefsForm';
 import type { ActionSettingsForm } from './useActionSettings';
 import bar from '../Bar/Bar.module.css';
 import s from './ActionSettings.module.css';

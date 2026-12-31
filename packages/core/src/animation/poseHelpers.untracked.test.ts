@@ -3,9 +3,9 @@ import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
-import { IDENTITY_POSE_COMPOSITION } from '../core/scene/composeFrame';
+import { IDENTITY_POSE_COMPOSITION } from '../core/scene/posing/composeFrame';
 import type { PoseDescriptor } from '../core/geometry/poseDescriptor';
-import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { sceneToAdapter } from '../canvas/sceneAdapter/sceneAdapter';
 import { springPose, tweenPose, type PoseAnimationAdapter } from './poseHelpers';
 
 /** A pose with a `lerp` and no axes, which no target can move. */

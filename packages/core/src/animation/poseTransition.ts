@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { loadVersion } from '../core/scene/loadVersion';
-import type { PoseRemoval, PoseWrite, RemovedNode, ScenePoseReports } from '../core/scene/poseWrites';
+import { loadVersion } from '../core/scene/saving/loadVersion';
+import type { PoseRemoval, PoseWrite, RemovedNode, ScenePoseReports } from '../core/scene/poseWrites/poseWrites';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
 import { reflowRun } from './reflow';

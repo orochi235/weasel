@@ -33,7 +33,7 @@ describe('the property family stylesheet', () => {
 
   // Safari reads only the prefixed property, so a rule setting one without the other leaves it at the row's `none`.
   it('sets -webkit-user-select beside every user-select', () => {
-    for (const name of readdirSync(here).filter((f) => f.endsWith('.css'))) {
+    for (const name of readdirSync(here, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'))) {
       for (const [, body] of stripComments(read(name)).matchAll(/\{([^{}]*)\}/g)) {
         const plain = [...body.matchAll(/(?<![-\w])user-select:\s*([\w-]+)/g)].map((m) => m[1]);
         const prefixed = [...body.matchAll(/-webkit-user-select:\s*([\w-]+)/g)].map((m) => m[1]);

@@ -3,10 +3,10 @@ import type { UnitScope } from '@weasel-js/quantity';
 import type { LayoutStrategy } from '../../layout/types';
 import type { RectPose } from '../geometry/rectPose';
 import type { PageInfo, PageRunInfo } from '../pages/pageNodes';
-import type { StatedNodeFields } from './statedFields';
-import type { NodeLod } from './nodeLod';
+import type { StatedNodeFields } from './nodeFields/statedFields';
+import type { NodeLod } from './nodeState/nodeLod';
 import type { NodeId } from '@weasel-js/routing';
-import type { DerivePathFn, DerivePoseFn, ClipFromPoseFn, CopiesFromPoseFn } from './nodeFnTypes';
+import type { DerivePathFn, DerivePoseFn, ClipFromPoseFn, CopiesFromPoseFn } from './nodeFields/nodeFnTypes';
 
 /** A clip a node declares by name rather than by function: see `SceneNode.clip`. */
 export type NodeClip = 'outline';

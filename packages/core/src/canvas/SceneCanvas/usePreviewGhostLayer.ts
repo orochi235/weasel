@@ -19,10 +19,10 @@ import { hiddenAtOrAbove } from 'core/scene/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { flattenPreviews, resolveShownPreviews, type PreviewNode } from 'interactions/actions/resolvePreviews';
 import type { Dispatcher } from '@weasel-js/routing';
-import { copyLevels, type CopyLevel } from '../copiesAbove';
-import { previewSourcesFrom } from '../drawEnvelope';
-import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../ghostTree';
-import { isCustomEntry, type LayersMap } from '../layerSlots';
+import { copyLevels, type CopyLevel } from '../bounds/copiesAbove';
+import { previewSourcesFrom } from '../nodeDraw/drawEnvelope';
+import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../previews/ghostTree';
+import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
 
 const GHOST_ALPHA = 0.85;
 const NONE: readonly never[] = [];

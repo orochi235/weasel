@@ -3,8 +3,8 @@
  * its fingers may each be pinned to another.
  */
 import type { DispatchCore, SavedRoute } from '../dispatchCore';
-import { multiTouchGestureId } from '../gestureIds';
-import type { InputEvent } from '../matcher';
+import { multiTouchGestureId } from '../surface/gestureIds';
+import type { InputEvent } from '../routes/matcher';
 import { inSavedView } from './inView';
 
 type Core = Pick<DispatchCore, 'dispatch' | 'dispatcherNow' | 'saveRoute' | 'restoreRoute'>;

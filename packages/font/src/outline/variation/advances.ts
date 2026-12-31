@@ -1,6 +1,6 @@
 /** How far an instance's glyphs move the pen: `hmtx` with `HVAR`'s deltas, or the ones `gvar` keeps on phantom points. */
 
-import { tableOf } from '../sfnt';
+import { tableOf } from '../container/sfnt';
 import type { GlyfInstance } from './glyfInstance';
 import { inRange } from './inRange';
 import { itemVariationStore } from './itemVariationStore';

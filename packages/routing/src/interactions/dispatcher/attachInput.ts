@@ -3,14 +3,14 @@
  * shared dispatch core, binds the DOM listeners the enabled channels need, and
  * returns its dispatcher reach and teardown.
  */
-import type { PointerPresence, PointerReach } from './pointerPresence';
+import type { PointerPresence, PointerReach } from './surface/pointerPresence';
 import { heldPointers } from '@weasel-js/gestures';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
 import { createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
-import type { Dispatcher } from './dispatcherApi';
-import type { HeldPointerFeed } from './gestureDispatcherOptions';
-import { acceptsSurfaceInput, registerSurfaceReset } from './surfaceReplay';
-import { trackDispatchers } from './trackDispatchers';
+import type { Dispatcher } from './contract/dispatcherApi';
+import type { HeldPointerFeed } from './contract/gestureDispatcherOptions';
+import { acceptsSurfaceInput, registerSurfaceReset } from './surface/surfaceReplay';
+import { trackDispatchers } from './surface/trackDispatchers';
 import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';

@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId, type SnapSource } from '@weasel-js/core';
 import { add, dot, normalize, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { createSnap3dDep } from '../deps';
-import { groundAxes } from '../ground';
-import { pose3, type Pose3 } from '../pose3';
-import { projectPoint, type Viewport3d } from '../project';
-import type { World3d } from '../world';
+import { createCamera } from '../orbit/camera';
+import { createSnap3dDep } from '../world/deps';
+import { groundAxes } from '../world/ground';
+import { pose3, type Pose3 } from '../projection/pose3';
+import { projectPoint, type Viewport3d } from '../projection/project';
+import type { World3d } from '../world/world';
 import { landing3dOf, landingOf } from './landing';
 import { tuple } from './plane';
 

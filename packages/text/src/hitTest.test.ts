@@ -15,8 +15,8 @@ import { _resetLayoutCacheForTests } from './test-seams';
 import { caretIndexAt, textPoseContainsPoint } from './hitTest';
 import type { TextPose } from './pose';
 import { bidi } from '@weasel-js/bidi';
-import { registerBidi } from './layout/bidiRegistry';
-import { layoutTextPose } from './layout/textPoseLayout';
+import { registerBidi } from './layout/bidi/bidiRegistry';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
 
 const pose: TextPose = { x: 10, y: 20, width: 100, height: 40, text: 'hi' };
 

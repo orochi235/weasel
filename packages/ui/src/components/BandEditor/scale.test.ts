@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { linearScale, logScale, type ContinuousScaleFactory } from '@weasel-js/scale';
-import { prefNumberScale } from '../Prefs/prefNumberScale';
+import { prefNumberScale } from '../Prefs/leafDrawing/prefNumberScale';
 import { unitEdges, unitScale, withinAxis } from './scale';
 
 const MIN = 1 / 64;
@@ -44,7 +44,7 @@ describe('BandEditor\'s scale, through prefNumberScale', () => {
   it('draws a log axis not above zero linearly, warning once under its caller\'s name', async () => {
     // Fresh module: the warn-once flag is module state, and another test may already have spent it.
     vi.resetModules();
-    const fresh = await import('../Prefs/prefNumberScale');
+    const fresh = await import('../Prefs/leafDrawing/prefNumberScale');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const log = fresh.prefNumberScale('log', 'BandEditor')!;
 

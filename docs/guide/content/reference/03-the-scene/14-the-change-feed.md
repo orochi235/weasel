@@ -205,7 +205,7 @@ moved; `read` says what, relative to the previous read.
 (to the end of its types), `poseRemovals.ts` (its interface), `poseFeed.ts`, `layoutTypes.ts`,
 `outsideReads.ts` and `nodeMemo.ts` for the ambient generations, and `scene.ts` (`loadState`); the callers of
 `changesSince` under `packages/core/src/canvas/` (`reach/`, `pickIndex/`, `renderWorker/sceneDiff.ts`,
-`sceneLayerStamps.ts`) and `packages/kernel3d/src/pickIndex.ts`, by name and module comment only; and
+`sceneLayerStamps.ts`) and `packages/kernel3d/src/picking/pickIndex.ts`, by name and module comment only; and
 `packages/core/src/barrel/scene.ts` and `import-shims/engine.ts` for the exports (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how each reader in the last table uses the feed.

@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/geom';
 import { lerpFill, lerpStroke } from '@weasel-js/paint';
 import { isDev } from '@weasel-js/registry';
-import type { DerivedPart } from '../derivedParts';
+import type { DerivedPart } from '../derived/derivedParts';
 import type { EffectSource, PathEffectOptions } from './source';
 
 /** Steps between two shapes. Its sources are `[from, to]`, or

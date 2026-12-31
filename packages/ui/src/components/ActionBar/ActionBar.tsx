@@ -3,7 +3,7 @@ import { taggedActionItems } from '@weasel-js/routing';
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefActions, PrefGroup } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
-import { ActionsLeaf } from '../Prefs/ActionsLeaf';
+import { ActionsLeaf } from '../Prefs/leafKinds/ActionsLeaf';
 import type { Orientation } from '../Run';
 import type { ControlSizeProps } from '../ControlSize';
 import type { LeafRenderer } from '../PanelCells/renderContext';

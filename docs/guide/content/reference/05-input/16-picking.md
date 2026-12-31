@@ -389,16 +389,16 @@ names in bold. It pins to the canvas's top-right corner, below `CursorCoordsHud`
 
 ## Read from
 
-`packages/core/src/canvas/SceneCanvas/`: `geometryProps.ts`, `selectToolProps.ts`, `scenePointQuery.ts`,
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/`: `geometryProps.ts`, `selectToolProps.ts`, `scenePointQuery.ts`,
 `useScenePickers.ts`, `usePointPick.ts`, `poseGeometry.ts`, `useNodeKinds.ts`, `defaultNodeRouting.ts`,
 `presetTraits.ts`, `useScenePicking.ts`, and `pointerProps.ts`; `packages/core/src/canvas/`: `pickWalk.ts`,
 `scenePickSource.ts`, `adapterPickSource.ts`, `topmostOf.ts`, `NodeShape.ts`, `nodeShapeTypes.ts`,
 `nodeShapes/pickOutline.ts`, `pixelPick.ts`, `scenePickIds.ts`, `canvasExtension.ts`, `bestHitPicker.ts`,
 `useViewPicking.ts`, `PickHud.tsx`, `sceneAdapter.ts`, `deps/nodeAtPoint.ts`, `deps/hitTestArea.ts`,
 `pickReach.ts`, `paintPlace.ts`, `lod/lodState.ts`, `lod/rungsNow.ts`, and `pickIndex/` (`scenePickIndex.ts`, `nodeBroadBox.ts`);
-`packages/core/src/core/scene/NodeRouting.ts`; `packages/core/src/core/geometry/regionHit.ts`;
+`packages/core/src/core/scene/nodeState/NodeRouting.ts`; `packages/core/src/core/geometry/regionHit.ts`;
 `packages/core/src/core/viewport/screenSlop.ts`; `packages/core/src/core/adapters/types.ts`;
-`packages/core/src/interactions/actions/regionSelectDeps.ts`; `packages/core/src/kitSettingsSchema.ts`;
+`packages/core/src/interactions/actions/depTypes/regionSelectDeps.ts`; `packages/core/src/kitSettingsSchema.ts`;
 `packages/core/src/barrel/canvas.ts`, `editingSeams.ts`, `routing.ts`, and `input.ts`;
 `packages/core/src/import-shims/engine.ts`; `packages/core/src/index.ts`;
 `packages/renderer/src/shaders/idOutput.ts`, `rendererTypes.ts`, `WeaselRenderer.ts` (`renderIds`), and
@@ -406,7 +406,7 @@ names in bold. It pins to the canvas's top-right corner, below `CursorCoordsHud`
 `packages/editing/src/actions/lassoSelect/` (`action.ts`, `options.ts`, `behaviors/selectFromLasso.ts`);
 `packages/editing/src/deps/areaSelect.ts` and `lassoSelect.ts`; `packages/editing/src/tools/select/`
 (`usePickerSelectTool.ts`, `useSelectTool.ts`, `adapterPointQuery.ts`); `packages/editing/src/index.ts`;
-`packages/kernel3d/src/pickIndex.ts`, `deps.ts`, and `index.ts` (2026-12-16).
+`packages/kernel3d/src/picking/pickIndex.ts`, `deps.ts`, and `index.ts` (2026-12-16).
 
 Not yet covered here, and still to be read from the source: `ownClipOf` and how a container's clip is resolved for a pick; the
 `selectRange` dep and `centersBetween`; the select tool's press classification (`select.pick`, `select.deep`,

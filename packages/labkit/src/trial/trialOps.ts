@@ -1,5 +1,5 @@
 import type { PrefGroup } from '@weasel-js/prefs';
-import { withoutMarkHistory } from '../annotations/history';
+import { withoutMarkHistory } from '../annotations/records/history';
 import { askedBy } from '../config/asker';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig, startAutoPathsOf } from '../config/autoConfig';

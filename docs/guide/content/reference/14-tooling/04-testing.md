@@ -294,7 +294,7 @@ Open work on costs, and the specs that measure each, is `docs/PERF.md`; how to t
 `core/geometry/circlePose.fixture.ts`, `domains/snap/sceneSession2d.ts`, `domains/snap/testing/sessionDep.ts`);
 `packages/core/src/testing/` (`BareCanvas.tsx`, `canvas.ts`, `canvasPixels.ts`, `matchMedia.ts`);
 `packages/core/src/test-hook/` (`createTestHook.ts`, `install.ts`, `types.ts`, `useTestHook.ts`),
-`packages/core/src/canvas/SceneCanvas/devProps.ts` and `SceneCanvasInput.tsx` (the `testHook` prop);
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/devProps.ts` and `SceneCanvasInput.tsx` (the `testHook` prop);
 `packages/routing/src/testing/registerAction.tsx`, `packages/routing/package.json`, and `tsup.config.ts`; the
 `src/test-seams.ts` and `package.json` of `editing`, `font`, `paint-kinds`, `react`, `renderer`, `stroke`, and `text`;
 `packages/react/src/testing/`; `packages/forge/package.json`; `scripts/vite-aliases.ts`; `vitest.config.ts`,

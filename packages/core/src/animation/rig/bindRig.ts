@@ -7,7 +7,7 @@ import { resolveSkeleton } from '@weasel-js/animator';
 import type { SkeletonPose, Skeleton } from '@weasel-js/animator';
 import type { Skin } from '@weasel-js/animator';
 import { createRigSeat, seatedRig, type RigBinding, type RigSeat } from './rigSeat';
-import { carryBoxPath } from '../../core/scene/depFrame';
+import { carryBoxPath } from '../../core/scene/derived/depFrame';
 import { containersFirst, rigFrames } from './rigFrames';
 import {
   dataRestPath, skinMembers, storePathOf, type RestPath, type RigMember, type SkinScene, type StorePath,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { writeSfnt } from '../writeSfnt';
+import { writeSfnt } from '../container/writeSfnt';
 import { readGlyphs } from './glyf';
 
 const words = (...ws: number[]): Uint8Array => {

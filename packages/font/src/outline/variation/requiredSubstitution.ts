@@ -7,9 +7,9 @@
  * order. Optional and contextual features stay with the shaper: a glyph-by-glyph face cannot apply them.
  */
 
-import { coverageIndex } from '../gposPairValue';
-import { tableOf } from '../sfnt';
-import { featureLookupSets, layoutSubtables, type LayoutLookup } from '../layoutLookups';
+import { coverageIndex } from '../kerning/gposPairValue';
+import { tableOf } from '../container/sfnt';
+import { featureLookupSets, layoutSubtables, type LayoutLookup } from '../kerning/layoutLookups';
 import { inRange } from './inRange';
 
 /** How many glyphs a face remembers the substitute of. */

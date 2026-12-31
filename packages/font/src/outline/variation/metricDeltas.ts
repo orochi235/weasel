@@ -1,8 +1,8 @@
 /** What an instance changes of the font-wide metrics: `MVAR`'s deltas to fields of `OS/2`, `hhea`, `vhea`, `post`, and `gasp`. */
 
 import { getOwn } from '@weasel-js/registry';
-import { tableOf } from '../sfnt';
-import { tagAt } from '../tag';
+import { tableOf } from '../container/sfnt';
+import { tagAt } from '../container/tag';
 import { inRange } from './inRange';
 import { itemVariationStore } from './itemVariationStore';
 

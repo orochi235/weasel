@@ -5,10 +5,10 @@
 import { useMemo } from 'react';
 import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import type { RenderLayer } from 'core/layers/render';
-import type { SelectionChrome } from '../selectionChrome';
+import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { DrawnBoundsScene } from '../drawnBounds';
-import { isCustomEntry, type CustomLayerEntry, type SelectionOverlaySlotConfig } from '../layerSlots';
+import type { DrawnBoundsScene } from '../bounds/drawnBounds';
+import { isCustomEntry, type CustomLayerEntry, type SelectionOverlaySlotConfig } from '../layers/layerSlots';
 
 /** The layer painting the `selectionOverlay` slot's chrome: the selection's outline and handles. */
 export function useSelectionOverlayLayer<TPose>(

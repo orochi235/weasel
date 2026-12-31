@@ -18,7 +18,7 @@ Move, resize, rotate, insert and area-select are actions in the Actions
 Registry; you change what they do by binding different gestures to them, by
 passing behaviors through a binding's `opts`, or by registering your own
 descriptor under the same id. See [hooks.md](./hooks.md),
-[extending.md](./extending.md), and `packages/core/src/canvas/Canvas.tsx`.
+[extending.md](./extending.md), and `packages/core/src/canvas/surface/Canvas.tsx`.
 
 ### Paint and render are separate
 
@@ -1285,15 +1285,15 @@ The kit maintains several **registry** data structures — keyed lookups that ma
 
 **Fonts** (`packages/font/src/registerFont.ts`) use a two-level Map — outer key is the font family, inner key is `weight|style` — so `resolveFontVariant` can walk the fallback chain within a family without scanning everything. Idempotent: re-registering an existing variant is a no-op.
 
-**Font outlines** (`packages/font/src/outline/outlineRegistry.ts`) are a *third glyph tier*, not a fourth font registry: they never resolve a family on their own, they only replace how an already-resolved glyph is painted. Above `OUTLINE_MIN_SCREEN_PX` on-screen pixels, a face with registered outlines renders as tessellated geometry — exact at any zoom, and an ordinary path, so it takes gradient and pattern fills. Deliberately a flat `family|weight|style` map with **no** fallback chain: substituting a nearby variant would paint the wrong weight at the right advances, which looks worse than the distance field it replaced, so a miss declines and falls back down the tier ladder (outlines → canvas SDF → baked atlas) instead.
+**Font outlines** (`packages/font/src/outline/registering/outlineRegistry.ts`) are a *third glyph tier*, not a fourth font registry: they never resolve a family on their own, they only replace how an already-resolved glyph is painted. Above `OUTLINE_MIN_SCREEN_PX` on-screen pixels, a face with registered outlines renders as tessellated geometry — exact at any zoom, and an ordinary path, so it takes gradient and pattern fills. Deliberately a flat `family|weight|style` map with **no** fallback chain: substituting a nearby variant would paint the wrong weight at the right advances, which looks worse than the distance field it replaced, so a miss declines and falls back down the tier ladder (outlines → canvas SDF → baked atlas) instead.
 
 The ladder's ordering rule: **each tier answers only "can I paint this glyph, right now?"** Loading is asynchronous everywhere (`fetch` for a URL, `queryLocalFonts` behind a permission for machine faces), so a tier that cannot answer yet answers `null` and the next one draws. `subscribeGlyphReady` (`packages/font/src/glyphReady.ts`) is the shared signal that a later frame can do better — both the deferred SDF bakes and the outline loads fire it, and `<SceneCanvas>` subscribes once.
 
 **Tools** (`packages/routing/src/tools/useTools.ts`) — the `registry` prop passed to `useTools` is held in a ref so new object references re-read cleanly each render. Tools not in `registry` can still appear in the `ambient` array (always-on tools); `ToolsApi.has(id)` checks both.
 
-**Ops** (`packages/core/src/core/scene/opTable.ts`) — the internal `handlers` Map is seeded with the kit's own `kit:*` ops at construction time, then consumer ops from `UseSceneOptions.ops`, then any later `scene.registerOp()` calls. `kit:*` kind strings are reserved; consumer ops that try to use the prefix throw at registration time.
+**Ops** (`packages/core/src/core/scene/ops/opTable.ts`) — the internal `handlers` Map is seeded with the kit's own `kit:*` ops at construction time, then consumer ops from `UseSceneOptions.ops`, then any later `scene.registerOp()` calls. `kit:*` kind strings are reserved; consumer ops that try to use the prefix throw at registration time.
 
-**Scene function fields** (`SceneRegistry` in `packages/core/src/core/scene/sceneRegistry.ts`) — a separate registry from ops. Its sole purpose is serialization: `clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, and `layout` are functions and can't travel through JSON, so `scene.toJSON()` replaces each with a string key and `loadScene()` restores the function from the registry. A new function field is a row in `NODE_FN_FIELDS` (`nodeFnFields.ts`) plus its entry in `SceneRegistry`.
+**Scene function fields** (`SceneRegistry` in `packages/core/src/core/scene/nodeFields/sceneRegistry.ts`) — a separate registry from ops. Its sole purpose is serialization: `clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, and `layout` are functions and can't travel through JSON, so `scene.toJSON()` replaces each with a string key and `loadScene()` restores the function from the registry. A new function field is a row in `NODE_FN_FIELDS` (`nodeFnFields.ts`) plus its entry in `SceneRegistry`.
 
 **Actions** (`packages/routing/src/interactions/actions/ActionsProvider.tsx`) — the only registry backed by React context. Entries are owned by components (registered in `useEffect`, cleaned up on unmount). `register()` returns its own release; registrants for one id stack, newest live, so hot-module replacement doesn't orphan stale entries.
 

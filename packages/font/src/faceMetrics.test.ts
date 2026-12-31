@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { faceMetricsFromTables, parseFaceMetrics, verticalMetricsFromTables } from './faceMetrics';
 import { parseBmFont } from './FontAtlas';
-import { openTypeParser } from './outline/opentypeParser';
+import { openTypeParser } from './outline/parsing/opentypeParser';
 
 // Inter's own table values, read with opentype.js from assets/fonts/inter/inter.ttf.
 const INTER_TABLES = {

@@ -1,5 +1,5 @@
 import { toolSet, type ToolSet } from '@weasel-js/routing';
-import type {} from '../../interactions/actions/actionParamSchema';
+import type {} from '../../interactions/actions/params/actionParamSchema';
 
 /** The tool core mounts itself, through `defaultTools`, a preset or a `tools` patch: the hand. */
 export type BuiltinToolId = 'hand';

@@ -6,7 +6,7 @@ import { createReachTree } from './reachTree';
 import type { ReachSource } from './reachTypes';
 import { createLayerTags, sceneReachSource } from './sceneVisibility';
 import { createSceneTileSources, withCrossings } from './tileDamage';
-import { defaultPaintBounds } from '../defaultDrawOne';
+import { defaultPaintBounds } from '../nodeDraw/defaultDrawOne';
 
 const fill = { fill: { paint: { kind: 'solid' as const, color: 'red' } } };
 

@@ -3,9 +3,9 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { ActionsProvider, useOptionalDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
-import { SceneCanvas } from '../SceneCanvas';
+import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
-import type { SurfaceContribution } from '../surfaceContribution';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 
 type D = { kind: 'rect' };
 type P = { x: number; y: number; width: number; height: number };

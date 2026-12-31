@@ -3,8 +3,8 @@
  * with the fields of a `pair` sharing theirs.
  */
 import { Fragment, type ReactNode } from 'react';
-import { HiddenBadge, hiddenAttrs } from '../Prefs/hidden';
-import { selectionAttrs } from '../Prefs/selection';
+import { HiddenBadge, hiddenAttrs } from '../Prefs/schemaReads/hidden';
+import { selectionAttrs } from '../Prefs/schemaReads/selection';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
 import { heldControls, LabeledRow } from './LabeledRow';
 import type { LeafRenderer } from './renderContext';

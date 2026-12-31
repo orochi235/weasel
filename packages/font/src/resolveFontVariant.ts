@@ -8,7 +8,7 @@ import { variantKey } from './variantKey';
 import type { FontStyle } from './fontStyle';
 import { isCanvasFont, isExplicitCanvasFont, autoEnrollCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
-import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
+import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/registering/outlineRegistry';
 import { pickFamilyAtlas, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
 import type { FaceIdentity, MissedResolveResult, ResolveResult } from './resolveResult';

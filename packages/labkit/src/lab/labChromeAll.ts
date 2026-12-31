@@ -1,6 +1,6 @@
 import { isDev } from '@weasel-js/react';
 import { useMemo, useState } from 'react';
-import { labAnnotationTools } from '../annotations/toolMap';
+import { labAnnotationTools } from '../annotations/tools/toolMap';
 import { labContributions } from '../chrome/LabChrome';
 import type { LabContribution } from '../chrome/labTypes';
 import type { InstrumentList } from '../instrument/types';

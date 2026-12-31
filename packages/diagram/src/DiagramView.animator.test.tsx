@@ -18,8 +18,8 @@ interface CapturedLayers { scene: { layers: ReadonlyArray<{ layer: Drawable }> }
 
 const captured = vi.hoisted(() => ({ layers: null as unknown }));
 
-vi.mock('../../core/src/canvas/Canvas', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../core/src/canvas/Canvas')>();
+vi.mock('../../core/src/canvas/surface/Canvas', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../core/src/canvas/surface/Canvas')>();
   const react = await import('react');
   const Canvas = react.forwardRef(function CanvasSpy(props: CanvasProps<unknown>, ref: ForwardedRef<CanvasExtensionApi>) {
     captured.layers = props.layers;

@@ -5,10 +5,10 @@
  */
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import type {
   ContributionDepReader, ContributionFrameCtx, SurfaceContribution,
-} from '../surfaceContribution';
+} from '../extension/surfaceContribution';
 
 type Phase = 'beforePaint' | 'afterPaint';
 type FrameRecord = { hook: NonNullable<SurfaceContribution[Phase]>; reported: boolean };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bagOf, vocabulary, type Coverage } from '../coverage';
-import { Warnings } from '../warnings';
+import { bagOf, vocabulary, type Coverage } from '../formats/coverage';
+import { Warnings } from '../signals/warnings';
 import { sweepCoverage, sweepCoverageAsync, sweepVocabulary, type Samples, type Swept } from './sweepCoverage';
 
 interface Item { name: string; color?: string; pad?: number; note?: string }

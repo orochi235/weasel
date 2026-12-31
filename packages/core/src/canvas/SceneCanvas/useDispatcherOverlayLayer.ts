@@ -21,10 +21,10 @@ import { worldToScreen } from 'core/viewport/viewTransform';
 import type { Dispatcher } from '@weasel-js/routing';
 import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import { resolveOverlays } from 'interactions/actions/resolveOverlays';
-import { gestureOverlaysFrom, isVisibleFrom } from '../drawEnvelope';
+import { gestureOverlaysFrom, isVisibleFrom } from '../nodeDraw/drawEnvelope';
 import { insertPreviewCommands } from './insertPreviewCommands';
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
-import { overlayRoleStroke } from '../overlayRoleStrokes';
+import { overlayRoleStroke } from '../layers/overlayRoleStrokes';
 import { brushOverlayCommands } from './brushOverlay';
 
 /** Style knobs for the dispatcher-overlay layer's marquee + lasso paints. */

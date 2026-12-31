@@ -12,8 +12,8 @@ import {
   type ChromeCapsSource,
   type ViewRuleInputs,
 } from 'domains/chrome-caps/useChromeCaps';
-import type { CanvasExtensionApi } from '../canvasExtension';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { useOptionalViewRegistry } from '../subviews/viewRegistry';
 import { presetChromeRules, type EnabledPresets } from './features';
 import { PRESET_OWNED_CHROME } from './presets/chrome';
 import type { BestHitPicker } from './useBestHit';

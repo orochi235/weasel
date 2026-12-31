@@ -16,7 +16,7 @@ import { resolveDebugFlags } from '../../debug/parseDebugFlags';
 import type { ToolsApi } from '../../tools/overlayBinding';
 import type { CoordTraceEntry } from '../SceneCanvas/coordTrace';
 import { inferredNodeRouting } from '../SceneCanvas/defaultNodeRouting';
-import { useDevtoolsLabel } from '../devtoolsLabel';
+import { useDevtoolsLabel } from '../hud/devtoolsLabel';
 
 /**
  * What moved, as {@link CanvasInspection.subscribe} reports it. `registry` covers the tools, the presets' entries,

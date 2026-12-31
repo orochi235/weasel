@@ -7,10 +7,10 @@
 import type { ChromeColorRole } from '@weasel-js/core';
 import { polygonContainsPoint, pointSegmentDistance, type Point } from '@weasel-js/geom';
 import { add, dot, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraBasis, unitUpFor } from '../camera';
-import { projectPoint, type Viewport3d } from '../project';
+import { cameraBasis, unitUpFor } from '../orbit/camera';
+import { projectPoint, type Viewport3d } from '../projection/project';
 import { subjectOf } from '../snap/probes3d';
-import { inWorld, type World3d } from '../world';
+import { inWorld, type World3d } from '../world/world';
 
 /** A world axis an axis move runs along. */
 export type WorldAxis = 'x' | 'y' | 'z';

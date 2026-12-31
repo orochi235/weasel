@@ -4,7 +4,7 @@ import { createViewportZoomAction } from './viewportZoom';
 import { createTouchZoomAction } from './touchZoom';
 import { widenZoomClamp } from 'core/viewport/zoomAt';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 
 /** A zoom gesture never moves against its direction: from a scale a fit left past a limit, a zoom toward that limit
  *  holds it, a zoom away rises from it without a jump, and a factor of 1 keeps it. */

@@ -397,14 +397,14 @@ are [§5.9](09-keys.md).
 `actionSettings.ts`, `actionShortcuts.ts`, `refusal.ts`, `handleWith.ts`, `useCommand.ts`, `lastOperation.ts`,
 `lastOperationStack.ts`, `lastOperationValues.ts`, `useLastOperation.ts`, `tuning.ts`, `tunedForm.ts`,
 `buildDeps.ts`, `scopeOperationHost.ts`, `modifierRoles.ts`, and the `BindingSource` and `BoundGesture`
-declarations in `binding.ts`; `packages/routing/src/interactions/dispatcher/inputFacts.ts`, `ranking.ts`
+declarations in `binding.ts`; `packages/routing/src/interactions/dispatcher/surface/inputFacts.ts`, `ranking.ts`
 (`eligibleNow`), `dispatcher.ts` (`firstRefusal`), and `channels/keyboard.ts` (the refusal call);
 `packages/gestures/src/grammar/routeGrammar.ts` (reserved ids); `packages/core/src/index.ts`,
 `src/barrel/routing.ts`, `outlines.ts`, `editingSeams.ts`, and `interactions.ts`;
-`packages/core/src/import-shims/groups.ts`; `packages/core/src/interactions/actions/useNotices.ts`,
+`packages/core/src/import-shims/groups.ts`; `packages/core/src/interactions/actions/depTypes/useNotices.ts`,
 `notices.ts`, `actionGroups.ts`, `useActionSet.ts`, and `defaults/` (`undoRedo.ts`, `cancelAll.ts`,
 `contextMenu.ts`, `toolResetToDefault.ts`, `viewportZoom.ts`, `viewportWheelPan.ts`, `viewportDragPan.ts`,
-`touchZoom.ts`, `containerScroll.ts`, `nudgeSteps.ts`); `packages/core/src/canvas/SceneCanvas/presets/` and
+`touchZoom.ts`, `containerScroll.ts`, `nudgeSteps.ts`); `packages/core/src/canvas/SceneCanvas/SceneCanvas/presets/` and
 `useViewportActions.ts`; `packages/editing/package.json`, `src/useStandardActions.ts`, `namedPresets.ts`,
 `engine.ts`, `engineStandardActions.ts`, `groups.ts`, `actionGroups.ts`, `presets/`, and the descriptors under
 `src/actions/` for ids and default bindings (2026-12-12).

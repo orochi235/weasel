@@ -3,7 +3,7 @@ import { viewAfterWheel, type WheelInput } from 'core/viewport/wheelHandler';
 import type { View } from 'core/viewport/view';
 import { viewportZoomAction } from './viewportZoom';
 import { viewportWheelPanAction } from './viewportWheelPan';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 
 const base: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const at = (x: number, y: number): Pick<WheelInput, 'x' | 'y'> => ({ x, y });

@@ -1,6 +1,6 @@
 import { ActionDisabledReason, TOOL_ACTIVATE_ID, defineAction, toolKeySpec, type Action, type ToolKeybinding } from '@weasel-js/routing';
 import type { ActionParamsOf, BoundGesture } from '@weasel-js/routing';
-import type {} from '../actionParamSchema';
+import type {} from '../params/actionParamSchema';
 
 type ToolActivateParams = ActionParamsOf<typeof TOOL_ACTIVATE_ID>;
 

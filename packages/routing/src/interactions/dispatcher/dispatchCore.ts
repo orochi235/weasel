@@ -8,14 +8,14 @@ import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { containsComposed, flatParentOf } from '../elementAt';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { ActionsRegistry } from '../actions/registry';
-import type { Dispatcher, DispatcherContext, KeyReach } from './dispatcherApi';
-import type { DispatcherViewTarget, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
-import type { InputEvent } from './matcher';
-import { pointerRouting, viewRouting, type SavedRoute } from './viewRouting';
+import type { Dispatcher, DispatcherContext, KeyReach } from './contract/dispatcherApi';
+import type { DispatcherViewTarget, UseGestureDispatcherOptions } from './contract/gestureDispatcherOptions';
+import type { InputEvent } from './routes/matcher';
+import { pointerRouting, viewRouting, type SavedRoute } from './surface/viewRouting';
 import type { KeymapStack } from '../../keymaps/keymapStack';
-import { contextForView } from './viewContext';
+import { contextForView } from './surface/viewContext';
 
-export { sameRoute, type SavedRoute } from './viewRouting';
+export { sameRoute, type SavedRoute } from './surface/viewRouting';
 
 /** What a channel reads and calls. Every member is a closure over the
  *  hook's effect, so a channel may destructure it. */

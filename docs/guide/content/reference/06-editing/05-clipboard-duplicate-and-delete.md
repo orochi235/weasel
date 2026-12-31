@@ -360,16 +360,16 @@ own ops: a delete op finds its slot as it runs.
 `ingest.ts`; `packages/editing/src/actions/transformAgain/action.ts`; `packages/editing/src/actions/delete/delete.ts`;
 `packages/editing/src/actionGroups.ts`; `packages/editing/src/presets/edit.ts`; `packages/editing/src/namedPresets.ts`,
 `useStandardActions.ts`, `engineStandardActions.ts`, `engine.ts`, and `index.ts`;
-`packages/core/src/canvas/sceneClipboard.ts`, `pasteShape.ts`, `rasterToPng.ts`, `sceneAdapter.ts`, and
-`deps/ingestion.ts`; `packages/core/src/core/adapters/types.ts`; `packages/core/src/interactions/actions/editDeps.ts`,
+`packages/core/src/canvas/sceneAdapter/sceneClipboard.ts`, `pasteShape.ts`, `rasterToPng.ts`, `sceneAdapter.ts`, and
+`deps/ingestion.ts`; `packages/core/src/core/adapters/types.ts`; `packages/core/src/interactions/actions/depTypes/editDeps.ts`,
 `engineDeps.ts`, `ingestionDeps.ts`, `actionParamSchema.ts`, `useActionSet.ts`, `duplicateOffset.ts`,
 `selectionSubtree.ts`, `defaultCommitAdapter.ts`, and `defaults/` (`copySubtree.ts`, `requiresOperands.ts`,
-`lockedReach.ts`); `packages/core/src/core/scene/nodeStore.ts` and `types.ts` (`removalClosure`);
+`lockedReach.ts`); `packages/core/src/core/scene/nodeState/nodeStore.ts` and `types.ts` (`removalClosure`);
 `packages/core/src/domains/pathEffects/hiddenSources.ts`; `packages/core/src/import-shims/engine.ts`;
 `packages/core/src/barrel/`; `packages/editor/src/useDocClipboard.ts`; `apps/draw/src/Toolbar.tsx` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: `pasteOnPages` in full (how a paste picks each
-root's page, and the pasteboard; `packages/core/src/canvas/pasteOnPages.ts`); `useDocClipboard`'s command options
+root's page, and the pasteboard; `packages/core/src/canvas/sceneAdapter/pasteOnPages.ts`); `useDocClipboard`'s command options
 (`DocClipboardOptions`, `DOC_CLIPBOARD_ACTIONS`, `DOC_CLIPBOARD_KEYS`); WeaselDraw's SVG export for a copy
 (`clipboardSvgOf`); and Alt-drag clone, whose ghost is captured through `snapshotSelection`
 ([§6.2](02-transforming.md#clone)).

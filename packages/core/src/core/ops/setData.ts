@@ -1,5 +1,5 @@
 import type { Op } from './types';
-import { sameValue } from '../scene/sameValue';
+import { sameValue } from '../scene/posing/sameValue';
 import { priorFor } from './alreadyHolds';
 
 interface SetDataAdapter<TData> {

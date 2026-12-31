@@ -12,7 +12,7 @@ export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { ReparentArgs } from '../core/ops/reparent';
 export type { InsertOp, InsertArgs } from '../core/ops/create';
 export type { DeleteArgs, PlacedNode } from '../core/ops/delete';
-export type { NodeFnKeys, NodeFnOpKey, RecordedFn } from '../core/scene/nodeFnFields';
+export type { NodeFnKeys, NodeFnOpKey, RecordedFn } from '../core/scene/nodeFields/nodeFnFields';
 export type { SetSelectionArgs } from '../core/ops/select';
 export type { SetTextArgs } from '../core/ops/setText';
 export type { SetDataArgs } from '../core/ops/setData';
@@ -116,7 +116,7 @@ export {
   CLIP_NOTHING, UNION_OF_CHILDREN, clipNothing, unionOfChildren, SceneArrivalRefused, SnapshotKeyError, SnapshotShapeError, reconcileSpecs, sceneDeclaredScopes, sceneMagnification, sceneSharedUnitScopes, sceneUnitScopes,
   BOOLEAN_OF_CHILDREN, booleanOfChildren, booleanOpOf, booleanGroupFields, RestoredOpError, SceneMembershipError,
 } from '../core/scene';
-export { renderOrderCompare } from '../core/scene/renderRank';
+export { renderOrderCompare } from '../core/scene/layers/renderRank';
 export type { BooleanShapeOp, EditingSession, EditingSessionOptions, PlacedSpec, PoseSource, PosedNode, ScopedScene, ShownDataSource, ShownOverridesSource } from '../core/scene';
 export type {
   AddLayerSpec,
@@ -181,21 +181,21 @@ export type {
   FoldsRigidly,
   SetPoseOptions,
 } from '../core/scene';
-export type { SceneDoc, SceneDocValues, SerializedDoc } from '../core/scene/docValues';
-export { replaceDoc } from '../core/scene/docValues';
-export { OUTPUT_GRID_KEY, outputGridOf, quantizedShape, quantizeSize } from '../core/scene/outputGrid';
-export type { QuantizeRule, SceneQuantize } from '../core/scene/useSceneOptions';
-export type { SceneDeclaredFieldSetters } from '../core/scene/declaredFieldSetters';
+export type { SceneDoc, SceneDocValues, SerializedDoc } from '../core/scene/saving/docValues';
+export { replaceDoc } from '../core/scene/saving/docValues';
+export { OUTPUT_GRID_KEY, outputGridOf, quantizedShape, quantizeSize } from '../core/scene/poseWrites/outputGrid';
+export type { QuantizeRule, SceneQuantize } from '../core/scene/store/useSceneOptions';
+export type { SceneDeclaredFieldSetters } from '../core/scene/nodeFields/declaredFieldSetters';
 export type { AnyNode, AnyScene } from '../core/scene/anyScene';
 export type { NodeBase as SceneNodeBase } from '../core/scene/types';
-export type { LayerRecordBase, SceneLayerMembers } from '../core/scene/layerTypes';
-export { insertLayerOf } from '../core/scene/insertLayer';
-export type { SceneChanges } from '../core/scene/sceneChanges';
-export type { SceneTouchesMembers } from '../core/scene/sceneTouches';
-export type { SceneEditPasses } from '../core/scene/editPass';
-export type { SceneHistoryPersistence, SceneReplay } from '../core/scene/historyForm';
-export type { SceneSelectionMembers } from '../core/scene/sceneSelection';
-export type { ShownOverride } from '../core/scene/poseOverrideTypes';
+export type { LayerRecordBase, SceneLayerMembers } from '../core/scene/layers/layerTypes';
+export { insertLayerOf } from '../core/scene/hierarchy/insertLayer';
+export type { SceneChanges } from '../core/scene/store/sceneChanges';
+export type { SceneTouchesMembers } from '../core/scene/store/sceneTouches';
+export type { SceneEditPasses } from '../core/scene/sessions/editPass';
+export type { SceneHistoryPersistence, SceneReplay } from '../core/scene/undo/historyForm';
+export type { SceneSelectionMembers } from '../core/scene/sessions/sceneSelection';
+export type { ShownOverride } from '../core/scene/poseOverrides/poseOverrideTypes';
 
 // ─── Reorder: ops ───────────────────────────────────────────────────────────
 export {
@@ -212,7 +212,7 @@ export type { DrawnParts, PartsNode } from 'core/scene/drawnParts';
 export { shownGateSource } from 'core/scene/nodeAsShown';
 export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
-export { keptWorldPoses } from '../core/scene/keptWorldPoses';
+export { keptWorldPoses } from '../core/scene/posing/keptWorldPoses';
 
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type { OutputGrid } from '@weasel-js/geom';

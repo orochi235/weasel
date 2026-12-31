@@ -282,7 +282,7 @@ export type {
 export { PATH_EFFECT_DERIVATIONS, readEffectSource, withPathEffectsRegistry } from '../domains/pathEffects';
 export { effectSourceFor, effectsShowing, type EffectSourceRole } from '../domains/pathEffects/effectSources';
 export { hiddenSourcesTakenWith, sourcesHiddenBy } from '../domains/pathEffects/hiddenSources';
-export { sourcesOf } from '../core/scene/dependents';
+export { sourcesOf } from '../core/scene/derived/dependents';
 export { useEffectSourcesLayer } from '../domains/pathEffects/useEffectSourcesLayer';
 
 // ─── Geometric constraints on a path's anchors ──────────────────────────────

@@ -8,7 +8,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { useAnnotations, useAnnotationsOptional } from '../annotations/AnnotationsContext';
+import { useAnnotations, useAnnotationsOptional } from '../annotations/controls/AnnotationsContext';
 import type { AnnotationsApi } from '../annotations/types';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';

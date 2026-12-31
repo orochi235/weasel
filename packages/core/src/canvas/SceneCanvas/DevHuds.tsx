@@ -7,12 +7,12 @@ import { useLatest } from '@weasel-js/react';
 import type { View } from 'core/viewport/view';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { DebugFlags } from '../../debug/types';
-import type { CanvasExtensionApi } from '../canvasExtension';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { useOptionalViewRegistry } from '../subviews/viewRegistry';
 import { worldPointAt } from './worldPointAt';
-import { CursorCoordsHud } from '../CursorCoordsHud';
-import { ModalityHud } from '../ModalityHud';
-import { PickHud } from '../PickHud';
+import { CursorCoordsHud } from '../hud/CursorCoordsHud';
+import { ModalityHud } from '../hud/ModalityHud';
+import { PickHud } from '../hud/PickHud';
 
 export interface DevHudsProps {
   cursorCoords: boolean | undefined;

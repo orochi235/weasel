@@ -1,5 +1,5 @@
 import { useStore } from 'zustand/react';
-import type { TargetCanvas } from '../annotations/canvasTarget';
+import type { TargetCanvas } from '../annotations/overlay/canvasTarget';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';

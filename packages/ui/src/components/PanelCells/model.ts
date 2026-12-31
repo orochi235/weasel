@@ -29,7 +29,7 @@ import {
 import type { Paint } from '@weasel-js/paint';
 import { getOwn, setOwn, MIXED, type Mixed } from '@weasel-js/registry';
 import type { LeafPlace } from '../PrefsSource/rendererOf';
-import { tabRunKey } from '../Prefs/tabRun';
+import { tabRunKey } from '../Prefs/schemaReads/tabRun';
 import { sameMeaning } from './sameMeaning';
 
 // Re-exported under its existing public name here: the kit-wide "these

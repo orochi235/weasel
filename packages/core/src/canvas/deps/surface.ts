@@ -4,7 +4,7 @@
  * places DOM (a menu) at a world point.
  */
 import { useLatest } from '@weasel-js/react';
-import type { CanvasProps } from '../canvasProps';
+import type { CanvasProps } from '../surface/canvasProps';
 import { canvasToClient } from '@weasel-js/routing';
 import { useDepSource, useMenuHost, usePointerContext } from '@weasel-js/routing/react';
 import { viewToTransform, type View } from 'core/viewport/view';

@@ -102,13 +102,13 @@ export { useViewAnimation, useViewAnimationOn, viewAxes, VIEW_ANIMATION_KEY } fr
 // ─── Second view on an existing canvas ──────────────────────────────────────
 // `<CanvasView>`: further views on one `<SceneCanvas>`'s surface. Contrast
 // `<SceneViewCanvas>` below, which has a surface of its own.
-export { CanvasView } from '../canvas/CanvasView';
+export { CanvasView } from '../canvas/subviews/CanvasView';
 export type {
   CanvasViewProps, CanvasViewCommonProps, CameraHeldViewProps, AimHeldViewProps, ViewRect, ViewShape,
-} from '../canvas/canvasViewProps';
-export type { CanvasViewCamera } from '../canvas/canvasExtension';
+} from '../canvas/subviews/canvasViewProps';
+export type { CanvasViewCamera } from '../canvas/extension/canvasExtension';
 // `<ViewMarker>` outlines one view's aim inside another's frame.
-export { ViewMarker } from '../canvas/ViewMarker';
+export { ViewMarker } from '../canvas/subviews/ViewMarker';
 export {
   createViewMarkerLayer, grabViewMarker, VIEW_MARKER_DEFAULT_STYLE, VIEW_MARKER_HIT_SLOP_PX,
 } from '../domains/viewports/viewMarker';
@@ -121,21 +121,21 @@ export {
 
 // ─── Detached scene-view: a read-only canvas of its own ─────────────────────
 // `@weasel-js/minimap`'s `<MinimapCanvas>` is built on `<SceneViewCanvas>`.
-export { SceneViewCanvas } from '../canvas/SceneViewCanvas';
-export type { PagePaintedView, SceneViewCanvasCommon, SceneViewCanvasProps, WorkerPaintedView } from '../canvas/SceneViewCanvas';
+export { SceneViewCanvas } from '../canvas/sceneView/SceneViewCanvas';
+export type { PagePaintedView, SceneViewCanvasCommon, SceneViewCanvasProps, WorkerPaintedView } from '../canvas/sceneView/SceneViewCanvas';
 // The client under `SceneViewCanvas`'s `worker` prop, for a host that runs a render worker of its own.
-export { startSceneRenderWorker } from '../canvas/renderWorker/startSceneRenderWorker';
-export type { FollowedClock, SceneRenderInputs, SceneRenderWorker } from '../canvas/renderWorker/startSceneRenderWorker';
-export type { WorkerFrameTiming } from '../canvas/renderWorker/protocol';
-export type { WorkerAnimationHandle, WorkerAnimator } from '../canvas/renderWorker/workerAnimator';
-export type { WorkerCanvasHandle } from '../canvas/renderWorker/WorkerSceneView';
-export type { RenderWorkerFailure, RenderWorkerOptions, RenderWorkerStatus } from '../canvas/renderWorker/workerHealth';
-export type { SurfaceSizeProps } from '../canvas/useSurfaceSize';
+export { startSceneRenderWorker } from '../canvas/renderWorker/page/startSceneRenderWorker';
+export type { FollowedClock, SceneRenderInputs, SceneRenderWorker } from '../canvas/renderWorker/page/startSceneRenderWorker';
+export type { WorkerFrameTiming } from '../canvas/renderWorker/wire/protocol';
+export type { WorkerAnimationHandle, WorkerAnimator } from '../canvas/renderWorker/animations/workerAnimator';
+export type { WorkerCanvasHandle } from '../canvas/renderWorker/stack/WorkerSceneView';
+export type { RenderWorkerFailure, RenderWorkerOptions, RenderWorkerStatus } from '../canvas/renderWorker/page/workerHealth';
+export type { SurfaceSizeProps } from '../canvas/surface/useSurfaceSize';
 // `<DrawCanvas>`: a detached surface with no scene behind it.
-export { DrawCanvas } from '../canvas/DrawCanvas';
-export type { DrawCanvasProps, DrawCanvasDraw } from '../canvas/DrawCanvas';
+export { DrawCanvas } from '../canvas/surface/DrawCanvas';
+export type { DrawCanvasProps, DrawCanvasDraw } from '../canvas/surface/DrawCanvas';
 // The accent a canvas's chrome paints in, read off the theme cascade, and how to hear it change.
-export { accentColorOf, chromeColorOf, FALLBACK_ACCENT, watchThemeOf } from '../canvas/accentColor';
+export { accentColorOf, chromeColorOf, FALLBACK_ACCENT, watchThemeOf } from '../canvas/backend/accentColor';
 
 // ─── Canvas focus & visibility gating ───────────────────────────────────────
 export { gateLayer } from '../core/layers/gateLayer';

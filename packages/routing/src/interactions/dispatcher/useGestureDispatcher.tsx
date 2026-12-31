@@ -18,17 +18,17 @@ import { useToolLifecycle } from '../../tools/useToolLifecycle';
 import {
   createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext, type DispatchTrace,
 } from './dispatcher';
-import { contextForView } from './viewContext';
+import { contextForView } from './surface/viewContext';
 import { nativeDoubleClicks } from './channels/nativeDoubleClicks';
 import { attachInput } from './attachInput';
-import { pointerPresence, type PointerPresence } from './pointerPresence';
-import { useKeyLease } from './useKeyLease';
+import { pointerPresence, type PointerPresence } from './surface/pointerPresence';
+import { useKeyLease } from './surface/useKeyLease';
 import { createFollowingKeymapStack, type FollowingKeymapStack, type InstalledKeymaps } from '../../keymaps/keymapStack';
-import type { DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
+import type { DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions } from './contract/gestureDispatcherOptions';
 
 export type {
   DispatcherChannels, DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions, ViewIdResolver,
-} from './gestureDispatcherOptions';
+} from './contract/gestureDispatcherOptions';
 
 /** Publish `getRuleCtx` as the `ruleCtx` dep, for whatever asks an `eligible` rule outside dispatch. */
 function usePublishRuleCtx(depRegistry: DepRegistry, getRuleCtx: (() => RuleCtx | undefined) | undefined): void {

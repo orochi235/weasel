@@ -44,7 +44,7 @@ export type {
   ActionParamSchema, ActionTunings, NudgeParams, ReparentOnDrop, SwapOnDrop,
   FinishPathParams, IngestParams, InsertParams, MoveParams, PaintParams, RotateParams,
   PlaceParams, CountStepParams, OpacityParams, ViewportZoomParams, WheelScrollParams, PickParams,
-} from '../interactions/actions/actionParamSchema';
+} from '../interactions/actions/params/actionParamSchema';
 export { bindAction, defineAction, dynamicActionId, bindingOptionsOf } from '@weasel-js/routing';
 export type {
   ActionMembersOf, ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
@@ -58,8 +58,8 @@ export { declaredToolShortcuts, toolShortcutsOf } from '@weasel-js/routing';
 export type { ToolShortcuts } from '@weasel-js/routing';
 export { describeShortcuts } from '@weasel-js/routing';
 export type { DescribeShortcutsOptions, ShortcutGroup, ShortcutRow, ShortcutsDescription, ShortcutTool } from '@weasel-js/routing';
-export { inPlane, selectionLayer, insertLayer, editingLayer } from '../interactions/actions/planeInput';
-export type { EditedLayerOf } from '../interactions/actions/planeInput';
+export { inPlane, selectionLayer, insertLayer, editingLayer } from '../interactions/actions/planes/planeInput';
+export type { EditedLayerOf } from '../interactions/actions/planes/planeInput';
 export { viewportDragPanAction } from '../interactions/actions/defaults/viewportDragPan';
 export type { DragPanParams } from '../interactions/actions/defaults/viewportDragPan';
 export {
@@ -83,10 +83,10 @@ export {
   createTouchZoomAction,
   type TouchZoomOptions,
 } from '../interactions/actions/defaults/touchZoom';
-export type { ClipboardDep, OperandsDep } from '../interactions/actions/depSchema';
-export { createOperandList } from '../interactions/actions/operands';
-export { useActionSet, useStandardDeps } from '../interactions/actions/useActionSet';
-export type { StandardDeps } from '../interactions/actions/useActionSet';
+export type { ClipboardDep, OperandsDep } from '../interactions/actions/depTypes/depSchema';
+export { createOperandList } from '../interactions/actions/depTypes/operands';
+export { useActionSet, useStandardDeps } from '../interactions/actions/params/useActionSet';
+export type { StandardDeps } from '../interactions/actions/params/useActionSet';
 // The scene-backed commit adapter, for a consumer's `applyOps` hook
 // (`DepSchema['applyOps']`) to apply a batch through.
 export { defaultCommitAdapter, operandMethods, type CommitSelectionMethods } from '../interactions/actions/defaultCommitAdapter';
@@ -104,11 +104,11 @@ export { createDepRegistry } from '@weasel-js/routing';
 export type { DepName, DepRegistry, DepListing, DepSource } from '@weasel-js/routing';
 // Exported from its defining module rather than through depRegistry's
 // re-export, so `DepName = keyof DepSchema` resolves to a documented symbol.
-export type { DepSchema } from '../interactions/actions/depSchema';
-export type { InsertExtrasCommon, InsertStyle } from '../interactions/actions/insertDeps';
-export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
-export { topmostOf, type TopmostTree } from '../canvas/topmostOf';
-export { pressTarget, type PressTargetTree } from '../canvas/pressTarget';
+export type { DepSchema } from '../interactions/actions/depTypes/depSchema';
+export type { InsertExtrasCommon, InsertStyle } from '../interactions/actions/depTypes/insertDeps';
+export type { RangeBetween, SelectRangeDep } from '../canvas/hitTargets/selectRange';
+export { topmostOf, type TopmostTree } from '../canvas/hitTargets/topmostOf';
+export { pressTarget, type PressTargetTree } from '../canvas/hitTargets/pressTarget';
 export type {
   AreaSelectDep,
   PickingView,
@@ -139,13 +139,13 @@ export type {
   SvgIngestOptions,
   SvgUnpacker,
   ViewApi,
-} from '../interactions/actions/depSchema';
-export type { RunLifecycleOptions } from '../interactions/actions/runLifecycle';
+} from '../interactions/actions/depTypes/depSchema';
+export type { RunLifecycleOptions } from '../interactions/actions/transforms/runLifecycle';
 export { insertSite, type InsertSite, type InsertSiteOptions } from '../canvas/deps/insertSite';
 export type { LayerPlaneOf } from '../canvas/deps/insertParent';
-export type { GeometryProjection, PoseChange } from '../interactions/actions/geometryProjection';
-export { PATH_GEOMETRY_PROJECTION } from '../interactions/actions/geometryProjection';
-export { refusalOf, type DropRefusal, type DropVerdict } from '../interactions/actions/dropVerdict';
+export type { GeometryProjection, PoseChange } from '../interactions/actions/transforms/geometryProjection';
+export { PATH_GEOMETRY_PROJECTION } from '../interactions/actions/transforms/geometryProjection';
+export { refusalOf, type DropRefusal, type DropVerdict } from '../interactions/actions/previews/dropVerdict';
 export { usePoseDescriptorDepSource } from '../canvas/deps/poseDescriptor';
 export {
   CORNER_ANCHORS, RESIZE_HANDLE_ANCHORS, EDGE_HANDLE_MIN_RADII, handlePoint, isCornerHandle, resizeHandlesFor,

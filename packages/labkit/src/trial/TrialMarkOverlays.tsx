@@ -1,5 +1,5 @@
-import { AnnotationTargets } from '../annotations/AnnotationTargets';
-import type { TargetCanvas } from '../annotations/canvasTarget';
+import { AnnotationTargets } from '../annotations/controls/AnnotationTargets';
+import type { TargetCanvas } from '../annotations/overlay/canvasTarget';
 import type { AnnotationsApi } from '../annotations/types';
 import type { Instrument } from '../instrument/types';
 import type { TrialRecord } from '../state/types';

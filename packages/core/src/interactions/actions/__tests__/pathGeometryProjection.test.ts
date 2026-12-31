@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Affine } from '@weasel-js/geom';
 import { rectPath, transformPath } from 'domains/paths';
-import { PATH_GEOMETRY_PROJECTION } from '../geometryProjection';
+import { PATH_GEOMETRY_PROJECTION } from '../transforms/geometryProjection';
 
 const FLIP_X: Affine = [-1, 0, 0, 1, 20, 0];
 const unchanged = <T>(pose: T) => ({ from: pose, to: pose });

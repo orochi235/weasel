@@ -1,6 +1,6 @@
 import { ActionDisabledReason, type Action, type ActionDeps, type MenuHit, type MenuOpenRequest } from '@weasel-js/routing';
-import { scenePoseFrame } from '../poseFrame';
-import { nodeDescriptors, poseDescriptorOf } from '../poseDescriptorDep';
+import { scenePoseFrame } from '../transforms/poseFrame';
+import { nodeDescriptors, poseDescriptorOf } from '../depTypes/poseDescriptorDep';
 import { visualBoundsViaDescriptor } from '../../../core/geometry/poseDescriptor';
 import { unionAabb } from 'core/geometry/unionBounds';
 import { screenToWorld } from 'core/viewport/viewTransform';

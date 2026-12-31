@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
 import { asNodeId, createScene, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
-import { PrefsForm } from '../Prefs/PrefsForm';
+import { PrefsForm } from '../Prefs/form/PrefsForm';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 
 // A group drawn `as: 'bar'` on the surfaces that are not `Bar` itself.

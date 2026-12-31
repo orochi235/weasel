@@ -74,17 +74,17 @@ export {
   glyphOutline,
   outlineFace,
   loadFontOutlines,
-} from './outline/outlineRegistry';
+} from './outline/registering/outlineRegistry';
 export type {
   OutlineSource,
   RegisterFontOutlinesOptions,
   OutlineStatus,
   OutlineFaceInfo,
-} from './outline/outlineRegistry';
-export type { OutlineFace, OutlineParser, FaceEmbedding } from './outline/OutlineFace';
-export { fontEmbedding } from './outline/fontEmbedding';
-export { isFontCollection, isDataForkFont, sfntFromCollection, collectionNamesOf } from './outline/sfnt';
-export { openTypeModuleOf } from './outline/opentypeParser';
+} from './outline/registering/outlineRegistry';
+export type { OutlineFace, OutlineParser, FaceEmbedding } from './outline/parsing/OutlineFace';
+export { fontEmbedding } from './outline/parsing/fontEmbedding';
+export { isFontCollection, isDataForkFont, sfntFromCollection, collectionNamesOf } from './outline/container/sfnt';
+export { openTypeModuleOf } from './outline/parsing/opentypeParser';
 export { glyphMetricsOf } from './glyphMetrics';
 export { isDefaultIgnorable } from './defaultIgnorable';
 export type { GlyphMetrics } from './glyphMetrics';
@@ -96,12 +96,12 @@ export {
   enableLocalFontOutlines,
   canQueryLocalFonts,
   parseFontStyle,
-} from './outline/localFonts';
+} from './outline/registering/localFonts';
 export type {
   HeldLocalFontOutlines,
   LocalFontOutlinesOptions,
   LocalFontOutlinesResult,
-} from './outline/localFonts';
+} from './outline/registering/localFonts';
 export {
   MACHINE_FONT_CANDIDATES,
   disableMachineFontOutlines,

@@ -8,7 +8,7 @@ import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
 import { createCanvas2D } from './dynamic/canvas2d';
 import { namedFamilyCss } from './cssFamily';
 import { familyKeys, loadedFamilyKeys } from './dynamic/fontLoads';
-import { registerLocalFontOutlines, type HeldLocalFontOutlines } from './outline/localFonts';
+import { registerLocalFontOutlines, type HeldLocalFontOutlines } from './outline/registering/localFonts';
 
 /** A family worth looking for on a machine, and the kind of face it is, for grouping in a menu. */
 export interface FontCandidate {

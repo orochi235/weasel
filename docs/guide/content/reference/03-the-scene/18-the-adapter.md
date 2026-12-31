@@ -217,9 +217,9 @@ a container accepts from the `canDropInto` dep.
 
 ## Read from
 
-`packages/core/src/core/adapters/types.ts`, `packages/core/src/canvas/sceneAdapter.ts`,
-`packages/core/src/canvas/useSceneAdapter.ts`, `packages/core/src/canvas/SceneCanvas/useScenePicking.ts` (the
-canvas's call), `packages/core/src/core/applyOps.ts`, `packages/core/src/core/scene/sceneMutators.ts` (its
+`packages/core/src/core/adapters/types.ts`, `packages/core/src/canvas/sceneAdapter/sceneAdapter.ts`,
+`packages/core/src/canvas/sceneAdapter/useSceneAdapter.ts`, `packages/core/src/canvas/SceneCanvas/SceneCanvas/useScenePicking.ts` (the
+canvas's call), `packages/core/src/core/applyOps.ts`, `packages/core/src/core/scene/store/sceneMutators.ts` (its
 header and interface), `packages/core/src/animation/writtenPoseTarget.ts`, and
 `packages/core/src/barrel/scene.ts` and `canvas.ts` for the exports (2026-12-12).
 

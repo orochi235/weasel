@@ -2,7 +2,7 @@
 import { cmdWithholdsKeyup } from './cmdKeyup';
 import { foldKey } from '@weasel-js/gestures';
 import type { DispatchCore } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import type { KeymapKeys } from './keymapKeys';
 import { releaseIn, type DownKey, type HeldKey } from './overKeys';
 

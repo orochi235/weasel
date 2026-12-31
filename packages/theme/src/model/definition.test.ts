@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScaleDef } from './definition';
-import { scale, type ScaleParams } from '../engine/scales';
+import { scale, type ScaleParams } from '../engine/derivation/scales';
 
 describe('ScaleDef', () => {
   it('takes exactly one of step, ratio, and factors', () => {

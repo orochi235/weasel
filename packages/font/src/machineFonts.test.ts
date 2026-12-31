@@ -13,7 +13,7 @@ vi.mock('./dynamic/dynamicAtlas', () => ({
   registerCanvasFont: (family: string) => registerCanvasFont(family),
   listCanvasFonts: () => listCanvasFonts(),
 }));
-vi.mock('./outline/localFonts', () => ({
+vi.mock('./outline/registering/localFonts', () => ({
   registerLocalFontOutlines: async (opts?: { families?: readonly string[] }) =>
     ({ result: await enableLocalFontOutlines(opts), release }),
 }));

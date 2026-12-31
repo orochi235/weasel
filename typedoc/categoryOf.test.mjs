@@ -26,7 +26,7 @@ describe('categoryOf', () => {
 
   it('categorizes symbols the barrel re-exports from sibling packages', () => {
     expect(categoryOf(abs('packages/history/src/history.ts'), 'HistoryEntry')).toBe('History');
-    expect(categoryOf(abs('packages/font/src/outline/OutlineFace.ts'), 'OutlineFontStyle')).toBe(
+    expect(categoryOf(abs('packages/font/src/outline/parsing/OutlineFace.ts'), 'OutlineFontStyle')).toBe(
       'Text',
     );
     expect(categoryOf(abs('packages/gestures/src/ui/spec.ts'), 'GestureSpec')).toBe(

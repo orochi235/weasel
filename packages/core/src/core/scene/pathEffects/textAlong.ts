@@ -7,7 +7,7 @@ import {
   type Affine, type Path, type RunAlign, type RunPlace, type TrackSide,
 } from '@weasel-js/geom';
 import { finiteOr } from '@weasel-js/registry';
-import type { DerivedPart } from '../derivedParts';
+import type { DerivedPart } from '../derived/derivedParts';
 import type { EffectItem, EffectSource, PathEffectOptions } from './source';
 import { bandParts, type LaidItem } from './textAlongBands';
 

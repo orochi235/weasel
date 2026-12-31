@@ -1,5 +1,5 @@
 import type { NodeId } from '../scene/types';
-import type { RungId } from '../scene/nodeLod';
+import type { RungId } from '../scene/nodeState/nodeLod';
 import type { ModifierState } from '../modifierState';
 import type { Bounds } from '../viewport/fitViewToBounds';
 import type { ChromeColorReader } from './chromeColors';

@@ -24,20 +24,20 @@ import type { RotateOptions } from 'interactions/actions/rotateOptions';
 import type { Contribution, Tool } from 'tools/overlayBinding';
 import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import type { SnapSource } from 'domains/snap/types';
-import type { SurfaceContribution } from '../surfaceContribution';
-import type { CustomLayerEntry } from '../layerSlots';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
+import type { CustomLayerEntry } from '../layers/layerSlots';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { mergeByKey, type RefinesRelation } from './presetMerge';
 import { orderPresets } from './presetOrder';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
 import type { NodePropertiesEntry } from 'core/scene/NodeProperties';
 import type { InsertNodeFactories } from '../deps/insertFactories';
-import type { NodeShapeEntry, RegisterNodeShapeOptions } from '../NodeShape';
+import type { NodeShapeEntry, RegisterNodeShapeOptions } from '../shapeTrait/NodeShape';
 import type { ContentHandlerEntry } from 'domains/ingestion/contentHandlers';
 import type { ComponentType, MutableRefObject } from 'react';
 import type { Scene } from 'core/scene/types';
 import type { SelectionFactory } from 'core/selection/selectionContract';
-import type { SelectionChrome } from '../selectionChrome';
+import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PresetBuildContext } from './presetBuild';
 
 /** What a canvas hands each of its presets' {@link FeaturePreset.components}. */

@@ -4,7 +4,7 @@ import type { DrawCommand, GroupDrawCommand, TileTexture } from '@weasel-js/rend
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
 import { createScene } from 'core/scene/scene';
 import type { Scene } from 'core/scene/types';
-import { createFrameWriter } from '../../canvas/renderWorker/frameWriter';
+import { createFrameWriter } from '../../canvas/renderWorker/wire/frameWriter';
 import { createTileHost, type TileBaker } from './tileHost';
 import type { TileOptions } from './tiles';
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { openPointerSession } from '../../pointerSession';
 import type { PointerDispatchCore } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import { pointerInput } from './pointer';
 
 afterEach(() => { document.body.replaceChildren(); });

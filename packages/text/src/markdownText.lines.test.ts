@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bidi } from '@weasel-js/bidi';
 import { layoutCanvasRuns } from './markdownText';
-import { registerBidi, _resetBidiWarningForTests } from './layout/bidiRegistry';
+import { registerBidi, _resetBidiWarningForTests } from './layout/bidi/bidiRegistry';
 
 const tenEach = (text: string) => text.length * 10;
 

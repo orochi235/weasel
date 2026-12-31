@@ -10,7 +10,7 @@ import {
   type PuckerBloatPathOptions, type RepeatAlongPathOptions, type RoughenPathOptions, type ZigzagPathOptions,
 } from '@weasel-js/geom';
 import { getOwn, isFiniteNumber, isPlainObject } from '@weasel-js/registry';
-import type { DerivedPart } from '../derivedParts';
+import type { DerivedPart } from '../derived/derivedParts';
 import { tweenParts, type TweenEffect } from './tween';
 import type { EffectSource, PathEffectOptions } from './source';
 import { textAlongParts, wholeItem, type TextAlongEffect } from './textAlong';

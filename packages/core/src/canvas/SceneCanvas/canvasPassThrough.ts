@@ -1,4 +1,4 @@
-import type { CanvasProps } from '../canvasProps';
+import type { CanvasProps } from '../surface/canvasProps';
 import type { SceneCanvasProps } from './props';
 
 type Props = SceneCanvasProps<unknown, string, unknown>;

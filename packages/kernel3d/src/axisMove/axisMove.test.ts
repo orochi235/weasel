@@ -7,13 +7,13 @@ import { transformSelection, type SelectionTransform } from '@weasel-js/editing'
 import { createOperandList, createSnapOutcomeStore, type LayoutStrategy, type SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { createPoseDescriptor, createSnap3dDep } from '../deps';
-import { pose3, type Pose3 } from '../pose3';
-import { projectPoint, type Viewport3d } from '../project';
+import { createCamera } from '../orbit/camera';
+import { createPoseDescriptor, createSnap3dDep } from '../world/deps';
+import { pose3, type Pose3 } from '../projection/pose3';
+import { projectPoint, type Viewport3d } from '../projection/project';
 import { subjectOf } from '../snap/probes3d';
 import { alignPlaneSource, groundGridSource } from '../snap/sources';
-import type { Scene3d, World3d } from '../world';
+import type { Scene3d, World3d } from '../world/world';
 import { AXIS_DIRECTIONS, axisHandleAt, type AxisHandle, type WorldAxis } from './handles';
 import { axisOfHit, createAxisMove } from './action';
 

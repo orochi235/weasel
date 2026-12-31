@@ -6,18 +6,18 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest, useStableByContent } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
-import type { PaintOverrides } from '../paintOverrides';
+import type { PaintOverrides } from '../nodeDraw/paintOverrides';
 import type { Node, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { buildSceneLayers, type SceneSlotConfig } from '../buildSceneLayer';
-import type { HierarchicalAdapter } from '../buildSceneTree';
-import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layerSlots';
-import { wireSceneSlotToScene } from '../sceneSlotWiring';
+import { buildSceneLayers, type SceneSlotConfig } from '../sceneSlot/buildSceneLayer';
+import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
+import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layers/layerSlots';
+import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 import { createSceneTileSources } from '../reach/tileDamage';
-import { tilePaintBounds } from '../defaultDrawOne';
-import { useTiledAlphas } from '../useTiledAlphas';
+import { tilePaintBounds } from '../nodeDraw/defaultDrawOne';
+import { useTiledAlphas } from '../sceneView/useTiledAlphas';
 import type { RedrawSource } from 'core/layers/render';
-import { useSceneLayersKey } from '../useSceneLayersKey';
+import { useSceneLayersKey } from '../sceneAdapter/useSceneLayersKey';
 import type { LodState } from '../lod/lodState';
 import type { TileOptions } from 'core/layers/tiles';
 

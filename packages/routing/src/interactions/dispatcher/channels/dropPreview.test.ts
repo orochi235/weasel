@@ -1,8 +1,8 @@
 /** The drop preview asks its action again when anything the drop would run with changes, params included. */
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../../actions/action';
-import type { ResolveOnlyResult } from '../dispatcherApi';
-import type { InputEvent } from '../matcher';
+import type { ResolveOnlyResult } from '../contract/dispatcherApi';
+import type { InputEvent } from '../routes/matcher';
 import { makeCtx, makeRegistry } from '../testing/dispatcherStubs';
 import { dropPreview } from './dropPreview';
 

@@ -435,7 +435,7 @@ routing's root and core's `/routing` subpath; `findScopedConflicts` and `toolGap
 `packages/routing/src/index.ts`, `src/react.ts`, and `package.json`; `packages/core/src/tools/`: `index.ts`,
 `overlayBinding.ts`, `useKeybindings.ts`, `builtin/hand/useHandTool.ts`, `builtin/hand/createDragPanContribution.ts`,
 and `builtin/throughChrome.ts`; `packages/core/src/interactions/actions/defaults/toolActivate.ts` and
-`toolResetToDefault.ts`; `packages/core/src/canvas/SceneCanvas/`: `useSceneCanvasTools.ts`, `builtinToolSets.ts`,
+`toolResetToDefault.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/`: `useSceneCanvasTools.ts`, `builtinToolSets.ts`,
 `toolProps.ts`, `toolRegistry.ts`, `useBuiltinTools.ts`, `useCanvasTools.ts`, `useToolKeybindings.ts`,
 `useContributionRoles.ts`, and `features.ts` (`FeaturePreset.tools`, `toolActions`, `build`);
 `packages/core/src/canvas/deps/modeDefaultTool.ts`; `packages/core/src/barrel/routing.ts` and `renderer.ts`, and

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { matchSpec, type InputEvent } from '@weasel-js/gestures';
 import { createViewportZoomAction, viewportZoomAction } from './viewportZoom';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { HOME_VIEW } from 'core/viewport/homeView';
 

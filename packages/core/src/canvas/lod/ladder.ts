@@ -1,7 +1,7 @@
 /** A node's representations by on-screen size, and the rule that picks one with hysteresis. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
-import type { NodeInkCtx, NodePaintCtx } from '../nodeShapeTypes';
+import type { NodeInkCtx, NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 import type { NodeLod, RungId } from 'core/scene/nodeLod';

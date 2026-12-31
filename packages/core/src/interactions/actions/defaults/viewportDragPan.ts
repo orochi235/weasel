@@ -1,11 +1,11 @@
 import { defineAction, resolveParams, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 import type { InertiaOptions } from 'core/viewport/useDecayLoop';
 import { checkInertia } from 'core/viewport/checkInertia';
 import { createVelocityTracker, type VelocityTracker } from 'core/viewport/createVelocityTracker';
-import type {} from '../actionParamSchema';
-import { VIEWPORT_GROUP } from '../actionGroups';
+import type {} from '../params/actionParamSchema';
+import { VIEWPORT_GROUP } from '../params/actionGroups';
 
 interface DragPanScratch {
   startView: View;

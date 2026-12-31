@@ -1,9 +1,9 @@
 import { enumerateAxisChoices } from '../../model/axes.ts';
 import type { ThemeDefinition } from '../../model/definition.ts';
 import { bake } from '../bake.ts';
-import { axisDependencies } from '../deps.ts';
-import { derive } from '../derive.ts';
-import { mergeChain } from '../merge.ts';
+import { axisDependencies } from '../derivation/deps.ts';
+import { derive } from '../derivation/derive.ts';
+import { mergeChain } from '../settling/merge.ts';
 import { emitCss, emitProblems } from './css.ts';
 import { emitManifest } from './manifest.ts';
 import { emitThemes, missingTokens } from './themes.ts';

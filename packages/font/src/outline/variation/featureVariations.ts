@@ -1,6 +1,6 @@
 /** The `GSUB` or `GPOS` features a font swaps in over part of its design space, made the only ones at an instance. */
 
-import { tagAt } from '../tag';
+import { tagAt } from '../container/tag';
 import { inRange } from './inRange';
 import { substitutionAt } from './featureSubstitution';
 

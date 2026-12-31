@@ -9,7 +9,7 @@ import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAnnotations } from '../annotations/AnnotationsContext';
+import { useAnnotations } from '../annotations/controls/AnnotationsContext';
 import type { AnnotationsApi, SerializedMarkStore } from '../annotations/types';
 import { defineInstrument } from '../instrument/defineInstrument';
 import type { InstrumentList } from '../instrument/types';

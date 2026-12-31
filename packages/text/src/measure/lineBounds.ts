@@ -23,8 +23,8 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import type { StyledRun } from '../runs';
 import { resolveRunFace } from '../runs/resolveRuns';
 import { DEFAULT_TEXT_STYLE, type TextStyle } from '../textStyle';
-import { registeredShaper } from '../layout/shaperRegistry';
-import { softHyphenGlyph } from '../layout/layoutEntries';
+import { registeredShaper } from '../layout/shaping/shaperRegistry';
+import { softHyphenGlyph } from '../layout/measure/layoutEntries';
 import type { TextPose } from '../pose';
 
 /** What a shaper may add to the sum of a line's advances and their kerning: a share of it, and ems. */

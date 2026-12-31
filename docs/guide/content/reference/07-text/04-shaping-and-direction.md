@@ -313,8 +313,8 @@ the bidi lines of `src/markdownText.ts`, the small-caps lines of `src/runs/small
 `src/runs/resolveRuns.ts`, and `src/layout/` (`shaperRegistry.ts`, `shaperSeam.ts`, `shapedRuns.ts`,
 `bidiRegistry.ts`, `bidiSeam.ts`, `bidiLines.ts`, `engineSlot.ts`, `engineGeneration.ts`, `mirrorEntries.ts`, the
 engine options of `layoutOpts.ts`, and the engine lines of `layoutRuns.ts`). Beside them: the `embedding` doc of
-`packages/font/src/outline/OutlineFace.ts` and the WOFF and embedding lines of
-`packages/font/src/outline/opentypeParser.ts` (2026-12-13).
+`packages/font/src/outline/parsing/OutlineFace.ts` and the WOFF and embedding lines of
+`packages/font/src/outline/parsing/opentypeParser.ts` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the body of each W, N, and I rule in `implicit.ts`, the
 explicit-level stack in `explicit.ts`, how `sequences.ts` builds isolating run sequences, and how layout measures a

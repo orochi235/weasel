@@ -15,8 +15,8 @@ import { createPart } from '@weasel-js/registry';
 import type { FontStyle } from './fontStyle';
 import { cssFamilyName, cssString, cssUnescape } from './cssFamily';
 import { resolveFontVariant } from './resolveFontVariant';
-import { outlineCssSource, outlineStatus, type OutlineFaceInfo } from './outline/outlineRegistry';
-import { onOutlineBytes, onOutlineRemoved } from './outline/outlineDom';
+import { outlineCssSource, outlineStatus, type OutlineFaceInfo } from './outline/registering/outlineRegistry';
+import { onOutlineBytes, onOutlineRemoved } from './outline/registering/outlineDom';
 
 interface Loaded {
   /** The registration the face was built from, so a re-registration replaces it. */

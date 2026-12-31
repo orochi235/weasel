@@ -11,11 +11,11 @@ export {
   type BarItemBase,
   type BarItemProps,
   type BarReadoutProps,
-} from './barParts';
-export { BarField, type BarFieldProps, type BarFieldCellProps } from './BarField';
-export { BarMenu, useBarMenuResolver, type BarMenuProps, type BarMenuSources } from './BarMenu';
-export { BarPopover, type BarPopoverProps } from './BarPopover';
-export { useBarOnce, type BarOnce } from './barOnce';
-export { renderBarLeaf, type BarLeaf } from './renderBarLeaf';
+} from './line/barParts';
+export { BarField, type BarFieldProps, type BarFieldCellProps } from './fields/BarField';
+export { BarMenu, useBarMenuResolver, type BarMenuProps, type BarMenuSources } from './menus/BarMenu';
+export { BarPopover, type BarPopoverProps } from './menus/BarPopover';
+export { useBarOnce, type BarOnce } from './fold/barOnce';
+export { renderBarLeaf, type BarLeaf } from './fields/renderBarLeaf';
 export { runPlaces, type RunSpot } from '@weasel-js/geom';
-export { sideOf, type BarSide } from './barSide';
+export { sideOf, type BarSide } from './menus/barSide';

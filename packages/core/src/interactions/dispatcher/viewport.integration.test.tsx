@@ -9,13 +9,13 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
-import '../actions/depSchema'; // augments DepSchema
+import '../actions/depTypes/depSchema'; // augments DepSchema
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { viewportWheelPanAction } from '../actions/defaults/viewportWheelPan';
 import { viewportZoomAction } from '../actions/defaults/viewportZoom';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../actions/depSchema';
+import type { ViewApi } from '../actions/depTypes/depSchema';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {

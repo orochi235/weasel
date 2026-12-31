@@ -1,8 +1,8 @@
 import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useKeybindings } from 'tools/useKeybindings';
 import type { ToolsApi } from '../../tools/overlayBinding';
-import type { CanvasExtensionApi } from '../canvasExtension';
-import type { SurfaceContribution } from '../surfaceContribution';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import type { SurfaceContribution } from '../extension/surfaceContribution';
 import { useContributionRoles, type VersionCheck } from './useContributionRoles';
 
 /**

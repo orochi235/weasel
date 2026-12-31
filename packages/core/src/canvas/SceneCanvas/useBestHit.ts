@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createBestHitPicker, type BestHit } from '../bestHitPicker';
+import { createBestHitPicker, type BestHit } from '../picking/bestHitPicker';
 import type { PickView } from './useScenePickers';
 import type { WorldPoint } from '@weasel-js/routing';
 

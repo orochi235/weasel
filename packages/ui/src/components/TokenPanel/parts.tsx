@@ -1,4 +1,4 @@
-import { ResetControl } from '../Properties/ResetControl';
+import { ResetControl } from '../Properties/rowParts/ResetControl';
 import s from './TokenPanel.module.css';
 import type { TokenEntry } from './tokenTypes';
 

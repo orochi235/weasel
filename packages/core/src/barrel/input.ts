@@ -51,25 +51,25 @@ export type { LongPressFeedbackOptions } from '../domains/longPress/longPressFee
 export {
   buildSceneViewCommands,
   renderSceneToCanvas,
-} from '../canvas/sceneViewRender';
-export { releaseCanvasRenderer } from '../canvas/canvasRenderer';
+} from '../canvas/sceneView/sceneViewRender';
+export { releaseCanvasRenderer } from '../canvas/backend/canvasRenderer';
 export type {
   SceneViewDrawOne, RenderSceneToCanvasArgs, SceneViewLayers, SceneViewCull,
-} from '../canvas/sceneViewRender';
-export type { TiledViewLayers } from '../canvas/sceneViewTiles';
-export type { PaintOverrides } from '../canvas/paintOverrides';
-export { renderSceneToPixels, planPixelRender, createRasterSession, warmRender } from '../canvas/renderSceneToPixels';
-export { checkPixelRenderRect, pixelRenderSize } from '../canvas/pixelRenderRect';
-export { createLayerSampler, planCommandSample, planLayerSample } from '../canvas/layerSample';
-export type { LayerSampleArgs, LayerSamplePlan, LayerSampler } from '../canvas/layerSample';
-export { renderLayersToPixels, planLayerRaster } from '../canvas/layerRaster';
-export type { LayerRasterArgs, LayerRasterPlan } from '../canvas/layerRaster';
+} from '../canvas/sceneView/sceneViewRender';
+export type { TiledViewLayers } from '../canvas/sceneView/sceneViewTiles';
+export type { PaintOverrides } from '../canvas/nodeDraw/paintOverrides';
+export { renderSceneToPixels, planPixelRender, createRasterSession, warmRender } from '../canvas/headless/renderSceneToPixels';
+export { checkPixelRenderRect, pixelRenderSize } from '../canvas/headless/pixelRenderRect';
+export { createLayerSampler, planCommandSample, planLayerSample } from '../canvas/pixelReads/layerSample';
+export type { LayerSampleArgs, LayerSamplePlan, LayerSampler } from '../canvas/pixelReads/layerSample';
+export { renderLayersToPixels, planLayerRaster } from '../canvas/pixelReads/layerRaster';
+export type { LayerRasterArgs, LayerRasterPlan } from '../canvas/pixelReads/layerRaster';
 export { layerStackCommands, type LayerStack } from '../core/layers/layerStack';
-export { scenePickIds, type ScenePickIds } from '../canvas/scenePickIds';
-export { commandRasterizer } from '../canvas/commandRasterizer';
-export type { CommandRasterizer, CommandRasterizerOptions, RasterRect } from '../canvas/commandRasterizer';
-export { renderNeeds } from '../canvas/renderNeeds';
-export type { RenderNeeds } from '../canvas/renderNeeds';
+export { scenePickIds, type ScenePickIds } from '../canvas/pixelReads/scenePickIds';
+export { commandRasterizer } from '../canvas/headless/commandRasterizer';
+export type { CommandRasterizer, CommandRasterizerOptions, RasterRect } from '../canvas/headless/commandRasterizer';
+export { renderNeeds } from '../canvas/frame/renderNeeds';
+export type { RenderNeeds } from '../canvas/frame/renderNeeds';
 export type {
   RenderSceneToPixelsArgs,
   WarmRenderOptions,
@@ -80,16 +80,16 @@ export type {
   RasterImage,
   HeadlessCanvasLike,
   PixelRenderPlan,
-} from '../canvas/renderSceneToPixels';
-export { renderDebugSnapshot, debugSnapshotArgs } from '../canvas/renderDebugSnapshot';
-export type { RenderDebugSnapshotArgs } from '../canvas/renderDebugSnapshot';
-export { rasterToPng } from '../canvas/rasterToPng';
+} from '../canvas/headless/renderSceneToPixels';
+export { renderDebugSnapshot, debugSnapshotArgs } from '../canvas/headless/renderDebugSnapshot';
+export type { RenderDebugSnapshotArgs } from '../canvas/headless/renderDebugSnapshot';
+export { rasterToPng } from '../canvas/headless/rasterToPng';
 export {
   renderTimelineFrames, timelineFrameTimes,
   type SteppedTimeline, type TimelineFrame, type TimelineFrameProgress, type TimelineFramesOptions,
-} from '../canvas/timelineFrames';
-export { reportCommandLosses } from '../canvas/renderDiagnostics';
-export type { RenderDiagnostic, RenderDiagnosticKind, RenderDiagnosticSink } from '../canvas/renderDiagnostics';
+} from '../canvas/frame/timelineFrames';
+export { reportCommandLosses } from '../canvas/headless/renderDiagnostics';
+export type { RenderDiagnostic, RenderDiagnosticKind, RenderDiagnosticSink } from '../canvas/headless/renderDiagnostics';
 
 // --- Pointer ambient context ----------------------------------------------
 export {

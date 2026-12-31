@@ -4,7 +4,7 @@ import { _resetFontRegistryForTests } from './registerFont';
 import { registerCanvasFont, _resetDynamicFontsForTests, __setGlyphRasterizerForTests } from './dynamic/dynamicAtlas';
 import {
   registerFontOutlines, loadFontOutlines, unregisterFontOutlines, outlineFace, _resetFontOutlinesForTests,
-} from './outline/outlineRegistry';
+} from './outline/registering/outlineRegistry';
 import { registerTestFont } from './testing/registerTestFont';
 import { setDefaultFontFamily, setFontFallbackPolicy, _resetFallbackForTests } from './fallback';
 

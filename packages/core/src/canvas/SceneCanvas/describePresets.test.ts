@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { describePresets, isAtom } from './describePresets';
-import type { SelectionChrome } from '../selectionChrome';
+import type { SelectionChrome } from '../hitTargets/selectionChrome';
 
 describe('isAtom', () => {
   it('counts a selectionChrome given as a class instance', () => {

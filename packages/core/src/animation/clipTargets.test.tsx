@@ -3,13 +3,13 @@ import { act, renderHook } from '@testing-library/react';
 import { bindClip, toClip, type Clip, type Skeleton, type Target } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene } from '../core/scene/scene';
-import { effectivePose } from '../core/scene/effectivePose';
+import { effectivePose } from '../core/scene/posing/effectivePose';
 import type { RectPose } from '../core/scene/types';
 import { sceneClipTargets } from './clipTargets';
 import { scenePoseTarget } from './poseTarget';
 import { bindRig } from './rig';
 import { sceneDataTarget, type DataLens } from './dataTarget';
-import { nodeAsShown } from '../core/scene/nodeAsShown';
+import { nodeAsShown } from '../core/scene/nodeState/nodeAsShown';
 
 const ARM: Skeleton = {
   joints: [

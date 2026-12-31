@@ -7,7 +7,7 @@ import { effectivePose } from 'core/scene/effectivePose';
 import type { RectPose } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
-import { defaultDrawOne } from '../defaultDrawOne';
+import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { paintsOwnIn, useContentBounds } from './useContentBounds';
 
 describe('useContentBounds', () => {

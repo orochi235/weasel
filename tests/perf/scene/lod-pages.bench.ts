@@ -16,8 +16,8 @@ import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as core from '@weasel-js/core';
 import { asNodeId, createPageRun, createScene, pageRunOf, type RectPose } from '@weasel-js/core';
-import { buildSceneLayer } from '../../../packages/core/src/canvas/buildSceneLayer';
-import { wireSceneSlotToScene } from '../../../packages/core/src/canvas/sceneSlotWiring';
+import { buildSceneLayer } from '../../../packages/core/src/canvas/sceneSlot/buildSceneLayer';
+import { wireSceneSlotToScene } from '../../../packages/core/src/canvas/sceneSlot/sceneSlotWiring';
 import { createLodWalk } from '../../../packages/core/src/canvas/lod/lodWalk';
 
 type View = { x: number; y: number; scale: { x: number; y: number } };

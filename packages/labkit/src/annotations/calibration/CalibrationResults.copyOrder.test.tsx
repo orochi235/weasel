@@ -1,8 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { expect, it, vi } from 'vitest';
-import { AnnotationsContext } from '../AnnotationsContext';
-import { createMarkStore } from '../store';
+import { AnnotationsContext } from '../controls/AnnotationsContext';
+import { createMarkStore } from '../records/store';
 import { CalibrationResults, PICTURE_TARGET } from './CalibrationResults';
 import { DEFAULT_CONDITION } from './condition';
 import { CONTENT } from './exercises';

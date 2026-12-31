@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { actionCursor, type Action } from './action';
 import { tuneAction } from './tuning';
 import { createDispatcher } from '../dispatcher/dispatcher';
-import type { InputEvent } from '../dispatcher/matcher';
+import type { InputEvent } from '../dispatcher/routes/matcher';
 import { makeCtx, makeRegistry, ongoingAction } from '../dispatcher/testing/dispatcherStubs';
 
 /** An action whose hover cursor is a ring as wide as its `size` param. */

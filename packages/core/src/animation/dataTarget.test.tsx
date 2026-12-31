@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
 import { createScene } from '../core/scene/scene';
-import { nodeAsShown } from '../core/scene/nodeAsShown';
+import { nodeAsShown } from '../core/scene/nodeState/nodeAsShown';
 import type { RectPose } from '../core/scene/types';
 import { useAnimator } from '@weasel-js/animator/react';
 import type { Animator } from '@weasel-js/animator';

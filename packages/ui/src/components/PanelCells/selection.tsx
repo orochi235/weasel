@@ -1,9 +1,9 @@
 import { createContext } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import { isPrefLeaf, pairRuns, prefChildrenOf, prefVariantsOf, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
-import { GroupTabs, type GroupTab } from '../Prefs/GroupTabs';
-import { pathWithin, useHeldTab, type PrefMarks } from '../Prefs/selection';
-import { readoutUnder } from '../Prefs/readout';
+import { GroupTabs, type GroupTab } from '../Prefs/pane/GroupTabs';
+import { pathWithin, useHeldTab, type PrefMarks } from '../Prefs/schemaReads/selection';
+import { readoutUnder } from '../Prefs/leafDrawing/readout';
 import { isFlagLeaf } from './cells';
 import type { LeafPlace } from '../PrefsSource/rendererOf';
 import { isPanelSection, panelLeafKey, panelLeafPlace, panelOwnRows, type PanelRow, type PanelSection } from './model';

@@ -12,7 +12,7 @@ import { isSolidPaint, resolveFill, resolveScreenLength, type PaintedFill } from
 import { cssFamilyName } from '@weasel-js/font';
 import type { TextTransform } from './runs/textTransform';
 import type { FontVariantCaps } from './runs/smallCaps';
-import { DEFAULT_TAB_SIZE } from './layout/tabStops';
+import { DEFAULT_TAB_SIZE } from './layout/fitting/tabStops';
 import { numericWeight } from './runs/resolveRuns';
 
 /**

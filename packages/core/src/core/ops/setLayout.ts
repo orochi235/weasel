@@ -1,7 +1,7 @@
 import type { Op } from './types';
 import type { LayoutStrategy } from '../../layout/types';
 import { priorFor } from './alreadyHolds';
-import { sameValue } from '../scene/sameValue';
+import { sameValue } from '../scene/posing/sameValue';
 import { writeWithRollback } from './writeWithRollback';
 
 /** A container's layout as an op names it: the strategy itself, its key in

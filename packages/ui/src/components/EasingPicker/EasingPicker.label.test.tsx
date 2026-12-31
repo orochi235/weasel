@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { PropertyRow } from '../Properties/PropertyRow';
+import { PropertyRow } from '../Properties/row/PropertyRow';
 import { EasingPicker } from './EasingPicker';
 
 describe('EasingPicker label', () => {

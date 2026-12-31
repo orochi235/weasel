@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { IDENTITY_JOINT, type Skeleton } from '@weasel-js/animator';
 import { mat3, poseFrameOf, transformPoint, type GlMat3 } from '@weasel-js/geom';
 import { createScene } from '../../core/scene/scene';
-import { effectivePose } from '../../core/scene/effectivePose';
+import { effectivePose } from '../../core/scene/posing/effectivePose';
 import type { RectPose } from '../../core/scene/types';
 import { bindRig } from './bindRig';
 

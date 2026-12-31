@@ -201,9 +201,9 @@ node object the painter memo is keyed on, and `onInvalidate` hears each id whose
 
 ## Read from
 
-`packages/core/src/core/scene/poseOverrideTypes.ts`, `poseOverrides.ts`, `posePlies.ts`, `poseHold.ts`,
+`packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts`, `poseOverrides.ts`, `posePlies.ts`, `poseHold.ts`,
 `documentOf.ts`, `nodeAsShown.ts`, and `effectivePose.ts` (its exported functions and their doc comments) in
-the same directory; `packages/core/src/canvas/publishPreviews.ts`; and `packages/core/src/barrel/scene.ts` and
+the same directory; `packages/core/src/canvas/previews/publishPreviews.ts`; and `packages/core/src/barrel/scene.ts` and
 `canvas.ts` for the exports (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how a pose from a ply above carries a path

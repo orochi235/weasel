@@ -4,10 +4,10 @@
  */
 import type { ReactNode } from 'react';
 import type { PrefLeaf } from '@weasel-js/prefs';
-import { withBarLabel } from '../Bar/renderBarLeaf';
+import { withBarLabel } from '../Bar/fields/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import { resolveIcon } from '../Icon/resolveIcon';
-import { objectFieldContext } from '../Prefs/objectFieldContext';
+import { objectFieldContext } from '../Prefs/leafKinds/objectFieldContext';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import { nodeLeafValue } from './model';
 import type { CellPair, LeafCell } from './cells';

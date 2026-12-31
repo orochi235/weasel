@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { isPrefLeaf } from '@weasel-js/prefs';
 import { prefFieldChoices } from '@weasel-js/ui';
-import { aliasChoices } from './aliasChoices';
+import { aliasChoices } from './attributes/aliasChoices';
 import { nodeAt, valuePathsAt, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
 
 /** The nodes at `targets` in `schema`, and what a reference set on them may name. */

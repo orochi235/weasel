@@ -6,13 +6,13 @@
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
 import { actionCursor } from '../../actions/action';
 import type { DispatchCore } from '../dispatchCore';
-import { capturedMoveOf, releasedOver } from '../pointerHit';
-import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
-import { immediateRunParams } from '../inputFacts';
-import type { InputEvent } from '../matcher';
-import { pressOpens } from '../pressOpens';
-import { underPointer, type UnderPointer } from '../underPointer';
-import { anyBinding } from '../walk';
+import { capturedMoveOf, releasedOver } from '../surface/pointerHit';
+import type { Dispatcher, ResolveOnlyResult } from '../contract/dispatcherApi';
+import { immediateRunParams } from '../surface/inputFacts';
+import type { InputEvent } from '../routes/matcher';
+import { pressOpens } from '../records/pressOpens';
+import { underPointer, type UnderPointer } from '../surface/underPointer';
+import { anyBinding } from '../routes/walk';
 import { hoverReports, type Hover } from './hoverFacts';
 
 type Mods = Pick<Hover, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;

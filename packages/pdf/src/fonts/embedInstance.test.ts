@@ -7,7 +7,7 @@ import type { TextDrawCommand } from '@weasel-js/renderer';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createOpenTypeParser } from '../../../font/src/outline/opentypeParser';
+import { createOpenTypeParser } from '../../../font/src/outline/parsing/opentypeParser';
 import { isDict, type Name, readPdf } from '../pdfReader.fixture';
 import { writePdf } from '../writePdf';
 import { registryFontSource } from './fontSource';

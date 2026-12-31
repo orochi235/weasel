@@ -2,9 +2,9 @@
 import { expect, it } from 'vitest';
 import { createScene } from '../../core/scene/scene';
 import type { RectPose } from '../../core/scene/types';
-import { effectivePose } from '../../core/scene/effectivePose';
-import { scenePoseAdapter } from '../../core/scene/scenePoseAdapter';
-import { composeWorldPose } from '../../core/scene/composePose';
+import { effectivePose } from '../../core/scene/posing/effectivePose';
+import { scenePoseAdapter } from '../../core/scene/store/scenePoseAdapter';
+import { composeWorldPose } from '../../core/scene/posing/composePose';
 import { bindRig } from './bindRig';
 
 it('places a node by where its bound parent now is, though it was bound ahead of that parent', () => {

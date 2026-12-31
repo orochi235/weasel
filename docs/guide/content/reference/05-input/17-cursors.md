@@ -233,8 +233,8 @@ world-sized glyph's size reads `view.scale`. The drawing helpers are shared with
 `brushRing.ts`, `paint.ts`, `cursorSink.ts`, `paintedCursorState.ts`, `glyphs.ts`, and `README.md`;
 `packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts`,
 `packages/routing/src/interactions/actions/action.ts`, `defineAction.ts`, and `invoker.ts`,
-`packages/routing/src/interactions/dispatcher/dispatcherApi.ts`, and `packages/routing/src/tools/types.ts`;
-`packages/core/src/canvas/useToolCursor.ts`, `usePaintedCursor.ts`, and `paintedCursorLayer.ts`,
+`packages/routing/src/interactions/dispatcher/contract/dispatcherApi.ts`, and `packages/routing/src/tools/types.ts`;
+`packages/core/src/canvas/layers/useToolCursor.ts`, `usePaintedCursor.ts`, and `paintedCursorLayer.ts`,
 `packages/core/src/affordances/types.ts`, and `packages/core/src/barrel/renderer.ts` (2026-12-12). Read at the
 level of exported signatures and doc comments.
 

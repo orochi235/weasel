@@ -1,27 +1,27 @@
 import type { History, Journal } from '@weasel-js/history';
 import type { Reflection } from '@weasel-js/registry';
-import type { SceneHistoryPersistence, SceneReplay } from './historyForm';
+import type { SceneHistoryPersistence, SceneReplay } from './undo/historyForm';
 import type { LayoutStrategy } from '../../layout/types';
-import type { AddLayerSpec, LayerRecord, SceneLayerMembers, SystemLayerRecord, SystemLayerSpec, UserLayerRecord } from './layerTypes';
-import type { LayoutFrame, LayoutMove } from './layoutTypes';
-import type { PoseComposition } from './composeFrame';
-import type { PoseRemoval, PoseWrite, PoseWriteOrigin, RemovedNode, ScenePoseReports } from './poseWrites';
-import type { PoseHold, PoseOverride, PoseOverrides, ShownOverride } from './poseOverrideTypes';
-import type { SceneChanges } from './sceneChanges';
-import type { SceneSelectionMembers } from './sceneSelection';
+import type { AddLayerSpec, LayerRecord, SceneLayerMembers, SystemLayerRecord, SystemLayerSpec, UserLayerRecord } from './layers/layerTypes';
+import type { LayoutFrame, LayoutMove } from './layout/layoutTypes';
+import type { PoseComposition } from './posing/composeFrame';
+import type { PoseRemoval, PoseWrite, PoseWriteOrigin, RemovedNode, ScenePoseReports } from './poseWrites/poseWrites';
+import type { PoseHold, PoseOverride, PoseOverrides, ShownOverride } from './poseOverrides/poseOverrideTypes';
+import type { SceneChanges } from './store/sceneChanges';
+import type { SceneSelectionMembers } from './sessions/sceneSelection';
 import type {
   SavedScene, SerializedLayer, SerializedNode, SerializedNodeV1, SerializedScene, SerializedSceneV1, SerializedSceneV2,
-} from './serializedTypes';
-import type { FoldsRigidly, SceneOptions, SceneQuantize, UseSceneOptions } from './useSceneOptions';
-import type { SceneDocValues } from './docValues';
-import type { SceneDeclaredFieldSetters } from './declaredFieldSetters';
-import type { SceneEditPasses, SetPoseOptions } from './editPass';
-import type { SceneScroll } from './scrollOffsets';
-import type { SceneArrivalHandler } from './arrivalTypes';
-import type { RegisteredOp } from './registeredOp';
-import type { SpecsFromSerializedOptions } from './serialization';
+} from './saving/serializedTypes';
+import type { FoldsRigidly, SceneOptions, SceneQuantize, UseSceneOptions } from './store/useSceneOptions';
+import type { SceneDocValues } from './saving/docValues';
+import type { SceneDeclaredFieldSetters } from './nodeFields/declaredFieldSetters';
+import type { SceneEditPasses, SetPoseOptions } from './sessions/editPass';
+import type { SceneScroll } from './layout/scrollOffsets';
+import type { SceneArrivalHandler } from './layout/arrivalTypes';
+import type { RegisteredOp } from './ops/registeredOp';
+import type { SpecsFromSerializedOptions } from './saving/serialization';
 import type { RectPose } from '../geometry/rectPose';
-import type { NodeUpgrade, SavedNode, SceneRegistry } from './sceneRegistry';
+import type { NodeUpgrade, SavedNode, SceneRegistry } from './nodeFields/sceneRegistry';
 export type { FoldsRigidly, RectPose, RegisteredOp, SceneArrivalHandler, SceneOptions, SetPoseOptions, UseSceneOptions };
 export type { AddLayerSpec, LayerRecord, SystemLayerRecord, SystemLayerSpec, UserLayerRecord };
 export type { PoseRemoval, PoseWrite, PoseWriteOrigin, RemovedNode, ScenePoseReports };
@@ -59,7 +59,7 @@ export type { NodeId, NodeUpgrade, SavedNode, SceneRegistry };
 /** Brand a string as a NodeId. */
 export const asNodeId = (s: string): NodeId => s as NodeId;
 
-import type { DerivedDep, Bivariant, DerivePathFn, DerivePoseFn, ClipFromPoseFn, CopiesFromPoseFn } from './nodeFnTypes';
+import type { DerivedDep, Bivariant, DerivePathFn, DerivePoseFn, ClipFromPoseFn, CopiesFromPoseFn } from './nodeFields/nodeFnTypes';
 export type { DerivedDep, Bivariant, DerivePathFn, DerivePoseFn, ClipFromPoseFn, CopiesFromPoseFn };
 
 import type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip } from './nodeTypes';
@@ -342,7 +342,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  `undo`, `redo`, `jumpToHistoryIndex`, `restoreHistory`, on `history` `goto`, `clear`, `prune`,
    *  `dropRedo`, `switchBranch`, `dropBranch`, `restore`, `beginJournal` and `resumeJournal`, and on its journals
    *  `undo`, `redo`, `dropRedo`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel`. */
-  batch<T>(label: string, fn: () => T, options?: import('./recorder').SceneBatchOptions): T;
+  batch<T>(label: string, fn: () => T, options?: import('./undoRecording/recorder').SceneBatchOptions): T;
   /** The layout node `id` declares, or `null` when it declares none. */
   layoutOf(id: NodeId): LayoutStrategy<TPose> | null;
   /** Run `fn` with every mutation applied but none recorded — for writes

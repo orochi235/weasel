@@ -1,8 +1,8 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import { targetSizesPx, type TargetSizesPx } from '../../core/device/targets';
 import type { Node } from 'core/scene/types';
-import { defaultDrawOne, defaultPaintBounds, paintBoundsFor } from '../defaultDrawOne';
-import { isCustomEntry, type CustomLayerEntry, type LayersMap } from '../layerSlots';
+import { defaultDrawOne, defaultPaintBounds, paintBoundsFor } from '../nodeDraw/defaultDrawOne';
+import { isCustomEntry, type CustomLayerEntry, type LayersMap } from '../layers/layerSlots';
 import type { SceneCanvasLayers } from './props';
 
 /** `<SceneCanvas layers>` laid over the enabled presets' layers: a slot the

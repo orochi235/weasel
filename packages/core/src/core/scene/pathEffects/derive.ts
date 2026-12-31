@@ -10,9 +10,9 @@
  * a scene that holds path effects registers them under {@link PATH_EFFECT}.
  */
 import { boundsOfPath, type Path, type Rect } from '@weasel-js/geom';
-import { deriveRecorded, emptyDepRecord, sameDepsOf, type DepRecord } from '../depMemo';
-import { derivedPartsOf, pathFromParts, type DerivedPart } from '../derivedParts';
-import { nodeMemoGeneration } from '../nodeMemo';
+import { deriveRecorded, emptyDepRecord, sameDepsOf, type DepRecord } from '../derived/depMemo';
+import { derivedPartsOf, pathFromParts, type DerivedPart } from '../derived/derivedParts';
+import { nodeMemoGeneration } from '../nodeState/nodeMemo';
 import type { DerivedDep, NodeId } from '../types';
 import { effectParts, RENAMED_KINDS, sourceCountFault, type PathEffect } from './effects';
 import type { EffectSourceReader } from './source';

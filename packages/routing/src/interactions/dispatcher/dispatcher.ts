@@ -25,32 +25,32 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
-import type { InputEvent } from './matcher';
-import { routeInput } from './routeInput';
-import type { PassedOn } from './gestureRecord';
-import { endAllGestures, pumpGesture, type GestureRun } from './gestureRun';
-import { pumpDrag } from './handOff';
-import { invokeAction } from './startGesture';
-import { createInFlightGestures } from './inFlightGestures';
-import { createUiOngoing } from './uiOngoing';
-import { predictions } from './predict';
-import { rank, walk, type Attempt } from './walk';
-import type { KeymapRouted } from './keymapRoute';
-import { ruleCtxOf } from './ranking';
+import type { InputEvent } from './routes/matcher';
+import { routeInput } from './routes/routeInput';
+import type { PassedOn } from './running/gestureRecord';
+import { endAllGestures, pumpGesture, type GestureRun } from './running/gestureRun';
+import { pumpDrag } from './running/handOff';
+import { invokeAction } from './running/startGesture';
+import { createInFlightGestures } from './running/inFlightGestures';
+import { createUiOngoing } from './surface/uiOngoing';
+import { predictions } from './records/predict';
+import { rank, walk, type Attempt } from './routes/walk';
+import type { KeymapRouted } from './routes/keymapRoute';
+import { ruleCtxOf } from './routes/ranking';
 import { createActionDeps } from '../actions/buildDeps';
 import type { PressScope } from '../actions/pressScope';
 
-import type { CancelAllOptions, Dispatcher, DispatcherContext } from './dispatcherApi';
-import { isUiGestureId } from './gestureIds';
+import type { CancelAllOptions, Dispatcher, DispatcherContext } from './contract/dispatcherApi';
+import { isUiGestureId } from './surface/gestureIds';
 
 export type {
   CancelAllOptions, Dispatcher, DispatcherContext, KeyReach, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate, UiOngoingControl,
   UiOngoingStart,
-} from './dispatcherApi';
-export { createDispatchTrace, createTraceRing } from './dispatchTrace';
-export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from './dispatchTrace';
-export { multiTouchGestureId, pointerGestureId } from './gestureIds';
-export { filterEligible, preferContextual } from './ranking';
+} from './contract/dispatcherApi';
+export { createDispatchTrace, createTraceRing } from './records/dispatchTrace';
+export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from './records/dispatchTrace';
+export { multiTouchGestureId, pointerGestureId } from './surface/gestureIds';
+export { filterEligible, preferContextual } from './routes/ranking';
 
 /** `ctx`'s view as an action it started asks it again later: `ctx` answers its deps and rules live. */
 const scopeOf = (ctx: DispatcherContext): PressScope => ({

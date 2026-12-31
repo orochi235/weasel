@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Vec3 } from '@weasel-js/geom/3d';
-import { cameraEye, createCamera } from '../camera';
+import { cameraEye, createCamera } from '../orbit/camera';
 import { HEAD } from './head';
 import {
   ahead, camera, depthOf, disposePasses, drawLines, inked, lerp3, level, offset, screen, unit, type P,

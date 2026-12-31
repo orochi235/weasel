@@ -7,12 +7,12 @@ import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
 import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
 import { assertDrawnRunsOutlinable, assertRunsMeasurable, paintsOf, placedGlyphOutline } from './glyphOutlines';
-import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/decorationMetrics';
-import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
-import { textEngineGeneration } from './layout/engineGeneration';
+import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/painting/decorationMetrics';
+import { layoutRuns, type PlacedGlyph } from './layout/measure/layoutRuns';
+import { textEngineGeneration } from './layout/shaping/engineGeneration';
 import { isHardLineBreak } from './layout/lineBreak/lineBreaks';
 import type { ResolvedRun } from './runs/resolveRuns';
-import { rulePaintOf, runFaces } from './layout/paintRuns';
+import { rulePaintOf, runFaces } from './layout/painting/paintRuns';
 import {
   outlineLayoutInput, type TextOutlineSource, type TextPaintPath, type TextToPathOptions,
 } from './textToPath';

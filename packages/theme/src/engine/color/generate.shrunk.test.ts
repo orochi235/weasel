@@ -1,6 +1,6 @@
 /** Counterexamples the engine's property tests shrank to for the palette generator, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import { derive } from '../derive';
+import { derive } from '../derivation/derive';
 import { DEFAULT_CONSTRAINTS, generate } from './generate';
 
 describe('generate', () => {

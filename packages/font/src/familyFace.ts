@@ -1,5 +1,5 @@
 import type { FontStyle } from './fontStyle';
-import { outlineStatus } from './outline/outlineRegistry';
+import { outlineStatus } from './outline/registering/outlineRegistry';
 
 /** The face the within-family chain lands on, and what the shader fakes to close the gap. */
 export interface ChainPick {

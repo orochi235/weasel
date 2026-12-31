@@ -1,7 +1,7 @@
 /** Counterexamples `applyTheme.axes.pbt.test.ts` shrank to, kept as plain examples. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyTheme, __resetThemeSheet } from './applyTheme';
-import { derive } from '../engine/derive';
+import { derive } from '../engine/derivation/derive';
 import { defineTheme } from '../model/theme';
 import type { Theme } from '../model/theme';
 

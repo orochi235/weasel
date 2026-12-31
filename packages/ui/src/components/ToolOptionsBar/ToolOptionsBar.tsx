@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import type { LeafRenderer } from '../PanelCells/renderContext';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
-import { flatChildren } from '../Bar/barItems';
+import { flatChildren } from '../Bar/line/barItems';
 import type { ControlSizeProps } from '../ControlSize';
 import s from './ToolOptionsBar.module.css';
 import type { HoldProps } from '../Disabled';

@@ -254,13 +254,13 @@ frame. A loop whose target is portaled into another window is gated on, and time
 `useRedrawOn.ts`, `useLateContentRedraw.ts`, `useLayerStack.ts`, `useCanvasView.ts`, `viewSnap.ts`, `Canvas.tsx`,
 `canvasProps.ts`, `canvasExtension.ts`, `surfaceContribution.ts`, `paintOverrides.ts`, `SceneCanvas.tsx`,
 `DrawCanvas.tsx`, `SceneViewCanvas.tsx`, and the tests `Canvas.frameLoop.test.tsx`, `Canvas.redrawOn.test.tsx`, and
-`Canvas.lateContent.test.tsx`), `packages/core/src/canvas/SceneCanvas/` (`useSceneRedrawSources.ts`,
+`Canvas.lateContent.test.tsx`), `packages/core/src/canvas/SceneCanvas/SceneCanvas/` (`useSceneRedrawSources.ts`,
 `contributionFrameHooks.ts`, `useSceneCanvasHandle.ts`, `props.ts`, `canvasPassThrough.ts`),
 `packages/core/src/core/layers/redrawSource.ts`, `packages/core/src/core/layers/render.ts`,
 `packages/core/src/barrel/canvas.ts`, `packages/core/src/barrel/viewport.ts`,
 `packages/core/src/barrel/renderer.ts`, `packages/core/src/import-shims/engine.ts`,
 `packages/react/src/useVisibleRaf.ts`, `packages/react/src/scheduledFrame.ts`,
-`packages/react/src/visibleRafTarget.ts`, and `packages/registry/src/emitter.ts` (2026-12-12).
+`packages/react/src/visibleRafTarget.ts`, and `packages/registry/src/signals/emitter.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how the render worker's page and worker canvases
 share one paint (`useCanvasWorker`, `subscribeResume` in the worker stack, §4.12), the paint loops of

@@ -10,7 +10,7 @@ import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/pa
 import { markerGeneration, markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
 import { hasSlop, slopForStrokeHit, widenSlop, type PickSlop } from 'core/viewport/screenSlop';
 import { strokePartsOfLocal, strokeRegionOfLocal } from 'domains/paths/strokeRegion';
-import type { NodeInk } from '../nodeShapeTypes';
+import type { NodeInk } from '../shapeTrait/nodeShapeTypes';
 
 /** A trimmed stroke's outline in world, and the stretch of it that is drawn; `span` null draws nothing. */
 export interface TrimmedOutline {

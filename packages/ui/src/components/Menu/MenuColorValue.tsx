@@ -5,7 +5,7 @@ import type { MenuColorEntry, MenuController } from '@weasel-js/menu';
 import { ColorField } from '../ColorField';
 import { finishColorPicksWithin } from '../ColorField/usePickerClose';
 import { Popover, PopoverDialog } from '../Popover';
-import { Swatch } from '../Properties/PropertyReadout';
+import { Swatch } from '../Properties/rowParts/PropertyReadout';
 import { useOverlayPortal } from '../../overlays/portalHost';
 import { MENU_PART_OF, useMenuDraft, useMenuPart } from './menuParts';
 import s from './Menu.module.css';

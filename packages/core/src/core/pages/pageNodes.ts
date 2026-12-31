@@ -2,13 +2,13 @@
  * Pages as scene nodes: a page run, the root that lays the document's pages
  * out, and one page node under it per page, framing what is on that page.
  */
-import { composesFrames, composeWorldPose } from '../scene/composePose';
-import { carriedDescendants, sceneCarrySource } from '../scene/carryDescendants';
+import { composesFrames, composeWorldPose } from '../scene/posing/composePose';
+import { carriedDescendants, sceneCarrySource } from '../scene/posing/carryDescendants';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { poseDescriptorForNode, translatePoseViaDescriptor } from '../geometry/poseDescriptor';
-import { sameValue } from '../scene/sameValue';
-import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
+import { sameValue } from '../scene/posing/sameValue';
+import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
+import { insertLayerOf, lowestLayerOf } from '../scene/hierarchy/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';

@@ -1,7 +1,7 @@
 import type { ActiveMode } from '@weasel-js/modes';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { SceneCanvasApi } from '../canvasExtension';
+import type { SceneCanvasApi } from '../extension/canvasExtension';
 import type { Scene } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { heldMark } from 'domains/paths/selectedMark';

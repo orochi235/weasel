@@ -1,4 +1,4 @@
-import { labAnnotationTools } from '../annotations/toolMap';
+import { labAnnotationTools } from '../annotations/tools/toolMap';
 import type { InstrumentList } from '../instrument/types';
 
 /**

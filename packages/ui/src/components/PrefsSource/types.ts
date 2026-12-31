@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Paint } from '@weasel-js/paint';
 import type { LeafReading, PrefLeaf, PrefsSource } from '@weasel-js/prefs';
-import type { LiveControl } from '../Prefs/commitPolicy';
-import type { EntryAt } from '../Prefs/entry';
-import type { PrefFieldChoice } from '../Prefs/schema';
+import type { LiveControl } from '../Prefs/form/commitPolicy';
+import type { EntryAt } from '../Prefs/entries/entry';
+import type { PrefFieldChoice } from '../Prefs/schemaReads/schema';
 
 /** What a fill or stroke would take from its container, and which of the selected nodes take it now. */
 export interface PanelInherit {

@@ -5,9 +5,9 @@
  * application migration rewrote.
  */
 import type { HistoryRestoreReport, RestoreOptions, SerializeOptions } from '@weasel-js/history';
-import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from '../scene/historyForm';
-import type { SavedScene, SerializedScene } from '../scene/serializedTypes';
-import { SnapshotShapeError, assertSnapshotShape } from '../scene/snapshotShape';
+import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from '../scene/undo/historyForm';
+import type { SavedScene, SerializedScene } from '../scene/saving/serializedTypes';
+import { SnapshotShapeError, assertSnapshotShape } from '../scene/saving/snapshotShape';
 import { decodeSnapshot, stringifySnapshot, type Encoded } from './codec';
 import { stableStringify } from '../stableStringify';
 import { isPlainObject } from '@weasel-js/registry';

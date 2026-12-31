@@ -1,6 +1,6 @@
-import { registeredBidi, warnRtlWithoutEngine } from './layout/bidiRegistry';
-import type { BidiEngine } from './layout/bidiSeam';
-import { analyzeParagraphs, orderLine } from './layout/bidiLines';
+import { registeredBidi, warnRtlWithoutEngine } from './layout/bidi/bidiRegistry';
+import type { BidiEngine } from './layout/bidi/bidiSeam';
+import { analyzeParagraphs, orderLine } from './layout/bidi/bidiLines';
 
 const BIDI_CONTROL = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const BIDI_CONTROLS = /^[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+$/;

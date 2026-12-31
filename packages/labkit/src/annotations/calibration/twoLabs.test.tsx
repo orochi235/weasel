@@ -5,7 +5,7 @@ import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { Lab } from '../../lab/Lab';
-import { useAnnotations } from '../AnnotationsContext';
+import { useAnnotations } from '../controls/AnnotationsContext';
 import type { AnnotationsApi, AnnotationTarget } from '../types';
 import { calibrationInstrument } from './calibrationInstrument';
 

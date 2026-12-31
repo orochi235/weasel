@@ -1,6 +1,6 @@
 /** A glyph's whole outline at an instance, its components placed, and the path that draws it. */
 
-import { OUTLINE_PRECISION } from '../OutlineFace';
+import { OUTLINE_PRECISION } from '../parsing/OutlineFace';
 import { ARGS_ARE_XY, type Bounds, type Component, type GlyphReader, type Points } from './glyf';
 import type { GlyfInstance } from './glyfInstance';
 

@@ -6,10 +6,10 @@ import { DevHuds } from './DevHuds';
 
 let viewId = 'inset';
 const hud: { version?: () => unknown; toWorld?: (x: number, y: number) => [number, number]; pickBest?: (w: WorldPoint) => string | null } = {};
-vi.mock('../PickHud', () => ({
+vi.mock('../hud/PickHud', () => ({
   PickHud: (p: typeof hud) => { Object.assign(hud, p); return null; },
 }));
-vi.mock('../viewRegistry', () => ({
+vi.mock('../subviews/viewRegistry', () => ({
   useOptionalViewRegistry: () => ({ resolver: { at: () => ({ id: viewId }) } }),
 }));
 vi.mock('./worldPointAt', () => ({ worldPointAt: (_a: unknown, _t: unknown, x: number, y: number) => [x, y] }));

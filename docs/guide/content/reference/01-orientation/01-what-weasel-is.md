@@ -121,12 +121,12 @@ designed:
 
 ## Read from
 
-`packages/core/src/core/scene/types.ts` (`Scene`, `SceneNode`), `packages/core/src/canvas/NodeShape.ts` (the
+`packages/core/src/core/scene/types.ts` (`Scene`, `SceneNode`), `packages/core/src/canvas/shapeTrait/NodeShape.ts` (the
 fallback painters), `packages/core/src/canvas/nodeShapes/rectFallbackPainter.ts`,
-`packages/core/src/canvas/defaultDrawOne.ts` (the label), `packages/core/src/core/scene/poseOverrideTypes.ts`,
-`packages/core/src/canvas/SceneCanvas/features.ts` (what a bare canvas does),
+`packages/core/src/canvas/nodeDraw/defaultDrawOne.ts` (the label), `packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts`,
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/features.ts` (what a bare canvas does),
 `packages/routing/src/interactions/actions/invoker.ts` (`InvocationCtx`, `WorldPoint`),
-`packages/kernel3d/src/index.ts`, `packages/kernel3d/src/deps.ts`, and `packages/kernel3d/README.md`,
+`packages/kernel3d/src/index.ts`, `packages/kernel3d/src/world/deps.ts`, and `packages/kernel3d/README.md`,
 `apps/guide-stoat/src/steps/02-scene/Stoat.tsx` (the smallest app), the `README.md` of `packages/ui`,
 `packages/hud`, and `packages/editor` and the index of `packages/ui` and `packages/ui-canvas` (the kit), and
 the repository's `CLAUDE.md` for the scope and dimension rules (2026-12-12).

@@ -1,6 +1,6 @@
 import type { LayerDrawSpan } from 'core/layers/render';
 import type { RenderStats } from '@weasel-js/renderer';
-import type { WorkerFrameTiming } from '../canvas/renderWorker/protocol';
+import type { WorkerFrameTiming } from '../canvas/renderWorker/wire/protocol';
 import type { FrameStats } from './types';
 
 /** What one renderer drew of a paint: the spans `drawLayers` filled for its commands, and its stats. */

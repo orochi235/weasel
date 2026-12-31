@@ -3,7 +3,7 @@
  * values of other tables.
  */
 
-import { tableOf } from '../sfnt';
+import { tableOf } from '../container/sfnt';
 import { axisScalar } from './coordinates';
 import { inRange } from './inRange';
 

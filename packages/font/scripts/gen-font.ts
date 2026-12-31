@@ -18,7 +18,7 @@ import generateBMFont from 'msdf-bmfont-xml';
 import * as opentype from 'opentype.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { gposPairKerning, legacyPairKerning } from '../src/outline/gposKerning.ts';
+import { gposPairKerning, legacyPairKerning } from '../src/outline/kerning/gposKerning.ts';
 import { faceMetricsFromTables, type FaceMetricTables } from '../src/faceMetrics.ts';
 import { cli } from '../../../scripts/lib/help.mjs';
 

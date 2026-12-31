@@ -9,7 +9,7 @@
 import {
   isRawWrapper, namedNumber, numberName, typedArrayReplacerWrapping, untagTypedArray, type NumberName,
 } from '@weasel-js/geom';
-import { SnapshotShapeError } from '../scene/snapshotShapeError';
+import { SnapshotShapeError } from '../scene/saving/snapshotShapeError';
 
 declare const encodedOf: unique symbol;
 

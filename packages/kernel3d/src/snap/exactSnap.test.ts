@@ -6,12 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker } from '@weasel-js/core';
 import { add, type Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { createPoseDescriptor, createSnap3dDep } from '../deps';
-import { createInsert3dDep, type Footprint } from '../insert';
-import { aabbOfPose, pose3, type Pose3 } from '../pose3';
-import { projectPoint, type Viewport3d } from '../project';
-import type { Scene3d, World3d } from '../world';
+import { createCamera } from '../orbit/camera';
+import { createPoseDescriptor, createSnap3dDep } from '../world/deps';
+import { createInsert3dDep, type Footprint } from '../world/insert';
+import { aabbOfPose, pose3, type Pose3 } from '../projection/pose3';
+import { projectPoint, type Viewport3d } from '../projection/project';
+import type { Scene3d, World3d } from '../world/world';
 import { groundGridSource } from './sources';
 import { insertAction, moveAction, placeAction } from '@weasel-js/editing';
 

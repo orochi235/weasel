@@ -1,4 +1,4 @@
-import { LOG_DEPTH_GLSL } from '../logDepth';
+import { LOG_DEPTH_GLSL } from '../projection/logDepth';
 import { HEAD_OVERDRAW, MITER_LIMIT } from './head';
 import { ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP } from './pack';
 

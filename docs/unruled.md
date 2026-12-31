@@ -7462,7 +7462,7 @@ Calls the lanes made without a ruling:
   the typed name matches a saved custom preset. A confirm dialog, or undo for the preset list, was the alternative.
 ## Audit scour fix 465 (2026-12-09): scene history and serialization, open questions
 
-- `core.core.scene.history` D18 (`packages/core/src/core/scene/inheritedPaint.ts`): `ResolvedPaintFields<T>` is
+- `core.core.scene.history` D18 (`packages/core/src/core/scene/nodeFields/inheritedPaint.ts`): `ResolvedPaintFields<T>` is
   published. Should it widen `fill` and `stroke` to admit `PaintedFill | null` and `DrawnStroke | null` where `T` admits
   `'inherit'`, a change to a public type, or stay as it is? Left unfixed (round 408's open question too).
 - `core.core.scene.history` D9: while a journal is open, `canUndo` and `canRedo` answer from the journal, but
@@ -10515,7 +10515,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-25 (the ruling's direction, scour fix 1832): the edit overlay hangs the spaces and tabs each line ends in
   before a hard break or at the end of the text, as the canvas does, by putting each such run in a presentation-only
-  `<span data-hang>` piece (`packages/text-dom/src/overlayHang.ts`) whose negative margin, measured in the overlay's
+  `<span data-hang>` piece (`packages/text-dom/src/overlayBox/overlayHang.ts`) whose negative margin, measured in the overlay's
   own pixels every time it is placed, takes the run's width back out of the line, on the side the browser lays the
   spaces out on. `writeRuns` and `normalizeSmallCaps` keep the pieces, so `domToRuns` and the caret offsets read them
   as plain text. A zero-width inline-block needed no measuring but set a tab from its own start, 2.2 px short of the

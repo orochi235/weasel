@@ -8,8 +8,8 @@ import { _resetFallbackForTests } from './fallback';
 import { isExplicitCanvasFont, registerCanvasFont, tryDynamicFace, _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
 import {
   loadFontOutlines, outlineStatus, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests,
-} from './outline/outlineRegistry';
-import type { OutlineFace } from './outline/OutlineFace';
+} from './outline/registering/outlineRegistry';
+import type { OutlineFace } from './outline/parsing/OutlineFace';
 
 const FACE: OutlineFace = { unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => null };
 const fetched: string[] = [];

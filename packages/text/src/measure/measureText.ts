@@ -21,7 +21,7 @@
 import type { ResolvedTextStyle } from '../textStyle';
 import { trackedClusterCount } from './graphemes';
 import { endsHyphenated, hangs, wrapLines, type HyphenWidth } from '../layout/lineBreak/wrapLines';
-import { firstTabFrom, widthWithTabs, type TabStop } from '../layout/tabStops';
+import { firstTabFrom, widthWithTabs, type TabStop } from '../layout/fitting/tabStops';
 import { transformRunTexts } from '../runs/textTransform';
 
 /**

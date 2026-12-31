@@ -4,9 +4,9 @@
  */
 import { addCarrySurface, type CarryPointer, type CarryStage } from '../../carry/carry';
 import type { DispatchCore, SavedRoute } from '../dispatchCore';
-import { carryGestureId } from '../gestureIds';
-import type { InputEvent } from '../matcher';
-import { underPointer } from '../underPointer';
+import { carryGestureId } from '../surface/gestureIds';
+import type { InputEvent } from '../routes/matcher';
+import { underPointer } from '../surface/underPointer';
 
 export function carryInput(core: DispatchCore): () => void {
   const { canvas } = core;

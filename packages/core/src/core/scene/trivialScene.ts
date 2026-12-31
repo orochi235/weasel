@@ -1,6 +1,6 @@
 /** The flat-list call shape `createScene` and `useScene` both take: `{ items }`. */
-import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
-import type { UseSceneOptions } from './useSceneOptions';
+import { IDENTITY_POSE_COMPOSITION } from './posing/composeFrame';
+import type { UseSceneOptions } from './store/useSceneOptions';
 import { asNodeId, type NodeId } from './types';
 
 /** Trivial-form options: a flat list of items, no layers, no parenting. The

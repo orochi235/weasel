@@ -4,7 +4,7 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { pointPick } from '../pickIndex/pickIndexFixture';
-import { pickWalk, scenePickSource } from '../pickWalk';
+import { pickWalk, scenePickSource } from '../picking/pickWalk';
 import { rungsNow } from './rungsNow';
 
 /** Every glyph half an em wide, so a label's box has a size. */

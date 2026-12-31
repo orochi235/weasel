@@ -1,11 +1,11 @@
-export type { CollapseProps, Fold } from './collapse';
-export { useCollapse } from './collapse';
-export type { CurveFieldProps, CurveMark } from './CurveField';
-export { CurveField } from './CurveField';
-export type { DialogRowProps } from './DialogRow';
-export { DialogRow } from './DialogRow';
-export type { PropertyGroupProps } from './PropertyGroup';
-export { PropertyGroup } from './PropertyGroup';
+export type { CollapseProps, Fold } from './lists/collapse';
+export { useCollapse } from './lists/collapse';
+export type { CurveFieldProps, CurveMark } from './curve/CurveField';
+export { CurveField } from './curve/CurveField';
+export type { DialogRowProps } from './rowParts/DialogRow';
+export { DialogRow } from './rowParts/DialogRow';
+export type { PropertyGroupProps } from './lists/PropertyGroup';
+export { PropertyGroup } from './lists/PropertyGroup';
 export type {
   PropertyBooleanFieldProps,
   PropertyColorFieldProps,
@@ -24,30 +24,30 @@ export type {
   PropertyStringFieldProps,
 } from './PropertyField';
 export { PropertyControl, PropertyField } from './PropertyField';
-export type { PropertyFieldBase } from './fieldTypes';
-export { PropertyAutoReadout } from './PropertyAutoReadout';
-export { PropertyCaption } from './PropertyCaption';
-export { PropertyReadout } from './PropertyReadout';
-export { defaultDisplay, stepDisplay } from './NumberControls';
-export type { PropertyHelpProps } from './PropertyHelp';
-export { PropertyHelp } from './PropertyHelp';
+export type { PropertyFieldBase } from './controls/fieldTypes';
+export { PropertyAutoReadout } from './rowParts/PropertyAutoReadout';
+export { PropertyCaption } from './rowParts/PropertyCaption';
+export { PropertyReadout } from './rowParts/PropertyReadout';
+export { defaultDisplay, stepDisplay } from './number/NumberControls';
+export type { PropertyHelpProps } from './rowParts/PropertyHelp';
+export { PropertyHelp } from './rowParts/PropertyHelp';
 export type {
   PropertyListPack,
   PropertyListProps,
   PropertyNoteProps,
   PropertySpanProps,
-} from './PropertyList';
-export type { PropertyPanelProps } from './PropertyPanel';
-export type { PropertyRowLayout, PropertyRowProps, PropertyRowVariant } from './PropertyRow';
-export type { PropertyAlign, PropertySpacing, PropertyMetricProps } from './metrics';
-export { PropertyList, PropertyNote, PropertySpan } from './PropertyList';
-export { PropertyPanel } from './PropertyPanel';
-export { PropertyRow } from './PropertyRow';
-export type { PropertyRowScope, RowScopeProps, RowState } from './rowScope';
-export { RowScope, usePropertyRow } from './rowScope';
-export type { BareRowProps } from './rowError';
-export { BareRow } from './rowError';
-export type { ResetControlProps } from './ResetControl';
-export { ResetControl } from './ResetControl';
-export type { SubpanelProps } from './Subpanel';
-export { Subpanel } from './Subpanel';
+} from './lists/PropertyList';
+export type { PropertyPanelProps } from './panel/PropertyPanel';
+export type { PropertyRowLayout, PropertyRowProps, PropertyRowVariant } from './row/PropertyRow';
+export type { PropertyAlign, PropertySpacing, PropertyMetricProps } from './lists/metrics';
+export { PropertyList, PropertyNote, PropertySpan } from './lists/PropertyList';
+export { PropertyPanel } from './panel/PropertyPanel';
+export { PropertyRow } from './row/PropertyRow';
+export type { PropertyRowScope, RowScopeProps, RowState } from './rowParts/rowScope';
+export { RowScope, usePropertyRow } from './rowParts/rowScope';
+export type { BareRowProps } from './rowParts/rowError';
+export { BareRow } from './rowParts/rowError';
+export type { ResetControlProps } from './rowParts/ResetControl';
+export { ResetControl } from './rowParts/ResetControl';
+export type { SubpanelProps } from './panel/Subpanel';
+export { Subpanel } from './panel/Subpanel';

@@ -4,8 +4,8 @@
  * selection and history never see it; it lives here until its glide ends.
  */
 import type { PoseDescriptor } from '../core/geometry/poseDescriptor';
-import { createPoseOverrides } from '../core/scene/poseOverrides';
-import type { PoseRemoval } from '../core/scene/poseWrites';
+import { createPoseOverrides } from '../core/scene/poseOverrides/poseOverrides';
+import type { PoseRemoval } from '../core/scene/poseWrites/poseWrites';
 import type { NodeId } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
 import { poseAxes } from './poseTarget';

@@ -1,7 +1,7 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { createDeleteOp } from './delete';
-import type { NodeFnKeys } from '../scene/nodeFnFields';
+import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { placeOf, removalIds, removeKeeping, type CascadeAdapter, type PlacedNode } from './cascade';
 import { parentOf, resolveSlot, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 

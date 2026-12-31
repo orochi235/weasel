@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/geom';
 import type { ActionDeps } from '@weasel-js/routing';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
-import type {} from '../../interactions/actions/actionParamSchema';
+import type {} from '../../interactions/actions/params/actionParamSchema';
 
 /** What `setAnchorField` takes: the field, and exactly one of the value every
  *  selected anchor gets (`to`) or the amount added to each one's own (`by`).

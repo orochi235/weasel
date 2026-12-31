@@ -5,8 +5,8 @@
  * glyphs — than the one under the pointer.
  */
 
-import type { LaidOutCell } from './layout/layoutRuns';
-import { layoutTextPose } from './layout/textPoseLayout';
+import type { LaidOutCell } from './layout/measure/layoutRuns';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
 import type { TextPose } from './pose';
 
 /**

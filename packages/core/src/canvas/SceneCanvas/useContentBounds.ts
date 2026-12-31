@@ -6,15 +6,15 @@ import { hiddenLayerIds } from 'core/scene/nodeGates';
 import type { Node, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
-import { contentLabelBounds } from '../contentLabelBounds';
-import { sceneContentBounds } from '../contentBounds';
-import { defaultDrawOne } from '../defaultDrawOne';
-import type { PaintsOwn } from '../drawnBounds';
-import { isCustomEntry, type LayersMap } from '../layerSlots';
-import { createLayerPlaneLookup } from '../scenePickSource';
-import type { GestureSource } from '../gestureBounds';
-import { gestureBoundsOf, useInFlightBounds } from '../useInFlightBounds';
-import { adapterWorldPoseOf, type ViewPoseAdapter } from '../useViewHelpers';
+import { contentLabelBounds } from '../bounds/contentLabelBounds';
+import { sceneContentBounds } from '../bounds/contentBounds';
+import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
+import type { PaintsOwn } from '../bounds/drawnBounds';
+import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
+import { createLayerPlaneLookup } from '../picking/scenePickSource';
+import type { GestureSource } from '../frame/gestureBounds';
+import { gestureBoundsOf, useInFlightBounds } from '../frame/useInFlightBounds';
+import { adapterWorldPoseOf, type ViewPoseAdapter } from '../viewWiring/useViewHelpers';
 
 /**
  * The world rect a scene's content covers: every root it draws, boxed as the

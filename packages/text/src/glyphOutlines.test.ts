@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { loadFontOutlines, registerFontOutlines, type BmFont, type BmFontChar, type DynamicFace, type ResolveResult } from '@weasel-js/font';
 import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
-import type { PlacedGlyph } from './layout/layoutRuns';
+import type { PlacedGlyph } from './layout/measure/layoutRuns';
 import { placedGlyphOutline, TextOutlinesError } from './glyphOutlines';
 
 beforeEach(() => { _resetFontOutlinesForTests(); });

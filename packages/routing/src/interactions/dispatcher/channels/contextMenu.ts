@@ -1,7 +1,7 @@
 /** The contextmenu channel: a right-click. */
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
-import { underPointer } from '../underPointer';
+import type { InputEvent } from '../routes/matcher';
+import { underPointer } from '../surface/underPointer';
 
 /**
  * `takeNativeHold` answers whether the event stands for a touch or pen hold in

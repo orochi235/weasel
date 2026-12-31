@@ -4,9 +4,9 @@
  */
 import * as fc from 'fast-check';
 import { len, quatFromAxisAngle, type Quat, type Vec3 } from '@weasel-js/geom/3d';
-import { createCamera, MAX_PITCH, type Camera3d } from './camera';
-import type { Pose3 } from './pose3';
-import type { Viewport3d } from './project';
+import { createCamera, MAX_PITCH, type Camera3d } from './orbit/camera';
+import type { Pose3 } from './projection/pose3';
+import type { Viewport3d } from './projection/project';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet
  *  raises every property's at once, from a fresh seed. A lower count is ignored, since each property's coverage floors were set for its own. */

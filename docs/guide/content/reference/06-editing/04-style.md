@@ -373,10 +373,10 @@ Rules that bite:
 `packages/editing/src/tools/opacityScrub/` (`useOpacityScrubTool.ts`, `scrubPaints.ts`, `scrubbedPaints.ts`);
 `packages/editing/src/tools/shared/styleOptions.ts` (`toolOptionPaint`); `packages/editing/src/presets/edit.ts`,
 `presets/composites.ts`, `presets.ts`, `namedPresets.ts`, `engineStandardActions.ts`, and `index.ts`;
-`packages/editing/package.json`; `packages/core/src/interactions/actions/actionParamSchema.ts`,
+`packages/editing/package.json`; `packages/core/src/interactions/actions/params/actionParamSchema.ts`,
 `regionSelectDeps.ts`, `defaultCommitAdapter.ts`, and `defaults/requiresOperands.ts`;
-`packages/core/src/canvas/deps/colorAt.ts`; `packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts` and
-`sampleProps.ts`; `packages/core/src/core/scene/inheritedPaint.ts`; `packages/modes/src/presets/default.ts`;
+`packages/core/src/canvas/deps/colorAt.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/useSceneColorAt.ts` and
+`sampleProps.ts`; `packages/core/src/core/scene/nodeFields/inheritedPaint.ts`; `packages/modes/src/presets/default.ts`;
 `packages/paint/src/paintDefaults.ts`; `packages/ui/src/components/PaintInput/` (`PaintInput.tsx`,
 `paintKindEditor.tsx`); `packages/ui/src/components/GradientEditor/` (`GradientEditor.tsx`, `GradientHandles.tsx`,
 `handleOverlay.tsx`); `packages/ui/src/components/MeshEditor/` (`MeshEditor.tsx`, `MeshHandles.tsx`);

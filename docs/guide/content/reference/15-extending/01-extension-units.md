@@ -262,7 +262,7 @@ useDepSource('recording', () => session);
 ## Read from
 
 The owning pages above, each read only where it covers its unit, and the source behind every registering call:
-`packages/core/src/canvas/NodeShape.ts` (`registerNodeShape`), `canvas/SceneCanvas/nodeTraits.ts`
+`packages/core/src/canvas/shapeTrait/NodeShape.ts` (`registerNodeShape`), `canvas/SceneCanvas/nodeTraits.ts`
 (`createNodeKindPreset`, `NodeKindPresetSpec`), `canvas/SceneCanvas/features.ts` (`FeaturePreset`),
 `canvas/SceneCanvas/props.ts`, `canvas/SceneCanvas/sceneProps.ts`, `canvas/deps/insertFactories.ts`,
 `canvas/affordanceAt.ts` (`layerAffordance`), `affordances/composeAffordanceLayer.ts`,

@@ -3,8 +3,8 @@
  * the instance's, with nothing left that varies.
  */
 
-import { tableOf } from '../sfnt';
-import { copyTables, writeSfnt } from '../writeSfnt';
+import { tableOf } from '../container/sfnt';
+import { copyTables, writeSfnt } from '../container/writeSfnt';
 import { longMetrics, variationMetrics } from './advances';
 import { withFeaturesAt } from './featureVariations';
 import type { FontInstance } from './fontInstance';

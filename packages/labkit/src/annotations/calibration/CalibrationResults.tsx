@@ -1,7 +1,7 @@
 import { copyText } from '@weasel-js/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { type RefObject, useRef, useState } from 'react';
-import { useAnnotations } from '../AnnotationsContext';
+import { useAnnotations } from '../controls/AnnotationsContext';
 import type { Annotation, AnnotationsApi } from '../types';
 import { type CalibrationConfig, pxPerUnit } from './condition';
 import { CONTENT, EXERCISES } from './exercises';

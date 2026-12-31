@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, renderHook } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { RenderLayer } from 'core/layers/render';
-import type { LayerSampleArgs } from '../layerSample';
+import type { LayerSampleArgs } from '../pixelReads/layerSample';
 import { useColorAt, useColorAtDepSource, type ColorAtSource } from './colorAt';
 
 const sampled = vi.hoisted(() => ({ calls: [] as unknown[], disposed: 0, lastOptions: undefined as unknown, opened: [] as unknown[] }));
-vi.mock('../layerSample', () => ({
+vi.mock('../pixelReads/layerSample', () => ({
   createLayerSampler: (options: unknown) => (sampled.opened.push(options), {
     sample: (args: LayerSampleArgs) => {
       sampled.calls.push(args);

@@ -435,19 +435,19 @@ clipped to the near and far planes, for a host to draw through its own renderer.
 
 ## Read from
 
-`packages/core/src/interactions/actions/snapDep.ts`; `packages/core/src/domains/snap/`: `types.ts`, `roles.ts`,
+`packages/core/src/interactions/actions/depTypes/snapDep.ts`; `packages/core/src/domains/snap/`: `types.ts`, `roles.ts`,
 `session2d.ts`, `sceneSession2d.ts`, `lazySession.ts`, `pointerSession.ts`, `pointSnap.ts`, `spanSnap.ts`,
 `probes2d.ts`, `inputSubspace.ts`, `gather.ts`, `registry.ts`, `resizeBox.ts`, `angle2d.ts`, `stepAngles.ts`,
 `rotationSource.ts`, `outcomeStore.ts`, `marks.ts`, `screen.ts`, `sceneReads.ts`, `debugCandidates.ts`,
 `readoutLayer.ts`, `readoutDraw.ts`, and `readoutDep.ts`; `packages/core/src/canvas/deps/snap.ts`,
-`packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts`, `SceneCanvasInput.tsx`, and
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/useSceneStandardActions.ts`, `SceneCanvasInput.tsx`, and
 `useSceneCanvasLayers.ts`; `packages/core/src/domains/paths/pathSnap/pathSnapSource.ts`;
 `packages/core/src/kitSettingsSchema.ts`; `packages/core/src/barrel/snap.ts`, `barrel/editingSeams.ts`, and
 `import-shims/engine.ts`; `packages/geom/src/snap/`: `resolve.ts`, `flat.ts`, `screenMetric.ts`, `stepLine.ts`,
 and `pathSnap.ts`, and `packages/geom/src/nd/index.ts`; `packages/guides/src/sources/`: `grid.ts`, `guides.ts`,
 `alignment.ts`, `spacing.ts`, `targets.ts`, and `lines.ts`, `packages/guides/src/grid/preset.ts`, and
 `spacingHints/preset.ts`; `packages/path-tools/src/handleSnap/handleSnap.ts`, `featurePresets.ts`, and
-`pathEdit/editAnchors/editAnchors.ts`; `packages/measure/src/measureHit.ts`; `packages/kernel3d/src/deps.ts` and
+`pathEdit/editAnchors/editAnchors.ts`; `packages/measure/src/measureHit.ts`; `packages/kernel3d/src/world/deps.ts` and
 `packages/kernel3d/src/snap/`: `session3d.ts`, `sources.ts`, `probes3d.ts`, `plane.ts`, `landing.ts`, and
 `marks.ts`; `packages/editing/src/actions/move/dragSnap.ts` (2026-12-12).
 

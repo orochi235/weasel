@@ -1,37 +1,37 @@
-import { markLoaded } from './loadVersion';
-import { withKitRegistry } from './kitRegistry';
-import { createArrivalWindow } from './arrivalWindow';
-import { documentReads, sceneMutators } from './sceneMutators';
-import { registerLayoutWrites } from './layoutWriters';
-import { registerLockGuard } from './lockGuard';
-import { registerOwnFrame } from './departedPoses';
-import { createNotifier, type Notifier } from './notifier';
-import type { SerializedDoc } from './docValues';
-import { contentVersionOf, sceneChanges } from './sceneChanges';
-import { createSceneTouches, type SceneTouchesEnv } from './sceneTouches';
-import { createTouchJournal } from './touchJournal';
-import { createPoseWriteLog } from './poseWrites';
-import type { RemovalView } from './poseRemovals';
-import { definesFrame, effectivePose, type PoseSource } from './effectivePose';
-import { nodeAsShown } from './nodeAsShown';
-import { createEditMode } from './editMode';
-import { readingWith } from './editingSession';
-import { createSceneEdits } from './sceneEdits';
-import { createSceneRecording } from './sceneRecording';
-import { createSessionHost, type SessionHost, type SessionState } from './sessionHost';
-import { createSceneState } from './sceneState';
-import { systemLayerRecord } from './layerStack';
-import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './serialization';
-import { assertSnapshotShape } from './snapshotShape';
-import { assignConstructionIds, freshIds } from './treeEdits';
-import { foldable } from './rigidFoldable';
-import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layoutPass';
-import type { PoseComposition } from './composeFrame';
-import { RIGID_POSE_COMPOSITION } from './composePose';
+import { markLoaded } from './saving/loadVersion';
+import { withKitRegistry } from './nodeFields/kitRegistry';
+import { createArrivalWindow } from './layout/arrivalWindow';
+import { documentReads, sceneMutators } from './store/sceneMutators';
+import { registerLayoutWrites } from './layout/layoutWriters';
+import { registerLockGuard } from './sessions/lockGuard';
+import { registerOwnFrame } from './poseWrites/departedPoses';
+import { createNotifier, type Notifier } from './store/notifier';
+import type { SerializedDoc } from './saving/docValues';
+import { contentVersionOf, sceneChanges } from './store/sceneChanges';
+import { createSceneTouches, type SceneTouchesEnv } from './store/sceneTouches';
+import { createTouchJournal } from './store/touchJournal';
+import { createPoseWriteLog } from './poseWrites/poseWrites';
+import type { RemovalView } from './poseWrites/poseRemovals';
+import { definesFrame, effectivePose, type PoseSource } from './posing/effectivePose';
+import { nodeAsShown } from './nodeState/nodeAsShown';
+import { createEditMode } from './sessions/editMode';
+import { readingWith } from './sessions/editingSession';
+import { createSceneEdits } from './store/sceneEdits';
+import { createSceneRecording } from './undoRecording/sceneRecording';
+import { createSessionHost, type SessionHost, type SessionState } from './sessions/sessionHost';
+import { createSceneState } from './store/sceneState';
+import { systemLayerRecord } from './layers/layerStack';
+import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './saving/serialization';
+import { assertSnapshotShape } from './saving/snapshotShape';
+import { assignConstructionIds, freshIds } from './hierarchy/treeEdits';
+import { foldable } from './posing/rigidFoldable';
+import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layout/layoutPass';
+import type { PoseComposition } from './posing/composeFrame';
+import { RIGID_POSE_COMPOSITION } from './posing/composePose';
 import { placingOnPageRunWrite } from '../pages/placeOnPages';
 import { initialPageSpecs } from '../pages/pageNodes';
-import { quantizePass, quantizedSpecs } from './outputGrid';
-import type { SceneOptions } from './useSceneOptions';
+import { quantizePass, quantizedSpecs } from './poseWrites/outputGrid';
+import type { SceneOptions } from './store/useSceneOptions';
 import { isTrivialOptions, trivialSceneOptions, type DefaultLayer, type UseSceneTrivialOptions } from './trivialScene';
 import {
   asNodeId,
@@ -101,7 +101,7 @@ export function createScene<TItem extends { id: string }>(
  *  this in tests, in headless rendering, or wherever a scene must outlive a
  *  component. Takes the same two call shapes `useScene` does. Throws if no
  *  system layers are declared. */
-export function createScene<TData, TLayer extends string, TPose = import('./composePose').RectPose>(
+export function createScene<TData, TLayer extends string, TPose = import('./posing/composePose').RectPose>(
   options: UseSceneOptions<TData, TLayer, TPose>,
 ): Scene<TData, TLayer, TPose>;
 export function createScene(options: unknown): Scene<unknown, string, unknown> {

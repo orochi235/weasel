@@ -3,7 +3,7 @@ import { useKitSetting } from '@weasel-js/react';
 import type { Affordance } from 'affordances/types';
 import { targetSizesPx } from 'core/device/targets';
 import { useTargetBasePx } from 'core/device/useTargetBasePx';
-import { chromeAffordances, type ChromeAffordanceOptions } from '../affordanceAt';
+import { chromeAffordances, type ChromeAffordanceOptions } from '../hitTargets/affordanceAt';
 
 /** {@link chromeAffordances} sized by the device scale on the `targets` kit settings; an explicit `handleHitRadius` wins. */
 export function useChromeAffordances(

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, pathFromD, pathShape, rectPath, type Path } from '@weasel-js/geom';
-import type { DerivedPart } from '../derivedParts';
+import type { DerivedPart } from '../derived/derivedParts';
 import { effectParts } from './effects';
 import type { EffectItem } from './source';
 import { textAlongParts, type TextAlongEffect } from './textAlong';

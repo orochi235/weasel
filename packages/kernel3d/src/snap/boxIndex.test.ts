@@ -6,10 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId, type SnapCollect, type SnapSource } from '@weasel-js/core';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from '../camera';
-import { aabbOfPose, pose3, type Pose3 } from '../pose3';
-import { boxIndexable, type Node3d, type World3d } from '../world';
-import { viewProjectionOf, rectOf } from '../project';
+import { createCamera } from '../orbit/camera';
+import { aabbOfPose, pose3, type Pose3 } from '../projection/pose3';
+import { boxIndexable, type Node3d, type World3d } from '../world/world';
+import { viewProjectionOf, rectOf } from '../projection/project';
 import { createSnapReach3d } from './reach3d';
 import { snapBoxIndexBuildCount, snapBoxes } from './boxIndex';
 import { ballReach } from './reach.fixture';

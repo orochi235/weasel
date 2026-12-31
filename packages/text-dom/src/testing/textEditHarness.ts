@@ -1,5 +1,5 @@
-import { charOffsetToDomPosition } from '../domOffsets';
-import { selectOffsets } from '../overlaySelection';
+import { charOffsetToDomPosition } from '../domText/domOffsets';
+import { selectOffsets } from '../domText/overlaySelection';
 import { docOf, isText, selectionIn } from '../ownDocument';
 import { act } from '@testing-library/react';
 import type { UseTextEditOptions } from '../textEditTypes';

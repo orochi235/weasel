@@ -5,7 +5,7 @@ import { rotationDegreesUnit } from '@weasel-js/core';
 import { withInfinity, unit } from '@weasel-js/quantity';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { FitScope } from '../FitLabel/FitLabel';
-import { prefFieldProps } from '../Prefs/prefField';
+import { prefFieldProps } from '../Prefs/leafDrawing/prefField';
 import { PropertyControl, PropertyField, type PropertyNumberFieldProps } from './PropertyField';
 
 type SliderProps = Omit<PropertyNumberFieldProps, 'name'>;

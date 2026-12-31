@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { SnapCollect } from '@weasel-js/core';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { groundGridSource } from './sources';
-import { createCamera } from '../camera';
+import { createCamera } from '../orbit/camera';
 import { ballReach } from './reach.fixture';
 
 /** A world for a grid source, which reads only its `up`. */

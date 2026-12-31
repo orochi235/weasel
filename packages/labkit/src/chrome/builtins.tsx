@@ -5,8 +5,8 @@ import { COLOR_MODE_OPTIONS, CycleButton } from '@weasel-js/ui/components/CycleB
 import { FpsMeter } from '@weasel-js/ui/components/FpsMeter';
 import { ScaleBar } from '@weasel-js/ui/components/ScaleBar';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
-import { ExportMenu } from '../annotations/ExportMenu';
-import { MarkList } from '../annotations/MarkList';
+import { ExportMenu } from '../annotations/controls/ExportMenu';
+import { MarkList } from '../annotations/controls/MarkList';
 import { resolveAutoConfig } from '../config/autoConfig';
 import type { LeafRenderer } from '../config/types';
 import { ControlPanel } from '../controls/ControlPanel';

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from '../scene';
 import { asNodeId, type NodeId, type RectPose } from '../scene/types';
-import { unionOfChildren } from '../scene/kitRegistry';
+import { unionOfChildren } from '../scene/nodeFields/kitRegistry';
 import type { View } from './view';
 import { useNodeOverlayFrame, type NodeOverlayFrame } from './useNodeOverlayFrame';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';

@@ -5,7 +5,7 @@
 import { sameList } from '@weasel-js/registry';
 import type { SelectionSnapshotDep } from '@weasel-js/routing';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
-import type {} from '../../interactions/actions/depSchema';
+import type {} from '../../interactions/actions/depTypes/depSchema';
 
 export function useSelectionSnapshotDepSource(): void {
   const registry = useDepRegistry();

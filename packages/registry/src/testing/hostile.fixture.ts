@@ -3,8 +3,8 @@
  * retyped, and very long text with a time budget. Test-only: no package source imports it.
  */
 import * as fc from 'fast-check';
-import { deepEqual } from '../deepEqual';
-import { getOwn } from '../getOwn';
+import { deepEqual } from '../values/deepEqual';
+import { getOwn } from '../values/getOwn';
 
 /** Keys a reader might trip on: prototype names, the codec's tags, and ordinary ones. */
 const hostileKey = fc.constantFrom('__proto__', 'constructor', 'prototype', 'toString', 'valueOf', '__ta', '__num', '__raw',

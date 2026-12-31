@@ -4,7 +4,7 @@ import type { DispatcherContext } from '../dispatcher';
 import type { ActionsRegistry } from '../../actions/registry';
 import type { Action } from '../../actions/action';
 import type { DepRegistry } from '../../actions/depRegistry';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import type { ActionParamsOf } from '../../actions/actionIds';
 
 export function makeRegistry(actions: Action[]): ActionsRegistry {

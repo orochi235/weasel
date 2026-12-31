@@ -331,8 +331,8 @@ for a binding's `behaviors` list, for another wait or another target.
 `setChildOrder.ts`); `packages/core/src/core/ops/reparent.ts` and `slot.ts`; `packages/core/src/import-shims/ops.ts`;
 `packages/core/src/interactions/actions/` (`canSwap.ts`, `groupSlot.ts`, `selectionSubtree.ts`, `drawnBoxes.ts`,
 `moveNodes.ts`, `spatialReference.ts`, `settleWithinRounding.ts`, `defaultCommitAdapter.ts`,
-`defaults/requiresOperands.ts`, `engineDeps.ts`, `runLifecycle.ts`); `packages/core/src/canvas/inkBoxes.ts`;
-`packages/core/src/core/pages/pagePlacement.ts` (`groupingSite`); `packages/core/src/core/scene/nodeGates.ts`;
+`defaults/requiresOperands.ts`, `engineDeps.ts`, `runLifecycle.ts`); `packages/core/src/canvas/bounds/inkBoxes.ts`;
+`packages/core/src/core/pages/pagePlacement.ts` (`groupingSite`); `packages/core/src/core/scene/nodeState/nodeGates.ts`;
 `packages/core/src/core/applyOps.ts`; `packages/core/src/barrel/editingSeams.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: `finishTransformOps` and how the `transformFollowers`

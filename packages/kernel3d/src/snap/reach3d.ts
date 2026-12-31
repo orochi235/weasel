@@ -5,7 +5,7 @@
 
 import type { SnapExtent, SnapProbeAt, SnapReach } from '@weasel-js/core/engine';
 import { add, dot, scale, sub, transformPoint4, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
-import type { ScreenRect } from '../screen';
+import type { ScreenRect } from '../projection/screen';
 
 /** The camera a reach is measured through. */
 export interface Lens3d {

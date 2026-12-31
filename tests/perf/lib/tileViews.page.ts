@@ -10,9 +10,9 @@ import {
   asNodeId, createScene, createTileHost, defaultDrawOne, defaultPaintBounds, drawLayers, SceneViewCanvas, startSceneRenderWorker,
 } from '@weasel-js/core';
 import { viewToMat3, WeaselRenderer } from '@weasel-js/renderer';
-import { buildSceneLayers } from '../../../packages/core/src/canvas/buildSceneLayer';
-import { wireSceneSlotToScene } from '../../../packages/core/src/canvas/sceneSlotWiring';
-import { sceneToAdapter } from '../../../packages/core/src/canvas/sceneAdapter';
+import { buildSceneLayers } from '../../../packages/core/src/canvas/sceneSlot/buildSceneLayer';
+import { wireSceneSlotToScene } from '../../../packages/core/src/canvas/sceneSlot/sceneSlotWiring';
+import { sceneToAdapter } from '../../../packages/core/src/canvas/sceneAdapter/sceneAdapter/sceneAdapter';
 
 export interface TileViewsOptions { nodes: number; width: number; height: number; dpr: number; zoom: number; pan: number }
 export interface TileViewsRecord { case: string; unit: 'ms'; times: number[]; p95: number; over16: number }

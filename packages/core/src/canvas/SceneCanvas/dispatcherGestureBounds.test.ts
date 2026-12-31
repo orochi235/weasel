@@ -11,7 +11,7 @@ import {
   dispatcherInsertBounds,
 } from './dispatcherGestureBounds';
 
-import { previewPoseIn } from '../previewLookup';
+import { previewPoseIn } from '../previews/previewLookup';
 
 function makeDispatcher(
   handles: OngoingHandle[],

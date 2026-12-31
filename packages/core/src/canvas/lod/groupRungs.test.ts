@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
-import { buildSceneLayer } from '../buildSceneLayer';
-import { defaultDrawOne } from '../defaultDrawOne';
-import { registerNodeShape, type NodeShapeEntry } from '../NodeShape';
-import { wireSceneSlotToScene } from '../sceneSlotWiring';
-import { sceneToAdapter } from '../sceneAdapter';
+import { buildSceneLayer } from '../sceneSlot/buildSceneLayer';
+import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
+import { registerNodeShape, type NodeShapeEntry } from '../shapeTrait/NodeShape';
+import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
+import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { createLodState } from './lodState';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };

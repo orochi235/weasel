@@ -6,7 +6,7 @@
  */
 import type { Path } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import type { DerivedPart } from '../derivedParts';
+import type { DerivedPart } from '../derived/derivedParts';
 import type { DerivedDep } from '../types';
 
 /** Options every path effect may take. */

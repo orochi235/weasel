@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bidi } from '@weasel-js/bidi';
 import { createMarkdownRenderer } from './markdownRenderer';
-import { registerBidi } from './layout/bidiRegistry';
+import { registerBidi } from './layout/bidi/bidiRegistry';
 
 /** 10px a UTF-16 unit, a zero-width joiner none, with the pair `AV` kerned 5px closer. */
 const kerned = (text: string): number => text.replace(/\u200d/g, '').length * 10 - (text.includes('AV') ? 5 : 0);

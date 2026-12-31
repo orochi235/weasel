@@ -5,10 +5,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import type { LongPressState } from '@weasel-js/routing';
-import { SceneCanvas } from '../../canvas/SceneCanvas';
+import { SceneCanvas } from '../../canvas/SceneCanvas/SceneCanvas';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import type { SurfaceContribution } from '../../canvas/surfaceContribution';
+import type { SurfaceContribution } from '../../canvas/extension/surfaceContribution';
 import { useTools } from '../../tools/overlayBinding';
 import { WeaselProvider } from '../../WeaselProvider';
 

@@ -1,9 +1,9 @@
-import type { PointerReach } from '../pointerPresence';
+import type { PointerReach } from '../surface/pointerPresence';
 /** Held keys following the pointer onto and off a surface, for its `over` bindings. */
 import { sameRoute, type DispatchCore, type SavedRoute } from '../dispatchCore';
-import type { KeyReach } from '../dispatcherApi';
-import type { InputEvent } from '../matcher';
-import { keyHeldGestureId } from '../gestureIds';
+import type { KeyReach } from '../contract/dispatcherApi';
+import type { InputEvent } from '../routes/matcher';
+import { keyHeldGestureId } from '../surface/gestureIds';
 import { inSavedView } from './inView';
 
 /** A key down, as it went down. */

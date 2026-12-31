@@ -9,7 +9,7 @@ import { asPolygonPath, rectPath } from '@weasel-js/geom';
 import { HistoryRestoreError } from '@weasel-js/history';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene, loadScene } from '../scene';
-import { SnapshotKeyError, SnapshotShapeError } from '../scene/snapshotShape';
+import { SnapshotKeyError, SnapshotShapeError } from '../scene/saving/snapshotShape';
 import { decodeSnapshot, parseSnapshot } from './codec';
 import { decodeSceneDocument, encodeSceneDocument, restorePairedHistory } from './sceneDocument';
 import { junk, mutate, mutated, prototypePolluted } from '@weasel-js/registry/testing/hostile.fixture';

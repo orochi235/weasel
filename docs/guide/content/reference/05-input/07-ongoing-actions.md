@@ -333,7 +333,7 @@ wants it.
 `packages/routing/src/interactions/pointerSession/pointerSession.ts`; `packages/routing/src/interactions/handleDrag/handleDrag.ts`;
 `packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts`; `packages/routing/src/eligibility/rule.ts` and
 `ruleCtx.ts`; `packages/routing/src/index.ts` and `react.ts`; `packages/gestures/src/recognizer/pointerRecognizer.ts`
-(`cancel`); `packages/core/src/canvas/publishPreviews.ts`, `gestureBounds.ts`, `useViewHelpers.ts`,
+(`cancel`); `packages/core/src/canvas/previews/publishPreviews.ts`, `gestureBounds.ts`, `useViewHelpers.ts`,
 `useViewDispatcher.ts`, and `SceneCanvas/`: `usePreviewGhostLayer.ts`, `useDispatcherOverlayLayer.ts`,
 `dispatcherGestureBounds.ts`, `useCanvasDispatcher.ts`, `useSceneChrome.ts`, and `useSceneCanvasLayers.ts`;
 `packages/core/src/canvas/deps/dispatcher.ts`; `packages/core/src/interactions/actions/`: `defaults/cancelAll.ts`,

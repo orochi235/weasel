@@ -17,9 +17,9 @@ export {
 export type { OriginProjection } from '../interactions/gestures/shared';
 
 // ─── Transform options and geometry: the actions are in @weasel-js/editing ───
-export type { MoveOptions } from '../interactions/actions/moveOptions';
-export type { ResizeOptions } from '../interactions/actions/resizeOptions';
-export type { RotateOptions } from '../interactions/actions/rotateOptions';
+export type { MoveOptions } from '../interactions/actions/params/moveOptions';
+export type { ResizeOptions } from '../interactions/actions/params/resizeOptions';
+export type { RotateOptions } from '../interactions/actions/params/rotateOptions';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
 export { RECT_POSE_DESCRIPTOR, poseDescriptorForGesture, poseDescriptorForNode } from '../core/geometry/poseDescriptor';
 export type { PoseDescriptor, TranslateLead } from '../core/geometry/poseDescriptor';
@@ -70,12 +70,12 @@ export {
 } from '../interactions/actions/edit-anchors/params';
 
 export { translatePoseViaDescriptor, visualBoundsViaDescriptor } from '../core/geometry/poseDescriptor';
-export { resolveSpatialReference } from '../interactions/actions/spatialReference';
-export { sceneBoxFrames, scenePoseFrame, sceneWorldUnder, worldPoseOf, worldPoses } from '../interactions/actions/poseFrame';
-export { undeclaredMagnifications, createUnitFrameLookup, type UndeclaredMagnification } from '../interactions/actions/magnification';
-export { moveNodes, moveNodesOps, MOVE_NODES_REQUIRES } from '../interactions/actions/moveNodes';
-export type { PoseFrame, PoseReading } from '../interactions/actions/poseFrame';
-export type { SpatialReference, SpatialReferenceSources } from '../interactions/actions/spatialReference';
+export { resolveSpatialReference } from '../interactions/actions/targets/spatialReference';
+export { sceneBoxFrames, scenePoseFrame, sceneWorldUnder, worldPoseOf, worldPoses } from '../interactions/actions/transforms/poseFrame';
+export { undeclaredMagnifications, createUnitFrameLookup, type UndeclaredMagnification } from '../interactions/actions/transforms/magnification';
+export { moveNodes, moveNodesOps, MOVE_NODES_REQUIRES } from '../interactions/actions/transforms/moveNodes';
+export type { PoseFrame, PoseReading } from '../interactions/actions/transforms/poseFrame';
+export type { SpatialReference, SpatialReferenceSources } from '../interactions/actions/targets/spatialReference';
 export {
   lastTransform, recordTransform, forgetTransform, readTransformMemory, writeTransformMemory,
 } from '../interactions/actions/transform-again/memory';
@@ -87,8 +87,8 @@ export type { CloneBehavior, CloneBehaviorResult, CloneEnd } from '../interactio
 export * from '../animation';
 
 // ─── The `drawnBoxes` dep: the box move, resize, rotate, flip, align and distribute measure ─
-export { drawnBoxes, drawnBoxesIn, poseBoxes } from '../interactions/actions/drawnBoxes';
-export type { DrawnBoxes, DrawnBoxesDeps, DrawnBoxesSource } from '../interactions/actions/drawnBoxes';
+export { drawnBoxes, drawnBoxesIn, poseBoxes } from '../interactions/actions/targets/drawnBoxes';
+export type { DrawnBoxes, DrawnBoxesDeps, DrawnBoxesSource } from '../interactions/actions/targets/drawnBoxes';
 
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type {

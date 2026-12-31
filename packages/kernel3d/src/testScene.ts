@@ -6,9 +6,9 @@
 
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
 import { aabbAround, quatFromAxisAngle, type Aabb } from '@weasel-js/geom/3d';
-import { POSE3_COMPOSITION } from './composePose3';
-import { pose3, aabbOfPose, type Pose3 } from './pose3';
-import type { Node3d, Scene3d } from './deps';
+import { POSE3_COMPOSITION } from './projection/composePose3';
+import { pose3, aabbOfPose, type Pose3 } from './projection/pose3';
+import type { Node3d, Scene3d } from './world/deps';
 
 /** `round` bounds itself the way a sphere does — the same under any rotation.
  *  A group draws nothing, so it occupies nothing. */

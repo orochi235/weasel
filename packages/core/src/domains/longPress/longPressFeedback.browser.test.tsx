@@ -9,7 +9,7 @@ import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { SceneCanvas, IDENTITY_POSE_COMPOSITION, createScene, FALLBACK_ACCENT, useTools, WeaselProvider } from '@weasel-js/core';
-import type { SurfaceContribution } from '../../canvas/surfaceContribution';
+import type { SurfaceContribution } from '../../canvas/extension/surfaceContribution';
 
 const W = 320;
 const H = 240;

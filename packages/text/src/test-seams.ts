@@ -10,6 +10,6 @@
  * @packageDocumentation
  */
 
-export { _resetLayoutCacheForTests } from './layout/layoutCache';
-export { _resetBidiWarningForTests } from './layout/bidiRegistry';
-export { _resetShapingWarningForTests } from './layout/shaperRegistry';
+export { _resetLayoutCacheForTests } from './layout/caching/layoutCache';
+export { _resetBidiWarningForTests } from './layout/bidi/bidiRegistry';
+export { _resetShapingWarningForTests } from './layout/shaping/shaperRegistry';

@@ -12,7 +12,7 @@ import { glyphTurn } from './glyphTurn';
 import { glyphOutlineAt } from './glyphOutlines';
 import { emboldenGlyph, syntheticBoldOffset } from './syntheticBold';
 import { SYNTHETIC_ITALIC_RADIANS } from './syntheticItalic';
-import type { PlacedGlyph } from './layout/layoutRuns';
+import type { PlacedGlyph } from './layout/measure/layoutRuns';
 import { registerPropertyFont, runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 200;

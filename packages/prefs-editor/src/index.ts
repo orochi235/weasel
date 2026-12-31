@@ -7,12 +7,12 @@
  *
  * @packageDocumentation
  */
-export { AssetEditor, type AssetEditorProps } from './PrefSchemaEditor/AssetEditor';
+export { AssetEditor, type AssetEditorProps } from './PrefSchemaEditor/assets/AssetEditor';
 export { PrefSchemaEditor, type PrefSchemaEditorProps } from './PrefSchemaEditor/PrefSchemaEditor';
-export type { EditorAction } from './PrefSchemaEditor/editorActions';
+export type { EditorAction } from './PrefSchemaEditor/palette/editorActions';
 export { PREF_SCHEMA_EDITOR_PREFS, type PrefSchemaEditorPrefs } from './PrefSchemaEditor/editorPrefs';
 export type { SubmitChanges } from './PrefSchemaEditor/ExportPanel';
-export type { SentAsset, SubmitAssets } from './PrefSchemaEditor/useAssetChanges';
+export type { SentAsset, SubmitAssets } from './PrefSchemaEditor/assets/useAssetChanges';
 export { PrefConditionEditor, type PrefConditionEditorProps } from './PrefConditionEditor/PrefConditionEditor';
 export { KindEditor, type KindEditorProps } from './KindEditor/KindEditor';
 export { SAMPLE_ERROR, type BenchSurface, type BenchSurfaceContext } from './KindEditor/Surfaces';

@@ -1,6 +1,6 @@
 import type { DynamicFace } from './dynamic/dynamicAtlas';
 import type { FontStyle } from './fontStyle';
-import type { OutlineFace } from './outline/OutlineFace';
+import type { OutlineFace } from './outline/parsing/OutlineFace';
 import type { FontEntry } from './registerFont';
 
 /** One face of a family: its weight and style. */

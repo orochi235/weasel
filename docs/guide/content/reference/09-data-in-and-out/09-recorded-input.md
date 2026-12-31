@@ -408,6 +408,6 @@ replay's drawing.
 
 `packages/replay/package.json` and `README.md`; in `packages/replay/src/`: `index.ts`, `recording.ts`, `recorder.ts`,
 `eventRecords.ts`, `pointerLog.ts`, `moveSampler.ts`, `recordingIO.ts`, `replay.ts`, `session.ts`, `canvas.ts`,
-`depSchemaAugmentation.ts`, `icons.table.ts`, and `icons.gen.ts`; `packages/core/src/canvas/surfaceContribution.ts`
+`depSchemaAugmentation.ts`, `icons.table.ts`, and `icons.gen.ts`; `packages/core/src/canvas/extension/surfaceContribution.ts`
 (`attach`); and in `apps/draw/src/`: `recording/useRecording.ts`, `recording/baseline.ts`, and `prefs.ts`
 (2026-12-13).

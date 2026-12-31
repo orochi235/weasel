@@ -13,8 +13,8 @@ import type { RawToken } from '../../model/dtcg/types';
 import { outcome, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { bakeChain } from '../bake';
 import { AXES, definition } from '../definition.fixture';
-import { axisDependencies } from '../deps';
-import type { Lookup } from '../merge';
+import { axisDependencies } from '../derivation/deps';
+import type { Lookup } from '../settling/merge';
 import { substitute } from './cascade.fixture';
 import { cssValue, emitCss } from './css';
 

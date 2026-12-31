@@ -32,5 +32,5 @@ export {
 } from './effects';
 export { textAlongParts } from './textAlong';
 export type { EffectBand, EffectItem, EffectSource, EffectSourceReader } from './source';
-export { noteFontRead } from '../fontReads';
-export { derivedPartsOf, pathFromParts, resolvePartPaint, type DerivedPart } from '../derivedParts';
+export { noteFontRead } from '../derived/fontReads';
+export { derivedPartsOf, pathFromParts, resolvePartPaint, type DerivedPart } from '../derived/derivedParts';

@@ -5,11 +5,11 @@ import {
   asAssetSet, catalogIn, type CustomKinds, type DraftStorage, NO_CATALOG, NO_TYPES, LONE_SCHEMA_ID, oneAssetCodec,
   type PrefTypes, printSchema, sameSchema, schemaOf, type Asset, type AssetSet,
 } from '@weasel-js/prefs/edit';
-import { AssetEditor } from './AssetEditor';
-import { useEditorActions, type EditorAction } from './editorActions';
+import { AssetEditor } from './assets/AssetEditor';
+import { useEditorActions, type EditorAction } from './palette/editorActions';
 import type { PrefSchemaEditorPrefs } from './editorPrefs';
 import type { SubmitChanges } from './ExportPanel';
-import type { SentAsset } from './useAssetChanges';
+import type { SentAsset } from './assets/useAssetChanges';
 
 /** Props for {@link PrefSchemaEditor}. */
 export interface PrefSchemaEditorProps<S extends PrefGroup | PrefSection = PrefGroup> {

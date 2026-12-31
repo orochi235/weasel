@@ -14,9 +14,9 @@ import { moveSources, SNAP_ROLES, type OperandsDep, type SnapDep, type SnapSessi
 import {
   roleMods, type Action, type AffordanceHit, type Contribution, type InvocationCtx, type NodeId, type OngoingHandle,
 } from '@weasel-js/routing';
-import { createSnap3dDep } from '../deps';
+import { createSnap3dDep } from '../world/deps';
 import { landing3dOf } from '../snap/landing';
-import { viewportOf, type World3d } from '../world';
+import { viewportOf, type World3d } from '../world/world';
 import {
   AXIS_DIRECTIONS, WORLD_AXES, axisHandleAt, axisHandles, type AxisHandle, type AxisHandleOptions, type WorldAxis,
 } from './handles';

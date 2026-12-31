@@ -11,8 +11,8 @@ import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
 import { joinsNext } from './joiningRuns';
-import { readsRtlWithoutEngine } from './layout/bidiRegistry';
-import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
+import { readsRtlWithoutEngine } from './layout/bidi/bidiRegistry';
+import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/painting/decorationMetrics';
 import {
   layoutCanvasRuns, type FaceMetricsFn, type MarkdownFont, type MarkdownFontOptions, type CanvasMeasureFn, type CanvasPositionedRun,
 } from './markdownText';

@@ -1,5 +1,5 @@
 import { type RefObject, useState } from 'react';
-import type { TargetCanvas } from '../annotations/canvasTarget';
+import type { TargetCanvas } from '../annotations/overlay/canvasTarget';
 import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
 import type { Instrument } from '../instrument/types';
 

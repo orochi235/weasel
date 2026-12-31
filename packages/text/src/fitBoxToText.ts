@@ -12,7 +12,7 @@
  * `x` / `y` after calling.
  */
 
-import { layoutTextPose } from './layout/textPoseLayout';
+import { layoutTextPose } from './layout/fitting/textPoseLayout';
 import type { TextPose } from './pose';
 
 /** Options for `fitBoxToText`. */

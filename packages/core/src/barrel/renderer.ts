@@ -147,7 +147,7 @@ export type {
   PaintedCursorFrame,
   PaintedCursorState,
 } from '@weasel-js/cursor';
-export { createPaintedCursorLayer, PAINTED_CURSOR_LAYER_ID } from '../canvas/paintedCursorLayer';
+export { createPaintedCursorLayer, PAINTED_CURSOR_LAYER_ID } from '../canvas/layers/paintedCursorLayer';
 export type {
   LayersMap,
   CanvasLayers,
@@ -157,10 +157,10 @@ export type {
   DispatcherOverlaySlotConfig,
   LayerSlotValue,
   StandardSlotConfig,
-} from '../canvas/layerSlots';
-export type { SceneSlotConfig } from '../canvas/buildSceneLayer';
+} from '../canvas/layers/layerSlots';
+export type { SceneSlotConfig } from '../canvas/sceneSlot/buildSceneLayer';
 export type { DispatcherOverlayStyle } from '../canvas/SceneCanvas/useDispatcherOverlayLayer';
-export type { BuiltinToolId } from '../canvas/SceneCanvas';
+export type { BuiltinToolId } from '../canvas/SceneCanvas/SceneCanvas';
 export type { FeatureBindingOptions, FeaturePreset, PresetBuild, PresetComponentProps, PresetNodeShape } from '../canvas/SceneCanvas/features';
 export type { CanvasPickers, PresetBuildContext } from '../canvas/SceneCanvas/presetBuild';
 export type { SceneCanvasToolOptions } from '../canvas/SceneCanvas/toolProps';
@@ -168,7 +168,7 @@ export {
   createNodeKindPreset, nodeTraitsOf, type NodeKindPresetSpec, type NodeTraitBase, type NodeTraits,
 } from '../canvas/SceneCanvas/nodeTraits';
 export { describePresets, isAtom, type PresetDescription } from '../canvas/SceneCanvas/describePresets';
-export { rotateAboutAabbCenter, VIEW_TOOLS } from '../canvas/SceneCanvas';
+export { rotateAboutAabbCenter, VIEW_TOOLS } from '../canvas/SceneCanvas/SceneCanvas';
 export { BASELINE_ACTIONS, BASELINE_ACTION_IDS, PRESET_CHROME, PRESET_OWNED_CHROME } from '../canvas/SceneCanvas/presets';
 export { KIT_SHAPE_KINDS, kitShapeKindsOf, SHAPE_KINDS } from '../core/shapeKinds';
 export type {
@@ -179,7 +179,7 @@ export { useTransformFollower } from '../canvas/deps';
 export type {
   SceneToAdapterOptions,
   SceneAdapterSelection,
-} from '../canvas/sceneAdapter';
+} from '../canvas/sceneAdapter/sceneAdapter';
 export type { ContributionRouting, Eligibility, EligibilityState, HotkeyTrigger, OverlayPosition, ToolPresentation } from '@weasel-js/routing';
 export type { Contribution, ContributionChrome } from '../tools/overlayBinding';
 export type { ContributionDeps } from '@weasel-js/routing';
@@ -191,10 +191,10 @@ export { holdPreview, holdPreviewId } from '@weasel-js/routing';
 export type { CaptureGestureOptions, CaptureKeyOptions, CaptureKind, CapturedSpec, DescribeKeymapOptions, KeymapDef, KeymapDescription, KeymapRow, KeymapStack, KeymapUnbound, KeymapVerdict, OpenKeymap } from '@weasel-js/routing';
 export { bindingSpec, held, key, keySpecRoute, unbound } from '@weasel-js/gestures';
 export type { BindingOverrideInput } from '@weasel-js/gestures';
-export { mergeContributions } from '../canvas/surfaceContribution';
-export type { SurfaceContribution, ContributionDepReader, ContributionFrameCtx } from '../canvas/surfaceContribution';
-export { KIT_VERSIONS, checkRequirements, satisfiesRange } from '../canvas/kitRequirements';
-export type { KitVersions, KitRequirements, RequirementMismatch } from '../canvas/kitRequirements';
+export { mergeContributions } from '../canvas/extension/surfaceContribution';
+export type { SurfaceContribution, ContributionDepReader, ContributionFrameCtx } from '../canvas/extension/surfaceContribution';
+export { KIT_VERSIONS, checkRequirements, satisfiesRange } from '../canvas/extension/kitRequirements';
+export type { KitVersions, KitRequirements, RequirementMismatch } from '../canvas/extension/kitRequirements';
 export type { VersionCheck } from '../canvas/SceneCanvas/useContributionRoles';
 export type { InsertOverlayStyle } from '../tools/builtin/marquee';
 export type { InsertPoint } from '../interactions/gestures/types';

@@ -2,8 +2,8 @@
  * Who paints a `<SceneCanvas>`'s scene layers: the page, or a render worker. Either branch names
  * every prop the other forbids, so a prop worker mode cannot honor is a type error, not a no-op.
  */
-import type { FollowedClock } from '../renderWorker/startSceneRenderWorker';
-import type { CustomLayerEntry } from '../layerSlots';
+import type { FollowedClock } from '../renderWorker/page/startSceneRenderWorker';
+import type { CustomLayerEntry } from '../layers/layerSlots';
 import type { LodOptions } from '../lod/lodWalk';
 import type { WorkerTileOptions } from 'core/layers/tiles';
 

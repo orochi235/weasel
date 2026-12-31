@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { loadShaper } from './index';
-import { createOpenTypeParser } from '../../font/src/outline/opentypeParser';
+import { createOpenTypeParser } from '../../font/src/outline/parsing/opentypeParser';
 
 function fixture(name: string): ArrayBuffer {
   const bytes = readFileSync(resolve(import.meta.dirname, '../../font/src/outline/__fixtures__', name));

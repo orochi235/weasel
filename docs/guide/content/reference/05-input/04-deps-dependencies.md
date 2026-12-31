@@ -163,7 +163,7 @@ Routing's own entries, declared in `packages/routing/src/index.ts`:
 | `selectionSnapshot?` | `SelectionSnapshotDep` (`{ take(): () => void }`) | The canvas |
 | `modeDefaultTool?` | `() => string | null`: the active mode's `defaultTool` | The canvas |
 
-Core's entries any host sources, declared in `packages/core/src/interactions/actions/engineDeps.ts`. Each dep
+Core's entries any host sources, declared in `packages/core/src/interactions/actions/depTypes/engineDeps.ts`. Each dep
 whose subject has its own section gets its shape here and the rest there.
 
 | Dep | Shape | Sourced by |
@@ -268,16 +268,16 @@ the same dep. The rest is [§5.13](13-contributions.md).
 `inputScope.tsx`, `activeToolContext.tsx`, and `ActionDeps` in `invoker.ts`;
 `packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx`; `packages/routing/src/tools/useToolOptionValues.ts`;
 `packages/routing/src/contributions/types.ts` and `merge.ts`; `packages/routing/src/vocabulary.ts`
-(`SelectionApi`); `packages/core/src/interactions/actions/depSchema.ts`, `engineDeps.ts`, `useActionSet.ts`,
+(`SelectionApi`); `packages/core/src/interactions/actions/depTypes/depSchema.ts`, `engineDeps.ts`, `useActionSet.ts`,
 `useNotices.ts`, `operands.ts`, `layoutDeps.ts`, `regionSelectDeps.ts`, `snapDep.ts`, `insertDeps.ts`, and
 `editAnchorsDep.ts`; every file in `packages/core/src/canvas/deps/`; `packages/core/src/kitSettings.ts`;
-`packages/core/src/canvas/SceneCanvas.tsx`, and in `src/canvas/SceneCanvas/`: `useSceneStandardActions.ts`,
+`packages/core/src/canvas/SceneCanvas/SceneCanvas.tsx`, and in `src/canvas/SceneCanvas/`: `useSceneStandardActions.ts`,
 `SceneCanvasInput.tsx`, `useSceneGestureDispatcher.ts`, `PresetComponents.tsx`, `useContributionRoles.ts`,
 and `DepRegistryProviderIfRoot.tsx`; `packages/core/src/index.ts`, `src/barrel/routing.ts`, and
 `src/import-shims/engine.ts`; `packages/editing/src/deps/` (`presetDeps.tsx`, `insert.ts`) and
 `src/presets/`; `packages/editing/src/booleans/booleans.ts` and `src/activePaints/actions.ts`;
 `packages/text-tools/src/editor/textEditDep.ts`; `packages/path-tools/src/outlines/createOutlines.ts`;
-`packages/kernel3d/src/cameraDep.ts` and `cameraRig.ts`; `packages/replay/src/depSchemaAugmentation.ts` and
+`packages/kernel3d/src/orbit/cameraDep.ts` and `cameraRig.ts`; `packages/replay/src/depSchemaAugmentation.ts` and
 `canvas.ts`; `packages/diagram/src/stencilTool.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the full shapes of `EditAnchorsDep`,

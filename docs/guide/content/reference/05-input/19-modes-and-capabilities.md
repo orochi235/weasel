@@ -492,9 +492,9 @@ while the active mode does not allow `anchors.edit`: a machine can leave the mod
 `modeDefinition.ts`, `presets/default.ts`, `registry.ts`, `eligibility.ts`, `frozen.ts`, `machine.ts`,
 `historySession.ts`, `sessionLog.ts`, `redoAtEntry.ts`, `enterModeOn.ts`, `decorations.ts`, `scopingLayer.ts`, `useModeId.ts`,
 and `useModeMachine.ts`; `packages/core/src/domains/modes/modeLayers.ts` and `modeTriggers.ts`;
-`packages/core/src/canvas/SceneCanvas/props.ts`, `useCanvasTools.ts`, `useToolKeybindings.ts`,
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts`, `useCanvasTools.ts`, `useToolKeybindings.ts`,
 `useSceneRedrawSources.ts`, `useSceneCanvasPathEdit.ts`, and `pathEditHost.ts`;
-`packages/core/src/canvas/SceneCanvas.tsx`; `packages/core/src/canvas/deps/modeDefaultTool.ts`;
+`packages/core/src/canvas/SceneCanvas/SceneCanvas.tsx`; `packages/core/src/canvas/deps/modeDefaultTool.ts`;
 `packages/core/src/tools/useKeybindings.ts`; `packages/core/src/domains/chrome-caps/useChromeCaps.ts`;
 `packages/core/src/domains/paths/pathEditState.ts`; `packages/core/src/barrel/canvas.ts` and `renderer.ts`;
 `packages/routing/src/contributions/modeShortcuts.ts`, `eligibility.ts`, `types.ts`, `assemble.ts`, and

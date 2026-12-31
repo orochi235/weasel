@@ -1,8 +1,8 @@
 /** The wheel channel. */
 import { landedNestedIn, takeEvent, type DispatchCore } from '../dispatchCore';
-import type { InputEvent } from '../matcher';
+import type { InputEvent } from '../routes/matcher';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
-import { underPointer } from '../underPointer';
+import { underPointer } from '../surface/underPointer';
 
 /** How far a page-mode wheel's page goes: the canvas, or twenty lines without one. Every rate downstream is per pixel. */
 const pageOf = (canvas: HTMLElement | null): { x: number; y: number } => ({

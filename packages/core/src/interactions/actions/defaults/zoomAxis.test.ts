@@ -5,7 +5,7 @@ import { createViewportZoomAction } from './viewportZoom';
 import { createTouchZoomAction } from './touchZoom';
 import { axisZoomFactor } from 'core/viewport/zoomAt';
 import type { View } from 'core/viewport/view';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 
 function makeView(initial: View): ViewApi & { current: View } {
   const api = {

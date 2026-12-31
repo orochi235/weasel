@@ -15,9 +15,9 @@
  */
 
 import type { Rect } from '@weasel-js/geom';
-import { layoutTextPose } from '../layout/textPoseLayout';
+import { layoutTextPose } from '../layout/fitting/textPoseLayout';
 import type { TextPose } from '../pose';
-import type { LaidOutLineBox } from '../layout/layoutRuns';
+import type { LaidOutLineBox } from '../layout/measure/layoutRuns';
 import { hangs } from '../layout/lineBreak/wrapLines';
 
 /** Options for {@link textLineBoxes}. */

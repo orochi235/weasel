@@ -3,7 +3,7 @@
  * snapshot a delete's undo re-inserts, and the nodes a removal must leave
  * when it means to take only some of what the adapter cascades.
  */
-import type { NodeFnKeys } from '../scene/nodeFnFields';
+import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { parentOf, resolveSlot, type OrderedReader } from './slot';
 
 /** The reads and writes a cascade is captured, removed and put back through. */

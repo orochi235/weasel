@@ -341,12 +341,12 @@ mounts a `ContextMenuHost`.
 `paths.ts`, `separators.ts`, `compoundRows.ts`, and `valueRows.ts`; `packages/routing/src/index.ts` and
 `react.ts`; `packages/routing/src/interactions/actions/ActionsProvider.tsx` and `inputScope.tsx`;
 `packages/routing/src/interactions/dispatcher/channels/contextMenu.ts`; `packages/gestures/src/ui/nativeMenus.ts`;
-`packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts`, `inputFacts.ts`, and
+`packages/routing/src/interactions/dispatcher/contract/gestureDispatcherOptions.ts`, `inputFacts.ts`, and
 `invocationCtx.ts`; `packages/routing/src/contributions/types.ts`; `packages/routing/src/tools/routeTypes.ts` and
 `defineTool.ts`; `packages/gestures/src/ui/spec.ts`, `inputEvent.ts`, `match.ts`, and `platform.ts`;
 `packages/gestures/src/recognizer/pointerRecognizer.ts` and `pressFacts.ts`;
 `packages/core/src/interactions/actions/defaults/contextMenu.ts`; `packages/core/src/canvas/deps/surface.ts`;
-`packages/core/src/canvas/SceneCanvas/useContributionRoles.ts`; `packages/core/src/barrel/routing.ts`;
+`packages/core/src/canvas/SceneCanvas/SceneCanvas/useContributionRoles.ts`; `packages/core/src/barrel/routing.ts`;
 `packages/editing/src/presets/edit.ts` and `presets.ts`; `packages/prefs-kernel/src/action.ts`;
 `packages/ui/src/components/Menu/ContextMenuHost.tsx`, `useMenuTrigger.tsx`, `useContextMenu.ts`,
 `useMenuPortal.tsx`, `useDismiss.ts`, `menuUnder.ts`, and `index.ts`; `packages/hud/src/menu/attachMenuHost.ts`

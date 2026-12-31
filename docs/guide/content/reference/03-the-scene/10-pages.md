@@ -293,9 +293,9 @@ Where each root goes:
 `pageGates.test.ts`, `pagePlacement.test.ts`, `pageRunLayout.test.ts`, and `legacyPages.test.ts`;
 `packages/core/src/core/scene/`: `nodeGates.ts`, `nodeTypes.ts`, `types.ts` (`remove`, `removeMany`),
 `lockGuard.ts`, `nestedHit.ts`, `treeEdits.ts`, `stackIndex.ts`, `kitRegistry.ts`, and `scene.ts`;
-`packages/core/src/canvas/pressTarget.ts`, `adapterPickSource.ts`, and `deps/insertParent.ts`;
-`packages/core/src/interactions/actions/admitsChild.ts`, `canSwap.ts`, and `defaults/requiresOperands.ts`;
-`packages/registry/src/freshId.ts`; and `packages/core/src/barrel/viewport.ts`, `barrel/editingSeams.ts`,
+`packages/core/src/canvas/hitTargets/pressTarget.ts`, `adapterPickSource.ts`, and `deps/insertParent.ts`;
+`packages/core/src/interactions/actions/targets/admitsChild.ts`, `canSwap.ts`, and `defaults/requiresOperands.ts`;
+`packages/registry/src/signals/freshId.ts`; and `packages/core/src/barrel/viewport.ts`, `barrel/editingSeams.ts`,
 `barrel/scene.ts`, and `import-shims/engine.ts` for the exports (2026-12-12).
 
 Not yet covered here, and still to be read from the source: where a paste into a paged scene puts each root

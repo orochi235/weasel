@@ -9,7 +9,7 @@ import type { NodeId } from '@weasel-js/routing';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { createBvh, createSettledCache, type BoxN, type Bvh, type SettledCache } from '@weasel-js/geom/nd';
 import { createPart } from '@weasel-js/registry';
-import { boxIndexable, drawsItself, withDescendants, worldBoxes, type Node3d, type World3d } from '../world';
+import { boxIndexable, drawsItself, withDescendants, worldBoxes, type Node3d, type World3d } from '../world/world';
 
 interface Built {
   ids: readonly NodeId[];

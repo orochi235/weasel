@@ -1,6 +1,6 @@
 import { SINGULAR_RATIO } from '@weasel-js/geom';
 import { ActionDisabledReason, defineAction, type Action, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
-import type { ViewApi } from '../depSchema';
+import type { ViewApi } from '../depTypes/depSchema';
 import { axisZoomFactor, holdViewToAxis, widenZoomClamp, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { wheelZoomFactor } from 'core/viewport/wheelHandler';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
@@ -10,8 +10,8 @@ import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
 import { fitViewToBounds } from 'core/viewport/fitViewToBounds';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { resetView } from 'core/viewport/homeView';
-import type {} from '../actionParamSchema';
-import { VIEWPORT_GROUP } from '../actionGroups';
+import type {} from '../params/actionParamSchema';
+import { VIEWPORT_GROUP } from '../params/actionGroups';
 
 // Multiplicative step for keyboard zoom (matches useKeyboardZoomTool default).
 const KEY_STEP = 1.25;

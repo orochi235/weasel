@@ -65,7 +65,7 @@ const BROWSER_SETUP = ['./vitest.browser.setup.ts', ...TIMEOUTS.contain];
 // forge's axe sweep runs every story through axe twice; out of every run unless asked for (`npm run test:a11y`).
 const A11Y_TESTS = ['apps/forge/a11y.*.browser.test.tsx'];
 const A11Y_EXCLUDED = process.env.WEASEL_A11Y === '1' ? [] : A11Y_TESTS;
-const WEBGPU_TESTS = ['packages/renderer/src/gpu/webgpu/**/*.browser.test.ts', 'packages/core/src/canvas/canvasBackend.browser.test.tsx'];
+const WEBGPU_TESTS = ['packages/renderer/src/gpu/webgpu/**/*.browser.test.ts', 'packages/core/src/canvas/backend/canvasBackend.browser.test.tsx'];
 // A fake audio sink: on a node whose output device does not run, a real one leaves an AudioContext
 // "running" with its clock stopped, and the tests sound on every node. The GPU's flags put WebGL and
 // WebGPU on the node's GPU; without them headless Chromium draws both on SwiftShader.

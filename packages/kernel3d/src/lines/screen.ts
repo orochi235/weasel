@@ -1,5 +1,5 @@
 import { transformPoint4, type Mat4 } from '@weasel-js/geom/3d';
-import { clipAt, depthSpan, type Clip } from '../screen';
+import { clipAt, depthSpan, type Clip } from '../projection/screen';
 import { MITER_LIMIT, layoutLine } from './head';
 import { LINE_FLOATS, LINE_SHAPE, STARTS_SEGMENT, flagsAt, runEndAt } from './pack';
 

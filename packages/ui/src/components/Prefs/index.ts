@@ -4,19 +4,19 @@ export {
   type PrefsLayout,
   type LeafRenderer,
   type LeafContext,
-} from './PrefsForm';
+} from './form/PrefsForm';
 export type { EditsWrittenTo } from '../../editTarget';
-export { pathWithin, useSelectedRow, type PrefMarks, type PrefSelectHow, type SelectionRoot } from './selection';
-export type { PrefSplitProps, SplitCtx, SplitOn } from './splitRows';
-export type { FormNotes, PrefPlaceProps } from './useFormNotes';
-export type { NotePart, NoteTarget, RowNoteModel } from './rowNotes';
-export type { NoteGo } from './RowNote';
-export type { MarkHiddenProps } from './hidden';
-export { prefFieldProps, type PrefFieldState } from './prefField';
-export { numberText, summarizeAuto, summarizeLeaf, summarizeValue } from './valueText';
-export { prefNumberScale } from './prefNumberScale';
-export { PARAMS_SETTLES, PARAMS_TEXT_WAIT_MS, liveControl, withCommitPolicy, withDrafts, type ParamsSurface, type LiveControl } from './commitPolicy';
-export { useParamsPolicy, type ParamsPolicy } from './useParamsPolicy';
+export { pathWithin, useSelectedRow, type PrefMarks, type PrefSelectHow, type SelectionRoot } from './schemaReads/selection';
+export type { PrefSplitProps, SplitCtx, SplitOn } from './split/splitRows';
+export type { FormNotes, PrefPlaceProps } from './form/useFormNotes';
+export type { NotePart, NoteTarget, RowNoteModel } from './row/rowNotes';
+export type { NoteGo } from './row/RowNote';
+export type { MarkHiddenProps } from './schemaReads/hidden';
+export { prefFieldProps, type PrefFieldState } from './leafDrawing/prefField';
+export { numberText, summarizeAuto, summarizeLeaf, summarizeValue } from './schemaReads/valueText';
+export { prefNumberScale } from './leafDrawing/prefNumberScale';
+export { PARAMS_SETTLES, PARAMS_TEXT_WAIT_MS, liveControl, withCommitPolicy, withDrafts, type ParamsSurface, type LiveControl } from './form/commitPolicy';
+export { useParamsPolicy, type ParamsPolicy } from './form/useParamsPolicy';
 export { useDebouncedText } from '../../useDebouncedText';
 export {
   PARAMS_CONTROLS,
@@ -26,31 +26,31 @@ export {
   withSurfaceControl,
   type EnumControlName,
   type SurfaceControls,
-} from './surfaceControls';
-export { ActionLeaf, type ActionLeafProps } from './ActionLeaf';
-export { ActionsLeaf, type ActionsLeafProps } from './ActionsLeaf';
-export { actionLeafVariants, actionsLeafActions, prefDrawsActionRow, useRegisteredActions, type ActionsLeafOptions } from './registeredActions';
-export { PrefMixed } from './PrefMixed';
-export { PrefLabelLine, PrefRule, PrefWords, prefDrawsNoControl } from './PrefWords';
-export { useLeafAction, type ActionSource, type LeafAction } from './useLeafAction';
-export { PrefControl, type PrefControlProps } from './PrefControl';
-export { entriesDisabled, entryApplier, entryDisabledAt, type EntryAt, type EntryConditions } from './entry';
-export { PrefTextList, prefListEntry, prefListIsText, prefListTexts } from './ListLeaf';
-export type { PrefTextListProps } from './ListLeaf';
-export { MapEditor, type MapEditorProps } from './MapEditor';
-export { UnionPicker, type UnionPickerProps } from './UnionPicker';
-export { PrefsRail, type PrefsRailProps } from './PrefsRail';
-export { PrefsPane, type PrefsPaneProps } from './PrefsPane';
-export { renderPrefControl, type WalkCtx } from './PrefsRow';
-export { actionShortcutText } from './actionShortcutText';
-export { PrefsDialog, type PrefsDialogProps } from './PrefsDialog';
-export { PrefKindBadge, type PrefKindBadgeProps } from './PrefKindBadge';
+} from './leafDrawing/surfaceControls';
+export { ActionLeaf, type ActionLeafProps } from './leafKinds/ActionLeaf';
+export { ActionsLeaf, type ActionsLeafProps } from './leafKinds/ActionsLeaf';
+export { actionLeafVariants, actionsLeafActions, prefDrawsActionRow, useRegisteredActions, type ActionsLeafOptions } from './leafKinds/registeredActions';
+export { PrefMixed } from './leafKinds/PrefMixed';
+export { PrefLabelLine, PrefRule, PrefWords, prefDrawsNoControl } from './leafKinds/PrefWords';
+export { useLeafAction, type ActionSource, type LeafAction } from './leafKinds/useLeafAction';
+export { PrefControl, type PrefControlProps } from './leafDrawing/PrefControl';
+export { entriesDisabled, entryApplier, entryDisabledAt, type EntryAt, type EntryConditions } from './entries/entry';
+export { PrefTextList, prefListEntry, prefListIsText, prefListTexts } from './entries/ListLeaf';
+export type { PrefTextListProps } from './entries/ListLeaf';
+export { MapEditor, type MapEditorProps } from './entries/MapEditor';
+export { UnionPicker, type UnionPickerProps } from './leafKinds/UnionPicker';
+export { PrefsRail, type PrefsRailProps } from './pane/PrefsRail';
+export { PrefsPane, type PrefsPaneProps } from './pane/PrefsPane';
+export { renderPrefControl, type WalkCtx } from './row/PrefsRow';
+export { actionShortcutText } from './leafKinds/actionShortcutText';
+export { PrefsDialog, type PrefsDialogProps } from './form/PrefsDialog';
+export { PrefKindBadge, type PrefKindBadgeProps } from './leafDrawing/PrefKindBadge';
 export {
   prefFieldChoices,
   prefRailItems,
   type PrefRailItem,
   type PrefFieldChoice,
-} from './schema';
-export { type PrefDrop, type PrefDropMark } from './drop';
-export { prefDropTargetAt } from './dropTarget';
-export { GroupTabs, type GroupTab, type GroupTabsProps } from './GroupTabs';
+} from './schemaReads/schema';
+export { type PrefDrop, type PrefDropMark } from './drag/drop';
+export { prefDropTargetAt } from './drag/dropTarget';
+export { GroupTabs, type GroupTab, type GroupTabsProps } from './pane/GroupTabs';
