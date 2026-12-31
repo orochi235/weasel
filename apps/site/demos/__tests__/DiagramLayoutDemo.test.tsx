@@ -19,7 +19,11 @@ describe('DiagramLayoutDemo', () => {
     render(<DiagramLayoutDemo />);
     const waypoints = [{ x: 220, y: 260 }, { x: 300, y: 260 }];
     act(() => {
-      seen.props!.onMove!([{ id: 'write', x: 200, y: 300 }], [{ id: 'edge:scale->write', waypoints, ports: {} }]);
+      seen.props!.onEdit!({
+        moves: [{ id: 'write', x: 200, y: 300 }],
+        routes: [{ id: 'edge:scale->write', waypoints, ports: {} }],
+        containers: [],
+      });
     });
     expect(edge('edge:scale->write').diagram.waypoints).toEqual(waypoints);
   });

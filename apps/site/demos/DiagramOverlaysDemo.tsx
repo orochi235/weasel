@@ -1,28 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DiagramView, diagramScene, edgeIdOf, type DataEdge, type DataNode } from '@weasel-js/diagram';
+import { DiagramView, diagramScene, edgeIdOf, type DiagramData, type DiagramOverlay } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
 import { FONT, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
-const START = {
-  nodes: [{ id: 'source', lines: ['source'] }, { id: 'sink', lines: ['sink'] }] as DataNode[],
-  edges: [{ from: 'source', to: 'sink' }] as DataEdge[],
+const START: DiagramData = {
+  nodes: [{ id: 'source', lines: ['source'] }, { id: 'sink', lines: ['sink'] }],
+  edges: [{ from: 'source', to: 'sink' }],
 };
 
 /** The edge `edgeId` names in `data`, split by a new node `id` standing on it;
  *  `data` itself when no edge has that id, as after the edge was split already. */
-export function insertOn(data: typeof START, edgeId: string, id: string): typeof START {
+export function insertOn(data: DiagramData, edgeId: string, id: string): DiagramData {
   const edge = data.edges.find((e) => edgeIdOf(e) === edgeId);
   if (!edge) return data;
   return {
     nodes: [...data.nodes, { id, lines: [id] }],
     edges: [...data.edges.filter((e) => e !== edge), { from: edge.from, to: id }, { from: id, to: edge.to }],
   };
-}
-
-function wiresOf(edges: readonly DataEdge[], id: string): string {
-  const n = edges.filter((e) => e.from === id || e.to === id).length;
-  return n === 1 ? '1 wire' : `${n} wires`;
 }
 
 /** How long an edge's hover outlasts the pointer, long enough to reach the "+" on it. */
@@ -58,18 +53,19 @@ export function DiagramOverlaysDemo() {
   const [picked, setPicked] = useState<string | null>(null);
   const { hovered, onHover, stay, leave, clear } = useEdgeHover();
   const specs = useMemo(() => diagramScene(data, { font: FONT, layoutOptions: { direction: 'right' }, ...theme }), [data, theme]);
-  const edgeById = new Map(data.edges.map((e) => [edgeIdOf(e), e]));
-  const hoveredEdge = hovered === null ? undefined : edgeById.get(hovered);
-  const node = data.nodes.find((n) => n.id === picked);
+  // A hover can be a box's too, and only a wire gets a "+".
+  const wire = data.edges.map(edgeIdOf).find((id) => id === hovered);
 
-  const overlays = [
-    ...(hoveredEdge === undefined ? [] : [{
-      target: hovered!,
+  const overlays: DiagramOverlay[] = [];
+  if (wire !== undefined) {
+    overlays.push({
+      target: wire,
       content: (
         <span onPointerEnter={stay} onPointerLeave={leave}>
           <Button
+            aria-label="Add a step"
             onClick={() => {
-              setData((d) => insertOn(d, hovered!, `step ${d.nodes.length - 1}`));
+              setData((d) => insertOn(d, wire, `step ${d.nodes.length - 1}`));
               clear();
             }}
           >
@@ -77,14 +73,17 @@ export function DiagramOverlaysDemo() {
           </Button>
         </span>
       ),
-    }]),
-    ...(node === undefined ? [] : [{
-      target: node.id,
-      placement: { side: 'right' as const, align: 'start' as const },
+    });
+  }
+  if (picked !== null) {
+    const wires = data.edges.filter((e) => e.from === picked || e.to === picked).length;
+    overlays.push({
+      target: picked,
+      placement: { side: 'right', align: 'start' },
       offset: 8,
-      content: <div className="ckd-overlay-card">{node.id}: {wiresOf(data.edges, node.id)}</div>,
-    }]),
-  ];
+      content: <div className="ckd-overlay-card">{picked}: {wires} {wires === 1 ? 'wire' : 'wires'}</div>,
+    });
+  }
 
   return (
     <DemoStage width={640} height={320}>

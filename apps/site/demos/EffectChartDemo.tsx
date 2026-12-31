@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useElapsed } from '@weasel-js/react';
 import {
-  BRANCH_SYMBOLS, EffectChart, compact, lanes, nodeGraph, rack, shownPorts,
+  BRANCH_SYMBOLS, EffectChart, checkPipeline, compact, lanes, rack, shownPorts,
   type BranchChoice, type EffectLook, type EffectPipeline, type EffectRun, type EffectStageRun,
 } from '@weasel-js/diagram/effect';
+import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Select } from '@weasel-js/ui/components/Select';
 import { DemoStage } from './DemoStage';
 import { paint, radiusAt } from './effectChartPictures';
@@ -41,15 +42,28 @@ export const PIPELINE: EffectPipeline = {
   ],
 };
 
-function Demo<TOptions>({ look }: { look?: EffectLook<TOptions> }) {
+/** The oscillator's wire moved off its output and onto the mask's, which carries another type. */
+const MISWIRED: EffectPipeline = {
+  ...PIPELINE,
+  wires: PIPELINE.wires.map((w) => (w.from.stage === 'osc' ? { ...w, from: { stage: 'cutout', port: 'out' } } : w)),
+};
+
+function Demo<TOptions>({ look, pipeline = PIPELINE, children }: {
+  look?: EffectLook<TOptions>;
+  pipeline?: EffectPipeline;
+  children?: ReactNode;
+}) {
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="ckd-demo">
-      <div className="ckd-row">picked: {picked ?? 'none'}</div>
+      <div className="ckd-row">
+        {children}
+        <span>picked: {picked ?? 'none'}</span>
+      </div>
       <DemoStage width={W} height={H}>
         <EffectChart
-          pipeline={PIPELINE}
-          {...(look ? { look } : {})}
+          pipeline={pipeline}
+          look={look}
           background={GROUND}
           selected={picked}
           onSelect={setPicked}
@@ -61,7 +75,14 @@ function Demo<TOptions>({ look }: { look?: EffectLook<TOptions> }) {
 }
 
 export function EffectChartDemo() {
-  return <Demo />;
+  const [miswired, setMiswired] = useState(false);
+  const pipeline = miswired ? MISWIRED : PIPELINE;
+  return (
+    <Demo pipeline={pipeline}>
+      <Checkbox isSelected={miswired} onChange={setMiswired}>wire the mask to the radius</Checkbox>
+      {checkPipeline(pipeline).map((p) => <span key={p.message} role="status">{p.message}</span>)}
+    </Demo>
+  );
 }
 
 /** Kept steady, so the chart lays out once. */
@@ -231,7 +252,6 @@ export function EffectChartBranchDemo() {
       <DemoStage width={W} height={H}>
         <EffectChart
           pipeline={BRANCHES}
-          look={nodeGraph}
           options={options}
           background={GROUND}
           className="ckd-canvas"

@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { DiagramView, diagramScene, type DataEdge, type DataCluster, type DataNode, type DiagramViewApi } from '@weasel-js/diagram';
+import {
+  applyDiagramEdit, DiagramView, diagramScene, type DataCluster, type DataEdge, type DataNode, type DiagramData, type DiagramViewApi,
+} from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT, moved, routed, useDiagramTheme } from './diagram/shared';
+import { FONT, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 /** Two subsystems that feed each other at every stage, so without clusters
@@ -31,14 +33,13 @@ export const START: DataNode[] = (() => {
 })();
 
 export function clusterSpecs(nodes: readonly DataNode[], edges: readonly DataEdge[] = EDGES, theme: ReturnType<typeof useDiagramTheme> = {}) {
-  return diagramScene({ nodes: [...nodes], edges: [...edges], clusters: CLUSTERS }, { layout: 'none', font: FONT, ...theme });
+  return diagramScene({ nodes, edges, clusters: CLUSTERS }, { layout: 'none', font: FONT, ...theme });
 }
 
 export function DiagramClustersDemo() {
   const theme = useDiagramTheme();
-  const [nodes, setNodes] = useState(START);
-  const [edges, setEdges] = useState(EDGES);
-  const specs = useMemo(() => clusterSpecs(nodes, edges, theme), [nodes, edges, theme]);
+  const [data, setData] = useState<DiagramData>({ nodes: START, edges: EDGES });
+  const specs = useMemo(() => clusterSpecs(data.nodes, data.edges, theme), [data, theme]);
   const view = useRef<DiagramViewApi>(null);
   return (
     <div className="ckd-demo">
@@ -54,10 +55,7 @@ export function DiagramClustersDemo() {
           ref={view}
           specs={specs}
           className="ckd-canvas"
-          onMove={(moves, routes) => {
-            setNodes((ns) => moved(ns, moves));
-            setEdges((es) => routed(es, routes));
-          }}
+          onEdit={(edit) => setData((d) => applyDiagramEdit(d, edit, { pin: false }))}
         />
       </DemoStage>
     </div>
