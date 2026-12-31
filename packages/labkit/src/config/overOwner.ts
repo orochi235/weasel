@@ -11,7 +11,18 @@ import {
 } from '@weasel-js/prefs';
 import { createPart } from '@weasel-js/registry';
 import type { ConfigLeafSchema } from './leaves';
-import { configSegments, isRecord, ownAt, schemaNodeAt, setOwn } from './path';
+import {
+  configSegments,
+  configValueAt,
+  hasConfigPath,
+  isConfigPathUnder,
+  isRecord,
+  ownAt,
+  schemaNodeAt,
+  setOwn,
+  withConfigValueAt,
+} from './path';
+import type { ConfigPathWrite } from './types';
 
 /** Every leaf of `children` with the path its value is held at: a segment per key under a group, nothing for a
  *  section, so a section schema's leaves sit at their own whole keys, through any nested sections. */
@@ -109,4 +120,22 @@ function dropped(
     else if (next !== undefined) setOwn(out, key, next);
   }
   return out;
+}
+
+/** A write of `value` at `path`, as the trial's part of it and a write for each setting of the lab's `over` it holds:
+ *  a panel's config holds both, so a write of the whole config, or of a group, names both. */
+export function ownedParts(schema: ConfigLeafSchema, write: ConfigPathWrite): ConfigPathWrite[] {
+  const { path, value } = write;
+  if (!isRecord(value) || writesOver(schema, path)) return [write];
+  const whole: Record<string, unknown> =
+    path === '' ? value : withConfigValueAt({} as Record<string, unknown>, path, value);
+  const shared = overOnlyPathsOf(schema).filter(
+    (p) => p !== path && isConfigPathUnder(p, path) && hasConfigPath(whole, p),
+  );
+  if (shared.length === 0) return [write];
+  const own = configValueAt(withoutOverOnly(schema, whole), path);
+  return [
+    ...(own === undefined ? [] : [{ path, value: own }]),
+    ...shared.map((p) => ({ path: p, value: configValueAt(whole, p) })),
+  ];
 }

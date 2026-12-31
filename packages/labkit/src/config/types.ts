@@ -387,3 +387,9 @@ export interface ConfigSchemaBuilder<TC> extends ConfigSchema<TC> {
 
 /** The config type behind a schema: `ConfigOf<typeof sceneConfig>`. */
 export type ConfigOf<S> = S extends ConfigSchema<infer TC> ? TC : never;
+
+/** One value to write into a config: `value` at the dotted `path`, as `setConfig` takes them. */
+export interface ConfigPathWrite {
+  path: string;
+  value: unknown;
+}

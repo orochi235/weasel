@@ -18,7 +18,7 @@ import {
 import { type ReactNode, useMemo } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { type AutoReports, withAutoReports } from '../config/autoReports';
-import type { LeafRenderer, ResolvedConfig } from '../config/types';
+import type { ConfigPathWrite, LeafRenderer, ResolvedConfig } from '../config/types';
 import { type ControlPack, gridOf } from './controlPack';
 import { FieldChoicesContext, useFieldChoicesOf } from './fieldChoices';
 import { useLabConfigSource } from './labSource';
@@ -39,6 +39,9 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
    *  write too, of the group's whole value at the group's own path, and a reset
    *  of the whole panel writes the whole config at `''`, as `withConfigValueAt` takes it. */
   setConfig: (path: string, value: unknown) => void;
+  /** Writes several values as one step, where a reset reaches settings no one path holds: a group's, and a setting
+   *  outside it that one of its aliases shows. Omitted, each is a `setConfig` of its own, and an undo step. */
+  setConfigs?: (writes: readonly ConfigPathWrite[]) => void;
   /**
    * Writes a value an edit is passing through: each keystroke of a typed
    * number or text, each move of a slider's drag. Given, the instrument can
@@ -227,6 +230,7 @@ function PanelBody<TC extends Record<string, unknown>>({
   schema: resolved,
   config,
   setConfig,
+  setConfigs,
   draftConfig,
   errors,
   renderers,
@@ -260,7 +264,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     autoSet,
     { group: resolved.group, over, asker: resolved.asker },
     config,
-    { setConfig, draftConfig },
+    { setConfig, setConfigs, draftConfig },
     shown,
   );
   const prefs = useLabConfigSource({
@@ -268,6 +272,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     config,
     shown,
     setConfig: writes.setConfig,
+    setConfigs: writes.setConfigs,
     draftConfig: writes.draftConfig,
     cancelDraft: writes.cancelDraft,
     auto,

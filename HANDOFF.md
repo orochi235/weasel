@@ -160,7 +160,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - `scene.whenLanded` (d3 D26) is written and committed, with d3's join and transitions on it. The fleet passed core's scene, ops, and stream tests, all of d3,
   the root typecheck, core and d3 alone, and lint. Not run: `check:unnameable`, the full suite, and a benchmark of the bare-edit path, which gained one call per edit.
 - `Op.external()` (core.core.scene.recording D26) is written and committed; the fleet passed core's scene and ops tests, history's, the root typecheck, core and history alone, and lint.
-- **Next: a lab config source writes several paths as one step** (docs/TODO.md, labkit.controls.fields D18), on top of `History.batch`.
+- **Done: a lab config source writes several paths as one step** (`setConfigs`). **Next: a container's drop rule asked about nodes that do not exist yet** (docs/TODO.md, guide-stoat 31-themes_3 D12): `false` passes over the container, a refusal stops the add and shows its reason.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,

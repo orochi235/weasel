@@ -39,7 +39,7 @@ import { type ControlPack, spansGrid } from './controlPack';
 import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
 import { inDialog, summarizeLeaf } from './inDialog';
-import { labReader, labRowContext } from './labSource';
+import { type LabConfigInput, labReader, labRowContext } from './labSource';
 import { useRowAuto } from './rowAuto';
 import { UnwiredRow } from './rows';
 
@@ -51,6 +51,8 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
   /** `config` with every auto path resolved -- what the instrument reads. */
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
+  /** Writes several values as one step, for a reset that reaches more than one path. */
+  setConfigs?: LabConfigInput['setConfigs'];
   /** The writer an action's run is told. Default: `setConfig`. */
   actionConfig?: (path: string, value: unknown) => void;
   /** Where the values an edit passes through go, a typed number's keystrokes or a slider's drag, while
@@ -240,6 +242,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   config,
   shown,
   setConfig,
+  setConfigs,
   actionConfig = setConfig,
   draftConfig,
   cancelDraft,
@@ -260,7 +263,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   const setting = useLabFieldSetting(leaf);
   const at = { path, leaf, resolved, config, shown, auto, over };
   const panelRead = labReader({ resolved, config, shown, auto, setRowAuto, over });
-  const rowAuto = useRowAuto({ ...at, setRowAuto, setConfig });
+  const rowAuto = useRowAuto({ ...at, setRowAuto, setConfig, setConfigs });
   const { value, setAuto, readout: autoReadout, props: autoProps } = rowAuto;
 
   const changed = changedPaths?.has(path) === true;

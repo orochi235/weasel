@@ -59,6 +59,7 @@ function leafRow<TC extends Record<string, unknown>>(
       config={s.config}
       shown={s.shown}
       setConfig={s.setConfig}
+      setConfigs={s.setConfigs}
       actionConfig={s.actionConfig}
       draftConfig={s.draftConfig}
       cancelDraft={s.cancelDraft}

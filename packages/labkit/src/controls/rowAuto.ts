@@ -11,7 +11,7 @@ import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { autoRowValue, leafValueAt, siblingsAt } from './fields';
 import { autoReadout, summarizeAuto } from './inDialog';
-import { createLabConfigSource, resetCloses } from './labSource';
+import { createLabConfigSource, type LabConfigInput, resetCloses } from './labSource';
 
 /** What the control of `leaf` at `path` is handed outside a row of its own (a paired cell, a bar, a heading), as
  *  its row would hand it: an auto leaf's value in effect against the resolved siblings, a pinned one's stored
@@ -38,6 +38,8 @@ export interface RowAutoSource {
   setRowAuto: ((path: string, next: boolean, value: unknown) => void) | undefined;
   /** Writes one value, the `AUTO` sentinel included: what a reset goes through. */
   setConfig: (path: string, value: unknown) => void;
+  /** Writes several values as one step, for a reset that reaches more than one path. */
+  setConfigs?: LabConfigInput['setConfigs'];
   /** The schema the panel's aliases point into, where an alias row's leaf and its reset live. */
   over?: PrefGroup | PrefSection;
 }
@@ -113,9 +115,10 @@ export function rowReset({
   auto,
   setRowAuto,
   setConfig,
+  setConfigs,
   over,
 }: RowAutoSource): (() => void) | undefined {
-  const input = { resolved, config, shown, setConfig, auto, setRowAuto, over };
+  const input = { resolved, config, shown, setConfig, setConfigs, auto, setRowAuto, over };
   const source = createLabConfigSource(input);
   if (sourceLeafIsAtReset(source, path, leaf) || resetCloses(input, [path])) return undefined;
   return () => source.reset([{ path, leaf }]);

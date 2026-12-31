@@ -40,8 +40,9 @@ export interface TrialSnapshotOptions {
 /** Records the trial for undo on an event its instrument snapshots on: its
  *  state and settings, or `op` in their place where the write is to something
  *  else. With a history of the instrument's own mounted, only a settings
- *  change or an `op` is recorded, onto that history. True when it recorded. */
-export type TrialSnapshot = (event: string, op?: Op) => boolean;
+ *  change or an `op` is recorded, onto that history. `beside` goes in the same step, for a write that changes
+ *  both. True when it recorded. */
+export type TrialSnapshot = (event: string, op?: Op, beside?: Op) => boolean;
 
 /** A trial's undo recorder: what {@link TrialSnapshot} records onto, and the
  *  trial's stored record as the store holds it now. */
@@ -112,15 +113,16 @@ export function useTrialSnapshot({
   useHeldOwnHistory({ store, trialId, source: mounted, rebuild });
 
   const snapshot = useCallback<TrialSnapshot>(
-    (event, op) => {
+    (event, op, beside) => {
       if (!undoCap || !undoEvents.has(event)) return false;
       const current = stored();
       if (!current) return false;
       const own = ownHistory();
       if (own && !op && !isConfigEvent(event)) return false;
       const entry = recorded(op ?? trialEditOf(current, own ? 'settings' : 'edit', store));
+      const entries = beside ? [entry, recorded(beside)] : [entry];
       if (own) {
-        own.record(entry, event);
+        for (const step of entries) own.record(step, event);
         return true;
       }
       let history = current.history;
@@ -128,7 +130,7 @@ export function useTrialSnapshot({
         history = trialUndoHistory(maxDepth, rebuild);
         setTrialHistory(trialId, history);
       }
-      history.recordEntry([entry], event);
+      history.recordEntry(entries, event);
       return true;
     },
     [

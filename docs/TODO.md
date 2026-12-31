@@ -965,13 +965,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   own on commit, cancel, an unchanged blur, unmount, or a change of target. Breaking for a panel source, and the
   changeset says so. Closes when each of the five has a test and leafWrites infers no edit from a draft call.
 
-- **(P2) [agent] A lab config source writes several paths as one step (scour labkit.controls.fields D18).**
-  `PrefsSource.reset` promises one step, but a lab's only writer is `setConfig(path, value)`, an undo entry each. Add an
-  optional writer of `{ path, value }` lists to `LabConfigInput` and `ControlPanel`, done by the trial as one gesture
-  that restores its settings and any `over` values and runs the change handlers once. Check there whether today's root
-  reset copies `over` values into the trial. Closes when one undo restores a reset of two paths, one of them in `over`,
-  on the trial's own history and on a mounted one that batches.
-
 - **(P3) [agent] One op instance applied twice undoes wrongly (scour guides.guides D28).** Guides' three ops and core's
   delete, setChildOrder, and reorder ops keep one undo snapshot per instance, so the second application overwrites the
   first. The `Op` contract says an instance stands for one recorded edit, and history refuses one already in the batch or

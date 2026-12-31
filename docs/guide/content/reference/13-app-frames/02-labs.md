@@ -159,7 +159,7 @@ else the default. Any edit pins it. Shift-clicking the label, or clicking the pi
 ### `ControlPanel` { .react }
 
 `ControlPanel` draws a `ResolvedConfig` (`useResolvedConfig(f.schema(...))`, `useConfigSchema(instrument)`, or
-`resolveConfigSchema(schema, rules?, over?)`). How it writes, `setConfig` and `draftConfig`, is
+`resolveConfigSchema(schema, rules?, over?)`). How it writes, `setConfig`, `setConfigs`, and `draftConfig`, is
 [§12.4](../12-settings/04-one-schema-every-surface.md#lab-controls). What labkit adds:
 
 | Prop | Default | Meaning |

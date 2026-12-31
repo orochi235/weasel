@@ -26,6 +26,7 @@ import type {
   TrialSidebar,
 } from '../chrome/types';
 import type { AutoReports } from '../config/autoReports';
+import type { ConfigPathWrite } from '../config/types';
 import { useConfigSchema } from '../config/useConfigSchema';
 import { useResolvedConfig } from '../config/useResolvedConfig';
 import type { Instrument } from '../instrument/types';
@@ -74,6 +75,8 @@ export interface TrialChromeWrites {
   setConfig: (path: string, value: unknown) => void;
   /** Writes a value an edit is passing through, as a slider's drag does. Default: `setConfig`. */
   draftConfig?: (path: string, value: unknown) => void;
+  /** Writes several values as one undo step, as a reset does. Default: a `setConfig` for each. */
+  setConfigs?: (writes: readonly ConfigPathWrite[]) => void;
 }
 
 /** Props for `<TrialChrome>`. */
@@ -198,7 +201,7 @@ export function TrialChrome({
   const configSchema = useConfigSchema(instrument, trialId);
   const { config: settled, auto } = useResolvedConfig(configSchema, record.config, record.auto);
   const ownWrites = useChromeWrites({ store, trialId, instrument, schema: configSchema });
-  const { setConfig, draftConfig = setConfig } = writes ?? ownWrites;
+  const { setConfig, draftConfig = setConfig, setConfigs } = writes ?? ownWrites;
 
   const title = record.title ?? instrument.title ?? instrument.name;
   const drawn = useMemo(() => drawnView(instrument, record.view), [instrument, record.view]);
@@ -221,6 +224,7 @@ export function TrialChrome({
     reported,
     setConfig,
     draftConfig,
+    setConfigs,
   });
 
   const floating = sidebar === 'float';

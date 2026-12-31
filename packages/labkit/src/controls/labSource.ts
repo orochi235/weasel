@@ -22,7 +22,7 @@ import { resolveAutoConfig } from '../config/autoConfig';
 import { applyConfigWrite } from '../config/configWrite';
 import { configValueAt, isConfigPathUnder, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
-import type { ResolvedConfig } from '../config/types';
+import type { ConfigPathWrite, ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
 import { autoRowValue, leafValueAt, siblingsAt } from './fields';
 
@@ -48,6 +48,8 @@ export interface LabConfigInput {
   shown: Record<string, unknown>;
   /** Writes one value, the `AUTO` sentinel included. */
   setConfig: (path: string, value: unknown) => void;
+  /** Writes several values as one step. Absent, each is written by `setConfig`, and is a step of its own. */
+  setConfigs?: (writes: readonly ConfigPathWrite[]) => void;
   /** Where the values an edit passes through go. Absent, a draft is written as `setConfig` writes. */
   draftConfig?: (path: string, value: unknown) => void;
   /** Puts back what an edit's drafts at `path` wrote over, run when the edit ends in a cancel. */
@@ -110,9 +112,9 @@ export function labReader(input: LabReadInput): (path: string) => unknown {
 
 /** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
  *  it is one undo step: the whole config's, at `''`, for a reset of the root. A target outside the path that one
- *  of its aliases shows is reset by a write of its own. */
+ *  of its aliases shows is a write of its own, in one step with the rest through `setConfigs`. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
+  const { resolved, config, shown, setConfig, setConfigs, draftConfig, auto, setRowAuto } = input;
   const { over, leafOf, autoAt, valueAt } = labReading(input);
   const write = (path: string, value: unknown, options?: { draft?: boolean }): void =>
     (options?.draft === true && draftConfig ? draftConfig : setConfig)(path, value);
@@ -144,6 +146,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     }),
     reset: (targets) => {
       const paths = targets.map(resetPathOf);
+      const writes: ConfigPathWrite[] = [];
       // Targets outside every requested path, each written once however many aliases show it.
       const outside = new Map<string, unknown>();
       for (const target of targets) {
@@ -165,9 +168,11 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
           (at, w) => withConfigValueAt(at, w.path, w.value),
           config,
         );
-        setConfig(path, configValueAt(next, path));
+        writes.push({ path, value: configValueAt(next, path) });
       }
-      for (const [path, value] of outside) setConfig(path, value);
+      for (const [path, value] of outside) writes.push({ path, value });
+      if (setConfigs && writes.length > 1) setConfigs(writes);
+      else for (const { path, value } of writes) setConfig(path, value);
     },
   };
   return source;
@@ -182,7 +187,7 @@ export function resetCloses(input: LabConfigInput, paths: readonly string[]): bo
   const setConfig = (path: string, value: unknown): void => {
     ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
   };
-  createLabConfigSource({ ...input, setConfig }).reset(paths);
+  createLabConfigSource({ ...input, setConfig, setConfigs: undefined }).reset(paths);
   try {
     resolveAutoConfig(input.resolved, config, new Set(autoPaths));
     return false;
@@ -193,8 +198,18 @@ export function resetCloses(input: LabConfigInput, paths: readonly string[]): bo
 
 /** {@link createLabConfigSource}, rebuilt only when what it reads changes. */
 export function useLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, cancelDraft, auto, setRowAuto, over } =
-    input;
+  const {
+    resolved,
+    config,
+    shown,
+    setConfig,
+    setConfigs,
+    draftConfig,
+    cancelDraft,
+    auto,
+    setRowAuto,
+    over,
+  } = input;
   return useMemo(
     () =>
       createLabConfigSource({
@@ -202,13 +217,25 @@ export function useLabConfigSource(input: LabConfigInput): PrefsSource {
         config,
         shown,
         setConfig,
+        setConfigs,
         draftConfig,
         cancelDraft,
         auto,
         setRowAuto,
         over,
       }),
-    [resolved, config, shown, setConfig, draftConfig, cancelDraft, auto, setRowAuto, over],
+    [
+      resolved,
+      config,
+      shown,
+      setConfig,
+      setConfigs,
+      draftConfig,
+      cancelDraft,
+      auto,
+      setRowAuto,
+      over,
+    ],
   );
 }
 
