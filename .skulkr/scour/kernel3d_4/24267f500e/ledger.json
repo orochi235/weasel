@@ -1,5 +1,5 @@
 {
- "area": "kernel3d.snap",
+ "area": "kernel3d_4",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/kernel3d/src/pose3.ts",

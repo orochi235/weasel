@@ -184,7 +184,6 @@
  "hud_2": "hud.react",
  "kernel3d_1": "kernel3d.camera",
  "kernel3d_3": "kernel3d.lines",
- "kernel3d_4": "kernel3d.snap",
  "kernel3d_5": "kernel3d.tools",
  "labkit.annotations_1": "labkit.annotations.panels",
  "labkit.annotations_2": "labkit.annotations.calibration",
