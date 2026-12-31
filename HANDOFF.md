@@ -4,6 +4,27 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Triage and open questions, ruled by hand (2026-12-31, msb account)
+
+Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
+`skulkr question ls` list for weasel. Both were empty when this was written; the rulings are on local `main`, in `.skulkr/scour/rulings.jsonl`.
+
+**Waiting on Mike**, on the rulings form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd; its `answers` collection holds what he picks):
+- q113, `ui.components.ToolbarDock` D67: what a torn-off toolbar shows when brought back over a dock. Pick b (it stays under the pointer).
+- q90, `routing.interactions` D54: where a drag ends when the page never saw the release. Triage's pick is a (where it was last seen held).
+- Rule each `fix` with his choice as the direction (the `skulkr-rule` skill), then take its id out of `OPEN` in the form's page. q01, q10, q35, and q37 stay there, as skulkr's handoff says.
+
+**To watch in the next fix runs:**
+- Fix run 2615 took 25 `text.layout` defects in one batch and returned 13 as `question` with "pending" for a reason, though 12 had directions. They were ruled `fix`
+  again, with a line saying nothing is undecided. If a run does it again, the batch size or the fixer's brief in skulkr is the thing to fix. Mike has been told; he has not asked for that change.
+- `geom.tessellate` D33 (drop the extent term in `contourTolerances`): `crossings.test.ts` was tried with it, and only the test that writes the old tolerance as a literal
+  failed. No other tessellation or stroke test has been run with it.
+- `forge.shell.frames` D108, D136, and D134: the directions were reasoned from the code and the CSS rules, not tried in a browser. Each says what to prove first.
+
+blits has questions of its own (`skulkr question ls --tenant blits`), left alone: he asked in weasel, and was told.
+
+No fix run was queued and no queue resumed. The queues' pause has a reason: see "Do not resume them as they are" in the next section.
+
 ## Topic folders and skulkr's areas (2026-12-30, msb account)
 
 Mike, word for word, 2026-12-30: "can we split viewHooks, registry, and any others that are oversized? favor grouping by similarity and not just alpha
@@ -28,10 +49,10 @@ He agreed on 2026-12-31 to pause the delve, triage, and fix queues "once their c
 did so at 06:07 UTC while pausing, and carried 37 ledgers into areas that no longer exist. Stop each drain and start it again on the current code first. He has not yet been asked to agree to that.
 
 **The carry ran** (2026-12-31, 06:12 UTC) and put those right: no defect is lost or in two places, and every new area has inherited passes. Seven had lost theirs to the extra hop and were given their
-donors' again. `scour-before-carry/`, beside the maps, is the state from before, and `verify-carry.mjs` there compares. `text.layout` was held by a fix run and still has to be carried.
+donors' again. `scour-before-carry/`, beside the maps, is the state from before, and `verify-carry.mjs` there compares. `text.layout`, held by a fix run then, has since been carried: its defects are in `text.layout.<topic>` (seen 2026-12-31, about 14:45).
 
 **Next, in order:**
-1. Once the live fix runs have landed: `skulkr ledger carry --all` for `text.layout` (about 5 to 17 minutes), then `verify-carry.mjs`.
+1. `text.layout` is carried; run `verify-carry.mjs` once over the result, which this session did not.
 2. Stop the three drains. The names also wait for guided fixes 1752, 1804, 1810, and 1811, which are his.
 3. `skulkr area unname` each clash `skulkr area migrate --dry` lists whose area is gone, `skulkr area name --file names.txt`, and `skulkr area ls` to see that no id ends in a number.
 4. `skulkr area cut --force`, commit `partition.json`, start the drains on the current code, and resume the queues. Pushing is his call.
