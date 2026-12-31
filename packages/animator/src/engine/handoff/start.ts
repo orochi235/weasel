@@ -58,17 +58,25 @@ function sameAxes(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
 }
 
-/** Commits `value` on `s` and runs `then`, which samples what shows it; a throw from `then` puts
- *  back what was committed. */
-function committing<R>(s: TargetState, value: unknown, then: () => R): R {
+/** Commits `value` on `s`, meaning its destination to be `dest`, and runs `then` on `planned`: planned again by `again`
+ *  toward the destination the setter stored, where it stored another. A throw puts back what was committed, and so
+ *  does an `again` that answers null, for a run the main thread must take, which answers null in turn. */
+function committing<R>(
+  s: TargetState, value: unknown, dest: readonly number[] | null, planned: Planned,
+  again: (stored: number[]) => Planned | null, then: (planned: Planned) => R,
+): R | null {
   const was = s.get();
   s.set(value);
   try {
-    return then();
+    const stored = dest && s.axes.to(s.get());
+    const settled = stored && !sameAxes(stored, dest) ? again(stored) : planned;
+    if (settled) return then(settled);
   } catch (error) {
     s.set(was);
     throw error;
   }
+  s.set(was);
+  return null;
 }
 
 /** A tween on an element target, handed to the compositor; null where it cannot be. */
@@ -114,25 +122,28 @@ export function handOffTween<T>(hs: Handoffs, o: TargetTweenOptions<T>): Animati
   const fromValue = o.from ?? (s.get() as T);
   const from = axesFor(ax, fromValue, 'from');
   const blend = o.from !== undefined || standsAt(standing, from) ? early : blendFrom(fromValue);
-  let planned = foreseen!;
-  // The interrupt left it elsewhere than foreseen: its run is planned and checked again.
-  if (o.from === undefined && !sameAxes(standing, from)) {
-    planned = plan(binding, s, motionFrom(ax, from, blend));
-    const why = cssRefusal(planned);
-    if (why) {
-      refuse(o, why);
-      return startOffsetTween(ctx, o, seed.id);
-    }
-  }
+  /** The run planned and checked again, from `from` toward `to` as it is now; null where it must run on the main
+   *  thread. */
+  const replan = (): Planned | null => {
+    const next = plan(binding, s, motionFrom(ax, from, blend));
+    const why = cssRefusal(next);
+    return why ? refuse(o, why) : next;
+  };
+  // Where the interrupt left it elsewhere than foreseen.
+  const planned = o.from === undefined && !sameAxes(standing, from) ? replan() : foreseen!;
+  if (!planned) return startOffsetTween(ctx, o, seed.id);
   if (ctx.atEnd()) seed.startAt = o.ms;
   seed.progress = (now) => Math.min(1, Math.max(0, now / o.ms));
   ctx.seedClock();
-  const run = committing(s, o.to, () => launch(hs, s, binding, planned, seed, {
+  // A path of its own ends where it ends, whatever the setter stored.
+  const toStored = (stored: number[]): Planned | null => { to = stored; return replan(); };
+  const run = committing(s, o.to, blend ? null : to, planned, toStored, (p) => launch(hs, s, binding, p, seed, {
     endCommit: () => null,
     takeBack: (m, local, backward, done) =>
       continueOnMainThread(ctx, { target: o.target, cancelKey: o.cancelKey, label: o.label }, m, local, backward, done),
     onDone: o.onDone,
   }));
+  if (!run) return startOffsetTween(ctx, o, seed.id);
   const handle = ctx.register(seed);
   run.start();
   return handle;
@@ -174,26 +185,31 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
   const ax = s.axes as TargetState<T>['axes'];
   const start = given ?? ax.to(s.get() as T);
   const motionFrom = (at: readonly number[], v: readonly number[]): Motion => motionOf(ax as TargetState['axes'], at, v);
+  const planNow = (): Planned => plan(binding, s, motionFrom(start, velocity ?? start.map(() => 0)));
+  /** `p`, or null where it must run on the main thread. */
+  const runnable = (p: Planned): Planned | null => {
+    const why = p.motion.ms <= 0 ? 'it starts at rest' : cssRefusal(p);
+    return why ? refuse(o, why) : p;
+  };
+  // Its interrupt has run, naming this id: the main thread takes both, and the velocity read.
+  const onMainThread = () => startOffsetPhysics(ctx, o, kind, { id: seed.id, velocity });
   // The interrupt left it elsewhere than foreseen: its run is planned and checked again.
-  const planned = sameAxes(at, start) ? foreseen! : plan(binding, s, motionFrom(start, velocity ?? start.map(() => 0)));
-  const why = planned.motion.ms <= 0 ? 'it starts at rest' : cssRefusal(planned);
-  if (why) {
-    refuse(o, why);
-    // Its interrupt has run, naming this id: the main thread takes both, and the velocity read.
-    return startOffsetPhysics(ctx, o, kind, { id: seed.id, velocity });
-  }
+  const planned = runnable(sameAxes(at, start) ? foreseen! : planNow());
+  if (!planned) return onMainThread();
   ctx.seedClock();
   const carried = (): Carried<T> => ({
     target: o.target, cancelKey: o.cancelKey, label: o.label,
     physics: { kind, to: dest, ...constants, restThreshold },
   });
-  const go = () => launch(hs, s, binding, planned, seed, {
+  const go = (p: Planned) => launch(hs, s, binding, p, seed, {
     // A coast commits where it stops; a spring's destination is committed already.
     endCommit: (m) => (dest ? null : m.at(m.ms)),
     takeBack: (m, local, backward, done) => continueOnMainThread(ctx, carried(), m, local, backward, done),
     onDone: o.onDone,
   });
-  const run = o.to == null ? go() : committing(s, o.to, go);
+  const toStored = (stored: number[]): Planned | null => { dest = stored; return runnable(planNow()); };
+  const run = o.to == null ? go(planned) : committing(s, o.to, dest, planned, toStored, go);
+  if (!run) return onMainThread();
   const handle = ctx.register(seed);
   run.start();
   const here = (): [number[], number[]] => [run.motion.at(run.local()), run.motion.velocity(run.local())];
@@ -230,15 +246,14 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
       }
       try {
         const planned = replan(motionFrom(at, v));
-        if (!planned) {
-          // The run the redirect makes needs the main thread: what is taken back there takes it.
-          dest = was;
-          run.takeBack();
-          carrierFor('setTarget')?.setTarget?.(next);
-          return;
-        }
         // Without one, the committed value stops where the spring had brought it; the coast carries the rest.
-        committing(s, next ?? ax.from(at), () => run.replace(planned));
+        const toStored = (stored: number[]): Planned | null => { dest = stored; return replan(motionFrom(at, v)); };
+        const took = planned && committing(s, next ?? ax.from(at), dest, planned, toStored, (p) => { run.replace(p); return true; });
+        if (took) return;
+        // The run the redirect makes needs the main thread: what is taken back there takes it.
+        dest = was;
+        run.takeBack();
+        carrierFor('setTarget')?.setTarget?.(next);
       } catch (error) {
         dest = was;
         throw error;

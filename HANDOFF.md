@@ -258,21 +258,12 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
   needs a wait before the drag. labkit redraws a row's label when an auto lever pins, so query it again.
 
 **Open, found while writing it and filed nowhere else:**
-- ui's `dlog` module re-exports `dlog` and `isDebugEnabled` but not `dwarn`; core exports `mergeVisibilityRules` from
-  `domains/chrome-caps/index.ts` but not from its barrel; `TextClusterRule.stroke` in text is deprecated and never set.
-- `ActionsProvider`'s menu host has no `values` or `onChange`, so top-level value leaves are dropped and `showIf`, `enableIf`, and `activeIf`
-  go unchecked there. Read from source, not run.
-- `core/persistence/codec.ts` decodes a legacy path's `null` as `0`, though `null` is how JSON wrote a NaN; whether it should decode to NaN is
-  undecided. `gateLayer.ts`'s header argues for chrome-caps because they gate the hit-test as well as the paint, but `gateLayer` gates
-  `hitTest` too. `packages/guides/src/layout/strategies/freeform.ts` says `snap` needs "an external drop-target source" that nobody found.
-- The README's marks, which feed §1.2's map, say `menu` needs a browser, though its own code reads no `document`, `window`, or `navigator`,
-  and `dither` needs a browser and WebGL2, though `ditherPixels` runs anywhere.
 - No ontology section lists the properties trait (`createNodeProperties`), the flag ops (`createSetHiddenOp`, `createSetLockedOp`), or the
   color and trim override registries. No script measures a viewer's whole bundle.
 - In step 29, a node selected when connect mode is entered keeps its selection outline, since the kit's chrome rule hides the outline only
   in a mode that allows editing anchors. A devtools `click` on the page's chapter picker once chose the list's first chapter; not checked
   with a real pointer.
-- In other repos: lbx-editor's `CLAUDE.md` says weasel is pinned at 1.11.0 (it is 2.1.0); skulkr's `dashboard/README.md` and `main.tsx` call
+- In other repos: skulkr's `dashboard/README.md` and `main.tsx` call
   features unreleased that 2.1.0 carries; segmento imports pin warps from `@weasel-js/geom/warp`, which `main` moved to
   `/warp/pins` (breaking, 2026-12-27), so it changes when it upgrades.
 

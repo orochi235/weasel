@@ -50,6 +50,11 @@ describe('name-level dependencies', () => {
     expect([...graph().depsOf('starAs.test.ts')]).toEqual(expect.arrayContaining(lib('c', 'index')));
   });
 
+  it('take a module whole on request, with what it re-exports', () => {
+    expect([...graph().depsOf(lib('index')[0]!, { whole: true })].sort()).toEqual(lib('a', 'b', 'c', 'helper', 'index').sort());
+    expect([...graph().depsOf(lib('index')[0]!)]).toEqual(lib('index'));
+  });
+
   it('leave out an import that names only types', () => {
     expect([...graph().depsOf('typed.test.ts')]).toEqual(['typed.test.ts']);
   });

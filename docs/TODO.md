@@ -319,6 +319,20 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
   the two disagree there. Closes when the call is ruled and the store follows it.
 
+- **(P3) [agent] A menu declared through `useMenus` has nowhere to read values from.** The menu host an
+  `<ActionsProvider>` builds gives `resolveMenu` no `values` or `onChange` (`ActionsNode.menuHost`), so a boolean, enum,
+  or number leaf at the menu's top level is left out, and every `showIf`, `enableIf`, and `activeIf` is taken to hold: an
+  action row whose `showIf` names a false value still shows. Let a contribution bring its own `values` and `onChange`,
+  kept with its `OwnedMenuDef`, since two contributions to one menu may use the same path. Closes when, under a plain
+  `<ActionsProvider>`, such a menu draws a checkable boolean that writes back, and an action row hides while its `showIf`
+  is false.
+
+- **(P3) [maintainer] An old save's `null` path coordinate loads as `0`.** Before typed arrays were tagged, JSON wrote a
+  NaN in a path's `coords` as `null`, and `legacyNumbers` in `packages/core/src/core/persistence/codec.ts` reads it back
+  as `0`, so a broken point turns up at the path's origin and saves as a real one. Reading it as NaN would keep what was
+  saved, and hand every reader of the path a coordinate that is not finite. Closes when the call is recorded in
+  `docs/unruled.md` or `docs/retained.md` and a test in `codec.test.ts` pins the number `null` decodes to.
+
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
   included. A page can read those pixels only through `getDisplayMedia`; in Chromium, `preferCurrentTab` makes that a
@@ -814,11 +828,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.
-
-- **(P3) [agent] A compositor-run target tween or spring whose setter rounds its destination ends its run at the
-  requested value, then commits the rounded one, so the last frame jumps (found beside scour animator.engine.offsets
-  D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
-  rounding setter sees no jump between the run's last frame and the commit.
 
 - **(P3) [agent] Steering or stopping one of two animations on a rotation still jumps, as does steering or stopping one
   under a hold of partial weight.** Measured 2026-12-26 with springs to X 90° and Y 90°: canceling, retargeting, or

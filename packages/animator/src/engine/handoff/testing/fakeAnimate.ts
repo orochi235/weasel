@@ -96,10 +96,10 @@ export function setup() {
 }
 
 /** An element target over `{ x }`, shown as a `translateX`, whose `animate` makes fakes.
- *  `onSet` sees each committed value first, and may throw. */
+ *  `onSet` sees each committed value first, and may throw, or answer another to store in its place. */
 export function element(
   timeline: { now: number; animations?: FakeAnimation[] }, x = 0, extra: Frame = {},
-  onSet?: (value: { x: number }) => void,
+  onSet?: (value: { x: number }) => { x: number } | void,
 ) {
   const el = document.createElement('div');
   const made: FakeAnimation[] = [];
@@ -114,7 +114,7 @@ export function element(
   const target = createElementTarget({
     element: el,
     get: () => held,
-    set: (v) => { onSet?.(v); held = v; },
+    set: (v) => { held = onSet?.(v) ?? v; },
     style: (v) => { styled += 1; return { transform: `translateX(${v.x}px)`, ...extra }; },
   });
   return {

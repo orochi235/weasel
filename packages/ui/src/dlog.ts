@@ -11,4 +11,4 @@
  *
  * @packageDocumentation
  */
-export { dlog, isDebugEnabled } from '@weasel-js/routing';
+export { dlog, dwarn, isDebugEnabled } from '@weasel-js/routing';

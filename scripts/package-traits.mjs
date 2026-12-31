@@ -5,15 +5,17 @@
  * React and the DOM are measured, not declared: each package's main entry is
  * typechecked with no `lib.dom`, and with no ambient types but Node's. If
  * `@types/react` or a .tsx file is in that program, the entry's imports reach
- * React; if it
- * fails to typecheck, they reach the DOM. Only the main entry counts, so a
- * package keeping React behind `./react` reads as React-optional.
+ * React; if a module the entry loads fails to typecheck, they reach the DOM. The
+ * modules it loads are traced by imported name: `menu` reaches `chordKey` in
+ * `gestures`, and is not marked for the pointer helpers beside it in that
+ * barrel. Only the main entry counts, so a package keeping React behind
+ * `./react` reads as React-optional.
  *
  * What a typecheck cannot tell apart is declared in the manifest's
  * `weasel.needs`: `webgl2` and `webaudio`. Both APIs live in `lib.dom`, and
  * only the package that draws or plays needs the device.
  */
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
@@ -22,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import ts from 'typescript';
 import { contentHashes, readCached, writeCached } from './lib/input-cache.mjs';
+import { depGraph, linksTable, resolverFor } from './lib/test-deps.mjs';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEVICES = ['webgl2', 'webaudio'];
@@ -112,7 +115,8 @@ async function probe(spec, paths, hashOf) {
   }
   const result = {
     react: lines.some((l) => l.includes('/node_modules/@types/react/') || (l.endsWith('.tsx') && !l.includes('/node_modules/'))),
-    dom: lines.some((l) => /error TS/.test(l)),
+    // An error outside a file, or outside the repo, has no module to trace, so it counts whatever is loaded.
+    domIn: [...new Set(lines.filter((l) => /error TS/.test(l)).map((l) => /^(packages\/[^(]+)\(\d+,\d+\): error/.exec(l)?.[1] ?? null))],
   };
   const read = lines.filter((l) => l.startsWith('/') && !l.includes('/node_modules/'));
   writeCached(stored, [...read, ...PROBE_INPUTS], result, hashOf);
@@ -120,7 +124,8 @@ async function probe(spec, paths, hashOf) {
 }
 
 /**
- * `{ react, dom }` for each specifier, typechecked as `probe` does.
+ * `{ react, domIn }` for each specifier, typechecked as `probe` does. `domIn` lists the files that need the DOM anywhere
+ * in the program, with a `null` for an error no file of ours holds.
  * `onProbe(done, total, spec)` reports progress.
  */
 export async function probeEntries(specs, { onProbe } = {}) {
@@ -145,6 +150,20 @@ export async function probeEntries(specs, { onProbe } = {}) {
   return probes;
 }
 
+/** `(name) => every file` a published package's main entry loads, traced by imported name through the working tree. */
+function loadedBy() {
+  const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', 'packages'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 1 << 28 });
+  // Nothing is cached across runs, so a path can stand for its own content.
+  const files = new Map(listed.split('\0').filter((p) => p && existsSync(join(repoRoot, p))).map((p) => [p, p]));
+  const graph = depGraph({
+    files,
+    resolve: resolverFor(repoRoot, files),
+    links: linksTable(files, { read: (p) => readFileSync(join(repoRoot, p), 'utf8') }),
+  });
+  const paths = rootPaths();
+  return (name) => graph.depsOf(relative(repoRoot, resolve(repoRoot, paths[`@weasel-js/${name}`][0])), { whole: true });
+}
+
 /**
  * Traits for every published package, by name in `traits`:
  * `{ react: 'needs'|'optional'|'none', dom, webgl2, webaudio, standalone }`.
@@ -160,14 +179,16 @@ export async function packageTraits({ onProbe, also = [] } = {}) {
     onProbe: onProbe && ((done, total, spec) => onProbe(done, total, spec.replace(/^@weasel-js\//, ''))),
   });
   const out = new Map();
+  const loaded = loadedBy();
   for (const name of names) {
     const pkg = manifests.get(name);
     const needs = pkg.weasel?.needs ?? [];
     for (const n of needs) if (!DEVICES.includes(n)) throw new Error(`${name}: unknown weasel.needs entry "${n}"`);
     const p = probes.get(`@weasel-js/${name}`);
+    const files = loaded(name);
     out.set(name, {
       react: p.react ? 'needs' : pkg.exports?.['./react'] ? 'optional' : 'none',
-      dom: p.dom,
+      dom: p.domIn.some((f) => f === null || files.has(f)),
       webgl2: needs.includes('webgl2'),
       webaudio: needs.includes('webaudio'),
       standalone: !Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }).some((d) => d.startsWith('@weasel-js/')),

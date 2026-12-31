@@ -393,6 +393,7 @@ falls through.
 
 An id the active tool lists in `ToolDef.hides` is hidden over all four. An id with no rule anywhere is shown.
 `resolveVisibility(consumer, ruleCtx)` merges `consumer` over the defaults and returns `(id) => boolean`.
+`mergeVisibilityRules(...layers)` merges rule tables, each over the last, passing over an `undefined` rule.
 
 `chromeVisibility?: VisibilityRules` takes a `Condition` or a raw `Rule` per id; `never` turns a piece off and out
 of hit-testing, and `always` forces it on. The canvas hands the resulting predicate to its layers on the draw

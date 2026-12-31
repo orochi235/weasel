@@ -1,7 +1,8 @@
 import { isOneChar } from '@weasel-js/registry';
 import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
 import { focusedElementOf } from './eventElement';
-import { fieldChord, typedWithAltGraph } from './fieldChord';
+import { typedWithAltGraph } from './altGraph';
+import { fieldChord } from './fieldChord';
 import { inModalOver } from './modal';
 import { isApplePlatform } from './platform';
 
