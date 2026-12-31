@@ -181,3 +181,11 @@ test('a touch scrub on the ruler and a touch drag on a key are never taken for a
   expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('pan-y');
   expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('none');
 });
+
+test.each([{ readOnly: true }, { disabled: true }])('a held timeline leaves touch panning available (%j)', (hold) => {
+  const { getByTestId, getAllByTestId } = render(
+    <Timeline {...hold} tracks={tracks} duration={2000} playhead={0} onChange={() => {}} onSeek={() => {}} />,
+  );
+  expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('auto');
+  expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('auto');
+});
