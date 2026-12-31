@@ -198,8 +198,11 @@ export function rehydrated<T extends StoredSettings & { id: string; instrumentNa
   what: string,
   held: T,
   hydration: ConfigHydration,
+  onFailed?: () => void,
 ): T {
-  return broughtUpToDate(what, held, hydration) ?? held;
+  const moved = broughtUpToDate(what, held, hydration);
+  if (!moved) onFailed?.();
+  return moved ?? held;
 }
 
 /** {@link rehydrated}, or null where the migration throws. */

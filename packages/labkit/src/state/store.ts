@@ -12,7 +12,7 @@ import {
 } from './hydrate';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
 import { modeSetOf } from './modeSet';
-import { type SnapshotActions, snapshotActions } from './snapshotActions';
+import { type SnapshotActions, snapshotActions, staleSnapshotsOf } from './snapshotActions';
 import { staleTrialsOf } from './staleTrials';
 import { type TrialRecordActions, trialRecordActions } from './trialRecordActions';
 import type {
@@ -20,6 +20,7 @@ import type {
   InstrumentHooks,
   LabMode,
   LabStoreState,
+  SavedSnapshot,
   TrialRecord,
   UnreadableRecord,
 } from './types';
@@ -117,9 +118,21 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
         else nextStale.delete(w.id);
         return withoutRetiredTool(moved, before, instruments);
       });
-      const savedSnapshots = s.savedSnapshots.map((sn) =>
-        changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,
-      );
+      const checkedSnapshots = new Map<SavedSnapshot, boolean>();
+      const savedSnapshots = s.savedSnapshots.map((sn) => {
+        if (!changed.has(sn.instrumentName)) return sn;
+        let failed = false;
+        const moved = rehydrated('snapshot', sn, next, () => {
+          failed = true;
+        });
+        checkedSnapshots.set(moved, failed);
+        return moved;
+      });
+      const staleSnapshots = staleSnapshotsOf(api);
+      for (const [snapshot, failed] of checkedSnapshots) {
+        if (failed) staleSnapshots.add(snapshot);
+        else staleSnapshots.delete(snapshot);
+      }
       stale.clear();
       for (const [id, codec] of nextStale) stale.set(id, codec);
       hooks = next;
@@ -149,6 +162,7 @@ function loadedState(
   hooks: InstrumentHooks,
 ): Pick<
   LabStoreState,
+  SavedSnapshot,
   'trials' | 'savedSnapshots' | 'unreadable' | 'mode' | 'layout' | 'undockedPanels'
 > {
   const initial = options.initial ?? emptyDocument(options.initialMode ?? 'auto');

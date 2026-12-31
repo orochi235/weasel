@@ -12255,3 +12255,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a persisted setter or kept-value callback cannot recreate values of a trial
   that has closed. A closed records holder refuses kept-value writes, and an update reports false on refusal.
   An unstored lab still keeps values in memory (D28, D49).
+
+- 2026-12-30 (the ruling's direction): when a replacement instrument rejects a saved snapshot's config, the lab
+  keeps its saved record and refuses to load it, with a warning. A successful migration or a replacement snapshot
+  can be loaded normally (D41).
