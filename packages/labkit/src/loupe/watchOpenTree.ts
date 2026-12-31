@@ -1,7 +1,6 @@
 import { createHolds, createPart } from '@weasel-js/registry';
 
 type Tree = Element | Document | ShadowRoot;
-type Attach = (element: Element) => (() => void) | undefined;
 
 function within(node: Node, root: Tree): boolean {
   for (let at = node; ; ) {
@@ -48,7 +47,7 @@ function watchAttachments(doc: Document, hook: ShadowHook): () => void {
 /** Watches a root and its open shadow trees for entering and leaving elements. */
 export function watchOpenTree(
   root: Element | Document,
-  attach?: Attach,
+  attach?: (element: Element) => (() => void) | undefined,
   attachShadow?: (shadow: ShadowRoot) => () => void,
 ): () => void {
   const discoveryEvents = ['pointerover', 'wheel', 'pointerdown', 'touchstart', 'keydown'];
