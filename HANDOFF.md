@@ -151,21 +151,10 @@ new branch and land it. Not started.
 spawn a new tab to work through some of our todo backlog". Starting at the `[agent]` P2s was a session's choice, from the 2026-12-14 order above. The number it
 moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (`[agent]` P2s: 41 and 2). Skulkr is on hiatus: no queues, rounds, or fix runs.
 
-- Done and committed: `foundHidden` by node id (a9185be158), and a scope's offset for positions only (18697bead0). Both are breaking and have changesets.
-  `batch/2026-12-31b` is merged in. Nothing here has reached `main`: when a set is ready it goes through a batch of its own (`npm run test:batch`).
-- The HUD wheel (hud.widgets.list D36) and `History.batch` (labkit.trial.history D33) are written, committed, and passed on the fleet: their
-  packages' tests, the root typecheck, and lint. `History.batch` is a required member, so its changeset is `major`, as `beginSession`'s was.
-  Not run for it: `typecheck:packages`, `check:unnameable`, the full suite.
-- The hold on `main` is over (scour rename done, about 17:40), and `main` as of then is merged in here. The command is `scour`, its folder `.scour/`.
-- `scene.whenLanded` (d3 D26) is written and committed, with d3's join and transitions on it. The fleet passed core's scene, ops, and stream tests, all of d3,
-  the root typecheck, core and d3 alone, and lint. Not run: `check:unnameable`, the full suite, and a benchmark of the bare-edit path, which gained one call per edit.
-- `Op.external()` (core.core.scene.recording D26) is written and committed; the fleet passed core's scene and ops tests, history's, the root typecheck, core and history alone, and lint.
-- `setConfigs` (labkit.controls.fields D18, b672a50266): a lab's reset of several settings is one undo step. The fleet passed all of labkit, its browser tests, both
-  typechecks, and lint. A size split of `useSeveralWrites.ts` and `ControlPanel.tsx` came after, and the same runs passed again on it.
-- `canDropInto`'s `arriving` (guide-stoat 31-themes_3 D12, 1c2b1449fb): a full container refuses a duplicate, clone, paste, or insert, with its reason. The fleet passed
-  editing, diagram, routing, editor, chart, the guide, the demos, core's interactions and canvas, their browser tests, the typechecks, and lint. Its judgment calls are at the top of
-  `docs/unruled.md`: a refusal with a reason stops an insert or paste (it used to fall through to the page); a plain `false` still passes over, and never stops a copy beside its source.
-  Not run for either: `check:unnameable`, the full suite.
+- **The first eight entries went to `main` as `batch/2026-12-31c`** (TODO 178 → 170; `[agent]` P2s 41 → 33): `foundHidden` by node id, a scope's offset for positions
+  only, the HUD wheel, `History.batch`, `scene.whenLanded`, `Op.external()`, `setConfigs`, and `canDropInto`'s `arriving`, whose judgment calls are at the top of
+  `docs/unruled.md`. Scene edits, undo, redo, save, and heap measured the same before and after, within the run's noise (teitou, 12 rounds, 2026-12-31; rows in
+  `~/.local/state/weasel-batch-1231c/`). `whenLanded` callbacks and `Op.external` ops were not timed. The command is `scour` now, its folder `.scour/`.
 - **Next: undo skips a node or layer an untracked edit replaced under the same id** (docs/TODO.md, core.core.scene.serialization D29, D33, D34). Read so far, nothing changed:
   `packages/core/src/core/scene/hierarchy/nodeLineage.ts` and `undo/staleReplay.ts`. Today only `kit:add` and `kit:remove` compare lineage; field edits, moves, and layer ops
   check only that the id exists. It needs benchmarks of the edit and undo paths before and after, on one fleet node (`--kind bench`), so take the "before" first.
