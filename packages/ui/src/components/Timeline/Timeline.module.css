@@ -136,11 +136,20 @@
 
 /* A graph lane's value labels hang off the track's start edge into the label
    column, so the lane's own label ellipsizes before it reaches them. */
-.lane[data-graph='true'] .laneLabel {
+.lane:has(> .laneTrack > [data-value-labels-outside]) .laneLabel {
   --timeline-label-end: calc(var(--wzl-space-3) + var(--wzl-timeline-value-axis-w, 32px));
 }
 
-.lane[data-graph='true'] .laneTrack {
+.valueAxisProbe {
+  position: absolute;
+  visibility: hidden;
+  box-sizing: content-box;
+  width: var(--wzl-timeline-value-axis-w, 32px);
+  padding-inline-end: var(--wzl-space-3);
+  pointer-events: none;
+}
+
+.laneTrack:has(> [data-value-labels-outside]) {
   --timeline-clip-margin: max(var(--timeline-edge), var(--wzl-timeline-value-axis-w, 32px));
 }
 

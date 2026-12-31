@@ -100,7 +100,7 @@ test("a graph lane's value labels sit inside the track's clip, in the label colu
   );
   const track = getAllByTestId('timeline-lane-track')[0]!;
   const labels = await vi.waitFor(() => {
-    const found = [...track.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]')];
+    const found = [...track.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"][data-placement="outside"]')];
     expect(found.length).toBeGreaterThan(0);
     return found;
   });
@@ -188,4 +188,23 @@ test.each([{ readOnly: true }, { disabled: true }])('a held timeline leaves touc
   );
   expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('auto');
   expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('auto');
+});
+
+test.each(['rtl', 'narrow column', 'wide values'])('graph value labels move inside with %s', async (scenario) => {
+  const tiny = [{ kind: 'sampled', label: 'Value', keys: [{ t: 0, value: 0.00001 }, { t: 1000, value: 0.00002 }], onTick: () => {} }] as unknown as Track[];
+  const style = { width: 600, '--wzl-timeline-label-w': scenario === 'narrow column' ? '32px' : '120px' };
+  const { getByTestId } = render(
+    <div dir={scenario === 'rtl' ? 'rtl' : 'ltr'} style={style}>
+      <Timeline tracks={scenario === 'wide values' ? tiny : tracks.slice(0, 1)} duration={2000} playhead={0} mode="graph" onChange={() => {}} onSeek={() => {}} />
+    </div>,
+  );
+  const track = getByTestId('timeline-lane-track');
+  await vi.waitFor(() => {
+    const labels = track.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]');
+    expect(labels.length).toBeGreaterThan(0);
+    expect([...labels].every((label) => label.getAttribute('data-placement') === 'inside')).toBe(true);
+  });
+  const ruler = getByTestId('timeline-ruler').getBoundingClientRect();
+  expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.left, 0);
+  expect(track.getBoundingClientRect().right).toBeCloseTo(ruler.right, 0);
 });
