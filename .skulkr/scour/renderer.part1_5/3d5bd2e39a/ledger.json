@@ -81,6 +81,66 @@
    "at": "2026-12-26T07:15:08.378Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.458817,
+   "minutes": 2.1860500000000003,
+   "at": "2026-12-26T18:26:15.089Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3793301,
+   "minutes": 1.7459666666666667,
+   "at": "2026-12-27T07:38:05.762Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5365437,
+   "minutes": 2.7114,
+   "at": "2026-12-27T07:40:55.286Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.45277870000000003,
+   "minutes": 2.1348666666666665,
+   "at": "2026-12-27T07:43:15.031Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5339086000000001,
+   "minutes": 2.6927,
+   "at": "2026-12-27T07:46:14.123Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -237,7 +297,8 @@
    "scenario": "Convert a ramp with hard breaks at 49.9% and 50.1% into a mesh using meshFromStops, giving the band between them a contrasting opaque color. In a 256-wide bake the bounding box spans 255 sample intervals and the closest centers are at 127/255 and 128/255. No center lies inside the band, so none of its triangles paints a texel. The band is absent even though it has positive area and can be visible when the bake is magnified.",
    "fix": [
     "packages/renderer/src/meshPaint/patchRaster.ts",
-    "packages/renderer/src/meshPaint/meshShader.ts"
+    "packages/renderer/src/meshPaint/meshShader.ts",
+    "packages/renderer/src/meshPaint/bake.test.ts"
    ],
    "size": "design",
    "cause": "center-only sampling drops subtexel patches",
@@ -247,14 +308,20 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    10
    ],
    "sources": {
     "codex": [
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     10
     ]
    }
   },
@@ -324,9 +391,174 @@
      4
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A placed screen-sized marker outline is snapped again at a different width",
+   "where": "packages/renderer/src/markerCommands.ts:146 (placedDraw)",
+   "severity": "low",
+   "scenario": "Resolve a 10 px marker with a line-painted outline 0.1 marker units wide under a nonuniform transform with geometric-mean scale 1.1. The live renderer applies the marker's placement transform to its numeric outline width. Rendering the commands returned by placedMarkerCommands at that same transform resolves the new px outline width again, using the roughly 1 px outline to pick the scale bucket. The two commands draw different outline widths even though they use the same head placement and paint.",
+   "fix": [
+    "packages/renderer/src/markerCommands.test.ts"
+   ],
+   "size": "function",
+   "cause": "re-quantizing a width that was resolved with the marker",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A curved boundary can crack where one patch meets two others in a mesh bake",
+   "where": "packages/renderer/src/meshPaint/bake.ts:124 (bakeMesh)",
+   "severity": "medium",
+   "scenario": "Fill both sides of a bowed cubic boundary with the same opaque color. Use one patch along the whole edge on the left and two on the right, with the same cubic split exactly in half. A 33 × 33 bake uses 24 subdivisions for each patch. The two right-side half-edges have twice as many chords per unit of the shared curve as the left side. For a boundary bowing to the right, a texel center between the coarse and fine chords receives no color from either side, leaving a transparent texel inside a continuous fill. For example, use x = c + 0.4y(1 − y) for the edge and choose c so that x = 0.5 at y = 1/32 lies between the two chord approximations.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.test.ts"
+   ],
+   "size": "design",
+   "cause": "independently tessellating a shared curved edge",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A disabled marker outline still resolves its paint",
+   "where": "packages/renderer/src/markerCommands.ts:61 (shapeDrawsFor)",
+   "severity": "low",
+   "scenario": "Register a marker with a visible fill and a zero-width outline whose paint uses a lazy kind. Drawing the marker requests the outline's kind and marks the visible fill's draws unresolved while that kind is pending. The same marker with its outline omitted can cache the fill immediately. A zero-width outline should neither resolve paint nor affect whether the fill can be cached.",
+   "size": "function",
+   "cause": "paint resolution precedes the outline width check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The public renderer mesh subpath has no API reference description",
+   "where": "packages/renderer/src/mesh.ts:1 (mesh subpath entry)",
+   "severity": "low",
+   "scenario": "Build the API reference for `@weasel-js/renderer/mesh`. The entry TypeDoc selects is `src/mesh.ts`, which starts with a bare re-export. The description in `src/meshPaint/index.ts` belongs to that separate module and is not the public entry's description. The mesh subpath should have the description required by CONTRIBUTING.md.",
+   "size": "line",
+   "cause": "package documentation on the re-export target",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A one-texel mesh bake samples the minimum corner instead of the center",
+   "where": "packages/renderer/src/meshPaint/bake.ts:113 (bakeMesh)",
+   "severity": "medium",
+   "scenario": "Bake a rectangular patch with black left corners and white right corners in RGB at size 1. Its sole texel is black because the raster's sample at (0.5, 0.5) maps to the minimum corner of the paint box. The texel should be middle gray, as the one-texel center-sampling test specifies. That test uses a uniform patch, which gives the same color at both positions.",
+   "size": "design",
+   "cause": "the singleton texture uses the multi-texel corner alignment",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "OKLab mesh colors are clipped before all four corners are blended",
+   "where": "packages/renderer/src/meshPaint/bake.ts:87 (gridOf)",
+   "severity": "low",
+   "scenario": "Bake an opaque square in OKLab with green and blue on one edge and red at both opposite corners. The green–blue midpoint leaves sRGB, so the first blend clips its chroma. The center then mixes that clipped edge color with red. The four-corner OKLab midpoint lies inside sRGB and should retain the contribution lost by clipping the intermediate edge color.",
+   "size": "function",
+   "cause": "intermediate OKLab values round-trip through gamut-clipped sRGB",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "renderer.part1",
- "lines": 556
+ "lines": 556,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3d5bd2e39ae0321934c8853984eb746c0c203a9d",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": true
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "50a29938aa801d2bb906ff1d9744820cf323a544",
+   "to": "50a29938aa801d2bb906ff1d9744820cf323a544",
+   "changed": false
+  }
+ ],
+ "reviewAt": "8da6be4f6bfbbc0783f9a91993b5d462cdaa9ff0",
+ "drifts": [
+  {
+   "after": 6,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "50a29938aa801d2bb906ff1d9744820cf323a544",
+   "kept": 1
+  },
+  {
+   "after": 7,
+   "from": "50a29938aa801d2bb906ff1d9744820cf323a544",
+   "to": "8da6be4f6bfbbc0783f9a91993b5d462cdaa9ff0",
+   "kept": 0.998
+  }
+ ]
 }

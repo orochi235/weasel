@@ -61,9 +61,7 @@ afterEach(() => {
   held = undefined;
 });
 
-/** The ink of each `k`×`k` cell of device pixels from the grid's origin, as
- *  the GPU drew it. Every pixel of a cell must agree. */
-function render(commands: DrawCommand[], k: number): number[] {
+function renderPixels(commands: DrawCommand[]): Uint8Array {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
@@ -72,6 +70,13 @@ function render(commands: DrawCommand[], k: number): number[] {
   renderer.render(commands);
   const px = new Uint8Array(SIZE * SIZE * 4);
   gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  return px;
+}
+
+/** The ink of each `k`×`k` cell of device pixels from the grid's origin, as
+ *  the GPU drew it. Every pixel of a cell must agree. */
+function render(commands: DrawCommand[], k: number): number[] {
+  const px = renderPixels(commands);
   const ink: number[] = [];
   for (let y = 0; y < DOTS; y++) {
     for (let x = 0; x < DOTS; x++) {
@@ -135,4 +140,11 @@ describe('dither effect against ditherPixels', () => {
     const gpu = render(group({ method: 'bayer', ...options(k), protect: held }, bands(k)), k);
     expect(gpu).toEqual(cpu(dotImage(), { method: 'bayer', protect: mask }));
   });
+});
+
+it('paints the blank color past the bounds of a small shape', () => {
+  const pixels = renderPixels(group({ blank: [255, 255, 255, 255] }, [{
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 3, height: 3 }, fill: { paint: { color: '#000' } },
+  }]));
+  expect([...pixels.subarray((SIZE - 1) * 4, SIZE * 4)]).toEqual([255, 255, 255, 255]);
 });

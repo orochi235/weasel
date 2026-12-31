@@ -1,7 +1,8 @@
 import { isOneChar } from '@weasel-js/registry';
 import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
 import { focusedElementOf } from './eventElement';
-import { typedWithAltGraph } from './fieldChord';
+import { fieldChord, typedWithAltGraph } from './fieldChord';
+import { inModalOver } from './modal';
 import { isApplePlatform } from './platform';
 
 /** The `<input>` types a person types text into. An unknown or missing `type` is `text`. */
@@ -158,4 +159,13 @@ export function menuOwnsKeys(target: EventTarget | null): boolean {
     if (el.matches('[role="menu"]')) return true;
   }
   return false;
+}
+
+/** Whether a key belongs to focused UI, the page, or a binding eligible to take a field chord. */
+export function keyOwner(e: KeyboardEvent, canvas: Element | null): 'focus' | 'page' | 'binding' {
+  if (menuOwnsKeys(e.target) || focusedControlOwnsKey(e, canvas)) return 'focus';
+  const field = isEditableTarget(e.target);
+  if (field && !fieldChord(e)) return 'focus';
+  if (inModalOver(focusedElementOf(e.target), canvas)) return 'focus';
+  return field ? 'binding' : 'page';
 }

@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { useListenOn, watchResize } from '@weasel-js/react';
 import { useFlowSignal } from '../../useFlowSignal';
 
 type Side = 'left' | 'right' | 'top' | 'bottom';
@@ -45,12 +46,13 @@ export function flowProperties(flow: RangeFlow): Record<string, string | null> {
 
 /**
  * Keeps the fill and the marks running the way the native thumb does, in every direction and writing mode: the only
- * writer of the custom properties {@link flowProperties} names. Read after each render, and again whenever the skin's
+ * writer of the custom properties {@link flowProperties} names. Read after each render, as the range resizes, and whenever the skin's
  * flow signal (a transition on the physical border-color longhands, which the skin's `border-inline-start-color` and
  * `border-block-start-color` flip with the flow) says the computed direction or writing mode changed with no render.
  */
 export function useRangeFlow(range: RefObject<HTMLInputElement | null>): void {
   useFlowSignal(range, syncFlow);
+  useListenOn(range, (el) => watchResize(el, () => syncFlow(el)));
 }
 
 function syncFlow(el: HTMLInputElement | null): void {

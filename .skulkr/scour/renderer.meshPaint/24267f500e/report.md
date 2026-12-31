@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.meshPaint` (7 files, 912 lines) at 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.34. `skulkr scour report renderer.meshPaint` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D64 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.32. `skulkr ledger report renderer.meshPaint` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,12 +18,18 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
 |   2 | codex  |       10 |   9 |       10 |   9 |   1 |       19.0 |    9.0 |    66.9% | $0.28 |    $0.03 |     2.2 |
 |   3 | codex  |       12 |   5 |       14 |   7 |   6 |       16.7 |    2.7 |    17.1% | $0.29 |    $0.04 |     1.8 |
-|   4 | codex  |        9 |   2 |       16 |   8 |   1 |       26.5 |   10.5 |    23.8% | $0.32 |    $0.06 |     2.2 |
-|   5 | codex  |       11 |   2 |       18 |   7 |   3 |       24.5 |    6.5 |    14.1% | $0.29 |    $0.07 |     2.2 |
-|   6 | codex  |        9 |   8 |       26 |  15 |   3 |       57.3 |   31.3 |    28.3% | $0.38 |    $0.06 |     1.7 |
-|   7 | codex  |        7 |   1 |       27 |  10 |   9 |       31.8 |    4.8 |    13.7% | $0.33 |    $0.07 |     1.4 |
-|   8 | codex  |        7 |   1 |       28 |  11 |   3 |       45.6 |   17.6 |    16.2% | $0.35 |    $0.08 |     1.5 |
-|   9 | codex  |        6 |   0 |       28 |  11 |   3 |       45.9 |   17.9 |    14.9% | $0.32 |    $0.09 |     1.3 |
+|   4 | codex  |        9 |   2 |       15 |   7 |   1 |       22.9 |    7.9 |    21.3% | $0.32 |    $0.06 |     2.2 |
+|   5 | codex  |       11 |   2 |       17 |   6 |   3 |       21.8 |    4.8 |    12.0% | $0.29 |    $0.07 |     2.2 |
+|   6 | codex  |        9 |   8 |       25 |  14 |   3 |       52.2 |   27.2 |    26.9% | $0.38 |    $0.06 |     1.7 |
+|   7 | codex  |        7 |   1 |       26 |   9 |   9 |       29.9 |    3.9 |    12.3% | $0.33 |    $0.07 |     1.4 |
+|   8 | codex  |        7 |   1 |       27 |  10 |   3 |       41.6 |   14.6 |    14.9% | $0.35 |    $0.08 |     1.5 |
+|   9 | codex  |        6 |   0 |       27 |  10 |   3 |       41.8 |   14.8 |    13.7% | $0.32 |    $0.10 |     1.3 |
+|  10 | codex  |        5 |   4 |       32 |  15 |   3 |       65.8 |   33.8 |    19.7% | $0.57 |    $0.10 |     3.3 |
+|  11 | codex  |        7 |   4 |       37 |  18 |   5 |       66.5 |   29.5 |    21.3% | $0.58 |    $0.10 |     3.3 |
+|  12 | codex  |        8 |   1 |       39 |  16 |   7 |       55.8 |   16.8 |    16.8% | $0.44 |    $0.11 |     2.5 |
+|  13 | codex  |        4 |   2 |       41 |  17 |   8 |       57.7 |   16.7 |    17.1% | $0.47 |    $0.11 |     2.5 |
+|  14 | codex  |        5 |   1 |       42 |  17 |   7 |       61.2 |   19.2 |    16.5% | $0.45 |    $0.12 |     2.7 |
+|  15 | codex  |        5 |   1 |       43 |  17 |   8 |       59.9 |   16.9 |    15.8% | $0.52 |    $0.13 |     2.6 |
 
 ## Estimates
 
@@ -32,7 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        10 |       28 |        9.0 |   18.2 |    15.0% |       – |
+| codex       | Chao2     |         6 |       16 |       20.1 |    4.1 |    16.5% |       – |
+| all sources | Chao2     |        16 |       43 |       15.0 |   16.9 |    15.8% |       – |
 
 ## Defects
 
@@ -56,7 +63,7 @@ Each source's column counts the occasions that found the defect.
 | D14 | SVG export can flatten a visible mesh to zero width.                                                                                            | packages/renderer/src/meshPaint/meshPaint.ts:320 (meshGradientXml)                                 |     3 |     1 | low      |
 | D15 | A caller-supplied ID containing a quote or ampersand can make the mesh XML malformed.                                                           | packages/renderer/src/meshPaint/meshPaint.ts:326 (meshGradientXml)                                 |     3 |     2 | low      |
 | D16 | Reusing a corner handle across moves shifts its controls too far.                                                                               | packages/renderer/src/meshPaint/handles.ts:95 (moveMeshHandle)                                     |     4 |     1 | low      |
-| D17 | Binding after resource release creates a cache that cannot be released.                                                                         | packages/renderer/src/meshPaint/meshPaint.ts:211 (cacheFor)                                        |     4 |     1 | low      |
+| D17 | Binding after resource release creates a cache that cannot be released.                                                                         | packages/renderer/src/meshPaint/meshPaint.ts:211 (cacheFor)                                        |     4 |     2 | medium   |
 | D18 | Rendering a mesh with missing point or patch data throws.                                                                                       | packages/renderer/src/meshPaint/meshPaint.ts:249 (bindMesh)                                        |     5 |     1 | medium   |
 | D19 | A singular paint transform can trigger texture baking and eviction even though the draw is skipped.                                             | packages/renderer/src/meshPaint/meshPaint.ts:251 (bindMesh)                                        |     5 |     1 | low      |
 | D20 | _resetPaintDrawKindsForTests leaves the programs of registered kinds in the program registry                                                    | packages/renderer/src/paintKinds.ts:371 (_resetPaintDrawKindsForTests)                             |     – |     0 | low      |
@@ -97,3 +104,21 @@ Each source's column counts the occasions that found the defect.
 | D55 | A warm-up drops a valid fallback result when an overlapping registration disappears                                                             | packages/renderer/src/paintKinds.ts:222 (land)                                                     |     – |     0 | low      |
 | D56 | Warming multiple paint kinds can throw synchronously when one kind's loader changes the registry during the warm-up                             | packages/renderer/src/paintKinds.ts:194 (startLoad)                                                |     – |     0 | low      |
 | D57 | A warm-up can resolve without the live loader's kind when a synchronous registration callback replaces its loader while the load is landing     | packages/renderer/src/paintKinds.ts:223 (land)                                                     |     – |     0 | medium   |
+| D58 | The mesh patch type accepts point lists that its public evaluator cannot read                                                                   | packages/renderer/src/meshPaint/surface.ts:31 (MeshPatch)                                          |     – |     0 | low      |
+| D59 | A narrow mesh patch disappears even when it spans several output pixels                                                                         | packages/renderer/src/meshPaint/patchRaster.ts:141 (fillTriangle)                                  |    12 |     3 | medium   |
+| D60 | Translucent mesh patches lose the color on the other side of a shared edge                                                                      | packages/renderer/src/meshPaint/patchRaster.ts:51 (SplitTexels.paint)                              |    11 |     4 | medium   |
+| D61 | An abutting mesh patch bleeds its color into its neighbor when their seam falls exactly on texel centers                                        | packages/renderer/src/meshPaint/patchRaster.ts:48 (SplitTexels.paint)                              |    10 |     1 | medium   |
+| D62 | Tensor patch documentation leaves the interior axes reversed for callers using u and v                                                          | packages/renderer/src/meshPaint/surface.ts:23 (MeshPatch)                                          |     – |     0 | low      |
+| D63 | Mesh bake cleanup retains the first frame that draws a mesh                                                                                     | packages/renderer/src/meshPaint/meshPaint.ts:233 (cacheFor)                                        |    10 |     1 | low      |
+| D64 | A collapsed patch introduces colors into the converted gradient                                                                                 | packages/renderer/src/meshPaint/meshPaint.ts:181 (meshStops)                                       |    10 |     5 | medium   |
+| D65 | Clipping an OKLCH ramp to the mesh box changes its interior blend                                                                               | packages/renderer/src/meshPaint/meshPaint.ts:158 (meshFromStops)                                   |    10 |     2 | medium   |
+| D66 | Disjoint narrow wedges can double-composite at a shared tip                                                                                     | packages/renderer/src/meshPaint/patchRaster.ts:101 (PatchRaster.compositePatch)                    |    10 |     4 | low      |
+| D67 | Converting a mesh to a ramp brings back colors that were occluded by patches painted over them                                                  | packages/renderer/src/meshPaint/meshPaint.ts:191 (meshStops)                                       |    11 |     2 | medium   |
+| D68 | Dragging an endpoint can split straight edges that share the same outline                                                                       | packages/renderer/src/meshPaint/handles.ts:97 (meshHandles)                                        |    11 |     2 | medium   |
+| D69 | A color list from a document can pass mesh validation and then throw during drawing                                                             | packages/renderer/src/meshPaint/surface.ts:72 (isValidPatch)                                       |    11 |     2 | medium   |
+| D70 | Reflecting a bounds mesh can reuse a bake made for the unreflected mesh                                                                         | packages/renderer/src/meshPaint/meshPaint.ts:261 (ensureBake)                                      |    11 |     1 | medium   |
+| D71 | Converting an offset ramp to a mesh can throw when a stop color is a CSS variable                                                               | packages/renderer/src/meshPaint/meshPaint.ts:158 (meshFromStops)                                   |    12 |     2 | medium   |
+| D72 | Ramp conversion includes colors from rows below the mesh's top                                                                                  | packages/renderer/src/meshPaint/meshPaint.ts:191 (meshStops)                                       |    13 |     1 | medium   |
+| D73 | Raising mesh alpha with a color matrix can turn gray into white                                                                                 | packages/renderer/src/meshPaint/meshShader.ts:59 (MESH_FRAG_SRC main)                              |    13 |     1 | low      |
+| D74 | Switching a solid paint whose color is a CSS variable to a mesh throws before the change is applied                                             | packages/renderer/src/meshPaint/meshPaint.ts:78 (shifted)                                          |    14 |     1 | low      |
+| D75 | The mesh type guard narrows to a mesh paint with a patch list even when the patch list is missing                                               | packages/renderer/src/meshPaint/meshPaint.ts:51 (isMeshGradientPaint)                              |    15 |     1 | low      |

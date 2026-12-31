@@ -7,7 +7,7 @@ import type { ResolveExtent } from '../resolveTarget';
 import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import { BufferUsage, MapMode, TextureUsage } from './flags';
-import { createTexture, dropMips, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
+import { createTexture, dropMips, textureExtent, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
 
 export const DEPTH_STENCIL: GPUTextureFormat = 'depth24plus-stencil8';
 const ATTACHMENT = TextureUsage.RENDER_ATTACHMENT | TextureUsage.COPY_SRC | TextureUsage.COPY_DST;
@@ -31,8 +31,8 @@ export interface PassAttachments {
   markUsed(serial: number): void;
   /** Sample level 0 alone of the textures a write to its color, its ids, or both leaves with stale mipmaps; absent
    *  where nothing drawn into is sampled. */
-  dropMips?(color: boolean, ids: boolean): void;
-  /** Encode what has to follow every pass over it. */
+  dropMips?(color: boolean, ids: boolean, answer?: Promise<boolean | undefined>): void;
+  /** Encode presentation before submitting the commands that draw into it. */
   finish?(encoder: GPUCommandEncoder): void;
 }
 
@@ -83,7 +83,7 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
   if (desc.opaque) throw new Error('weasel: WebGPU makes no opaque target: its canvas always has alpha');
   const device = host.device;
   // Every attachment is made at least 1×1, as `gpuTexture` makes the color; a 0 dimension is invalid.
-  const size = [Math.max(1, width), Math.max(1, height)];
+  const size = textureExtent(device, width, height);
   const color = samples === 1 ? emptyTexture(host, width, height, desc.filter ?? 'nearest') : null;
   const msaa = samples === 1 ? null
     : device.createTexture({ label: 'target color ×4', size, format: 'rgba8unorm', sampleCount: 4, usage: TextureUsage.RENDER_ATTACHMENT });
@@ -110,9 +110,9 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
       if (color) color.usedIn = serial;
       if (ids) ids.usedIn = serial;
     },
-    dropMips(writesColor, writesIds) {
-      if (writesColor && color) dropMips(color);
-      if (writesIds && ids) dropMips(ids);
+    dropMips(writesColor, writesIds, answer) {
+      if (writesColor && color) dropMips(color, answer);
+      if (writesIds && ids) dropMips(ids, answer);
     },
   };
   return target;
@@ -122,6 +122,7 @@ export function deleteTarget(host: ResourceHost, target: WgpuTarget): void {
   for (const t of [target.color, target.ids]) {
     if (!t) continue;
     t.deleted = true;
+    t.pendingMipWrites = undefined;
     host.retire(t.gpu, t.usedIn);
   }
   for (const t of [target.msaa, target.depth, target.resolved]) if (t) host.retire(t, target.usedIn);

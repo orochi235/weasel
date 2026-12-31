@@ -276,7 +276,7 @@ The helpers the kit's painters and text-tools' are built from:
 | Name | Does |
 |---|---|
 | `nodeMemo(node, slot, pose, derive, also?)` | `derive()`'s value, recomputed only when `node.data`, `pose`, `also`, or the global generation changes. `pose` is an argument because a ghost paints at a pose that is not `node.pose`; pass `inherited` as `also`. |
-| `PAINT_SLOT` | The slot for memoized `paint` output. Only for a painter that is a pure function of node, pose, and data. |
+| `createNodeMemoScope()` | Creates a private slot for a painter’s memoized output. Make one scope per painter and pass it to `nodeMemo`. |
 | `createNodeMemoScope()` | A private slot whose entries go when the scope does. |
 | `paintsPose(pose)` | Whether a built-in painter can read the pose: a rect, or `undefined`. |
 | `inkReach(stroke, scale)` | `NodeInk`'s `outset`, `inset`, `outsetPx`, and `insetPx` for a resolved stroke, markers and `align` included. |

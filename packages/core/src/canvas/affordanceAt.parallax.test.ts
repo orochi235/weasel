@@ -6,7 +6,6 @@ import { describe, it, expect } from 'vitest';
 import { anchorStateFrom, buildAffordanceAt } from './affordanceAt';
 import { makeEditAnchorsDep } from 'interactions/actions/testUtils';
 import { PATH_L, PATH_M, PATH_Z, type PolygonPath } from '@weasel-js/geom';
-import { pathFromPlane } from './planeClips';
 import type { ChromeState } from 'core/selection/chromeState';
 
 // Sky (plane) = 2 * camera - 100 on x, 2 * camera on y.
@@ -24,7 +23,7 @@ describe('path anchors on a parallax plane', () => {
     const dep = makeEditAnchorsDep({ editingId: 'sun', getEditablePath: () => triangle() });
     const getAnchorState = anchorStateFrom(
       () => ({ get: () => dep }),
-      (_id, path) => pathFromPlane(path, PLANE),
+      () => PLANE,
     );
     const affordanceAt = buildAffordanceAt({
       getChromeState: () => ({ selection: ['sun'], boundsOf: () => null, multiActive: false, unionBounds: null } as unknown as ChromeState),

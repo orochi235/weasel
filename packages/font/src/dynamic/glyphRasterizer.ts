@@ -24,6 +24,7 @@
  * can encode, so more taps, a bigger bake, or mipmaps buy nothing.
  */
 
+import { createCanvas2D } from './canvas2d';
 import type { FontStyle } from '../fontStyle';
 import { cssFamilyName } from '../cssFamily';
 import { boundsOfPath, pathFromD } from '@weasel-js/geom';
@@ -78,34 +79,31 @@ export interface GlyphRasterizer {
 }
 
 /** `[minX, minY, maxX, maxY]` of the outline SVG path data `d` draws, read as SVG reads it (every command, relative
- *  and arc ones included): empty, with min above max, where it draws nothing. */
+ *  and arc ones included). Empty data gives a box with no extent; an extent is positive when max exceeds min. */
 export function pathBounds(d: string): [number, number, number, number] {
   const { x, y, width, height } = boundsOfPath(pathFromD(d));
   return [x, y, x + width, y + height];
 }
 
-/** Ink this far below white did not come from the white fill. */
-const COLORED_BELOW = 240;
+function hasIntrinsicInk(data: Uint8ClampedArray, fill: number): boolean {
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] !== 0 && (data[i] !== fill || data[i + 1] !== fill || data[i + 2] !== fill)) return true;
+  }
+  return false;
+}
 
-/** `data`, straight RGBA drawn with a white fill, premultiplied. Null when
- *  every inked texel is the fill's white: a glyph with no color of its own. */
-export function premultipliedColor(data: Uint8ClampedArray): Uint8ClampedArray | null {
+function premultipliedColor(data: Uint8ClampedArray): Uint8ClampedArray {
   const out = new Uint8ClampedArray(data.length);
-  let colored = false;
   for (let i = 0; i < data.length; i += 4) {
     const a = data[i + 3];
     if (a === 0) continue;
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    if (a >= 128 && Math.min(r, g, b) < COLORED_BELOW) colored = true;
-    out[i] = Math.round((r * a) / 255);
-    out[i + 1] = Math.round((g * a) / 255);
-    out[i + 2] = Math.round((b * a) / 255);
+    out[i] = Math.round((data[i] * a) / 255);
+    out[i + 1] = Math.round((data[i + 1] * a) / 255);
+    out[i + 2] = Math.round((data[i + 2] * a) / 255);
     out[i + 3] = a;
   }
-  return colored ? out : null;
+  return out;
 }
-
-type Canvas2D = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
 /** Engines report font-box metrics in whole pixels, so they are read at a
  *  size where that rounding is a thousandth of an em, not a fiftieth. */
@@ -129,31 +127,22 @@ function cssFontString(weight: number, style: FontStyle, family: string, size = 
 }
 
 export function createCanvasRasterizer(): GlyphRasterizer {
-  let canvas: OffscreenCanvas | HTMLCanvasElement;
-  if (typeof OffscreenCanvas !== 'undefined') {
-    canvas = new OffscreenCanvas(BAKE_SIZE * 3, BAKE_SIZE * 3);
-  } else if (typeof document !== 'undefined') {
-    canvas = document.createElement('canvas');
-    canvas.width = BAKE_SIZE * 3;
-    canvas.height = BAKE_SIZE * 3;
-  } else {
-    throw new Error('weasel DynamicGlyphAtlas: no canvas available for glyph rasterization');
-  }
-  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as Canvas2D | null;
-  if (!ctx) throw new Error('weasel DynamicGlyphAtlas: 2D context unavailable');
+  const surface = createCanvas2D(BAKE_SIZE * 3, BAKE_SIZE * 3);
+  if (!surface) throw new Error('weasel DynamicGlyphAtlas: no 2D context available for glyph rasterization');
+  const { canvas, context: ctx } = surface;
 
   function setFont(family: string, weight: number, style: FontStyle, size = BAKE_SIZE): void {
-    ctx!.font = cssFontString(weight, style, family, size);
-    ctx!.textBaseline = 'alphabetic';
-    ctx!.textAlign = 'left';
+    ctx.font = cssFontString(weight, style, family, size);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
   }
 
-  /** `text` filled in white at `size` px, as straight RGBA. No ink is a box of no size. */
-  function draw(family: string, weight: number, style: FontStyle, text: string, size = BAKE_SIZE): {
+  /** `text` filled at `size` px, as straight RGBA. No ink is a box of no size. */
+  function draw(family: string, weight: number, style: FontStyle, text: string, size = BAKE_SIZE, fill = '#fff'): {
     data: Uint8ClampedArray; width: number; height: number; left: number; top: number; advance: number;
   } {
     setFont(family, weight, style, size);
-    const m = ctx!.measureText(text);
+    const m = ctx.measureText(text);
     const advance = m.width;
     const inkLeft = Math.ceil(m.actualBoundingBoxLeft ?? 0);
     const inkRight = Math.ceil(m.actualBoundingBoxRight ?? advance);
@@ -171,11 +160,11 @@ export function createCanvasRasterizer(): GlyphRasterizer {
       canvas.height = Math.max(canvas.height, h);
       setFont(family, weight, style, size); // resizing resets 2D state
     }
-    ctx!.clearRect(0, 0, w, h);
-    ctx!.fillStyle = '#fff';
-    ctx!.fillText(text, PAD + inkLeft, PAD + inkAscent);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = fill;
+    ctx.fillText(text, PAD + inkLeft, PAD + inkAscent);
     return {
-      data: ctx!.getImageData(0, 0, w, h).data,
+      data: ctx.getImageData(0, 0, w, h).data,
       width: w, height: h, left: -(inkLeft + PAD), top: inkAscent + PAD, advance,
     };
   }
@@ -183,7 +172,7 @@ export function createCanvasRasterizer(): GlyphRasterizer {
   return {
     faceMetrics(family, weight, style) {
       setFont(family, weight, style, METRICS_SIZE);
-      const m = ctx!.measureText('Hg');
+      const m = ctx.measureText('Hg');
       const k = BAKE_SIZE / METRICS_SIZE;
       return {
         ascent: (m.fontBoundingBoxAscent ?? METRICS_SIZE * 0.8) * k,
@@ -209,13 +198,13 @@ export function createCanvasRasterizer(): GlyphRasterizer {
         canvas.width = Math.max(canvas.width, w);
         canvas.height = Math.max(canvas.height, h);
       }
-      ctx!.setTransform(1, 0, 0, 1, 0, 0);
-      ctx!.clearRect(0, 0, w, h);
-      ctx!.setTransform(BAKE_SIZE, 0, 0, BAKE_SIZE, PAD - x0, PAD - y0);
-      ctx!.fillStyle = '#fff';
-      ctx!.fill(new Path2D(d));
-      ctx!.setTransform(1, 0, 0, 1, 0, 0);
-      const data = ctx!.getImageData(0, 0, w, h).data;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(BAKE_SIZE, 0, 0, BAKE_SIZE, PAD - x0, PAD - y0);
+      ctx.fillStyle = '#fff';
+      ctx.fill(new Path2D(d));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const data = ctx.getImageData(0, 0, w, h).data;
       const alpha = new Uint8ClampedArray(w * h);
       for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
       return { width: w, height: h, alpha, left: x0 - PAD, top: PAD - y0, advance: 0 };
@@ -223,8 +212,11 @@ export function createCanvasRasterizer(): GlyphRasterizer {
 
     rasterizeColor(family, weight, style, text, size) {
       const { data, ...box } = draw(family, weight, style, text, size);
-      const rgba = premultipliedColor(data);
-      return rgba && { ...box, rgba };
+      if (data.length === 0) return null;
+      if (!hasIntrinsicInk(data, 255) && !hasIntrinsicInk(draw(family, weight, style, text, size, '#000').data, 0)) {
+        return null;
+      }
+      return { ...box, rgba: premultipliedColor(data) };
     },
   };
 }

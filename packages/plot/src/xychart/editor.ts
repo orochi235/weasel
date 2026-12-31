@@ -1,8 +1,10 @@
 /** Dragging an xychart's bar ends and line points to change their values. */
 import { withTitle } from '../chartTitle';
+import { stayedAt } from '../editing/dragPosition';
 import type { PlotEditor } from '../editing/editors';
 import { compileXyChart, xyValueDomain } from './compile';
 import { setXyValue, xyRows, xyValueAt } from './edit';
+import { xyBarEnd } from './geometry';
 import { removeXyRow, removeXySeries } from './structure';
 import type { XyChartData } from './types';
 
@@ -33,8 +35,13 @@ export const xyEditor: PlotEditor<XyChartData> = {
     if (which === null) return null;
     const { layout } = compileXyChart(data, size, theme, measure);
     const vertical = layout.orientation === 'vertical';
-    // A set end holds the value, as the bar is cut there; past a fitted end the value grows and the axis refits.
-    return (at) => setXyValue(data, which.series, which.index, xyValueAt(layout.value, vertical ? at.y : at.x, data.y));
+    const value = data.series[which.series]?.values[which.index];
+    if (value === undefined) return null;
+    const original = xyBarEnd(layout, value);
+    return (at) => {
+      const position = vertical ? at.y : at.x;
+      return stayedAt(original, position) ? data : setXyValue(data, which.series, which.index, xyValueAt(layout.value, position, data.y));
+    };
   },
   hold: (data) => ({ domain: xyValueDomain(data) }),
   text: (data, datum, text) => (datum.edit === 'title' ? withTitle(data, text) : data),

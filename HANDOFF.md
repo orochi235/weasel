@@ -4,7 +4,14 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Single-branch landing (2026-12-29, msb account), start here
+## Left from landing the eleven refused fix runs (2026-12-30, msb account)
+
+All eleven are on `main` and recorded, and skulkr's single mode now tests a branch again when `main` moved during its narrow run (skulkr `05b66fbd`). One thing remains:
+
+- **`prefs-looks` waits for a batch** (the prefs form, "build the prefs form as mocked up"): finished, committed on its branch, and reported to him with pictures. It sits on
+  `batch/2026-12-29-prefs`, another session's, and goes to `main` in a batch after that one. `SidebarPanes.seams.test.tsx` failed in its fleet run and was not rerun.
+
+## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
 stable gate". It replaces batch landing for scour fixes. The number it moves: fix branches waiting to land, `skulkr fix ls --tenant weasel`,

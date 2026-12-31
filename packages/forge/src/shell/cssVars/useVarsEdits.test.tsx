@@ -59,6 +59,25 @@ async function mountHidable() {
 }
 
 describe('useVarsEdits', () => {
+  it('hands out the same callbacks after an edit, a preview, and an undo', async () => {
+    const edits = await mount(1);
+    const callbacks = () => {
+      const { write, editScale, previewWrite, previewScale, cancelPreview } = edits[0]!;
+      return { write, editScale, previewWrite, previewScale, cancelPreview };
+    };
+    const first = callbacks();
+    const changed = () => Object.entries(callbacks()).flatMap(([name, callback]) => (callback === first[name as keyof typeof first] ? [] : [name]));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));
+    expect(edits[0]!.history.canUndo).toBe(true);
+    expect(changed()).toEqual([]);
+    act(() => edits[0]!.previewScale('font', fontScale));
+    expect(edits[0]!.edited).toHaveProperty('font');
+    expect(changed()).toEqual([]);
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.history.canRedo).toBe(true);
+    expect(changed()).toEqual([]);
+  });
+
   it('makes commits in one tick one step with coalescing of separate edits turned off', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
     act(() => {

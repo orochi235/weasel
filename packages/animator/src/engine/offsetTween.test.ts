@@ -9,6 +9,31 @@ function hosted() {
 }
 
 describe("a target tween's interpolator", () => {
+  it('retires a componentwise rotation tween when its sample is not a unit quaternion', () => {
+    const { animator, tick } = hosted();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let value = [0, 0, 0, 1];
+    const target = createTarget({
+      get: () => value, set: (v: number[]) => { value = v; },
+      axes: { count: 4, rotations: [0], to: (v) => v.slice(), from: (a) => Array.from(a) },
+    });
+    const onTick = vi.fn();
+    const h = animator.tween({
+      target, to: [0, 0, 0, -1], ms: 100, easing: 'linear', onTick,
+      interpolate: (a, b, u) => a.map((x, i) => x + (b[i]! - x) * u),
+    });
+    tick(0);
+    onTick.mockClear();
+    try {
+      tick(50);
+      expect(animator.live().map((a) => a.id)).not.toContain(h.id);
+      expect(onTick).not.toHaveBeenCalled();
+      expect(Math.hypot(...target.read())).toBeCloseTo(1);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('is retired, not shown, when a sample has the wrong count of axes', () => {
     const { animator, tick } = hosted();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

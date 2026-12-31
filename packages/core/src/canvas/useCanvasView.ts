@@ -82,6 +82,8 @@ export interface CanvasViewState {
    *  A controlled view reaches the ref with no write, so this is where they
    *  hear of it. Call from a layout effect. */
   announceControlled: () => void;
+  /** Announce a changed derived camera after a surface paint. */
+  announceDerived: () => void;
   /** Drop every subscriber, on unmount. */
   clearSubscribers: () => void;
   /** Whether a write goes anywhere: `false` while the camera is controlled or derived with no `onViewChange`.
@@ -105,7 +107,6 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   // The uncontrolled view lives in a ref, not `useState`, so a camera moving
   // at 60 Hz costs no React render; DOM that mirrors it subscribes instead.
   const viewRef = useRef<View>(controlledView ?? normalizeView(defaultView ?? HOME_VIEW));
-  const viewSubsRef = useRef<Emitter<[View]>>(createEmitter());
   const live = useLatest({
     controlled: viewProp !== undefined, derived, onViewChange, onWrite: opts.onWrite, viewBounds, dims, requestRedraw,
     by: opts.controlledBy ?? 'view',
@@ -117,6 +118,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     return thunk ? normalizeView(thunk()) : viewRef.current;
   }, [live]);
 
+  const { listenersRef, lastObservedRef, emitView, clearSubscribers } = useCameraSubscribers();
   const write = useCallback((next: View, imperative: boolean): void => {
     const {
       controlled, derived, onViewChange: forward, onWrite: tap, viewBounds: bounds, dims: size, requestRedraw: redraw,
@@ -141,11 +143,11 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
       return;
     }
     viewRef.current = clamped;
-    viewSubsRef.current.emit(clamped);
+    emitView(clamped);
     tap?.(clamped);
     forward?.(clamped);
     redraw();
-  }, [live, getView]);
+  }, [live, getView, emitView]);
 
   const setView = useCallback((next: View | ((current: View) => View)) => {
     write(typeof next === 'function' ? next(getView()) : next, true);
@@ -153,8 +155,16 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   const setViewFromInput = useCallback((next: View) => { write(next, false); }, [write]);
 
   const subscribeView = useCallback((fn: (v: View) => void) => {
-    return viewSubsRef.current.subscribe(fn);
-  }, []);
+    if (listenersRef.current.size === 0) lastObservedRef.current = snapshotView(getView());
+    return listenersRef.current.subscribe(fn);
+  }, [getView, listenersRef, lastObservedRef]);
+
+  const announceDerived = useCallback(() => {
+    if (listenersRef.current.size === 0) return;
+    const next = getView();
+    const last = lastObservedRef.current;
+    if (!last || !sameView(last, next)) emitView(next);
+  }, [getView, emitView, listenersRef, lastObservedRef]);
 
   const controlledMovedRef = useRef(false);
   // A closure over this render's prop, not a ref read: the owner calls it
@@ -167,9 +177,8 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   const announceControlled = useCallback(() => {
     if (!controlledMovedRef.current) return;
     controlledMovedRef.current = false;
-    viewSubsRef.current.emit(viewRef.current);
-  }, []);
-  const clearSubscribers = useCallback(() => { viewSubsRef.current = createEmitter(); }, []);
+    emitView(viewRef.current);
+  }, [emitView]);
   const writable = useCallback(
     (): boolean => !live.current.controlled || live.current.onViewChange !== undefined,
     [live],
@@ -198,8 +207,27 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
 
   return {
     viewRef, controlled: controlledView, setView, setViewFromInput, getView, subscribeView,
-    adoptControlled, announceControlled, clearSubscribers, reclamp, writable,
+    adoptControlled, announceControlled, announceDerived, clearSubscribers, reclamp, writable,
   };
+}
+
+function useCameraSubscribers() {
+  const listenersRef = useRef<Emitter<[View]>>(createEmitter());
+  const lastObservedRef = useRef<View | null>(null);
+  const emitView = useCallback((view: View) => {
+    if (listenersRef.current.size === 0) return;
+    lastObservedRef.current = snapshotView(view);
+    listenersRef.current.emit(view);
+  }, []);
+  const clearSubscribers = useCallback(() => {
+    listenersRef.current = createEmitter();
+    lastObservedRef.current = null;
+  }, []);
+  return { listenersRef, lastObservedRef, emitView, clearSubscribers };
+}
+
+function snapshotView(view: View): View {
+  return { x: view.x, y: view.y, scale: { ...view.scale } };
 }
 
 /** Run a camera's `reclamp` after every commit, which clamps when the size it looks through or its bounds changed.

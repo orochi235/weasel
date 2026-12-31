@@ -4,7 +4,7 @@ import { edgeAspect, fixedCornerOf, movedEdges, movingPoint } from 'interactions
 import type { SnapResizeBox } from 'interactions/actions/snapDep';
 import type { SnapProbeAt, SnapSide } from './types';
 import type { Point } from '@weasel-js/geom';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { invert, maxOf, minOf, transformPoint, type Affine } from '@weasel-js/geom';
 
 export const EPS = 1e-9;
 
@@ -17,6 +17,7 @@ export interface ResizeSubject {
   /** Where the frame's unit axes point. */
   ex: Point;
   ey: Point;
+  inverse: Affine | null;
 }
 
 export function resizeSubject(box: SnapResizeBox, handle: ResizeAnchor): ResizeSubject {
@@ -24,7 +25,9 @@ export function resizeSubject(box: SnapResizeBox, handle: ResizeAnchor): ResizeS
   const o = at({ x: 0, y: 0 });
   const ax = at({ x: 1, y: 0 });
   const ay = at({ x: 0, y: 1 });
-  return { bounds: box.bounds, handle, at, ex: { x: ax.x - o.x, y: ax.y - o.y }, ey: { x: ay.x - o.x, y: ay.y - o.y } };
+  const ex = { x: ax.x - o.x, y: ax.y - o.y };
+  const ey = { x: ay.x - o.x, y: ay.y - o.y };
+  return { bounds: box.bounds, handle, at, ex, ey, inverse: invert([ex.x, ex.y, ey.x, ey.y, 0, 0]) };
 }
 
 /** The dragged corner or edge midpoint as `pointer`, and as `box` the dragged
@@ -66,11 +69,8 @@ export function diagonal(s: ResizeSubject): Point {
 
 /** The box in its own frame once the handle has moved by `delta`, before an aspect lock reshapes it. */
 function draggedBox(s: ResizeSubject, delta: Point): Bounds {
-  const det = s.ex.x * s.ey.y - s.ey.x * s.ex.y;
-  const local = Math.abs(det) < EPS
-    ? { x: 0, y: 0 }
-    : { x: (s.ey.y * delta.x - s.ey.x * delta.y) / det, y: (s.ex.x * delta.y - s.ex.y * delta.x) / det };
-  return movedEdges(s.bounds, s.handle, local.x, local.y);
+  const [dx, dy] = s.inverse ? transformPoint(s.inverse, delta.x, delta.y) : [0, 0];
+  return movedEdges(s.bounds, s.handle, dx, dy);
 }
 
 /** The box in its own frame once the handle has moved by `delta`. With `aspect`, an edge drag also scales the

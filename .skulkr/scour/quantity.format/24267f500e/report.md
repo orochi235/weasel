@@ -1,11 +1,11 @@
 # quantity.format: saturation
 
-Repeated blind reviews of the area `quantity.format` (9 files, 899 lines) at the frozen commit
+Repeated blind reviews of the area `quantity.format` (10 files, 899 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D34 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report quantity.format` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D55 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr ledger report quantity.format` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        7 |   0 |       51 |  20 |  10 |       69.0 |   18.0 |    15.3% | $0.34 |    $0.05 |     2.1 |
 |  11 | codex  |        5 |   1 |       52 |  18 |  13 |       63.3 |   11.3 |    12.8% | $0.32 |    $0.06 |     1.5 |
 |  12 | codex  |        9 |   2 |       54 |  19 |  11 |       69.0 |   15.0 |    13.0% | $0.38 |    $0.06 |     2.2 |
+|  13 | codex  |        6 |   6 |       60 |  25 |  11 |       86.2 |   26.2 |    16.9% | $0.52 |    $0.07 |     3.7 |
+|  14 | codex  |        4 |   1 |       61 |  23 |  14 |       78.5 |   17.5 |    14.8% | $0.42 |    $0.07 |     2.6 |
+|  15 | codex  |        5 |   2 |       63 |  24 |  13 |       83.7 |   20.7 |    15.2% | $0.45 |    $0.08 |     3.5 |
+|  16 | codex  |        4 |   2 |       65 |  26 |  13 |       89.4 |   24.4 |    16.1% | $0.44 |    $0.08 |     3.0 |
+|  17 | codex  |        5 |   1 |       66 |  25 |  15 |       85.6 |   19.6 |    14.9% | $0.50 |    $0.09 |     3.5 |
 
 ## Estimates
 
@@ -35,7 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        13 |       54 |       12.0 |   15.1 |    13.1% |       – |
+| codex       | Chao2     |         5 |       12 |       15.6 |    3.6 |    18.8% |       – |
+| all sources | Chao2     |        18 |       66 |       17.0 |   19.7 |    15.0% |       – |
 
 ## Defects
 
@@ -97,3 +103,15 @@ Each source's column counts the occasions that found the defect.
 | D52 | Relative countdowns can leave an old count displayed long after its boundary                                             | packages/quantity/src/kinds/time.ts:187 (relativeKind.nextChange) |    11 |     1 | low      |
 | D53 | The live instant readout can sleep through changes in a repeating day period                                             | packages/quantity/src/kinds/time.ts:77 (instantKind)              |    12 |     1 | medium   |
 | D54 | Summing typed decimal terms of a compound amount introduces floating-point noise into ordinary amounts                   | packages/quantity/src/number.ts:275 (compoundValue)               |    12 |     1 | low      |
+| D55 | Compound quantities reject magnitude suffixes that are accepted on a single quantity                                     | packages/quantity/src/number.ts:251 (compoundTermsOf)             |    13 |     5 | medium   |
+| D56 | Native digits in custom unit names are changed before suffix lookup, so the unit is not matched                          | packages/quantity/src/number.ts:91 (parseNumberIn)                |    13 |     2 | low      |
+| D57 | Retagging drops prototype accessors that supply a tagged quantity's unit or display                                      | packages/quantity/src/quantity.ts:68 (retag)                      |    13 |     5 | medium   |
+| D58 | Relative displays can truncate an exact whole-second offset one second early                                             | packages/quantity/src/kinds/time.ts:246 (relativeParts)           |    13 |     1 | low      |
+| D59 | An instant's wake time can round back onto the old text when an origin is set                                            | packages/quantity/src/kinds/time.ts:174 (instantKind.nextChange)  |    13 |     2 | medium   |
+| D60 | Reading an ISO instant in minutes can commit the preceding second                                                        | packages/quantity/src/kinds/time.ts:182 (instantKind.parse)       |    13 |     2 | medium   |
+| D61 | A localized midnight can be parsed as the end of its date                                                                | packages/quantity/src/kinds/time.ts:179 (instantKind.parse)       |    14 |     1 | medium   |
+| D62 | Replacing the infinity word on a union display type can retain the old, false literal infinity word                      | packages/quantity/src/quantity.ts:36 (WithInfinity)               |    15 |     2 | low      |
+| D63 | Zoom readouts switch to English when a localized percentage becomes a multiplier                                         | packages/quantity/src/kinds/zoom.ts:51 (zoomKind.speak)           |    15 |     1 | medium   |
+| D64 | Adding an infinity word to a display can produce a result type through which the added word is not accessible            | packages/quantity/src/quantity.ts:36 (WithInfinity)               |    16 |     1 | low      |
+| D65 | The ISO instant display options type accepts localized formatting fields that have no effect on ISO output               | packages/quantity/src/kinds/time.ts:58 (InstantDisplay)           |    16 |     1 | low      |
+| D66 | Relative displays silently ignore a year threshold                                                                       | packages/quantity/src/kinds/time.ts:214 (RelativeDisplay)         |    17 |     1 | low      |

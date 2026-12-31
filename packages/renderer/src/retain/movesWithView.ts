@@ -1,3 +1,6 @@
+import { faceGeneration } from '@weasel-js/font';
+import { textEngineGeneration } from '@weasel-js/text';
+import { refreshTextForLayout } from '../textLayout';
 import type { CommandStroke, Paint } from '@weasel-js/paint';
 import { markerGeneration, markerOf, type MarkerPaint } from '@weasel-js/stroke';
 import { isBuiltInBoundsPaint } from '../paintToLocalUnits';
@@ -8,7 +11,7 @@ import { latestTextRefillIn } from '../textBounds';
 
 /** Each list's verdict, with the latest refill of its texts and the marker and paint kind registries' versions it was
  *  reached under. */
-type Verdict = { moves: boolean; refill: number; markers: number; kinds: number };
+type Verdict = { moves: boolean; refill: number; markers: number; kinds: number; faces: number; engine: number };
 const withView = new WeakMap<readonly DrawCommand[], Verdict>();
 const withoutView = new WeakMap<readonly DrawCommand[], Verdict>();
 
@@ -29,10 +32,11 @@ export function movesWithView(cmds: readonly DrawCommand[], hasViewMatrix: boole
   const refill = latestTextRefillIn(cmds);
   const markers = markerGeneration();
   const kinds = paintDrawKindRegistry.getVersion();
+  const faces = faceGeneration(), engine = textEngineGeneration();
   const known = memo.get(cmds);
-  if (known?.refill === refill && known.markers === markers && known.kinds === kinds) return known.moves;
+  if (known?.refill === refill && known.markers === markers && known.kinds === kinds && known.faces === faces && known.engine === engine) return known.moves;
   const moves = cmds.every((cmd) => commandMoves(cmd, hasViewMatrix));
-  memo.set(cmds, { moves, refill, markers, kinds });
+  memo.set(cmds, { moves, refill, markers, kinds, faces, engine });
   return moves;
 }
 
@@ -45,6 +49,7 @@ function commandMoves(cmd: DrawCommand, hasViewMatrix: boolean): boolean {
       return paintMoves(cmd.fill?.paint, hasViewMatrix) && paintMoves(cmd.stroke?.paint, hasViewMatrix)
         && markersMove(cmd.stroke, hasViewMatrix);
     case 'text':
+      refreshTextForLayout(cmd);
       return cmd.runs.every((run) => paintMoves(run.fill?.paint, hasViewMatrix) && paintMoves(run.stroke?.paint, hasViewMatrix));
     case 'text-layer':
       return cmd.texts.every((text) => commandMoves(text, hasViewMatrix));

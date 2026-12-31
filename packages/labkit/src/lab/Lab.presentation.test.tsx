@@ -7,6 +7,7 @@ import type { Instrument } from '../instrument/types';
 import { labPrefix } from '../state/labRecords';
 import { Lab } from './Lab';
 import { LabContext, type LabContextValue } from './LabContext';
+import { AllChrome } from './LabFullChrome.stories';
 import type { LabProps } from './labProps';
 import { type Presentation, usePresentation } from './presentation';
 
@@ -34,6 +35,7 @@ function Capture() {
 function mountLab(props: Partial<LabProps> = {}) {
   return renderSettled(
     <Lab {...({ instruments: [stub], ...props } as LabProps)}>
+      {props.children}
       <Capture />
     </Lab>,
     { wrapper: withIcons },
@@ -52,6 +54,18 @@ afterEach(() => {
 });
 
 describe('<Lab present>', () => {
+  it('keeps the full chrome story on its opening trial until presentation ends', async () => {
+    history.replaceState(null, '', '/?present');
+    await mountLab(AllChrome.args);
+    expect(presentation?.active).toBe(true);
+    expect(lab?.trials).toHaveLength(1);
+    expect(lab?.trials[0]?.instrumentName).toBe('Spectrometer');
+    const openingId = lab?.trials[0]?.id;
+    expect(lab?.focusedTrialId).toBe(openingId);
+    await act(async () => presentation?.exit());
+    expect(lab?.trials).toHaveLength(3);
+  });
+
   it('presents one trial opened on the seed', async () => {
     const { container, getByTestId } = await mountLab({
       present: true,
@@ -119,6 +133,34 @@ describe('<Lab present>', () => {
       frame.remove();
     }
   });
+
+  it.each(['?present', '?still'])(
+    'reads %s and claims the title in the rendered document',
+    async (search) => {
+      const oldQuery = window.location.href;
+      const parentTitle = document.title;
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      try {
+        const frameDoc = frame.contentDocument as Document;
+        frameDoc.title = 'Frame';
+        const container = frameDoc.body.appendChild(frameDoc.createElement('div'));
+        const options = { container, baseElement: frameDoc.body, wrapper: withIcons };
+        window.history.replaceState(null, '', search);
+        const ordinary = await renderSettled(
+          <Lab instruments={[stub]} documentTitle="Bench" />,
+          options,
+        );
+        expect(presented(container)).toHaveLength(0);
+        expect(frameDoc.title).toBe('Bench');
+        expect(document.title).toBe(parentTitle);
+        ordinary.unmount();
+        expect(frameDoc.title).toBe('Frame');
+      } finally {
+        window.history.replaceState(null, '', oldQuery);
+        frame.remove();
+      }
+    },
+  );
 
   it('does not leave on Escape, having nowhere to go back to', async () => {
     const { container } = await mountLab({ present: true });

@@ -1,3 +1,4 @@
+import type { Rect } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import type { SnapTarget } from 'core/adapters/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -30,11 +31,6 @@ export type {
  * each action fills in with what its gesture has (`GestureContext` for move,
  * clone, and rotate; `ResizeGestureContext`; `InsertGestureContext`;
  * `LassoSelectGestureContext`); it defaults to the fields they all share.
- *
- * `defaultTransient`: when one behavior of a move, resize, rotate or insert
- * sets it and the binding leaves `transient` unset, the gesture commits
- * through `scene.untracked` (no history entry); insert honors it only for
- * a commit a behavior's ops make. An explicit `transient` wins.
  */
 export interface ActionBehavior<
   TPose,
@@ -43,7 +39,6 @@ export interface ActionBehavior<
   TEnd extends BehaviorEnd = BehaviorEnd,
   TCtx extends GestureContextBase<TPose> = GestureContextBase<TPose>,
 > {
-  defaultTransient?: boolean;
   onStart?(ctx: TCtx): void;
   onMove?(ctx: TCtx, proposed: TProposed): TMoveResult | void;
   onEnd?(ctx: TCtx, end: TEnd): Op[] | null | void;
@@ -58,10 +53,18 @@ export interface ActionBehavior<
    * released with nothing to commit, or refused by a lock its ops met or a
    * container they dropped something into, and true otherwise: the action or
    * a behavior made the commit, a behavior claiming it with no ops
-   * included. For move, resize, and rotate it is the value `onRunEnd`
+   * included. An empty insert claim restores the previous selection and
+   * settles with false. For move, resize, and rotate it is the value `onRunEnd`
    * receives.
    */
   onSettled?(ctx: TCtx, committed: boolean): void;
+}
+
+/** The history preference a move, resize, rotate, or insert behavior can carry. */
+export interface TransientBehavior {
+  /** Defaults the gesture to an untracked commit when the binding leaves `transient` unset.
+   *  Insert applies this preference only to a commit made by a behavior's ops. */
+  defaultTransient?: boolean;
 }
 
 /** What a behavior's `onEnd` is told about the commit, beside the gesture. */
@@ -116,6 +119,8 @@ export interface BehaviorResult<TPose> {
 
 /** What a move behavior's `onEnd` is told. */
 export interface MoveEnd extends BehaviorEnd {
+  /** Withdraw a snap this behavior announced if its target no longer accepts the release. */
+  withdrawSnap?(target: SnapTarget<unknown>): void;
   /** The action's default translate commit for the dragged roots in `ids`
    *  and the descendants that follow them, where the drag as the behaviors
    *  shaped it shows each. For a behavior that claims the commit but places only some of
@@ -123,7 +128,8 @@ export interface MoveEnd extends BehaviorEnd {
    *  dragged root is ignored. */
   translateOps(ids: Iterable<string>): Op[];
   /** Where the pointer was let go, in world coordinates; without one on the
-   *  release, the last move's. `ctx.pointer` always holds the last move's. */
+   *  release, the last move's. `ctx.pointer` holds the last evaluated frame's pointer,
+   * including the release frame when one runs. */
   pointer: { x: number; y: number };
   /** Every node the move carries, by id: the dragged roots and the
    *  descendants that follow them, less any a moving frame carries. For a
@@ -154,7 +160,7 @@ export interface MovedNode<TPose = unknown> {
  *  it. The `proposed` each `onMove` is handed carries the transforms the
  *  behaviors before it returned, and its context's `current` holds each id
  *  where they leave it, single-id `poses` included. */
-export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>> {
+export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>>, TransientBehavior {
   /** What this behavior does on an Alt-drag clone of the selection, whose
    *  binding the select tool gives the move's behaviors through this. A
    *  behavior without one does not run on a clone. */
@@ -168,8 +174,8 @@ import type { ResizeAnchor } from '@weasel-js/routing';
 export type { ResizeAnchor };
 
 /** Per-frame proposed resize: pose plus the anchor pinning the opposite corner. */
-export interface ResizeProposed<TPose extends Bounds> {
-  pose: TPose;
+export interface ResizeProposed {
+  pose: Bounds;
   anchor: ResizeAnchor;
   /** Whether the drag holds the box to its starting aspect (`snap.constrain`, Shift), so a
    *  constraint that reshapes the box keeps the aspect too. */
@@ -177,21 +183,22 @@ export interface ResizeProposed<TPose extends Bounds> {
 }
 
 /** Per-frame result a `BoundsConstraint.onMove` can return to override the proposed pose. */
-export interface ResizeMoveResult<TPose extends Bounds> {
-  pose?: TPose;
+export interface ResizeMoveResult {
+  /** Replaces the four bounds fields and keeps the box frame. */
+  pose?: Rect;
 }
 
 /** A bounds-frame constraint plugged into `resizeAction`.
  *  Reads/writes `{x,y,width,height}` and can override the proposed pose
  *  on each frame (e.g. lock-aspect, clamp-min-size, snap-to-grid). Its
  *  context holds the one box the resize shapes (`startBox`, `currentBox`). */
-export type BoundsConstraint<TPose extends Bounds> = ActionBehavior<
-  TPose,
-  ResizeProposed<TPose>,
-  ResizeMoveResult<TPose>,
-  BehaviorEnd,
-  ResizeGestureContext<TPose>
->;
+export interface BoundsConstraint extends TransientBehavior {
+  onStart?: (ctx: ResizeGestureContext) => void;
+  onMove?: (ctx: ResizeGestureContext, proposed: ResizeProposed) => ResizeMoveResult | void;
+  onEnd?: (ctx: ResizeGestureContext, end: BehaviorEnd) => Op[] | null | void;
+  onCancel?: (ctx: ResizeGestureContext) => void;
+  onSettled?: (ctx: ResizeGestureContext, committed: boolean) => void;
+}
 
 /** Live overlay state for rendering the in-flight resize ghost. */
 export interface ResizeOverlay<TPose> {
@@ -234,7 +241,7 @@ export type RotateBehavior<TPose> = ActionBehavior<
   RotateMoveResult<TPose>,
   BehaviorEnd,
   GestureContext<TPose>
->;
+> & TransientBehavior;
 
 /** Live overlay state for rendering the in-flight rotation ghost. */
 export interface RotateOverlay<TPose> {
@@ -279,7 +286,7 @@ export type InsertBehavior<TPose> = ActionBehavior<
   InsertMoveResult,
   BehaviorEnd,
   InsertGestureContext<TPose>
->;
+> & TransientBehavior;
 
 /** Live overlay state for rendering the in-flight insert preview. */
 export interface InsertOverlay<TPose> {
@@ -338,9 +345,10 @@ export interface LassoSelectOverlay {
 // ----- clone -----
 
 /** What a `CloneBehavior.onMove` can return: the translation to use for
- *  every copy, a pose for individual ones, and a snap target to announce.
+ *  every copy, a pose for individual ones, a snap target to announce, and
+ *  the cursor, overlays, and opacity for the drag preview.
  *  `poses` is keyed by the original's id, each in that node's stored frame. */
-export type CloneBehaviorResult<TPose> = Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>;
+export type CloneBehaviorResult<TPose> = BehaviorResult<TPose>;
 
 /**
  * A behavior on the `clone` action's binding. It is told the originals: the
@@ -354,9 +362,13 @@ export type CloneBehavior<TPose> = ActionBehavior<TPose, GroupTransform, CloneBe
 
 /** What a clone behavior's `onEnd` is told. */
 export interface CloneEnd<TPose = unknown> extends BehaviorEnd {
+  /** Withdraw a snap this behavior announced if its target no longer accepts the release. */
+  withdrawSnap?(target: SnapTarget<unknown>): void;
   /** The ops that make the copies, select them, and put each copied root under
-   *  `parentId`: at its pose in `poses`, in world, or where the drag left it
-   *  when it has none there. Keyed by the original's id. For a behavior that
+   *  `parentId`: at its pose in `poses`, or where the drag left it when it has
+   *  none there. Poses are keyed by the original's id and use the destination
+   *  layer's world plane. Convert poses from `ctx.origin` or `ctx.current`
+   *  when the destination and edited layers have different parallax. For a behavior that
    *  claims the commit to drop the copies into a container. `null` when a copy
    *  would land in a singular frame, where it cannot keep its place. */
   copyOps(placement: { parentId: string | null; poses: ReadonlyMap<string, TPose> }): Op[] | null;

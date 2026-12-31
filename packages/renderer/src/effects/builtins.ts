@@ -39,13 +39,17 @@ const VIGNETTE_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_source;
+uniform vec2 u_windowOrigin;
+uniform vec2 u_resolution;
+uniform vec2 u_canvasSize;
 uniform float u_amount;
 uniform float u_feather;
 out vec4 outColor;
 
 void main() {
   vec4 src = texture(u_source, v_uv);
-  float d = distance(v_uv, vec2(0.5)) * 1.41421356;
+  vec2 pixel = u_windowOrigin + vec2(v_uv.x, 1.0 - v_uv.y) * u_resolution;
+  float d = distance(pixel / u_canvasSize, vec2(0.5)) * 1.41421356;
   // smoothstep is undefined over an empty interval, so a feather that rounds to none cuts hard at the edge.
   float edge = 1.0 - u_feather;
   float t = edge < 1.0 ? clamp((d - edge) / (1.0 - edge), 0.0, 1.0) : step(1.0, d);
@@ -115,7 +119,7 @@ export function blur({ radius: asked }: { radius: number }): Effect[] {
 export function vignette(
   { amount, feather = 0.6 }: { amount: number; feather?: number },
 ): Effect[] {
-  return [{ program: VIGNETTE, uniforms: { u_amount: amount, u_feather: Math.max(0, feather) } }];
+  return [{ program: VIGNETTE, reach: 0, fills: true, screenAnchored: true, uniforms: { u_amount: amount, u_feather: Math.max(0, feather) } }];
 }
 
 /** The most device pixels {@link dilate} grows by; a larger radius draws as this one. */

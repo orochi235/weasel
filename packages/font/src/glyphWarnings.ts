@@ -7,22 +7,31 @@ import { claimFallbackWarning } from './fallback';
 import { nothingRendersWarned } from './registerFontWarnings';
 import type { FontStyle } from './fontStyle';
 import { isFontPending } from './registerFont';
-import { isExplicitCanvasFont } from './dynamic/dynamicAtlas';
+import type { ResolveResult } from './resolveResult';
 
 /**
  * Say, once per face and code point, that no tier has a glyph for it: not `family`, the face the run resolved to,
  * nor the dynamic tier under `requested`, the family the run asked for, which is the one escalation rasterizes.
  */
-export function warnMissingGlyph(family: string, requested: string, cp: number): void {
-  if (!claimFallbackWarning(`missing-glyph|${family}|${requested}|${cp}`)) return;
+export function warnMissingGlyph(
+  { resolved: { family, weight, style }, source }: ResolveResult,
+  requested: string,
+  cp: number,
+  fallback: 'missing' | 'blocked' | 'unavailable',
+): void {
+  const variant = source === 'atlas' ? weight : weight >= 600 ? 'bold' : 'regular';
+  const key = JSON.stringify(['missing-glyph', source, family, variant, style, requested, cp]);
+  if (!claimFallbackWarning(key)) return;
   const canvas = requested === family ? '' : ` under "${requested}"`;
-  console.warn(
-    `weasel: no glyph for ${codePointName(cp)} in "${family}", and the dynamic tier could not ` +
-    `rasterize it${canvas} — skipping the character. ` +
-    (isExplicitCanvasFont(requested)
-      ? 'No installed font the browser matches for it has the character either.'
+  const reason = fallback === 'missing'
+    ? 'No installed font the browser matches for it has the character either.'
+    : fallback === 'unavailable'
+      ? 'The canvas rasterizer is unavailable here. Bake the character into the atlas.'
       : `Bake it into the atlas, or call registerCanvasFont("${requested}") to serve ` +
-        'missing codepoints from installed fonts.'),
+        'missing codepoints from installed fonts.';
+  console.warn(
+    `weasel: no glyph for ${codePointName(cp)} in "${family}" ${variant}/${style}, and the dynamic tier could not ` +
+    `rasterize it${canvas} — skipping the character. ${reason}`,
   );
 }
 

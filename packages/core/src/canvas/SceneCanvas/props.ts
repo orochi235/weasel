@@ -249,7 +249,7 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
     enableGestureDispatcher?: boolean;
 
     /** What gestures snap to, and how near it pulls. */
-    snap?: SceneCanvasSnap;
+    snap?: SceneCanvasSnap<TPose>;
 
     /** Always-on entries to register alongside the internal tools — every one
      *  a `SurfaceContribution`, whose views, deps, overlay, bindings, actions

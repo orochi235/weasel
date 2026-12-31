@@ -5,7 +5,8 @@
  */
 
 import { listCanvasFonts, registerCanvasFont } from './dynamic/dynamicAtlas';
-import { cssFamilyName } from './cssFamily';
+import { createCanvas2D } from './dynamic/canvas2d';
+import { namedFamilyCss } from './cssFamily';
 import { familyKeys, loadedFamilyKeys } from './dynamic/fontLoads';
 import { registerLocalFontOutlines, type HeldLocalFontOutlines } from './outline/localFonts';
 
@@ -37,68 +38,80 @@ export const MACHINE_FONT_CANDIDATES: readonly FontCandidate[] = [
   { family: 'Chalkboard SE', genre: 'script' },
 ];
 
-const PROBE_TEXT = 'mmmmmmmmmmlli WQ@#';
+const PROBE_SAMPLES = [
+  'RGQta@', 'ΕλΩ', 'ЖдЯ', 'אבש', 'عرب', 'देव', 'বাংলা', 'தமிழ்', 'ภาษา', 'かなカナ', '骨直返', '한글',
+];
 const PROBE_GENERICS = ['monospace', 'serif', 'sans-serif'] as const;
-/** Glyphs whose shapes tell metric-compatible families apart (Helvetica's and Arial's R, G, t and a differ). */
-const SHAPE_TEXT = 'RGQta@';
-const SHAPE_WIDTH = 200;
-const SHAPE_HEIGHT = 48;
+const PROBE_WIDTH = 256;
+const PROBE_HEIGHT = 96;
 
-function probeContext(): CanvasRenderingContext2D | null {
-  if (typeof document === 'undefined') return null;
+type ProbeContext = NonNullable<ReturnType<typeof createCanvas2D>>['context'];
+
+function probeContext(): ProbeContext | null {
   try {
-    const canvas = document.createElement('canvas');
-    canvas.width = SHAPE_WIDTH;
-    canvas.height = SHAPE_HEIGHT;
-    return canvas.getContext('2d');
+    return createCanvas2D(PROBE_WIDTH, PROBE_HEIGHT)?.context ?? null;
   } catch {
     return null;
   }
 }
 
-function probeWidth(ctx: CanvasRenderingContext2D, font: string): number {
-  ctx.font = font;
-  return ctx.measureText(PROBE_TEXT).width;
+interface ProbeCandidate {
+  readonly family: string;
+  readonly css: string;
 }
 
-/**
- * Whether `family` is installed. Text set in `"family", generic` measures as the generic alone when the family is
- * absent, so it is installed when it differs from any of the generics. Comparing against more than one covers a
- * family that is itself a generic's default (Helvetica as macOS's `sans-serif`). The name is written as the canvas
- * tier writes it ({@link cssFamilyName}), since an invalid font, such as a quote left unescaped, is one canvas
- * ignores, keeping the last font set. Anything unexpected reads as "not installed".
- */
-function isInstalled(ctx: CanvasRenderingContext2D, baselines: readonly number[], family: string): boolean {
-  try {
-    return PROBE_GENERICS.some((generic, i) => probeWidth(ctx, `72px ${cssFamilyName(family)}, ${generic}`) !== baselines[i]);
-  } catch {
-    return false;
+function fontProbe(ctx: ProbeContext) {
+  const widths = new Map<string, number>();
+  const bitmaps = new Map<string, Uint8ClampedArray>();
+  const font = (css: string): void => { ctx.font = `36px ${css}`; };
+
+  function width(css: string, sample: string): number {
+    const key = JSON.stringify([css, sample]);
+    const cached = widths.get(key);
+    if (cached !== undefined) return cached;
+    font(css);
+    const measured = ctx.measureText(sample).width;
+    widths.set(key, measured);
+    return measured;
   }
-}
 
-/** A hash of the pixels `family` draws {@link SHAPE_TEXT} with, or null where they cannot be read. */
-function shapeOf(ctx: CanvasRenderingContext2D, family: string): number | null {
-  try {
-    ctx.clearRect(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
-    ctx.font = `36px ${cssFamilyName(family)}, serif`;
-    ctx.fillText(SHAPE_TEXT, 2, 38);
-    const { data } = ctx.getImageData(0, 0, SHAPE_WIDTH, SHAPE_HEIGHT);
-    let hash = 0x811c9dc5;
-    for (let i = 3; i < data.length; i += 4) hash = Math.imul(hash ^ data[i]!, 0x01000193);
-    return hash >>> 0;
-  } catch {
-    return null;
+  function bitmap(css: string, sample: string): Uint8ClampedArray {
+    const key = JSON.stringify([css, sample]);
+    const cached = bitmaps.get(key);
+    if (cached) return cached;
+    font(css);
+    ctx.clearRect(0, 0, PROBE_WIDTH, PROBE_HEIGHT);
+    ctx.fillText(sample, 8, 56);
+    const { data } = ctx.getImageData(0, 0, PROBE_WIDTH, PROBE_HEIGHT);
+    bitmaps.set(key, data);
+    return data;
   }
-}
 
-/**
- * `families` less each one that draws the same pixels as a family listed after it. A browser draws a family it maps to
- * another (Chromium on Windows draws Helvetica as Arial) exactly as that family, so the two cannot both be real; the
- * later one is kept, so a list names an alias before the family it is commonly drawn as.
- */
-function withoutAliases(ctx: CanvasRenderingContext2D, families: readonly string[]): string[] {
-  const shapes = families.map((family) => shapeOf(ctx, family));
-  return families.filter((_, i) => shapes[i] === null || !shapes.includes(shapes[i]!, i + 1));
+  function sameInk(a: string, b: string, sample: string): boolean {
+    const first = bitmap(a, sample);
+    const second = bitmap(b, sample);
+    return first.length === second.length && first.every((value, i) => value === second[i]);
+  }
+
+  return {
+    isInstalled({ css }: ProbeCandidate): boolean {
+      try {
+        return PROBE_GENERICS.some((generic) => PROBE_SAMPLES.some((sample) => {
+          const stack = `${css}, ${generic}`;
+          return width(stack, sample) !== width(generic, sample) || !sameInk(stack, generic, sample);
+        }));
+      } catch {
+        return false;
+      }
+    },
+    isAlias(a: ProbeCandidate, b: ProbeCandidate): boolean {
+      try {
+        return PROBE_SAMPLES.every((sample) => sameInk(`${a.css}, serif`, `${b.css}, serif`, sample));
+      } catch {
+        return false;
+      }
+    },
+  };
 }
 
 /** The caseless keys of every family the document's font set (`document.fonts`, or a worker's `self.fonts`) holds a
@@ -119,19 +132,21 @@ function webFontKeys(): Set<string> {
 /** The families of `families` the machine has installed, in the order given; none where there is no canvas to
  *  measure text with. A family the browser draws as another listed after it is left out, as that family's alias.
  *  A family the document's font set holds a face for is left out too, even where the machine also has it: the probe
- *  would measure the web font, and the family is the app's own, registered by its own path. */
+ *  would measure the web font, and the family is the app's own, registered by its own path. A font that has no
+ *  glyphs in the sampled scripts cannot be detected. */
 export function installedFamiliesIn(families: readonly string[]): string[] {
   const ctx = probeContext();
   if (!ctx) return [];
   const web = webFontKeys();
-  const candidates = web.size === 0 ? families : families.filter((family) => !familyKeys(family).some((key) => web.has(key)));
-  let baselines: number[];
-  try {
-    baselines = PROBE_GENERICS.map((generic) => probeWidth(ctx, `72px ${generic}`));
-  } catch {
-    return [];
-  }
-  return withoutAliases(ctx, candidates.filter((family) => isInstalled(ctx, baselines, family)));
+  const candidates = families
+    .filter((family) => !familyKeys(family).some((key) => web.has(key)))
+    .map((family) => ({ family, css: namedFamilyCss(family) }))
+    .filter(({ css }) => css !== '');
+  const probe = fontProbe(ctx);
+  const installed = candidates.filter(probe.isInstalled);
+  return installed.filter((candidate, i) =>
+    !installed.some((later, j) => j > i && probe.isAlias(candidate, later)),
+  ).map(({ family }) => family);
 }
 
 /** The families {@link registerAvailableFonts} enrolled, in the order given, and the release of their holds. */
@@ -161,8 +176,11 @@ export async function enableMachineFontOutlines(): Promise<readonly string[]> {
   const generation = outlineGeneration;
   const held = await holdMachineFontOutlines();
   // Switched off while the permission or the font files were awaited: the faces are not kept.
-  if (generation !== outlineGeneration) held.release();
-  else machineOutlineReleases.push(held.release);
+  if (generation !== outlineGeneration) {
+    held.release();
+    return [];
+  }
+  machineOutlineReleases.push(held.release);
   return held.result.families;
 }
 

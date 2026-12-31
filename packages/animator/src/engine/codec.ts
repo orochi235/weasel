@@ -227,7 +227,8 @@ export function createCodec(
     tween(s) {
       const v = joinTween(lanes, s);
       keep(v, s.id, s.clock);
-      queue.add(v);
+      if (s.rotations?.length) cueQueued(v, fault);
+      else queue.add(v);
       return v.slot;
     },
     spring(s) {

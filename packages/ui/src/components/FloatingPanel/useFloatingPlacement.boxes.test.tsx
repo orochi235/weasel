@@ -1,8 +1,17 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { type CSSProperties, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Corner } from 'windease';
 import { useFloatingPlacement } from './useFloatingPlacement';
+
+const watchedMoves = vi.hoisted(() => new Map<Element, () => void>());
+vi.mock(import('@weasel-js/react'), async (original) => ({
+  ...await original(),
+  watchElementMove(el: Element, move: () => void) {
+    watchedMoves.set(el, move);
+    return () => { watchedMoves.delete(el); };
+  },
+}));
 
 // What each observed element reports, keyed by a data attribute, since `observe()` reports synchronously inside the
 // effect, before a test could name the element. `border` is the panel's border box in logical sizes.
@@ -70,11 +79,11 @@ function Host({ which }: { which: 'panel' | 'fresh' | null }) {
 function Offset() {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { style } = useFloatingPlacement({ panelRef, containerRef, placement: HOME, onPlacementChange: () => {} });
+  const { style, startDrag } = useFloatingPlacement({ panelRef, containerRef, placement: HOME, onPlacementChange: () => {}, snapCorners: [] });
   return (
     <div data-block="" style={{ position: 'relative' }}>
       <div data-box="host" ref={containerRef}>
-        <div data-box="panel" ref={panelRef} style={style} />
+        <div data-box="panel" ref={panelRef} style={style} onPointerDown={startDrag} />
       </div>
     </div>
   );
@@ -116,6 +125,37 @@ describe('useFloatingPlacement measuring', () => {
     // `fresh` reports no size, as a panel does before its first layout.
     rerender(<div data-box="host"><Host which="fresh" /></div>);
     expect(container.querySelector('[data-box="fresh"]')?.getAttribute('data-placed')).toBeNull();
+  });
+
+  it('updates the panel when either reference box moves, including during a drag', () => {
+    let hostX = 70;
+    let blockX = 0;
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.hasAttribute('data-block')) return new DOMRect(blockX, 0, 500, 400);
+      if (this.getAttribute('data-box') === 'host') return new DOMRect(hostX, 0, 400, 300);
+      return new DOMRect();
+    });
+    try {
+      const { container } = render(<Offset />);
+      const host = container.querySelector('[data-box="host"]')!;
+      const block = container.querySelector('[data-block]')!;
+      const panel = container.querySelector<HTMLElement>('[data-box="panel"]')!;
+      expect(panel.style.left).toBe('82px');
+      hostX += 50;
+      act(() => watchedMoves.get(host)?.());
+      expect(panel.style.left).toBe('132px');
+
+      const press = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 };
+      fireEvent.pointerDown(panel, { ...press, clientX: 140, clientY: 25 });
+      fireEvent.pointerMove(document, { ...press, clientX: 160, clientY: 25 });
+      expect(panel.style.left).toBe('152px');
+      blockX += 20;
+      act(() => watchedMoves.get(block)?.());
+      expect(panel.style.left).toBe('132px');
+      fireEvent.pointerUp(document, { ...press, buttons: 0, clientX: 160, clientY: 25 });
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it('places against an explicit container that sits inside the panel\'s offset parent, not at that parent\'s origin', () => {

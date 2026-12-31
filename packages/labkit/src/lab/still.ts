@@ -15,11 +15,13 @@ export interface Still {
 
 /** The still `<Lab still>` asks for, else the one `?still` or `?still=<ms>`
  *  in the page's URL does. */
-export function stillOf(prop: boolean | number | undefined): Still | null {
+export function stillOf(
+  prop: boolean | number | undefined,
+  search = typeof location === 'undefined' ? '' : location.search,
+): Still | null {
   if (typeof prop === 'number') return { at: prop };
   if (prop === true) return {};
-  if (typeof location === 'undefined') return null;
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(search);
   if (!params.has('still')) return null;
   return stillFor(params.get('still') ?? '');
 }

@@ -107,3 +107,21 @@ describe('a WGSL program written through member paths', () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => v.getFloat32(64 + 4 * i, true))).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 });
+
+it('uploads both vectors through a wrapper around an array', () => {
+  const fake = fakeGpuDevice();
+  const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  const p = gpu.createProgram({ wgsl: `
+    struct Weights { value: array<vec4f, 2> }
+    struct Params { weights: Weights }
+    @group(1) @binding(0) var<uniform> params: Params;
+    @vertex fn vs(@location(0) pos: vec2f) -> @builtin(position) vec4f { return vec4f(pos, 0, 1); }
+    @fragment fn fs() -> @location(0) vec4f { return params.weights.value[1]; }
+  ` }) as WgpuProgram;
+  p.lookupUniforms(['weights']);
+  const weights = [1, 2, 3, 4, 5, 6, 7, 8];
+  p.set('weights', 'vec4', weights);
+  expect(Array.from(new Float32Array(bytes(p).buffer).slice(0, 8))).toEqual(weights);
+  setUniforms(ctx, p, 'wrapped', { weights: [...weights].reverse() });
+  expect(Array.from(new Float32Array(bytes(p).buffer).slice(0, 8))).toEqual([...weights].reverse());
+});

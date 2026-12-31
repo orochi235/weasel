@@ -28,11 +28,17 @@ describe('a coast started with `from` beside a hold', () => {
 
   it('starts at `from` and ends where it stopped', () => {
     const { animator, target, tick } = withBeside();
-    const coast = animator.decay({ target, from: { x: 0, y: 200 }, velocity: { x: 0, y: 100 } });
+    let sample: { x: number; y: number } | undefined;
+    const coast = animator.decay({
+      target, from: { x: 0, y: 200 }, velocity: { x: 0, y: 100 }, onTick: (v) => { sample = v; },
+    });
+    tick(51);
+    expect(sample?.y).toBeCloseTo(200, 6);
     expect(target.read().y).toBeCloseTo(200, 6);
     tick(151);
     const shown = target.read().y;
     expect(shown).toBeGreaterThan(200);
+    expect(sample?.y).toBeCloseTo(shown, 6);
     coast.cancel();
     expect(target.read().y).toBeCloseTo(shown, 6);
   });

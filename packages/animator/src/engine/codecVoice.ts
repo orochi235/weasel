@@ -81,7 +81,7 @@ export function ownOf(v: Voice, rewound: boolean): Own {
     return { value: rewound ? v.from : v.last ?? v.from, velocity: still ? zeros(v.from.length) : slopeAt(v.path!, u) };
   }
   return (!v.queued && motionOf(v))
-    || { value: v.queued?.atEnd ? v.queued.to : v.from, velocity: zeros(v.from.length) };
+    || { value: !rewound && v.tween?.atEnd ? v.tween.to : v.from, velocity: zeros(v.from.length) };
 }
 
 /** Takes `v` out of blits: its voice, and its share of its subject. */
@@ -155,7 +155,12 @@ export function joinSpring(lanes: Lanes, s: SpringStart): Voice {
   const sp = { ...start, from: s.from.slice(), to: s.to && s.to.slice(), velocity: s.velocity.slice() };
   const shared = s.on !== undefined;
   const slot = lanes.join(sp.axes, shared ? s.on : s.id, shared ? restOf(sp.axes, s.rotations) : sp.from, s.angles, s.rotations);
-  return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp, replaces), from: sp.from, spring: sp };
+  try {
+    return { kind: 'spring', slot, handle: cueSpring(slot.lane.mix, slot.key, sp, replaces), from: sp.from, spring: sp };
+  } catch (error) {
+    lanes.leave(slot);
+    throw error;
+  }
 }
 
 /** A path's voice, its `at` throwing to `fault` as {@link cueQueued}'s `ease` does. */

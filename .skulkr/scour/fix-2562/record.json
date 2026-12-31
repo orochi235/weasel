@@ -1,0 +1,519 @@
+{
+ "run": 2562,
+ "areas": [
+  {
+   "area": "ui.components.CurveEditor.functions",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "748d0474538167f35be674e0401f5061d00457ae",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/gestureTarget.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts",
+        "packages/ui/src/components/CurveEditor/functionLayerTypes.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/FunctionLayer.tsx",
+        "packages/ui/src/components/CurveEditor/useLayerGesture.ts",
+        "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/functionCurve.ts",
+        "packages/ui/src/components/CurveEditor/hitTest.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Drag resumes on a replacement anchor (scour) | fixed 2fe316a1a8",
+       "sha": "2fe316a1a8"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Key drag loses a copied key after a resize (scour) | fixed 2fe316a1a8",
+       "sha": "2fe316a1a8"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Handle drag overwrites a replacement easing (scour) | fixed 2fe316a1a8",
+       "sha": "2fe316a1a8"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Selection click overwrites a live keyframe update (scour) | fixed d77783cad0",
+       "sha": "d77783cad0"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Declined nudge moves focus on a later redraw (scour) | fixed 2f686621fc",
+       "sha": "2f686621fc"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Declined reorder focuses a key at the proposed position (scour) | fixed 2f686621fc",
+       "sha": "2f686621fc"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Pending focus retains an unmounted editor (scour) | fixed 2f686621fc",
+       "sha": "2f686621fc"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Vertical drag clamps an untouched x coordinate (scour) | fixed 4ee4c9fee0",
+       "sha": "4ee4c9fee0"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Drag overwrites a coordinate on a collapsed axis (scour) | fixed 4ee4c9fee0",
+       "sha": "4ee4c9fee0"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Arrow nudge reverses direction after bounds change (scour) | fixed 4ee4c9fee0",
+       "sha": "4ee4c9fee0"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Descending anchors drag and insert out of order (scour) | fixed 1c2354bd74",
+       "sha": "1c2354bd74"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Strict drag puts two anchors at the same x (scour) | fixed 1c2354bd74",
+       "sha": "1c2354bd74"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A layer becoming noninteractive still commits its drag (scour) | fixed c2c0e72653",
+       "sha": "c2c0e72653"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Ineligible segment masks a nearby insertion target (scour) | fixed ef88b3e002",
+       "sha": "ef88b3e002"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour2562-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 833,
+       "total": 833
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3513876133333333,
+     "minutes": 17.696754444444444
+    }
+   ]
+  },
+  {
+   "area": "ui.components.ColorField",
+   "ledgerCommit": "88d1a326be6dbf162f9603dc602b128dfefeea52",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "748d0474538167f35be674e0401f5061d00457ae",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Forced colors erase the mixed or unset checkerboard (scour) | fixed 5e42ef6adb",
+       "sha": "5e42ef6adb"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour2562-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 833,
+       "total": 833
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.09652768666666667,
+     "minutes": 1.2640538888888888
+    }
+   ]
+  },
+  {
+   "area": "ui.components.InlineRange",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "748d0474538167f35be674e0401f5061d00457ae",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts",
+        "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx",
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/rangeSession.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.module.css"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.module.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/theme/base.less"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Void range input accepts content props (scour) | fixed d70207fe65",
+       "sha": "d70207fe65"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A press that began held reaches release handlers (scour) | fixed 1b1429c0a6",
+       "sha": "1b1429c0a6"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Late input revives a canceled tap (scour) | fixed 1b1429c0a6",
+       "sha": "1b1429c0a6"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A stationary plain press swallows a standalone change (scour) | fixed 1b1429c0a6",
+       "sha": "1b1429c0a6"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Release click commits an unset drag twice (scour) | fixed 1b1429c0a6",
+       "sha": "1b1429c0a6"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Unset slider announces its placeholder as a value (scour) | fixed 78082485f2",
+       "sha": "78082485f2"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Release commits against outdated bounds or steps (scour) | fixed 081b83603f",
+       "sha": "081b83603f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Disabled fieldset slider consumes Escape (scour) | fixed f380ab0e72",
+       "sha": "f380ab0e72"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Disabling a fieldset leaves its slider drag active (scour) | fixed f380ab0e72",
+       "sha": "f380ab0e72"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A vetoed press takes Escape (scour) | fixed 5854d19ade",
+       "sha": "5854d19ade"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A pending value key survives a hold (scour) | fixed 0703f7eb5e",
+       "sha": "0703f7eb5e"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A second value key erases the first pending edit (scour) | fixed f3ecf7b6cb",
+       "sha": "f3ecf7b6cb"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Caller transitions disable CSS flow tracking (scour) | fixed 8534e62376",
+       "sha": "8534e62376"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A hidden slider misses a CSS direction change (scour) | fixed 8534e62376",
+       "sha": "8534e62376"
+      },
+      {
+       "id": "D46",
+       "verdict": "question",
+       "line": "[D46] Bare vertical thumb is off-center (scour) | question (flow-relative subpixel centering). Chromium reproduced the offset. The proposed logical inset leaves odd track/thumb gaps about half a CSS pixel off-center at both 1× and 2×.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] The story readout differs from the thumb value (scour) | fixed 9c354cea84",
+       "sha": "9c354cea84"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour2562-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 833,
+       "total": 833
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4479153000000002,
+     "minutes": 18.960808333333336
+    }
+   ]
+  }
+ ],
+ "commit": "748d0474538167f35be674e0401f5061d00457ae",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T12:33:43.766Z",
+ "landing": "left out: narrow run failed: npm run check:unnameable, packages/ui/src/useReorderDragList.edgeScroll.browser.test.tsx, apps/guide-stoat/src/steps/30-kit/Stoat.layout.browser.test.tsx, apps/chart/src/containers.browser.test.tsx, apps/chart/src/drawXmlImport.browser.test.tsx, apps/chart/src/pages/pages.browser.test.tsx, apps/chart/src/labelDrag.browser.test.tsx, apps/chart/src/hops.browser.test.tsx, apps/chart/src/pages/offPage.browser.test.tsx, apps/chart/src/chart.stencils.browser.test.tsx, apps/chart/src/chart.connector.browser.test.tsx, apps/chart/src/chart.labels.browser.test.tsx, apps/ui-lab/src/bar/BarArcView.browser.test.tsx, apps/ui-lab/src/along/ClockSweepView.browser.test.tsx, apps/chart/src/pipeline/audio.browser.test.tsx, apps/chart/src/pipeline/clusters.browser.test.tsx, apps/ui-lab/src/along/InputTraceView.browser.test.tsx, apps/chart/src/pipeline/pipeline.browser.test.tsx, apps/chart/src/theme/theme.browser.test.tsx, apps/ui-lab/src/along/LensRimView.browser.test.tsx, apps/chart/src/pipeline/pages.browser.test.tsx, apps/guide-stoat/src/steps/30-kit/connect.browser.test.tsx, apps/guide-stoat/src/steps/31-themes/PageCaption.browser.test.tsx, apps/guide-stoat/src/steps/31-themes/BoxInsert.browser.test.tsx, apps/guide-stoat/src/steps/31-themes/Panels.browser.test.tsx, apps/guide-stoat/src/steps/31-themes/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/31-themes/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/31-themes/connect.browser.test.tsx, apps/guide-stoat/src/steps/32-editor/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/32-editor/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.browser.test.tsx, apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.browser.test.tsx, apps/guide-stoat/src/steps/32-editor/Stoat.states.browser.test.tsx, apps/guide-stoat/src/steps/34-lab-pages/RoutingLab.browser.test.tsx, apps/chart/src/narrowWindow.browser.test.tsx, apps/chart/src/pageFit.browser.test.tsx, apps/draw/src/App.browser.test.tsx, packages/devtools/src/toolkit/ResolutionView.browser.test.tsx, apps/site/demos/__tests__/RigToolsDemo.browser.test.tsx, packages/labkit/src/controls/ControlMatrix.browser.test.tsx, apps/guide-stoat/src/steps/35-forge/SelectionList.browser.test.tsx, apps/site/demos/__tests__/PinWarpSolverLabDemo.browser.test.tsx, apps/guide-stoat/src/steps/35-forge/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/35-forge/Stoat.guides.browser.test.tsx, apps/guide-stoat/src/steps/37-views/Views.browser.test.tsx, packages/forge/src/shell/captureShadow.browser.test.ts, apps/guide-stoat/src/steps/35-forge/connect.browser.test.tsx, apps/guide-stoat/src/steps/38-sessions/Sessions.browser.test.tsx, apps/guide-stoat/src/steps/39-renderer/Shading.browser.test.tsx, apps/guide-stoat/src/steps/41-motion/Motion.browser.test.tsx, apps/guide-stoat/src/steps/36-large/Stoat.browser.test.tsx, packages/forge/src/shell/storyMarks.browser.test.tsx, packages/labkit/src/annotations/AnnotationOverlay.many.browser.test.tsx, packages/labkit/src/annotations/AnnotationOverlay.clip.browser.test.tsx, apps/guide-stoat/src/steps/36-large/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/35-forge/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/45-3d/Room.browser.test.tsx, apps/guide-stoat/src/steps/49-registry/Registry.browser.test.tsx, apps/guide-stoat/src/steps/51-viewer/Viewer.browser.test.tsx, apps/guide-stoat/src/steps/46-chart/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/46-chart/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/47-diagram/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/47-diagram/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/44-sound/Sound.browser.test.tsx, packages/forge/src/frame/index/fullscreenCell.browser.test.tsx, apps/guide-stoat/src/steps/36-large/SelectionList.anchor.browser.test.tsx, packages/forge/src/shell/loupe/live.browser.test.tsx, packages/labkit/src/chrome/regions/SidebarPanes.browser.test.tsx, packages/labkit/src/annotations/calibration/calibration.browser.test.tsx, packages/forge/src/shell/loupe/readouts.browser.test.tsx, apps/guide-stoat/src/steps/36-large/SelectionList.browser.test.tsx, apps/guide-stoat/src/steps/36-large/connect.browser.test.tsx, apps/guide-stoat/src/steps/40-export/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/40-export/Panels.browser.test.tsx, apps/guide-stoat/src/steps/42-scene-motion/SceneMotion.browser.test.tsx, apps/guide-stoat/src/steps/40-export/handle.browser.test.tsx, packages/labkit/src/chrome/regions/ViewportRegion.browser.test.tsx, apps/guide-stoat/src/steps/48-feature/Feature.browser.test.tsx, apps/guide-stoat/src/steps/50-replay/Replay.browser.test.tsx, packages/ui/src/components/Bar/Bar.fitMenu.browser.test.tsx, packages/ui/src/components/Bar/Bar.menu.browser.test.tsx, apps/guide-stoat/src/steps/46-chart/connect.browser.test.tsx, packages/ui/src/components/Bar/Bar.scroll.browser.test.tsx, packages/ui/src/components/GradientEditor/GradientEditor.spaces.browser.test.tsx, packages/ui/src/components/Bar/Bar.wrap.browser.test.tsx, packages/ui/src/components/ControlSize/ControlSize.browser.test.tsx, packages/ui/src/components/FitLabel/FitLabel.browser.test.tsx, packages/ui/src/components/ItemList/ItemList.cuts.browser.test.tsx, packages/ui/src/components/Button/Button.align.browser.test.tsx, packages/labkit/src/loupe/lens/LabLoupe.browser.test.tsx, packages/labkit/src/loupe/lens/LensLayout.browser.test.tsx, packages/ui/src/components/Bar/Bar.conditions.browser.test.tsx, packages/ui/src/components/Bar/Bar.along.browser.test.tsx, packages/ui/src/components/Bar/Bar.fit.browser.test.tsx, packages/labkit/src/loupe/lens/LensOverlay.browser.test.tsx, packages/ui/src/components/Bar/Bar.fold.browser.test.tsx, packages/labkit/src/loupe/lens/LensZoom.browser.test.tsx, packages/ui/src/components/Bar/Bar.overflow.browser.test.tsx, packages/ui/src/components/Bar/Bar.status.browser.test.tsx, packages/ui/src/components/Bar/BarMenu.browser.test.tsx, packages/ui/src/components/CommandPalette/CommandPalette.narrow.browser.test.tsx, packages/ui/src/components/ListEditor/ListEditor.browser.test.tsx, packages/ui/src/components/Menu/ContextMenuHost.browser.test.tsx, packages/ui/src/components/Bar/Bar.fitRoom.browser.test.tsx, packages/ui/src/components/TokenPanel/TokenPanel.browser.test.tsx, packages/ui/src/components/Bar/Bar.measure.browser.test.tsx, packages/ui/src/components/Bar/Bar.nested.browser.test.tsx, packages/ui/src/components/Bar/Bar.segmented.browser.test.tsx, packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx, packages/ui/src/components/Bar/BarField.browser.test.tsx, packages/ui/src/components/Bar/Bar.vertical.browser.test.tsx, packages/ui/src/components/MenuBar/MenuBar.browser.test.tsx, scripts/ci-checks.gate.ts, packages/ui/src/components/ToolbarDock/ToolbarDock.browser.test.tsx, packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.checkbox.browser.test.tsx, packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.flagBar.browser.test.tsx, packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.selection.browser.test.tsx, packages/ui/src/components/Slider/sliderSlop.browser.test.tsx, packages/ui/src/components/ToolbarDock/ToolbarDock.css.browser.test.tsx, packages/ui/src/components/Menu/MenuBidi.browser.test.tsx, packages/ui/src/components/Menu/MenuColorValue.browser.test.tsx, packages/ui/src/components/Menu/MenuNumberUnit.browser.test.tsx, packages/ui/src/components/Menu/MenuDisabledRows.browser.test.tsx, packages/ui/src/components/Menu/MenuPlacement.browser.test.tsx, packages/ui/src/components/Menu/MenuTextValue.browser.test.tsx, packages/ui/src/components/PaintField/PaintField.browser.test.tsx, packages/ui/src/components/Prefs/PrefsDialog.browser.test.tsx, packages/ui/src/components/Prefs/PrefsDialog.narrow.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.across.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.absentField.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.conditions.browser.test.tsx, packages/ui/src/components/PatternPicker/PatternPicker.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.acrossSpan.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.drop.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.listAcross.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.fragment.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.kinds.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.panel.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.splitBar.browser.test.tsx, packages/ui/src/components/Prefs/PrefsForm.tabMark.browser.test.tsx, packages/ui/src/components/Prefs/PrefsRail.browser.test.tsx, packages/ui/src/components/Properties/CurveField.reset.browser.test.tsx, packages/ui/src/components/Properties/DialogRow.dismiss.browser.test.tsx, packages/ui/src/components/Prefs/PrefsRail.stickyTitle.browser.test.tsx, packages/ui/src/components/Prefs/groupResetFocus.browser.test.tsx, packages/ui/src/components/Properties/NumberControls.browser.test.tsx, packages/ui/src/components/Properties/PropertyField.disabled.browser.test.tsx, packages/ui/src/components/Properties/PropertyField.scaleKeys.browser.test.tsx, packages/ui/src/components/Properties/PropertyGroup.pairs.browser.test.tsx, packages/ui/src/components/Properties/PropertyReadout.browser.test.tsx, packages/ui/src/components/Properties/PropertyList.pairs.browser.test.tsx, packages/ui/src/components/Prefs/markHidden.browser.test.tsx, packages/ui/src/components/Properties/PropertyRow.align.browser.test.tsx, packages/ui/src/components/Properties/PropertyRow.colorReadout.browser.test.tsx, packages/ui/src/components/Properties/PropertyRow.error.browser.test.tsx, packages/ui/src/components/Properties/PropertyRow.fit.browser.test.tsx, packages/ui/src/components/Properties/PropertyRow.rtl.browser.test.tsx, packages/ui/src/components/Properties/QuantityControl.browser.test.tsx, packages/ui/src/components/ToolPalette/ToolPalette.stacks.browser.test.tsx, packages/ui/src/components/Properties/paintDisabled.browser.test.tsx, packages/ui/src/components/Properties/rowHelp.browser.test.tsx, packages/ui/src/components/Properties/radioCells.browser.test.tsx, packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.conditions.browser.test.tsx, packages/ui/src/components/Properties/paramsTextSize.browser.test.tsx, packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.panel.browser.test.tsx, apps/draw/src/menus.browser.test.tsx, packages/devtools/src/DevtoolsPanel.browser.test.tsx, packages/devtools/src/DevtoolsPanel.narrow.browser.test.tsx, apps/theme-editor/src/PaletteLab.narrow.browser.test.tsx, apps/theme-editor/src/ThemePrefs.narrow.browser.test.tsx, apps/chart/src/theme/themePanel.browser.test.tsx, packages/labkit/src/dragdrop/dragDrop.browser.test.tsx, packages/forge/src/shell/FrameView.browser.test.tsx, packages/forge/src/timeline/timeline.browser.test.tsx, packages/ui/src/components/ActionSettings/ActionSettings.row.browser.test.tsx, apps/draw/src/dev/ToolkitBuilder.browser.test.tsx, packages/ui/src/components/Along/Along.browser.test.tsx, packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.browser.test.tsx, packages/labkit/src/fontCascade.browser.test.tsx, packages/ui/src/fontCascade.browser.test.tsx, packages/labkit/src/controls/ControlMatrix.conditions.browser.test.tsx, packages/labkit/src/controls/ControlPanel.autoToggle.browser.test.tsx, packages/labkit/src/controls/ControlPanel.ink.browser.test.tsx, packages/labkit/src/controls/ControlPanel.columns.browser.test.tsx, packages/labkit/src/controls/ControlPanel.motif.browser.test.tsx, packages/labkit/src/controls/ControlPanel.panel.browser.test.tsx, apps/chart/src/testing/mountChartApp.browser.test.tsx, packages/labkit/src/controls/ControlPanel.textSize.browser.test.tsx, packages/labkit/src/controls/ControlPanel.span.browser.test.tsx, packages/labkit/src/controls/compoundRows.browser.test.tsx, packages/labkit/src/lab/Lab.density.browser.test.tsx, packages/forge/src/shell/TrialHost.overlay.browser.test.tsx, packages/labkit/src/clock/clock.browser.test.tsx, packages/labkit/src/annotations/canvasTarget.browser.test.tsx, packages/forge/src/shell/TrialHost.scroll.browser.test.tsx, packages/labkit/src/theme/Interstellar.stories.browser.test.tsx, packages/labkit/src/overview/OverviewMarks.browser.test.tsx, packages/labkit/src/lab/Lab.sidebar.browser.test.tsx, packages/labkit/src/lab/Lab.trialless.browser.test.tsx, packages/labkit/src/trial/useViewPlacement.browser.test.tsx, packages/labkit/src/lab/LabFit.browser.test.tsx, packages/labkit/src/lab/LabShell.browser.test.tsx, packages/labkit/src/lab/LabLightbox.browser.test.tsx, packages/labkit/src/lab/LabSwitcher.browser.test.tsx, packages/labkit/src/lab/LentTopBuffer.browser.test.tsx, packages/labkit/src/lab/presentation.browser.test.tsx, packages/labkit/src/lab/still.browser.test.tsx, packages/labkit/src/specimen/Specimen.browser.test.tsx, packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.wideKind.browser.test.tsx, packages/prefs-editor/src/PrefConditionEditor/PrefConditionEditor.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.actions.browser.test.tsx, packages/labkit/src/trial/floatSidebar.browser.test.tsx, packages/labkit/src/trial/narrowSidebar.browser.test.tsx, packages/labkit/src/trial/statusStrip.browser.test.tsx, packages/labkit/src/trial/watch3d.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.settings.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.shelf.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/MenuPreview.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/IconPicker.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.actions.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.attributes.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.auto.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.bar.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.barPreview.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.conditionRow.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.conditions.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.copy.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.drag.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.dragElsewhere.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.fragmentDrop.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.labelRow.browser.test.tsx, packages/ui/src/overlays/overlayTheme.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.layout.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.multi.browser.test.tsx, packages/ui/src/components/bevel.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.tree.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.prefs.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.types.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.unplaced.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.browser.test.tsx, apps/guide-stoat/src/steps/04-paint/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/06-ops/Stoat.browser.test.tsx, packages/ui/src/components/measure.browser.test.tsx, packages/ui/src/components/measure.rtl.browser.test.tsx, apps/guide-stoat/src/steps/03-view/Stoat.browser.test.tsx, packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.index.browser.test.tsx, apps/guide-stoat/src/steps/07-history/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/05-tree/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/08-selection/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/09-actions/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/12-gestures/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/13-bindings/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/10-deps/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/14-drags/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/15-keys/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/16-tools/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/11-save/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/18-picking/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/17-presets/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/19-snapping/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/19-snapping/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/22-editing/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/22-editing/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/21-surfaces/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/21-surfaces/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/24-paths/Paths.browser.test.tsx, apps/guide-stoat/src/steps/21-surfaces/Stoat.states.browser.test.tsx, apps/guide-stoat/src/steps/20-schemas/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/27-clipboard/StencilPalette.browser.test.tsx, apps/guide-stoat/src/steps/28-menus/StencilPalette.browser.test.tsx, apps/guide-stoat/src/steps/20-schemas/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/20-schemas/Stoat.states.browser.test.tsx, apps/guide-stoat/src/steps/23-containers/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/23-containers/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/28-menus/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/27-clipboard/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/28-menus/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/25-followers/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/26-text/Stoat.layout.browser.test.tsx, apps/guide-stoat/src/steps/25-followers/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/26-text/Stoat.browser.test.tsx, apps/guide-stoat/src/steps/29-modes/Modes.browser.test.tsx, apps/guide-stoat/src/steps/25-followers/Stoat.states.browser.test.tsx, apps/guide-stoat/src/steps/30-kit/BoxInsert.browser.test.tsx, apps/guide-stoat/src/steps/30-kit/PageCaption.browser.test.tsx, apps/guide-stoat/src/steps/30-kit/Panels.browser.test.tsx, apps/guide-stoat/src/steps/30-kit/Stoat.browser.test.tsx",
+ "finished": "2026-12-30T13:39:01.016Z",
+ "relanded": "2026-12-30T15:51:21.424Z"
+}

@@ -38,6 +38,8 @@ export {
   syncDynamicPageTexture, dynamicPageTextureId, syncColorPageTexture, colorPageTextureId,
   syncSharpColorPageTexture, sharpColorPageTextureId, _getPagesForTests,
 } from './dynamicPages';
+import { removeSharpSource } from './sharpColor';
+
 export { sharperColorGlyph, MAX_SHARP_LEVEL, type SharperColorGlyph } from './sharpColor';
 export { SDF_RADIUS, SDF_CUTOFF, DEFAULT_BAKE_BUDGET, resetBakeBudget } from './bakeQueue';
 export { MAX_MISSED_CLUSTERS, type DynamicFace } from './dynamicFace';
@@ -323,6 +325,7 @@ function refreshFamilies(keys: ReadonlySet<string> | null): void {
     measured++;
   }
   if (measured === 0) return;
+  for (const char of dropped) removeSharpSource(char);
   // Their rects stay taken until the pages next fill and are emptied.
   dropBakes(dropped);
   notifyGlyphReady();

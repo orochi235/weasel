@@ -34,7 +34,7 @@ const noop = () => {};
 const withAccess = (access?: string): { access?: string } => (access ? { access } : {});
 
 /** What an `action` leaf says of its row over the registered action's own. */
-type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf' | 'grade'>;
+type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf' | 'grade' | 'keepOpen' | 'radio' | 'current'>;
 
 /** What a row shows of `it` besides its label and state: the leaf's words, `own`, where it has them, over the
  *  registered action's. */
@@ -67,6 +67,9 @@ function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boole
     ...shownOf(it, own),
     disabled: off || !enabled,
     ...why,
+    ...(own.keepOpen === undefined ? {} : { keepOpen: own.keepOpen }),
+    ...(own.radio === undefined ? {} : { radio: own.radio }),
+    ...(own.current === undefined ? {} : { current: own.current }),
     checked: own.activeIf !== undefined && ctx.read
       ? prefConditionHolds(own.activeIf, ctx.read)
       : checkActive(it.action, deps, params),

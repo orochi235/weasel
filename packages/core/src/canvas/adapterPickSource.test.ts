@@ -118,3 +118,66 @@ describe('adapterPickSource', () => {
     expect(src.derivedPathOf?.(order.find((n) => n.id === 'edge')!)).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
   });
 });
+
+it('keeps separate candidates and poses for IDs backed by the same metadata', () => {
+  const raw = Object.freeze({ kind: 'mark' });
+  const source = adapterPickSource({
+    getNode: () => raw,
+    getPose: (id) => ({ ...POSE, x: id === 'a' ? 10 : 50 }),
+    getChildren: (id) => id === null ? ['a', 'b'] : [],
+  });
+  const order = source.order();
+  expect(order.map((node) => [node.id, source.poseOf(node).x])).toEqual([['a', 10], ['b', 50]]);
+  expect(source.order()[0]).toBe(order[0]);
+});
+
+it('reads metadata with the original node as its receiver', () => {
+  class Mark {
+    #data = { fill: 'red' };
+    get data() { return this.#data; }
+    readData() { return this.#data; }
+  }
+  const raw = new Mark();
+  const source = adapterPickSource({
+    getNode: () => raw,
+    getPose: () => POSE,
+    getChildren: (id) => id === null ? ['a'] : [],
+  });
+  const [node] = source.order();
+  expect(node!.data).toBe(raw.data);
+  expect((node as unknown as Mark).readData()).toBe(raw.data);
+});
+
+it('drops an omitted layer between queries while still walking its children', () => {
+  let layers = [{ id: 'main', visible: true }, { id: 'top', visible: true }];
+  const source = adapterPickSource({
+    getLayers: () => layers,
+    getNode: (id) => ({ layer: id === 'parent' ? 'top' : 'main' }),
+    getPose: () => POSE,
+    getChildren: (id) => id === null ? ['mark', 'parent'] : id === 'parent' ? ['child'] : [],
+  });
+  const hits = () => source.order().filter((node) => passesPickGates(source, node)).map((node) => node.id);
+  expect(hits()).toEqual(['mark', 'child', 'parent']);
+  layers = layers.slice(0, 1);
+  expect(hits()).toEqual(['mark', 'child']);
+});
+
+it.each([false, true])('picks a derived path without applying its parent turn again (world reads: %s)', (answersWorld) => {
+  const frame = { ...POSE, rotation: Math.PI / 2 };
+  const edge = {
+    dependsOn: ['frame'],
+    derivePath: () => ({ kind: 'polyline', points: [{ x: 10, y: 0 }, { x: 10, y: 20 }] }),
+  };
+  const composePose = (parent: Pose & { rotation?: number }, child: Pose) => ({ ...child, rotation: parent.rotation });
+  const source = adapterPickSource<Pose & { rotation?: number }>({
+    getNode: (id) => id === 'frame' ? {} : edge,
+    getPose: (id) => id === 'frame' ? frame : POSE,
+    getChildren: (id) => id === null ? ['frame'] : id === 'frame' ? ['edge'] : [],
+    composePose,
+    ...(answersWorld ? { getWorldPose: () => frame } : {}),
+  });
+  const [, candidate] = source.order();
+  expect(source.derivedPathOf?.(candidate!)).not.toBeNull();
+  expect(candidate!.pose.rotation).toBe(Math.PI / 2);
+  expect(source.poseOf(candidate!).rotation).toBeUndefined();
+});

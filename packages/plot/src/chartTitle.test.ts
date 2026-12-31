@@ -1,3 +1,5 @@
+import { rampSteps, THEMES, weaselTheme } from '@weasel-js/theme';
+import { getOwn } from '@weasel-js/registry';
 import { describe, expect, it } from 'vitest';
 import { CHART_PAD, chartTitle, withTitle } from './chartTitle';
 import { PLOT_THEME, type PlotFont } from './theme';
@@ -7,6 +9,14 @@ const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 describe('chartTitle', () => {
   it('draws no title and leaves no room for one that is only whitespace', () => {
     expect(chartTitle('   ', 400, PLOT_THEME, measure)).toEqual({ marks: [], top: CHART_PAD });
+  });
+
+  it('fits a title up to the boundary of a rounded measurement', () => {
+    const rounded = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize), height: 14 });
+    const theme = { ...PLOT_THEME, font: { ...PLOT_THEME.font, fontSize: 11 } };
+    const [mark] = chartTitle('1234567890', 2 * CHART_PAD + 100.5, theme, rounded).marks;
+    expect(mark!.data.style?.fontSize).toBeCloseTo(10);
+    expect(mark!.pose.width).toBe(100);
   });
 
   it('draws a title and starts the chart below it', () => {
@@ -54,4 +64,9 @@ describe('withTitle', () => {
   it('drops an empty title when cleared, rather than keeping it as it was', () => {
     expect(withTitle({ kind: 'pie', title: '' } as { kind: string; title?: string }, '  ')).toEqual({ kind: 'pie' });
   });
+});
+
+it('takes default series colors in the theme’s declared swatch order', () => {
+  const tokens = THEMES.weasel.selections['mode=dark,density=comfortable'];
+  expect(PLOT_THEME.series).toEqual(rampSteps(weaselTheme, 'swatch').map((step) => getOwn(tokens, `--wzl-swatch-${step}`)));
 });

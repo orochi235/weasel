@@ -189,14 +189,19 @@ export function parseFaceMetrics(raw: unknown): FaceMetrics | undefined {
   return Object.keys(out).length > 0 ? (out as FaceMetrics) : undefined;
 }
 
+export function verticalPair(metrics: FaceMetrics | undefined): { readonly ascent: number; readonly descent: number } | undefined {
+  if (metrics?.ascent === undefined || metrics.descent === undefined) return undefined;
+  return { ascent: metrics.ascent, descent: metrics.descent };
+}
+
 /**
- * The face metrics behind a resolved run — the outline face's on the outline
- * tier, the atlas's on the atlas tier. The canvas tier has none, so callers
- * fall back to their defaults.
+ * The metrics of the face serving a resolved run. Canvas faces provide the
+ * vertical metrics the rasterizer measured.
  */
 export function faceMetricsOf(result: {
   readonly entry: { readonly font: { readonly faceMetrics?: FaceMetrics } } | null;
   readonly outlineFace?: { readonly faceMetrics?: FaceMetrics };
+  readonly dynamicFace?: { readonly font: { readonly faceMetrics?: FaceMetrics } };
 }): FaceMetrics | undefined {
-  return result.outlineFace?.faceMetrics ?? result.entry?.font.faceMetrics;
+  return result.outlineFace?.faceMetrics ?? result.entry?.font.faceMetrics ?? result.dynamicFace?.font.faceMetrics;
 }

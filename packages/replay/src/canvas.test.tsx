@@ -4,6 +4,7 @@ import { ActionsProvider, DepRegistryProvider, SceneCanvas, createScene } from '
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { createRecordingContribution, REPLAY_PLAY_ID, REPLAY_RECORD_ID } from './canvas';
 import { createInputRecorder } from './recorder';
+import { replayRecording } from './replay';
 import type { RecordingSession } from './session';
 
 beforeAll(() => {
@@ -140,4 +141,48 @@ describe('recording contribution', () => {
     expect(actionOf(session, REPLAY_RECORD_ID).enabled?.(depsOf(session))).not.toBe(true);
     expect(actionOf(session, REPLAY_PLAY_ID).active?.(depsOf(session))).toBe(true);
   });
+});
+
+it.each([true, false])('keeps replayed keys on their canvas with another canvas active (%s)', async (otherActive) => {
+  const end = vi.fn();
+  const start = vi.fn(() => ({ onEnd: end }));
+  const other = vi.fn();
+  const a = mount(fakeSession().session, [{
+    id: 'test.hold', label: 'Hold', defaultBinding: { kind: 'keyHeld', key: ' ' },
+    invoker: { timing: 'ongoing', start },
+  }]).container.querySelector('canvas')!;
+  const b = mount(fakeSession().session, [{
+    id: 'test.other', label: 'Other', defaultBinding: { kind: 'key', key: ' ' },
+    invoker: { timing: 'immediate', run: other },
+  }]).container.querySelector('canvas')!;
+  const button = document.body.appendChild(document.createElement('button'));
+  const press = { key: ' ', code: 'Space', bubbles: true };
+  try {
+    await act(async () => {
+      const active = otherActive ? b : a;
+      active.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true }));
+      active.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true }));
+      await replayRecording({
+        version: 1, startedAt: new Date().toISOString(), viewport: { width: 64, height: 64 }, scene: null,
+        events: [
+          { type: 'keydown', t: 0, target: 'canvas', key: ' ', code: 'Space' },
+          { type: 'keyup', t: 1, target: 'canvas', key: ' ', code: 'Space' },
+        ],
+      }, {
+        canvas: a,
+        onEvent: (_, index) => {
+          if (index !== 1) return;
+          expect(start).toHaveBeenCalledOnce();
+          button.focus();
+          button.dispatchEvent(new KeyboardEvent('keydown', press));
+          button.dispatchEvent(new KeyboardEvent('keyup', press));
+          expect(end).not.toHaveBeenCalled();
+        },
+      });
+    });
+    expect(end).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+  } finally {
+    button.remove();
+  }
 });

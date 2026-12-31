@@ -7,11 +7,13 @@
   "packages/renderer/src/gpu/resolveTarget.ts",
   "packages/renderer/src/gpu/samplerIndex.ts",
   "packages/renderer/src/gpu/samplingMerge.ts",
+  "packages/renderer/src/gpu/scissor.ts",
   "packages/renderer/src/gpu/textureSize.ts",
   "packages/renderer/src/gpu/textureWrite.ts",
   "packages/renderer/src/gpu/types.ts",
   "packages/renderer/src/gpu/uniformTypes.ts",
-  "packages/renderer/src/gpu/vertexLayout.ts"
+  "packages/renderer/src/gpu/vertexLayout.ts",
+  "packages/renderer/src/gpu/viewport.ts"
  ],
  "occasions": [
   {
@@ -265,6 +267,138 @@
    "at": "2026-12-23T04:27:47.167Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.3197087,
+   "minutes": 1.4047333333333334,
+   "at": "2026-12-26T00:03:07.541Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.47841320000000004,
+   "minutes": 2.5018000000000002,
+   "at": "2026-12-26T00:05:57.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.42707710000000004,
+   "minutes": 2.1966166666666664,
+   "at": "2026-12-26T00:08:18.211Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4149237,
+   "minutes": 1.9644666666666668,
+   "at": "2026-12-26T00:10:24.784Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.49340090000000003,
+   "minutes": 2.6102166666666666,
+   "at": "2026-12-26T00:13:08.122Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.44332610000000006,
+   "minutes": 2.4642500000000003,
+   "at": "2026-12-26T00:15:45.958Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.5834045,
+   "minutes": 3.5467,
+   "at": "2026-12-28T03:55:11.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.5489621,
+   "minutes": 3.5342,
+   "at": "2026-12-28T03:59:20.847Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.4455376000000001,
+   "minutes": 2.627866666666667,
+   "at": "2026-12-28T04:02:21.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.6663933,
+   "minutes": 3.5871666666666666,
+   "at": "2026-12-28T04:06:30.781Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.6110091,
+   "minutes": 3.4245333333333337,
+   "at": "2026-12-28T04:10:04.370Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -554,14 +688,18 @@
    ],
    "size": "function",
    "cause": "preserveDrawingBuffer assumed, never checked",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    32
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     32
     ]
    },
    "movedTo": {
@@ -628,23 +766,27 @@
    "id": "D14",
    "claim": "Canvas readback on a caller-supplied WebGL context created without preserveDrawingBuffer only warns and still reads the framebuffer, so it can return zeroed pixels instead of the visible frame",
    "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:270",
-   "severity": "",
+   "severity": "low",
    "scenario": "A caller supplies a WebGL context lacking preserveDrawingBuffer and reads the canvas back after the browser has discarded its contents; the read returns zeroed pixels instead of the visible frame",
    "cause": "readback proceeds with only a warning when the supplied context does not preserve its drawing buffer",
    "recurs": "D11",
    "firstOccasion": 10,
    "sightings": [
-    10
+    10,
+    32
    ],
    "sources": {
     "codex": [
-     10
+     10,
+     32
     ]
    },
    "movedTo": {
     "area": "renderer.gpu.webgl",
     "id": "D13"
-   }
+   },
+   "size": "line",
+   "confidence": "sure"
   },
   {
    "id": "D15",
@@ -1260,11 +1402,13 @@
    "confidence": "sure",
    "firstOccasion": 16,
    "sightings": [
-    16
+    16,
+    33
    ],
    "sources": {
     "codex": [
-     16
+     16,
+     33
     ]
    }
   },
@@ -1529,10 +1673,646 @@
      23
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "A second resolve can lose the multisampled source on WebGL, because the first resolve discards it",
+   "where": "packages/renderer/src/gpu/types.ts:336 (GpuDevice.resolve)",
+   "severity": "medium",
+   "scenario": "Clear and draw into a multisampled target, end the pass, and resolve its color into two distinct single-sampled targets in succession. The first WebGL resolve invalidates the source color, so the second can copy undefined pixels. WebGPU preserves the source with storeOp 'store'. The interface promises a copy and allows both calls after the source has been cleared.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "design",
+   "cause": "WebGL discards source color after a copy",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Checking for a sampler array element with has can report it absent, so a caller skips a texture write that WebGL supports",
+   "where": "packages/renderer/src/gpu/types.ts:189 (GpuProgram.has)",
+   "severity": "medium",
+   "scenario": "Look up the base name u_layers of a two-element sampler with both elements active and reflection disabled. A caller checks has('u_layers[1]') before setting that element. WebGPU answers true for the element under the looked-up root. WebGL answers false because its has checks exact map keys, although its setTexture accepts the bracketed name under the same base lookup and would bind slot 1. The guard silently leaves that layer unset on WebGL.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts"
+   ],
+   "size": "function",
+   "cause": "sampler setters and presence checks use different name resolution",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Awaiting a WebGPU replacement program can report success before its pipeline fails",
+   "where": "packages/renderer/src/gpu/types.ts:205 (GpuProgram.settle and GpuProgram.settled)",
+   "severity": "medium",
+   "scenario": "Draw a registered shader, replace it with WGSL that compiles as a module but has a vertex input incompatible with the geometry already drawn, then await registerProgramAsync for the replacement. CustomPrograms.settled awaits the candidate's WgpuProgram.settled, which only awaits module compilation and checks failures already recorded. The candidate can resolve successfully before ready() starts or finishes the predecessor's pipeline trials. The render loop can then reject the replacement with a ShaderCompileError after the caller already received the documented conclusive success.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "the async settlement contract omits the pipeline trial lifecycle",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Moving a reusable scissor rect can leave stale mipmaps on WebGL",
+   "where": "packages/renderer/src/gpu/scissor.ts:15 (scissorIsEmpty)",
+   "severity": "medium",
+   "scenario": "Generate mipmaps for a target's color, start a pass with an in-bounds scissor, then move the mutable rect object offscreen to prepare the next pass before issuing the current draw. GlCache.setScissor copies the rect and GL keeps the original in-bounds scissor, but WebGLDevice.dropPassMips passes the moved rect to scissorIsEmpty. The draw changes level 0 while sampling still uses the old lower levels. WebGPU snapshots the scissor at pass entry and invalidates the levels correctly.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "function",
+   "cause": "mip invalidation reads the caller's rect instead of the applied scissor",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The resolve contract omits that WebGL discards the multisampled source",
+   "where": "packages/renderer/src/gpu/types.ts:336 (GpuDevice.resolve)",
+   "severity": "medium",
+   "scenario": "Clear and draw a multisampled target once, then resolve it into two distinct single-sampled targets for two consumers. The public contract says the source is undefined until a pass clears it, which the caller has done. WebGL invalidates the source color after the first blit, so the second resolve can copy undefined contents. WebGPU keeps the source with storeOp 'store' and copies the drawn color on both calls. The API needs to declare that a resolve consumes a multisampled source or preserve it through repeated resolves.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "design",
+   "cause": "backend discard is missing from the source lifetime contract",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    28,
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     28,
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "WebGPU reports a missing sampler array slot as a declared uniform",
+   "where": "packages/renderer/src/gpu/types.ts:188 (GpuProgram.has)",
+   "severity": "low",
+   "scenario": "Register WGSL that declares u_layers_0 and u_layers_2 but omits u_layers_1, then set a texture under the command uniform key u_layers[1]. The generated lookup names include u_layers, and WgpuProgram.has returns true because 1 is below the inferred length of 3. The setter performs no write because the binding is absent. The custom draw treats the name as valid and skips its missing-uniform warning, even though the program declares no uniform at that slot.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "line",
+   "cause": "existence is inferred from the highest sampler index",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Fractional scissor origins select different rows across backends",
+   "where": "packages/renderer/src/gpu/scissor.ts:5 (clampScissor)",
+   "severity": "medium",
+   "scenario": "On an 8×8 target, use a scissor at x=0, y=0.5 with width=8 and height=1. GpuRect accepts the fractional position. WebGL passes y=0.5 directly to its integer scissor API, so it clips to bottom-up row 0. WebGPU clamps first and flips y to 6.5 before integer conversion, so it clips to top-down row 6, which is bottom-up row 1. A scissored clear can erase a different row after switching backends.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgl/glCache.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+   ],
+   "size": "function",
+   "cause": "rounding after the origin flip",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A resolve that copies no pixels hides valid WebGL mipmaps",
+   "where": "packages/renderer/src/gpu/resolveTarget.ts:3 (checkResolveTarget)",
+   "severity": "low",
+   "scenario": "Generate mipmaps for the color of an 8×8 destination, enable mipmap sampling, then resolve an 8×8 source into it at x=8, y=0. The copy is entirely outside the destination. WebGPU's clipped extent is empty, so it keeps the mipmaps. WebGL blits no pixels but still calls dropTextureMips, so the next minified draw samples only level 0 even though all mip levels still describe the image.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "function",
+   "cause": "empty resolve still invalidates mips",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Uniform write validation ignores the destination's element type and shape",
+   "where": "packages/renderer/src/gpu/uniformTypes.ts:12 (uniformWriteLength)",
+   "severity": "medium",
+   "scenario": "Look up a float uniform and call set('u_alpha', 'float', [0.25, 0.75]). The input has whole float elements and passes the range check. WebGL issues uniform1fv with two values for a non-array uniform, which fails with INVALID_OPERATION and leaves its old value. WebGPU writes 0.25 and ignores the second value. A second discrepancy arises for set('u_color', 'float', [0.25]) on a vec4 uniform: WebGL rejects the setter and WebGPU changes the first component.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "design",
+   "cause": "validation checks only the source range",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Zero-width target attachments disagree on the size accepted by whole writes",
+   "where": "packages/renderer/src/gpu/textureWrite.ts:36 (checkAttachmentWrite)",
+   "severity": "low",
+   "scenario": "Create a single-sampled 0×8 target while a surface has no horizontal space and clear its color texture with writeTexture(color, { width: target.width, height: target.height, data: null }). Both backends allocate 1×8 physical storage and report a 0×8 target. WebGL records the physical width on the color texture, so the shared check throws. WebGPU records the logical width and accepts the same write.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts",
+    "packages/renderer/src/gpu/webgl/glResources.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "design",
+   "cause": "physical and logical attachment extents are conflated",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Looking up a sampler array's slot zero admits an indexed base-name write only on WebGL",
+   "where": "packages/renderer/src/gpu/samplerIndex.ts:9 (samplerSlot)",
+   "severity": "low",
+   "scenario": "A program has a two-element sampler array. Look up u_layers[0], using the name WebGL reports for an active sampler array, then call setTexture('u_layers', texture, 1). WebGL explicitly accepts the slot-zero lookup as authorization for this indexed base-name write. WebGPU rejects the bare name in lookedUpName before resolving the sampler slot, and slot one continues sampling the dummy texture. The same lookup and indexed setter should agree across backends.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "sampler alias lookup and slot resolution use different names",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A zero-instance draw discards valid WebGL mipmaps",
+   "where": "packages/renderer/src/gpu/types.ts:331 (GpuDevice.draw)",
+   "severity": "low",
+   "scenario": "With mipmaps already generated for the target's color, issue a draw with color writes enabled and an instance count from an empty visible-instance list. WebGPU returns immediately. WebGL drops the mip levels before issuing a zero-instance draw, so subsequent minified reads fall back to level 0 even though the draw wrote no pixels. The same occurs with a zero index count.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "line",
+   "cause": "mip invalidation precedes the no-work draw",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The pass clear contract omits that a color clear erases pick IDs",
+   "where": "packages/renderer/src/gpu/types.ts:121 (GpuPassDesc.clear)",
+   "severity": "low",
+   "scenario": "Draw pick IDs into a target with `ids: true`, then start another pass with `clear: { color: true }` to repaint the visual color while reusing the ID buffer. The clear description names color and stencil and the API otherwise distinguishes color attachment 0 from the ID attachment. Both backends clear the IDs inside the scissor too. A later `readIds` reports no hits there unless the caller redraws IDs.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "line",
+   "cause": "the clear contract omits its effect on attachment 1",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Boolean array uploads truncate fractional true values to false",
+   "where": "packages/renderer/src/gpu/uniformTypes.ts:27 (uniformTypeAccepts), packages/renderer/src/gpu/types.ts:215 (GpuProgram.set)",
+   "severity": "medium",
+   "scenario": "A custom GLSL shader uses both entries of a `bool[2]` uniform and the draw supplies `[0.5, 0]`. The scalar boolean path accepts a float and GL interprets 0.5 as true. The array path in `draw/customShader.ts` uses the reflected `bool` type, which `webgl/uniformUpload.ts` sends through `uniform1iv`. The integer conversion truncates 0.5 to zero before GL sees it, so the corresponding array entry is false. Boolean uploads need to preserve the nonzero test across the two paths.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/uniformUpload.ts"
+   ],
+   "size": "function",
+   "cause": "integer conversion before boolean conversion",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Writing multiple elements through a WGSL wrapper around an array throws",
+   "where": "packages/renderer/src/gpu/uniformTypes.ts:55 (checkUniformType), packages/renderer/src/gpu/types.ts:215 (GpuProgram.set)",
+   "severity": "medium",
+   "scenario": "Give a WGSL uniform block a member `u_weights: Weights`, where `Weights` has one member of type `array<vec4f, 2>`. Look up `u_weights` and call `set('u_weights', 'vec4', [1, 2, 3, 4, 5, 6, 7, 8])`. The documented single-member wrapper path recognizes the element as `vec4`, but `wgslUniforms.ts` marks it as a non-array because the outer member is a struct. The write throws even though the block writer supports both elements.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslUniforms.ts"
+   ],
+   "size": "function",
+   "cause": "element type unwraps the struct while array detection stops at it",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Whole WGSL modules lose the viewport offset when drawn into a retained tile",
+   "where": "packages/renderer/src/gpu/types.ts:126 (GpuPassDesc.viewport)",
+   "severity": "medium",
+   "scenario": "Register a whole WGSL module with its own vertex entry point, as the renderer README permits, and draw it in a retained layer whose scratch target is smaller than the frame viewport. draw/retained.ts slides the frame viewport past the scratch edges so the tile receives one crop of the frame. wgpuFrame.ts clamps that viewport, but WebGPUDevice.draw only binds the compensating transform for modules declaring the kit's reserved NDC uniform. An ordinary whole module therefore maps clip space onto the clamped rectangle, stretching or repeating the full viewport's contents instead of drawing the requested crop.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/README.md",
+    "docs/guide/content/reference/04-drawing/02-the-renderer.md"
+   ],
+   "size": "design",
+   "cause": "viewport equivalence depends on an undeclared shader contract",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     31,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Boolean uniform writes are exposed as portable even though WGSL cannot declare a matching uniform",
+   "where": "packages/renderer/src/gpu/uniformTypes.ts:27 (uniformTypeAccepts)",
+   "severity": "low",
+   "scenario": "Bind the same enabled flag in both versions of a program with set('enabled', 'bool', [1]). A GLSL bool uniform accepts it. A WGSL uniform needs host-shareable storage, so its equivalent flag is an i32 or u32 read as a condition. The shared compatibility check rejects bool against both reflected types and the WebGPU write throws. The same mismatch applies to boolean vectors and their integer representations. The portable API needs to specify the accepted representation or model the distinction in its types.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "design",
+   "cause": "boolean compatibility models GLSL storage only",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Looking up sampler element zero authorizes writes to other slots through the bare name",
+   "where": "packages/renderer/src/gpu/samplerIndex.ts:19 (samplerLookedUp)",
+   "severity": "medium",
+   "scenario": "On a two-element sampler whose two slots are active, call lookupUniforms(['u_layers[0]']) without automatic reflection. setTexture('u_layers[1]', tex) is ignored because slot 1 was left out. setTexture('u_layers', tex, 1) updates the same slot because authorization sees a bare name and accepts the slot-zero lookup before the effective index is known. Both spellings address slot 1 and should make the same authorization decision.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/samplerNames.test.ts"
+   ],
+   "size": "function",
+   "cause": "lookup authorization ignores the effective slot",
+   "confidence": "sure",
+   "recurs": "D58",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The index restart guard misses a Uint16Array created in another window, so its restart-value indices go unchecked",
+   "where": "packages/renderer/src/gpu/bufferWrite.ts:23 (checkIndices)",
+   "severity": "low",
+   "scenario": "A host drawing a mesh loaded by a same-origin iframe passes the iframe's `Uint16Array([65534, 65535, 0])` to `createBuffer('index', ...)` and creates uint16 geometry. This is the typed array covered by the documented restart check, but its constructor comes from the iframe. The local `instanceof Uint16Array` test skips it, so WebGL drops the triangle at the restart value and WebGPU reads vertex 65535. The documented guard should reject the upload on both.",
+   "size": "line",
+   "cause": "realm-specific typed array detection",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The program source type accepts a source that specifies neither shader language",
+   "where": "packages/renderer/src/gpu/types.ts:242 (GpuProgramSource)",
+   "severity": "low",
+   "scenario": "A caller builds a source object from optional GLSL and WGSL strings and hands it to `createProgram`. When both are omitted, the object still satisfies the declared source type. Both concrete devices immediately throw for a missing language, so this shape cannot create a program anywhere. The type can require at least one of the two shader sources.",
+   "size": "design",
+   "cause": "independently optional shader source fields",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A negative bracketed sampler index silently drops the texture write",
+   "where": "packages/renderer/src/gpu/samplerIndex.ts:10 (samplerSlot)",
+   "severity": "low",
+   "scenario": "After looking up an active two-element sampler named `u_layers`, a caller interpolates a layer lookup result of `-1` into `setTexture('u_layers[-1]', texture)`. The parser keeps the entire name as the base, so both backends ignore the write and leave the previous texture bound. Passing the same index in `setTexture('u_layers', texture, -1)` throws, as does the positive out-of-range bracketed spelling `u_layers[2]`.",
+   "size": "line",
+   "cause": "bracket parser only recognizes unsigned indices",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The buffer write contract gives the wrong default length for a nonzero source offset",
+   "where": "packages/renderer/src/gpu/types.ts:333 (GpuDevice.writeBuffer)",
+   "severity": "low",
+   "scenario": "A caller passes a four-element `Float32Array` and a source offset of 1 without a length. Both backends write the final three elements, whereas the interface says the default is all four. The contract should specify the remaining elements, and that a `DataView` range is measured in bytes.",
+   "size": "line",
+   "cause": "default range described independently of its start",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The shared program options promise pick output injection on a backend that ignores them",
+   "where": "packages/renderer/src/gpu/types.ts:249 (GpuProgramOptions.ids)",
+   "severity": "low",
+   "scenario": "Create a program from a whole WGSL module with a single color output and pass `{ ids: true }` through the typed `GpuDevice.createProgram` interface. Draw it with `ids: true` on an ID target. WebGPU discards the program options, so the pipeline sees no location-1 output and keeps the old pick IDs. The interface promises injection by default and accepts the explicit option. WGSL injection is provided by the higher-level prelude, so this option should be scoped to GLSL if the device will continue to compile whole WGSL modules as supplied.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "design",
+   "cause": "GLSL injection option exposed on the shared device interface",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Looking up a scalar sampler through its zero alias (name[0]) only works on WebGPU",
+   "where": "packages/renderer/src/gpu/samplerIndex.ts:17 (samplerLookedUp)",
+   "severity": "low",
+   "scenario": "The scalar `u_tex` in the paired shaders in samplerNames.test.ts accepts `setTexture('u_tex[0]', texture)` after a base-name lookup. Reverse the spelling by looking up only `u_tex[0]` and then binding `u_tex`. WebGPU records the alias verbatim and binds the scalar. A real WebGL driver returns null for the lookup of a subscript on a scalar, so GlProgram drops the alias before the shared helper sees it and the shader samples the unset texture. Normalizing the supported alias consistently at lookup would let both bind it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts"
+   ],
+   "size": "function",
+   "cause": "sampler alias normalization happens after native uniform lookup",
+   "confidence": "likely",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Fractional resolve coordinates can copy different source texels on the two backends",
+   "where": "packages/renderer/src/gpu/resolveTarget.ts:20 (clipResolve)",
+   "severity": "low",
+   "scenario": "Copy a two-pixel stripe whose pixels are red and blue into an ordinary single-sampled target at x = -0.5, as can occur when converting a placement to device pixels. The helper keeps sx = 0.5 and width = 1.5. WebGL truncates the endpoints and scales source [0, 2) into destination [0, 1). WebGPU truncates the origin and the extent separately and copies the red texel from source [0, 1). The shared resolve operation should choose one set of whole texels or reject the fractional rectangle on both backends.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "function",
+   "cause": "subpixel clipping before backend-specific integer conversion",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Looking up a numeric uniform array by its base name leaves element writes backend-dependent",
+   "where": "packages/renderer/src/gpu/types.ts:194 (GpuProgram.lookupUniforms)",
+   "severity": "medium",
+   "scenario": "Use paired shaders with an active two-element vector uniform array. Call `lookupUniforms(['u_colors'])` and then `set('u_colors[1]', 'vec4', [1, 0, 0, 1])`. WebGPU authorizes the element through the root in lookedUpName and writes the second vector. WebGL looks up only the exact setter name in its location maps and leaves the second vector unchanged. The shared lookup contract needs one rule for whether a base lookup authorizes an element setter.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "root authorization on one backend and exact location lookup on the other",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
   }
  ],
  "lines": 1674,
- "reviewAt": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+ "reviewAt": "628b00c6d1bc194dab15bd60b791a526977fe05d",
  "fixMoves": [
   {
    "run": 125,
@@ -1553,6 +2333,20 @@
    "after": 20,
    "from": "bbcca40054790430ede43a2b534a74b5912ab8a8",
    "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "changed": true
+  },
+  {
+   "run": 1410,
+   "after": 23,
+   "from": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "to": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "changed": true
+  },
+  {
+   "run": 1924,
+   "after": 29,
+   "from": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+   "to": "628b00c6d1bc194dab15bd60b791a526977fe05d",
    "changed": true
   }
  ],
@@ -1575,6 +2369,13 @@
    "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
    "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "kept": 1
+  },
+  {
+   "after": 23,
+   "from": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "to": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+   "kept": 0.941,
+   "gained": 1
   }
  ],
  "spotFixes": [

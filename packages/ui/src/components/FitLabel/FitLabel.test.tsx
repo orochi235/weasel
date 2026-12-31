@@ -262,6 +262,7 @@ describe('useFitScope', () => {
 
   it('takes its marks off a host it does not own when it unmounts', () => {
     const host = document.body.appendChild(document.createElement('div'));
+    vi.spyOn(host, 'getClientRects').mockReturnValue({ length: 1 } as DOMRectList);
     function Controller({ target, children }: { target: RefObject<HTMLElement | null>; children: ReactNode }) {
       return <FitScope value={useFitScope(target)}>{children}</FitScope>;
     }
@@ -273,4 +274,35 @@ describe('useFitScope', () => {
     expect(host.style.getPropertyValue('--fit-natural')).toBe('');
     host.remove();
   });
+});
+
+it('refits changed hidden forms in a scope that ignores moves', () => {
+  const overflows = (el: HTMLElement) => el.textContent === 'Fit to selection';
+  const moves = () => true;
+  function Room({ full }: { full: string }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref, { moves, overflows });
+    return <div ref={ref}><FitScope value={fit}><FitLabel forms={[full, 'Fit']} /></FitScope></div>;
+  }
+  const { container, rerender } = render(<Room full="Fit to selection" />);
+  expect(container.textContent).toBe('Fit');
+  rerender(<Room full="Fit selection" />);
+  expect(container.textContent).toBe('Fit selection');
+});
+
+it('refits when inline display changes inside a fixed room', async () => {
+  const overflows = (el: HTMLElement) => el.querySelector('i')?.style.display !== 'none' && el.textContent === 'Tracking';
+  function Room({ show }: { show: boolean }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref, { overflows });
+    return <div ref={ref}><i style={{ display: show ? 'inline' : 'none' }} />
+      <FitScope value={fit}><FitLabel forms={['Tracking', 'Track']} /></FitScope>
+    </div>;
+  }
+  const { container, rerender } = render(<Room show={false} />);
+  expect(container.textContent).toBe('Tracking');
+  await act(async () => rerender(<Room show />));
+  expect(container.textContent).toBe('Track');
+  await act(async () => rerender(<Room show={false} />));
+  expect(container.textContent).toBe('Tracking');
 });

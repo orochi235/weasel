@@ -12,8 +12,9 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { useFitMutations } from './fitMutations';
 import { useScaleStage, type FitScale, type FitScaleOptions } from './fitScale';
-import { clientSizeAlong, forgetRoom, lineChanged, overflowsAlong, prepareRoom, releaseRoom, settleSpent, type FitAxis, type FitRoom } from './fitRoom';
+import { forgetRoom, outgrewRoom, roomSize, lineChanged, overflowsAlong, prepareRoom, releaseRoom, settleSpent, type FitAxis, type FitRoom } from './fitRoom';
 import { useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 
 /**
@@ -30,8 +31,8 @@ export function labelForms(name: ReactNode, short?: readonly ReactNode[]): reado
 export interface FitScopeValue {
   /** How many forms down every label in the scope steps. */
   readonly step: number;
-  /** Counts a label holding `depth` forms toward the scope; returns its release. */
-  readonly register: (depth: number) => () => void;
+  /** Counts a label holding these forms toward the scope; returns its release. */
+  readonly register: (forms: readonly ReactNode[]) => () => void;
   /** The scale stage of the nearest scope that runs one, or null. */
   readonly scale?: FitScale | null;
   /** Whether the scope has no shorter form left to step to: every label is at its last form, or it holds none with
@@ -67,17 +68,17 @@ function useFontLoads(el: HTMLElement | null, onLoad: (el: HTMLElement) => void)
   }, [el, onLoad]);
 }
 
-/** The depths of the labels in a scope, sorted, and what each registers with, which `outer`'s scope hears too. */
-function useLabelDepths(outer: FitScopeValue['register'] | undefined): { labels: readonly number[]; register: FitScopeValue['register'] } {
-  const [labels, setLabels] = useState<readonly number[]>([]);
-  const counted = useRef(new Map<symbol, number>());
+/** The forms of the labels in a scope, and what each registers with, which `outer`'s scope hears too. */
+function useLabelForms(outer: FitScopeValue['register'] | undefined): { labels: readonly (readonly ReactNode[])[]; register: FitScopeValue['register'] } {
+  const [labels, setLabels] = useState<readonly (readonly ReactNode[])[]>([]);
+  const counted = useRef(new Map<symbol, readonly ReactNode[]>());
   const register = useCallback(
-    (depth: number) => {
+    (forms: readonly ReactNode[]) => {
       const id = Symbol('fit-label');
-      const recount = (): void => setLabels([...counted.current.values()].sort((a, b) => a - b));
-      counted.current.set(id, depth);
+      const recount = (): void => setLabels([...counted.current.values()]);
+      counted.current.set(id, forms);
       recount();
-      const releaseOuter = outer?.(depth);
+      const releaseOuter = outer?.(forms);
       return () => {
         counted.current.delete(id);
         recount();
@@ -89,8 +90,16 @@ function useLabelDepths(outer: FitScopeValue['register'] | undefined): { labels:
   return { labels, register };
 }
 
-/** Whether two lists of label depths, each sorted, hold the same depths. */
-const sameDepths = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((d, i) => d === b[i]);
+function sameLabelForms(a: readonly (readonly ReactNode[])[], b: readonly (readonly ReactNode[])[]): boolean {
+  if (a.length !== b.length) return false;
+  const remaining = [...b];
+  for (const forms of a) {
+    const match = remaining.findIndex((other) => sameContent(forms, other, 1));
+    if (match < 0) return false;
+    remaining.splice(match, 1);
+  }
+  return true;
+}
 
 /**
  * Steps a scope's labels again whenever its element is resized. Only the element is observed: its parent can be
@@ -118,13 +127,13 @@ function useRoomObserver(
         return;
       }
       const at = room.steppedAt;
-      if (depth >= 2 && at !== null && clientSizeAlong(el, axis) > at + 0.5 && !waits()) {
+      if (depth >= 2 && at !== null && outgrewRoom(el, at, axis) && !waits()) {
         room.steppedAt = null;
         flushSync(() => setOwn(0));
       } else if (depth >= 2 && shouldStep()) {
         flushSync(() => setOwn((s) => s + 1));
       }
-      if (room.spentAt !== null || overflows.current(el)) recheck();
+      if (!room.measured || room.spentAt !== null || overflows.current(el)) recheck();
     });
   }, [el, axis, depth, roomRef, shouldStep, recheck, waits, setOwn, overflows]);
 }
@@ -139,7 +148,7 @@ function useRoomObserver(
  * so does a web font finishing loading.
  *
  * The room runs along the element's inline axis, or with `axis: 'block'` along
- * its block axis, as a column's does: every size here is the one along it.
+ * its block axis, as a column's does.
  *
  * Only the element is measured, never its parent, so its box has to take the
  * shape of its room whatever forms it shows: it fills the room, or it is
@@ -157,7 +166,7 @@ function useRoomObserver(
  *
  * Once every label is at its last form and the element still overflows, it
  * carries `data-fit-spent`, for a layout to give it more room, until it grows
- * wider than it was with that room.
+ * past its size with that room along the fit axis, or along either axis with a custom overflow predicate.
  *
  * Given `scale`, the scope also runs a scale stage: members that
  * join it through {@link useFitScale} each fit a form to their own room by
@@ -170,7 +179,7 @@ function useRoomObserver(
  *
  * Any change to what the element holds refits from the full forms. `moves` names a change that only moves content
  * within it, which changes no label's length: a batch of mutations it answers true for every one of refits nothing,
- * and given it, a label that remounts with the depth it had refits nothing either.
+ * and given it, a label that remounts with the forms it had refits nothing either.
  *
  * While `still`, no label lengthens: what would refit from the full forms waits until it is over, though labels go on
  * shortening. For a host with something open that a refit would move.
@@ -185,6 +194,7 @@ export function useFitScope(
     axis?: FitAxis;
   } = {},
 ): FitScopeValue {
+  const both = overflowsOption !== undefined;
   const overflows = useLatest(overflowsOption ?? ((el: HTMLElement) => overflowsAlong(el, axis)));
   const moves = useLatest(movesOption);
   const quiet = useRef({ still, owed: false });
@@ -200,7 +210,7 @@ export function useFitScope(
   const el = useCommittedElement(ref);
   const scale = useScaleStage(el, scaleOptions) ?? outer?.scale ?? null;
   const [own, setOwn] = useState(0);
-  const { labels, register } = useLabelDepths(outer?.register);
+  const { labels, register } = useLabelForms(outer?.register);
   const [check, setCheck] = useState(0);
   const recheck = useCallback(() => setCheck((c) => c + 1), []);
   const roomRef = useRef<FitRoom>({ steppedAt: null, spentAt: null, measured: false });
@@ -213,7 +223,7 @@ export function useFitScope(
     return () => releaseRoom(el, room);
   }, [el]);
 
-  const depth = labels.reduce((max, d) => Math.max(max, d), 0);
+  const depth = labels.reduce((max, d) => Math.max(max, d.length), 0);
   const ownRef = useRef(own);
   useLayoutEffect(() => {
     ownRef.current = own;
@@ -221,11 +231,11 @@ export function useFitScope(
   /** Whether the element overflows and a label has a shorter form left; records the room if so. */
   const shouldStep = useCallback((): boolean => {
     if (!el || ownRef.current >= depth - 1 || !overflows.current(el)) return false;
-    roomRef.current.steppedAt = clientSizeAlong(el, axis);
+    roomRef.current.steppedAt = roomSize(el, axis, both);
     // Stepped while `still`, it may have counted lengths of an earlier step.
     waits();
     return true;
-  }, [el, axis, depth, overflows, waits]);
+  }, [el, axis, both, depth, overflows, waits]);
 
   const mutations = useRef<MutationObserver | null>(null);
   const fittedFor = useRef({ labels, el: null as HTMLElement | null, own, step, axis, predicate: overflowsOption });
@@ -237,8 +247,8 @@ export function useFitScope(
     // An inline predicate can change identity when this effect commits its own step.
     const changedPredicate = previous.axis !== axis || (previous.own === own && previous.predicate !== overflowsOption);
     // Given `moves`, a label remounted elsewhere in the scope, as a bar's cell moving into its lane, which leaves and
-    // rejoins in one commit, is the same label: what changed in it reaches the scope as a mutation.
-    const changedLabels = previous.labels !== labels && !(moves.current !== undefined && sameDepths(previous.labels, labels));
+    // rejoins in one commit, is the same label when its forms match.
+    const changedLabels = previous.labels !== labels && !(moves.current !== undefined && sameLabelForms(previous.labels, labels));
     const changedLine = el !== null && lineChanged(el, room, axis);
     if (previous.el !== el || ((changedLabels || changedPredicate || changedLine) && !waits())) {
       forgetRoom(el, room);
@@ -252,8 +262,8 @@ export function useFitScope(
     // The full forms are the ones shown, an outer scope's step included.
     prepareRoom(el, room, depth, step === 0, axis);
     if (shouldStep()) setOwn(own + 1);
-    else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current, axis);
-  }, [el, axis, depth, labels, own, step, check, shouldStep, overflows, overflowsOption, moves, waits]);
+    else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current, axis, both);
+  }, [el, axis, both, depth, labels, own, step, check, shouldStep, overflows, overflowsOption, moves, waits]);
 
   // Labels set in a fallback font may have stepped further than the face that loads needs, with no change in
   // the room to say so.
@@ -273,25 +283,7 @@ export function useFitScope(
     refit(el);
   }, [still, el, refit]);
 
-  useLayoutEffect(() => {
-    if (!el || depth < 1) return;
-    const observer = new MutationObserver((records) => {
-      const moved = moves.current;
-      if (moved && records.every(moved)) return;
-      flushSync(() => refit(el));
-    });
-    observer.observe(el, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributeFilter: ['hidden', 'class'],
-    });
-    mutations.current = observer;
-    return () => {
-      observer.disconnect();
-      mutations.current = null;
-    };
-  }, [el, depth, refit, moves]);
+  useFitMutations(el, depth, mutations, moves, refit);
 
   useRoomObserver(el, axis, depth, roomRef, shouldStep, recheck, waits, setOwn, overflows);
 
@@ -341,7 +333,7 @@ export function FitLabel({ forms }: { forms: readonly ReactNode[] }) {
     const previous = active.current;
     if (previous?.register === register && sameContent(previous?.forms, forms, 1)) return;
     previous?.release?.();
-    active.current = { forms, register, release: register?.(depth) };
+    active.current = { forms, register, release: register?.(forms) };
   });
   useLayoutEffect(() => () => {
     active.current?.release?.();

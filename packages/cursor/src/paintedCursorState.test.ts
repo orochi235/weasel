@@ -94,6 +94,28 @@ describe('createPaintedCursorState', () => {
     expect(state.current()).toEqual({ cursor: ring, at: { x: 3, y: 4 } });
   });
 
+  describe('changes made inside a pointer reader', () => {
+    const measured = { x: 4, y: 5 };
+    const moved = { x: 6, y: 7 };
+    const turned = { ...ring, angle: 1 };
+    type State = ReturnType<typeof createPaintedCursorState>;
+
+    it.each([
+      ['hide the cursor', (state: State) => state.setOverride('none'), null],
+      ['replace the cursor', (state: State) => state.setOverride(turned), { cursor: turned, at: measured }],
+      ['clear the pointer', (state: State) => state.clearPointer(), null],
+      ['replace the pointer', (state: State) => state.setPointer(moved.x, moved.y), { cursor: ring, at: moved }],
+    ] as const)('uses the new state when the reader can %s', (_, update, frame) => {
+      const state = createPaintedCursorState();
+      state.setBase(ring);
+      state.setPointerFrom(() => {
+        update(state);
+        return measured;
+      });
+      expect(state.current()).toEqual(frame);
+    });
+  });
+
   it('stores a cursor that differs only in its fallback, without a redraw', () => {
     const state = createPaintedCursorState();
     state.setBase({ ...ring, fallback: 'crosshair' });

@@ -71,7 +71,7 @@ describe('createSpanSnap.end about another point', () => {
       expect(span.end({ x, y: 10 }, held, { x: 0, y: 8 }).point).toMatchObject({ x, y: expect.closeTo(8, 9) });
     }
     expect(begun).toEqual([undefined, { x: 0, y: 0 }, { x: 0, y: 8 }]);
-    expect(span.landingAt({ x: 0, y: 0 })).toBe('landed');
+    expect(span.landingAt('start', { x: 0, y: 0 })).toBe('landed');
   });
 });
 
@@ -92,16 +92,39 @@ describe('createSpanSnap.landingAt', () => {
     const span = createSpanSnap(grid);
     span.start({ x: 1.2, y: 2.1 }, FREE);
     span.end({ x: 4.8, y: 6.3 }, FREE);
-    expect(span.landingAt({ x: 1, y: 2 })).toEqual({ exact: { x: 1, y: 2 } });
-    expect(span.landingAt({ x: 5, y: 6 })).toEqual({ exact: { x: 5, y: 6 } });
-    expect(span.landingAt({ x: 5, y: 7 })).toBeUndefined();
+    expect(span.landingAt('start', { x: 1, y: 2 })).toEqual({ exact: { x: 1, y: 2 } });
+    expect(span.landingAt('end', { x: 5, y: 6 })).toEqual({ exact: { x: 5, y: 6 } });
+    expect(span.landingAt('end', { x: 5, y: 7 })).toBeUndefined();
+  });
+
+  it('keeps each landing with its endpoint when both project to the same point', () => {
+    const dep: SnapDep = {
+      begin: (req) => {
+        const inner = createBareSnapSession(req);
+        return {
+          ...inner,
+          at: (p, mods) => ({
+            ...inner.at(p, mods),
+            ...(mods.suspend ? {} : { landing: { ...p, z: req.origin ? 10 : 0 } }),
+          }),
+        };
+      },
+    };
+    const span = createSpanSnap(dep);
+    const point = { x: 1, y: 2 };
+    span.start(point, FREE);
+    span.end(point, FREE);
+    expect(span.landingAt('start', point)).toEqual({ ...point, z: 0 });
+    expect(span.landingAt('end', point)).toEqual({ ...point, z: 10 });
+    span.end(point, { ...FREE, suspend: true });
+    expect(span.landingAt('end', point)).toBeUndefined();
   });
 
   it('drops the start\'s landing once something else places the start', () => {
     const span = createSpanSnap(grid);
     span.start({ x: 1.2, y: 2.1 }, FREE);
     span.anchor({ x: 3, y: 3 });
-    expect(span.landingAt({ x: 1, y: 2 })).toBeUndefined();
+    expect(span.landingAt('start', { x: 1, y: 2 })).toBeUndefined();
   });
 
   it('drops the last end\'s landing when a new start is placed, by `start` or by `anchor`', () => {
@@ -121,10 +144,10 @@ describe('createSpanSnap.landingAt', () => {
     span.start({ x: 1.2, y: 2.1 }, FREE);
     span.end({ x: 4.8, y: 6.3 }, FREE);
     span.start({ x: 5, y: 6 }, { suspend: true, constrain: false });
-    expect(span.landingAt({ x: 5, y: 6 })).toBeUndefined();
+    expect(span.landingAt('end', { x: 5, y: 6 })).toBeUndefined();
     span.end({ x: 8.8, y: 8.8 }, FREE);
     span.anchor({ x: 2.5, y: 2.5 });
-    expect(span.landingAt({ x: 9, y: 9 })).toBeUndefined();
+    expect(span.landingAt('end', { x: 9, y: 9 })).toBeUndefined();
   });
 
   it('reports a start that `anchor` placed as not held, though the start it replaced was', () => {
@@ -135,4 +158,16 @@ describe('createSpanSnap.landingAt', () => {
     expect(span.startHeld()).toBe(false);
     span.close();
   });
+});
+
+it('shows the marks of the latest end after returning to the regular anchor', () => {
+  const store = createSnapOutcomeStore();
+  const span = createSpanSnap(sessionDep(sceneOfPaths([]), [dot], 1, store));
+  span.start({ x: 0, y: 0 }, FREE);
+  span.end({ x: 11, y: 10 }, FREE);
+  span.end({ x: 40, y: 40 }, FREE, { x: 20, y: 20 });
+  expect(store.held()).toBe(false);
+  const regular = span.end({ x: 11, y: 10 }, FREE);
+  expect(store.held()).toBe(true);
+  expect(store.get()).toEqual(regular.marks);
 });

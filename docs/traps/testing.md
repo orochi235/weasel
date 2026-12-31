@@ -31,7 +31,7 @@ is covered: `scripts/vitest-css-cache-key.ts` adds the sheets a CSS file reaches
 transform that reads another real file needs the same, through `configureVitest`'s
 `defineCacheKeyGenerator`. A virtual module is keyed by what its `load` returns, so it is safe.
 
-**Every jsdom test file runs in its own realm (`pool: 'vmThreads'`).** Its `Object`,
+**Every jsdom test file runs in its own realm (`pool: 'vmForks'`).** Its `Object`,
 `Set`, `RegExp` and `Uint8Array` are not Node's, and `structuredClone` hands back Node's,
 so an `instanceof` or `=== Object.prototype` check fails on a clone and `toEqual(new
 Set(…))` reports two identical values as different. Use `isPlainObject` from core, or
@@ -194,11 +194,12 @@ replace each vm worker about once a run (2026-10-22); vitest's default limit nev
 `heapUsed` without a GC. Nothing leaks (a worker over 319 files held a flat ~200 MB), so the
 limit only made the crash rarer: teitou crashed under it twelve times from 2026-12-23 to 2026-12-30. The cause is a V8 bug
 in any process with more than 2^23 (8.4 million) JS dispatch handles, about one per closure site per realm, and
-`vmThreads` keeps every worker's in one table (`docs/TODO.md`, "Node crashes in a vm worker"). Raising or removing the
-limit makes it more likely. The process
+`vmThreads` keeps every worker's in one table. The jsdom projects moved to `vmForks`, a table per worker, on 2026-12-30
+(`docs/TODO.md`, "Node crashes in a vm worker"). Under `vmThreads` the process
 dies with no summary and no failed test. `scripts/vitest-overlap.mjs` prints `weasel: vitest-crashed: SIGSEGV in <part>` and
 exits 70, and `npm run test:fleet` places the run again, once; a second crash is its exit status (`docs/fleet.md`). A
-vitest called directly just dies.
+vitest called directly just dies. A `vmForks` worker that dies takes only itself: vitest reports `Worker exited unexpectedly`
+and the run is red, not 70.
 
 **jsdom keeps every Document a `DOMParser` makes, though not a tree taken out of it.** A deep run of svg's
 exporter properties died on teitou at the 4 GB heap limit ("ineffective mark-compacts", 2026-11-10). Measured

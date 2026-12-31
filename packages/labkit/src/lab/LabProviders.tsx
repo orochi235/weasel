@@ -43,7 +43,7 @@ export function LabProviders({
   return (
     <LabStoreProvider store={store}>
       <LabOverProvider over={kept}>
-        <LabContextProvider value={lab} commands={commands}>
+        <LabContextProvider value={lab}>
           <LabMarkStoresContext.Provider value={markStores}>
             <LabActions contextMenus={contextMenus} menuHost={false} root={root}>
               {children}

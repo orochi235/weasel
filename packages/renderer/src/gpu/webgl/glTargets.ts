@@ -23,14 +23,14 @@ export interface GlTarget extends GpuTarget {
 function emptyTexture(
   gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, storageWidth: number, storageHeight: number,
   filter: GpuFilter, opaque = false,
-): GlTexture {
+): GlTexture | null {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
   // RGB8: blending reads its destination alpha as 1, and sampling its alpha as 1, after any draw, a `copy` or a
   // zero factor included, as an opaque canvas's, and after a write to it, which drops the alpha given.
   const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
-    { width: storageWidth, height: storageHeight, data: null }, opaque ? 'rgb8' : 'rgba8');
-  texture.attachment = true;
+    { width: storageWidth, height: storageHeight, data: null }, opaque ? 'rgb8' : 'rgba8', true);
+  if (!texture) return null;
   texture.width = width;
   texture.height = height;
   return texture;
@@ -140,9 +140,9 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   if (requested > 0 && desc.opaque) throw new Error('weasel: an opaque target is single-sampled');
   const chosen = supportedSamples(gl, requested, desc.stencil === true);
   return allocating(gl, cache, (made) => {
-    const texture = (filter: GpuFilter, opaque?: boolean): GlTexture => {
+    const texture = (filter: GpuFilter, opaque?: boolean): GlTexture | null => {
       const t = emptyTexture(gl, cache, width, height, storageWidth, storageHeight, filter, opaque);
-      made.textures.push(t);
+      if (t) made.textures.push(t);
       return t;
     };
     const color = chosen > 0 ? null : texture(desc.filter ?? 'nearest', desc.opaque);
@@ -153,12 +153,18 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
     const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : chosen;
     const stencilSamples = stencil && chosen > 0 ? allocatedSamples(gl, stencil, chosen) : 1;
     const fbo = framebuffer(gl, made);
-    if (fbo) attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
+    const complete = fbo !== null && (color ?? colorRb) !== null && (!desc.ids || ids !== null) && (!desc.stencil || stencil !== null);
+    if (complete) attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
+    if (!complete || gl.isContextLost()) {
+      free(gl, cache, made);
+      return { kind: 'target', width, height, samples, fbo: null, color: null, ids: null,
+        renderbuffers: [], resolved: null, bytes: 0 };
+    }
     // The color and ids textures are counted with every mip level they hold.
     const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
     return {
       kind: 'target', width, height, samples, fbo, color, ids, renderbuffers: made.renderbuffers, resolved: null,
-      get bytes() { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+      get bytes(): number { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
     };
   });
 }
@@ -224,41 +230,42 @@ function resolvesDirectly(source: GlTarget, dest: GlTarget, { sx, sy, dx, dy, wi
 /** Copy what `extent` names (`clipResolve`, never empty) of `source` into `dest`. A multisampled source's color is
  *  undefined afterwards. */
 export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget, extent: ResolveExtent): void {
+  if (!source.fbo || !dest.fbo) return;
   const { sx, sy, dx, dy, width, height } = extent;
   const indirect = source.samples > 0 && !resolvesDirectly(source, dest, extent);
   // Before anything else changes: it throws where the copy cannot be allocated, leaving the source's samples whole.
   const via = indirect ? ensureResolved(gl, cache, source) : null;
   if (indirect && !via) return;
-  const scissor = cache.suspendScissor();
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
-  gl.readBuffer(gl.COLOR_ATTACHMENT0);
-  if (via) {
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, via);
-    gl.blitFramebuffer(sx, sy, sx + width, sy + height, sx, sy, sx + width, sy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, via);
-  }
-  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dest.fbo);
-  // A blit writes every enabled draw buffer, so an id target's ids too.
-  cache.setDrawBuffers(dest.fbo, dest.ids ? 'color' : 'single');
-  gl.blitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-  // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
-  // and again into textures drawn before, it leaves some of them transparent.
-  if (source.samples > 0) {
+  cache.withoutScissor(() => {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
-    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
-  }
-  if (dest.color) dropTextureMips(gl, cache, dest.color);
-  // Both bindings changed under the cache's single one.
-  cache.framebuffer = undefined;
-  if (scissor) cache.setScissor(scissor);
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+    if (via) {
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, via);
+      gl.blitFramebuffer(sx, sy, sx + width, sy + height, sx, sy, sx + width, sy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, via);
+    }
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dest.fbo);
+    // A blit writes every enabled draw buffer, so an id target's ids too.
+    cache.setDrawBuffers(dest.fbo, dest.ids ? 'color' : 'single');
+    gl.blitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
+    // and again into textures drawn before, it leaves some of them transparent.
+    if (source.samples > 0) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+    }
+    if (dest.color) dropTextureMips(gl, cache, dest.color);
+    // Both bindings changed under the cache's single one.
+    cache.framebuffer = undefined;
+  });
 }
 
 export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget, rect: GpuRect): Uint8Array {
   const bytes = new Uint8Array(rect.width * rect.height * 4);
-  if (!target.ids) return bytes;
+  if (!target.fbo || !target.ids) return bytes;
   cache.readingFrom(target.fbo, () => {
     gl.readBuffer(gl.COLOR_ATTACHMENT1);
-    readRgba(gl, rect, bytes);
+    readRgba(gl, cache, rect, bytes);
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
   });
   return bytes;
@@ -266,11 +273,6 @@ export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTa
 
 /** Read `rect` of the bound read buffer into `bytes`, under pack state another
  *  user of the context may have left set. */
-export function readRgba(gl: WebGL2RenderingContext, rect: GpuRect, bytes: Uint8Array): void {
-  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  gl.pixelStorei(gl.PACK_ALIGNMENT, 4);
-  gl.pixelStorei(gl.PACK_ROW_LENGTH, 0);
-  gl.pixelStorei(gl.PACK_SKIP_ROWS, 0);
-  gl.pixelStorei(gl.PACK_SKIP_PIXELS, 0);
-  gl.readPixels(rect.x, rect.y, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+export function readRgba(gl: WebGL2RenderingContext, cache: GlCache, rect: GpuRect, bytes: Uint8Array): void {
+  cache.withCpuPixelPack(() => gl.readPixels(rect.x, rect.y, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes));
 }

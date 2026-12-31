@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { useActionsRegistry } from '@weasel-js/core';
+import { PointerContextProvider, PointerScope, usePointerContext } from '@weasel-js/routing/react';
 import type { RecordCache } from '@weasel-js/storage';
 import { ThemeProvider, useThemeOptional } from '@weasel-js/theme/react';
 import { type Context, createElement, type ReactNode, use, useContext } from 'react';
@@ -109,6 +110,30 @@ describe('LabBoundary', () => {
     );
     render(tree);
     expect(seen).toEqual([]);
+  });
+
+  it('leaves sibling canvases below the boundary free to own separate pointers', () => {
+    const stores: ReturnType<typeof usePointerContext>[] = [];
+    function ReadPointer() {
+      stores.push(usePointerContext());
+      return null;
+    }
+    render(
+      <PointerContextProvider>
+        <ReadPointer />
+        <LabBoundary>
+          <ReadPointer />
+          <PointerScope>
+            <ReadPointer />
+          </PointerScope>
+          <PointerScope>
+            <ReadPointer />
+          </PointerScope>
+        </LabBoundary>
+      </PointerContextProvider>,
+    );
+    expect(stores[1]).toBeNull();
+    expect(new Set(stores).size).toBe(4);
   });
 
   it('gives its children an actions registry of their own, which the enclosing lab does not run', () => {

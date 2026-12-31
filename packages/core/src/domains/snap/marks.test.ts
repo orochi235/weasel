@@ -11,3 +11,8 @@ describe('distinct', () => {
     expect(distinct([line, point, again, other, point])).toEqual([line, point, other]);
   });
 });
+
+it('deduplicates marks regardless of field order, including their points', () => {
+  const first = { kind: 'point', at: { x: 1, y: 2 }, glyph: 'anchor' } as const;
+  expect(distinct([first, { glyph: 'anchor', at: { y: 2, x: 1 }, kind: 'point' }])).toEqual([first]);
+});

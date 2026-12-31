@@ -59,3 +59,12 @@ export function paintOverrideSources(overrides: PaintOverrides | undefined): Red
   if (overrides?.trimOverrides) sources.push(overrides.trimOverrides);
   return sources;
 }
+
+/** A stale palette cannot replace the colors for the current topology. */
+export function pathColorsOrBase(
+  colors: readonly number[] | undefined,
+  expected: number,
+  base: readonly number[] | undefined,
+): readonly number[] | undefined {
+  return colors === undefined || colors.length === expected ? colors : base;
+}

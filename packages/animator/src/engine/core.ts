@@ -8,7 +8,8 @@ import { createCodec, type Codec } from './codec';
 import type { ActiveAnimation, AnimationContext, AnimationSeed, Standing } from './context';
 import { createFrame, type AnimatorClock } from './frame';
 import { createHandoffs, type Handoffs } from './handoff/handoffs';
-import { createTargetBook, standingAxes, standingOf } from './offsets';
+import { standingAxes, standingOf } from './offsets';
+import { createTargetBook } from './targetBook';
 import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
 import { createUnshown } from './unshown';
@@ -105,6 +106,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   const unshown = createUnshown(table);
   const frame = createFrame({
     clock, table, codec, targets, hub, afterTicks, faults, subscribers, refold: refoldTouched,
+    idle: () => { targets.releaseDeparted(); codec.sweep(); },
     afterShow: () => handoffs.frame(), keepsTime: () => handoffs.any(), requestFrame: host.requestFrame, tripwire: host.tripwire,
   });
 

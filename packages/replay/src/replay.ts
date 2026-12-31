@@ -12,12 +12,16 @@
  *     between two inputs (a double-click's window) is what was recorded.
  */
 
-import { canLongPress, DOUBLE_CLICK_MAX_MS, LONG_PRESS_MS } from '@weasel-js/gestures';
+import { canLongPress, DOUBLE_CLICK_MAX_MS, LONG_PRESS_MS, markReplayedInput } from '@weasel-js/gestures';
 import { after } from '@weasel-js/registry';
+import { beginSurfaceReplay, takeSurfaceKeys } from '@weasel-js/routing';
 import { moveEndsPress } from './moveSampler';
 import { keyReleases, physicalKeyOf, type RecordedKey } from './eventRecords';
+import { buildDropEvent, buildPasteEvent } from './replayTransfer';
+import { ReplayHover } from './replayHover';
+import { replayPointerIds } from './replayPointerIds';
 import { holdLiveInput } from './liveInput';
-import { decodeModifiers, type RecordedClipboardItem, type Recording, type RecordedEvent } from './recorder';
+import { decodeModifiers, type RecordedPinch, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
 export interface ReplayOptions {
@@ -87,11 +91,31 @@ function clientOf(rec: Extract<RecordedEvent, { clientX: number }>, shift: Shift
   return { clientX: rec.clientX + shift.dx, clientY: rec.clientY + shift.dy };
 }
 
-function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
+function dispatchRecorded(rec: RecordedEvent, canvas: Element, target: EventTarget, native: Event): void {
+  if (rec.type !== 'keydown' || !rec.inField) {
+    target.dispatchEvent(native);
+    return;
+  }
+  const field = canvas.ownerDocument.createElement('input');
+  field.hidden = true;
+  canvas.ownerDocument.body.append(field);
+  try {
+    field.dispatchEvent(native);
+  } finally {
+    field.remove();
+  }
+}
+
+function pickTarget(rec: RecordedEvent, canvas: Element, native: Event, press: RecordedEvent | undefined): EventTarget {
+  if (rec.type === 'drop' || rec.type === 'gesturestart' || rec.type === 'gesturechange' || rec.type === 'gestureend') return canvas;
   if (rec.target === 'document') return canvas.ownerDocument;
-  // 'canvas' and 'other' both route to the canvas — 'other' may have come
-  // from an element the recorder couldn't classify (e.g. a sidebar button),
-  // but the canvas is a safe fallback since synthesized events bubble.
+  if (press && native instanceof PointerEvent && (rec.type === 'pointermove' || rec.type === 'pointerup' || rec.type === 'pointercancel')) {
+    const { left, top, right, bottom, width, height } = canvas.getBoundingClientRect();
+    const { clientX, clientY } = native;
+    if (width > 0 && height > 0 && (clientX < left || clientX >= right || clientY < top || clientY >= bottom)) {
+      return canvas.ownerDocument;
+    }
+  }
   return canvas;
 }
 
@@ -99,19 +123,20 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
  * A recorded move leaves out the fields its press already carries; `press` supplies them.
  * `primary` is whether the event's pointer is its type's primary one.
  */
-function buildPointerEvent(rec: Extract<RecordedEvent, { clientX: number }>, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
+function buildPointerEvent(rec: Extract<RecordedEvent, { clientX: number }>, press: RecordedEvent | undefined, primary: boolean, shift: Shift, pointerId: number): PointerEvent {
+  const boundary = rec.type === 'pointerenter' || rec.type === 'pointerleave';
   const from = rec.type === 'pointermove' && press ? press : rec;
   return new PointerEvent(rec.type, {
-    bubbles: rec.type !== 'pointerleave',
-    cancelable: rec.type !== 'pointerleave',
-    composed: rec.type !== 'pointerleave',
+    bubbles: !boundary,
+    cancelable: !boundary,
+    composed: !boundary,
     ...clientOf(rec, shift),
     // A move changes no button unless it says which: -1, as a live one reports.
     button: rec.button ?? (rec.type === 'pointermove' ? -1 : 0),
     buttons: rec.buttons ?? from.buttons ?? 0,
     ...decodeModifiers(rec),
     pointerType: from.pointerType ?? 'mouse',
-    pointerId: rec.pointerId ?? from.pointerId ?? 1,
+    pointerId,
     isPrimary: primary,
     ...(rec.pressure === undefined ? {} : { pressure: rec.pressure }),
     ...(rec.tiltX === undefined ? {} : { tiltX: rec.tiltX }),
@@ -129,7 +154,7 @@ class HeldPresses {
    *  none, the latest held. */
   of(rec: RecordedEvent): RecordedEvent | undefined {
     if (rec.pointerId !== undefined) return this.byId.get(rec.pointerId)?.press;
-    return rec.type === 'pointermove' ? [...this.byId.values()].at(-1)?.press : undefined;
+    return rec.type === 'pointermove' ? [...this.byId.values()].at(-1)?.press : this.byId.get(1)?.press;
   }
 
   /** Whether `rec`'s pointer is primary: as its press recorded it, through its release. A press that does not say
@@ -154,11 +179,6 @@ class HeldPresses {
       this.byId.set(id, { press: { ...rec, origin }, primary });
     } else if (rec.type === 'pointerup' || rec.type === 'pointercancel' ||
       (rec.type === 'pointermove' && moveEndsPress(press?.buttons, rec.buttons))) this.byId.delete(id);
-  }
-
-  /** Whether the replay holds `pointerId` down. */
-  holds(pointerId: number): boolean {
-    return this.byId.has(pointerId);
   }
 
   /** Whether a touch or pen press is held, which a recognizer may be timing toward a long-press. */
@@ -214,59 +234,27 @@ function buildKeyboardEvent(rec: Extract<RecordedEvent, { key: string }>): Keybo
   });
 }
 
-/** The clipboard a replayed paste carries: a `DataTransfer` holding `items`, or where there is none (jsdom), a
- *  stand-in that answers the same reads. */
-function clipboardOf(items: readonly RecordedClipboardItem[]): DataTransfer {
-  const strings = items.filter((i) => i.kind === 'string');
-  const files = items.flatMap((i) => (i.kind === 'file' ? [fileOf(i)] : []));
-  if (typeof DataTransfer === 'function') {
-    const dt = new DataTransfer();
-    for (const { type, data } of strings) dt.setData(type, data);
-    for (const file of files) dt.items.add(file);
-    return dt;
-  }
-  const types = [...strings.map((s) => s.type), ...(files.length ? ['Files'] : [])];
-  return {
-    types, files, getData: (type: string) => strings.find((s) => s.type === type)?.data ?? '',
-  } as unknown as DataTransfer;
-}
-
-/** A recorded file as a `File`, which a recording loaded from disk already holds. */
-function fileOf(item: Extract<RecordedClipboardItem, { kind: 'file' }>): File {
-  return item.file instanceof File ? item.file : new File([item.file], item.name, { type: item.type });
-}
-
-/** A paste carrying `items`, bubbling and cancelable as a live one is. */
-function buildPasteEvent(items: readonly RecordedClipboardItem[]): Event {
-  const clipboardData = clipboardOf(items);
-  // Where there is no DataTransfer (jsdom), the event cannot be handed the stand-in in its init.
-  if (typeof ClipboardEvent === 'function' && typeof DataTransfer === 'function') {
-    const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true, composed: true, clipboardData });
-    // A browser that ignores the init's clipboard still reads the one given.
-    if (e.clipboardData === clipboardData || e.clipboardData?.types.length) return e;
-    Object.defineProperty(e, 'clipboardData', { value: clipboardData, configurable: true });
-    return e;
-  }
-  const e = new Event('paste', { bubbles: true, cancelable: true, composed: true });
-  Object.defineProperty(e, 'clipboardData', { value: clipboardData, configurable: true });
-  return e;
-}
-
-function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event {
+function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift, idOf: (id: number) => number): Event {
   switch (rec.type) {
     case 'pointerdown':
     case 'pointermove':
     case 'pointerup':
     case 'pointercancel':
+    case 'pointerenter':
     case 'pointerleave': {
       const press = held.of(rec);
-      return buildPointerEvent(rec, press, held.isPrimary(rec, press), shift);
+      return buildPointerEvent(rec, press, held.isPrimary(rec, press), shift, idOf(rec.pointerId ?? press?.pointerId ?? 1));
     }
-    case 'contextmenu':
-      return new MouseEvent('contextmenu', {
+    case 'contextmenu': {
+      const init = {
         bubbles: true, cancelable: true, composed: true, ...clientOf(rec, shift),
         button: rec.button, buttons: rec.buttons, ...decodeModifiers(rec),
-      });
+      };
+      const { pointerId, pointerType } = rec;
+      return pointerId !== undefined && pointerType !== undefined
+        ? new PointerEvent('contextmenu', { ...init, pointerId: pointerId < 0 || pointerType === '' ? pointerId : idOf(pointerId), pointerType })
+        : new MouseEvent('contextmenu', init);
+    }
     case 'wheel':
       return buildWheelEvent(rec, shift);
     case 'keydown':
@@ -274,6 +262,14 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event 
       return buildKeyboardEvent(rec);
     case 'paste':
       return buildPasteEvent(rec.items);
+    case 'drop':
+      return buildDropEvent(rec, clientOf(rec, shift));
+    case 'gesturestart':
+    case 'gesturechange':
+    case 'gestureend':
+      return Object.assign(new Event(rec.type, { bubbles: true, cancelable: true, composed: true }), {
+        ...clientOf(rec, shift), ...decodeModifiers(rec), scale: rec.scale, rotation: rec.rotation,
+      });
   }
 }
 
@@ -299,13 +295,6 @@ function stampEvent(native: Event, stamp: number): void {
   Object.defineProperty(native, 'timeStamp', { value: stamp, configurable: true });
 }
 
-/** End whatever live gesture and held key the canvas's window is in the middle of, as a window losing focus does: a
- *  press held as the replay starts would otherwise stay a gesture under the replayed input. */
-function endLiveInput(canvas: Element): void {
-  const win = canvas.ownerDocument.defaultView;
-  if (win) win.dispatchEvent(new FocusEvent('blur'));
-}
-
 /** Dispatch `rec`'s events in order, at recorded pace or as fast as frames allow. Resolves after the last
  *  event, or as soon as `opts.signal` aborts, having cancelled every press and released every key it still held.
  *  From before `beforeFirstEvent` until then, live input aimed at the canvas is held off it ({@link holdLiveInput}),
@@ -315,19 +304,20 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
   if (signal?.aborted) return;
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
-  const hold = holdLiveInput(opts.canvas, (id) => held.holds(id));
+  const releaseSurface = beginSurfaceReplay(opts.canvas);
   try {
-    endLiveInput(opts.canvas);
-    await play(rec, opts, held, hold.replaying);
+    const release = holdLiveInput(opts.canvas);
+    try {
+      await play(rec, opts, held);
+    } finally {
+      release();
+    }
   } finally {
-    hold.release();
+    releaseSurface();
   }
 }
 
-/** {@link replayRecording}'s run, with live input held, dispatching each event through `replaying`. */
-async function play(
-  rec: Recording, opts: ReplayOptions, held: HeldPresses, replaying: (dispatch: () => void) => void,
-): Promise<void> {
+async function play(rec: Recording, opts: ReplayOptions, held: HeldPresses): Promise<void> {
   const mode = opts.mode ?? 'realtime';
   const { signal } = opts;
   if (opts.beforeFirstEvent) {
@@ -336,13 +326,30 @@ async function play(
   }
   let origin = rec.origin;
   const keys = new HeldKeys();
+  const hover = new ReplayHover(opts.canvas);
+  const idOf = replayPointerIds();
+  let pinch: RecordedPinch | undefined;
   const fire = (ev: RecordedEvent, eventOrigin: Recording['origin'], stamp?: number): void => {
     const shift = shiftOf('clientX' in ev ? eventOrigin : undefined, opts.canvas);
-    const native = buildEvent(ev, held, shift);
+    const native = buildEvent(ev, held, shift, idOf);
+    markReplayedInput(native, opts.canvas);
     if (stamp !== undefined) stampEvent(native, stamp);
+    const target = pickTarget(ev, opts.canvas, native, held.of(ev));
     held.track(ev, eventOrigin);
     keys.track(ev);
-    replaying(() => pickTarget(ev, opts.canvas).dispatchEvent(native));
+    if (ev.type === 'gesturestart' || ev.type === 'gesturechange') pinch = { ...ev, origin: eventOrigin };
+    if (ev.type === 'gestureend') pinch = undefined;
+    hover.track(native, target);
+    if (ev.type === 'pointerenter' && native instanceof PointerEvent) {
+      const over = new PointerEvent('pointerover', { ...decodeModifiers(ev), bubbles: true, composed: true,
+        pointerId: native.pointerId, pointerType: native.pointerType, isPrimary: native.isPrimary,
+        clientX: native.clientX, clientY: native.clientY, buttons: native.buttons });
+      if (stamp !== undefined) stampEvent(over, stamp);
+      markReplayedInput(over, opts.canvas);
+      target.dispatchEvent(over);
+    }
+    if (ev.type === 'keydown' || ev.type === 'keyup' || ev.type === 'paste') takeSurfaceKeys(opts.canvas);
+    dispatchRecorded(ev, opts.canvas, target, native);
   };
   // A flush replay stamps each event at its recorded spacing, ending now, so every stamp is in the past, where a
   // recognizer reads it. A recording longer than the page has been open has its idle gaps shortened, and waits out
@@ -355,22 +362,33 @@ async function play(
   }
   // Each wait runs to its event's recorded time from the start, so time spent in handlers does not pile up.
   const start = performance.now();
-  const stampOf = (i: number): number | undefined => (mode === 'flush' ? start - times.at(-1)! + times[i] : undefined);
+  const stampOf = (i: number, t: number): number =>
+    mode === 'flush' ? start - times.at(-1)! + times[i] : Math.min(start + t, performance.now());
+  let holdStart: { wall: number; recorded: number } | undefined;
   try {
     for (let i = 0; i < rec.events.length; i++) {
       const ev = rec.events[i];
-      if (mode === 'realtime') await sleep(ev.t - (performance.now() - start), signal);
-      // A touch or pen held toward a long-press is timed in real time, so its recorded gaps are waited out.
-      else if (i > 0 && held.holdsLongPressable()) await Promise.all([rafTick(signal), sleep(times[i] - times[i - 1], signal)]);
+      if (mode === 'realtime') await sleep(start + ev.t - performance.now(), signal);
+      else if (holdStart) await sleep(holdStart.wall + ev.t - holdStart.recorded - performance.now(), signal);
       else if (i > 0) await rafTick(signal);
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
       if (signal?.aborted) return;
       origin = ev.origin ?? origin;
-      fire(ev, origin, stampOf(i));
+      const wall = performance.now();
+      fire(ev, origin, stampOf(i, ev.t));
+      if (held.holdsLongPressable()) holdStart ??= { wall, recorded: ev.t };
+      else holdStart = undefined;
+    }
+    if (rec.duration !== undefined) {
+      const deadline = mode === 'realtime' ? start + rec.duration
+        : holdStart && holdStart.wall + rec.duration - holdStart.recorded;
+      if (deadline !== undefined) await sleep(deadline - performance.now(), signal);
     }
   } finally {
     // A replay stopped, or a recording ended, mid-gesture: let go of what it holds, or the next real press lands in it.
     for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev, ev.origin);
+    if (pinch) fire({ ...pinch, type: 'gestureend' }, pinch.origin);
+    hover.clear();
   }
 }

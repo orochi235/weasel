@@ -178,7 +178,7 @@ the first time it draws one.
 - **A name the program does not declare warns once** per program and name. A uniform the shader never reads is
   removed by the driver and so warns too.
 - **The kit's uniforms are set every draw:** `u_bounds`, `u_proj`, `u_view` (the enclosing groups' transform),
-  `u_fragOrigin`, `u_screenToLocal`, and `u_worldOrigin`. `u_worldOrigin` stays 0 until the world point under
+  `u_fragOrigin`, `u_screenToLocal`, and `u_worldOrigin`, `u_worldPhase`. `u_worldOrigin` stays 0 until the world point under
   the bounds' corner is 8192 units or more from the origin, where it rebases so `v_worldLocal` keeps float32
   precision. A transform with no inverse sends zeros for both.
 - **The enclosing clip applies.** The kit maps group alpha and color matrices for WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply those operations themselves.

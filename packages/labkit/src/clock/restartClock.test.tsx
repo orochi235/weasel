@@ -89,11 +89,11 @@ describe('a snapshot loaded through the store', () => {
   });
 });
 
-/** Plays `clock` on by `ms`, ahead of the lab's own frames. */
+/** Plays `clock` on by `ms`, ahead of the lab's own frames. From a whole time, so the two syncs are exactly `ms` apart. */
 const play = (clock: ClockHandle['clock'], ms: number) =>
   act(() => {
     clock.rate = 1;
-    const from = performance.now() + 60_000;
+    const from = Math.ceil(performance.now()) + 60_000;
     clock.sync(from);
     clock.sync(from + ms);
   });

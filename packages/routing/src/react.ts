@@ -47,7 +47,7 @@ export type {
 export type { ToolNode } from './interactions/actions/activeToolContext';
 
 export {
-  PointerContextProvider, PointerScope, createPointerStore, usePointerContext, usePointerPosition,
+  PointerBoundary, PointerContextProvider, PointerScope, createPointerStore, usePointerContext, usePointerPosition,
 } from './ambient/PointerContext';
 export type { PointerContextValue, PointerWorldPos } from './ambient/PointerContext';
 export {

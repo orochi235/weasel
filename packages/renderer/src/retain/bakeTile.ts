@@ -11,19 +11,6 @@ import type { GlMat3, Rect } from '@weasel-js/geom';
 /** The frame context that draws into a scratch buffer, `view` the content's world → tile CSS pixels where the caller gave it. */
 type BakeContext = (target: NonNullable<DrawContext['renderTarget']>, view: GlMat3 | undefined, dpr: number) => DrawContext;
 
-/**
- * Draw `commands` into a new tile `size` texels a side. The commands are in the tile's own CSS pixel
- * space, y down, as a frame's are in CSS pixels; `contextFor` builds the frame
- * context that draws into the scratch buffer. The canvas's frame is untouched: bake before `render`.
- */
-export function bakeTile(
-  tiles: TileTextures, gpu: GpuDevice, commands: readonly DrawCommand[], size: number,
-  contextFor: BakeContext, view?: GlMat3, dpr = 1,
-): TileTexture {
-  drawTile(gpu, tiles.scratchFor(size), commands, size, contextFor, true, view, dpr);
-  return tiles.keep(size);
-}
-
 /** Draw `commands` into `scratch`, `size` texels a side, clearing it first when `clear`. */
 function drawTile(
   gpu: GpuDevice, scratch: GpuTarget, commands: readonly DrawCommand[], size: number,
@@ -130,7 +117,8 @@ export class BakedTiles implements RendererTiles {
     return this.offscreen(() => {
       this.beginFrame();
       try {
-        return bakeTile(this.textures, this.gpu, commands, size, this.contextFor, view, dpr);
+        drawTile(this.gpu, this.textures.scratchFor(size), commands, size, this.contextFor, true, view, dpr);
+        return this.usable() ? this.keep(size) : null;
       } finally {
         this.endFrame();
       }
@@ -140,24 +128,31 @@ export class BakedTiles implements RendererTiles {
   begin(size: number, view?: GlMat3, dpr = 1): TileBake | null {
     if (!this.usable()) return null;
     const bakeView = view?.slice();
-    const scratch = this.textures.ownScratch(size);
-    const generation = this.textures.generation;
-    let open = true;
-    const live = () => open && this.usable() && this.textures.generation === generation;
-    const run = (commands: readonly DrawCommand[], clear: boolean, part?: Rect) => this.offscreen(() => {
+    const run = (scratch: GpuTarget, commands: readonly DrawCommand[], clear: boolean, part?: Rect) => {
       this.beginFrame();
       try {
         drawTile(this.gpu, scratch, commands, size, this.contextFor, clear, bakeView, dpr, part);
       } finally {
         this.endFrame();
       }
+    };
+    const scratch = this.offscreen(() => {
+      const scratch = this.textures.ownScratch(size);
+      try {
+        run(scratch, [], true);
+        return scratch;
+      } catch (err) {
+        this.textures.free(scratch);
+        throw err;
+      }
     });
-    try {
-      run([], true);
-    } catch (err) {
+    if (!this.usable()) {
       this.textures.free(scratch);
-      throw err;
+      return null;
     }
+    const generation = this.textures.generation;
+    let open = true;
+    const live = () => open && this.usable() && this.textures.generation === generation;
     const cancel = () => {
       open = false;
       this.textures.free(scratch);
@@ -167,8 +162,10 @@ export class BakedTiles implements RendererTiles {
       draw: (commands, part) => {
         if (!live()) return false;
         try {
-          run(commands, false, part);
-          return true;
+          this.offscreen(() => run(scratch, commands, false, part));
+          if (live()) return true;
+          cancel();
+          return false;
         } catch (err) {
           cancel();
           throw err;
@@ -176,13 +173,20 @@ export class BakedTiles implements RendererTiles {
       },
       finish: () => {
         try {
-          return live() ? this.offscreen(() => this.textures.keep(size, scratch)) : null;
+          return live() ? this.offscreen(() => this.keep(size, scratch)) : null;
         } finally {
           cancel();
         }
       },
       cancel,
     };
+  }
+
+  private keep(size: number, scratch?: GpuTarget): TileTexture | null {
+    const tile = this.textures.keep(size, scratch);
+    if (this.usable()) return tile;
+    this.textures.release(tile);
+    return null;
   }
 
   release(tile: TileTexture): void {

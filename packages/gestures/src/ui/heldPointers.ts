@@ -1,6 +1,7 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { isMissedRelease, reportsButtons } from './missedRelease';
 import { documentOf } from './domNode';
+import { replayedInputSurface } from './replayedInput';
 import { listenOn } from './releaseListeners';
 
 /**
@@ -21,6 +22,8 @@ export interface HeldPointers {
   onEnd(listener: (id: number, event?: PointerEvent) => void): () => void;
   /** Follow the element when it moves into another document. */
   followDocument(): void;
+  /** End every pointer tracked on this surface. */
+  clear(): void;
   /** Stop reading. The element's listeners go with its last reader, and with them every hold. */
   release(): void;
 }
@@ -28,11 +31,12 @@ export interface HeldPointers {
 interface Tracker {
   readers: number;
   /** Pointer id to the buttons its press reported. */
-  held: Map<number, Pick<PointerEvent, 'buttons'>>;
+  held: Map<number, { buttons: number; replayed: boolean }>;
   changes: Emitter;
   ends: Emitter<[number, PointerEvent?]>;
   followDocument(): void;
   settle(event: PointerEvent): void;
+  clear(): void;
   detach(): void;
 }
 
@@ -50,6 +54,13 @@ function attach(element: Element): Tracker {
     ends.emit(id, e);
     changes.emit();
   };
+  const clearIds = (ids: number[]): void => {
+    const was = held.size;
+    for (const id of ids) held.delete(id);
+    for (const id of ids) ends.emit(id);
+    changed(was);
+  };
+  const clear = (): void => { clearIds([...held.keys()]); };
   const handlers = {
     up: (e: Event): void => { drop((e as PointerEvent).pointerId, e as PointerEvent); },
     down: (e: Event): void => { drop((e as PointerEvent).pointerId, e as PointerEvent); },
@@ -60,10 +71,7 @@ function attach(element: Element): Tracker {
     },
     // A window that loses focus may never deliver the release.
     blur: (): void => {
-      const ids = [...held.keys()];
-      held.clear();
-      for (const id of ids) ends.emit(id);
-      changed(ids.length);
+      clearIds([...held].filter(([, press]) => !press.replayed).map(([id]) => id));
     },
   };
   // The element can move to another document, whose releases bubble only there. A press taken in the old one has
@@ -75,13 +83,13 @@ function attach(element: Element): Tracker {
     unlisten();
     doc = element.ownerDocument;
     unlisten = listenOn(doc, handlers);
-    handlers.blur();
+    clear();
   };
   const down = (e: Event): void => {
     rehome();
     const p = e as PointerEvent;
     const was = held.size;
-    held.set(p.pointerId, { buttons: p.buttons });
+    held.set(p.pointerId, { buttons: p.buttons, replayed: replayedInputSurface(e) !== undefined });
     changed(was);
   };
 
@@ -94,6 +102,7 @@ function attach(element: Element): Tracker {
     changes,
     ends,
     followDocument: rehome,
+    clear,
     settle(event) {
       rehome();
       const eventDoc = documentOf(event.target);
@@ -144,6 +153,9 @@ export function heldPointers(element: Element): HeldPointers {
     },
     onEnd(listener) {
       return released ? () => {} : subscribe(shared.ends.subscribe(listener));
+    },
+    clear() {
+      if (!released) shared.clear();
     },
     followDocument() {
       if (!released) shared.followDocument();

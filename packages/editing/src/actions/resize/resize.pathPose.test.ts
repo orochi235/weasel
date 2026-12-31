@@ -83,7 +83,7 @@ describe('resizeAction on a polygon path pose', () => {
     const scene = makeScene();
     const seen: Array<{ origin: unknown; current: unknown }> = [];
     const spy = {
-      onMove(ctx: ResizeGestureContext<Bounds>) {
+      onMove(ctx: ResizeGestureContext) {
         seen.push({ origin: ctx.startBox, current: ctx.currentBox });
         return undefined;
       },

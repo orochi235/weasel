@@ -93,14 +93,13 @@ export function edgeHandlesFit(
   scale: { x: number; y: number },
   radiusPx: number,
 ): boolean {
+  if (xf.toLocal === null) return false;
   const need = EDGE_HANDLE_MIN_RADII * radiusPx;
   if (need <= 0) return true;
   // How long each side is on screen: its length along the frame's axis, whose screen length a shear does not shorten.
   const [a, b, c, d] = xf.toWorld;
   const ux = a * scale.x, uy = b * scale.y;
   const vx = c * scale.x, vy = d * scale.y;
-  // A singular frame draws the body as nothing.
-  if (ux * vy - uy * vx === 0) return false;
   return Math.abs(body.width) * Math.hypot(ux, uy) >= need && Math.abs(body.height) * Math.hypot(vx, vy) >= need;
 }
 
@@ -202,11 +201,16 @@ export function movedEdges(bounds: Bounds, anchor: ResizeAnchor, dx: number, dy:
   return { x, y, width, height };
 }
 
+/** Whether a resize can keep this box's aspect ratio. */
+export function canLockAspect({ width, height }: Bounds): boolean {
+  return width !== 0 && height !== 0;
+}
+
 /** `b` with the axis an edge handle leaves free scaled to keep `origin`'s aspect, centered on `origin`: what an
  *  aspect-locked edge drag does to the box {@link movedEdges} gives, and what its snapping offers. A corner comes back
  *  unchanged, its pointer already held to the diagonal, as does a box with no area. */
 export function edgeAspect(b: Bounds, origin: Bounds, anchor: ResizeAnchor): Bounds {
-  if ((anchor.x === 'free') === (anchor.y === 'free') || origin.width === 0 || origin.height === 0) return b;
+  if ((anchor.x === 'free') === (anchor.y === 'free') || !canLockAspect(origin)) return b;
   const ratio = origin.width / origin.height;
   // A box stored flipped stays flipped on the axis the drag leaves free.
   if (anchor.x === 'free') {

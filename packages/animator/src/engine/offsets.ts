@@ -1,11 +1,10 @@
 import { allFinite } from './axes';
-import { commitOrLeave, type AnimationContext, type Standing } from './context';
-import type { HoldStore } from './holdStore';
+import type { AnimationContext, Standing } from './context';
 import type { Reader } from './lanes';
 import {
-  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, restOffset, scaleOffsetBy, wholeOffset, zeroOffset,
+  applyOffset, bumpOffset, isUnit, rotationBlocks, composeOffsets, isZeroOffset, restOffset, scaleOffsetBy, wholeOffset, zeroOffset,
 } from './offsetMath';
-import { discards, readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
+import { discards, type Behind, type TargetAxes, type TargetState } from '../target';
 
 /** `value` as the target's axes, refused where it is not the target's shape or not finite. */
 export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[] {
@@ -20,7 +19,7 @@ export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[
 }
 
 /** `a`, refused where it does not hold the target's count of axes, each finite. */
-export function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
+function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
   if (a.length !== axes.count || !allFinite(a)) {
     throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
   }
@@ -76,6 +75,10 @@ function stale(s: TargetState): void {
 /** Adds `delta` into the committed value. */
 export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (discards(s as never)) return;
+  writeOffset(s, delta);
+}
+
+function writeOffset<T>(s: TargetState<T>, delta: readonly number[]): void {
   s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
 
@@ -116,37 +119,41 @@ export function comeOut<T>(s: TargetState<T>, b: Behind, left: readonly number[]
   return b.kept ? scaleOffsetBy(s.axes, left, b.kept) : left.slice();
 }
 
-/** Where `s`, standing at `at`, stands once an animation behind its holds stops, `own` its offset and `left` what is left
- *  of its move: what {@link commitOffset} leaves committed and beside it. */
+function landingOffsets(
+  s: TargetState, own: readonly number[], left: readonly number[], shown: readonly number[],
+): { committed: readonly number[] | null; beside: number[] | null } {
+  if (discards(s)) return { committed: null, beside: null };
+  const ax = s.axes;
+  const top = restOffset(ax, own, left);
+  if (s.held === 0) return { committed: wholeOffset(ax, top, shown), beside: null };
+  return { committed: isZeroOffset(ax, shown) ? null : shown, beside: isZeroOffset(ax, top) ? null : top };
+}
+
+function besideWith(ax: TargetAxes<unknown>, beside: readonly number[] | null, delta: number[]): number[] {
+  return beside ? composeOffsets(ax, delta, beside) : delta;
+}
+
+/** Where `s`, standing at `at`, stands once an animation behind its holds stops. */
 export function stoppedAt(s: TargetState, at: Standing, b: Behind, own: readonly number[], left: readonly number[]): Standing {
   const ax = s.axes;
   const shown = b.kept ? scaleOffsetBy(ax, left, b.kept) : left;
-  const top = restOffset(ax, own, left);
-  if (s.held === 0) return { committed: applyOffset(ax, at.committed, wholeOffset(ax, top, shown)), beside: at.beside };
-  return { committed: applyOffset(ax, at.committed, shown), beside: at.beside ? composeOffsets(ax, top, at.beside) : top };
+  const landing = landingOffsets(s, own, left, shown);
+  return {
+    committed: landing.committed ? applyOffset(ax, at.committed, landing.committed) : at.committed,
+    beside: landing.beside ? besideWith(ax, at.beside, landing.beside) : at.beside,
+  };
 }
 
-/** Commits an animation where it stopped: `left` of its move into the committed value, and
- *  the rest of its offset, `own`, where `keep` leaves it. */
+/** Commits an animation where it stopped, leaving any covered travel beside the holds. */
 export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left: readonly number[], shown: readonly number[]): void {
-  const top = restOffset(s.axes, own, left);
-  if (s.held === 0) { keep(s, wholeOffset(s.axes, top, shown)); return; }
-  if (!isZeroOffset(s.axes, shown)) absorb(s, shown);
-  if (!isZeroOffset(s.axes, top)) keep(s, top);
-}
-
-/** Leaves `delta`, what a stopping animation was showing on top of the committed value's own
- *  move, where the target keeps showing it: in the committed value, or beside it while a hold
- *  stands in front of that. */
-export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
-  if (discards(s as never)) return;
-  if (s.held === 0) absorb(s, delta);
-  else setBeside(s as never, s.beside ? composeOffsets(s.axes, delta, s.beside) : delta.slice());
-  s.row?.table.mark(s.row.index);
+  const landing = landingOffsets(s as TargetState, own, left, shown);
+  if (landing.committed) writeOffset(s, landing.committed);
+  if (landing.beside) setBeside(s as TargetState, besideWith(s.axes, s.beside, landing.beside));
+  if (landing.beside || (landing.committed && s.held === 0)) s.row?.table.mark(s.row.index);
 }
 
 /** The committed value's axes as an animation about to commit a destination finds them: with
- *  what `keep` left beside it, which {@link commitOver} replaces. */
+ *  what waits beside it, which a new destination replaces. */
 export const takeUp = <T>(s: TargetState<T>): number[] => standingAxes(s.axes, standingOf(s));
 
 /** Where `s` stands: its committed value's axes, and what waits beside its holds. */
@@ -156,11 +163,44 @@ export const standingOf = <T>(s: TargetState<T>): Standing => ({ committed: s.ax
 export const standingAxes = (axes: TargetAxes<unknown>, at: Standing): number[] =>
   (at.beside ? applyOffset(axes, at.committed, at.beside) : at.committed);
 
-/** Commits `value` on `s`, just attached, in place of what waited beside the committed value;
- *  a setter that throws leaves both as they were found. */
-export function commitOver(ctx: AnimationContext, s: TargetState, value: unknown): void {
-  commitOrLeave(ctx, s, value);
-  if (s.beside) setBeside(s, null);
+/** Owns the attachment until startup has a complete set of voices to register. */
+export function startAttached<T, R>(
+  ctx: AnimationContext, s: TargetState<T>, id: number, to: T | null,
+  start: (before: Standing, dest: number[] | null) => R,
+): R {
+  const previous = s.get();
+  const before = { committed: s.axes.to(previous), beside: s.beside };
+  ctx.targets.attach(s as TargetState);
+  let restoreVoices: (() => void) | undefined;
+  try {
+    if (to !== null) {
+      s.set(to);
+      if (s.beside) setBeside(s as TargetState, null);
+    }
+    const dest = to === null ? null : s.axes.to(s.get());
+    ctx.seedClock();
+    const slot = s.slot;
+    const adjust = s.adjust.slice();
+    const behind = s.behind.length;
+    restoreVoices = () => {
+      for (const b of s.behind.splice(behind)) b.move?.leave();
+      s.slot = slot;
+      s.adjust = adjust;
+    };
+    return start(before, dest);
+  } catch (error) {
+    try {
+      ctx.codec.abandon(id);
+      restoreVoices?.();
+      if (to !== null) {
+        try { s.set(previous); } catch { /* A setter can refuse the rollback. */ }
+        setBeside(s as TargetState, before.beside);
+      }
+    } finally {
+      ctx.targets.detach(s as TargetState);
+    }
+    throw error;
+  }
 }
 
 /** Takes an animation off `s`: `commit` writes where it stopped, and a setter that throws there
@@ -172,161 +212,4 @@ export function leaveTarget(ctx: AnimationContext, s: TargetState, commit: (() =
     stop();
     ctx.targets.detach(s);
   }
-}
-
-/** The targets one animator is moving. */
-export interface TargetBook {
-  /** What this animator puts in `TargetState.owner` on the targets it moves. */
-  readonly token: TargetOwner;
-  /** Whether another animator is moving `s`, on the main thread or the compositor. */
-  elsewhere(s: TargetState): boolean;
-  /** Throws where another animator is moving `s`, or where it is a removed table row. */
-  check(s: TargetState): void;
-  /** Counts one more animation on `s`. Throws where another animator is moving it. */
-  attach(s: TargetState): void;
-  /** Counts one fewer. */
-  detach(s: TargetState): void;
-  /** Called once the frame's voices are read: what `adjust` held is in that reading now. */
-  settle(): void;
-  /** Counts `by` more holds folded in `store`, which each frame asks while it has any. */
-  holding(store: HoldStore, by: 1 | -1): void;
-  /** Hands each moving target, and each that came to rest since the last call, to its `show`. */
-  show(): void;
-  /** Shows `s` now, where an animation just started on it or was redirected. */
-  showNow(s: TargetState): void;
-  /** Whether a target came to rest since the last `show`. */
-  readonly resting: boolean;
-}
-
-const committedOf = (s: TargetState): unknown => s.get();
-
-export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBook {
-  /** The targets whose `adjust` holds something. A frame walks these and not every moving target. */
-  const adjusted = new Set<TargetState>();
-  const token: TargetOwner = { ...owner, adjusted: (s) => { adjusted.add(s); } };
-  /** The moving targets with a `show`: the ones a frame has to call. */
-  const showing = new Set<TargetState>();
-  const rested = new Set<TargetState>();
-  /** Each `publish` due, and the targets shown since that use it. */
-  const publishes = new Map<() => void, TargetState[]>();
-  /** Each table with a row moving, and how many of its rows are. */
-  const tables = new Map<RowTable, number>();
-  /** Each store holds are folded in, and how many. */
-  const stores = new Map<HoldStore, number>();
-  /** Stops what moves `s`, whose `show` or `publish` threw. Thrown out of a frame, either would
-   *  stop the frame loop, and every animation with it. */
-  const stop = (s: TargetState, what: string, error: unknown): void => {
-    console.error(`useAnimator: a target's ${what} threw; stopping what moves it`, error);
-    try { owner.stop(s); } catch (again) { console.error('useAnimator: stopping what moves it threw', again); }
-    rested.delete(s);
-  };
-  /** Reads `s` by `read` and shows it; a getter that throws stops what moves `s` as a `show` does. */
-  const shown = (s: TargetState, read: (s: TargetState) => unknown): void => {
-    let value: unknown;
-    try {
-      value = read(s);
-    } catch (error) {
-      stop(s, 'value', error);
-      return;
-    }
-    try {
-      s.show!(value);
-    } catch (error) {
-      stop(s, 'show', error);
-      return;
-    }
-    if (!s.publish) return;
-    const by = publishes.get(s.publish);
-    if (by) by.push(s);
-    else publishes.set(s.publish, [s]);
-  };
-  const publish = (): void => {
-    const due = [...publishes];
-    publishes.clear();
-    for (const [p, by] of due) {
-      try { p(); } catch (error) {
-        for (const s of by) stop(s, 'publish', error);
-      }
-    }
-  };
-  const elsewhere = (s: TargetState): boolean => {
-    const by = s.owner ?? s.handoff?.owner;
-    return by != null && by !== token;
-  };
-  const check = (s: TargetState): void => {
-    if (s.closed) throw new Error('animator: this target is a table row that has been removed');
-    if (elsewhere(s)) throw new Error('animator: this target is being moved by another animator');
-  };
-  return {
-    token,
-    elsewhere,
-    check,
-    attach(s) {
-      check(s);
-      s.owner = token;
-      s.live += 1;
-      if (s.show) showing.add(s);
-      rested.delete(s);
-      if (s.row) {
-        tables.set(s.row.table, (tables.get(s.row.table) ?? 0) + 1);
-        s.row.table.moving(token, 1);
-        s.row.table.mark(s.row.index);
-      }
-    },
-    detach(s) {
-      s.live -= 1;
-      if (s.row) {
-        tables.set(s.row.table, tables.get(s.row.table)! - 1);
-        s.row.table.moving(token, -1);
-        s.row.table.mark(s.row.index);
-      }
-      if (s.live > 0) return;
-      s.owner = null;
-      s.slot = null;
-      if (s.beside) setBeside(s, null);
-      for (const b of s.behind) b.move?.leave();
-      s.behind.length = 0;
-      s.dimmed = false;
-      clearOffset(s.axes, s.adjust);
-      s.stale = false;
-      adjusted.delete(s);
-      if (s.show && showing.delete(s)) rested.add(s);
-    },
-    settle() {
-      for (const s of adjusted) {
-        // One that came to rest since is cleared already, and may be another animator's now.
-        if (!s.stale || s.owner !== token) continue;
-        clearOffset(s.axes, s.adjust);
-        for (const b of s.behind) b.adjust = null;
-        s.stale = false;
-      }
-      adjusted.clear();
-      for (const store of stores.keys()) store.frame();
-      for (const t of tables.keys()) t.settle(token);
-    },
-    holding(store, by) {
-      const count = (stores.get(store) ?? 0) + by;
-      if (count > 0) stores.set(store, count);
-      else stores.delete(store);
-    },
-    show() {
-      for (const s of showing) shown(s, readTarget);
-      // One another animator has taken up since is that one's to show.
-      for (const s of rested) if (!elsewhere(s)) shown(s, committedOf);
-      rested.clear();
-      for (const t of tables.keys()) {
-        t.fill(token);
-        // Read after the fill: a table's `show` may start a row moving.
-        if (tables.get(t) === 0) tables.delete(t);
-      }
-      publish();
-    },
-    showNow(s) {
-      if (!s.show) return;
-      // One come to rest since the last frame shows its committed value, as that frame would have.
-      shown(s, rested.delete(s) ? committedOf : readTarget);
-      publish();
-    },
-    get resting() { return rested.size > 0; },
-  };
 }

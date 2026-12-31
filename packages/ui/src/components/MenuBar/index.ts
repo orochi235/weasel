@@ -1,3 +1,3 @@
 export { MenuBar } from './MenuBar';
-export type { MenuAccessChord, MenuBarProps } from './MenuBar';
-export { menuBarTitleStates } from './menuBarTitles';
+export type { MenuAccessChord, MenuBarProps, MenuBarTitleFocus } from './MenuBar';
+export { menuBarTitleStates, useMenuBarTitleStates } from './menuBarTitles';

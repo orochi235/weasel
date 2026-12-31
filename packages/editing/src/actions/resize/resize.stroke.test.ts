@@ -48,7 +48,7 @@ function drag(scene: Scene<unknown, string, unknown>, from: { x: number; y: numb
   return scene.get(ID)!.pose as RectPose;
 }
 
-function policy(constraint: BoundsConstraint<Bounds>) {
+function policy(constraint: BoundsConstraint) {
   return { resizePolicy: { constraints: [constraint], expandIds: (ids: string[]) => ids } };
 }
 

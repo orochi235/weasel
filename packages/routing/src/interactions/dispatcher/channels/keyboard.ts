@@ -1,8 +1,8 @@
 import { cmdWithholdsKeyup } from './cmdKeyup';
 import type { PointerReach } from '../pointerPresence';
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { focusedElementOf, menuOwnsKeys, inModalOver } from '@weasel-js/gestures';
-import { fieldChord, focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
+import { keyOwner } from '@weasel-js/gestures';
+import { isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
 import { keptByHeldKeymap } from './keymapHolders';
@@ -89,9 +89,7 @@ export function keyboardInput(
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
     // A key that something focused or modal owns is not this page's to press again when the pointer arrives.
-    const focused = focusedElementOf(e.target);
-    if (menuOwnsKeys(focused) || focusedControlOwnsKey(e, core.canvas) || (isEditableTarget(e.target) && !fieldChord(e))) return;
-    if (inModalOver(focused, core.canvas)) return;
+    if (keyOwner(e, core.canvas) === 'focus') return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;
     const physical = physicalKey(e);

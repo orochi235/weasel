@@ -1,0 +1,399 @@
+{
+ "run": 2575,
+ "areas": [
+  {
+   "area": "plot.marks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d00734a43e6697377d529eb6b40523c18df7a119",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/packet/structure.ts",
+        "packages/plot/src/packet/types.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/structure.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/compile.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/compile.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/schema.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/packet/schema.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/legendGrid.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/marks/clip.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/marks/text.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Explicit packet insertion shifts following fields permanently | scour | fixed `842b5a2f9d`",
+       "sha": "4515eb9944"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Removing a backward field shifts later fields | scour | fixed `1bdefc1ebb`",
+       "sha": "1ba0e471be"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A fractional field disappears when resized to one bit | scour | fixed `1bdefc1ebb`",
+       "sha": "1ba0e471be"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Reentering a packet field’s start creates a new model | scour | fixed `7286dae58e`",
+       "sha": "6fded31e2c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Packet fields paint beyond a narrow chart | scour | fixed `5420232519` (temporary reproduction)",
+       "sha": "5e0f55671b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Packet borders cover fills in dense rows | scour | fixed `38aeddbe05` (temporary reproduction)",
+       "sha": "936b281285"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] One overflowing field masks added overflow in another | scour | fixed `f2a5276278`",
+       "sha": "d7b6bffb0f"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Public packet edits can add undrawable bits | scour | fixed `f2a5276278`",
+       "sha": "d7b6bffb0f"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Legend entries are unevenly distributed | scour | fixed `c205408a22`",
+       "sha": "d771a93fc7"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Flat clipping areas displace line intersections | scour | fixed `76e4099257` (temporary reproduction)",
+       "sha": "ddc1d5ae5d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Rounded font measurements cause fitting to skip usable sizes | scour | fixed `70679b0cef`",
+       "sha": "90fcee3adc"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2575-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 258,
+       "total": 258
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9658965800000001,
+     "minutes": 13.309472
+    }
+   ]
+  },
+  {
+   "area": "plot.xychart",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d00734a43e6697377d529eb6b40523c18df7a119",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/structure.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/structure.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/schema.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/schema.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/sankey/compile.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/theme.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/marks/text.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/edit.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/schemaTypes.ts",
+        "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/valueSnap.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/editor.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/compile.ts",
+        "packages/plot/src/xychart/geometry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Radar ID edits reject hyphens | scour | fixed `a248b4952f`",
+       "sha": "d2ac1bfa85"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Radar padding becomes a visible zero after insertion | scour | fixed `2e03162c31`",
+       "sha": "158aa8ddb4"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A narrow timeline spine misses its dots | scour | fixed `4e4252e956`",
+       "sha": "8731420d9e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Dense timeline dots overlap | scour | fixed `f2e64336ba`",
+       "sha": "e7fd319582"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Inserting before a timeline introduction leaves it unnamed | scour | fixed `44a3c7a549`",
+       "sha": "b7845ce850"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Reordering a timeline introduction leaves it unnamed | scour | fixed `44a3c7a549`",
+       "sha": "b7845ce850"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Dense Sankey columns cover their ribbons | scour | fixed `d267deaef7`",
+       "sha": "face1147fe"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Plot colors bypass the theme’s swatch order | scour | fixed `be581820b2`",
+       "sha": "449c05cf06"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Dense timeline labels spill into adjacent columns | scour | fixed `fc48706f7f`",
+       "sha": "5ef683e559"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Clearing an already empty event leaves its row | scour | fixed `c97748e640`",
+       "sha": "b7e87810ad"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Clearing a repeated event label loses the surviving row’s identity | scour | fixed `c97748e640`",
+       "sha": "b7e87810ad"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Snapping can pull a value inside a fitted axis end | scour | fixed `28c81a362f`",
+       "sha": "e10caaa569"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Dragging sideways changes an unmoved value | scour | fixed `ed9885116c`, including the quadrant editor",
+       "sha": "2a69ea2e6d"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A held chart summary loses points dragged beyond fitted ends | scour | fixed `31bd02140e`",
+       "sha": "f6812ab4a3"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2575-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 258,
+       "total": 258
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2293229200000002,
+     "minutes": 16.939328000000003
+    }
+   ]
+  }
+ ],
+ "commit": "d00734a43e6697377d529eb6b40523c18df7a119",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T14:29:47.871Z"
+}

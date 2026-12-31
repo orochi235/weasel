@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
 import type { ModifierState } from '../types';
@@ -114,36 +114,61 @@ export function useDragGesture<TScratch>(
 
   const buildCtx = useCallback((): DragGestureCtx<TScratch> => ctxOf(stateRef.current!), []);
 
+  const cancel = useCallback(() => {
+    const s = stateRef.current;
+    const opts = optsRef.current;
+    if (!s) return;
+    stateRef.current = null;
+    try {
+      opts.onCancel?.(ctxOf(s));
+    } finally {
+      if (!stateRef.current) bumpPhase();
+      opts.onGestureEnd?.(false);
+    }
+  }, [bumpPhase, optsRef]);
+
   const start = useCallback((point: DragGesturePoint, modifiers: ModifierState) => {
     if (closedRef.current) return;
     const opts = optsRef.current;
+    const startPoint = { ...point };
+    const startModifiers = { ...modifiers };
     const scratch = newDragScratch<TScratch>(opts);
+    if (closedRef.current) return;
     const initialPhase: 'pending' | 'active' = opts.thresholdReached ? 'pending' : 'active';
     const restart = stateRef.current !== null;
-    const s: InternalState<TScratch> = { phase: initialPhase, start: point, current: point, modifiers, scratch };
+    const s: InternalState<TScratch> = { phase: initialPhase, start: startPoint, current: { ...startPoint }, modifiers: startModifiers, scratch };
     stateRef.current = s;
     bumpPhase();
-    if (!restart) opts.onGestureStart?.();
-    // An onGestureStart that cancels or restarts has closed this gesture.
-    if (stateRef.current !== s) return;
-    opts.onStart?.(buildCtx());
-  }, [buildCtx, bumpPhase, optsRef]);
+    try {
+      if (!restart) opts.onGestureStart?.();
+      if (!closedRef.current && stateRef.current === s && s.phase === initialPhase) opts.onStart?.(ctxOf(s));
+    } catch (error) {
+      if (stateRef.current === s) {
+        try {
+          cancel();
+        } catch {
+          // Preserve the opening error if a cancellation callback also fails.
+        }
+      }
+      throw error;
+    }
+  }, [bumpPhase, cancel, optsRef]);
 
   const move = useCallback((point: DragGesturePoint, modifiers: ModifierState): boolean => {
     const s = stateRef.current;
-    if (!s) return false;
-    s.current = point;
-    s.modifiers = modifiers;
+    if (closedRef.current || !s) return false;
+    const current = { ...point };
+    s.current = current;
+    s.modifiers = { ...modifiers };
     const opts = optsRef.current;
     if (s.phase === 'pending') {
       const reached = opts.thresholdReached?.(buildCtx()) ?? true;
-      // A thresholdReached that cancels or restarts has closed this gesture, reached or not.
-      if (stateRef.current !== s) return true;
+      if (closedRef.current || stateRef.current !== s || s.phase !== 'pending' || s.current !== current) return true;
       if (reached) {
         s.phase = 'active';
         bumpPhase();
         opts.onActivate?.(buildCtx());
-        if (stateRef.current !== s) return true;
+        if (closedRef.current || stateRef.current !== s || s.current !== current) return true;
       }
     }
     opts.onMove?.(buildCtx());
@@ -168,26 +193,11 @@ export function useDragGesture<TScratch>(
     }
   }, [bumpPhase, optsRef]);
 
-  const cancel = useCallback(() => {
-    const s = stateRef.current;
-    const opts = optsRef.current;
-    if (!s) return;
-    stateRef.current = null;
-    try {
-      opts.onCancel?.(ctxOf(s));
-    } finally {
-      if (!stateRef.current) bumpPhase();
-      opts.onGestureEnd?.(false);
-    }
-  }, [bumpPhase, optsRef]);
-
-  useEffect(() => {
+  useInsertionEffect(() => {
     closedRef.current = false;
-    return () => {
-      closedRef.current = true;
-      cancel();
-    };
-  }, [cancel]);
+    return () => { closedRef.current = true; };
+  }, []);
+  useEffect(() => cancel, [cancel]);
 
   return useMemo<DragGestureController>(() => ({
     start, move, end, cancel,

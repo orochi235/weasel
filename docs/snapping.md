@@ -33,7 +33,7 @@ is only ever offered probes of the roles it names:
 |---|---|---|
 | `origin` | each moved root's pose origin, read through an `OriginProjection` | grid, on a turned container's lattice |
 | `box` | the subject's drawn box (stroke included): its min, center and max corners; on a resize, the moving edges | grid, ruler guides, alignment, equal spacing |
-| `geometry` | the point of the subject's own outline nearest the press, on a move, looked for only when a source answering the gesture names this role; otherwise, or when no outline is in reach, the press | path targets, 3D boxes |
+| `geometry` | on a move, the subject's own snap target nearest the press within reach, then its nearest outline point within reach, then the press. If no source answering the gesture names this role, the probe stays at the press. | path targets, 3D boxes |
 | `pointer` | the pointer, for point gestures; the dragged corner, for a resize | path targets, measurement ends, grid, ruler guides, alignment, 3D sources |
 | `anchor` | points a node declares in its own box frame (`snap={{ anchors }}`), on a move | grid, which then lands them in place of the box |
 
@@ -63,7 +63,7 @@ line insert lands where the 15° line meets a guide.
 
 A rotate, the symmetry axis, and a control handle under path-tools' handle snap run the same
 resolver in one dimension: `δ` is an angle, targets are angles, and reach is turned into radians
-through the press's distance from the pivot, capped at 30° near the pivot.
+through the screen tangent at the constrained angle and press radius, capped at 30° near the pivot.
 
 ## Ranking
 
@@ -90,8 +90,7 @@ that can take one past its reach though another move that meets them all would n
 largest ratio of screen move to reach is least, and the combination is out only when that is past a
 reach too. A zero-reach probe must stay fixed on screen within the same pixel tolerance. The perspective search extends up to `1e8` world units from the starting move.
 
-A candidate may be `required`: the result must meet one, whatever its reach (Shift's angle steps
-are required). Each probe keeps its 24 nearest in-reach candidates of each tier, and every required one.
+A candidate may be `required`: the result must meet one, whatever its reach. Shift's angle step instead fixes the input angle. Each probe keeps its 24 nearest in-reach candidates of each tier, and every required one.
 
 The marks drawn are those of every in-reach candidate the result meets, not only the winning
 combination's: when three siblings share the edge you landed on, all three lines show. A candidate
@@ -253,7 +252,7 @@ trail's marks and `held` in place. The store shows the newest writer's outcome. 
 snap holds the gesture, a grid line's included; the distance readout writes it false.
 
 The debug overlay's `snap` feature (`?debug=snap`) draws every candidate the resolver weighed in
-the last frame, filled where the result met it.
+the newest active snap session’s last frame, filled where the result met it. Ending that session reveals the previous session’s frame.
 
 ## 3D
 

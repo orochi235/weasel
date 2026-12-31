@@ -1,11 +1,11 @@
 # ui.components.part3: saturation
 
-Repeated blind reviews of the area `ui.components.part3` (46 files, 2902 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.part3` (50 files, 2902 lines) at the frozen commit
 `e30a802c50`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report ui.components.part3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D114 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report ui.components.part3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |       14 |   5 |       52 |  27 |  15 |       74.1 |   22.1 |    26.7% | $0.55 |    $0.14 |     3.0 |
 |  12 | codex  |        8 |   1 |       53 |  26 |  15 |       73.7 |   20.7 |    23.8% | $0.45 |    $0.15 |     2.0 |
 |  13 | codex  |        9 |   4 |       57 |  29 |  14 |       84.7 |   27.7 |    24.9% | $0.44 |    $0.14 |     1.8 |
+|  14 | codex  |       10 |  10 |       67 |  39 |  14 |      117.4 |   50.4 |    31.3% | $0.73 |    $0.13 |     3.6 |
+|  15 | codex  |       10 |   5 |       72 |  39 |  19 |      109.4 |   37.4 |    28.5% | $0.58 |    $0.13 |     2.5 |
+|  16 | codex  |       11 |   4 |       76 |  40 |  18 |      117.7 |   41.7 |    27.1% | $0.58 |    $0.13 |     2.7 |
+|  17 | codex  |        9 |   4 |       80 |  42 |  19 |      123.7 |   43.7 |    26.9% | $0.65 |    $0.13 |     2.9 |
+|  18 | codex  |       10 |   1 |       81 |  37 |  23 |      109.1 |   28.1 |    21.8% | $0.62 |    $0.14 |     3.1 |
 
 ## Estimates
 
@@ -36,8 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        13 |       57 |       13.0 |   27.7 |    24.9% |       – |
-| claude × codex | Chapman   |         – |       57 |       81.5 |   24.5 |        – |       5 |
+| codex          | Chao2     |         5 |       24 |       26.8 |    2.8 |    10.2% |       – |
+| all sources    | Chao2     |        18 |       81 |       18.0 |   36.5 |    31.1% |       – |
+| claude × codex | Chapman   |         – |       81 |      117.5 |   36.5 |        – |       5 |
 
 ## Defects
 
@@ -151,3 +157,35 @@ Each source's column counts the occasions that found the defect.
 | D104 | DisclosureRow's disabled prop leaves its child controls enabled                                                                                    | packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)                                                   |     – |      0 |     0 | medium   |
 | D105 | In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered                                                     | packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)                                                |     – |      0 |     0 | low      |
 | D106 | Reusing a facet tree story creates duplicate control targets                                                                                       | packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)                                                |     – |      0 |     0 | low      |
+| D107 | Both-mode galleries lose the selected Forge theme inside each mode scope                                                                           | packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)                                                  |     – |      0 |     0 | medium   |
+| D108 | A trigger-owned contained dialog drops its own open-change callback                                                                                | packages/ui/src/components/Dialog/useOpenState.ts:33 (useOpenState)                                                        |    14 |      0 |     4 | medium   |
+| D109 | Switching on an effect through assistive technology can reuse Alt from an unrelated header click                                                   | packages/ui/src/components/EffectList/EffectCard.tsx:67 (EffectCard)                                                       |    14 |      0 |     3 | medium   |
+| D110 | Holding an EffectList mid-drag leaves its reorder gesture active                                                                                   | packages/ui/src/components/EffectList/EffectList.tsx:112 (EffectList)                                                      |    14 |      0 |     2 | medium   |
+| D111 | A read-only effect card can be folded by keyboard but not by pointer                                                                               | packages/ui/src/components/EffectList/EffectCard.tsx:68 (EffectCard)                                                       |    14 |      0 |     2 | medium   |
+| D112 | A fit scope mounted out of layout keeps a zero natural width after it appears                                                                      | packages/ui/src/components/FitLabel/fitRoom.ts:54 (prepareRoom)                                                            |    14 |      0 |     2 | medium   |
+| D113 | A fit scope with a moves predicate misses same-depth changes to an unseen full form                                                                | packages/ui/src/components/FitLabel/FitLabel.tsx:200 (useFitScope)                                                         |    14 |      0 |     1 | medium   |
+| D114 | A floating panel stays behind when its separate container moves without resizing                                                                   | packages/ui/src/components/FloatingPanel/floatingBoxes.ts:108 (useFloatingBoxes)                                           |    14 |      0 |     5 | medium   |
+| D115 | A rotated drag ghost misses its requested client-space top-left                                                                                    | packages/ui/src/components/DragGhost/DragGhost.tsx:29 (DragGhost)                                                          |    14 |      0 |     3 | medium   |
+| D116 | A grid drag copy loses SVG paint references when portaled out of a shadow root                                                                     | packages/ui/src/components/DragGhost/ghostCopy.ts:14 (ghostCopy)                                                           |    14 |      0 |     3 | low      |
+| D117 | The font family selector hides same-family weight and style fallbacks                                                                              | packages/ui/src/components/FontOptions/fontOptions.ts:31 (currentLabel)                                                    |    14 |      0 |     3 | medium   |
+| D118 | A drag copy can show a selected option for a single-select with no selection                                                                       | packages/ui/src/components/DragGhost/ghostCopy.ts:36 (copyLiveState)                                                       |    15 |      0 |     2 | low      |
+| D119 | Fit scopes miss content-size changes made through inline styles                                                                                    | packages/ui/src/components/FitLabel/FitLabel.tsx:236 (useFitScope)                                                         |    15 |      0 |     3 | medium   |
+| D120 | A removed scale member can still receive a fit during the same batch                                                                               | packages/ui/src/components/FitLabel/fitScale.ts:211 (ScaleStage.flush)                                                     |    15 |      0 |     1 | low      |
+| D121 | Color-table swatches can shift out of alignment with their mode headings                                                                           | packages/ui/src/components/Foundations/Foundations.module.css:244 (.colorsRow)                                             |    15 |      0 |     2 | low      |
+| D122 | The sample-size slider includes its changing value in its accessible name                                                                          | packages/ui/src/components/Foundations/Foundations.stories.tsx:88 (TextView)                                               |    15 |      0 |     1 | low      |
+| D123 | Replacing a loaded font with another can leave a scale member stale                                                                                | packages/ui/src/components/FitLabel/fitScale.ts:261 (ScaleStage.fontsLoaded)                                               |    16 |      0 |     2 | low      |
+| D124 | A fit scope suppresses a genuine size change after a font measurement                                                                              | packages/ui/src/components/FitLabel/fitScale.ts:286 (ScaleStage.resized)                                                   |    16 |      0 |     1 | low      |
+| D125 | FloatingPanel blocks touch scrolling in its interactive children                                                                                   | packages/ui/src/components/FloatingPanel/FloatingPanel.module.css:11 (.panel)                                              |    16 |      0 |     1 | low      |
+| D126 | A fit room stays marked spent after a resize that gives content enough room on the other axis                                                      | packages/ui/src/components/FitLabel/fitRoom.ts:92 (settleSpent)                                                            |    16 |      0 |     1 | low      |
+| D127 | Renaming or switching an effect can discard methods promised by the result type                                                                    | packages/ui/src/components/EffectList/EffectList.tsx:32 (edited)                                                           |    17 |      0 |     2 | medium   |
+| D128 | Alt+Down reorders a card instead of opening its native select                                                                                      | packages/ui/src/components/EffectList/EffectList.tsx:134 (nudge)                                                           |    17 |      0 |     1 | medium   |
+| D129 | A parent's no-drag region disables dragging inside a nested floating panel                                                                         | packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:53 (isInteractive)                                        |    17 |      0 |     2 | low      |
+| D130 | Foundations text samples overflow narrow preview panes                                                                                             | packages/ui/src/components/Foundations/Foundations.module.css:61 (textRow)                                                 |    17 |      0 |     2 | low      |
+| D131 | Floating panels reject presses on slotted drag surfaces, so a drag cannot start from them                                                          | packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:178 (startDrag)                                           |    18 |      0 |     1 | low      |
+| D132 | Both-mode galleries lose the selected Forge theme inside each mode scope                                                                           | packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)                                                  |     – |      0 |     0 | medium   |
+| D133 | Type scale readouts go stale when a viewport-relative override resizes                                                                             | packages/ui/src/components/Foundations/themeEdits.story.ts:10 (useThemeEdits)                                              |     – |      0 |     0 | low      |
+| D134 | The inline-code size is previewed with the body font                                                                                               | packages/ui/src/components/Foundations/sizeScale.story.tsx:20 (SizeRow)                                                    |     – |      0 |     0 | low      |
+| D135 | ModeScope resets inherited tint and palette overrides                                                                                              | packages/ui/src/components/Foundations/modeScope.story.tsx:16 (ModeScope)                                                  |     – |      0 |     0 | low      |
+| D136 | The size scale lists the relative inline-code size as if it were a step of the type scale                                                          | packages/ui/src/components/Foundations/sizeScale.story.tsx:9 (SIZE_TOKENS)                                                 |     – |      0 |     0 | low      |
+| D137 | Dragging the sample-size slider triggers unrelated theme measurements                                                                              | packages/ui/src/components/Foundations/themeEdits.story.ts:9 (useThemeEdits)                                               |     – |      0 |     0 | low      |
+| D138 | A padded DragGhost renders wider than the row width it is given                                                                                    | packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)                                                        |     – |      0 |     0 | low      |

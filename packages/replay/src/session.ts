@@ -12,7 +12,7 @@ export interface RecordingHost<TView = unknown> {
   restore(snapshot: RecordingBaseline<TView>): void | (() => void);
   profile(): RecordingProfile;
   save(blob: Blob, filename: string): void;
-  /** The recording file to play, or null when the user picks none. */
+  /** The recording file to play, or null when the user picks none. May be called again while a pick is pending. */
   pick(): Promise<Blob | null>;
   /** `recording` or `playing` changed. */
   changed(): void;
@@ -90,8 +90,7 @@ export function createRecordingSession<TView = unknown>(
   let attachment: object | null = null;
   /** Ends the replay in flight; set exactly while one plays. */
   let replay: AbortController | null = null;
-  /** Whether a play's file picker is open; a session has at most one. */
-  let picking = false;
+  let acceptedPick = 0;
   const recorder = createInputRecorder<TView>({
     canvas: () => surface(),
     surface: () => surface(),
@@ -123,8 +122,9 @@ export function createRecordingSession<TView = unknown>(
     get playing() { return replay !== null; },
 
     async toggle() {
-      if (replay || !surface()) return;
+      if (replay) return;
       if (!recorder.isRecording()) {
+        if (!surface()) return;
         try {
           const profile = host.profile();
           const throttle = typeof throttleMs === 'function' ? throttleMs(profile) : throttleMs;
@@ -150,27 +150,27 @@ export function createRecordingSession<TView = unknown>(
       }
       const target = surface();
       const owner = attachment;
-      if (picking || recorder.isRecording() || !target) return;
+      if (recorder.isRecording() || !target) return;
+      const ownsTarget = (): boolean => attachment === owner && surface() === target;
+      const pick = acceptedPick;
       let blob: Blob | null;
-      picking = true;
       try {
         blob = await host.pick();
       } catch (err) {
-        host.failed(messageOf(err), 'play');
+        if (attachment === owner && pick === acceptedPick) host.failed(messageOf(err), 'play');
         return;
-      } finally {
-        picking = false;
       }
-      if (!blob || replay || recorder.isRecording() || attachment !== owner || surface() !== target) return;
+      if (!blob || pick !== acceptedPick || replay || recorder.isRecording() || !ownsTarget()) return;
+      acceptedPick++;
       const controller = new AbortController();
-      replay = controller;
-      host.changed();
       let putBack: (() => void) | undefined;
+      replay = controller;
       try {
+        host.changed();
         const recording = await deserializeRecording(blob);
+        if (controller.signal.aborted || !ownsTarget()) return;
         // A file's baseline is the host's own shape only by convention; the host's restore is what checks it.
         const scene = recording.scene as RecordingBaseline<TView> | null;
-        if (controller.signal.aborted) return;
         await replayRecording(recording, {
           canvas: target,
           mode,

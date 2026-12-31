@@ -1,7 +1,8 @@
 /** Dragging a quadrant chart's points, and editing its text in place. */
 import { withTitle } from '../chartTitle';
+import { stayedAt } from '../editing/dragPosition';
 import type { PlotEditor } from '../editing/editors';
-import { compileQuadrant, quadrantValueAt } from './compile';
+import { compileQuadrant, quadrantPointPosition, quadrantValueAt } from './compile';
 import { setQuadrantAxisLabel, setQuadrantLabel, setQuadrantPointAt, setQuadrantPointName } from './edit';
 import { removeQuadrantPoint } from './structure';
 import type { QuadrantData } from './types';
@@ -21,7 +22,14 @@ export const quadrantEditor: PlotEditor<QuadrantData> = {
     const point = pointOf(data, trait.datum);
     if (point === null) return null;
     const { layout } = compileQuadrant(data, size, theme, measure);
-    return (at) => setQuadrantPointAt(data, point, quadrantValueAt(layout, at));
+    const value = data.points[point]!;
+    const original = quadrantPointPosition(layout, value);
+    return (at) => {
+      const sameX = stayedAt(original.x, at.x), sameY = stayedAt(original.y, at.y);
+      if (sameX && sameY) return data;
+      const next = quadrantValueAt(layout, at);
+      return setQuadrantPointAt(data, point, { x: sameX ? value.x : next.x, y: sameY ? value.y : next.y });
+    };
   },
   text(data, datum, text) {
     const t = text.trim();

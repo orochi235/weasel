@@ -183,7 +183,7 @@ its own, apart from the scene snapshot's version and the history's form.
 | `decodeSceneDocument(value)` | A `SceneDocument`: the scene ready to load, and the history still encoded. Throws `SnapshotShapeError` on a value that is not an envelope of this version or whose scene is malformed. A `history` that is not a paired one is left out. |
 | `pairHistory(scene)` | The scene's history, encoded and paired with its current state, for a host that stores the two apart. |
 | `restorePairedHistory(scene, paired, options?)` | Restores the history only when the scene's state has the fingerprint it was saved with. |
-| `sceneFingerprint(snapshot)` | A fingerprint equal for two snapshots that encode to the same JSON. |
+| `sceneFingerprint(snapshot)` | A fingerprint of the encoded scene content. Object member order is ignored and array order is preserved. |
 
 `restorePairedHistory` answers a `HistoryRestore`:
 

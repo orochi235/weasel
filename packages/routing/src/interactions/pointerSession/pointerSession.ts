@@ -7,7 +7,7 @@
  * above it — thresholds, coordinate spaces, what the drag *means* — belongs to
  * its caller.
  */
-import { isMissedRelease, reportsButtons } from '@weasel-js/gestures';
+import { isMissedRelease, replayedInputSurface, reportsButtons } from '@weasel-js/gestures';
 import { containsComposed } from '../elementAt';
 import { offerEscape } from './escapeTakers';
 
@@ -49,8 +49,8 @@ export interface PointerSessionOptions {
    *  does not depend on it to keep receiving events. */
   capture?: boolean;
   /** Escape ends the session as canceled, reporting `'escape'`, and goes no further than the session. Default
-   *  `true`, so every drag can be backed out of; `false` for an owner that reads Escape itself. */
-  escape?: boolean;
+   *  `true`. A predicate answers when Escape arrives. A false answer leaves the key available. */
+  escape?: boolean | (() => boolean);
   /** A window blur ends the session as canceled, reporting `'blur'`. Default `true`. */
   blur?: boolean;
   /** What a move reporting no held button, the release the document never saw, ends the session as: `'end'`
@@ -73,7 +73,7 @@ export interface PointerSession {
 }
 
 // Every session still open, so a surface can tell when something inside it has taken its pointer.
-const OPEN = new Map<PointerSession, { origin: Element; captured: () => boolean; tookHold: () => boolean }>();
+const OPEN = new Map<PointerSession, { origin: Element; replay: Element | undefined; captured: () => boolean; tookHold: () => boolean }>();
 
 // Releases that ended a session whose origin had the pointer captured, which it lets go of before anyone is told.
 const CAPTURED_RELEASES = new WeakSet<Event>();
@@ -101,6 +101,12 @@ export function heldWithin(pointerId: number, surface: Element, self?: PointerSe
   return false;
 }
 
+export function cancelPointerSessionsWithin(surface: Element): void {
+  for (const [session, { origin, replay }] of [...OPEN]) {
+    if (!replay && containsComposed(surface, origin)) session.cancel();
+  }
+}
+
 function recoverMissedRelease(
   policy: PointerSessionOptions['missedRelease'], cancel: () => void, end: () => void,
 ): void {
@@ -113,6 +119,17 @@ function recoverMissedRelease(
   }
   if (how === 'cancel') cancel();
   else end();
+}
+
+function offerSessionEscape(
+  keys: EventTarget, escape: PointerSessionOptions['escape'], cancel: () => void, replay: Element | undefined,
+): () => void {
+  if (escape === false) return () => {};
+  return offerEscape(keys, () => {
+    if (typeof escape === 'function' && !escape()) return false;
+    cancel();
+    return true;
+  }, replay);
 }
 
 /**
@@ -135,8 +152,9 @@ export function openPointerSession(
   const pointerId = down.pointerId;
   // A session opened ahead of the document's capture phase (from a window listener) hears its own press there.
   const opening: Event = 'nativeEvent' in down ? down.nativeEvent : down;
+  const replay = replayedInputSurface(opening);
   const doc = origin.ownerDocument ?? document;
-  const win = opts.blur === false ? null : doc.defaultView;
+  const win = opts.blur === false || replay ? null : doc.defaultView;
   // Window capture, and stopped there: the Escape that ends a drag must not also close the dialog the drag is in.
   const keys: EventTarget = doc.defaultView ?? doc;
   const buttonsReported = reportsButtons(down);
@@ -144,7 +162,6 @@ export function openPointerSession(
   let captured = opts.capture !== false;
   // Whether the browser granted the capture asked for.
   let tookHold = false;
-  const escape = opts.escape !== false;
   let withdrawEscape = () => {};
 
   const teardown = () => {
@@ -231,7 +248,7 @@ export function openPointerSession(
   doc.addEventListener('pointerup', onUp, true);
   doc.addEventListener('pointercancel', onPointerCancel, true);
   doc.addEventListener('pointerdown', onRepress, true);
-  if (escape) withdrawEscape = offerEscape(keys, () => { abort('escape'); return true; });
+  withdrawEscape = offerSessionEscape(keys, opts.escape, () => abort('escape'), replay);
   win?.addEventListener('blur', onBlur);
   // Chrome sends it to the document, not the origin, once the origin has left it.
   origin.addEventListener(LOST_CAPTURE_EVENT, onLostCapture);
@@ -243,6 +260,6 @@ export function openPointerSession(
     cancel: () => abort('aborted'),
     capture: () => { if (active && !captured) capture(); },
   };
-  OPEN.set(session, { origin, captured: () => captured, tookHold: () => tookHold });
+  OPEN.set(session, { origin, replay, captured: () => captured, tookHold: () => tookHold });
   return session;
 }

@@ -5,6 +5,7 @@ import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
 import type { RetainedClip, RetainedKey } from '../retain/retainedKey';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import { boxTree, cullToTile } from '../retain/tileCull';
+import { holdsSurfaceVertex } from '../retain/surfaceVertex';
 import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
 import { holdsRawFragShader } from '../paintedBounds';
@@ -14,7 +15,7 @@ import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
 import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import type { GpuTarget } from '../gpu/types';
-import { enterGroupClip } from './clip';
+import { clipForReplay, enterGroupClip } from './clip';
 import { flushBatch } from './flushBatch';
 import { createPart } from '@weasel-js/registry';
 
@@ -60,7 +61,9 @@ export function drawRetainedGroup(
   if (!store || !width || !height) return false;
   const inScratch = drawingRetained(ctx).depth > 0;
   // A shader reading raw gl_FragCoord would restart its pattern at each tile of the surface.
-  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children, ctx.drawnProgramSource, ctx.drawnProgramEpoch)) {
+  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) ||
+    holdsRawFragShader(cmd.children, ctx.drawnProgramSource, ctx.drawnProgramEpoch) ||
+    holdsSurfaceVertex(cmd.children, ownsSurface, ctx.drawnProgramSource, ctx.drawnProgramEpoch)) {
     store.decline();
     return false;
   }
@@ -98,19 +101,26 @@ export function drawRetainedGroup(
     }
     if (found.kind === 'kept') {
       pixels = found.pixels;
-      // Its images are on screen though only the surface is bound.
+      const { rect, texture } = pixels;
+      const window = key.window;
+      const x = window?.x ?? 0, y = window?.y ?? 0;
+      if (!texture || rect.x >= x + (window?.width ?? width) || rect.y >= y + (window?.height ?? height)
+        || rect.x + rect.width <= x || rect.y + rect.height <= y) return true;
       found.sources.forEach((source, size) => ctx.imageCache.noteDrawn(source, size));
+      found.sources.requestPatternSizes();
     } else {
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.
       const window = key.window ?? found.window;
-      const box = contentBox(drawn, ctx.state.transform, clips, scale, ctx.drawnProgramSource);
+      const replay = ctx.clipStack.map((entry) => clipForReplay(ctx, entry.path, entry.transform, entry));
+      if (cmd.clip) replay.push(clipForReplay(ctx, cmd.clip, ctx.state.transform));
+      const box = contentBox(drawn, ctx.state.transform, replay, scale, ctx.drawnProgramSource);
       const draw = store.reserve(id, width, height, boxWithin(box, window), multisample, pans ? { box, window } : undefined);
       if (!draw) return false;
       // Staged geometry belongs to the buffer underneath.
       flushBatch(ctx);
       const sources = new RetainedSources();
-      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch, sources);
+      if (draw.target) drawInto(ctx, drawn, replay, draw.target, draw, dispatch, sources);
       pixels = draw.commit(key, sources);
     }
   } finally {

@@ -152,6 +152,7 @@ export interface ViewRegistration {
   canSetAim(): boolean;
 }
 
+type SubscribeFrame = (fn: (time: number) => void) => () => void;
 
 /** @internal */
 export interface ViewRegistry extends ViewMarkerRegistry {
@@ -182,12 +183,47 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   /** The hosting surface, or `null` before one attaches. */
   surface(): SurfaceHandle | null;
   /** Returns a detach, which leaves a handle attached since alone. */
-  attachSurface(handle: SurfaceHandle): () => void;
+  attachSurface(handle: SurfaceHandle, subscribeFrame?: SubscribeFrame): () => void;
+  /** Observe completed paints from whichever canvas is attached. */
+  subscribeFrame: SubscribeFrame;
 }
 
 export const AddedViewRegistrationContext = createContext<((layer: ViewRegistration['layer'] | undefined) => void) | null>(null);
 
 const ViewRegistryContext = createContext<ViewRegistry | null>(null);
+
+function createSurfaceAttachment(surfaceRef: { current: SurfaceHandle | null }): Pick<
+  ViewRegistry, 'surface' | 'subscribeFrame' | 'attachSurface'
+> {
+  const frames = createEmitter<[number]>();
+  return {
+    surface: () => surfaceRef.current,
+    subscribeFrame: frames.subscribe,
+    attachSurface: (handle, subscribeFrame) => {
+      surfaceRef.current = handle;
+      const off = subscribeFrame?.((time) => {
+        if (surfaceRef.current === handle) frames.emit(time);
+      });
+      return () => {
+        off?.();
+        if (surfaceRef.current === handle) surfaceRef.current = null;
+      };
+    },
+  };
+}
+
+/** A host-drawn view keeps its place among the views ordered by the surface. */
+function viewsOnScreen(all: ViewRegistration[], surface: SurfaceHandle | null): ViewRegistration[] {
+  if (!surface) return all;
+  const byLayer = new Map(all.filter((r) => r.paint).map((r) => [r.layer as RenderLayer<unknown>, r]));
+  const painted = surface.painted().flatMap((layer) => {
+    const reg = byLayer.get(layer);
+    return reg ? [reg] : [];
+  });
+  const shown = new Set(painted);
+  let next = 0;
+  return all.filter((r) => !r.paint || shown.has(r)).map((r) => (r.paint ? painted[next++]! : r));
+}
 
 /** Mounts the registry for one surface. `<SceneCanvas>` mounts one; a view
  *  declaring itself as a child must be inside it. */
@@ -199,6 +235,7 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
   const surfaceRef = useRef<SurfaceHandle | null>(null);
   const markersRef = useRef(new Set<RegisteredMarker>());
 
+  const surfaceAttachment = useMemo(() => createSurfaceAttachment(surfaceRef), [surfaceRef]);
   const registry = useMemo<ViewRegistry>(() => {
     const listeners = createEmitter();
     const changed = (): void => {
@@ -208,21 +245,7 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
     const ordered = (): ViewRegistration[] => nestedOrder([...entriesRef.current.keys()].sort((a, b) => (
       a.order - b.order || entriesRef.current.get(a)! - entriesRef.current.get(b)!
     )));
-    /** The views on screen, in the order they are painted. The surface judges the ones it paints; a view a host
-     *  draws keeps its place among them. */
-    const onScreen = (): ViewRegistration[] => {
-      const all = ordered();
-      const surface = surfaceRef.current;
-      if (!surface) return all;
-      const byLayer = new Map(all.filter((r) => r.paint).map((r) => [r.layer as RenderLayer<unknown>, r]));
-      const painted = surface.painted().flatMap((layer) => {
-        const reg = byLayer.get(layer);
-        return reg ? [reg] : [];
-      });
-      const shown = new Set(painted);
-      let next = 0;
-      return all.filter((r) => !r.paint || shown.has(r)).map((r) => (r.paint ? painted[next++]! : r));
-    };
+    const onScreen = () => viewsOnScreen(ordered(), surfaceRef.current);
     const get = (id: string): ViewRegistration | undefined => {
       for (const r of entriesRef.current.keys()) if (r.id === id) return r;
       return undefined;
@@ -308,14 +331,10 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       }),
       getVersion: () => versionRef.current,
       subscribe: listeners.subscribe,
-      surface: () => surfaceRef.current,
-      attachSurface: (handle) => {
-        surfaceRef.current = handle;
-        return () => { if (surfaceRef.current === handle) surfaceRef.current = null; };
-      },
+      ...surfaceAttachment,
     };
     return registry;
-  }, []);
+  }, [surfaceAttachment]);
 
   return <ViewRegistryContext.Provider value={registry}>{children}</ViewRegistryContext.Provider>;
 }

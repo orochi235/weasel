@@ -13,7 +13,7 @@
 // package stands alone; @weasel-js/core re-exports each from its own path.
 export type {
   NodeId, View, Bounds, SelectionApi, SelectionMode, SelectionExtendKey,
-  DeviceProfile, DebugSink, HandleKind, HitShape, ViewportMoveKind, ModifierState, ResizeAnchor,
+  DeviceProfile, DebugSink, SnapDebugCandidate, SnapDebugWriter, HandleKind, HitShape, ViewportMoveKind, ModifierState, ResizeAnchor,
 } from './vocabulary';
 
 // ─── dependency schema ────────────────────────────────────────────────────
@@ -304,3 +304,6 @@ export { createMenuHost } from './menus/menuHost';
 export type { MenuHost, MenuOpenRequest, OpenMenu } from './menus/menuHost';
 export type { MenuCustomAt, MenuSources } from './menus/resolveMenu';
 export type { MenuAccess } from './menus/compoundRows';
+
+export { takeSurfaceKeys } from './interactions/dispatcher/dispatchCore';
+export { beginSurfaceReplay } from './interactions/dispatcher/surfaceReplay';

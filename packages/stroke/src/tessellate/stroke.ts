@@ -94,6 +94,12 @@ export function strokeOutlineRings(path: Path, stroke: Stroke, opts: StrokeOptio
   return rings;
 }
 
+/** The runs tessellation expands, in ribbon space. */
+export function strokeRunsForTest(path: Path, stroke: Stroke, opts: StrokeOptions): readonly Polyline[] {
+  const style = ribbonStyle(stroke);
+  return widthHasInk(style.width) ? ribbonRuns(path, stroke, style, opts) : [];
+}
+
 /** The pieces of `path` a ribbon drawn in `style` is drawn along: flattened, trimmed, inset, and dashed. Which joins
  *  bevel for their taper is read on each whole line first, so a cut that shortens a segment keeps its joins' shape.
  *  Dashes `caps` close up are one piece (`dashPolylines`). */

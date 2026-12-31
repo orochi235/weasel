@@ -36,6 +36,7 @@ export class GlCache {
 
   /** `MAX_TEXTURE_SIZE`, read at the first upload: `undefined` where it is unread, `null` where the context reports
    *  nothing usable. */
+  private attributeLimit: number | undefined;
   private textureLimit: number | null | undefined;
   private anisotropyInfo: { parameter: number; max: number } | null | undefined;
 
@@ -59,8 +60,18 @@ export class GlCache {
     return this.textureLimit;
   }
 
+  resetAttributeConstants(): void {
+    const gl = this.gl;
+    if (this.attributeLimit === undefined) {
+      const limit: unknown = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+      this.attributeLimit = typeof limit === 'number' ? limit : 0;
+    }
+    for (let i = 0; i < this.attributeLimit; i++) gl.vertexAttrib4f(i, 0, 0, 0, 1);
+  }
+
   /** Forget the context's limits, which a restored context may report differently. */
   forgetLimits(): void {
+    this.attributeLimit = undefined;
     this.textureLimit = undefined;
     this.anisotropyInfo = undefined;
   }
@@ -230,19 +241,62 @@ export class GlCache {
     this.scissorOn = true;
   }
 
-  /** Turn the scissor test off whatever the cache believes, for a call that may come between frames, and answer the
-   *  scissor it was thought to hold, for `setScissor` to put back. */
-  suspendScissor(): GpuRect | null {
-    const was = this.scissorOn ? this.scissor ?? null : null;
-    this.gl.disable(this.gl.SCISSOR_TEST);
-    this.scissorOn = false;
-    this.scissor = undefined;
-    return was;
+  withoutScissor(blit: () => void): void {
+    const gl = this.gl;
+    const enabled = gl.isEnabled(gl.SCISSOR_TEST) === true;
+    gl.disable(gl.SCISSOR_TEST);
+    try {
+      blit();
+    } finally {
+      if (enabled) gl.enable(gl.SCISSOR_TEST);
+      this.scissorOn = enabled;
+      this.scissor = undefined;
+    }
   }
 
-  /** Forget the scissor test, after a caller toggled it directly. */
-  forgetScissor(): void {
-    this.scissorOn = undefined;
+  withIndexBuffer(buffer: WebGLBuffer, write: () => void): void {
+    const gl = this.gl;
+    const vao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
+    gl.bindVertexArray(null);
+    const bound = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
+    try {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
+      write();
+    } finally {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bound ?? null);
+      gl.bindVertexArray(vao ?? null);
+      this.vao = undefined;
+    }
+  }
+
+  preservingProgram(configure: () => void): void {
+    const gl = this.gl;
+    const current = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
+    this.program = undefined;
+    try {
+      configure();
+    } finally {
+      gl.useProgram(current ?? null);
+      this.program = undefined;
+    }
+  }
+
+  withCpuPixelPack(read: () => void): void {
+    const gl = this.gl;
+    const buffer = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING) as WebGLBuffer | null;
+    const stores = [[gl.PACK_ALIGNMENT, 4], [gl.PACK_ROW_LENGTH, 0], [gl.PACK_SKIP_ROWS, 0], [gl.PACK_SKIP_PIXELS, 0]] as const;
+    const previous = stores.map(([name, fallback]) => {
+      const value: unknown = gl.getParameter(name);
+      return [name, typeof value === 'number' ? value : fallback] as const;
+    });
+    try {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      for (const [name, value] of stores) gl.pixelStorei(name, value);
+      read();
+    } finally {
+      for (const [name, value] of previous) gl.pixelStorei(name, value);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer ?? null);
+    }
   }
 
   /** Bind `textures` to units 0.., each only where the unit holds another. A unit with no texture, a deleted

@@ -161,8 +161,8 @@ A program's source is GLSL, WGSL, or both, and each language gives a fragment st
 Leave the vertex stage out, as the source recommends, and the kit's covers `bounds` and hands the fragment stage
 `v_uv` (0 to 1 across the bounds), `v_screen`, `v_world`, and `v_worldLocal`. `v_world` is the world point under the
 pixel, through the groups around the command, which for a world-space layer is the view. Far from the origin it is as
-coarse as any 32-bit float that size, so a pattern that repeats reads `mod(u_worldOrigin, period) + v_worldLocal`,
-which stays exact. A pattern also has to say what it draws once a pixel covers more than a cell of it: a derivative
+coarse as any 32-bit float that size. A repeating pattern sets the command’s `worldPeriod` and reads
+`u_worldPhase + v_worldLocal`, reducing the origin before it reaches the shader. A pattern also has to say what it draws once a pixel covers more than a cell of it: a derivative
 of anything wrapped to a cell jumps between neighboring pixels in different cells, so the dots measure a pixel's
 footprint from the unwrapped point and, as it nears the spacing, fade to the grid's average coverage. Zoomed to 10% at
 a spacing of 8, a pixel spans more than a period, and the ground shows one even tint that holds still as you pan,
@@ -181,8 +181,8 @@ its own as one struct at group 1:
 
 **Uniforms** are the values a command hands its program by name. A number is a `float`, a tuple of two to four numbers
 a vector, a `Float32Array` of 9 or 16 a matrix, and a handle from `registerTexture(image)` a sampler, so a program can
-read a picture. The kit sets its own, such as `u_bounds` and `u_worldOrigin`, on every draw: a program may declare one
-to read it, as the dots read `u_worldOrigin`, and a command must not pass one. A name the program does not declare
+read a picture. The kit sets its own, such as `u_bounds` and `u_worldPhase`, on every draw: a program may declare one
+to read it, as the dots read `u_worldPhase`, and a command must not pass one. A name the program does not declare
 warns once. Uniforms are part of the command, so a new value is a new command, and the program is compiled once
 whatever its uniforms are:
 

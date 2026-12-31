@@ -1,6 +1,7 @@
 /** How deep elements may nest, `<use>` references included, before what is deeper is left undrawn;
- *  and how deep metadata may nest before what is deeper is dropped. */
-export const NESTING_LIMIT = 512;
+ *  and how deep metadata may nest before what is deeper is dropped. A first read overflows a page's 1 MB stack
+ *  between 384 and 448 deep (2026-12-30), and the caller has used some of it. */
+export const NESTING_LIMIT = 256;
 
 /** How deep the element walk is now: every walk that goes down into an element's children counts on from here. */
 let nesting = 0;

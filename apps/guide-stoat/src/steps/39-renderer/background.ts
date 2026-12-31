@@ -24,7 +24,7 @@ export const BACKGROUND_TOKENS = { ground: 'workspace-surface', dot: 'border-str
 const BACKGROUND_GLSL = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_worldLocal;
-uniform vec2 u_worldOrigin;
+uniform vec2 u_worldPhase;
 uniform vec4 u_ground;
 uniform vec4 u_dot;
 uniform float u_spacing;
@@ -32,7 +32,7 @@ uniform float u_radius;
 out vec4 outColor;
 
 void main() {
-  vec2 p = mod(u_worldOrigin, u_spacing) + v_worldLocal;
+  vec2 p = u_worldPhase + v_worldLocal;
   float footprint = max(max(length(dFdx(p)), length(dFdy(p))), 1e-4);
   vec2 cell = p - u_spacing * floor(p / u_spacing + 0.5);
   float d = length(cell);
@@ -60,7 +60,7 @@ struct Params {
 fn fragment(in: Varyings) -> vec4f {
   let s = params.u_spacing;
   let r = params.u_radius;
-  let p = kit.worldOrigin - s * floor(kit.worldOrigin / s) + in.worldLocal;
+  let p = kit.worldPhase + in.worldLocal;
   let footprint = max(max(length(dpdx(p)), length(dpdy(p))), 1e-4);
   let cell = p - s * floor(p / s + 0.5);
   let d = length(cell);
@@ -96,6 +96,7 @@ export function backgroundUniforms(ground: string, dot: string, dots: Dots): Rec
  *  the view, and the view reaches the program as the world point under each pixel, so the dots pan and zoom with the
  *  document. The command is built again only when the uniforms or the canvas's size change. */
 export function createBackgroundLayer(uniforms: Record<string, ShaderUniform>): RenderLayer<unknown> {
+  const period = typeof uniforms.u_spacing === 'number' ? uniforms.u_spacing : 0;
   return {
     id: 'background',
     label: 'Background',
@@ -103,6 +104,7 @@ export function createBackgroundLayer(uniforms: Record<string, ShaderUniform>): 
     draw: (_data, _view, dims) => [{
       kind: 'shader',
       program: BACKGROUND_PROGRAM,
+      worldPeriod: [period, period],
       bounds: { x: 0, y: 0, width: dims.width, height: dims.height },
       uniforms,
     }],

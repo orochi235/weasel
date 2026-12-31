@@ -47,7 +47,7 @@ import { useViewportActions, viewportZoomOption, VIEWPORT_ACTION_IDS } from './u
 export type StandardActionsProps = Pick<
   SceneCanvasProps<unknown, string, unknown>,
   | 'actions' | 'tune' | 'bindingOverrides' | 'geometry' | 'viewport'
-  | 'reflowTransition' | 'ingestion' | 'snap' | 'modes' | 'worldToClient'
+  | 'reflowTransition' | 'ingestion' | 'snap' | 'modes' | 'pathEdit' | 'worldToClient'
 >;
 
 /** What `<SceneCanvas>` hands {@link useSceneStandardActions}. */
@@ -213,7 +213,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
   );
   useDebugDepSource(canvasApiRef);
   usePreviewPathsDepSource(canvasApiRef);
-  useDepChangeNotices(editAnchorsExternalState, props.modes);
+  useDepChangeNotices(editAnchorsExternalState, props.modes, props.pathEdit);
   useIngestionDepSource(canvasRef, () => currentViewRef.current, ingestion?.resolveSrc, ingestion?.svg, ingestionClipboard, ingestionHandlers);
   useEditAnchorsDepSource(scene, selection, adapter, editAnchorsExternalState, tune);
   useSelectionSnapshotDepSource();

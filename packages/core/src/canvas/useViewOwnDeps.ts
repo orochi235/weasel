@@ -62,10 +62,11 @@ function snapsIn(viewId: string): (surface: SnapDep) => SnapDep {
  * it wraps changes.
  */
 export function useViewDispatchDeps(
-  { viewId, dispatcher, classifyTarget, brought, own: { viewApi, ingestionApi }, projected, depRegistryRef }: {
+  { viewId, dispatcher, classifyTarget, getDebug, brought, own: { viewApi, ingestionApi }, projected, depRegistryRef }: {
     viewId: string;
     dispatcher: Dispatcher;
     classifyTarget: Parameters<typeof hitAtOf>[0];
+    getDebug?: () => DepSchema['debug'] | undefined;
     brought: () => Partial<DepSchema> | undefined;
     own: ReturnType<typeof useViewOwnDeps>;
     /** What this view answers through its own camera and layer gate, which deps the view brings replace: a 3D
@@ -87,7 +88,8 @@ export function useViewDispatchDeps(
     const snapOf = snapsIn(viewId);
     return () => {
       const surface = depRegistryRef.current?.get('snap');
-      return { ...(surface ? { snap: snapOf(surface) } : {}), nodeAtPoint, worldToClient, ...(colorAt ? { colorAt } : {}), ...broughtRef.current(), ...own };
+      const debug = getDebug?.();
+      return { ...(surface ? { snap: snapOf(surface) } : {}), nodeAtPoint, worldToClient, ...(colorAt ? { colorAt } : {}), ...(debug ? { debug } : {}), ...broughtRef.current(), ...own };
     };
-  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, nodeAtPoint, worldToClient, colorAt, broughtRef, depRegistryRef]);
+  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, nodeAtPoint, worldToClient, colorAt, broughtRef, depRegistryRef, getDebug]);
 }

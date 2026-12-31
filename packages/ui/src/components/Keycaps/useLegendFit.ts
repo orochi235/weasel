@@ -51,6 +51,7 @@ export function useLegendFit(
     scale.join(id, {
       el: kbd,
       probes,
+      wholePx: true,
       measure: () => fixed && container
         ? measureLegend(kbd, probes, { wrap, minScale: scale.min, isIcon: (form) => !!legendIconIn(registry, form) })
         : null,

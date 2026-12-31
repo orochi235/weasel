@@ -47,7 +47,7 @@ export interface SceneRecordingEnv {
   touching(kind: string, payload: unknown): void;
   /** What a replayed kit op is about to replace, as the payload to take it back with (`replayPreimage.ts`). */
   preimage(kind: string, payload: unknown, forward: boolean): unknown;
-  poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying'>;
+  poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying' | 'savepoint'>;
   config: {
     getActiveJournal?: (() => Journal | null) | undefined;
     coalesceWindowMs?: number | undefined;
@@ -138,7 +138,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   const ops = createOpTable({
     driven: mode.open,
-    replayAlone: (step) => { replay(step); notify(); },
+    replayAlone: (direction, step) => { replay(direction, step); notify(); },
     skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
     // Only a replay is logged: a first apply is recorded by the entry it
     // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
@@ -187,11 +187,13 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       const restoreViewState = env.saveViewState();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
+      const restorePoseWrites = poseWrites.savepoint();
       return () => {
         restoreBatch();
         restoreViewState();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
+        restorePoseWrites();
       };
     },
   });
@@ -230,9 +232,9 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
    *  journal stepping. The engine inverts whole ops when one throws; this
    *  also reverts the scene writes of the op that threw partway. Another
    *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
-  function replay(step: () => void, fresh = false): void {
+  function replay(direction: 'undo' | 'redo', step: () => void, fresh = false): void {
     // Its listeners hear once its pose writes are no longer reported as the replay's.
-    gate.bracket(() => poseWrites.replaying(() => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
+    gate.bracket(() => poseWrites.replaying(direction, () => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -286,7 +288,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       setHistoryAdapter: outer.setHistoryAdapter, opRegistry: outer.opRegistry, registeredOps: ops.handlers,
       addEditPass: passes.add,
       replay: (serialized) => replayOps({
-        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, seal: history.seal, notify, replaying: (step) => replay(step, true),
+        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, seal: history.seal, notify, replaying: (step) => replay('redo', step, true),
       }, serialized),
     },
   };

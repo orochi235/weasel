@@ -257,3 +257,34 @@ test.each(CASES)('$fixture fits a $viewport viewport', async ({ fixture, viewpor
     await page.screenshot({ path: '__screenshots__/LabFit.browser.test.tsx/lab-wide.png' });
   }
 });
+
+test.each([
+  ['Add trial', 'Lab'],
+  [/^Theme: /, 'View'],
+])('hands focus from %s to the %s menu when the header narrows', async (control, menu) => {
+  const { getByTestId } = renderWithIcons(
+    <div data-testid="resizable-lab" style={{ width: 900, height: 600 }}>
+      <Lab instruments={[Stub]} />
+      <button type="button">Outside lab</button>
+    </div>,
+  );
+  const host = getByTestId('resizable-lab');
+  const button = await screen.findByRole('button', { name: control });
+  const title = screen.getByRole('menuitem', { name: menu });
+  button.focus();
+  expect(document.activeElement).toBe(button);
+
+  host.style.width = '400px';
+  await waitFor(() => expect(document.activeElement).toBe(title));
+
+  host.style.width = '900px';
+  await screen.findByRole('button', { name: control });
+  expect(document.activeElement).toBe(title);
+
+  button.focus();
+  const outside = screen.getByRole('button', { name: 'Outside lab' });
+  outside.focus();
+  host.style.width = '400px';
+  await waitFor(() => expect(screen.queryByRole('button', { name: control })).toBeNull());
+  expect(document.activeElement).toBe(outside);
+});

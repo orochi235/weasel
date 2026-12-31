@@ -13,6 +13,7 @@ const NUMBER: CssType = BASES.map(() => 0);
 const dimension = (base: (typeof BASES)[number]): CssType => BASES.map((b) => (b === base ? 1 : 0));
 const RESOLUTION = dimension('resolution');
 const ANGLE = dimension('angle');
+const PERCENTAGE = dimension('percent');
 
 const sameType = (a: CssType, b: CssType): boolean => a.every((e, i) => e === b[i]);
 
@@ -22,7 +23,6 @@ const UNITS: readonly (readonly [CssType, RegExp])[] = [
   [dimension('length'), /^(?:px|cm|mm|q|in|pt|pc|r?(?:em|ex|ch|cap|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))$/],
   [dimension('time'), /^m?s$/],
   [dimension('frequency'), /^k?hz$/],
-  [dimension('percent'), /^%$/],
 ];
 
 const unitType = (unit: string): CssType | undefined => UNITS.find(([, units]) => units.test(unit))?.[0];
@@ -110,6 +110,9 @@ function operand(t: CssTokens): CssType | undefined {
     case 'number':
       t.take('number');
       return NUMBER;
+    case 'percentage':
+      t.take('percentage');
+      return PERCENTAGE;
     case 'dimension':
       t.take('dimension');
       return unitType(next.value);
@@ -164,7 +167,8 @@ function sum(t: CssTokens): CssType | undefined {
  */
 export function readCssValue(t: CssTokens, want: 'number' | 'resolution'): 'valid' | 'invalid' | 'absent' {
   const next = t.peek();
-  const starts = next?.kind === 'number' || next?.kind === 'dimension' || (next?.kind === 'function' && FUNCTIONS.has(next.value));
+  const starts = next?.kind === 'number' || next?.kind === 'dimension' || next?.kind === 'percentage'
+    || (next?.kind === 'function' && FUNCTIONS.has(next.value));
   if (!starts) return 'absent';
   // A literal resolution cannot be negative; a calculated one is clamped.
   if (want === 'resolution' && (next.number ?? 0) < 0) return 'invalid';

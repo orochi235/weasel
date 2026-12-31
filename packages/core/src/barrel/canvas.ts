@@ -33,7 +33,7 @@ export type { SceneCanvasSelectTool } from '../canvas/SceneCanvas/selectToolProp
 export type { SceneCanvasViewport } from '../canvas/SceneCanvas/viewportProp';
 export type { EdgePanOptions } from '../canvas/SceneCanvas/useEdgePan';
 export { DEFAULT_CONTENT_MARGIN, type ContentViewBounds, type SceneCameraProps } from '../canvas/SceneCanvas/sceneViewBounds';
-export type { PathEditHost, PathEditOpening } from '../canvas/SceneCanvas/pathEditHost';
+export type { PathEditHost, PathEditHostBase, PathEditHostWithAnchors, PathEditOpening } from '../canvas/SceneCanvas/pathEditHost';
 export { hostAnchorRect, hostAnchorCss } from '../canvas/hostAnchor';
 export type { HostAnchorInput, HostAnchorAlign, HostAnchorOffset } from '../canvas/hostAnchor';
 export { useHostAnchor } from '../canvas/useHostAnchor';
@@ -198,7 +198,7 @@ export type { TileHost, TileBaker, TileHostStats } from '../core/layers/tileHost
 export { tileHostOf } from '../canvas/tileHosts';
 export { createSceneTileSources, type SceneTileSource, type SceneTileSources } from '../canvas/reach/tileDamage';
 export { streamScene } from '../core/stream/streamScene';
-export type { SceneSource, SceneCell, SceneStream, StreamSceneOptions } from '../core/stream/streamScene';
+export type { SceneSource, SceneCell, SceneStream, StreamNodeSpec, StreamSceneOptions } from '../core/stream/streamScene';
 export { useSceneStream } from '../core/stream/useSceneStream';
 export { createWorkspaceTintLayer, createModeDecorationLayer } from '../domains/modes/modeLayers';
 export type { WorkspaceTintLayerOptions } from '../domains/modes/modeLayers';
@@ -225,7 +225,6 @@ export { inkBoxes } from '../canvas/inkBoxes';
 // What a package teaching the canvas a node kind, or shipping a tool for one, builds on:
 // `@weasel-js/text-tools` is one.
 export { nodeMemo, createNodeMemoScope, type NodeMemoScope } from '../core/scene/nodeMemo';
-export { PAINT_SLOT } from '../canvas/nodeShapes/memo';
 export { inkReach, strokeOutsetPerAxis } from '../canvas/nodeShapes/nodePaint';
 export { paintsPose } from '../canvas/nodeShapes/poseBox';
 export { sceneDerivedPathOf, scenePaintedPoseOf } from '../canvas/derivedPath';

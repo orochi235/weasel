@@ -1,3 +1,4 @@
+import { pathFromD } from '@weasel-js/geom';
 import { describe, it, expect } from 'vitest';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { scenePointQuery } from './scenePointQuery';
@@ -30,4 +31,10 @@ describe('scenePointQuery in a copy', () => {
   it('skips a copy collapsed to a line', () => {
     expect(queryAt(5, 5).inCopy!([0, 0, 0, 1, 0, 0])).toBeUndefined();
   });
+});
+
+it('picks the pose rectangle of a path outside its contour', () => {
+  const triangle = pathFromD('M0 0 L100 0 L0 100 Z');
+  const point = scenePointQuery(AUTO_POSE_DESCRIPTOR, false, 0)(80, 80, { x: 1, y: 1 });
+  expect(point.hits(node, triangle, undefined, undefined, undefined as never)).toBe(true);
 });

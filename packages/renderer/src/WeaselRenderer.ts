@@ -76,8 +76,9 @@ export class WeaselRenderer {
     this.gpu = device;
     try {
       this.effectTargets = new EffectTargets(this.gpu);
-      this.programs = new CustomPrograms(this.gpu);
-      this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
+      this.programs = new CustomPrograms(this.gpu, () => this.isContextLost());
+      this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET,
+        (id) => this.res.textureCache.shownUnder(id));
       this.tileTextures = new TileTextures(this.gpu);
       this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
         () => {
@@ -142,6 +143,7 @@ export class WeaselRenderer {
    * WebGPU this call only starts the compile, and a failure is logged when the
    * GPU reports it; use {@link registerProgramAsync} to catch it on either backend.
    *
+   * During WebGL context loss, compilation waits for restoration. A lost WebGPU device rejects registration.
    * A source replaced in the module-level registry (`replace: true`) recompiles on the next frame.
    */
   registerProgram(handle: ShaderProgramHandle): void {
@@ -157,7 +159,8 @@ export class WeaselRenderer {
    * program it replaces draws in, and rejects with the GPU's refusal of any, the replaced program still drawing; on
    * WebGPU that wait needs no frame drawn, and a first registration resolves on the shader module alone, as its
    * pipelines are made by the draws that need them. A replacement superseded or released while waiting resolves. A
-   * disposed renderer resolves at once and compiles nothing.
+   * disposed renderer resolves at once and compiles nothing. During WebGL context loss the promise stays pending
+   * until restoration compiles the shader, its source is released or superseded, or the renderer is disposed.
    */
   async registerProgramAsync(handle: ShaderProgramHandle): Promise<void> {
     if (this.disposed) return;
@@ -365,6 +368,7 @@ export class WeaselRenderer {
   /** What every frame does before it draws: see `startFrame`. `refreshPrograms` false leaves the compiled
    *  programs as they are. */
   private beginFrame(refreshPrograms = true): void {
+    this.paintScratch.beginFrame();
     resetBakeBudget(this.bakeBudget);
     startFrame(this.res, this.programs, this.groupState, refreshPrograms);
   }

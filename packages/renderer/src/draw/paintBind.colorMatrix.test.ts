@@ -30,9 +30,20 @@ const MAPPED_UNIFORMS = [
   { name: 'u_colorBias', type: 0x8B52, size: 1 },
 ];
 
+/** `gl`, locating only the uniforms the link reports, as a real context does. */
+function locatingOnly(gl: WebGL2RenderingContext, activeUniforms: readonly WebGLActiveInfo[]): WebGL2RenderingContext {
+  return new Proxy(gl, {
+    get(target, key) {
+      if (key !== 'getUniformLocation') return Reflect.get(target, key);
+      return (program: WebGLProgram, name: string) =>
+        activeUniforms.some((u) => u.name === name) ? target.getUniformLocation(program, name) : null;
+    },
+  });
+}
+
 function renderUnderLift(id: string, activeUniforms: readonly WebGLActiveInfo[], paint: object = { kind: id }) {
   const rec = createGLRecorder({ activeUniforms });
-  const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+  const r = new WeaselRenderer({ gl: locatingOnly(rec.gl, activeUniforms), width: 100, height: 100, dpr: 1 });
   rec.reset();
   const rect = {
     kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint },

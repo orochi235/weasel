@@ -90,6 +90,13 @@ describe('createCornerResizeAffordance', () => {
     expect(result?.initialScratch).toBeDefined();
   });
 
+  it('gives each hit a writable anchor of its own', () => {
+    const layer = composeAffordanceLayer('x', 'X', [createCornerResizeAffordance()]);
+    const hitAnchor = () => (layer.hitTest(100, 100, stateWithSingle(), VIEW, DIMS)!.initialScratch as CornerResizeScratch).anchor;
+    hitAnchor().x = 'free';
+    expect(hitAnchor()).toEqual({ x: 'max', y: 'max' });
+  });
+
   it('layer hitTest initialScratch identifies the picked anchor + target', () => {
     const aff = createCornerResizeAffordance({ handleHitRadius: 8 });
     const layer = composeAffordanceLayer('x', 'X', [aff]);

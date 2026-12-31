@@ -66,6 +66,17 @@ describe("imageMinification: 'auto'", () => {
     expect(mipmaps()).toBe(expected);
   });
 
+  it('uses mipmaps when the most minified axis is rotated away from the screen axes', () => {
+    const { renderer, mipmaps } = setup();
+    const c = Math.SQRT1_2;
+    renderer.render([{
+      kind: 'group',
+      transform: new Float32Array([c, c, 0, -c, c, 0, 100, 0, 1]),
+      children: [{ kind: 'image', image: bitmap(256), x: 0, y: 0, width: 100, height: 256 }],
+    }]);
+    expect(mipmaps()).toBe(1);
+  });
+
   it('measures the entire source span when it overhangs the bitmap', () => {
     const { renderer, mipmaps } = setup();
     renderer.render([{

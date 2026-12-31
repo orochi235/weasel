@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { encodeReadTexture, encodeResolve, type WgpuTarget } from './wgpuTargets';
+import { createTarget, encodeReadTexture, encodeResolve, type WgpuTarget } from './wgpuTargets';
 import type { ResourceHost } from './wgpuResources';
 import { clipResolve } from '../resolveTarget';
 
@@ -74,4 +74,11 @@ it.each([[0, 8, 0], [8, 0, -1]])('pads a %i by %i logical source without staging
   expect(await read()).toEqual(new Uint8Array(4));
   expect(createBuffer).not.toHaveBeenCalled();
   expect(copyTextureToBuffer).not.toHaveBeenCalled();
+});
+
+it('checks multisampled target size before allocating attachments', () => {
+  const createTexture = vi.fn();
+  const host = { device: { limits: { maxTextureDimension2D: 64 }, createTexture } } as unknown as ResourceHost;
+  expect(() => createTarget(host, { width: 65, height: 32, samples: 4, stencil: true })).toThrow(RangeError);
+  expect(createTexture).not.toHaveBeenCalled();
 });

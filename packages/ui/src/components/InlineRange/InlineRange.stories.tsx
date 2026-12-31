@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
+import { thumbValue } from './thumbValue';
 import s from './InlineRange.stories.module.css';
 
 const meta: Meta<typeof InlineRange> = {
@@ -15,7 +16,7 @@ type Story = StoryObj<typeof InlineRange>;
 function Row({ args, label, min, max, start }: { args: Story['args']; label: string; min: number; max: number; start: number }) {
   const [v, setV] = useState(start);
   return (
-    <Field orientation="row" label={label} output={v}>
+    <Field orientation="row" label={label} output={thumbValue(v, min, max, args?.step)}>
       <InlineRange
         {...args}
         aria-label={label}

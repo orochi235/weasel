@@ -1,4 +1,5 @@
 import type { ModelRange } from '../Plot2D/geometry';
+import { steppedWithin } from './keyframeEdits';
 import { canAnchorMove, isPinnedEndpointAt } from './anchorRules';
 import type { ModelPoint } from './layerTypes';
 import type { ControlPoint, EndpointMode, FunctionLayerOptions, FunctionLayerState } from './functionLayerTypes';
@@ -80,34 +81,43 @@ function insertPoint(model: ModelPoint, range: ModelRange, room: readonly [numbe
   return { x: Math.max(room[0], Math.min(room[1], model.x)), y: clampToModelRange(model, range).y };
 }
 
+function orderDirection(points: readonly ControlPoint[]): 1 | -1 {
+  if (points.length < 2 || points[points.length - 1].x >= points[0].x) return 1;
+  return points.every((point, i) => i === 0 || point.x <= points[i - 1].x) ? -1 : 1;
+}
+
 /**
  * Where ordered anchor `index` goes, dragged toward `x`: between its neighbors, a gap off each, and inside the room
  * the layer and plot give it; where a neighbor outside that room leaves none, it keeps its x, so its order holds.
  */
-function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules, nudge: boolean): number {
   const room = xRoom(range, rules);
   if (!room) return points[index].x;
   const [roomLo, roomHi] = room;
   const [xLo, xHi] = layerXBounds(range, rules);
   const last = points.length - 1;
-  const lo = index > 0 ? points[index - 1].x : xLo;
-  const hi = index < last ? points[index + 1].x : xHi;
+  const sign = orderDirection(points);
+  const lo = index > 0 ? sign * points[index - 1].x : Math.min(sign * xLo, sign * xHi);
+  const hi = index < last ? sign * points[index + 1].x : Math.max(sign * xLo, sign * xHi);
   // Neighbors closer than two gaps leave no room for the gap, so the anchor keeps only their order.
   const epsilon = Math.min(anchorGap(range, rules), Math.max(0, (hi - lo) / 2));
-  const min = Math.max(roomLo, index > 0 ? lo + epsilon : lo);
-  const max = Math.min(roomHi, index < last ? hi - epsilon : hi);
-  return min > max ? points[index].x : Math.max(min, Math.min(max, x));
+  const min = Math.max(Math.min(sign * roomLo, sign * roomHi), index > 0 ? lo + epsilon : lo);
+  const max = Math.min(Math.max(sign * roomLo, sign * roomHi), index < last ? hi - epsilon : hi);
+  if (min > max) return points[index].x;
+  const next = nudge ? steppedWithin(sign * points[index].x, sign * x, [min, max]) : Math.max(min, Math.min(max, sign * x));
+  if (rules.strict && ((index > 0 && next === lo) || (index < last && next === hi))) return points[index].x;
+  return sign * next;
 }
 
 /**
  * Where anchor `index` goes in x, dragged toward `x`. A `'pinned-x'` endpoint keeps its own, as does any anchor where
  * no x is allowed by both the layer and plot.
  */
-function movedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+function movedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules, nudge: boolean): number {
   const room = xRoom(range, rules);
   if (!room || (rules.endpoints === 'pinned-x' && (index === 0 || index === points.length - 1))) return points[index].x;
-  if (rules.ordered) return orderedX(points, index, x, range, rules);
-  return Math.max(room[0], Math.min(room[1], x));
+  if (rules.ordered) return orderedX(points, index, x, range, rules, nudge);
+  return nudge ? steppedWithin(points[index].x, x, room) : Math.max(room[0], Math.min(room[1], x));
 }
 
 /**
@@ -117,14 +127,19 @@ function movedX(points: readonly ControlPoint[], index: number, x: number, range
 export function withAnchorMoved(
   state: FunctionLayerState,
   index: number,
-  model: ModelPoint,
+  model: Partial<ModelPoint>,
   range: ModelRange,
   rules: AnchorRules,
+  nudge = false,
 ): FunctionLayerState {
   const points = state.points;
   if (index < 0 || index >= points.length || !canAnchorMove(points, index, rules.endpoints)) return state;
-  const nx = movedX(points, index, model.x, range, rules);
-  const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
+  const point = points[index];
+  const nx = model.x === undefined || range.xMin === range.xMax ? point.x : movedX(points, index, model.x, range, rules, nudge);
+  const y = model.y === undefined || range.yMin === range.yMax ? point.y
+    : nudge ? steppedWithin(point.y, model.y, [range.yMin, range.yMax])
+    : Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
+  if (nx === point.x && y === point.y) return state;
   const next = points.slice();
   next[index] = { ...points[index], x: nx, y };
   return { ...state, points: next, activeIndex: index };
@@ -162,7 +177,8 @@ function crowdedNeighbor(
 function emptyInsertIndex(points: readonly ControlPoint[], x: number, rules: AnchorRules): number | null {
   const count = points.length;
   const pinned = rules.endpoints !== 'free' && count >= 2;
-  const after = points.findIndex((p) => p.x > x);
+  const sign = orderDirection(points);
+  const after = rules.ordered ? points.findIndex((p) => sign * p.x > sign * x) : -1;
   const insertIndex = !rules.ordered ? count - (pinned ? 1 : 0) : after === -1 ? count : after;
   if (pinned && (insertIndex === 0 || insertIndex === count)) return null;
   return insertIndex;
@@ -188,8 +204,11 @@ export function pressOnCurve(
   let [lo, hi] = room;
   // A press beside a steep segment, or on a spline overshooting its anchors, lies outside the segment's x span.
   if (rules.ordered) {
-    lo = Math.max(lo, state.points[segIdx].x);
-    hi = Math.min(hi, state.points[insertIndex].x);
+    const sign = orderDirection(state.points);
+    const a = state.points[sign === 1 ? segIdx : insertIndex].x;
+    const b = state.points[sign === 1 ? insertIndex : segIdx].x;
+    lo = Math.max(lo, a);
+    hi = Math.min(hi, b);
     if (lo > hi) return null;
   }
   const p = { ...at, x: Math.max(lo, Math.min(hi, model.x)) };
@@ -215,8 +234,10 @@ export function withEmptyInsert(
   const right = state.points[index];
   // On a strict layer a click on an anchor's x adds its point a gap right of it, and none where there is no room: past
   // the room, crowding the anchor to its right, or, with a room too narrow for any gap, still on its left one's x.
-  const p = left && crowds(at.x, left.x, gap) ? { ...at, x: left.x + gap } : at;
-  if (p.x > room[1] || (left && p.x <= left.x) || (right && (p.x > right.x || crowds(p.x, right.x, gap)))) return null;
+  const sign = orderDirection(state.points);
+  const p = left && crowds(at.x, left.x, gap) ? { ...at, x: left.x + sign * gap } : at;
+  if (p.x < room[0] || p.x > room[1]) return null;
+  if ((left && sign * (p.x - left.x) <= 0) || (right && (sign * (p.x - right.x) > 0 || crowds(p.x, right.x, gap)))) return null;
   return { ...state, points: withPointAt(state.points, index, p), activeIndex: null };
 }
 
@@ -235,14 +256,8 @@ export function withAnchorNudged(
   const [xLo, xHi] = layerXBounds(range, rules);
   const next = withAnchorMoved(state, index, {
     // A step follows the screen: an inverted axis runs its model value the other way.
-    x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
-    y: p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
-  }, range, rules);
-  // The axis the key does not step stays put, though the drag's rules would pull it into place.
-  const x = move.dx === 0 ? p.x : next.points[index].x;
-  const y = move.dy === 0 ? p.y : next.points[index].y;
-  if (x === p.x && y === p.y) return null;
-  const points = next.points.slice();
-  points[index] = { ...points[index], x, y };
-  return { ...next, points, activeIndex: null };
+    x: move.dx === 0 ? undefined : p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
+    y: move.dy === 0 ? undefined : p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
+  }, range, rules, true);
+  return next === state ? null : { ...next, activeIndex: null };
 }

@@ -46,6 +46,7 @@ export function hitTestCurve(
   segments: readonly (readonly Point[])[],
   pointer: Point,
   radius: number,
+  accepts?: (segIdx: number) => boolean,
 ): { segIdx: number; t: number } | null {
   const r2 = radius * radius;
   let best: { segIdx: number; t: number; d2: number } | null = null;
@@ -53,6 +54,7 @@ export function hitTestCurve(
     const samples = segments[segIdx];
     if (samples.length < 2) continue;
     const last = samples.length - 1;
+    let eligible: boolean | undefined;
     for (let i = 0; i < last; i++) {
       const a = samples[i];
       const b = samples[i + 1];
@@ -69,9 +71,11 @@ export function hitTestCurve(
       const dx = cx - pointer.x;
       const dy = cy - pointer.y;
       const d2 = dx * dx + dy * dy;
-      if (!(d2 <= r2)) continue;
+      if (!(d2 <= r2) || (best !== null && d2 >= best.d2)) continue;
+      eligible ??= accepts?.(segIdx) ?? true;
+      if (!eligible) break;
       const t = (i + u) / last;
-      if (best === null || d2 < best.d2) best = { segIdx, t, d2 };
+      best = { segIdx, t, d2 };
     }
   }
   return best ? { segIdx: best.segIdx, t: best.t } : null;

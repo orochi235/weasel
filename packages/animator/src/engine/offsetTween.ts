@@ -1,10 +1,10 @@
 import { easeOutQuad } from '@weasel-js/geom';
 import { resolveKeyEasing } from '../timeline/keyEasing';
-import { stateOf } from '../target';
+import { stateOf, type TargetState } from '../target';
 import type { AnimationHandle, TargetTweenOptions } from '../types';
 import { voiceMs } from './tweenAnimation';
 import type { AnimationContext, AnimationSeed } from './context';
-import { axesFor, comeOut, commitOffset, commitOver, goBehind, leaveTarget, stoppedAt, takeUp } from './offsets';
+import { axesFor, comeOut, commitOffset, startAttached, goBehind, leaveTarget, stoppedAt, takeUp } from './offsets';
 import { standsAt, tweenPath } from './tweenPath';
 import { applyOffset, offsetBetween, withoutOffset } from './offsetMath';
 import { createTweenVoices } from './tweenVoices';
@@ -37,26 +37,21 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   // Ahead of reading the committed value: an interrupted animation commits where it stopped.
   if (claims) ctx.interrupt(o.cancelKey!, seed);
   s.handoff?.release();
-  const committed = ax.to(s.get());
   const base = takeUp(s);
   const from = o.from === undefined ? ax.from(base) : o.from;
   const path = o.from !== undefined || (standing && standsAt(standing, base)) ? early : pathFrom(from);
 
-  ctx.targets.attach(s as never);
-  commitOver(ctx, s as never, o.to);
-  ctx.seedClock();
-  /** The destination as the target stored it, which its setter may have rounded: what every offset is from. */
-  const dest = ax.to(s.get());
-  /** Its offset at its start, where a run backward ends. */
-  const first = path ? withoutOffset(ax, path.first, dest) : offsetBetween(ax, given ?? base, dest);
-  /** The move its destination made in the committed value, behind the holds; the rest of its
-   *  offset shows on top of them. */
-  const move = offsetBetween(ax, committed, dest);
-  const behind = goBehind(s, {
-    own: () => voices.moved(), left: () => voices.moved(), leaving: () => voices.leaving(), share: new Array<number>(ax.count).fill(1), tag: o.cancelKey,
-  });
-  const voices = createTweenVoices(codec, s as never, {
-    id, nextId: ctx.nextId, ms, ease: easing, atEnd, behind, move, first, at: path && ((u) => withoutOffset(ax, path.at(u), dest)), tag: o.cancelKey,
+  const { dest, first, move, behind, voices } = startAttached(ctx, s, id, o.to, (before, stored) => {
+    const dest = stored!;
+    const first = path ? withoutOffset(ax, path.first, dest) : offsetBetween(ax, given ?? base, dest);
+    const move = offsetBetween(ax, before.committed, dest);
+    const behind = goBehind(s, {
+      own: () => voices.moved(), left: () => voices.moved(), leaving: () => voices.leaving(), share: new Array<number>(ax.count).fill(1), tag: o.cancelKey,
+    });
+    const voices = createTweenVoices(codec, s as TargetState, {
+      id, nextId: ctx.nextId, ms, ease: easing, atEnd, behind, move, first, at: path && ((u) => withoutOffset(ax, path.at(u), dest)), tag: o.cancelKey,
+    });
+    return { dest, first, move, behind, voices };
   });
 
   let left = false;
@@ -75,7 +70,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   };
   /** Ends it at its destination, or played backward, at its start. */
   const end = (atStart: boolean): true => {
-    o.onTick?.(atStart ? from : o.to);
+    o.onTick?.(atStart ? from : ax.from(dest));
     // That last onTick may have canceled it, which commits where it was and never completes.
     if (!ctx.has(id)) return true;
     leave(atStart, atStart);

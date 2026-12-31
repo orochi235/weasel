@@ -20,13 +20,12 @@ const ELLIPSE_SAMPLES = 96;
 export function annulusCommands(
   shape: AnnulusRegionShape,
   semiAxes: { rx: number; ry: number },
-  insetLocal: { x: number; y: number },
+  insetPx: number,
   toScreen: (x: number, y: number) => [number, number],
   fill: CommandFill | undefined,
   stroke: CommandStroke | undefined,
 ): DrawCommand[] {
-  const rx = semiAxes.rx - insetLocal.x;
-  const ry = semiAxes.ry - insetLocal.y;
+  const { rx, ry } = semiAxes;
   if (rx <= 0 || ry <= 0) return [];
   const { cx, cy } = shape;
   const cut: Cut = {
@@ -45,16 +44,52 @@ export function annulusCommands(
     const a = (2 * Math.PI * i) / count;
     ellipse.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
   }
+  const outline = insetPx > 0 ? insetEllipse(ellipse, toScreen, insetPx) : ellipse;
+  if (outline.length < 3) return [];
+  const hasCut = cut.r > cut.l && cut.b > cut.t;
   const out: DrawCommand[] = [];
   if (fill) {
-    const pieces = ringPieces(ellipse, cut);
+    const pieces = hasCut ? ringPieces(outline, cut) : [outline];
     if (pieces.length > 0) out.push({ kind: 'path', path: polygonOf(pieces, toScreen), fill });
   }
   if (stroke) {
-    const contours = ringContours(ellipse, cut);
+    const contours = hasCut ? ringContours(outline, cut) : [outline];
     if (contours.length > 0) out.push({ kind: 'path', path: polygonOf(contours, toScreen), stroke });
   }
   return out;
+}
+
+/** Clip in local coordinates against edges offset by their screen-space distance. */
+function insetEllipse(ellipse: Pt[], toScreen: (x: number, y: number) => [number, number], inset: number): Pt[] {
+  const screen = ellipse.map(({ x, y }) => toScreen(x, y));
+  const [ax, ay] = screen[0]!;
+  const [bx, by] = screen[1]!;
+  const [cx, cy] = screen[2]!;
+  const winding = Math.sign((bx - ax) * (cy - by) - (by - ay) * (cx - bx));
+  if (winding === 0) return [];
+  let poly = ellipse.map((local, i) => ({ local, screen: screen[i]! }));
+  for (let i = 0; i < screen.length && poly.length >= 3; i++) {
+    const [x, y] = screen[i]!;
+    const [nextX, nextY] = screen[(i + 1) % screen.length]!;
+    const dx = nextX - x, dy = nextY - y;
+    const limit = inset * Math.hypot(dx, dy);
+    const distance = ([px, py]: [number, number]) => winding * (dx * (py - y) - dy * (px - x)) - limit;
+    const clipped: typeof poly = [];
+    for (let j = 0; j < poly.length; j++) {
+      const a = poly[j]!, b = poly[(j + 1) % poly.length]!;
+      const da = distance(a.screen), db = distance(b.screen);
+      if (da >= 0) clipped.push(a);
+      if ((da >= 0) !== (db >= 0)) {
+        const t = da / (da - db);
+        clipped.push({
+          local: at(a.local, b.local, t),
+          screen: [lerp(a.screen[0], b.screen[0], t), lerp(a.screen[1], b.screen[1], t)],
+        });
+      }
+    }
+    poly = clipped;
+  }
+  return poly.map(({ local }) => local);
 }
 
 /** The ring as disjoint convex pieces: the ellipse above the cut, below it, and
@@ -91,7 +126,7 @@ function clip(poly: Pt[], axis: 'x' | 'y', v: number, below: boolean): Pt[] {
 function ringContours(ellipse: Pt[], cut: Cut): Pt[][] {
   const { runs, whole } = runsOutside(ellipse, cut);
   if (!whole) return runs.map((run) => [...run, ...cornersBetween(run[run.length - 1]!, run[0]!, cut)]);
-  const holed = cut.r > cut.l && cut.b > cut.t && holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
+  const holed = holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
   return holed ? [ellipse, cornersOf(cut).reverse()] : [ellipse];
 }
 

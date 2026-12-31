@@ -36,6 +36,7 @@ export function vertexArrays() {
   return {
     /** The bound one's layout, or the default one's where none is bound. */
     current: (): RecordedLayout => (bound && layouts.get(bound)) || fallback,
+    bound: () => bound,
     all: (): RecordedLayout[] => [fallback, ...layouts.values()],
     bind(vao: object | null) {
       bound = vao;
@@ -89,13 +90,14 @@ export function readersOf(layout: RecordedLayout, buffer: object): Reader[] {
   return enabled.length > 0 ? enabled : allReaders(layout, buffer);
 }
 
-/** The one stride `readers` all step by, each vertex, or each instance, holding all of them; `null` where some step by
- *  vertex and some by instance, and `undefined` for no readers. */
+/** The common stride that holds all readers advancing at one rate, `null` for an ambiguous layout,
+ *  and `undefined` for no readers. */
 export function strideOf(readers: readonly Reader[]): RecordedStride | undefined {
-  if (new Set(readers.map(({ divisor }) => divisor > 0)).size > 1) return null;
+  const divisor = readers[0]?.divisor;
   let stride: number | undefined;
   let from = Infinity, to = -Infinity;
   for (const reader of readers) {
+    if (reader.divisor !== divisor) return null;
     const bytes = attributeBytes(reader);
     if (bytes === undefined) return null;
     const step = reader.byteStride || bytes;

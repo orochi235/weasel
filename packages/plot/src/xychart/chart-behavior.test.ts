@@ -7,6 +7,7 @@ import { timelineSchema } from '../timeline/schema';
 import { compileRadar } from '../radar/compile';
 import { radarValueAt } from '../radar/edit';
 import { compileSankey } from '../sankey/compile';
+import { snapToDomain } from '../valueSnap';
 import { compileXyChart } from './compile';
 import { xyRows } from './edit';
 import { xyLineRuns } from './geometry';
@@ -17,6 +18,16 @@ import { xySummary } from './summary';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const size = { width: 360, height: 160 };
+
+it('keeps a snapped value outside either open end in either domain order', () => {
+  for (const domain of [[-9.81, 9.81], [9.81, -9.81]] as const) {
+    const open = { lo: false, hi: false };
+    expect(snapToDomain(9.82, domain, 0.2, open)).toBe(10);
+    expect(snapToDomain(-9.82, domain, 0.2, open)).toBe(-10);
+    expect(snapToDomain(9.81, domain, 0.2, open)).toBe(9.8);
+    expect(snapToDomain(12, domain, 0.2, open)).toBe(12);
+  }
+});
 
 it('reserves a header row only for sections with periods', () => {
   const section = { periods: [{ label: 'First', events: [] }] };
@@ -115,6 +126,21 @@ it.each([
 it('breaks a line at an interior missing row', () => {
   const { marks } = compileXyChart({ kind: 'xychart', series: [{ kind: 'line', values: [1, 2, NaN, 3, 4] }] }, size, PLOT_THEME, measure);
   expect(marks.filter((mark) => mark.key.startsWith('line:'))).toHaveLength(2);
+});
+
+it('keeps isolated and connected line samples visible at fitted ends of a held summary', () => {
+  for (const orientation of ['vertical', 'horizontal'] as const) {
+    for (const value of [-1, 11]) {
+      const hold = { domain: [0, 10] as const };
+      const data: XyChartData = { kind: 'xychart', orientation, series: [{ kind: 'line', values: [NaN, value, NaN] }] };
+      expect(xySummary(data, size, PLOT_THEME, measure, 4, hold)).toHaveLength(2);
+      const fixed = { ...data, y: value < 0 ? { min: 0 } : { max: 10 } };
+      expect(xySummary(fixed, size, PLOT_THEME, measure, 4, hold)).toEqual([]);
+      const connected: XyChartData = { ...data, series: [{ kind: 'line', values: [NaN, value, 5] }] };
+      const result = xySummary(connected, size, PLOT_THEME, measure, 4, hold);
+      expect(subpaths(result[1])).toHaveLength(2);
+    }
+  }
 });
 
 it('keeps summary bin geometry inside the category range', () => {

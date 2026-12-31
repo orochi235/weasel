@@ -156,7 +156,8 @@ arrays included. Its encoded form is JSON, written by the codec.
 
 | In memory | Encoded |
 |---|---|
-| A typed array of numbers | `{ "__ta": tag, "data": [...] }`, the tag one of `i8`, `u8`, `u8c`, `i16`, `u16`, `i32`, `u32`, `f32`, `f64` (from `@weasel-js/geom`). |
+| A typed array of numbers | `{ "__ta": tag, "data": [...] }`, the tag one of `i8`, `u8`, `u8c`, `i16`, `u16`, `i32`, `u32`, `f16`, `f32`, or `f64` (from `@weasel-js/geom`). |
+| `BigInt64Array`, `BigUint64Array` | The same shape with tag `i64` or `u64`, respectively, and decimal strings in `data`. Malformed entries read as zero. |
 | `NaN`, `Infinity`, `-Infinity`, `-0` | `{ "__num": "Infinity" }`, by name. Inside a tagged array, the bare name. |
 | A value of the consumer's that the decoder would misread as a tag, a wrapper, or a legacy path array | Wrapped as `{ "__raw": value }`. The decoder takes the wrapper off and decodes what is inside without reading it as a tag. |
 

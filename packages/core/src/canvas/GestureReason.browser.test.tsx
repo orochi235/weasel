@@ -29,7 +29,7 @@ function fakeDispatcher(overlays: readonly OngoingOverlay[]): Dispatcher {
 }
 
 /** The tag's top-left and the pointer's client point, for a reason at world (20, 30) on a canvas under `transform`. */
-async function shownUnder(transform: string) {
+async function shownUnder(transform: string, client?: [number, number]) {
   page = document.createElement('div');
   page.style.cssText = 'position: absolute; left: 0; top: 0; padding: 80px 0 0 120px;';
   const stage = document.createElement('div');
@@ -44,7 +44,7 @@ async function shownUnder(transform: string) {
   const overlays: OngoingOverlay[] = [{ kind: 'reason', at: { x: 20, y: 30 }, text: 'Only effects go here' }];
   root = createRoot(mount);
   flushSync(() => {
-    root!.render(createElement(GestureReason, { dispatcher: fakeDispatcher(overlays), canvasRef: { current: canvas }, viewRef: { current: view } }));
+    root!.render(createElement(GestureReason, { dispatcher: fakeDispatcher(overlays), canvasRef: { current: canvas }, viewRef: { current: view }, ...(client ? { worldToClient: () => client } : {}) }));
   });
   // The reason is read in an effect, so the tag arrives a render after the mount.
   const shown = await vi.waitFor(() => {
@@ -67,5 +67,11 @@ describe('GestureReason under a transformed ancestor', () => {
     const { tag, pointer, k } = await shownUnder(transform);
     expect(tag.left).toBeCloseTo(pointer.x + 14 * k, 0);
     expect(tag.top).toBeCloseTo(pointer.y + 14 * k, 0);
+  });
+
+  it('sits just below and right of the client point inside a rotated frame', async () => {
+    const { tag } = await shownUnder('rotate(30deg)', [360, 300]);
+    expect(tag.left).toBeCloseTo(374, 0);
+    expect(tag.top).toBeCloseTo(314, 0);
   });
 });

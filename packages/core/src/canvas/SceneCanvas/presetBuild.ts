@@ -56,7 +56,7 @@ export interface PresetBuildContext {
   /** `<SceneCanvas selectTool>`, with `extendClickLocked` set while a path's anchors are edited. */
   selectTool(): SceneCanvasSelectTool<unknown> & { extendClickLocked?: () => boolean };
   /** The enabled presets' `resizeBehaviors`, in preset order. */
-  resizeBehaviors(): readonly BoundsConstraint<Bounds>[];
+  resizeBehaviors(): readonly BoundsConstraint[];
   /** Ask for a frame: for a tool whose preview changes between pointer events, as a polygon's side count does. */
   requestRedraw(): void;
   /** The insert factories the canvas builds with: its presets', then its `insertNodeFactories` prop by kind. */
@@ -133,9 +133,10 @@ export function usePresetBuilds(
     const contributions: SurfaceContribution[] = [];
     const made = buildsMadeIn(ctx);
     builds.forEach((build, i) => {
+      const owners = buildOwners[i]!;
       let out = made.get(build);
-      if (!out) made.set(build, (out = build(ctx)));
-      offered.push({ preset: buildOwners[i]!, values: out.tools });
+      if (!out) made.set(build, (out = build.call(owners[0], ctx)));
+      for (const owner of owners) offered.push({ preset: owner.id, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
     return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, ctx };

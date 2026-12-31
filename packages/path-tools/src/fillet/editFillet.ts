@@ -19,6 +19,7 @@ import {
   type PolygonPath,
 } from '@weasel-js/geom';
 import { editingLayer, inPlane, pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
+import { pressStillHolds } from '../pathEdit/editAnchors/anchorPress';
 import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import { icon } from '../icons.gen';
 import { framesByIndex, isFrameSelected, withCornerRadii } from './cornerRadii';
@@ -98,7 +99,7 @@ export const editFilletAction = inPlane(defineAction({
       const index = cornerIndexOf(ctx.drag?.affordance?.kind ?? '');
       if (!dep?.editingId || index === null) return {};
       const origin = editedPath(dep);
-      if (!origin) return {};
+      if (!origin || !pressStillHolds(ctx.drag?.affordance?.payload, dep.editingId, origin)) return {};
       const frames = framesByIndex(cornerFrames(origin));
       const pressed = frames.get(index);
       if (!pressed) return {};

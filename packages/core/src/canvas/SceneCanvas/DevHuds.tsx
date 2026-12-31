@@ -2,7 +2,7 @@
  * `<SceneCanvas>`'s dev HUDs: the cursor readout, the pick list, and the
  * modality panel, each a fixed-position widget pinned to the canvas.
  */
-import { useCallback, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { View } from 'core/viewport/view';
 import type { WorldPoint } from '@weasel-js/routing';
@@ -41,6 +41,7 @@ export interface DevHudsProps {
 export function DevHuds(props: DevHudsProps) {
   const { cursorCoords, pick, modality, canvasRef, canvasApiRef, detachedInput, viewRef } = props;
   const registry = useOptionalViewRegistry();
+  const subscribeFrame = registry?.subscribeFrame;
   // The view the last converted point landed in, which the pick HUD's picks
   // then ask about: it converts a point and picks at it in one handler.
   const viewIdRef = useRef<string | null>(null);
@@ -69,13 +70,20 @@ export function DevHuds(props: DevHudsProps) {
     [pickersRef],
   );
 
-  const pickVersion = useRef<{ scene: unknown; viewId: string | null } | null>(null);
+  const painted = useRef(0);
+  useEffect(() => {
+    if (!pick || detachedInput === null) return;
+    return subscribeFrame?.(() => { painted.current++; });
+  }, [pick, detachedInput, subscribeFrame]);
+
+  const pickVersion = useRef<{ scene: unknown; paint: number; viewId: string | null } | null>(null);
   const version = () => {
     const scene = props.version();
+    const paint = painted.current;
     const viewId = viewIdRef.current;
     const last = pickVersion.current;
-    if (last && last.scene === scene && last.viewId === viewId) return last;
-    return (pickVersion.current = { scene, viewId });
+    if (last && last.scene === scene && last.paint === paint && last.viewId === viewId) return last;
+    return (pickVersion.current = { scene, paint, viewId });
   };
 
   // `useHostAnchor` resolves its host on mount and again only when the panel
@@ -86,7 +94,7 @@ export function DevHuds(props: DevHudsProps) {
   return (
     <>
       {cursorCoords && (
-        <CursorCoordsHud canvasRef={canvasRef} {...anchor} viewRef={viewRef} toWorld={toWorld} />
+        <CursorCoordsHud canvasRef={canvasRef} {...anchor} viewRef={viewRef} toWorld={toWorld} {...(subscribeFrame ? { subscribeFrame } : {})} />
       )}
       {pick && (
         <PickHud

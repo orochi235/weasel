@@ -1,3 +1,5 @@
+import type { SnapDebugWriter } from '@weasel-js/routing';
+import { fromPlane, type PlaneMap } from 'core/viewport/parallax';
 /** A snap session's one-dimensional path: an angle about a pivot, snapped by
  *  the same resolver as a point, with reach carried through the radius. */
 import { RAD_TO_DEG, wrapPositive } from '@weasel-js/geom';
@@ -19,58 +21,52 @@ const MAX_REACH_RAD = Math.PI / 6;
 
 /** Where `theta` lands, and what it met. Writes the outcome through `out`. */
 export function snapAngle(
-  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods, out: SnapOutcomeWriter, radius?: number,
+  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods, out: SnapOutcomeWriter, radius?: number, debug?: SnapDebugWriter,
 ): { theta: number; marks: readonly SnapMark[] } {
   const { req } = inputs;
-  // Screen px per radian, or 1 when the gesture gives its reach in radians.
-  const radiusPx = req.reachRad !== undefined ? 1 : pressRadiusPx(inputs);
+  const constraint = req.constrain;
+  const theta0 = req.theta0 ?? 0;
+  const stepped = !mods.hold && mods.constrain && typeof constraint === 'object';
+  const base = mods.hold ? closestTurn(theta0, theta) : stepped ? stepAngles(theta, constraint.step)[1]! : theta;
+  const plane = req.plane?.() ?? null;
+  const radiusPx = req.reachRad !== undefined ? 1 : tangentPx(inputs, base, plane);
   // No radius, no reach: only a required angle can win, and required angles rank by nearness in radians.
   const reachless = !(radiusPx > 0);
   const scale = reachless ? 1 : radiusPx;
   const reachOf = (s: SnapSource) => (reachless ? -Infinity : req.reachRad
     ?? Math.min(s.reachPx ?? inputs.reachPx, MAX_REACH_RAD * scale));
-  const candidates = collectAngles(inputs, sources, theta, mods, reachOf, radius);
-  if (candidates.length === 0) {
-    out.write([], false);
-    return { theta, marks: [] };
-  }
+  const candidates = mods.hold || mods.suspend ? [] : collectAngles(inputs, sources, theta, base, mods, reachOf, radius);
   const res = resolveSnap({
     probes: [{ id: PROBE, at: [0], role: 'pointer' }],
-    input: { at: [0], dirs: [[1]] },
+    input: { at: [base], dirs: mods.hold || stepped ? [] : [[1]] },
     delta0: [theta],
     candidates,
     toScreen: ([t]) => [t * scale],
   });
   const landed = res.delta[0];
+  if (debug?.enabled()) {
+    const accepted = new Set(res.satisfied);
+    debug.write(candidates.map((candidate) => {
+      const point = rayEnd(req, accepted.has(candidate) ? landed : candidate.locus.at[0]!);
+      return { point: plane ? fromPlane(plane, point) : point, accepted: accepted.has(candidate) };
+    }));
+  }
   const marks = distinct(res.satisfied.flatMap((c) => {
     const m = c.mark ?? rayMarks(inputs, landed);
     return 'kind' in m ? [m] : m;
   }));
-  const plane = req.plane?.() ?? null;
-  // A held angle stays put; it is no snap.
-  out.write(plane ? marks.map((m) => markFromPlane(m, plane)) : marks, res.members.length > 0 && !mods.hold);
-  return { theta: landed, marks };
+  const shown = stepped && res.satisfied.length === 0 ? rayMarks(inputs, landed) : marks;
+  out.write(plane ? shown.map((m) => markFromPlane(m, plane)) : shown, res.satisfied.length > 0);
+  return { theta: landed, marks: shown };
 }
 
 function collectAngles(
-  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, mods: SnapMods,
+  inputs: Session2dInputs, sources: readonly SnapSource[], theta: number, base: number, mods: SnapMods,
   reachOf: (s: SnapSource) => number, radius: number | undefined,
 ): SnapCandidate<SnapMarks>[] {
   const { req } = inputs;
   const theta0 = req.theta0 ?? 0;
-  if (mods.hold) {
-    const at = theta0 + TURN * Math.round((theta - theta0) / TURN);
-    return [{ probe: PROBE, locus: { at: [at], dirs: [] }, source: 'hold', order: -1, tier: 'target', reachPx: 0, required: true, mark: [] }];
-  }
   const out: SnapCandidate<SnapMarks>[] = [];
-  const c = req.constrain;
-  // Shift's step is a constraint, not a rival target: the nearest multiple, the one required candidate.
-  const stepped = mods.constrain && typeof c === 'object';
-  if (stepped) {
-    const at = stepAngles(theta, c.step)[1]!;
-    out.push({ probe: PROBE, locus: { at: [at], dirs: [] }, source: 'constrain', order: -1, tier: 'target', reachPx: 0, required: true });
-  }
-  if (mods.suspend) return out;
   const q: AngleCollect = {
     pivot: req.pivot ?? req.press,
     press: req.press,
@@ -93,11 +89,10 @@ function collectAngles(
     const reachPx = reachOf(source);
     for (const a of source.angles(q)) {
       // The whole turn of the angle nearest `theta`: 0 catches 359°.
-      const at = a.angle + TURN * Math.round((theta - a.angle) / TURN);
+      const at = closestTurn(a.angle, base);
       out.push({
         probe: PROBE, locus: { at: [at], dirs: [] }, source: source.id, order: order++, tier: source.tier ?? 'target', reachPx,
-        // Under a step, a source's angle can be met and marked where it is the step, but never moves the result.
-        ...(a.required && !stepped ? { required: true } : {}),
+        ...(a.required ? { required: true } : {}),
         ...(a.mark ? { mark: a.mark } : {}),
       });
     }
@@ -105,15 +100,32 @@ function collectAngles(
   return out;
 }
 
-/** The screen distance from the pivot to the press: what turns reach in px
- *  into radians. */
-function pressRadiusPx(inputs: Session2dInputs): number {
+function closestTurn(angle: number, base: number): number {
+  return angle + TURN * Math.round((base - angle) / TURN);
+}
+
+function tangentPx(inputs: Session2dInputs, theta: number, plane: PlaneMap | null): number {
   const { req } = inputs;
   const pivot = req.pivot ?? req.press;
-  const toScreen = screenOf(inputs.view(), req.plane?.() ?? null);
+  const { x, y } = angleOffset(req, theta);
+  const toScreen = screenOf(inputs.view(), plane);
   const [ax, ay] = toScreen([pivot.x, pivot.y]);
-  const [bx, by] = toScreen([req.press.x, req.press.y]);
+  const [bx, by] = toScreen([pivot.x - y, pivot.y + x]);
   return Math.hypot(bx - ax, by - ay);
+}
+
+function angleOffset(req: Session2dInputs['req'], theta: number) {
+  const pivot = req.pivot ?? req.press;
+  const x = req.press.x - pivot.x, y = req.press.y - pivot.y;
+  const angle = theta - (req.theta0 ?? 0);
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+
+function rayEnd(req: Session2dInputs['req'], theta: number) {
+  const pivot = req.pivot ?? req.press;
+  const { x, y } = angleOffset(req, theta);
+  return { x: pivot.x + x, y: pivot.y + y };
 }
 
 /** A ray from the pivot out to the press radius, along where the pointer
@@ -121,9 +133,7 @@ function pressRadiusPx(inputs: Session2dInputs): number {
 function rayMarks(inputs: Session2dInputs, theta: number): SnapMark[] {
   const { req } = inputs;
   const pivot = req.pivot ?? req.press;
-  const r = Math.hypot(req.press.x - pivot.x, req.press.y - pivot.y);
-  const dir = Math.atan2(req.press.y - pivot.y, req.press.x - pivot.x) + theta - (req.theta0 ?? 0);
-  const end = { x: pivot.x + r * Math.cos(dir), y: pivot.y + r * Math.sin(dir) };
+  const end = rayEnd(req, theta);
   const deg = wrapPositive(Math.round(theta * RAD_TO_DEG), 360);
   return [
     { kind: 'line', from: pivot, to: end },

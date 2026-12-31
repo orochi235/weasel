@@ -90,6 +90,21 @@ describe('PlotDataPanel', () => {
     expect(screen.getAllByRole('textbox', { name: /^Task of / })).toHaveLength(3);
   });
 
+  it('keeps the surviving event row when clearing one of two identical events', () => {
+    const timeline: TimelineData = { kind: 'timeline', sections: [{ periods: [{ label: 'Review', events: ['Start', 'Check', 'Check'] }] }] };
+    render(<Host initial={timeline} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
+    const [start, removed, survivor] = screen.getAllByRole('textbox', { name: /^Event of event / });
+    fireEvent.change(start!, { target: { value: 'Begin' } });
+    fireEvent.blur(start!);
+    expect(screen.getByRole('textbox', { name: 'Event of event 1' })).toBe(start);
+    expect(start).toHaveValue('Begin');
+    fireEvent.change(removed!, { target: { value: '' } });
+    fireEvent.blur(removed!);
+    expect(screen.getByRole('textbox', { name: 'Event of event 2' })).toBe(survivor);
+  });
+
   it('opens a row onto the tables it holds', () => {
     const onChange = vi.fn();
     const timeline: TimelineData = { kind: 'timeline', sections: [{ name: 'Early', periods: [{ label: '2001', events: [] }] }] };

@@ -2,9 +2,6 @@
  "area": "renderer.paints",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/renderer/src/meshPaint/meshShader.ts",
-  "packages/renderer/src/meshPaint/patchRaster.ts",
-  "packages/renderer/src/meshPaint/surface.ts",
   "packages/renderer/src/paintKindTypes.ts",
   "packages/renderer/src/paintKinds.ts",
   "packages/renderer/src/paintResources.ts",
@@ -205,6 +202,78 @@
    "at": "2026-12-24T15:07:31.275Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.575256,
+   "minutes": 2.75795,
+   "at": "2026-12-26T17:43:35.367Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.45062710000000006,
+   "minutes": 2.3079166666666664,
+   "at": "2026-12-26T17:46:16.464Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5081228,
+   "minutes": 2.5445833333333336,
+   "at": "2026-12-26T17:49:10.987Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6125136,
+   "minutes": 3.7317,
+   "at": "2026-12-26T17:53:38.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4578966,
+   "minutes": 2.3637333333333332,
+   "at": "2026-12-26T17:56:37.797Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5596972,
+   "minutes": 2.7102666666666666,
+   "at": "2026-12-26T18:13:22.634Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1248,7 +1317,10 @@
     13,
     15,
     16,
-    17
+    17,
+    18,
+    19,
+    23
    ],
    "sources": {
     "codex": [
@@ -1261,7 +1333,10 @@
      13,
      15,
      16,
-     17
+     17,
+     18,
+     19,
+     23
     ]
    },
    "movedTo": {
@@ -2086,7 +2161,10 @@
     12,
     13,
     15,
-    16
+    16,
+    18,
+    19,
+    23
    ],
    "sources": {
     "codex": [
@@ -2094,7 +2172,10 @@
      12,
      13,
      15,
-     16
+     16,
+     18,
+     19,
+     23
     ]
    },
    "carried": {
@@ -2289,6 +2370,10 @@
      12,
      17
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D58"
    }
   },
   {
@@ -2314,6 +2399,10 @@
      11,
      14
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D59"
    }
   },
   {
@@ -2345,6 +2434,10 @@
      16,
      17
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D60"
    }
   },
   {
@@ -2390,6 +2483,10 @@
     "codex": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D61"
    }
   },
   {
@@ -2412,6 +2509,10 @@
     "codex": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D62"
    }
   },
   {
@@ -2492,6 +2593,320 @@
    "sources": {
     "codex": [
      16
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A paint loader that rejects without a reason makes warmPaintKinds resolve instead of reject",
+   "where": "packages/renderer/src/paintKinds.ts:282 (waitForKinds)",
+   "severity": "medium",
+   "scenario": "A loader wraps an aborted operation with a bare reject(), leaving the kind unregistered. The rejection handler calls finish(undefined), which resolves warmPaintKinds, so the caller proceeds to a first frame that draws the paint blank despite the documented rejection on failure.",
+   "size": "function",
+   "cause": "undefined doubles as the success sentinel",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A malformed later WGSL program leaves earlier programs from a failed kind registration installed",
+   "where": "packages/renderer/src/paintKinds.ts:49 (holdPrograms)",
+   "severity": "medium",
+   "scenario": "Register a kind with two previously unused program ids. The first is valid and the second supplies both a whole WGSL module and a separate vertex stage, which assemblePaintWgsl rejects. The preflight skips assembly for unused ids. The install loop registers the first program before hitting the error, then the caller rolls back the kind without any recorded release for the first program.",
+   "size": "function",
+   "cause": "shader assembly can throw after registry writes begin",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Inline WGSL paints are treated as reading raw fragment position even when they never do",
+   "where": "packages/renderer/src/paintedBounds.ts:172 (paintReadsRawPosition)",
+   "severity": "medium",
+   "scenario": "Register an inline WGSL paint whose fragment reads only in.world. The shader registry lookup returns the assembled module, whose generated fragment entry takes PaintVaryings with a builtin position member. wgslRawFragPosition sees the generated entry and treats that member as a read. A retained group using the paint therefore always bypasses retention, and glyphs using it allocate scratch space extending to their buffer offset even when a glyph-sized region would suffice.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/paintPrelude.ts"
+   ],
+   "size": "design",
+   "cause": "generated entry-point signature is analyzed as author shader code",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Path paint bounds ignore custom vertex displacement, so a displaced path is under-bounded",
+   "where": "packages/renderer/src/paintedBounds.ts:272 (paintedBox)",
+   "severity": "medium",
+   "scenario": "Register a paint whose supplied vertex stage offsets its position 20 CSS pixels to render an offset silhouette. A path just outside a dirty rectangle can paint inside it, but cullDrawCommands drops the path using its unshifted control hull. Retained and effects surfaces can also crop the shifted geometry. Standalone shader bounds already return an unknown bound for a custom vertex stage.",
+   "fix": [
+    "packages/renderer/src/cullDrawCommands.ts",
+    "packages/renderer/src/retain/tileCull.ts"
+   ],
+   "size": "design",
+   "cause": "path bounds ignore the active paint program's vertex stage",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Alternating wide and tall glyph regions recreate scratch targets indefinitely",
+   "where": "packages/renderer/src/paintScratch.ts:37 (PaintScratch.acquire)",
+   "severity": "low",
+   "scenario": "A frame draws a wide single line and a tall narrow block using registered paints, requesting 2048 × 64 and 64 × 2048 scratch regions. The waste cutoff resets both dimensions on every switch, so the same frame on every redraw deletes and creates GPU targets even after both sizes have already been seen. This breaks the documented reuse across differently sized text groups.",
+   "size": "design",
+   "cause": "one scratch slot for incompatible aspect ratios",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Repeated editor lookups accumulate registry subscriptions during one pending paint load",
+   "where": "packages/renderer/src/paintKinds.ts:275 (waitForKinds)",
+   "severity": "medium",
+   "scenario": "Open an editor using a lazy kind while its module request stalls. Each missing getPaintKind lookup calls warmPaintKinds for the same id. startLoad shares the import, but every waitForKinds call adds two registry subscriptions and a promise handler with its own state until the load settles. Repeated lookups can grow the number of retained waiters and the work per registry notification for a single pending kind.",
+   "fix": [
+    "packages/paint-kinds/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "fire-and-forget lookups repeatedly create independent readiness waits",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A deferred fallback registration can become the live paint kind with no shader registered when the registration above it is disposed",
+   "where": "packages/renderer/src/paintKinds.ts:107 (registerPaintDrawKind disposer)",
+   "severity": "medium",
+   "scenario": "Register a kind override, then its fallback with a shader id the override does not use. Register a second kind that uses the fallback's shader id with different source. Disposing the override publishes the fallback before checking its shader ownership. The disposer throws, and subsequent lookup returns the fallback even though its program still belongs to the second kind.",
+   "size": "design",
+   "cause": "deferred program conflicts checked after publishing the fallback",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "WGSL mesh gradients are detected as reading raw fragment position, so a retained group holding one redraws on every frame",
+   "where": "packages/renderer/src/paintedBounds.ts:150 (wgslRawFragPosition)",
+   "severity": "medium",
+   "scenario": "Put a mesh-gradient path in a retained group. The mesh WGSL declares its fragment varying with a position member but samples only v_world. The whole-module check treats the declaration as a raw read, so drawRetainedGroup declines the surface on every frame, even for an unchanged group and even on WebGL because this check consults both languages. Function-form WGSL paints have the same problem after paintKinds wraps them in a module whose entry point takes PaintVaryings.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "a fragment position declaration is treated as an actual read",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A WGSL alias hides a raw fragment coordinate read, so the retained-surface check does not detect the shader as reading raw positions",
+   "where": "packages/renderer/src/paintedBounds.ts:150 (wgslRawFragPosition)",
+   "severity": "medium",
+   "scenario": "Register a whole WGSL shader module with a FragmentInput struct that contains a builtin position and an alias In = FragmentInput. Declare the fragment entry point with input: In and use input.position.x for stripes. The whole-module detector looks for a struct literally named In and reports no position input. Retention then draws into an offset buffer, shifting the stripes from where the same command paints directly.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+   ],
+   "size": "function",
+   "cause": "entry-point position detection does not resolve WGSL type aliases",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Path bounds with rounded corners leave out the original vertices where markers are drawn, so those markers can be culled",
+   "where": "packages/renderer/src/paintedBounds.ts:281 (pathBox)",
+   "severity": "medium",
+   "scenario": "Give a long open chevron a large round cut at its tip and a small mid marker. Pan until only the original tip is visible. pathBox measures the rounded control hull and adds the head's reach to that hull, but drawCommandHeads places the mid marker at the original tip. When the cut exceeds that padding the culler drops the visible marker. Retained surfaces can also crop it.",
+   "size": "function",
+   "cause": "marker padding is applied to the rounded hull instead of the authored anchors",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Failed warm-ups accumulate handlers on a shared stalled paint load",
+   "where": "packages/renderer/src/paintKinds.ts:303 (waitForKinds)",
+   "severity": "low",
+   "scenario": "Warm a list containing a stalled import and an import that rejects. Retry the warm-up as a caller would after a failure. Each attempt unsubscribes from the registries, but adds a pair of promise handlers on the same stalled load, which the registered loader keeps alive. Those handlers capture the completed wait and its other watched loads. Repeated attempts accumulate completed waits for as long as the stalled load remains pending.",
+   "size": "design",
+   "cause": "per-wait promise reactions outlive subscription cleanup",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A stale loader rejection can fail a warm-up after the kind has been registered directly",
+   "where": "packages/renderer/src/paintKinds.ts:310 (waitForKinds)",
+   "severity": "low",
+   "scenario": "Start warming a kind with an in-flight import. After its rejection is processed by startLoad but before the waiter's rejection handler runs, register the kind directly. The rejection handler still sees the same loader and promise and rejects without checking whether the kind is now ready. This contradicts the documented direct-registration behavior and can fail a caller whose next frame could already draw the kind.",
+   "size": "line",
+   "cause": "failure handler ignores current readiness",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "An isolated group offsets raw GLSL fragment coordinates in registered path paints",
+   "where": "packages/renderer/src/paintedBounds.ts:64 (commandBox)",
+   "severity": "medium",
+   "scenario": "Put a rectangle at x=100 in a group with isolate enabled, with a registered GLSL fill that uses raw gl_FragCoord.x to draw a two-color split at x=120. commandBox bounds it as an ordinary path, so effectsWindow allocates a local window starting near the rectangle. The shader reads positions relative to that window and the split moves or disappears. The same shader used as a shader command triggers the raw-position check in shaderBox. Isolation needs to preserve the original framebuffer coordinates for registered paints too.",
+   "fix": [
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "function",
+   "cause": "offscreen bounds omit the raw-position check for paints",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
     ]
    }
   }
@@ -2676,7 +3091,7 @@
   "lines": 3785
  },
  "firstArea": "renderer.part2_1",
- "reviewAt": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+ "reviewAt": "b1616524f0e844ee78999bdd0dc49bd9e57ba493",
  "drifts": [
   {
    "after": 0,
@@ -2688,6 +3103,19 @@
    "after": 4,
    "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
    "to": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+   "kept": 1
+  },
+  {
+   "after": 17,
+   "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "to": "4f560d823817356832f670f89e09f7526622c730",
+   "kept": 0.964,
+   "lost": 3
+  },
+  {
+   "after": 22,
+   "from": "4f560d823817356832f670f89e09f7526622c730",
+   "to": "b1616524f0e844ee78999bdd0dc49bd9e57ba493",
    "kept": 1
   }
  ],
@@ -2732,6 +3160,42 @@
    "after": 17,
    "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
    "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "changed": false
+  },
+  {
+   "id": "D65",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "changed": true
+  },
+  {
+   "id": "D60",
+   "run": null,
+   "verdict": "filed",
+   "after": 17,
+   "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "changed": false
+  },
+  {
+   "id": "D64",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "changed": false
+  },
+  {
+   "id": "D68",
+   "run": null,
+   "verdict": "filed",
+   "after": 17,
+   "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
    "changed": false
   }
  ]

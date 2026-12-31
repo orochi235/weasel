@@ -597,6 +597,28 @@ describe('an open MenuBar menu nothing in it has written', () => {
     expect(rowNames()).toEqual(['New', 'Open']);
   });
 
+  it('refreshes open rows when a parent supplies a new schema', () => {
+    let enabled = false;
+    const action = { ...ACTIONS[0]!, enabled: () => enabled || ActionDisabledReason.NotApplicable };
+    const actions = [action];
+    const tree = () => (
+      <ActionsProvider>
+        <RegisterActions actions={actions} />
+        <MenuBar schema={{ ...SCHEMA }} />
+      </ActionsProvider>
+    );
+    const { rerender } = render(tree());
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    const row = () => screen.getByRole('menuitem', { name: 'New' });
+    expect(row().getAttribute('aria-disabled')).toBe('true');
+    enabled = true;
+    rerender(tree());
+    expect(row().getAttribute('aria-disabled')).toBeNull();
+    enabled = false;
+    rerender(tree());
+    expect(row().getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('redraws when an action is registered again, enabled', () => {
     const tree = (enabled: boolean) => (
       <ActionsProvider>

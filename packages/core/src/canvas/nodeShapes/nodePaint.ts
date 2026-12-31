@@ -1,3 +1,4 @@
+import { pathColorsOrBase } from 'canvas/paintOverrides';
 import type { Stroke, Fill, Inherit, MarkerRef } from '@weasel-js/paint';
 import { resolveScreenLength, resolveFill, resolveStroke, strokeHasInk, strokeTrimKey } from '@weasel-js/paint';
 import type { NodeInk, NodeInkCtx, NodePaintCtx } from 'canvas/NodeShape';
@@ -106,10 +107,11 @@ export function withAnimatedVertexColors(cmds: DrawCommand[], ctx: NodePaintCtx 
   if (resolve === undefined || body?.kind !== 'path') return cmds;
   const expected = 4 * countPathAnchors(body.path);
   const paint = body.fill?.paint;
-  const fill = paint !== undefined ? resolve('fill', body.vertexColors) : undefined;
-  const stroke = body.stroke ? resolve('stroke', body.stroke.vertexColors) : undefined;
-  const fillChanged = paint !== undefined && fill !== body.vertexColors && (fill === undefined || fill.length === expected);
-  const strokeChanged = stroke !== body.stroke?.vertexColors && (stroke === undefined || stroke.length === expected);
+  const fill = paint !== undefined ? pathColorsOrBase(resolve('fill', body.vertexColors), expected, body.vertexColors) : undefined;
+  const baseStroke = body.stroke?.vertexColors;
+  const stroke = body.stroke ? pathColorsOrBase(resolve('stroke', baseStroke), expected, baseStroke) : undefined;
+  const fillChanged = paint !== undefined && fill !== body.vertexColors;
+  const strokeChanged = stroke !== baseStroke;
   if (!fillChanged && !strokeChanged) return cmds;
   const { vertexColors: _oldFill, ...plain } = body;
   const next: PathDrawCommand = fillChanged

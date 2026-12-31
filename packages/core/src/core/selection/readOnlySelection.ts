@@ -22,15 +22,15 @@ export function readOnlySelection(api: SelectionApi): SelectionApi {
   if (cached && cached.adapterMethods === adapterMethods) return cached;
   const view: SelectionApi = {
     get current() { return api.current; },
-    get: api.get,
-    contains: api.contains,
+    get: () => api.get(),
+    contains: (id) => api.contains(id),
     set: ignore,
     add: ignore,
     remove: ignore,
     toggle: ignore,
     clear: ignore,
     applyClick: ignore,
-    intentOf: api.intentOf,
+    intentOf: (modifiers) => api.intentOf(modifiers),
     adapterMethods,
   };
   apiViews.set(api, view);

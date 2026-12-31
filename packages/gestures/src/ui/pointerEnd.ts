@@ -1,5 +1,6 @@
 import { documentOf } from './domNode';
 import { isMissedRelease, reportsButtons } from './missedRelease';
+import { replayedInputSurface } from './replayedInput';
 import { listenOn } from './releaseListeners';
 
 /** Call `end` once, when the pointer of press `down` is released or canceled, heard on the document the press
@@ -21,7 +22,7 @@ export function onPointerEnd(down: PointerEvent, end: (e?: PointerEvent) => void
     up: (e) => { if (ours(e)) finish(e); },
     move: (e) => { if (ours(e) && reportsButtons(down) && isMissedRelease(e, down)) finish(e); },
     down: (e) => { if (e !== down && ours(e)) finish(e); },
-    blur: () => { finish(); },
+    blur: () => { if (!replayedInputSurface(down)) finish(); },
   });
   const stop = (): void => {
     if (!live) return;

@@ -67,16 +67,23 @@ export function strokePartsOfLocal(
   { scale = 1, flattenTolerance = DEFAULT_FLATTEN_TOLERANCE }: StrokeRegionOptions = {},
 ): StrokePart[] {
   if (frame && invert(frame) === null) return [];
-  const line = strokeRegionOfLocal(local, withoutHeadsApart(stroke), frame, { scale, flattenTolerance });
+  const parts: StrokePart[] = [];
+  if (stroke.paint !== undefined) {
+    const line = strokeRegionOfLocal(local, withoutHeadsApart(stroke), frame, { scale, flattenTolerance });
+    parts.push({ paint: 'line', path: line });
+  }
   const tolerance = frame ? flattenTolerance / longestStretch(frame) : flattenTolerance;
   const placed = (path: Path): Path => (frame ? transformPath(path, frame, { expandCorners: true }) : path);
-  const heads = headParts(local, stroke, { ...drawnIn(stroke, frame, scale), flattenTolerance: tolerance }).map((part): StrokePart => {
-    if (part.paint === 'line') return { paint: part.paint, path: placed(part.path) };
-    const { paint, path: shape, map, ring } = part;
-    const inked = ring === undefined ? shape : headRing(shape, ring, tolerance);
-    return { paint, path: placed(transformPath(inked, map, { expandCorners: true })), box: boundsOfPath(shape), map };
-  });
-  return [{ paint: 'line' as const, path: line }, ...heads].filter(({ path }) => path.kind === 'rect' || path.commands.length > 0);
+  for (const part of headParts(local, stroke, { ...drawnIn(stroke, frame, scale), flattenTolerance: tolerance })) {
+    if (part.paint === 'line') {
+      if (stroke.paint !== undefined) parts.push({ paint: part.paint, path: placed(part.path) });
+    } else {
+      const { paint, path: shape, map, ring } = part;
+      const inked = ring === undefined ? shape : headRing(shape, ring, tolerance);
+      parts.push({ paint, path: placed(transformPath(inked, map, { expandCorners: true })), box: boundsOfPath(shape), map });
+    }
+  }
+  return parts.filter(({ path }) => path.kind === 'rect' || path.commands.length > 0);
 }
 
 /** How far `m` stretches a unit length in the direction it stretches most. */

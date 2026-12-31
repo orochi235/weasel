@@ -6,6 +6,10 @@ import type { GestureContext } from 'interactions/gestures/types';
 import { moveEnd } from 'interactions/actions/testUtils';
 import type { Op } from 'core/ops/types';
 
+type TestContext<T> = {
+  -readonly [K in keyof GestureContext<T>]: GestureContext<T>[K];
+} & { current: Map<string, T> };
+
 interface RectPose { x: number; y: number; width: number; height: number }
 
 function makeClock() {
@@ -32,7 +36,7 @@ describe("momentum — boundary: 'stop' over an adapter with no pose targets", (
     });
     const poses = new Map<string, RectPose>([['a', box(95, 0)], ['b', box(0, 0)]]);
     const applyOps = vi.fn((_ops: Op[], _label: string) => {});
-    const ctx: GestureContext<RectPose> = {
+    const ctx: TestContext<RectPose> = {
       draggedIds: ['a', 'b'],
       origin: new Map(poses),
       current: new Map(poses),

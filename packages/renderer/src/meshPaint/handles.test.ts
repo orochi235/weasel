@@ -233,6 +233,30 @@ it('keeps coincident edge controls separate when the rest of the cubic differs',
   expect(moveMeshHandle(paint, handle, { x: 0.9, y: 0.3 }).patches[1]).toEqual(paint.patches[1]);
 });
 
+it.each([false, true])('keeps differently spaced straight seams welded when reversed is %s', (reversed) => {
+  const left = square();
+  const right = square(1);
+  const points = [...right.points];
+  points[10] = { x: 1, y: 0.75 };
+  points[11] = { x: 1, y: 0.25 };
+  const second = reversed ? points : [points[0], ...points.slice(1).reverse()];
+  const paint = mesh(left, { ...right, points: patchPoints(second) });
+  const seam = (value: MeshGradientPaint) => {
+    const l = value.patches[0].points.slice(3, 7);
+    const r = value.patches[1].points;
+    expect(l).toEqual(reversed ? [r[0], r[11], r[10], r[9]] : r.slice(0, 4));
+  };
+  const handles = meshHandles(paint);
+  const corner = handleAt(handles, 'corner', 1, 0);
+  const control = handleAt(handles, 'control', 1, 1 / 3);
+  expect(control.refs).toHaveLength(2);
+  expect(meshHandlePoints(paint, corner)).toContainEqual({ patch: 1, index: reversed ? 10 : 2 });
+  const moved = moveMeshHandle(paint, corner, { x: 0.8, y: 0 });
+  seam(moved);
+  seam(moveMeshHandle(moved, control, { x: 1.2, y: 0.4 }));
+  seam(moveMeshHandle(paint, control, { x: 0.8, y: 0.4 }));
+});
+
 it('keeps coincident tensor interiors independently editable', () => {
   expect(meshHandles(mesh(tensor(), tensor())).filter((h) => h.kind === 'interior')).toHaveLength(8);
 });

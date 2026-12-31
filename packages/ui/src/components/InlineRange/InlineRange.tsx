@@ -12,7 +12,7 @@ import { useFieldControl } from '../Field/fieldSemantics';
 /** Props for {@link InlineRange} — a range input's, with `value` required and so no `defaultValue`. */
 export type InlineRangeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'disabled' | 'readOnly'
+  'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'disabled' | 'readOnly' | 'children' | 'dangerouslySetInnerHTML'
 > & HoldProps & RangeEditProps & {
   value: number;
   min?: number;
@@ -107,12 +107,20 @@ export const InlineRange = forwardRef(function InlineRange(
     ...own, ...field,
     onInput: heard(own.onInput), onInputCapture: heard(own.onInputCapture),
     onChange: heard(own.onChange) ?? NOOP, onChangeCapture: heard(own.onChangeCapture),
+    onPointerUp: heard(own.onPointerUp), onPointerUpCapture: heard(own.onPointerUpCapture),
+    onPointerCancel: heard(own.onPointerCancel), onPointerCancelCapture: heard(own.onPointerCancelCapture),
+    onMouseUp: heard(own.onMouseUp), onMouseUpCapture: heard(own.onMouseUpCapture),
+    onTouchEnd: heard(own.onTouchEnd), onTouchEndCapture: heard(own.onTouchEndCapture),
+    onTouchCancel: heard(own.onTouchCancel), onTouchCancelCapture: heard(own.onTouchCancelCapture),
+    onClick: heard(own.onClick), onClickCapture: heard(own.onClickCapture),
   };
   const rest = hold.refuses ? { ...named, ...droppedHeldHandlers(own, { keys: false }), ...HELD } : named;
   const span = max - min;
   const filled = span > 0 ? ((thumb(value) - min) / span) * 100 : 0;
   const marked = marks !== undefined && marks.length > 0;
+  const { transition, ...styled } = style ?? {};
   const vars = {
+    ...(transition === undefined ? {} : { '--wzl-range-transition': transition === 'none' ? 'opacity 0s' : transition }),
     ...(fill ? { '--slider-fill': `${filled}%`, '--slider-fill-at': fillAt(filled / 100) } : {}),
     ...(marked ? marksStyle(marks) : {}),
   };
@@ -120,13 +128,14 @@ export const InlineRange = forwardRef(function InlineRange(
     <input
       {...rest}
       {...hold.attrs}
+      aria-valuetext={own['aria-valuetext'] ?? (unset && !edit.drafting ? 'Not set' : undefined)}
       ref={merged}
       type="range"
       value={value}
       min={min}
       max={max}
-      className={[s.range, fill && s.filled, marked && s.marks, className].filter(Boolean).join(' ')}
-      style={{ ...vars, ...style } as CSSProperties}
+      className={[s.range, s.flow, fill && s.filled, marked && s.marks, className].filter(Boolean).join(' ')}
+      style={{ ...vars, ...styled } as CSSProperties}
     />,
   );
 });

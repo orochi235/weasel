@@ -233,6 +233,40 @@
    "at": "2026-12-26T04:59:03.662Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.2616981,
+   "minutes": 1.45625,
+   "at": "2026-12-30T06:20:53.574Z",
+   "findings": 0
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.7028188,
+   "minutes": 2.6603166666666667,
+   "at": "2026-12-30T06:23:42.047Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.39785680000000007,
+   "minutes": 1.9084,
+   "at": "2026-12-30T06:25:38.939Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -674,10 +708,32 @@
      19
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "The path barrel does not export the opcode type needed to use pathCommandCoordCount's guaranteed coordinate-count overload",
+   "where": "packages/core/src/barrel/paths.ts:15 (pathCommandCoordCount)",
+   "severity": "low",
+   "scenario": "A consumer writing a path-command visitor imports the opcodes and coordinate-count helper from core. A visitor parameter annotated with the documented geom type `PathCommandCode` cannot import that type from core. Using `number` selects the overload that returns `number | undefined`, even when the visitor handles only the five declared codes.",
+   "fix": [
+    "packages/core/exports.inventory.json"
+   ],
+   "size": "line",
+   "cause": "missing type re-export for the narrow overload",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "lines": 1981,
- "reviewAt": "a35a27fa0aedb0ef13d17860ba34a8a7ae9cc26c",
+ "reviewAt": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
  "drifts": [
   {
    "after": 6,
@@ -698,6 +754,13 @@
    "after": 16,
    "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "to": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "changed": true
+  },
+  {
+   "run": 1967,
+   "after": 19,
+   "from": "a35a27fa0aedb0ef13d17860ba34a8a7ae9cc26c",
+   "to": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
    "changed": true
   }
  ]

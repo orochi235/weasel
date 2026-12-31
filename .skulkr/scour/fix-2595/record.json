@@ -1,0 +1,396 @@
+{
+ "run": 2595,
+ "areas": [
+  {
+   "area": "core.core",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9985caab5451deeced7ba520d5faa7c96ceebd27",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/editPass.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/streamScene.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/applyOps.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/applyOps.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/persistence/sceneDocument.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/persistence/sceneDocument.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stableStringify.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stableStringify.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Wide views enqueue too many cells (scour) | fixed `5032d60a26`, `85d07bd22e`. The cap defaults to 4,096 and is reported in `stats().capped`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Redo loses a streamed move destination (scour) | fixed `a8e5d154a5`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Redo loses a streamed insertion parent (scour) | fixed `a8e5d154a5`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A rejected edit adopts streamed nodes (scour) | fixed `a8e5d154a5`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Stream subscribers miss adoption (scour) | fixed `d19fe1a51c`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] A reloaded cell loses its transferred group (scour) | fixed `63629930c3`, `0c66f53c36`, `5f347b38ff`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Generated IDs duplicate edited nodes on reload (scour) | fixed `f5aa847ffb`. Stable source IDs are now required and the rule is recorded in `docs/unruled.md`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Children listed before parents fail to load (scour) | fixed `96506bed93`. The ordering rule is recorded in `docs/unruled.md`. Reordered siblings require temporary placement lists.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Children wait indefinitely for parents in later cells (scour) | fixed `96506bed93`. Waiting cells retain specs until landing or release, and each arrival can scan pending specs. The rule is recorded in `docs/unruled.md`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Arrival subscribers edit nodes before ownership is registered (scour) | fixed `928fd007c8`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Batch adapters can receive an omitted label (scour) | fixed `6a6fc41127`, `a9cb2e7a53`, `8269636fd7`. Adapter implementations must now handle an omitted label.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] The documented batch fallback passes arguments in the wrong positions (scour) | fixed `b9076ec2de`. Reproduced with a throwaway script.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] JSON key normalization breaks undo pairing (scour) | fixed `8947db81ab`. Legacy fingerprints remain readable, and the content-based rule is recorded in `docs/unruled.md`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] A wrapped non-object history throws during restore (scour) | fixed `44443a014e`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Distinct cycle targets stringify alike (scour) | fixed `192524a3fe`. Cycle markers carry the ancestor distance, as recorded in `docs/unruled.md`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Cross-realm collections and boxed primitives lose content (scour) | fixed `1efc4ace02`, `3289e7d803`.",
+       "sha": "526ba814d7"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2595-core.core-b1",
+     "verify": {
+      "ok": true,
+      "files": 83,
+      "testFiles": {
+       "failed": 0,
+       "passed": 972,
+       "total": 972
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/clock/useLabClocks.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.6287118,
+     "minutes": 17.2565
+    },
+    {
+     "n": 2,
+     "on": "3e5603d5ef1402bdd7205dec69de44dfdad338b3",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stylus/usePointerStylus.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stylus/usePointerStylus.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/typedArrayJson.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/selection/chromeState.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/selection/legalSelection.ts",
+        "packages/core/src/core/selection/readOnlySelection.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/selection/useSelection.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/selection/viewerSelection.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/shapeKinds.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/stream/useSceneStream.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Queued mouse sample in pen-only mode (scour) | fixed `3c2b627fe1`",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Second pointer clears hover (scour) | fixed `8618fc0f2b`. Filter changes also update hover for pointers already inside the target. Recorded in `docs/unruled.md`.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Snapshot loses bigint typed arrays (scour) | fixed `8b755d885e`. Malformed entries decode as zero. Recorded in `docs/unruled.md` and verified with a temporary test.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Undrawn nodes expand multi-selection bounds (scour) | fixed `4c6bcd2004`. Resource cost grows with selection size and ancestor depth. Worker views can also scan layers when preparing the draw-state reader.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Selection wrappers lose method receivers (scour) | fixed `1b188d8249`",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Legality cleanup resets the range anchor (scour) | fixed `b3c8d49cd6`. Custom `SelectionApi.applyClick` implementations must apply the optional filter before publishing the selection.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Empty viewer selection changes identity (scour) | fixed `e0fcc11eaf`",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Shape-kind filtering accepts non-boolean fields (scour) | fixed `913834b03a`. Verified the narrowed API with a temporary type probe.",
+       "sha": "526ba814d7"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A disposed stream starts when its effect attaches (scour) | fixed `d920adf583`",
+       "sha": "526ba814d7"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2595-core.core-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 83,
+      "testFiles": {
+       "failed": 0,
+       "passed": 972,
+       "total": 972
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/clock/useLabClocks.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.0423416000000003,
+     "minutes": 10.24545
+    }
+   ]
+  }
+ ],
+ "commit": "9985caab5451deeced7ba520d5faa7c96ceebd27",
+ "on": "main",
+ "started": "2026-12-30T21:45:10.695Z"
+}

@@ -23,11 +23,9 @@ export const EMPTY_CHROME_STATE: ChromeState = {
  * must not cache anything they read from it.
  */
 export interface ChromeState {
-  /** Currently selected ids. Live; reflects useSelection's React state,
-   *  less any on a layer this view does not paint. */
+  /** Live selection with members omitted when this view does not draw them or paint their layer. */
   readonly selection: readonly NodeId[];
-  /** True when the canvas is in multi-mode AND >= 2 ids are selected, and
-   *  still >= 2 once `selection` drops the ones this view does not paint. */
+  /** Whether multi-selection chrome is active for the members this view shows. */
   readonly multiActive: boolean;
   /** Bounds for any selection member id. Honors active-tool overlay state
    *  (move/resize/rotate ghosts → ghost bounds; otherwise → committed
@@ -96,21 +94,33 @@ export function paintsLayer(
 }
 
 export function buildChromeState(args: BuildChromeStateArgs): ChromeState {
-  const { effectiveBoundsOf, modifiers, canRotate, layerIsPainted, layerOf } = args;
+  const { effectiveBoundsOf, modifiers, canRotate, layerIsPainted, layerOf, drawnNow } = args;
   const gate = { ...(layerIsPainted ? { layerIsPainted } : {}) };
-  // Read per call, like `unionBounds`: the view's layer settings change under a memoized state.
-  const shown = (): readonly NodeId[] => {
-    if (!layerIsPainted || !layerOf) return args.selection;
-    const kept = args.selection.filter((id) => paintsLayer(gate, layerOf(id)));
-    return kept.length === args.selection.length ? args.selection : kept;
+  const shown = (ids: readonly NodeId[]): readonly NodeId[] => {
+    if (ids.length === 0) return ids;
+    const draws = drawnNow?.();
+    const checksLayer = layerIsPainted && layerOf;
+    if (!draws && !checksLayer) return ids;
+    let kept: NodeId[] | undefined;
+    for (let index = 0; index < ids.length; index++) {
+      const id = ids[index]!;
+      if ((checksLayer && !paintsLayer(gate, checksLayer(id))) || draws?.(id) === null) {
+        kept ??= ids.slice(0, index);
+      } else {
+        kept?.push(id);
+      }
+    }
+    return kept ?? ids;
   };
-  const multi = (): boolean => {
-    const ids = shown();
-    return args.multiActive && (ids === args.selection || ids.length > 1);
-  };
+  const multi = (ids: readonly NodeId[], visible: readonly NodeId[]): boolean =>
+    visible === ids || visible.length > 1;
   return {
-    get selection() { return shown(); },
-    get multiActive() { return multi(); },
+    get selection() { return shown(args.selection); },
+    get multiActive() {
+      if (!args.multiActive) return false;
+      const ids = args.selection;
+      return multi(ids, shown(ids));
+    },
     boundsOf: effectiveBoundsOf,
     modifiers,
     canRotate: canRotate ?? (() => true),
@@ -121,8 +131,10 @@ export function buildChromeState(args: BuildChromeStateArgs): ChromeState {
     // Not cached: the state is memoized across renders, and poses move under
     // it (a committed move, a live preview) without any of its inputs changing.
     get unionBounds() {
-      if (!multi()) return null;
-      return unionAabb(shown().map((id) => effectiveBoundsOf(id)));
+      if (!args.multiActive) return null;
+      const ids = args.selection;
+      const visible = shown(ids);
+      return multi(ids, visible) ? unionAabb(visible.map(effectiveBoundsOf)) : null;
     },
   };
 }

@@ -7,7 +7,7 @@ import { AnnotationOptions } from '../annotations/AnnotationOptions';
 import { LabFooterRegion } from '../chrome/LabChrome';
 import type { LabDensity, LabMode } from '../state/types';
 import { interstellarTheme } from '../theme/interstellar';
-import { labBar } from './LabHeader';
+import { useLabBar } from './LabHeader';
 import { LabPalette } from './LabPalette';
 import { LabPanes } from './LabPanes';
 import { LabShell } from './LabShell';
@@ -121,7 +121,7 @@ export function LabPage({
   // then keeps them: a later enter and exit must keep every trial's canvas, which a pane arriving would remount.
   const [leftEmbed, setLeftEmbed] = useState(false);
   if (presentation.embed && !presentation.active && !leftEmbed) setLeftEmbed(true);
-  const bar = labBar({
+  const bar = useLabBar({
     header,
     menuBar,
     presenting: presentation.active,
@@ -154,6 +154,7 @@ export function LabPage({
         <LabContent
           chromeAll={chromeAll}
           shortcuts={shortcuts && !presentation.active}
+          editingMenus={!presentation.active}
           bodyRef={bodyRef}
           panes={!presentation.embed || leftEmbed}
           // A still is a picture being taken, with nobody there to answer.
@@ -168,7 +169,6 @@ export function LabPage({
 
 /** The lab's footer: the `footer` prop, then any footer contributions. */
 function labFooter(footer: ReactNode, chromeAll: LabChromeAll): ReactNode {
-  if (!chromeAll.hasFooter) return footer;
   return (
     <>
       {footer}
@@ -182,6 +182,7 @@ function labFooter(footer: ReactNode, chromeAll: LabChromeAll): ReactNode {
 function LabContent({
   chromeAll,
   shortcuts,
+  editingMenus,
   bodyRef,
   panes,
   staleNotice,
@@ -189,6 +190,7 @@ function LabContent({
 }: {
   chromeAll: LabChromeAll;
   shortcuts: boolean;
+  editingMenus: boolean;
   bodyRef: (el: HTMLDivElement | null) => void;
   /** False for a lab presenting from mount, until that presentation first ends. A split mounts its content only
    *  once a ResizeObserver has measured it, so the trial of such a lab would arrive mid-delivery and take the boxes
@@ -208,7 +210,7 @@ function LabContent({
       <UnreadableRecords />
       {staleNotice && <StaleNotice />}
       {/* Inside the lab's root, so the menu portals into it and wears its theme. */}
-      <ContextMenuHost />
+      {editingMenus && <ContextMenuHost />}
       {shortcuts && <LabShortcutSheet tools={chromeAll.tools} />}
       <PanelHostContext.Provider value={panelHosts}>
         <ShownPanelsContext.Provider value={shownPanels}>

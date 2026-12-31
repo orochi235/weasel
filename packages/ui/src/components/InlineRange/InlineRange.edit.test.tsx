@@ -791,3 +791,138 @@ describe('InlineRange edit protocol', () => {
     });
   });
 });
+
+it('describes an unset thumb until it draws a draft', () => {
+  render(<InlineRange aria-label="Width" value={0} unset onValueChange={vi.fn()} />);
+  expect(range().getAttribute('aria-valuetext')).toBe('Not set');
+  press();
+  slide(40);
+  expect(range().getAttribute('aria-valuetext')).toBeNull();
+  release();
+});
+
+it.each([
+  { bounds: { max: 50 }, input: 80, final: 50 },
+  { bounds: { min: 50 }, input: 30, final: 50 },
+  { bounds: { step: 20 }, input: 72, final: 80 },
+])('commits on the current grid ($bounds)', ({ bounds, input, final }) => {
+  const onValueChange = vi.fn();
+  for (const preview of [false, true]) {
+    function Control({ updated }: { updated: boolean }) {
+      const [value, setValue] = useState(20);
+      return <InlineRange aria-label="Width" value={value} onValueInput={preview ? setValue : undefined}
+        onValueChange={onValueChange} {...(updated ? bounds : {})} />;
+    }
+    const view = render(<Control updated={false} />);
+    press();
+    slide(input);
+    view.rerender(<Control updated />);
+    release();
+    view.unmount();
+  }
+  expect(onValueChange.mock.calls).toEqual([[final], [final]]);
+});
+
+it('drops a value key that crosses a hold', () => {
+  const onValueChange = vi.fn();
+  const control = (readOnly: boolean) => <InlineRange aria-label="Width" value={0} unset readOnly={readOnly} onValueChange={onValueChange} />;
+  const view = render(control(false));
+  fireEvent.keyDown(range(), { key: 'Home' });
+  view.rerender(control(true));
+  view.rerender(control(false));
+  fireEvent.keyUp(range(), { key: 'Home' });
+  expect(onValueChange).not.toHaveBeenCalled();
+});
+
+it('keeps the first value key pending when a second key is vetoed', () => {
+  const onValueChange = vi.fn();
+  render(<InlineRange aria-label="Width" value={0} unset onValueChange={onValueChange}
+    onKeyDown={(e) => { if (e.key === 'ArrowLeft') e.preventDefault(); }} />);
+  fireEvent.keyDown(range(), { key: 'Home' });
+  fireEvent.keyDown(range(), { key: 'ArrowLeft' });
+  fireEvent.keyUp(range(), { key: 'ArrowLeft' });
+  fireEvent.keyUp(range(), { key: 'Home' });
+  expect(onValueChange.mock.calls).toEqual([[0]]);
+});
+
+describe('events around the end of a slider press', () => {
+  it('keeps release handlers silent when a hold lifts after the press', () => {
+    const handlers = { onPointerUp: vi.fn(), onMouseUp: vi.fn(), onClick: vi.fn(), onClickCapture: vi.fn() };
+    const draw = (readOnly: boolean) => <InlineRange aria-label="Width" value={0} readOnly={readOnly} {...handlers} />;
+    const view = render(draw(true));
+    press();
+    view.rerender(draw(false));
+    release();
+    fireEvent.mouseUp(range());
+    fireEvent.click(range(), { detail: 1 });
+    for (const handler of Object.values(handlers)) expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('drops a canceled tap’s first value events even after release', () => {
+    const onInput = vi.fn();
+    const onValueChange = vi.fn();
+    render(<InlineRange aria-label="Width" value={0} onInput={onInput} onValueChange={onValueChange} />);
+    fireEvent.pointerDown(range(), { pointerType: 'touch', pointerId: 1, button: 0 });
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    release();
+    slide(20);
+    settle();
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('allows a standalone change after a plain press that did not move the thumb', () => {
+    const onValueChange = vi.fn();
+    const view = render(<InlineRange aria-label="Width" value={0} />);
+    press();
+    release();
+    view.rerender(<InlineRange aria-label="Width" value={0} onValueChange={onValueChange} />);
+    fireEvent.change(range(), { target: { value: '20' } });
+    expect(onValueChange.mock.calls).toEqual([[20]]);
+  });
+
+  it('commits an unset drag once when change precedes the release click', () => {
+    const onValueChange = vi.fn();
+    render(<InlineRange aria-label="Width" value={0} unset onValueChange={onValueChange} />);
+    press();
+    slide(20);
+    settle();
+    release();
+    fireEvent.click(range(), { detail: 1 });
+    expect(onValueChange.mock.calls).toEqual([[20]]);
+  });
+});
+
+describe('slider press eligibility', () => {
+  it.each(['disabled', 'vetoed'])('leaves Escape available after a %s press', (reason) => {
+    const outer = vi.fn();
+    render(
+      <fieldset disabled={reason === 'disabled'} onKeyDown={outer}>
+        <InlineRange aria-label="Width" value={0} onValueChange={vi.fn()}
+          onPointerDown={(e) => { if (reason === 'vetoed') e.preventDefault(); }} />
+      </fieldset>,
+    );
+    press();
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    expect(outer).toHaveBeenCalledTimes(1);
+    release();
+  });
+
+  it('cancels when a fieldset becomes disabled and stays canceled if it re-enables before release', async () => {
+    const onValueChange = vi.fn();
+    const onValueCancel = vi.fn();
+    const draw = (disabled: boolean) => (
+      <fieldset disabled={disabled}>
+        <InlineRange aria-label="Width" value={0} onValueChange={onValueChange} onValueCancel={onValueCancel} />
+      </fieldset>
+    );
+    const view = render(draw(false));
+    press();
+    slide(20);
+    await act(async () => { view.rerender(draw(true)); });
+    expect(onValueCancel).toHaveBeenCalledTimes(1);
+    view.rerender(draw(false));
+    release();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
