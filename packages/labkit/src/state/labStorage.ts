@@ -37,8 +37,8 @@ function sharedUnder(
 ): Shared {
   const known = byPrefix.get(prefix);
   if (known && !known.closed) return known;
-  const open = async (): Promise<SharedRecords> =>
-    shareRecords(await openRecords({ storage, prefix }));
+  const open = (): Promise<SharedRecords> =>
+    shareRecords((options) => openRecords({ storage, prefix, ...options }));
   const fresh: Shared = {
     opening: known?.closed ? known.closed.then(open, open) : open(),
     holders: 0,

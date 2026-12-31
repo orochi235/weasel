@@ -1,5 +1,10 @@
 import { createKeyedEmitter } from '@weasel-js/registry';
-import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
+import type {
+  OwnedRecordCache,
+  RecordCache,
+  RecordCacheOptions,
+  RecordChange,
+} from '@weasel-js/storage';
 
 /** One record cache as several holders on a page see it. */
 export interface SharedRecords {
@@ -44,17 +49,20 @@ export function ownCopy(value: unknown): unknown {
  * Other holders hear a write in a microtask, as they would another tab's: a lab writes one change as several records,
  * and must not be answered halfway through. What they hear is what the cache holds by then.
  */
-export function shareRecords(cache: OwnedRecordCache): SharedRecords {
-  const join = seatsAt(cache);
+export async function shareRecords(
+  open: (options: Pick<RecordCacheOptions, 'localWriter'>) => Promise<OwnedRecordCache>,
+): Promise<SharedRecords> {
+  const writer = { current: null as Holder | null };
+  const cache = await open({ localWriter: () => writer.current });
+  const join = seatsAt(cache, writer);
   return { cache, hold: (sent) => heldThrough(cache, join(), sent) };
 }
 
 /** The seats holders of `cache` take, told of each other's writes and of the cache's own changes. */
-function seatsAt(cache: OwnedRecordCache): () => Seat {
+function seatsAt(cache: OwnedRecordCache, writer: { current: Holder | null }): () => Seat {
   const live = new Set<Holder>();
   const changed = createKeyedEmitter<Holder, [RecordChange[]]>();
   const overruled = createKeyedEmitter<Holder, [[string, unknown][]]>();
-  let writing: Holder | null = null;
   // The records written and not yet told to the other holders, with who wrote each last.
   let untold = new Map<string, Holder>();
   // Nobody has stopped a cache just opened, so it reads as writable exactly when it has been read.
@@ -92,8 +100,8 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
     }
   };
 
-  cache.subscribe((changes) => {
-    if (writing && changes[0]?.origin === 'local') wrote(writing, changes);
+  cache.subscribe((changes, by) => {
+    if (by) wrote(by as Holder, changes);
     else heard(changes);
   });
   cache.onOverruled((changes) => {
@@ -111,12 +119,12 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
     live.add(me);
     return {
       write: (make) => {
-        const outer = writing;
-        writing = me;
+        const outer = writer.current;
+        writer.current = me;
         try {
           make();
         } finally {
-          writing = outer;
+          writer.current = outer;
         }
       },
       subscribe: (listener) => changed.subscribe(me, listener),

@@ -53,7 +53,7 @@ export interface RecordCache {
   /** Whether `a` and `b` are the same as storage keeps them: the adapter's own `sameStored`, else `cloneEqualNow`'s
    *  structured-clone equality. The order of an object's keys counts. Compare a stored value with this, not with JSON. */
   sameStored(a: unknown, b: unknown): boolean;
-  subscribe(listener: (changes: RecordChange[]) => void): () => void;
+  subscribe(listener: (changes: RecordChange[], writer?: unknown) => void): () => void;
   /** Send queued writes now. Resolves true once every write queued or on its
    *  way when it was called has landed, or a newer one to the same record has;
    *  false when a write threw (it stays queued), writing is off and writes were
@@ -99,6 +99,8 @@ export interface OwnedRecordCache extends RecordCache {
 
 /** Options for `openRecords`, and the part of `createRecordCache`'s the two share. */
 export interface RecordCacheOptions {
+  /** Identifies the writer of a local change when it enters the notification queue. */
+  localWriter?(): unknown;
   storage: StorageAdapter;
   prefix: string;
   /** Trailing debounce on writes. Default 300 ms. */
@@ -139,7 +141,7 @@ function buildCache(
   const values = new HeldRecords();
   const held = heldValues(values);
   if (options.initial) held.seed(options.initial);
-  const changed = createEmitter<[RecordChange[]]>();
+  const changed = createEmitter<[RecordChange[], writer?: unknown]>();
   const emitChanges = inOrder(changed.emit);
   const overruledEmitter = createEmitter<[[string, unknown][]]>();
   // Two reasons writing is off. A read landing clears `unread`; nothing
@@ -223,7 +225,7 @@ function buildCache(
     unread: firstRead.unread,
     done: () => stopped || closing.began(),
     same: sameNow,
-    emit: emitChanges,
+    emit: (changes) => emitChanges(changes, options.localWriter?.()),
   });
 
   const detach = (): void => {
@@ -263,19 +265,24 @@ function buildCache(
   return { cache, readNow: firstRead.readNow };
 }
 
+type DeliverChanges = (changes: RecordChange[], writer?: unknown) => void;
+
 /** `emit`, a batch raised while a pass is running delivered once that pass ends, so every listener hears changes in
  *  the order they were made and ends on the value the cache holds: a listener writing the record it is told of would
  *  otherwise have the listeners after it hear its write, then the older change. */
-function inOrder(emit: (changes: RecordChange[]) => void): (changes: RecordChange[]) => void {
-  const waiting: RecordChange[][] = [];
+function inOrder(emit: DeliverChanges): DeliverChanges {
+  const waiting: [RecordChange[], unknown][] = [];
   let delivering = false;
-  return (changes) => {
+  return (changes, writer) => {
     if (changes.length === 0) return;
-    waiting.push(changes);
-    if (delivering) return;
+    if (delivering) {
+      waiting.push([changes, writer]);
+      return;
+    }
     delivering = true;
     try {
-      for (let next = waiting.shift(); next; next = waiting.shift()) emit(next);
+      emit(changes, writer);
+      for (let next = waiting.shift(); next; next = waiting.shift()) emit(...next);
     } finally {
       delivering = false;
     }

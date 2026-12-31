@@ -181,3 +181,36 @@ it('keeps an incoming record intact when its first subscriber consumes the value
   await a.close();
   await b.close();
 });
+
+it.each(['local', 'remote'] as const)(
+  'attributes writes nested in a %s notification to each writer',
+  async (origin) => {
+    const backing = new Map<string, unknown>();
+    const storage = createMemoryAdapter(backing);
+    const a = await holdRecords(storage, 'p:');
+    const b = await holdRecords(storage, 'p:');
+    const heardA: RecordChange[] = [];
+    const heardB: RecordChange[] = [];
+    a.subscribe((changes) => {
+      heardA.push(...changes);
+      if (changes.some(({ name }) => name === 'trigger')) {
+        b.delete('missing');
+        b.set('result', 1);
+        a.set('result', 2);
+      }
+    });
+    b.subscribe((changes) => heardB.push(...changes));
+    if (origin === 'local') a.set('trigger', true);
+    else await createMemoryAdapter(backing).set('p:trigger', true);
+    await tick();
+    expect(heardA.filter(({ name }) => name === 'result')).toEqual([
+      { name: 'result', value: 2, origin: 'local' },
+    ]);
+    expect(heardB.filter(({ name }) => name === 'result')).toEqual([
+      { name: 'result', value: 1, origin: 'local' },
+      { name: 'result', value: 2, origin: 'remote' },
+    ]);
+    await a.close();
+    await b.close();
+  },
+);
