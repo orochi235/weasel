@@ -12354,3 +12354,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a straight Slider stays horizontal in vertical writing modes so its rail,
   thumbs, and readouts share one axis. Moving only the readout margins would leave the rest of the slider vertical
   (ui.components.Slider.readouts D80).
+
+## Audit scour fix 2615
+
+- 2026-12-30 (the ruling's direction): Replacing a whole preference scope preserves its own empty options
+  where the leaf can hold them. An omitted option still inherits the shared or proposed value (prefs.part3_4 D45).

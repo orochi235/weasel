@@ -52,7 +52,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  An option a closed list leaves out writes at its nearest ancestor the list
    *  names, else the shared value. What is stored is made the shape its `scopes`
    *  declare on the way. A
-   *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
+   *  {@link PrefScope} given as the value replaces the whole of what is held, preserving explicitly empty options where the leaf permits them.
+   *  `undefined` on a leaf that may
    *  read nothing, a clearable one, one with an `encoding`, or one whose default is `undefined`, pins it empty; only
    *  `reset` stores nothing for it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
    *  nothing with nothing stored. With `cascade`, every option below the one written, of the selectors `at` names, is

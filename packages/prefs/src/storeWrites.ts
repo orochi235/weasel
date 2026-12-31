@@ -135,7 +135,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     set: (path, leaf, value, write) => {
       if (isPrefScope(value)) {
         if (refusesScope(source, path, leaf, value)) return;
-        cache.set(path, clearedRecordOf(leaf, dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), prefOverridesLookup(leaf))));
+        cache.set(path, clearedRecordOf(leaf, dropUnlisted(mapScopeValues(value, (member) => encodeMember(leaf, member)), prefOverridesLookup(leaf))));
         return;
       }
       const stored = encodeInfinity(leaf, value);

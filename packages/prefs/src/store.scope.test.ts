@@ -158,7 +158,7 @@ describe('a write at a stated selection', () => {
     expect(store.isSet('script')).toBe(false);
   });
 
-  it('leaves a member cleared in a whole scope out of what it stores, as JSON storage would', () => {
+  it('keeps an explicitly empty option when replacing a whole scope', () => {
     const schema = {
       name: 'Test',
       children: {
@@ -172,9 +172,11 @@ describe('a write at a stated selection', () => {
     const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' });
     const store = createPrefsStore(schema, cache);
     store.set('script', shared(MODE, 'sub', { dark: undefined }));
-    expect(recordValue(cache.get('script'))).toEqual(shared(MODE, 'sub'));
-    expect(Object.hasOwn((recordValue(cache.get('script')) as { $in: object }).$in, 'dark')).toBe(false);
-    expect(store.get('script')).toBe('sub');
+    expect(recordValue(cache.get('script'))).toEqual(shared(MODE, 'sub', { dark: null }));
+    expect(store.get('script', { at: { [MODE]: 'dark' } })).toBeUndefined();
+    store.set('script', store.scope('script')!);
+    expect(recordValue(cache.get('script'))).toEqual(shared(MODE, 'sub', { dark: null }));
+    expect(store.get('script', { at: { [MODE]: 'dark' } })).toBeUndefined();
   });
 
   it('writes over a stored scope it cannot read, split by a selector the schema lost, as over nothing stored', () => {
