@@ -167,14 +167,33 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 
 - Done and committed: `foundHidden` by node id (a9185be158), and a scope's offset for positions only (18697bead0). Both are breaking and have changesets.
   `batch/2026-12-31b` is merged in. Nothing here has reached `main`: when a set is ready it goes through a batch of its own (`npm run test:batch`).
-- Next, chosen as contained: the HUD wheel (hud.widgets.list D36), `History.batch` (labkit.trial.history D33), then commit and revert hooks on
+- The HUD wheel (hud.widgets.list D36) is written and committed. Its new test file passes and eslint is clean on the changed files. **Read the
+  fleet verdicts before calling it done**: five `onto do` jobs, `onto jobs --since 2h | grep hud-wheel` (`-routing`, `-hud`, `-types`, `-core`; `-lint`
+  exited 1 only on changesets already on the branch). Logs: `/private/tmp/claude-501/s/155043339225/scratchpad/t1.log` (routing), `t2` (hud, devtools), `t3` (typecheck), `t5` (core, diagram, kernel3d).
+  They ship the working tree when they start, so edit no source until each has left `waiting`. If one is gone, send it again.
+  Session's calls: any admitted immediate action's `'pass'` gives up the claim, not only the owner's; a refusing `enabled` and an empty handle do not;
+  a list also passes a mostly horizontal wheel and one past its end.
+- Next, chosen as contained: `History.batch` (labkit.trial.history D33), designed below and not started; then commit and revert hooks on
   `scene.batch` (d3 D26).
+- **`History.batch(label, write, { coalesceKey? }): T`, the design** (a session's, from reading):
+  - It is a journal opened quietly: `journals.begin` with a `quiet` flag and `coalesceWindowMs: 0`, committed when `write` returns and canceled when it
+    throws, so rollback, the write log, sessions, and a save mid-batch come from code already tested. `holdBase()` first when `!writes`, as `beginJournal` does.
+  - Quiet means `activeJournal()` answers null for it, `observeJournal` does not fire, and the slot's `refuse()` says a batch is open. That covers `undo`, `redo`,
+    `goto`, `beginJournal`, `resumeJournal`, `beginSession`, and a session's `discard`; `clear`, `prune`, `dropRedo`, `dropBranch`, `switchBranch`, and `restore` need the check added.
+  - While open, `apply`, `applyOps`, and `recordEntry` go to the journal's inner history, `recordEntry`'s options dropped (the batch's label and key stand).
+    A nested batch is `inner.batch(label, write)`: it joins the outer entry, and its throw takes back only its own edits, as `scene.batch` does. An active journal refuses a batch, as it does `apply`; a suspended one does not.
+  - The key reaches the commit through the journal's `PARTS`, read by `_pendingCommitInternal`, so `serialize` mid-batch folds the same way. Clear the batch slot before
+    committing, since the parent's listeners may edit. A cancel that itself throws leaves the journal open: commit it then, or the history refuses every edit after.
+  - `record` drops its `forwardOps === baseOps` condition and `foldEntry` takes both halves and `runs`; a test can reach differing halves through `_journalAccessInternal(h).record`.
+  - Put it in a new `packages/history/src/batch.ts` (`history.ts` is near 400 lines). `scene.history.batch` delegates to `recorder.batch`; `trialHistoryOf` gets `batch`.
+  - Also: the one-step wording in `trialConfigChange.ts`, a `batch` row in guide 02-foundations/04-history.md, a changeset, and the TODO entry. The entry's closing tests: a setting plus a
+    handler's edit undo together, and a slider drag stays one step.
+- **Hold on `main`** (from the session renaming skulkr to scour, 2026-12-31, about 17:30): no fast-forward and no `skulkr` command for half an hour. `main` now has `.scour/` in place of
+  `.skulkr/`, with `scour/` inside it now `ledgers/`. Merge `main` into this branch before its batch; the command afterward is `scour`.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,
   and on 2026-12-31 that ran a typecheck and a whole-tree eslint on this machine.
-- The HUD wheel, from reading: `run` returning `'pass'` already hands on to the next match, but `matchSortedWithBarred` (`routing/.../routes/matcher.ts`)
-  drops the bindings an exclusive claim bars, and collects them only while recording. They have to be walked after every admitted match has passed, never before.
 
 ## Left from the guided fix rounds (2026-12-24 to 2026-12-26)
 
