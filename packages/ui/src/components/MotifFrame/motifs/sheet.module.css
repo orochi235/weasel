@@ -1,40 +1,32 @@
-/* A raised sheet titled along the top. Every part of the box comes from the
-   slots of the frame it draws — a panel's `--wzl-panel-*` ones by default. */
 .sheet {
-  background: var(--_s-fill);
-  border: var(--_s-border-width) var(--_s-border-style) var(--_s-border-color);
-  border-radius: var(--_s-radius);
-  padding: var(--_s-pad);
-  box-shadow: var(--wzl-bevel-raised, none);
-  /* Neither makes a containing block for fixed descendants; they keep the blur below under the sheet's content. */
   position: relative;
-  isolation: isolate;
 }
 
-/* The blur is drawn on a layer of its own, over the whole border box: any backdrop filter, a zero-radius blur
-   included, makes its element a containing block for fixed descendants, and this layer has none. With no blur
-   set it is none. */
 .sheet::before {
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--_s-border-width, 0px));
-  border-radius: inherit;
-  z-index: -1;
+  inset: 0;
   pointer-events: none;
+  background: var(--_s-fill);
+  border: var(--_s-border-width) var(--_s-border-style) var(--_s-border-color);
+  border-radius: var(--_s-radius);
+  box-shadow: var(--wzl-bevel-raised, none);
   --_s-backdrop: blur(var(--_s-blur));
   backdrop-filter: var(--_s-backdrop, none);
   -webkit-backdrop-filter: var(--_s-backdrop, none);
 }
 
+.surface {
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  border: var(--_s-border-width) var(--_s-border-style) transparent;
+  padding: var(--_s-pad);
+}
+
 .title {
+  font: inherit;
   overflow-wrap: anywhere;
-  font-family: var(--_s-title-font);
-  font-weight: var(--_s-title-weight);
-  font-size: var(--_s-title-size);
-  line-height: var(--wzl-leading-snug);
-  letter-spacing: var(--_s-title-tracking);
-  text-transform: var(--_s-title-case);
-  color: var(--_s-title-color);
   padding: var(--_s-title-inset, 0);
   margin: 0;
   margin-block-end: var(--wzl-prop-panel-title-gap, 8px);
@@ -50,6 +42,7 @@
 }
 
 .head > .title {
+  font: inherit;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
@@ -57,7 +50,7 @@
 }
 
 /* A folded frame is its heading alone, so the gap under the title goes too, unless a note stays drawn under it. */
-.sheet[data-collapsed] > .head:not(:has(~ :not([hidden]))) {
+.sheet[data-collapsed] > .surface > .head:not(:has(~ :not([hidden], [data-wzl-frame-note]:empty))) {
   margin-block-end: 0;
 }
 
@@ -67,4 +60,14 @@
   composes: actions from './actions.module.css';
   display: flex;
   margin-inline-start: auto;
+}
+
+.text {
+  font-family: var(--_s-title-font);
+  font-weight: var(--_s-title-weight);
+  font-size: var(--_s-title-size);
+  line-height: var(--wzl-leading-snug);
+  letter-spacing: var(--_s-title-tracking);
+  text-transform: var(--_s-title-case);
+  color: var(--_s-title-color);
 }

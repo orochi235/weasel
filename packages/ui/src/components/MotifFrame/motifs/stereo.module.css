@@ -80,7 +80,7 @@
 /* Actions given a basis take a share of the bar that has to line up with the body under it, so a top or bottom
    bar takes the body's inline insets from the same slot; the shorthand sets them, then the bar's own block
    padding is put back. */
-@container style(--wzl-prop-panel-actions-basis) {
+@container style(--wzl-prop-panel-actions-basis) and (not style(--wzl-prop-panel-actions-basis: auto)) {
   .stereo:where([data-side='top'], [data-side='bottom']) > .bar {
     padding: var(--_s-pad);
     padding-block: var(--wzl-space-1);
@@ -143,11 +143,11 @@
 
 /* A folded frame is its heading alone: a box holding nothing drawn goes, padding, fill and all. A side bar keeps
    the body's fill beside it, since the frame's own background is the edge color, but not its room. */
-.stereo[data-collapsed]:where([data-side='top'], [data-side='bottom']):has(> .bar) > .body:not(:has(> :not([hidden]))) {
+.stereo[data-collapsed]:where([data-side='top'], [data-side='bottom']):has(> .bar) > .body:not(:has(> :not([hidden], [data-wzl-frame-note]:empty))) {
   display: none;
 }
 
-.stereo[data-collapsed]:where([data-side='left'], [data-side='right']):has(> .bar) > .body:not(:has(> :not([hidden]))) {
+.stereo[data-collapsed]:where([data-side='left'], [data-side='right']):has(> .bar) > .body:not(:has(> :not([hidden], [data-wzl-frame-note]:empty))) {
   padding: 0;
   border-width: 0;
 }
@@ -191,4 +191,16 @@
 
 .stereo[data-side='bottom']:has(> .bar) > .body {
   border-bottom: var(--wzl-space-2) solid transparent;
+}
+
+.sideActions { display: contents; }
+
+/* Logical border colors signal a flow change without painting a border or affecting flex layout. */
+.stereo::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-inline-start-color: rgb(0 0 0 / 0.1);
+  border-block-start-color: rgb(0 0 0 / 0.2);
+  transition: border-color 1ms;
 }

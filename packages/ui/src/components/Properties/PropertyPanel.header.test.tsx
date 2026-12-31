@@ -27,7 +27,12 @@ describe('PropertyPanel header actions', () => {
 
   it('keeps the heading in its header row when there are no actions', () => {
     const { container } = render(<PropertyPanel title="T">x</PropertyPanel>);
-    expect(panelOf(container).firstElementChild?.firstElementChild?.tagName).toBe('H2');
+    // The sheet draws its contents in one surface; the header row comes first in it, and the heading first in the row.
+    const panel = panelOf(container);
+    expect(panel.childElementCount).toBe(1);
+    const row = panel.firstElementChild?.firstElementChild;
+    expect(row?.tagName).toBe('DIV');
+    expect(row?.firstElementChild?.tagName).toBe('H2');
   });
 });
 

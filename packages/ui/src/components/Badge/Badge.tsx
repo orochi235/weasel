@@ -1,12 +1,13 @@
 import {
   forwardRef, useState,
-  type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
+  type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref, type RefObject,
 } from 'react';
+import { mergeProps } from 'react-aria';
 import s from './Badge.module.css';
 import { SHAPES, type BadgeShapeParams } from './shapes';
 import { withDefaults } from './shapes/params';
 import type { BadgeBase, BadgeBaseParams } from './bases';
-import type { BadgeEffectSpec } from './effects';
+import { EFFECTS, type BadgeEffectSpec } from './effects';
 import { BadgeDeco } from './BadgeDeco';
 import { useCrawlPhase } from './useCrawlPhase';
 import { insetSource, resolveCompose } from './composeSpec';
@@ -112,23 +113,27 @@ export type BadgeBaseProps =
 /** Props for {@link Badge}: its own, the DOM attributes it passes through, its shape and its base. */
 export type BadgeProps = BadgeOwnProps & BadgeDomProps & BadgeShapeProps & BadgeBaseProps;
 
+function handlersOf(props: HTMLAttributes<HTMLElement> | undefined): HTMLAttributes<HTMLElement> {
+  return Object.fromEntries(Object.entries(props ?? {}).filter(([name]) => /^on[A-Z]/.test(name)));
+}
+
 /** The break a badge's `style` sets, else its `breakStyle` prop. */
 const breakOf = (style: CSSProperties | undefined, breakStyle: 'slice' | 'clone' | undefined) =>
   style?.boxDecorationBreak ?? style?.WebkitBoxDecorationBreak ?? breakStyle;
 
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },
-  padding: number | string | undefined, breakStyle: 'slice' | 'clone' | undefined, override: CSSProperties | undefined,
+  padding: number | string | undefined, brk: CSSProperties['boxDecorationBreak'],
+  labelStyle: CSSProperties | undefined, override: CSSProperties | undefined,
   writingMode: string, direction: string,
 ): CSSProperties {
-  const brk = breakOf(override, breakStyle);
   return {
     ...appearance,
     ['--badge-inset-top' as never]: `${insets.top}px`,
     ['--badge-inset-right' as never]: `${insets.right}px`,
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
-    ...liftPadding(override, padding, writingMode, direction),
+    ...liftPadding(labelStyle, padding, writingMode, direction, override),
     // One break on both properties, the style's over the prop's: the two are aliases, and given apart, which one a
     // browser keeps depends on the order it applies them.
     ...(brk !== undefined && { boxDecorationBreak: brk, WebkitBoxDecorationBreak: brk }),
@@ -156,6 +161,51 @@ function resolveShape(shape: BadgeShape, shapeParams: unknown) {
   const shapeModule = known ?? SHAPES.pill;
   const params = withDefaults<Record<string, unknown>>(shapeModule.defaults ?? {}, shapeParams as Record<string, unknown> | undefined);
   return { shapeModule, resolvedShape: known ? shape : 'pill', params };
+}
+
+type ArtProps = Pick<BadgeProps, 'shape' | 'shapeParams' | 'base' | 'baseParams' | 'effects' | 'insets' | 'bloat' | 'crawl'> & {
+  variant: BadgeVariant;
+};
+
+function useBadgeArt(
+  { shape = 'pill', shapeParams, base, baseParams, effects, insets: insetsProp, bloat, crawl, variant }: ArtProps,
+  rootRef: RefObject<HTMLElement | null>, focused: boolean,
+) {
+  const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
+  // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own `compose()` spec, which the
+  // `effects` and `baseParams` props add to.
+  const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
+  const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
+  const crawls = composeBase && resolvedEffects?.some((effect) => registryEntry(EFFECTS, effect.type)?.crawls);
+  const phase = useCrawlPhase(crawls ? crawl : undefined, rootRef);
+  // The SVG and the content are held as nodes, not refs, so a remount under them (a tooltip coming or going, a change
+  // of root element) is watched in place of the node it replaced.
+  const [deco, setDeco] = useState<SVGSVGElement | null>(null);
+  // A shape that builds its own outline is drawn for the box too: its focus ring and its fit are in CSS px.
+  const box = useSvgBox(deco, composeBase ?? shapeModule.build);
+
+  const [content, setContent] = useState<HTMLSpanElement | null>(null);
+  const insets = useInsets<unknown>(
+    insetSource(shapeModule, params, composeBase, compose.fromProp, insetsProp),
+    composeBase ? composeBaseParams : params,
+    content,
+    composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
+  );
+  const decoSvg = (
+    <BadgeDeco
+      svgRef={setDeco}
+      compose={compose}
+      shapeModule={shapeModule}
+      params={params}
+      box={box}
+      bloat={bloat ?? 0}
+      variant={variant}
+      focused={focused}
+      phase={phase}
+    />
+  );
+
+  return { shape: compose.fromProp ? 'compose' : resolvedShape, resolvedShape, insets, decoSvg, setContent };
 }
 
 /**
@@ -211,10 +261,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const { element, split, focus: focusAttrs } = roles;
   useUnnamedImageWarning(roles);
   const [focused, setFocusOwner] = useFocusOwner();
-  const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
   const rootRef = useObjectRef(ref);
-  const phase = useCrawlPhase(crawl, rootRef);
   // Unsplit, the root is the element that takes the action, so it carries what the label would.
   const own = split ? undefined : labelProps;
   const cls = [s.badge, className, own?.className].filter(Boolean).join(' ');
@@ -224,66 +272,42 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   };
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
-  // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own `compose()` spec, which the
-  // `effects` and `baseParams` props add to.
-  const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
-  const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
-  // The SVG and the content are held as nodes, not refs, so a remount under them (a tooltip coming or going, a change
-  // of root element) is watched in place of the node it replaced.
-  const [deco, setDeco] = useState<SVGSVGElement | null>(null);
-  // A shape that builds its own outline is drawn for the box too: its focus ring and its fit are in CSS px.
-  const box = useSvgBox(deco, composeBase ?? shapeModule.build);
-
-  const [content, setContent] = useState<HTMLSpanElement | null>(null);
-  const insets = useInsets<unknown>(
-    insetSource(shapeModule, params, composeBase, compose.fromProp, insetsProp),
-    composeBase ? composeBaseParams : params,
-    content,
-    composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
+  const { shape: drawnShape, resolvedShape, insets, decoSvg, setContent } = useBadgeArt(
+    { shape, shapeParams, base, baseParams, effects, insets: insetsProp, bloat, crawl, variant }, rootRef, focused,
   );
   // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
-  const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
+  const brk = breakOf(styleOverride, undefined) ?? breakOf(own?.style, breakStyle);
   // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
-  const hitArea = split && !compose.fromProp && (resolvedShape === 'pill' || resolvedShape === 'plain');
-  const resolved = useResolvedPadding(rootRef, padding, ownStyle, hitArea);
+  const hitArea = split && drawnShape !== 'compose' && (resolvedShape === 'pill' || resolvedShape === 'plain');
+  const powerline = base === 'powerline';
+  const resolved = useResolvedPadding(rootRef, padding, own?.style, hitArea || powerline || Boolean(onRemove), styleOverride);
   const style = {
-    ...badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode, resolved.direction),
+    ...badgeStyle(appearance.style, insets, resolved.padding, brk, resolved.style, resolved.override, resolved.writingMode, resolved.direction),
     ...(hitArea && hitSides(resolved.writingMode, resolved.direction)),
   };
 
   const commonProps = {
     ...domProps,
     ...own,
+    ...mergeProps(handlersOf(own), handlersOf(domProps)),
     ...appearance,
     role: split ? domProps.role : focusAttrs.role,
     className: cls,
     style,
-    'data-shape': compose.fromProp ? 'compose' : resolvedShape,
+    'data-writing-mode': onRemove ? resolved.writingMode : undefined,
+    'data-direction': powerline ? resolved.direction : undefined,
+    'data-shape': drawnShape,
     'data-variant': variant,
     'data-size': size,
     // What the break resolves to, so the label's hit area follows one a class or stylesheet sets. Until the root
     // has laid out, what the props and style say.
-    'data-break': resolved.decorationBreak ?? breakOf(ownStyle, breakStyle),
+    'data-break': resolved.decorationBreak ?? brk,
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
     'aria-label': split ? undefined : focusAttrs['aria-label'],
     'aria-labelledby': split ? undefined : focusAttrs['aria-labelledby'],
   };
-
-  const decoSvg = (
-    <BadgeDeco
-      svgRef={setDeco}
-      compose={compose}
-      shapeModule={shapeModule}
-      params={params}
-      box={box}
-      bloat={bloat ?? 0}
-      variant={variant}
-      focused={focused}
-      phase={phase}
-    />
-  );
 
   const inner = (
     <>

@@ -24,6 +24,7 @@ function scallopLayout(params: BadgeScallopsEffectParams, totalCss: number) {
 }
 
 const Scallops: EffectModule<BadgeScallopsEffectParams> = {
+  crawls: true,
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const cfg = { ...DEFAULTS, ...params };
     const mask = rangeMask(s, totalCss, cfg.range);

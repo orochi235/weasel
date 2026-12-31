@@ -58,7 +58,7 @@
 }
 
 /* A folded frame is its heading alone: a box holding nothing drawn goes, and the tab stands on its own. */
-.tab[data-collapsed]:has(> .tabRow) > .box:not(:has(> :not([hidden]))) {
+.tab[data-collapsed]:has(> .tabRow) > .box:not(:has(> :not([hidden], [data-wzl-frame-note]:empty))) {
   display: none;
 }
 

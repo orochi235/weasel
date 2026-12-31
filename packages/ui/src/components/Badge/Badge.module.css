@@ -1,4 +1,5 @@
 .badge {
+  composes: inkOn from "../inkOn.module.css";
   position: relative;
   display: inline-flex;
   align-items: baseline;
@@ -95,9 +96,8 @@
 }
 .badge[data-variant='solid'] {
   --badge-fill: var(--badge-edge);
-  /* White on a dark fill, near-black on a light one, flipping at OKLab L 0.58, where the two inks
-     tie in contrast on a neutral fill, so the label takes whichever ink reads better. */
-  --badge-fg: oklch(from var(--badge-fill) clamp(0.18, (0.58 - l) * 1000, 1) 0 0 / 1);
+  --wzl-ink-ground: var(--badge-fill);
+  --badge-fg: var(--wzl-ink-on);
   font-weight: var(--wzl-font-weight-bold);
 }
 .badge[data-variant='subtle'] {
@@ -197,7 +197,7 @@ a.badge {
   color: inherit;
   outline: 0;
 }
-.target:is(a, [role='button']) { cursor: pointer; }
+.target[data-action] { cursor: pointer; }
 
 /* The label takes a pointer over the whole badge but the remove control. A shape drawn as one
    box stretches the label over the root: unpositioned, `.content` keeps its z-index as a flex
@@ -268,13 +268,8 @@ a.badge {
 /* Mixed from what the edge is made of: a property that reads itself is a cycle, and resolves to nothing. */
 button.badge:hover,
 a.badge:hover,
-.badge:has(> .content > .target:is(a, [role='button']):hover) {
+.badge:has(> .content > .target[data-action]:hover) {
   --badge-edge: color-mix(in oklab, var(--_s-accent, var(--badge-emphasis-edge)) 88%, white);
-}
-@media (prefers-reduced-motion: reduce) {
-  button.badge:hover,
-  a.badge:hover,
-  .badge:has(> .content > .target:is(a, [role='button']):hover) { --badge-edge: var(--_s-accent, var(--badge-emphasis-edge)); }
 }
 
 .badge { --_remove-size: 14px; --_remove-glyph: 10px; }
@@ -300,11 +295,28 @@ a.badge:hover,
      flow so that the box, having no baseline of its own, is aligned by its bottom edge. */
   vertical-align: baseline;
   align-self: baseline;
+  --_remove-cap-center: 0.35em;
+  --_remove-drop: calc(var(--_remove-cap-center) - var(--_remove-size) / 2);
   margin-top: calc(-1 * var(--_remove-size));
-  bottom: calc(0.35em - var(--_remove-size) / 2);
+  bottom: var(--_remove-drop);
 }
 @supports (height: 1cap) {
-  .remove { bottom: calc(0.5cap - var(--_remove-size) / 2); }
+  .remove { --_remove-cap-center: 0.5cap; }
+}
+.badge:is([data-writing-mode='vertical-rl'], [data-writing-mode='vertical-lr'], [data-writing-mode='sideways-rl']) > .content > .remove {
+  margin-top: 0;
+  margin-right: calc(-1 * var(--_remove-size));
+  bottom: auto;
+  left: var(--_remove-drop);
+}
+.badge:is([data-writing-mode='vertical-rl'], [data-writing-mode='vertical-lr']) > .content > .remove {
+  --_remove-cap-center: 0px;
+}
+.badge[data-writing-mode='sideways-lr'] > .content > .remove {
+  margin-top: 0;
+  margin-left: calc(-1 * var(--_remove-size));
+  bottom: auto;
+  right: var(--_remove-drop);
 }
 .remove:hover { background: color-mix(in oklab, currentColor 20%, transparent); }
 .remove > svg {
@@ -399,11 +411,11 @@ a.badge:hover,
 
 /* END GENERATED stance rules: badge */
 
-.powerline:dir(rtl) {
+.powerline[data-direction='rtl'] {
   --_badge-inset-left: var(--badge-inset-right, 0px);
   --_badge-inset-right: var(--badge-inset-left, 0px);
 }
 
-.powerline:dir(rtl) > .deco {
+.powerline[data-direction='rtl'] > .deco {
   transform: scaleX(-1);
 }

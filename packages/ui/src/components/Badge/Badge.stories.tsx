@@ -41,11 +41,11 @@ const meta: Meta<typeof Badge> = {
     },
     padding: {
       control: 'text',
-      description: 'Padding in place of the shape\'s own: px, or any CSS padding string.',
+      description: 'CSS padding with units, such as 8px or 4px 12px, replaces the size padding. Shape insets still add to it.',
     },
     crawl: {
       control: { type: 'range', min: 0, max: 2, step: 0.05 },
-      description: 'Continuously shifts perimeter-pattern shapes (beavis, cloud). 0 = off; value = cycles per second.',
+      description: 'Continuously shifts perimeter-pattern shapes (beavis, cloud). 0 = off; value = bump steps per second.',
       table: { disable: true },
     },
     shapeParams: {
@@ -139,7 +139,7 @@ export const PeerTints: Story = {
 export const BaselineRow: Story = {
   name: 'Baseline justification',
   argTypes: fixed(...ALL),
-  render: (_args) => (
+  render: () => (
     <p className={st.baselineText}>
       Inline text with{' '}
       <Badge shape="pill" emphasis="high" >pill</Badge>{' '}
@@ -210,7 +210,7 @@ export const WithTooltip: Story = {
 
 export const EdgeCases: Story = {
   argTypes: fixed(...ALL),
-  render: (_args) => (
+  render: () => (
     <div className={`${st.row} ${st.wrappingRow}`}>
       <Badge grade="info" >A very long label that tests overflow</Badge>
       <Badge shape="plain" grade="warn" >
@@ -229,7 +229,7 @@ export const EdgeCases: Story = {
 export const InlineWrapping: Story = {
   name: 'Edge case: inline wrap mid-badge',
   argTypes: fixed(...ALL),
-  render: (_args) => (
+  render: () => (
     <div className={st.narrowColumn}>
       <p>
         A normal paragraph that contains{' '}
@@ -262,7 +262,7 @@ export const InlineWrapping: Story = {
 export const RemovableWrapping: Story = {
   name: 'Edge case: removable, wrapped',
   argTypes: fixed(...ALL),
-  render: (_args) => (
+  render: () => (
     <div className={st.resizable}>
       <p>
         xx <Badge emphasis="high" onRemove={() => {}}>alpha beta gamma</Badge> yy
@@ -408,7 +408,7 @@ export const ComposeShowcase: Story = {
 /** Pills in the outline variant beside a solid one, as a status column shows them. */
 export const StatusPills: Story = {
   argTypes: fixed(...ALL),
-  render: (_args) => (
+  render: () => (
     <div className={`${st.row} ${st.tightRow}`}>
       <Badge shape="pill" emphasis="high" variant="outline" >active</Badge>
       <Badge shape="pill" grade="warn" variant="outline" >ambient</Badge>

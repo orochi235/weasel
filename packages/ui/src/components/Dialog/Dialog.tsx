@@ -13,7 +13,7 @@ import {
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import { CONTAINED_UNHELD_OVERLAY_PROPS, useContainedRoot, useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { shows } from '../Field/fieldSemantics';
-import { ModalStateContext, useDialogTriggerState } from './useOpenState';
+import { ModalStateContext, useDialogTriggerState, useTriggerOpenChange } from './useOpenState';
 import { ContainedModal } from './ContainedModal';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { type AppearanceAttrs, type AppearanceProps, useAppearance } from '../appearance';
@@ -99,6 +99,9 @@ export function Dialog(props: DialogProps) {
   const showClose = canClose && (showCloseButton ?? Boolean(onOpenChange));
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const containedRoot = useContainedRoot(portalContainer);
+  const triggerOpen = !inline && !containedRoot && open === undefined && rest.defaultOpen === undefined
+    ? trigger?.isOpen : undefined;
+  useTriggerOpenChange(triggerOpen, onOpenChange);
   const unheld = containedRoot ? CONTAINED_UNHELD_OVERLAY_PROPS.filter((k) => rest[k] !== undefined).join(', ') : '';
   useEffect(() => {
     if (unheld) console.warn(`weasel: a Dialog in a contained portal has no exit animation or custom render, so it ignores ${unheld}.`);
@@ -163,7 +166,7 @@ export function Dialog(props: DialogProps) {
             isOpen={open}
             isDismissable={dismissable}
             isKeyboardDismissDisabled={keyboardDismissDisabled}
-            onOpenChange={onOpenChange}
+            onOpenChange={triggerOpen === undefined ? onOpenChange : undefined}
             className={s.overlay}
             {...overlayMark}
           >

@@ -22,8 +22,9 @@ describe.each(['light', 'dark'] as const)('a solid badge in %s mode', (mode) => 
   });
 });
 
-test('a solid badge on a fill just under the old flip takes the ink that reads better there', () => {
-  const { getByTestId } = render(<Badge data-testid="badge" variant="solid" tint={cssColorLiteral('oklch(64% 0 0)')}>tag</Badge>);
+test.each(['oklch(64% 0 0)', 'oklch(0.57942 0 0)', 'rgb(255, 0, 0)'])(
+  'a solid badge on %s takes the ink that reads better there', (color) => {
+  const { getByTestId } = render(<Badge data-testid="badge" variant="solid" tint={cssColorLiteral(color)}>tag</Badge>);
   const badge = getByTestId('badge');
   const ink = parseComputedColor(getComputedStyle(badge.lastElementChild!).color);
   const fill = parseComputedColor(getComputedStyle(badge).backgroundColor);

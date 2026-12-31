@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@weasel-js/geom": "2.1.0",
+    "@weasel-js/gestures": "2.1.0",
     "@weasel-js/icons": "2.1.0",
     "@weasel-js/paint": "2.1.0",
     "@weasel-js/paint-kinds": "2.1.0",

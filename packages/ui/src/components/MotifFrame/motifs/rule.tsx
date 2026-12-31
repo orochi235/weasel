@@ -26,7 +26,7 @@ export function rule(): Motif<Record<string, never>> {
           <span className={s.line} aria-hidden="true" />
           <span className={s.mid}>
             {ruleTwisty(fold.start)}
-            {drawn(title) && <span id={titleId}>{title}</span>}
+            {drawn(title) && <span id={titleId} className={s.text}>{title}</span>}
             {inline}
           </span>
           <span className={s.line} aria-hidden="true" />

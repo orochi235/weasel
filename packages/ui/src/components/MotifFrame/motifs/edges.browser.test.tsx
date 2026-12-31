@@ -51,10 +51,12 @@ it.each(['0px', '3px'])('leaves a fixed child of a panel blurred %s placed again
   render(
     <div style={{ '--wzl-panel-blur': blur, margin: 40 } as CSSProperties}>
       <PropertyPanel title="Overlay">
-        <div data-testid="fixed" style={{ position: 'fixed', top: 0, left: 0, width: 10, height: 10 }} />
+        <div data-testid="fixed" style={{ position: 'fixed', top: 0, left: 0, width: 10, height: 10, zIndex: 100 }} />
       </PropertyPanel>
+      <div style={{ position: 'fixed', inset: '0 auto auto 0', width: 10, height: 10, zIndex: 1 }} />
     </div>,
   );
+  expect(document.elementFromPoint(5, 5)).toBe(screen.getByTestId('fixed'));
   const panel = group('Overlay').getBoundingClientRect();
   expect(panel.top).toBeGreaterThan(20);
   const fixed = screen.getByTestId('fixed').getBoundingClientRect();
@@ -62,15 +64,18 @@ it.each(['0px', '3px'])('leaves a fixed child of a panel blurred %s placed again
   expect(fixed.left).toBe(0);
 });
 
-it('blurs a panel out to its border edge', () => {
+it.each(['solid', 'none'])('blurs a panel out to its border edge with border style %s', (borderStyle) => {
   render(
-    <div style={{ '--wzl-panel-blur': '3px', '--wzl-panel-border-width': '4px', '--wzl-panel-border-style': 'solid' } as CSSProperties}>
+    <div style={{ '--wzl-panel-blur': '3px', '--wzl-panel-border-width': '4px', '--wzl-panel-border-style': borderStyle } as CSSProperties}>
       <PropertyPanel title="Edge">x</PropertyPanel>
     </div>,
   );
-  const style = getComputedStyle(group('Edge'), '::before');
-  expect(style.top).toBe('-4px');
-  expect(style.left).toBe('-4px');
+  const edge = group('Edge');
+  const style = getComputedStyle(edge, '::before');
+  expect(style.top).toBe('0px');
+  expect(style.bottom).toBe('0px');
+  expect(style.left).toBe('0px');
+  expect(style.right).toBe('0px');
 });
 
 it('sets a well’s title as a label without setting the titles of wells inside it', () => {
@@ -81,9 +86,8 @@ it('sets a well’s title as a label without setting the titles of wells inside 
       </MotifFrame>
     </MotifFrame>,
   );
-  const heading = (name: string) => screen.getByRole('heading', { name });
-  expect(getComputedStyle(heading('Outer')).textTransform).toBe('uppercase');
-  expect(getComputedStyle(heading('Inner')).textTransform).toBe('none');
+  expect(getComputedStyle(screen.getByText('Outer')).textTransform).toBe('uppercase');
+  expect(getComputedStyle(screen.getByText('Inner')).textTransform).toBe('none');
 });
 
 it.each(['left', 'right'] as const)('runs a %s stereo bar along that edge, with the body’s extra room beside it, under rtl', (side) => {

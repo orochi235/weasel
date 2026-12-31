@@ -11,13 +11,7 @@
 }
 
 .heading {
-  font-family: var(--_s-title-font);
-  font-weight: var(--_s-title-weight);
-  font-size: var(--_s-title-size);
-  line-height: var(--wzl-leading-tight);
-  color: var(--wzl-tint, var(--_s-title-color));
-  text-transform: var(--_s-title-case);
-  letter-spacing: var(--_s-title-tracking);
+  font: inherit;
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -34,4 +28,14 @@
 /* The basis and alignment hooks the sheet's actions read, so content lining up with the body does here too. */
 .actions {
   composes: actions from './actions.module.css';
+}
+
+.text {
+  font-family: var(--_s-title-font);
+  font-weight: var(--_s-title-weight);
+  font-size: var(--_s-title-size);
+  line-height: var(--wzl-leading-tight);
+  color: var(--wzl-tint, var(--_s-title-color));
+  text-transform: var(--_s-title-case);
+  letter-spacing: var(--_s-title-tracking);
 }

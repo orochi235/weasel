@@ -24,6 +24,7 @@ function biteLayout(params: BadgeBitesEffectParams, totalCss: number) {
 }
 
 const Bites: EffectModule<BadgeBitesEffectParams> = {
+  crawls: true,
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const cfg = { ...DEFAULTS, ...params };
     const mask = rangeMask(s, totalCss, cfg.range);

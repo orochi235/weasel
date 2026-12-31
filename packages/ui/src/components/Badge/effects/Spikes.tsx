@@ -52,6 +52,7 @@ function spikeLayout(params: BadgeSpikesEffectParams, totalCss: number) {
 }
 
 const Spikes: EffectModule<BadgeSpikesEffectParams> = {
+  crawls: true,
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const given = { ...DEFAULTS, ...params };
     const cfg = {

@@ -77,6 +77,7 @@ export interface EffectOffsetCtx<P = Record<string, never>> {
  * An effect may provide either or both.
  */
 export interface EffectModule<P = Record<string, never>> {
+  crawls?: boolean;
   offsetAt?: (s: number, ctx: EffectOffsetCtx<P>) => { dx: number; dy: number };
   /** Where `offsetAt` turns the outline sharply for `ctx`, as arc lengths: added to the composed outline's breaks. */
   breaksAt?: (ctx: EffectOffsetCtx<P>) => readonly number[];

@@ -10,7 +10,7 @@ import {
 import { Popover, type PopoverProps } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { type AppearanceProps, useAppearance } from '../appearance';
-import { useCalloutDismissal, useTriggerOpenChange } from './useCalloutDismissal';
+import { useCalloutDismissal } from './useCalloutDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
 import { useDialogTriggerState, useOpenState } from '../Dialog/useOpenState';
@@ -120,8 +120,7 @@ export function Callout(props: CalloutProps) {
   const showClose = showCloseButton ?? !modal;
   // The popover runs on an enclosing trigger's state only when given no open state of its own, as React Aria's does;
   // otherwise that state may be another overlay's (a kit Dialog's), which the callout's close must not reach. Either
-  // way the popover, its dialog and the close button all run on the one state, which reports `onOpenChange` itself
-  // unless it is the trigger's.
+  // way the popover, its dialog and the close button all run on the one state.
   const outer = useDialogTriggerState();
   const composed = open === undefined && defaultOpen === undefined && outer !== null;
   const state = useOpenState({ open, defaultOpen, onOpenChange });
@@ -137,7 +136,6 @@ export function Callout(props: CalloutProps) {
     isKeyboardDismissDisabled,
     shouldCloseOnInteractOutside,
   });
-  useTriggerOpenChange(composed ? watched.isOpen : undefined, onOpenChange);
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);

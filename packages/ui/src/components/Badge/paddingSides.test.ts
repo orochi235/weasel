@@ -155,8 +155,8 @@ describe('a CSS-wide keyword as padding', () => {
     }
   });
 
-  it('leaves inherit, revert and revert-layer as native padding, its sides plain', () => {
-    for (const word of ['inherit', 'revert', 'revert-layer']) {
+  it('leaves unresolved inherit and revert as native padding', () => {
+    for (const word of ['inherit', 'revert']) {
       expect(paddingStyle(word), word).toEqual({ padding: word });
       expect(liftPadding({ padding: word, paddingLeft: '3px' }), word).toEqual({ padding: word, paddingLeft: '3px' });
       expect(liftPadding({ paddingInline: word, paddingLeft: '3px' }), word).toEqual({ paddingInline: word, paddingLeft: '3px' });
@@ -194,5 +194,17 @@ describe('axesIn', () => {
       const { block, inline } = axesIn(mode, dir);
       expect([...block, ...inline].join(' '), `${mode} ${dir}`).toBe(want);
     }
+  });
+});
+
+it('applies a badge shorthand over the label’s physical and logical padding', () => {
+  expect(liftPadding({ paddingLeft: 20, paddingBlockEnd: 12 }, undefined, 'vertical-rl', 'ltr', { padding: 4 }))
+    .toEqual({ '--badge-pad-top': '4px', '--badge-pad-right': '4px', '--badge-pad-bottom': '4px', '--badge-pad-left': '4px' });
+});
+
+it('returns reverted padding to the badge’s stylesheet defaults on the affected sides', () => {
+  expect(liftPadding({ padding: 'revert-layer' }, 4)).toEqual({});
+  expect(liftPadding({ paddingInlineEnd: 'revert-layer' }, 4)).toEqual({
+    '--badge-pad-top': '4px', '--badge-pad-bottom': '4px', '--badge-pad-left': '4px',
   });
 });

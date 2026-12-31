@@ -1,6 +1,7 @@
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { Component, type ReactNode, type RefObject, useRef, useState } from 'react';
 import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif, RootProps } from '../types';
+import { useFlowSignal } from '../../../useFlowSignal';
 import s from './stereo.module.css';
 import actionStyles from './actions.module.css';
 
@@ -43,7 +44,9 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
             </span>
           )}
           {inline}
-          {horizontal ? (drawn(actions) && <span className={`${actionStyles.actions} ${s.actions}`}>{actions}</span>) : actions}
+          {drawn(actions) && (
+            <span className={horizontal ? `${actionStyles.actions} ${s.actions}` : s.sideActions}>{actions}</span>
+          )}
           {fold.end}
         </div>
       );
@@ -83,13 +86,10 @@ function writingOf(mode: string): Writing {
  */
 function useWriting(el: RefObject<HTMLElement | null>): Writing {
   const [writing, setWriting] = useState<Writing>(undefined);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the writing mode with no prop here, so every commit rereads it
-  useLayoutEffect(() => {
-    if (!el.current) return;
-    const next = writingOf(getComputedStyle(el.current).writingMode);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- an inherited writing mode is only readable from a committed layout
+  useFlowSignal(el, (node) => {
+    const next = writingOf(getComputedStyle(node).writingMode);
     if (next !== writing) setWriting(next);
-  });
+  }, '::after');
   return writing;
 }
 
@@ -98,8 +98,45 @@ function StereoRoot({ root, side, invert, children }: { root: RootProps; side: s
   const ref = useRef<HTMLDivElement>(null);
   const writing = useWriting(ref);
   return (
-    <div ref={ref} {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined} data-writing={writing}>
+    <StereoSeat frame={ref} attrs={withMotifClass(root, s.stereo)} side={side} invert={invert} writing={writing}>
       {children}
-    </div>
+    </StereoSeat>
   );
+}
+
+interface StereoSeatProps {
+  frame: RefObject<HTMLDivElement | null>;
+  attrs: RootProps;
+  side: string;
+  invert: boolean;
+  writing: Writing;
+  children: ReactNode;
+}
+
+class StereoSeat extends Component<StereoSeatProps> {
+  getSnapshotBeforeUpdate(previous: StereoSeatProps): HTMLElement | null {
+    if ((previous.side === 'bottom') === (this.props.side === 'bottom')) return null;
+    const frame = this.props.frame.current;
+    const focused = (frame?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+    return focused && 'focus' in focused && frame?.contains(focused) ? focused as HTMLElement : null;
+  }
+
+  componentDidUpdate(_previous: StereoSeatProps, _state: unknown, focused: HTMLElement | null) {
+    const frame = this.props.frame.current;
+    if (!focused?.isConnected || !frame?.contains(focused)) return;
+    const scope = frame.getRootNode() as Document | ShadowRoot;
+    const doc = frame.ownerDocument;
+    const documentFocus = doc.activeElement;
+    if (scope.activeElement && scope.activeElement !== doc.body) return;
+    if (!documentFocus || documentFocus === doc.body) focused.focus({ preventScroll: true });
+  }
+
+  render() {
+    const { frame, attrs, side, invert, writing, children } = this.props;
+    return (
+      <div ref={frame} {...attrs} data-side={side} data-invert={invert || undefined} data-writing={writing}>
+        {children}
+      </div>
+    );
+  }
 }

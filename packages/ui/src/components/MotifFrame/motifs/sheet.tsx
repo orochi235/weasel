@@ -16,7 +16,7 @@ export function sheet(): Motif<Record<string, never>> {
       const Heading = headingTag(level, 2);
       const titled = drawn(title) ? (
         <Heading className={s.title} aria-labelledby={drawn(inline) ? titleId : undefined}>
-          <span id={titleId}>{title}</span>
+          <span id={titleId} className={s.text}>{title}</span>
           {inline}
         </Heading>
       ) : (
@@ -36,9 +36,11 @@ export function sheet(): Motif<Record<string, never>> {
       );
       return (
         <div {...withMotifClass(root, s.sheet)}>
-          {head}
-          {note}
-          {body}
+          <div className={s.surface}>
+            {head}
+            {note}
+            {body}
+          </div>
         </div>
       );
     },

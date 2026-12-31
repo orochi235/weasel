@@ -48,6 +48,7 @@ export function BadgeTarget(props: BadgeTargetProps) {
   const shared = {
     ...extra,
     className: [s.target, extra?.className].filter(Boolean).join(' '),
+    'data-action': element !== 'span' ? '' : undefined,
     'aria-label': focus['aria-label'],
     'aria-labelledby': focus['aria-labelledby'],
     onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(e.currentTarget); },
@@ -62,13 +63,13 @@ export function BadgeTarget(props: BadgeTargetProps) {
   };
   let target: ComponentProps<typeof Focusable>['children'];
   if (element === 'a') {
-    target = <a {...shared} href={href}>{children}</a>;
+    target = <a {...shared} role={focus.role} href={href}>{children}</a>;
   } else if (element === 'button') {
     target = (
       // biome-ignore lint/a11y/useSemanticElements: the label wraps with the badge's text, and a <button> is an atomic inline-block that cannot.
       <span
         {...shared}
-        role="button"
+        role={focus.role ?? 'button'}
         tabIndex={extra?.tabIndex ?? 0}
         onKeyDown={(e) => {
           extra?.onKeyDown?.(e);

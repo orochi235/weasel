@@ -98,6 +98,7 @@ function holeCount(walk: DrawnWalk, pitch: number, clearance: number, range: Bad
 }
 
 const Perforations: EffectModule<BadgePerforationsEffectParams> = {
+  crawls: true,
   Component: ({ sampler, boxW, boxH, params, phase }) => {
     const cfg = { ...DEFAULTS, ...params };
     const sx = 100 / boxW;

@@ -1,3 +1,4 @@
+import { setOwn } from '@weasel-js/registry';
 import type { CSSProperties } from 'react';
 
 /** Splits a CSS value on top-level whitespace, keeping `calc(1px + 2px)` whole. */
@@ -54,6 +55,8 @@ export function paddingStyle(padding: number | string | undefined): CSSPropertie
 
 type Length = number | string;
 
+const isLayerReset = (value: Length) => typeof value === 'string' && value.trim().toLowerCase() === 'revert-layer';
+
 /** A side's value as the stylesheet's `calc()` can add to: a bare `0`, valid padding but no length, as `0px`. */
 const withUnit = (part: string) => (/^[+-]?0*\.?0+$/.test(part) ? '0px' : part);
 
@@ -109,48 +112,90 @@ export function logicalPaddingOf(side: PhysicalSide, writingMode: string, direct
  */
 export function liftPadding(
   style: CSSProperties | undefined, padding?: Length, writingMode = 'horizontal-tb', direction = 'ltr',
+  override?: CSSProperties,
 ): CSSProperties {
-  const {
-    padding: own, paddingBlock, paddingInline, paddingTop, paddingRight, paddingBottom, paddingLeft,
-    paddingBlockStart, paddingBlockEnd, paddingInlineStart, paddingInlineEnd, ...rest
-  } = style ?? {};
-  const out: Record<string, Length> = { ...(rest as Record<string, Length>), ...(paddingStyle((own ?? padding) as Length | undefined) as Record<string, Length>) };
-  const plain = new Set<string>(out.padding !== undefined ? ['top', 'right', 'bottom', 'left'] : []);
-  const set = (side: string, value: string) => {
-    if (plain.has(side)) out[`padding${side[0].toUpperCase()}${side.slice(1)}`] = value;
-    else out[`--badge-pad-${side}`] = value;
+  const out: Record<string, Length> = {};
+  const plain = new Set<PhysicalSide>();
+  const paddingKeys = new Set<string>();
+  const sides = Object.values(SIDES);
+  const applyFull = (value: Length | undefined) => {
+    if (value === undefined) return;
+    for (const key of paddingKeys) Reflect.deleteProperty(out, key);
+    paddingKeys.clear();
+    plain.clear();
+    const full = isLayerReset(value) ? {} : paddingStyle(value);
+    for (const [key, part] of Object.entries(full)) {
+      setOwn(out, key, part as Length);
+      paddingKeys.add(key);
+    }
+    if (full.padding !== undefined) for (const side of sides) plain.add(side);
+  };
+  const write = (key: string, value: Length) => {
+    Reflect.deleteProperty(out, key);
+    setOwn(out, key, value);
+    paddingKeys.add(key);
+  };
+  const reset = (side: PhysicalSide) => {
+    const prop = `--badge-pad-${side}`;
+    Reflect.deleteProperty(out, prop);
+    if (plain.has(side)) write(`padding${side[0].toUpperCase()}${side.slice(1)}`, 'revert-layer');
+  };
+  const set = (side: PhysicalSide, value: string) => {
+    if (plain.has(side)) write(`padding${side[0].toUpperCase()}${side.slice(1)}`, value);
+    else write(`--badge-pad-${side}`, value);
   };
   const { block, inline } = axesIn(writingMode, direction);
   const axis = (prop: 'paddingBlock' | 'paddingInline', value: Length | undefined, [from, to]: [PhysicalSide, PhysicalSide]) => {
     if (value === undefined) return;
+    if (isLayerReset(value)) {
+      reset(from);
+      reset(to);
+      return;
+    }
     const wide = cssWide(value);
     const parts = parse(wide === 'zero' ? 0 : value);
     const [start, end = start] = parts;
     if (wide === 'native' || start === undefined || parts.length > 2 || loneVar(parts)) {
-      out[prop] = value;
+      write(prop, value);
       plain.add(from).add(to);
     } else { set(from, start); set(to, end); }
   };
-  axis('paddingBlock', paddingBlock as Length | undefined, block);
-  axis('paddingInline', paddingInline as Length | undefined, inline);
   // One side each, a longhand over its shorthand, the physical ones last. A longhand is one value, so a `var()` in it
   // goes through the side's custom property as it is.
   type Longhand = keyof typeof SIDES | 'paddingBlockStart' | 'paddingBlockEnd' | 'paddingInlineStart' | 'paddingInlineEnd';
-  const longhand = (prop: Longhand, value: Length | undefined, side: string) => {
+  const longhand = (prop: Longhand, value: Length | undefined, side: PhysicalSide) => {
     if (value === undefined) return;
+    if (isLayerReset(value)) {
+      reset(side);
+      return;
+    }
     const wide = cssWide(value);
     if (wide === 'native') {
-      out[prop] = value;
+      write(prop, value);
       plain.add(side);
     } else set(side, wide === 'zero' ? '0px' : parse(value).join(' '));
   };
-  longhand('paddingBlockStart', paddingBlockStart as Length | undefined, block[0]);
-  longhand('paddingBlockEnd', paddingBlockEnd as Length | undefined, block[1]);
-  longhand('paddingInlineStart', paddingInlineStart as Length | undefined, inline[0]);
-  longhand('paddingInlineEnd', paddingInlineEnd as Length | undefined, inline[1]);
-  const sides = { paddingTop, paddingRight, paddingBottom, paddingLeft };
-  for (const [prop, side] of Object.entries(SIDES) as [keyof typeof SIDES, string][]) {
-    longhand(prop, sides[prop] as Length | undefined, side);
-  }
+  const apply = (source: CSSProperties | undefined) => {
+    if (!source) return;
+    const {
+      padding: own, paddingBlock, paddingInline, paddingTop, paddingRight, paddingBottom, paddingLeft,
+      paddingBlockStart, paddingBlockEnd, paddingInlineStart, paddingInlineEnd, ...rest
+    } = source;
+    for (const [key, value] of Object.entries(rest)) setOwn(out, key, value);
+    applyFull(own);
+    axis('paddingBlock', paddingBlock as Length | undefined, block);
+    axis('paddingInline', paddingInline as Length | undefined, inline);
+    longhand('paddingBlockStart', paddingBlockStart as Length | undefined, block[0]);
+    longhand('paddingBlockEnd', paddingBlockEnd as Length | undefined, block[1]);
+    longhand('paddingInlineStart', paddingInlineStart as Length | undefined, inline[0]);
+    longhand('paddingInlineEnd', paddingInlineEnd as Length | undefined, inline[1]);
+    const physical = { paddingTop, paddingRight, paddingBottom, paddingLeft };
+    for (const [prop, side] of Object.entries(SIDES) as [keyof typeof SIDES, PhysicalSide][]) {
+      longhand(prop, physical[prop] as Length | undefined, side);
+    }
+  };
+  applyFull(padding);
+  apply(style);
+  apply(override);
   return out as CSSProperties;
 }

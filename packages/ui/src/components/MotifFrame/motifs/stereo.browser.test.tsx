@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { CSSProperties } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { MotifFrame, stereo } from '@weasel-js/ui/components/MotifFrame';
@@ -80,4 +80,51 @@ it.each(
   if (side === 'right') expect(bar.left).toBeGreaterThanOrEqual(body.right - 1);
   // A top or bottom bar reads across.
   if (side === 'top' || side === 'bottom') expect(getComputedStyle(title).writingMode).toBe('horizontal-tb');
+});
+
+it.each([false, true])('preserves focus when moving a stereo bar and body (shadow root: %s)', (shadow) => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const scope = shadow ? host.attachShadow({ mode: 'open' }) : document;
+  const container = (shadow ? scope : host).appendChild(document.createElement('div'));
+  const frame = (side: 'top' | 'bottom') => (
+    <MotifFrame title="Jacks" motif={stereo({ side })} actions={<button type="button">Help</button>}>
+      <input aria-label="Gain" />
+    </MotifFrame>
+  );
+  const { rerender, getByRole, unmount } = render(frame('top'), { container, baseElement: container });
+  try {
+    const action = getByRole('button', { name: 'Help' });
+    action.focus();
+    rerender(frame('bottom'));
+    expect(scope.activeElement).toBe(action);
+    const gain = getByRole('textbox', { name: 'Gain' });
+    gain.focus();
+    rerender(frame('top'));
+    expect(scope.activeElement).toBe(gain);
+  } finally {
+    unmount();
+    host.remove();
+  }
+});
+
+it.each(SIDES)('keeps the stereo bar on the %s when CSS alone changes writing mode', async (side) => {
+  const { getByTestId, getByText } = render(
+    <div data-testid="scope">
+      <MotifFrame title="Jacks" motif={stereo({ side })}>
+        <div data-testid="body">Gain</div>
+      </MotifFrame>
+    </div>,
+  );
+  const scope = getByTestId('scope');
+  for (const mode of ['vertical-rl', 'vertical-lr', 'sideways-lr', 'horizontal-tb']) {
+    scope.style.writingMode = mode;
+    await waitFor(() => {
+      const bar = getByText('Jacks').parentElement!.getBoundingClientRect();
+      const body = getByTestId('body').parentElement!.getBoundingClientRect();
+      if (side === 'top') expect(bar.bottom).toBeLessThanOrEqual(body.top + 1);
+      if (side === 'bottom') expect(bar.top).toBeGreaterThanOrEqual(body.bottom - 1);
+      if (side === 'left') expect(bar.right).toBeLessThanOrEqual(body.left + 1);
+      if (side === 'right') expect(bar.left).toBeGreaterThanOrEqual(body.right - 1);
+    });
+  }
 });
