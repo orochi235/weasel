@@ -1,7 +1,7 @@
 /**
- * weasel's skulkr config (skulkr's README, "Adopting it"): the nightly audit weasel's own `scripts/skulk` ran up to
+ * weasel's scour config (scour's README, "Adopting it"): the nightly audit weasel's own `scripts/skulk` ran up to
  * round 49, and the scour since. Its adapter, briefs and guided-run steps are in `scripts/audit/`. Moved here from
- * skulkr's `examples/` on 2026-12-19; skulkr keeps a frozen copy there for its tests.
+ * scour's `examples/` on 2026-12-19; scour keeps a frozen copy there for its tests.
  */
 import { icons } from '../scripts/audit/icons.mjs';
 import { rerunStep } from '../scripts/audit/steps.mjs';
@@ -77,7 +77,7 @@ const NVM = 'export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"; . "$NVM_DIR/nvm.sh" >/dev/
 
 const config = {
   name: 'weasel',
-  state: '~/.local/state/weasel-skulkr',
+  state: '~/.local/state/weasel-scour',
   keepNights: 30,
 
   partition: {
@@ -102,22 +102,22 @@ const config = {
 
   // A landing is tested only narrowly, so it is not pushed: `onto promote` pushes what passed whole (`.onto/promote`; Mike, 2026-12-29).
   git: { main: 'main', remote: 'origin', push: false },
-  // Each fix branch lands alone on the tests and checks it reaches (skulkr's docs/scour.md "Single mode"; Mike, 2026-12-29).
+  // Each fix branch lands alone on the tests and checks it reaches (scour's docs/scour.md "Single mode"; Mike, 2026-12-29).
   land: { mode: 'single', narrow: { command: 'node scripts/link-workspaces.mjs || exit 70; npm run test:landing -- HEAD' } },
   naming: { prefix: 'audit', batchPrefix: 'batch' },
 
   record: {
-    dir: '.skulkr',
+    dir: '.scour',
     formerDirs: ['docs/audits'],
     intro: [
-      'Blind pairs at `{{commit}}` ({{date}}), run by skulkr. Each area\'s directory holds its file',
+      'Blind pairs at `{{commit}}` ({{date}}), run by scour. Each area\'s directory holds its file',
       'list (`files.txt`), both reviewers\' findings (`A.md`, `B.md`), the matching (`match.json`), the fixer\'s',
       'report (`fix.md`) and the numbers below (`area.json`). The method is `docs/hardening.md`, "Blind pairs".',
       '',
       '"Read" is how many listed files each reviewer says it read. "Est." is Chapman\'s estimate of what the area held,',
       '"left" that less the distinct findings, and "last left" the previous pass\'s figure, which this pass tests.',
       '"New code" counts findings citing a file changed since that pass. "Commits" is what the fixer committed.',
-      '"Weighted tokens" counts each kind of token at its price against an input token (`TOKEN_WEIGHTS` in skulkr\'s `src/usage.mjs`); "cost" is list price.',
+      '"Weighted tokens" counts each kind of token at its price against an input token (`TOKEN_WEIGHTS` in scour\'s `src/usage.mjs`); "cost" is list price.',
       'One record per job is in `usage.jsonl`. The shas in `fix.md` are the fixer\'s, on its node; the same commits',
       'as applied here are `fixCommits` in `area.json`.',
     ],
@@ -129,7 +129,7 @@ const config = {
         const fixed = areas.reduce((s, a) => s + a.patches, 0);
         const each = areas.map((a) => `${a.id} ${a.a}/${a.b}/${a.m}, ${a.chapman === undefined ? 'incomplete' : `est. ${a.chapman.toFixed(1)}`}`).join('; ');
         return `| ${date} | ${areas.map((a) => a.id).join(', ')} (audit round ${round}, nightly) | blind pairs | 0 | ${found} / ${fixed} commits | `
-          + `Run by skulkr with one file list per area; raw lists in \`.skulkr/round-${round}/\`. A/B/shared and Chapman's estimate per area: ${each}. |`;
+          + `Run by scour with one file list per area; raw lists in \`.scour/round-${round}/\`. A/B/shared and Chapman's estimate per area: ${each}. |`;
       },
     },
     trailer: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
@@ -161,7 +161,7 @@ const config = {
       env: { CI: '1' },
       // The checks are skipped where the fixer's own `checks:gate`, the same checks, passed at this commit (2026-11-24).
       // `check:size` is advisory and no longer fails the verify (Mike, 2026-12-03).
-      command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files} ${READS_EXPORTS.join(' ')}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || { echo "skulkr: failed step: check:unnameable"; s=1; }; exit $s`,
+      command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files} ${READS_EXPORTS.join(' ')}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "scour: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || { echo "scour: failed step: check:unnameable"; s=1; }; exit $s`,
       // A repair of a failing verify: what failed and the tests its own changes reach, and of ci.yml's checks only those
       // that failed, by name. The landing's gate runs every check (Mike, 2026-12-22).
       repair: {
