@@ -217,8 +217,9 @@ function pathAccess(
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
     const primary = reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins);
     if (primary.length === 0) return null;
-    const ops = [...primary, ...otherOps(sc, done.others, label, extensions)];
-    return { ops, removed: [...done.others.values()].flatMap((o) => (o.remove ? [o.id] : [])) };
+    const companions = otherOps(sc, done.others, label, extensions);
+    if (!companions) return null;
+    return { ops: [...primary, ...companions.ops], removed: [...companions.removed] };
   };
   const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
     frameOps(id, worldPath, label, origins)?.ops ?? [];

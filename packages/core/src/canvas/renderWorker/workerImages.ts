@@ -58,24 +58,25 @@ const loadFromPages: ImageLoader = async (src, size) => {
 /** What the page behind one host serves of the worker's loads. */
 export interface PageImages {
   /** Hand the page's answer to the request it answers. */
-  answer(answer: Extract<ToWorker, { type: 'image' }>): void;
+  answer(answer: Extract<ToWorker, { type: 'image' }>, closeUnclaimed?: boolean): void;
   /** The base the page's document resolves a relative `src` against, once the page says it. */
   setBase(base: string | undefined): void;
   /** Stop asking this page: what still waits on it is asked of the next. */
-  dispose(): void;
+  dispose(): Set<number>;
 }
+
+let nextImageRequest = 0;
 
 /** Route the worker's loads of what only the page can serve through `ask`, beside any other
  *  host's page in this realm. Each request carries an id its answer echoes: the page answers a
  *  request for a sharper raster only once that raster lands, so answers come out of order. */
 export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' }>) => void, base?: string): PageImages {
   const waiting = new Map<number, Waiter>();
-  let next = 0;
   let closed = false;
   const askPage: Ask = (src, size) => new Promise<Loaded>((resolve, reject) => {
     // A load that copied the page list before this page closed still reaches it, and moves on.
     if (closed) return reject(new Error('weasel render worker: the page closed'));
-    const id = ++next;
+    const id = ++nextImageRequest;
     waiting.set(id, { resolve, reject });
     try {
       ask(size ? { type: 'image', id, src, size } : { type: 'image', id, src });
@@ -93,10 +94,13 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
   }
   return {
     setBase(next) { page.base = next; },
-    answer(answer) {
+    answer(answer, closeUnclaimed = true) {
       const waiter = waiting.get(answer.id);
       // An answer nothing waits for (it came after the page closed) still holds a bitmap: close it.
-      if (!waiter) return answer.bitmap?.close();
+      if (!waiter) {
+        if (closeUnclaimed) answer.bitmap?.close();
+        return;
+      }
       waiting.delete(answer.id);
       const { bitmap, natural } = answer;
       if (bitmap) waiter.resolve(natural ? { bitmap, natural } : bitmap);
@@ -104,13 +108,15 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
     },
     dispose() {
       const at = pages.indexOf(page);
-      if (at < 0) return;
+      if (at < 0) return new Set();
       closed = true;
       pages.splice(at, 1);
       // A loader the worker set over this one since is its own to keep.
       if (pages.length === 0 && imageLoader() === loadFromPages) setImageLoader(before);
+      const outstanding = new Set(waiting.keys());
       for (const w of waiting.values()) w.reject(new Error('weasel render worker: the page closed'));
       waiting.clear();
+      return outstanding;
     },
   };
 }

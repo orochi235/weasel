@@ -40,12 +40,37 @@ export interface WrittenNode {
  * see that the batch writes one.
  */
 export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): Map<string, WrittenNode> | null {
+  return recordBatch(sc, ops)?.written() ?? null;
+}
+
+function recordBatch(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): Recorder | null {
   const recorder = createRecorder(sc);
   for (const op of ops) {
     if (!op.name && op.sessionOnly) continue;
     if (!recordedOn(recorder, sc, op)) return null;
   }
-  return recorder.written();
+  return recorder;
+}
+
+/** The document's node and child lookups after a batch, with its written poses and data quantized. */
+export function stagedWrites(sc: Scene<unknown, string, unknown>, ops: readonly Op[]) {
+  const recorder = recordBatch(sc, ops);
+  if (!recorder) return null;
+  const written = recorder.written();
+  for (const [id, { pose, data }] of written) {
+    const node = recorder.getNode(id)!;
+    if (node.pose !== pose || node.data !== data) recorder.update(id, { pose, data });
+  }
+  return {
+    written,
+    source: {
+      get: recorder.getNode,
+      childrenOf: (id: NodeId) => (recorder.orders.get(id) as readonly NodeId[] | undefined) ?? sc.childrenOf(id),
+      overrides: sc.overrides,
+      scroll: sc.scroll,
+      composition: sc.composition,
+    },
+  };
 }
 
 /**
@@ -287,5 +312,5 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     },
   };
   const written = () => quantizedWrites(sc, { writes, posed, anchors }, getNode, gates);
-  return { adapter, written, metLock };
+  return { adapter, written, metLock, getNode, update, orders };
 }

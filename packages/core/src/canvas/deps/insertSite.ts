@@ -7,14 +7,16 @@ import { scenePoseFrame } from 'interactions/actions/poseFrame';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
-import { pageIdOf } from 'core/pages/pageNodes';
+import { pageIdOf, pageNodeOf } from 'core/pages/pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
+import { planeToPlane, rectToPlane } from 'core/viewport/parallax';
 import { childInsertLayerOf, insertLayerOf } from 'core/scene/insertLayer';
 
 /** Where a new node lands: its parent, its layer, and how a world pose becomes its stored one. */
 export interface InsertSite {
   parent: NodeId | null;
   layer: string;
+  /** Takes a world pose in this site's layer plane. */
   local: (world: unknown) => unknown;
   /** A page fit can be shared by every pose in a pasted subtree. */
   pageFit?: {
@@ -85,11 +87,18 @@ export function insertSite(
     return { ...siteIn(sc, null), refused: true };
   }
   const site = siteIn(sc, pinned === undefined ? insertParent(sc, into, canDropInto, at, planeOf) : (pinned as NodeId | null));
+  if (pinned != null && site.parent !== pinned) return { ...site, refused: true };
   // The parent's page, or the page of the nearest ancestor that is one: a group on a page is on it.
   const pageId = site.parent === null || pasteboardOn(sc) ? null : pageIdOf(sc, site.parent);
-  const page = pageId === null ? null : placedPage(sc, pageId);
-  if (page === null) return site;
-  const shift = (pose: unknown) => keepOnPage(page, visualBoundsViaDescriptor(pose, descriptor));
+  if (pageId === null) return site;
+  const page = placedPage(sc, pageId);
+  if (!page) return site;
+  const pageNode = planeOf ? pageNodeOf(sc, pageId) : null;
+  const layer = pageNode === null ? undefined : sc.get(pageNode)?.layer;
+  const map = planeOf && layer !== undefined ? planeToPlane(planeOf(layer), planeOf(site.layer)) : null;
+  // The page as seen in the plane the poses are given in.
+  const bounds = map ? rectToPlane(map, page) : page;
+  const shift = (pose: unknown) => keepOnPage(bounds, visualBoundsViaDescriptor(pose, descriptor));
   return {
     ...site,
     pageFit: { shift, local: site.local },

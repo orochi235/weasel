@@ -51,15 +51,21 @@ describe('foldAnimationOp', () => {
       .toEqual([{ op: 'pause', id: 1 }, { op: 'play', id: 2, key: 'b' }, { op: 'resume', id: 1 }]);
   });
 
-  it('drops a cancel the same as one queued with no play since, so toggles after it still fold', () => {
-    const ops: AnimationOp[] = [];
-    for (let i = 0; i < 1000; i++) {
-      foldAnimationOp(ops, { op: i % 2 ? 'pauseAll' : 'resumeAll' });
-      foldAnimationOp(ops, { op: 'cancelKey', key: 'k' });
-      foldAnimationOp(ops, { op: 'cancel', id: 3 });
-      foldAnimationOp(ops, { op: 'cancelAll' });
-    }
-    expect(ops).toEqual([{ op: 'resumeAll' }, { op: 'cancelKey', key: 'k' }, { op: 'cancel', id: 3 }, { op: 'cancelAll' }, { op: 'pauseAll' }]);
+  it.each([{ op: 'cancelKey', key: 'k' }, { op: 'cancelAll' }] as const)(
+    'keeps repeated group cancels for runs started by callbacks: %j', (op) => {
+      expect(fold(op, op)).toEqual([op, op]);
+    },
+  );
+
+  it('keeps transitions across different stamps, including a seek back to an earlier stamp', () => {
+    const calls = [
+      { op: { op: 'pauseAll' }, at: { elapsed: 10, rate: 1 } },
+      { op: { op: 'scaleAll', scale: 2 }, at: { elapsed: 20, rate: 1 } },
+      { op: { op: 'resumeAll' }, at: { elapsed: 10, rate: 1 } },
+    ] satisfies { op: AnimationOp; at: { elapsed: number; rate: number } }[];
+    const ops: typeof calls = [];
+    for (const call of calls) foldAnimationOp(ops, call);
+    expect(ops).toEqual(calls);
   });
 
   it('keeps a cancel for a run already sent, the calls before it, and the plays nothing canceled', () => {

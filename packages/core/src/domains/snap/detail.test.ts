@@ -31,6 +31,15 @@ function drew(rungs: Record<string, string>) {
 }
 
 describe('snapDetail', () => {
+  it('reads the view layer gate even before the view records LOD', () => {
+    const scene = sceneOf();
+    let shown = false;
+    const inputs = { scene, layerIsPainted: () => shown };
+    expect(snapDetail(inputs).drawnAs?.('lone')).toBeNull();
+    shown = true;
+    expect(snapDetail(inputs).drawnAs?.('lone')).toBe('full');
+  });
+
   it('says how a view draws a node, and null for one it does not', () => {
     const at = (rungs: Record<string, string>) => {
       const { drawnAs } = snapDetail({ scene: sceneOf(), lod: () => drew(rungs) });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathInWorld, polygonFromPoints, type PathInWorldPose, type PolygonPath } from '@weasel-js/geom';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR } from 'core/geometry/poseDescriptor';
 import { drawnPose, storePiece } from './pathLeaf';
 
@@ -29,6 +30,17 @@ describe('storePiece', () => {
     const back = pathInWorld(stored.path, stored.pose as PathInWorldPose) as PolygonPath;
     return Array.from(back.coords, (v, i) => v + ((i % 2 ? back.origin?.y : back.origin?.x) ?? 0));
   }
+
+  it('stores widened rect-kind outlines in their drawn position', () => {
+    const piece = polygonFromPoints([{ x: 5, y: 3 }, { x: 7, y: 2 }, { x: 30, y: 30 }, { x: 28, y: 31 }]);
+    for (const size of [{ width: 0, height: 40 }, { width: 40, height: 0 }]) {
+      for (const frame of [{ rotation: 0.7 }, { transform: [1, 0, 0.5, 1] }, { rotation: 0.3, transform: [1, 0, 0.5, 1] }]) {
+        const world = { kind: 'rect', x: 10, y: 5, ...size, ...frame };
+        const got = storedPoints(AUTO_POSE_DESCRIPTOR, world, piece);
+        Array.from(piece.coords).forEach((v, i) => { expect(got[i]).toBeCloseTo(v, 4); });
+      }
+    }
+  });
 
   it('stores the outline of a vertical, a horizontal, a turned, and a transformed line where it was drawn', () => {
     const noTransform = { ...RECT_POSE_DESCRIPTOR, withTransform: undefined };

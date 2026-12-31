@@ -44,6 +44,7 @@ export interface SceneSessionInputs {
   debug?: DebugSink;
   /** What the gesture's view draws each node as, read each frame. */
   lod?: () => DrawnRungs | undefined;
+  layerIsPainted?: (layer: string) => boolean;
 }
 
 /** A 2D session whose probes are the subject's, read from the scene at press. */
@@ -76,6 +77,7 @@ export function createSceneSession2d(i: SceneSessionInputs): SnapSession {
     store: i.store,
     ...(i.debug ? { debug: i.debug } : {}),
     ...(i.lod ? { lod: i.lod } : {}),
+    ...(i.layerIsPainted ? { layerIsPainted: i.layerIsPainted } : {}),
   });
 }
 

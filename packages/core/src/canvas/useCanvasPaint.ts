@@ -9,7 +9,7 @@ import {
 import type { CanvasDebugSink } from '../debug/types';
 import { beginDebugFrame } from '../debug/useDebugSink';
 import type { TimedRun } from '../debug/frameStats';
-import { resolveDpr, type CanvasRendererLease } from './canvasRenderer';
+import { resolveDpr, type CanvasPaintOptions, type CanvasRendererLease } from './canvasRenderer';
 import type { CanvasProps } from './canvasProps';
 import type { CanvasElements } from './useCanvasElements';
 import { NO_LAYER_VISIBILITY, type LayerGate } from './useExtraLayers';
@@ -60,6 +60,10 @@ function retainPolicy(retain: PaintInputs['retain']): LayerRetainPolicy | false 
   const { minCommands, minCommandsWithEffects } = retain ?? {};
   if (minCommands === undefined && minCommandsWithEffects === undefined) return DEFAULT_LAYER_RETAIN;
   return { minCommands: minCommands ?? DEFAULT_LAYER_RETAIN.minCommands, minCommandsWithEffects };
+}
+
+function rendererOptions({ flattenTolerance, retain, imageMinification, shaders }: PaintInputs): CanvasPaintOptions {
+  return { flattenTolerance, retainBudget: retain ? retain.budget : undefined, imageMinification, shaders };
 }
 
 /** What a worker-mode paint hands its frame to: `useWorkerStack`'s, with the owner's half. */
@@ -114,25 +118,20 @@ export function useCanvasPaint(
     // it asks for a frame, and the surface stays dirty until then.
     if (detached && canvasRef.current === null) return false;
     const rect = paintRectRef.current;
+    const inputs = inputsRef.current;
     const {
       layers: paintLayers, width: w, height: h, debugSink: sink, frameStats: timed,
       dpr: dprIn,
-      flattenTolerance: paintFlattenTolerance,
-      layerGroups: groups, shaders: paintShaders, retain, imageMinification, tileBudget,
-    } = inputsRef.current;
+      layerGroups: groups, retain, tileBudget,
+    } = inputs;
     if (w === 0 || h === 0) {
       lastFrameRef.current = null;
       return false;
     }
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
-    const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
-      tile: rect,
-      flattenTolerance: paintFlattenTolerance,
-      retainBudget: retain ? retain.budget : undefined,
-      imageMinification,
-      shaders: paintShaders,
-    });
+    const options = rendererOptions(inputs);
+    const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, { ...options, tile: rect });
     // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
     if (!renderer) return false;
 
@@ -147,7 +146,7 @@ export function useCanvasPaint(
         stack.paint({
           layers: paintLayers, helpers: helpersRef.current, visibility: vis ?? NO_LAYER_VISIBILITY, order, view,
           dims: { width: w, height: h, dpr }, cache: layerCacheRef.current, groups, retain: retainPolicy(retain),
-          options: { flattenTolerance: paintFlattenTolerance, imageMinification, shaders: paintShaders },
+          options,
           paints: stack.paints, inputs: stack.inputs(), timed: timedRuns, tileBudget,
         }, renderer);
         const stats = renderer.lastFrameStats();

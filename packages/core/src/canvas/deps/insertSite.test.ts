@@ -37,6 +37,18 @@ describe('insertSite', () => {
     expect(insertSite(scene as never, { at: { x: 60, y: 10 }, planeOf }).parent).toBe(PAGE_B);
   });
 
+  it('clamps a page insert in the unlocked destination plane', () => {
+    const { scene } = pagedScene();
+    scene.setLayerLocked('paper', true);
+    const planeOf = (layer: string) => layer === 'ink'
+      ? { scale: { x: 1, y: 1 }, offset: { x: 200, y: 0 } } : null;
+    const site = insertSite(scene as never, { at: { x: 10, y: 10 }, planeOf });
+    expect(site.layer).toBe('ink');
+    const inside = { x: 210, y: 10, width: 10, height: 10 };
+    expect(site.local(inside)).toEqual(inside);
+    expect((site.local({ ...inside, x: 0 }) as { x: number }).x).toBeGreaterThan(190);
+  });
+
   it('leaves it where it is with the pasteboard on', () => {
     const { scene } = pagedScene({ pasteboard: true });
     const g = scene.add({ kind: 'group', layer: 'ink', parent: PAGE_A, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} } as never);
@@ -90,6 +102,13 @@ describe('siteIn under a container that derives its pose', () => {
     expect((siteIn(scene as never, inner).local(box(90)) as Box).x).toBeCloseTo(20);
     scene.scroll.set(p, { x: 5, y: 0 });
     expect((siteIn(scene as never, p).local(box(50)) as Box).x).toBeCloseTo(25);
+  });
+
+  it('refuses a pinned insert under a singular displayed frame', () => {
+    const { scene, p } = derived();
+    scene.overrides.set(p, { pose: { ...box(10), transform: [1, 0, 0, 0] } as Box });
+    expect(insertSite(scene as never, { parent: p }).refused).toBe(true);
+    expect(insertSite(scene as never, { into: p }).parent).toBeNull();
   });
 
   it('puts an insert at the top of the tree under a singular frame', () => {

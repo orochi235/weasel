@@ -153,12 +153,31 @@ describe('startSceneRenderWorker, the worker animator', () => {
     void scene;
   });
 
-  it('folds the animator calls made while no frame went into what they come to', () => {
+  it('restamps and folds unsent state calls when the page loop resumes', () => {
     const { client, posted } = start();
-    for (let i = 0; i < 100; i++) {
-      client.animator.play('pulse').cancel();
-      client.animator.setTimeScale(i);
-    }
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValue(10);
+    client.animator.pause();
+    now.mockReturnValue(20);
+    client.animator.resume();
+    now.mockReturnValue(30);
+    client.resumed();
+    client.sync();
+    expect(frames(posted).at(-1)!.animations).toEqual([
+      { n: 1, at: { time: 30 }, resumed: true },
+      { n: 2, at: { time: 30 }, op: { op: 'resumeAll' } },
+    ]);
+    now.mockRestore();
+  });
+
+  it('folds unsent animator calls made at the same time', () => {
+    const { client, posted } = start();
+    oneStamp(() => {
+      for (let i = 0; i < 100; i++) {
+        client.animator.play('pulse').cancel();
+        client.animator.setTimeScale(i);
+      }
+    });
     client.sync();
     expect(frames(posted).at(-1)!.animations).toEqual([{ n: 1, at: AT, op: { op: 'scaleAll', scale: 99 } }]);
   });

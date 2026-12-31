@@ -6,20 +6,20 @@ import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { pathInWorld, starPath, transformPath, translate, type PolygonPath } from '@weasel-js/geom';
-import type { Scene, NodeId } from 'core/scene/types';
+import { createScene } from 'core/scene/scene';
+import type { Scene } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { useEditAnchorsDepSource } from './editAnchors';
 import { inferredNodeProperties, defaultNodeProperties } from '../SceneCanvas/defaultNodeProperties';
 import { shapeGeneratorOf } from 'domains/paths/shapeGenerator';
 import { solid } from '@weasel-js/paint';
 
-type Node = { id: string; pose: { x: number; y: number; width: number; height: number }; data: Record<string, unknown> };
+type Node = { pose: { x: number; y: number; width: number; height: number }; data: Record<string, unknown> };
 
 /** A star as the insert dep draws one from `STAR`: its path around the circle it was dragged out on, and the
  *  parameters it keeps. */
 function drawnStar(): Node {
   return {
-    id: 'n',
     pose: { x: 0, y: 0, width: 100, height: 100 },
     data: {
       path: starPath({ x: 50, y: 50 }, 50, 5, 20, 0.3),
@@ -47,9 +47,10 @@ describe('a drawn star or polygon', () => {
 
   it('becomes plain geometry when its path is edited', () => {
     const node = drawnStar();
-    const nodes = new Map([['n', { ...node, kind: 'mark' }]]);
-    const scene = { layers: [{ id: 'default' }], overrides: { read: () => undefined }, renderOrder: () => ['n'], get: (id: NodeId) => nodes.get(id as string) } as unknown as Scene<unknown, string, unknown>;
-    const sel = { current: ['n'], set: () => {} } as unknown as SelectionApi;
+    const real = createScene<Node['data'], 'default', Node['pose']>({ systemLayers: [{ id: 'default' }] });
+    const id = real.add({ kind: 'mark', layer: 'default', pose: node.pose, data: node.data });
+    const scene = real as unknown as Scene<unknown, string, unknown>;
+    const sel = { current: [id], set: () => {} } as unknown as SelectionApi;
     let reg!: DepRegistry;
     function Wire() {
       useEditAnchorsDepSource(scene, sel, { applyOps: () => {} });
@@ -61,8 +62,8 @@ describe('a drawn star or polygon', () => {
       getEditablePath(id: string): PolygonPath;
       editOps(id: string, world: unknown, label: string): { name: string; args: { to: Record<string, unknown> } }[];
     })('editAnchors');
-    const moved = transformPath(dep.getEditablePath('n'), translate(5, 0));
-    const data = dep.editOps('n', moved, 'Move anchors').find((op) => op.name === 'setData')!.args.to;
+    const moved = transformPath(dep.getEditablePath(id), translate(5, 0));
+    const data = dep.editOps(id, moved, 'Move anchors').find((op) => op.name === 'setData')!.args.to;
     expect(data.path).toBeDefined();
     expect('generator' in data).toBe(false);
     expect(data.fill).toEqual(node.data.fill);

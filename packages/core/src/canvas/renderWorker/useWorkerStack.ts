@@ -18,7 +18,7 @@ import { joinLodSkips } from '../lod/lodSkips';
 import type { WorkerAnimationHandle, WorkerAnimator } from './workerAnimator';
 import { oneStamp } from './animationStamp';
 import {
-  paintPageRun, paintWorkerRun, readStackIds, sampleStack, snapshotStack,
+  paintPageRun, paintWorkerRun, readAlignedStack, readStackIds, sampleStack, snapshotStack,
   type CanvasWorkerSurface, type StackFrame, type StackMemory, type StackSurface,
 } from './workerStack';
 import type { WorkerCanvasHandle } from './WorkerSceneView';
@@ -200,10 +200,10 @@ export function useWorkerStack(
       readIds: (rect, options) => readStackIds(surfaces, memory.current.frames, rect, options, frameRef.current),
       handle: {
         animator: fanOut(() => [...clients.current.values()]),
-        snapshot: () => {
+        snapshot: () => readAlignedStack(surfaces, frameRef.current.paintNow, () => {
           const { width, height } = frameRef.current.dims();
           return snapshotStack(surfaces(), width, height);
-        },
+        }),
         colorAt: (point) => sampleStack(surfaces(), point),
         lodSkips: () => joinLodSkips([...clients.current.values()].map((c) => c.lodSkips?.() ?? null)),
         get status() { return relay.status(); },

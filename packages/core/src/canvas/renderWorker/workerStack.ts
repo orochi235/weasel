@@ -2,6 +2,8 @@
  * The canvases of a `<SceneCanvas worker>` stack and how one frame reaches them: each page run
  * drawn through a renderer of its own, each worker run handed its layers and the frame's view.
  */
+import { clientFrameSync } from './frameSync';
+import { paintedIdOptions } from '../paintedIdOptions';
 import { frameTileHost } from '../tileHosts';
 import { lazyIdCommands } from '../idReadFrame';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
@@ -117,6 +119,7 @@ export function paintPageRun(
   const commands = drawLayers(
     layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, frame.cache, undefined, groups, spans, frame.retain, tiles,
   );
+  memory.frames.delete(index);
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
   const idsFrame = tiles
@@ -147,6 +150,23 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
   else client.sync();
 }
 
+/** Wait out in-flight frames when a page paint could not post to every worker. */
+export function readAlignedStack<T>(
+  surfaces: () => readonly StackSurface[], paintNow: () => boolean, read: () => Promise<T | null>,
+): Promise<T | null> {
+  const workers = () => surfaces().flatMap((surface) => {
+    if (surface.by !== 'worker' || !surface.client) return [];
+    const sync = clientFrameSync.get(surface.client);
+    return sync ? [sync] : [];
+  });
+  const current = workers();
+  if (!current.some((sync) => sync.owesFrame())) return read();
+  return Promise.all(current.map((sync) => sync.pendingFrame())).then(() => {
+    if (workers().some((sync) => sync.pendingFrame()) || !paintNow()) return null;
+    return workers().some((sync) => sync.owesFrame()) ? null : read();
+  });
+}
+
 /**
  * The ids every canvas of the stack last painted over `rect`, topmost first: a pixel takes the
  * id of the highest canvas that painted one there. Worker canvases answer a round trip later.
@@ -163,13 +183,17 @@ export async function readStackIds(
   loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): Promise<IdBuffer | null> {
   if (!idFramesReadable(frames.values(), loop)) return null;
-  const reads = surfaces().map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
+  return readAlignedStack(surfaces, loop.paintNow, () => readIdsFromSurfaces(surfaces(), frames, rect, options));
+}
+
+async function readIdsFromSurfaces(
+  surfaces: readonly StackSurface[], frames: PageFrames, rect: Rect, options?: CanvasIdReadOptions,
+): Promise<IdBuffer | null> {
+  const reads = surfaces.map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
     if (!last || last.renderer.isContextLost()) return null;
-    return last.renderer.renderIds(last.commands(), viewToMat3(last.view), {
-      rect, minAlpha: options?.minAlpha, exclude: options?.exclude,
-    });
+    return last.renderer.renderIds(last.commands(), viewToMat3(last.view), paintedIdOptions(rect, options));
   });
   const buffers = await Promise.all(reads);
   if (buffers.length === 0 || buffers.some((b) => b === null)) return null;
@@ -216,8 +240,7 @@ function release(layer: SnapshotLayer | null): void {
 
 /** Every canvas of the stack composed bottom first, as the page shows it at the call. `null` when any canvas
  *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. Each page canvas is copied
- *  at the call, before any worker answers, so a page frame painted while a worker is busy stays out of the image:
- *  the worker takes the request after the frames already posted to it, the ones the page canvases show. */
+ *  before any worker answers. The caller aligns the stack first if a page paint owes a worker frame. */
 export async function snapshotStack(
   surfaces: readonly StackSurface[], width: number, height: number,
 ): Promise<ImageBitmap | null> {

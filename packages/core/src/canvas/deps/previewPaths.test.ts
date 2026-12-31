@@ -55,6 +55,23 @@ describe('createPreviewPaths', () => {
     expect(b.layers).toEqual([]);
   });
 
+  it('replaces a preview even when the canvas becomes unavailable', () => {
+    const c = fakeCanvas();
+    let current: CanvasExtensionApi | null = c.api;
+    const dep = createPreviewPaths(() => current);
+    const first = dep.show([{ path: square }]);
+    current = null;
+    const second = dep.show([{ path: square }]);
+    expect(c.layers).toEqual([]);
+    current = c.api;
+    const third = dep.show([{ path: square }]);
+    second();
+    first();
+    expect(c.drawn()).toHaveLength(1);
+    third();
+    expect(c.layers).toEqual([]);
+  });
+
   it('shows nothing before the canvas mounts', () => {
     const dep = createPreviewPaths(() => null);
     expect(() => dep.show([{ path: square }])()).not.toThrow();

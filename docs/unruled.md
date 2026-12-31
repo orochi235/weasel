@@ -977,8 +977,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   call made on another timeline than its frame's (the clock came or went between) applies at the frame's start. A
   call held for a refused scene applies where the animator stands when the time it was made is behind it on the
   page's timeline; on a clock it follows the clock back to that position, as a seek would. Calls made while the frame
-  loop was stopped are restamped to the resume, read once for a whole stack. Folding a pause, resume or scale into a
-  later one keeps the later one's time.
+  loop was stopped are restamped to the resume, read once for a whole stack. Folding a pause, resume, or scale requires equal
+  times, so a hidden canvas following a clock keeps each distinct transition. Key-wide and animator-wide cancels
+  stay in order because their callbacks can start runs. A play already sent runs even if a cancel reaches the
+  worker before its scene lands.
 - 2026-12-25 (the ruling's direction): in worker mode a canvas's `className` and `style` go on the box around the
   stack, not on the input canvas, since the box takes the canvas's place in the layout; `CanvasProps` and the
   README say so.
@@ -4242,7 +4244,8 @@ Calls the lanes made without a ruling:
   alias is omitted when its target has no shared placement.
 - 2026-12-23 (the fixer's call): canvases sharing an active tool and a mode registry follow a mode's `defaultTool` as
   one, so it is activated if any of them holds it, and the last of them to unmount restores the tool active before the
-  mode was entered; before, a canvas unmounting in the mode left its default tool active.
+  mode was entered; before, a canvas unmounting in the mode left its default tool active. The first exit or cancel from
+  another tool also returns to that shared default, even on a canvas that does not mount it (2026-12-30).
 - 2026-12-23 (the fixer's call): a tool's `keybinding` listing several keys is one binding of `tool.activate`,
   `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
@@ -12334,3 +12337,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   programs through `onProgramUnavailable`. Raster sessions turn each into a shader diagnostic through their
   optional `report` sink. Strict PNG and PDF exports reject if a raster draw cannot compile a program it
   needs (core.canvas.viewHooks D109).
+
+## Worker stack reads
+
+- 2026-12-29 (the ruling's direction, scour fix 2504): Stack snapshots and ID reads use one paint across all
+  surfaces. If a page paint left a worker frame owed, a read waits for the workers' in-flight frames, then paints
+  the whole stack before copying any canvas or requesting a worker read. If the stack cannot paint, the read
+  returns null.

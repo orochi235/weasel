@@ -1,6 +1,5 @@
 /**
- * The `selectionSnapshot` dep: the node selection and, in path edit, the anchor
- * selection, captured together, so the last operation puts both back before it
+ * The `selectionSnapshot` dep captures node, anchor, and mark selection so the last operation restores them before it
  * reruns an action that changed them.
  */
 import { sameList } from '@weasel-js/registry';
@@ -16,11 +15,15 @@ export function useSelectionSnapshotDepSource(): void {
       const edit = registry.get('editAnchors');
       const editing = edit?.editingId ?? '';
       const anchors = edit ? [...edit.selectedAnchors] : [];
+      const mark = edit?.selectedMark ?? null;
       return () => {
         const selection = registry.get('selection');
         if (ids && selection && !sameList(selection.get(), ids)) selection.set([...ids] as never);
         const now = registry.get('editAnchors');
-        if (editing && now?.editingId === editing) now.setSelectedAnchors(anchors);
+        if (editing && now?.editingId === editing) {
+          now.setSelectedAnchors(anchors);
+          now.setSelectedMark?.(mark);
+        }
       };
     },
   }));
