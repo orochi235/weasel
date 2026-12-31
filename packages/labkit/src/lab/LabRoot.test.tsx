@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import { IconRegistryProvider, useIconRegistry } from '@weasel-js/icons/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { describe, expect, test } from 'vitest';
+import { icon } from '../icons.gen';
 import { interstellarTheme } from '../theme/interstellar';
 import { LabRoot } from './LabRoot';
 
@@ -52,5 +54,27 @@ describe('LabRoot', () => {
     const root = container.querySelector('.lk-root') as HTMLElement;
     expect(root.getAttribute('data-wzl-mode')).toBeNull();
     expect(container.querySelectorAll('[data-wzl-theme]')).toHaveLength(1);
+  });
+
+  test("mounts the kit's icons where the app mounts none, and joins the app's own where it does", () => {
+    const seen: boolean[] = [];
+    function Probe() {
+      seen.push(useIconRegistry()?.get(icon('ui:close')) !== undefined);
+      return null;
+    }
+    render(
+      <LabRoot>
+        <Probe />
+      </LabRoot>,
+    );
+    expect(seen.at(-1)).toBe(true);
+    render(
+      <IconRegistryProvider icons={[]}>
+        <LabRoot>
+          <Probe />
+        </LabRoot>
+      </IconRegistryProvider>,
+    );
+    expect(seen.at(-1)).toBe(false);
   });
 });
