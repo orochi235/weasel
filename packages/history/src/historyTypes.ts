@@ -366,7 +366,7 @@ export interface CreateHistoryOptions {
   rebuildOp?: RebuildOp;
   /** Diagnostics sink. Omitted, the engine is silent — it deliberately owns no
    *  logging utility, so that this package depends on nothing. `@weasel-js/core`'s
-   *  `createHistory` wrapper routes these into its `debug/flag` namespace, which
-   *  is what makes `DEBUG=history` work for kit consumers. */
+   *  `createHistory` wrapper routes these into the kit's `history` debug
+   *  namespace, which `localStorage.setItem('weasel.debug', 'history')` turns on. */
   debug?: HistoryLogger;
 }

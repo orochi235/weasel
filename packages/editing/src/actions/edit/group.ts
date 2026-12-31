@@ -30,8 +30,8 @@ function groupPlan(deps: ActionDeps) {
   const frame = scenePoseFrame(scene);
   const worlds = new Map<NodeId, unknown>();
   for (const node of nodes) worlds.set(node.id, frame.world(node.id));
-  // Visual, not stored, bounds: a turned member's ink reaches outside its
-  // own box, and the container has to cover what is drawn.
+  // Visual, not stored, bounds: a turned member reaches outside its own box,
+  // and the container has to cover it as turned. Its stroke is not counted.
   const drawn = unionBounds([...worlds].map(([id, p]) => visualBoundsViaDescriptor(p, descriptorOf(id))));
   const { parent, shift } = groupingSite(scene, nodes.map((n) => n.id), drawn);
   if (shift.dx !== 0 || shift.dy !== 0) {
@@ -75,7 +75,7 @@ function groupDataFor(deps: ActionDeps, members: readonly Node<unknown, string, 
  *
  * Grouping never moves a member on screen, unless with the pasteboard off
  * the members lie wholly off every page and move onto one. The container takes the world
- * envelope of its members' ink, and each member is re-expressed in that
+ * envelope of its members' boxes as turned, and each member is re-expressed in that
  * container's frame. The container is a frame, so its pose is authored rather
  * than derived from its members, whose poses are expressed in it. A node
  * following a member that changes page goes where `followerMoves` says. The

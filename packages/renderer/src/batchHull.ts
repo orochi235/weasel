@@ -13,7 +13,8 @@
  * no `gl_SampleMask`, so a fragment cannot keep some of its samples and drop
  * the rest, and scaling its alpha by the samples covered instead leaves the
  * color underneath showing through at the clip's edge wherever two layers
- * stack inside it. A multisampled target keeps the stencil.
+ * stack inside it. On a multisampled target the clip cuts the geometry instead
+ * (`batchClip.ts`).
  *
  * The tie rule and the sample grid were read in a browser, headless Chromium
  * over SwiftShader and over ANGLE Metal (Apple M1 Max), 2026-10-27: an edge

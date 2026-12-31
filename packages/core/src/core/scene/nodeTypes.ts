@@ -44,9 +44,10 @@ export interface NodeBase<TData, TLayer extends string, TPose> {
    *  ancestors' flags and its layer's visibility. */
   readonly hidden?: boolean;
   /** Out of reach, with its whole subtree: still drawn, but picking and area
-   *  selection pass over it, the selection drops it, and every edit to it
-   *  throws, as on a locked layer. Absent means unlocked; `Scene.isLocked`
-   *  folds in its ancestors' and its layer's. */
+   *  selection pass over it, the selection drops it, and an edit to it
+   *  throws, as on a locked layer, except hiding, showing, or unlocking it.
+   *  Absent means unlocked; `Scene.isLocked` folds in its ancestors' and its
+   *  layer's. */
   readonly locked?: boolean;
   /** Computes this node's path from its dependencies, in `dependsOn` order —
    *  each one the node and the pose it is painted at.
