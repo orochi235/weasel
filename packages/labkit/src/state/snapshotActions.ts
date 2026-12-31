@@ -80,7 +80,7 @@ export function snapshotActions(
 
     listSnapshots: (trialId) => {
       const all = get().savedSnapshots;
-      const filtered = trialId ? all.filter((sn) => sn.trialId === trialId) : all;
+      const filtered = trialId !== undefined ? all.filter((sn) => sn.trialId === trialId) : all;
       return [...filtered].sort((a, b) => b.savedAt - a.savedAt);
     },
 

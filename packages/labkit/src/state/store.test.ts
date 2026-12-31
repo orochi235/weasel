@@ -285,6 +285,20 @@ describe('save/load/delete snapshots', () => {
     expect(s.getState().savedSnapshots).toHaveLength(0);
   });
 
+  it('filters snapshots for an explicitly empty trial id', () => {
+    const s = makeStore();
+    for (const id of ['', 'other']) {
+      s.getState().addTrial({ id, instrumentName: 'T', config: {}, state: {}, view: VIEW });
+      s.getState().saveSnapshot(id, id);
+    }
+    expect(
+      s
+        .getState()
+        .listSnapshots('')
+        .map((snapshot) => snapshot.trialId),
+    ).toEqual(['']);
+  });
+
   it('listSnapshots returns newest first', () => {
     const s = makeStore();
     s.getState().addTrial({
