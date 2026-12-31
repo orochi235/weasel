@@ -157,17 +157,9 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   packages' tests, the root typecheck, and lint. `History.batch` is a required member, so its changeset is `major`, as `beginSession`'s was.
   Not run for it: `typecheck:packages`, `check:unnameable`, the full suite.
 - The hold on `main` is over (scour rename done, about 17:40), and `main` as of then is merged in here. The command is `scour`, its folder `.scour/`.
-- **Next: commit and revert hooks inside `scene.batch`** (docs/TODO.md, "A d3 `join()` inside a `scene.batch`", d3 D26). Not started. A session's design, from reading:
-  - One `Scene` method, say `whenLanded(commit, revert?)`. Outside any edit `commit` runs at once. Inside a batch it runs when the outermost one has
-    landed; `revert` runs when the batch it was registered in, or any around it, is taken back, newest first.
-  - The seam exists: `savepoint()` in `undoRecording/sceneRecording.ts` is taken by every `log.atomically` and called on its throw. Keep the hooks in a list there; a
-    restore cuts the list to its length at the savepoint and runs the cut `revert`s. `runBatch`'s settle (`undoRecording/recorder.ts`) runs the `commit`s after
-    `recordEntry`; `runUntracked` (`layout/untrackedEdit.ts`) does so only when it is outermost. Decide what a throwing hook does (log it, run the rest).
-  - A new scene method has to be placed in `sessions/readOnlyGate.test.ts`'s lists.
-  - In `packages/d3/src/bind.ts`, `join` calls `cancelRemovals()` right after its own batch, and `applyJoin`'s catch calls `record.rollback()`. Both become hooks, so an outer batch
-    that throws restores the join poses too. Check that `exitFn`, which runs before an outer batch commits, still arms its removals correctly when `cancelRemovals` comes later:
-    `snapshotPendingRemovals` cancels only the removals held at the snapshot.
-  - Closing tests: a join in a batch that throws leaves the exit running and still removing its node; a core test of both hooks under nesting.
+- `scene.whenLanded` (d3 D26) is written and committed, with d3's join and transitions on it. The fleet passed core's scene, ops, and stream tests, all of d3,
+  the root typecheck, core and d3 alone, and lint. Not run: `check:unnameable`, the full suite, and a benchmark of the bare-edit path, which gained one call per edit.
+- **Next: an op that writes both the scene and application state** (docs/TODO.md, core.core.scene.recording D26). It is in the same files, `recorder.ts` and `outerOps.ts`.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,

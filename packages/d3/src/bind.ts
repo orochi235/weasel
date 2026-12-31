@@ -89,12 +89,13 @@ export function d3Bind<
       // interpolate from prior → new.
       const priorPoses = priorPosesOf(scene, diff, values);
       const touched = [...diff.keys, ...diff.exit];
-      const { incarnations, cancelRemovals, poses } = applyJoin(scene, diff, layer, values, exitFn === null, () => {
+      const { incarnations, poses } = applyJoin(scene, diff, layer, values, exitFn === null, () => {
         const incarnations = new Map(touched.map((id) => [id, scene.incarnation(id)]));
-        const cancelRemovals = snapshotPendingRemovals(scene, touched);
-        return { incarnations, cancelRemovals, ...captureJoinPoses(scene, touched, priorPoses) };
+        const { poses, rollback } = captureJoinPoses(scene, touched, priorPoses);
+        // An enclosing batch can still take this join back, so an exit it reclaims stops only once that lands.
+        scene.whenLanded({ commit: snapshotPendingRemovals(scene, touched), revert: rollback });
+        return { incarnations, poses };
       });
-      cancelRemovals();
       if (exitFn) exitFn(exitSelection(scene, diff.exit, incarnations, options));
 
       return createSelection<TData, TPose>(
@@ -189,7 +190,7 @@ function priorPosesOf<TPose, TPayload>(
 }
 
 /** Add the entering marks, write the updating ones, and remove the exiting ones when `removeExits`, in one batch. */
-function applyJoin<TLayer extends string, TPose, TPayload, TRecord extends { rollback: () => void }>(
+function applyJoin<TLayer extends string, TPose, TPayload, TRecord>(
   scene: Scene<TPayload, TLayer, TPose>,
   diff: JoinDiff,
   layer: TLayer,
@@ -197,29 +198,22 @@ function applyJoin<TLayer extends string, TPose, TPayload, TRecord extends { rol
   removeExits: boolean,
   capture: () => TRecord,
 ): TRecord {
-  let record: TRecord | undefined;
-  try {
-    return scene.batch('d3Bind.join', () => {
-      diff.enter.forEach((i, k) => {
-        const { pose, payload } = values.enter[k];
-        scene.add({ id: diff.keys[i], kind: 'mark', layer, pose, data: payload });
-      });
-      diff.update.forEach((i, k) => {
-        const id = diff.keys[i];
-        const { pose, payload } = values.update[k];
-        if (pose) scene.setPose(id, pose[0]);
-        if (payload) scene.update(id, { data: payload[0] });
-      });
-      if (removeExits) {
-        for (const id of diff.exit) scene.remove(id);
-      }
-      record = capture();
-      return record;
+  return scene.batch('d3Bind.join', () => {
+    diff.enter.forEach((i, k) => {
+      const { pose, payload } = values.enter[k];
+      scene.add({ id: diff.keys[i], kind: 'mark', layer, pose, data: payload });
     });
-  } catch (err) {
-    record?.rollback();
-    throw err;
-  }
+    diff.update.forEach((i, k) => {
+      const id = diff.keys[i];
+      const { pose, payload } = values.update[k];
+      if (pose) scene.setPose(id, pose[0]);
+      if (payload) scene.update(id, { data: payload[0] });
+    });
+    if (removeExits) {
+      for (const id of diff.exit) scene.remove(id);
+    }
+    return capture();
+  });
 }
 
 /** The exiting marks as a selection over their scene payloads, posed where they stand. */

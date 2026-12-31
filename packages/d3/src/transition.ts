@@ -72,7 +72,8 @@ function seedFromPoses<TPose>(
   if (seeds.size === 0) return;
   scene.batch('d3Bind.transition', () => {
     for (const [id, { from }] of seeds) scene.setPose(id, from);
-    for (const [id, pose] of seeds) takeJoinPose(scene, id, pose);
+    const giveBack = [...seeds].map(([id, pose]) => takeJoinPose(scene, id, pose));
+    scene.whenLanded({ revert: () => { for (const back of giveBack) back(); } });
   });
 }
 
@@ -263,6 +264,14 @@ function makeStage<TData, TPose>(
     if (!progress.canceled) removal.arm();
   };
 
+  const startItems = (deferReady: boolean): void => {
+    if (progress.ended) return;
+    if (parent) queueBehind(parent, stage, ids.length, runItem, deferReady);
+    else for (let i = 0; i < ids.length; i++) runItem(i);
+    progress.settle();
+    for (const child of children) child.schedule();
+  };
+
   const stage: Stage = {
     root: undefined as unknown as Stage,
     schedule(deferReady = false) {
@@ -293,10 +302,9 @@ function makeStage<TData, TPose>(
       }
       if (progress.ended) return;
       if (settings.remove) armRemoval();
-      if (parent) queueBehind(parent, stage, ids.length, runItem, deferReady);
-      else for (let i = 0; i < ids.length; i++) runItem(i);
-      progress.settle();
-      for (const child of children) child.schedule();
+      // Items start once the edit open now lands: starting interrupts what runs on their nodes, which a throw out of
+      // that edit could not put back.
+      scene.whenLanded({ commit: () => startItems(deferReady), revert: () => stage.interrupt() });
     },
     whenItemDone(i, fn, defer = false) {
       progress.whenDone(i, fn, defer);

@@ -93,9 +93,11 @@ Rules that bite:
 - **Prior poses** are read before the batch: an updating node's pose before the join, an entering node's
   `.enterFrom()` pose, or its `.pose()` without one. The first transition on each node tweens from there; see
   "The first transition after a join".
-- **A key that comes back stops its pending removal.** After the batch, every bound and exiting key cancels the
+- **A key that comes back stops its pending removal.** Once the outermost batch lands, every bound and exiting key cancels the
   removals that were pending when the join wrote its changes. A node still fading out of an earlier exit rebinds as an update, and its
   exit chain stops for that node without an interrupt.
+- **A join inside a `scene.batch` that throws** is taken back whole: the exits it would have stopped run on and
+  still remove their nodes, and earlier joins keep their prior poses.
 
 Running transitions continue writing poses across a join. To snap to the joined poses, interrupt the running
 transition on the returned selection. For an unnamed transition:
@@ -176,6 +178,8 @@ or exits the same mark also retires the earlier join's prior pose.
 - **Without a `lerp`** where this first transition would move a node, `.end()` throws and starts nothing.
 - **A scene that refuses the batch** (a locked layer) makes `.end()` throw and leaves the transition unstarted;
   `.end()` can be called again once the scene allows the writes.
+- **Inside a `scene.batch`,** `.end()` writes the prior poses into that batch's entry, and its items start once the
+  batch lands. When the batch throws, the transition is interrupted without having stopped any other.
 - **An older transition still moving the node** through this one's delay wins the start value: the tween starts
   from where the node stands when the delay ends, as d3 reads a start value when the item starts.
 

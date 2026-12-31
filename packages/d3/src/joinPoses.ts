@@ -47,6 +47,12 @@ export function ownsJoinPose(scene: object, id: NodeId, pose: JoinPose<unknown>)
   return ownersOf(scene).get(id) === pose.owner;
 }
 
-export function takeJoinPose(scene: object, id: NodeId, pose: JoinPose<unknown>): void {
-  if (ownsJoinPose(scene, id, pose)) ownersOf(scene).delete(id);
+/** Use up `pose` for node `id`; the answer gives it back, unless a later join has posed the node. */
+export function takeJoinPose(scene: object, id: NodeId, pose: JoinPose<unknown>): () => void {
+  const table = ownersOf(scene);
+  if (!ownsJoinPose(scene, id, pose)) return () => {};
+  table.delete(id);
+  return () => {
+    if (!table.has(id)) table.set(id, pose.owner);
+  };
 }
