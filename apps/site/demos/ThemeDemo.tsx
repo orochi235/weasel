@@ -8,25 +8,16 @@ import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import s from './ThemeDemo.module.css';
 
-type Mode = 'light' | 'dark';
-
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'light', label: 'light' },
-  { value: 'dark', label: 'dark' },
-];
+const MODES = (['light', 'dark'] as const).map((value) => ({ value, label: value }));
 
 const SHOWN: TokenName[] = ['--wzl-accent', '--wzl-accent-hover', '--wzl-fg-on-accent', '--wzl-surface', '--wzl-fg', '--wzl-border'];
 
-/** The kit's near-white and near-black (its gray-50 and gray-900), the two labels an accent fill can carry. */
-const ON_ACCENT = ['#f5f5f6', '#0e0f12'] as const;
-
-/** Whichever of {@link ON_ACCENT} reads better on `accent`; the near-white the kit ships with for a color it cannot read. */
+/** The kit's near-white or its near-black, whichever reads better on `accent`. */
 function onAccent(accent: string): string {
-  const [light, dark] = ON_ACCENT.map((fg) => contrastRatio(fg, accent) ?? 0);
-  return dark > light ? ON_ACCENT[1] : ON_ACCENT[0];
+  const contrast = (fg: string) => contrastRatio(fg, accent) ?? 0;
+  return contrast('#0e0f12') > contrast('#f5f5f6') ? '#0e0f12' : '#f5f5f6';
 }
 
-/** What the themed subtree draws: kit controls, and the tokens they read as `useTheme()` resolves them. */
 function Specimen() {
   const { resolved } = useTheme();
   const [checked, setChecked] = useState(true);
@@ -54,7 +45,7 @@ function Specimen() {
 
 export function ThemeDemo() {
   const [accent, setAccent] = useState('#e0457b');
-  const [mode, setMode] = useState<Mode>('light');
+  const [mode, setMode] = useState<'light' | 'dark'>('light');
   const theme = useMemo(
     () =>
       defineTheme({
@@ -63,7 +54,6 @@ export function ThemeDemo() {
           'accent-base': accent,
           'accent-strong': `color-mix(in oklab, ${accent} 70%, white)`,
           'accent-soft': `color-mix(in oklab, ${accent} 55%, black)`,
-          // An accent fill's label is paired with it: the built-in near-white is unreadable on a light accent.
           'fg-on-accent': onAccent(accent),
         },
       }),

@@ -45,7 +45,6 @@ export function ScaleDemo() {
         <Slider
           min={DOMAIN[0]} max={DOMAIN[1]} scale={logScale}
           thumbs={[{ value }]}
-          aria-label="value"
           onInput={(ts) => setValue(ts[0]!.value)}
         />
       </Field>

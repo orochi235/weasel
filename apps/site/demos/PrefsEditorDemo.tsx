@@ -1,33 +1,19 @@
 import { useState } from 'react';
-import { prefLeaves, type PrefGroup } from '@weasel-js/prefs';
+import { pref, prefLeaves, type PrefGroup } from '@weasel-js/prefs';
 import { PrefSchemaEditor } from '@weasel-js/prefs-editor';
 import s from './PrefsEditorDemo.module.css';
 
-const START: PrefGroup = {
-  name: 'Preferences',
-  children: {
-    view: {
-      name: 'View',
-      children: {
-        grid: { kind: 'boolean', name: 'Show grid', description: 'Draw the grid.', default: true },
-        gap: { kind: 'number', name: 'Grid gap', description: 'Space between lines.', default: 16, min: 4, max: 64 },
-        units: {
-          kind: 'enum', name: 'Units', description: 'Ruler units.', default: 'px',
-          options: [{ value: 'px', label: 'Pixels' }, { value: 'mm', label: 'Millimeters' }],
-        },
-      },
-    },
-    export: {
-      name: 'Export',
-      children: {
-        author: { kind: 'string', name: 'Author', description: 'Written into saved files.', default: '' },
-      },
-    },
-  },
-};
+const START = pref.group('Preferences', {
+  view: pref.group('View', {
+    grid: pref.boolean('Show grid', true),
+    gap: pref.number('Grid gap', 16, { min: 4, max: 64, description: 'Space between lines.' }),
+    units: pref.enum('Units', 'px', [{ value: 'px', label: 'Pixels' }, { value: 'mm', label: 'Millimeters' }]),
+  }),
+  export: pref.group('Export', { author: pref.string('Author', '', { description: 'Written into saved files.' }) }),
+});
 
 export function PrefsEditorDemo() {
-  const [schema, setSchema] = useState(START);
+  const [schema, setSchema] = useState<PrefGroup>(START);
   return (
     <div className={s.demo}>
       <div className={s.editor}>
