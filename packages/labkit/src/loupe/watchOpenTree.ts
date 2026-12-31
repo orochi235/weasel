@@ -1,3 +1,5 @@
+import { createHolds, createPart } from '@weasel-js/registry';
+
 type Tree = Element | Document | ShadowRoot;
 type Attach = (element: Element) => (() => void) | undefined;
 
@@ -12,39 +14,34 @@ function within(node: Node, root: Tree): boolean {
 }
 
 type ShadowHook = (host: Element) => void;
-interface ShadowHooks {
-  hooks: Set<ShadowHook>;
-  restore: () => void;
-}
-const hooksByPrototype = new WeakMap<Element, ShadowHooks>();
+const hooksOf = createPart((_prototype: Element) => createHolds<ShadowHook>());
 
-function installHooks(prototype: Element): ShadowHooks {
+/** Prototypes whose `attachShadow` tells their hooks, each patched while any watcher holds it. */
+const patched = createHolds((prototype: Element) => {
   const original = prototype.attachShadow;
-  const hooks = new Set<ShadowHook>();
+  const hooks = hooksOf(prototype);
+  // A patch another script wrapped cannot be taken off, so it goes quiet instead.
+  let live = true;
   function attachShadow(this: Element, options: ShadowRootInit): ShadowRoot {
     const shadow = original.call(this, options);
-    if (shadow.mode === 'open') for (const notify of hooks) notify(this);
+    if (live && shadow.mode === 'open') for (const notify of hooks.keys()) notify(this);
     return shadow;
   }
   prototype.attachShadow = attachShadow;
-  return {
-    hooks,
-    restore: () => {
-      if (prototype.attachShadow === attachShadow) prototype.attachShadow = original;
-      hooksByPrototype.delete(prototype);
-    },
+  return () => {
+    live = false;
+    if (prototype.attachShadow === attachShadow) prototype.attachShadow = original;
   };
-}
+});
 
 function watchAttachments(doc: Document, hook: ShadowHook): () => void {
   const prototype = doc.defaultView?.Element.prototype;
   if (!prototype) return () => {};
-  const registration = hooksByPrototype.get(prototype) ?? installHooks(prototype);
-  hooksByPrototype.set(prototype, registration);
-  registration.hooks.add(hook);
+  const unhook = hooksOf(prototype).hold(hook);
+  const unpatch = patched.hold(prototype);
   return () => {
-    registration.hooks.delete(hook);
-    if (!registration.hooks.size) registration.restore();
+    unhook();
+    unpatch();
   };
 }
 
