@@ -110,12 +110,6 @@ When work merges, retire its entry here in the same change.
 
 ---
 
-## Test suite
-
-- **(P3) [agent] `packages/pdf/src/rollback.test.ts` has almost no room under its time limit.** It took 4.9 s alone on
-  studio against vitest's 5 s, and timed out twice in a full run (2026-12-27). The `PdfObjects.rollback` case writes
-  300,000 streams, which is the likely cost: time it, then use the fewest that still catch the bug it guards.
-
 ## forge and dev servers
 
 - **(P3) [maintainer] forge serves ui and labkit file by file unless `WEASEL_DEV_BUNDLE_STORIES=1`.** Their
