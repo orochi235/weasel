@@ -111,7 +111,11 @@ export function holdOwnUndo(
     // Under a restore the baseline still moves, so the step after it is told from what was restored.
     if (!stepped() || restoring > 0) return;
     if (loading === 0) {
-      if (h.retired.get(trialId)?.save === 'record') h.retired.delete(trialId);
+      if (h.retired.get(trialId)?.save === 'record') {
+        // One that could be neither restored nor cleared still holds steps of the replaced state.
+        if (source.restore || source.clear) h.retired.delete(trialId);
+        else h.retired.set(trialId, { source, save: 'none' });
+      }
       h.steps.emit(trialId);
       return;
     }
@@ -193,8 +197,8 @@ export function ownUndoForReplacement(store: object, trial: TrialRecord): TrialR
 
 /** Retire the instrument history of each trial in `replaced`, trials read from records that take the place of ones
  *  `store` holds, before the store is set to them. The parked history goes, since the record says what is saved. The
- *  mounted one is cleared, without telling the listeners, where the record saves none; one it saves is restored into
- *  the mounted history once the store holds it. */
+ *  mounted one is cleared, without telling the listeners, where the record saves none or it has no `restore`; otherwise
+ *  the saved one is restored into it once the store holds it. What the record saves is kept until the next step. */
 export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): void {
   const h = byStore.get(store);
   if (!h) return;
@@ -202,12 +206,13 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
     unpark(h, id);
     const source = h.sources.get(id);
     if (!source) continue;
-    const hasReplacement = undo?.own !== undefined && source.restore !== undefined;
-    h.retired.set(id, { source, save: hasReplacement ? 'record' : 'none' });
-    if (!hasReplacement && source.clear) {
-      restoringOwnUndo(() => source.clear?.());
-      h.retired.delete(id);
-    }
+    const recorded = undo?.own !== undefined;
+    h.retired.set(id, { source, save: recorded ? 'record' : 'none' });
+    if ((recorded && source.restore) || !source.clear) continue;
+    restoringOwnUndo(() => source.clear?.());
+    // Hearing itself cleared ends the retirement, but what the record saves still stands until the next step.
+    if (recorded) h.retired.set(id, { source, save: 'record' });
+    else h.retired.delete(id);
   }
 }
 

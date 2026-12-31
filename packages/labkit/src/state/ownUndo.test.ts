@@ -366,3 +366,39 @@ it('reports a discarded branch even when the active undo and redo tops stay put'
   history.dropBranch(branch);
   expect(heard).toHaveBeenCalledExactlyOnceWith('t');
 });
+
+it.each([false, true])(
+  'keeps the undo a record brings until a source with no restore steps, clearing: %s',
+  (clears) => {
+    const store = storeWithTrial();
+    let notify = () => {};
+    let version = 0;
+    let data = 'old';
+    holdOwnUndo(store, 't', {
+      ...source,
+      getVersion: () => version,
+      serialize: () => data,
+      subscribe: (listener) => {
+        notify = listener;
+        return () => {};
+      },
+      ...(clears && {
+        clear: () => {
+          data = 'empty';
+          version++;
+          notify();
+        },
+      }),
+    });
+    const replaced = store
+      .getState()
+      .trials.map((trial) => ({ ...trial, undo: { own: 'incoming' } }));
+    retireOwnUndo(store, replaced);
+    store.setState({ trials: replaced });
+    expect(saved(store)?.undo).toEqual({ own: 'incoming' });
+    data += ' and new';
+    version++;
+    notify();
+    expect(saved(store)?.undo).toEqual(clears ? { own: 'empty and new' } : undefined);
+  },
+);
