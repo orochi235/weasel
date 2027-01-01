@@ -149,5 +149,5 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/ui/src/components/Prefs/drag/dropTarget.ts', 'replaced with a fresh measurement'],
   ['packages/ui/src/components/Toast/queue.ts', ['set in a constructor and read as a lookup; or read without being made', 2]],
   ['packages/ui/src/components/Tooltip/escapePassesThrough.ts', 'the hold open tooltips share on one Escape, deleted when the last of them has heard it'],
-  ['packages/ui/src/overlays/overlayFrame.ts', ['a frame test overwritten with measured sizes; or holds the boundary made beside the frame; or counts the overlays holding a frame, rewritten on each hold and release', 3]],
+  ['packages/ui/src/overlays/overlayFrame.ts', 'set at frame creation, and tested with has to tell a frame from any other container'],
 ]);

@@ -24,12 +24,19 @@ import s from './overlayFrame.module.css';
  * or the center of its visible part. The boundary is clipped further when only part of the viewport is visible.
  */
 const FRAMES = createPart((container: Element) => createFrame(container.ownerDocument));
-const SIZES = new WeakMap<HTMLElement, { width: number; height: number }>();
-const PLACEMENT = new WeakMap<HTMLElement, { block: BlockFrame; x: number; y: number }>();
-const VISIBLE_BOUNDS = new WeakMap<HTMLElement, DOMRect>();
-const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 
-const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
+interface FrameState {
+  readonly boundary: HTMLElement;
+  size: { width: number; height: number };
+  /** Where the last placement laid the frame, in the px of its containing block. */
+  placement?: { block: BlockFrame; x: number; y: number };
+  /** The part of the frame on screen under a pinch zoom, in frame px. */
+  visibleBounds?: DOMRect;
+}
+
+const FRAME_STATES = new WeakMap<Element, FrameState>();
+
+const isFrame = (el: Element): el is HTMLElement => FRAME_STATES.has(el);
 
 function hasContainment(style: CSSStyleDeclaration): boolean {
   const visibility = style.getPropertyValue('content-visibility');
@@ -86,12 +93,12 @@ function fixedBlockFrom(el: Element): Element | null {
 }
 
 /** Make `el` report `frame`'s size at the viewport corner React Aria's page offsets read as 0. */
-function measureAsFrame(el: HTMLElement, frame: HTMLElement): void {
+function measureAsFrame(el: HTMLElement, frame: HTMLElement, state: FrameState): void {
   Object.defineProperty(el, 'getBoundingClientRect', {
     configurable: true,
     value: () => {
-      const bounds = el === frame ? undefined : VISIBLE_BOUNDS.get(frame);
-      const { width, height } = bounds ?? SIZES.get(frame)!;
+      const bounds = el === frame ? undefined : state.visibleBounds;
+      const { width, height } = bounds ?? state.size;
       const root = frame.ownerDocument.documentElement;
       return new DOMRect(
         root.clientLeft - root.scrollLeft + (bounds?.x ?? 0),
@@ -107,20 +114,20 @@ function createFrame(doc: Document): HTMLElement {
   const frame = doc.createElement('div');
   frame.className = s.frame;
   frame.dataset.weaselOverlayFrame = '';
-  SIZES.set(frame, { width: 0, height: 0 });
-  measureAsFrame(frame, frame);
   const boundary = doc.createElement('div');
   boundary.className = s.boundary;
   boundary.setAttribute('aria-hidden', 'true');
-  measureAsFrame(boundary, frame);
+  const state: FrameState = { boundary, size: { width: 0, height: 0 } };
+  FRAME_STATES.set(frame, state);
+  measureAsFrame(frame, frame, state);
+  measureAsFrame(boundary, frame, state);
   frame.appendChild(boundary);
-  BOUNDARIES.set(frame, boundary);
   return frame;
 }
 
 /** The element to hand React Aria as the `boundaryElement` of an overlay placed in `frame`: the frame's own area. */
 export function frameBoundary(frame: HTMLElement): HTMLElement {
-  return BOUNDARIES.get(frame)!;
+  return FRAME_STATES.get(frame)!.boundary;
 }
 
 /**
@@ -176,9 +183,10 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   frame.style.top = `${local.y - block.insetTop}px`;
   frame.style.width = `${local.width}px`;
   frame.style.height = `${local.height}px`;
-  SIZES.set(frame, local);
-  PLACEMENT.set(frame, { block, x: local.x, y: local.y });
-  measureVisibleBoundary(frame, seen, block, local, localTarget);
+  const state = FRAME_STATES.get(frame)!;
+  state.size = local;
+  state.placement = { block, x: local.x, y: local.y };
+  state.visibleBounds = visibleBoundsIn(frame, seen, block, local, localTarget);
   return encodeRect(localTarget, getComputedStyle(target).position === 'fixed', frame, local.x, local.y);
 }
 
@@ -239,20 +247,18 @@ function targetBounds(rect: DOMRectReadOnly, element: Element, block: BlockFrame
   return boundsOf(inBlock(corners, block));
 }
 
-function measureVisibleBoundary(
+/** The part of a frame laid at `local` that a pinch zoom leaves on screen, in frame px, or undefined with no zoom. */
+function visibleBoundsIn(
   frame: HTMLElement, seen: Region, block: BlockFrame, local: DOMRect, target: DOMRectReadOnly,
-): void {
+): DOMRect | undefined {
   const viewport = frame.ownerDocument.defaultView?.visualViewport;
-  if (!viewport || viewport.scale === 1) {
-    VISIBLE_BOUNDS.delete(frame);
-    return;
-  }
+  if (!viewport || viewport.scale === 1) return undefined;
   const view = new DOMRect(viewport.offsetLeft, viewport.offsetTop, viewport.width, viewport.height);
   const onScreen = isRect(seen) ? intersectRect(seen, view) : clipToQuad(seen, rectCorners(view));
   const bounds = isRect(onScreen) && upright(block)
     ? intersectRect(local, rectInLocalUnits(onScreen, block.left, block.top, block))
     : inscribedBounds(clipToQuad(inBlock(isRect(onScreen) ? rectCorners(onScreen) : onScreen, block), rectCorners(local)), target);
-  VISIBLE_BOUNDS.set(frame, new DOMRect(bounds.x - local.x, bounds.y - local.y, bounds.width, bounds.height));
+  return new DOMRect(bounds.x - local.x, bounds.y - local.y, bounds.width, bounds.height);
 }
 
 /** A local rect encoded as React Aria reads it, with page offsets for elements it sees as absolute. */
@@ -265,7 +271,7 @@ function encodeRect(rect: DOMRectReadOnly, fixed: boolean, frame: HTMLElement, x
 
 function boundaryRect(boundary: Element, frame: HTMLElement): DOMRect {
   const rect = boundary.getBoundingClientRect();
-  const at = PLACEMENT.get(frame);
+  const at = FRAME_STATES.get(frame)?.placement;
   return at ? encodeRect(targetBounds(rect, boundary, at.block, true), false, frame, at.x, at.y) : DOMRect.fromRect(rect);
 }
 
