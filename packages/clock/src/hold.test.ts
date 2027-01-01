@@ -474,3 +474,12 @@ describe('positionOn', () => {
     expect(positionOn({ ...spec, duration: 700 }, at)).toMatchObject({ at: { elapsed: 1500 }, reached: false });
   });
 });
+
+it('counts an origin-only move on an unseekable clock without dropping the pass end', () => {
+  const at = { elapsed: 1000, rate: 0, measured: 1000, shownOrigin: 0, pass: 0, passEnd: true } as const;
+  expect(positionOn({ duration: 1000, origin: 100, seekable: false }, at)).toEqual({
+    at: { ...at, shownOrigin: 100 },
+    reached: true,
+    moved: true,
+  });
+});

@@ -109,7 +109,11 @@ export function positionOn(spec: ClockSpec, at: ClockPosition): PlacedPosition {
   const { pass: _pass, passEnd: _passEnd, ...rest } = at;
   const counted = { ...rest, measured: Number.isFinite(run.duration) ? run.duration : null, shownOrigin: run.origin };
   const same = source.duration === run.duration;
-  if (spec.seekable === false) return { at: same ? at : counted, reached: at.elapsed <= span, moved: !same };
+  if (spec.seekable === false) {
+    const moved = !same || source.origin !== run.origin;
+    const placed = same ? { ...at, shownOrigin: run.origin } : counted;
+    return { at: moved ? placed : at, reached: at.elapsed <= span, moved };
+  }
   const [target, line, wanted] = elapsedOn(run, at, source);
   const reached = target === wanted && target >= 0 && target <= span;
   if (same && source.origin === run.origin) return { at, reached, moved: false };
