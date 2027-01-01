@@ -1,5 +1,6 @@
 // Imports a schema module in Node as the app's client loads it, for the stylesheet plugin.
 
+import { readFile } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRunnableDevEnvironment, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
@@ -15,16 +16,21 @@ const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
   ...config.environments.client?.define,
 });
 
-/** Adds each file loaded to `read`, and each CommonJS one to `commonJs`, whose code it leaves to Node. */
-const trackFiles = (read: Set<string>, commonJs: Set<string>): Plugin => ({
+const trackFiles = (read: Set<string>): Plugin => ({
   name: 'weasel-prefs-css-watch-imports',
   enforce: 'pre',
-  async load(id) {
+  load(id) {
     const path = id.split('?', 1)[0]!;
-    if (!isAbsolute(path)) return undefined;
-    read.add(path);
-    if (path !== id || !(await isCommonJs(path))) return undefined;
-    commonJs.add(path);
+    if (isAbsolute(path)) read.add(path);
+  },
+});
+
+const captureCommonJs = (commonJs: Map<string, string>): Plugin => ({
+  name: 'weasel-prefs-css-commonjs',
+  enforce: 'post',
+  async transform(code, id) {
+    if (!isAbsolute(id) || !(await isCommonJs(id, code))) return;
+    commonJs.set(id, code);
     return 'export {};';
   },
 });
@@ -35,7 +41,7 @@ class BlamingEvaluator extends ESModulesEvaluator {
   /** The module each error came from. */
   readonly threw = new Map<unknown, string>();
 
-  constructor(private readonly commonJs: ReadonlySet<string>, private readonly graph: CommonJsGraph) {
+  constructor(private readonly commonJs: ReadonlyMap<string, string>, private readonly graph: CommonJsGraph) {
     super();
   }
 
@@ -71,7 +77,7 @@ const slot = (enforce: Plugin['enforce']): Plugin => ({ name: `weasel-prefs-css-
  * Vite's `runnerImport` always adds the `node` condition, so a package listing it before `browser` would give its server
  * file. Every package is inlined, since Node would resolve the imports of one left to it under its own conditions.
  */
-async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin>, tracker: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
+async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin>, tracker: Plugin, capture: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
   const { preserveSymlinks, builtins: _, ...client } = config.environments.client!.resolve;
   const slots = [slot('pre'), slot(undefined), slot('post')];
   const resolved = await resolveConfig({
@@ -82,12 +88,13 @@ async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin
     mode: config.mode,
     define: appDefines(config),
     logLevel: 'error',
-    plugins: [tracker, ...slots],
+    plugins: [tracker, ...slots, capture],
     resolve: { alias: config.resolve.alias, preserveSymlinks },
     environments: {
       client: {
         consumer: 'client',
-        dev: { moduleRunnerTransform: true },
+        dev: { moduleRunnerTransform: true, preTransformRequests: false },
+        optimizeDeps: { noDiscovery: true, include: [] },
         resolve: { ...client, external: [], noExternal: true },
       },
     },
@@ -106,16 +113,25 @@ const UNLOADABLE = 'weaselPrefsUnloadable';
 /** What the module at `file` exports, loaded as `config`'s client loads it, through `own` of its plugins. Adds each file
  *  it reads to `read` as it goes. */
 export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Plugin>, file: string, read: Set<string>): Promise<Record<string, unknown>> {
-  const commonJs = new Set<string>();
-  const evaluator = new BlamingEvaluator(commonJs, new CommonJsGraph(read));
-  const environment = await clientLikeEnvironment(config, own, trackFiles(read, commonJs), evaluator);
+  const commonJs = new Map<string, string>();
+  const graph = new CommonJsGraph(read);
+  const evaluator = new BlamingEvaluator(commonJs, graph);
+  const environment = await clientLikeEnvironment(config, own, trackFiles(read), captureCommonJs(commonJs), evaluator);
+  const loadRequired = async (id: string): Promise<string | undefined> => {
+    const loaded = await environment.pluginContainer.load(id);
+    const code = loaded?.code ?? await readFile(id, 'utf8');
+    const transformed = await environment.pluginContainer.transform(code, id);
+    return commonJs.get(id) ?? (await isCommonJs(id, transformed.code) ? transformed.code : undefined);
+  };
   const fetchModule = environment.fetchModule.bind(environment);
   environment.fetchModule = async (...args) => {
     try {
       const fetched = await fetchModule(...args);
-      return 'file' in fetched && fetched.file && commonJs.has(fetched.file)
-        ? { externalize: pathToFileURL(fetched.file).href, type: 'commonjs' }
-        : fetched;
+      if (!('file' in fetched) || !fetched.file) return fetched;
+      const code = commonJs.get(fetched.file);
+      if (code === undefined) return fetched;
+      await graph.prepare(fetched.file, code, loadRequired);
+      return { externalize: pathToFileURL(fetched.file).href, type: 'commonjs' };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       throw Object.assign(new Error(message, { cause: error }), error, { [UNLOADABLE]: true });
