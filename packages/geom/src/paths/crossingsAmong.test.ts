@@ -194,3 +194,11 @@ it('cuts the other branch of a loop outside a coincident stretch', () => {
     }
   }
 });
+
+it('counts transverse but not tangent endpoints on straight edges', () => {
+  const line = lineSegment(-20, 0, 20, 0);
+  const tangent: CubicSegment = { c: [-10, 10, -8, 10, -5, 0, 0, 0], line: false };
+  const transverse: CubicSegment = { c: [-10, 10, -8, 10, -5, 5, 0, 0], line: false };
+  expect(crossingsAmong([line, tangent])).toEqual([]);
+  expect(crossingsAmong([line, transverse])).toEqual([{ a: 0, b: 1, s: 0.5, t: 1 }]);
+});
