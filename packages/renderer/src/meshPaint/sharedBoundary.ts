@@ -1,13 +1,7 @@
 import { cubicAxisExtremaTs, cubicBounds, cubicPointAt } from '@weasel-js/geom';
+import { createBvh } from '@weasel-js/geom/nd';
 import { pointsMatch, straightEdge, toleranceOf, type Edge } from './edgeGeometry';
 import { blossomAt, patchEdge, type MeshPatch, type MeshPoint } from './surface';
-
-interface Box {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-}
 
 /** Maps the other edge's parameter to this edge's: `offset + scale * t`. */
 interface Match {
@@ -21,7 +15,8 @@ interface Boundary {
   patch: number;
   side: number;
   curve: Edge;
-  box: Box;
+  bounds: readonly number[];
+  reach: number;
   links: Match[];
 }
 
@@ -30,44 +25,6 @@ export interface BoundarySample {
   point: MeshPoint;
 }
 export type SharedSides = Map<number, BoundarySample[]>;
-
-function overlaps(a: Box, b: Box, eps: number): boolean {
-  return a.minX <= b.maxX + eps && a.maxX + eps >= b.minX
-    && a.minY <= b.maxY + eps && a.maxY + eps >= b.minY;
-}
-
-interface Index {
-  box: Box;
-  edge?: Boundary;
-  children?: readonly [Index, Index];
-}
-
-function indexOf(edges: Boundary[]): Index {
-  if (edges.length === 1) return { box: edges[0].box, edge: edges[0] };
-  const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-  for (const { box: b } of edges) {
-    box.minX = Math.min(box.minX, b.minX);
-    box.minY = Math.min(box.minY, b.minY);
-    box.maxX = Math.max(box.maxX, b.maxX);
-    box.maxY = Math.max(box.maxY, b.maxY);
-  }
-  if (box.maxX - box.minX >= box.maxY - box.minY) {
-    edges.sort((a, b) => a.box.minX + a.box.maxX - b.box.minX - b.box.maxX);
-  } else {
-    edges.sort((a, b) => a.box.minY + a.box.maxY - b.box.minY - b.box.maxY);
-  }
-  const mid = edges.length >>> 1;
-  return { box, children: [indexOf(edges.slice(0, mid)), indexOf(edges.slice(mid))] };
-}
-
-function visitNear(index: Index, edge: Boundary, eps: number): void {
-  if (!overlaps(index.box, edge.box, eps)) return;
-  if (index.children) {
-    for (const child of index.children) visitNear(child, edge, eps);
-  } else if (index.edge && index.edge.patch > edge.patch) {
-    link(edge, index.edge, eps);
-  }
-}
 
 function parametersAt(curve: Edge, point: MeshPoint, eps: number): number[] {
   const [a, b, c, d] = curve;
@@ -195,14 +152,19 @@ export function sharedBoundaries(patches: readonly MeshPatch[], grid: number): M
       if (straightEdge(curve, eps)) continue;
       const [a, b, c, d] = curve;
       const [minX, minY, maxX, maxY] = cubicBounds(a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y);
-      const box = { minX, minY, maxX, maxY };
-      if (Math.max(box.maxX - box.minX, box.maxY - box.minY) <= eps) continue;
-      edges.push({ patch: i, side, curve, box, links: [] });
+      const reach = Math.max(maxX - minX, maxY - minY);
+      if (reach <= eps) continue;
+      const bounds = [minX - eps, minY - eps, maxX + eps, maxY + eps];
+      edges.push({ patch: i, side, curve, bounds, reach, links: [] });
     }
   });
   if (edges.length < 2) return result;
-  const index = indexOf([...edges]);
-  for (const edge of edges) visitNear(index, edge, eps);
+  const index = createBvh(2, edges.map((edge) => [edge, edge.bounds] as const));
+  for (const edge of edges) {
+    index.queryBox(edge.bounds, (other) => {
+      if (other.patch > edge.patch) link(edge, other, eps);
+    });
+  }
   const seen = new Set<Boundary>();
   for (const edge of edges) {
     if (seen.has(edge) || edge.links.length === 0) continue;
@@ -222,9 +184,8 @@ export function sharedBoundaries(patches: readonly MeshPatch[], grid: number): M
       }
     }
     if (partial) {
-      const reach = Math.max(edge.box.maxX - edge.box.minX, edge.box.maxY - edge.box.minY);
       // Convert the geometric coincidence tolerance to the component's parameter scale.
-      shareComponent(component, grid, eps, eps / reach, result);
+      shareComponent(component, grid, eps, eps / edge.reach, result);
     }
   }
   return result;
