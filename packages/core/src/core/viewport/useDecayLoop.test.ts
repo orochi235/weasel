@@ -264,6 +264,26 @@ describe('useDecayLoop', () => {
     expect(x).toBeCloseTo(-10, 1);
   });
 
+  it.each(['stop', 'bounce', 'spring'] as const)('returns a stationary release outside a %s boundary', (boundary) => {
+    let x = -20;
+    let y = 30;
+    const onEnd = vi.fn();
+    const { result } = renderHook(() => useDecayLoop());
+    act(() => {
+      result.current.start({
+        velocity: { vx: 0, vy: 0 }, minSpeed: 0.0001,
+        viewBounds: { minX: 0, maxY: 10 }, boundary, initialPosition: { x, y },
+        onTick: (dx, dy) => { x += dx; y += dy; },
+        onEnd,
+      });
+    });
+    expect(onEnd).not.toHaveBeenCalled();
+    for (let i = 0; i < 200; i++) act(() => { stepRAF(16); });
+    expect(x).toBeCloseTo(0, 1);
+    expect(y).toBeCloseTo(10, 1);
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith('end');
+  });
+
   it('refuses a friction outside (0, 1) or a minSpeed that is not positive, which never come to rest', () => {
     const onTick = vi.fn();
     const { result } = renderHook(() => useDecayLoop());
