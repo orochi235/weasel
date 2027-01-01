@@ -94,20 +94,21 @@ function exportIn(index: TdIndex, name: string, file: string): TdReflection | un
     .filter((e) => e.name === name && (e.kind === Kind.Variable || e.kind === Kind.Function || e.kind === Kind.Class))
     .map((e) => ({ e, suffix: suffixOf(e, at) }))
     .filter(({ suffix }) => suffix > 0);
-  const best = Math.max(0, ...scored.map(({ suffix }) => suffix));
-  const found = scored.filter(({ suffix }) => suffix === best).map(({ e }) => e);
-  if (found.length === 0) return undefined;
   const pkg = packageRootOf(file);
   const named = (module: string | undefined) =>
     pkg !== null && (module === pkg.name || module?.startsWith(`${pkg.name}/`) === true);
+  const own = scored.filter(({ e }) => named(index.packageOf.get(e.id)));
+  const eligible = own.length > 0 ? own : scored;
+  const best = Math.max(0, ...eligible.map(({ suffix }) => suffix));
+  const found = eligible.filter(({ suffix }) => suffix === best).map(({ e }) => e);
   const [only] = found;
   if (found.length === 1 && only) {
     const above = !pkg || best > slashed(relative(pkg.dir, file)).length;
     return above || named(index.packageOf.get(only.id)) ? only : undefined;
   }
   if (!pkg) return undefined;
-  const own = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
-  return own.length === 1 ? own[0] : undefined;
+  const entryMatches = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
+  return entryMatches.length === 1 ? entryMatches[0] : undefined;
 }
 
 /** A prop's or member's comment: TypeDoc writes a method's on its first signature. */

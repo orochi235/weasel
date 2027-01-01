@@ -126,6 +126,14 @@ describe('readTypedoc in a project whose paths are relative to each package', ()
     expect(docs.component('Button', join(root, 'ui', 'src', 'Button.tsx'))?.props.get('label')?.description).toBe('The ui label.');
   });
 
+  it("prefers the file's package when a foreign source has a longer matching suffix", () => {
+    const project = packages();
+    const foreign = project.children?.[1]?.children?.[0];
+    if (!foreign) throw new Error('Missing foreign component fixture');
+    foreign.sources = [{ fileName: 'ui/src/Button.tsx' }];
+    expect(readTypedoc(project, 0).component('Button', join(root, 'ui', 'src', 'Button.tsx'))?.props.get('label')?.description).toBe('The ui label.');
+  });
+
   it("gives a package TypeDoc did not read no other package's docs for a same-named component", () => {
     const one: TdReflection = { id: 0, name: 'docs', kind: 1, children: [{ id: 10, name: '@a/ui', kind: 2, packageVersion: '1.0.0', children: [button(11, 'The ui label.')] }] };
     expect(readTypedoc(one, 0).component('Button', join(root, 'kit', 'src', 'Button.tsx'))).toBeNull();
