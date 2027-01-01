@@ -98,7 +98,7 @@ export function createToolOffhandAction(bindings: BoundGesture[]): Action {
         const activeTool = ctx.deps.activeTool;
         const toolId = resolveParams(opts?.params)?.toolId as string | undefined;
         if (!activeTool || !toolId) return {};
-        const release = activeTool.pushHotkey(toolId);
+        const release = activeTool.pushHotkey(toolId, ctx.key?.key);
         return {
           onEnd: () => release(),
         };

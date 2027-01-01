@@ -217,7 +217,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     poseBounds,
     translate,
     ...(options.pasteInto ? {
-      landing: () => insertSite(scene as never, { into: options.pasteInto!(), canDropInto: options.canDropInto?.() }),
+      landing: (arriving) => insertSite(scene as never, { into: options.pasteInto!(), canDropInto: options.canDropInto?.(), arriving }),
     } : {}),
     ...(options.canDropInto ? { canDropInto: options.canDropInto } : {}),
   };

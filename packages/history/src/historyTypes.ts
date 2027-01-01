@@ -266,6 +266,18 @@ export interface History {
    *  affect the same adapter; on commit, the Journal's net forward ops are
    *  flushed to this History as one entry. */
   beginJournal(opts: BeginJournalOptions): Journal;
+  /** Run `write`, which is synchronous, and return what it returns: every `apply`, `applyOps`, and `recordEntry` made
+   *  on this history inside it lands in one entry labeled `label`, pushed as `write` returns; none when they changed
+   *  nothing. Labels and options given inside are dropped, and listeners hear one step. With `coalesceKey` it folds
+   *  into the entry on top as `recordEntry` does under that key. When `write` throws, its edits are taken back, the
+   *  selection too, and nothing is recorded; an op that throws as it is taken back leaves them applied, as an entry.
+   *  Either way the error propagates.
+   *
+   *  A batch inside another joins its entry, and a throw out of it takes back its own edits only. `undo`, `redo`,
+   *  `goto`, `clear`, `prune`, `dropRedo`, `dropBranch`, `switchBranch`, `restore`, `beginJournal`, `resumeJournal`,
+   *  `beginSession`, and a session's `discard` throw inside one, and reads such as `entries` answer the stacks without
+   *  it. Throws while a journal is active, as `apply` does. */
+  batch<T>(label: string, write: () => T, options?: HistoryBatchOptions): T;
   /** Record every edit made on this history from now, so that they can be taken back together. Throws while a
    *  journal is active or another session is open. */
   beginSession(): HistorySession;
@@ -291,6 +303,13 @@ export interface History {
 export interface HistorySelection {
   get(): readonly string[];
   set(ids: readonly string[]): void;
+}
+
+/** Options for `History.batch`. */
+export interface HistoryBatchOptions {
+  /** Fold the batch's entry into the one on top when that one carries the same key and nothing has happened since: no
+   *  other push, step, or `seal`. Undo then returns to the state before the first of them. */
+  coalesceKey?: string;
 }
 
 /** Options for `recordEntry`. */

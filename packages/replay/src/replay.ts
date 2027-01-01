@@ -1,7 +1,8 @@
 /** Input replay.
  *
  *  Walks a `Recording`, synthesizing native PointerEvent / WheelEvent /
- *  KeyboardEvent objects and dispatching them at the right target.
+ *  KeyboardEvent objects and dispatching them at the right target. Text typed
+ *  in the canvas's text editor is written into the editor instead.
  *
  *  Modes:
  *   - `realtime` dispatches each event at its recorded `t` after the start.
@@ -13,15 +14,19 @@
  */
 
 import { canLongPress, DOUBLE_CLICK_MAX_MS, LONG_PRESS_MS, markReplayedInput } from '@weasel-js/gestures';
-import { after } from '@weasel-js/registry';
 import { beginSurfaceReplay, takeSurfaceKeys } from '@weasel-js/routing';
 import { moveEndsPress } from './moveSampler';
 import { keyReleases, physicalKeyOf, type RecordedKey } from './eventRecords';
 import { buildDropEvent, buildPasteEvent } from './replayTransfer';
 import { ReplayHover } from './replayHover';
+import { ReplayText } from './replayText';
+import { rafTick, sleep, untilAborted } from './replayWaits';
 import { replayPointerIds } from './replayPointerIds';
 import { holdLiveInput } from './liveInput';
-import { decodeModifiers, type RecordedPinch, type Recording, type RecordedEvent } from './recorder';
+import { decodeModifiers, type RecordedPinch, type RecordedText, type Recording, type RecordedEvent } from './recorder';
+
+/** A recorded event that replays as a DOM event: every one but an edit's text, which {@link ReplayText} writes. */
+type RecordedInput = Exclude<RecordedEvent, RecordedText>;
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
 export interface ReplayOptions {
@@ -37,43 +42,6 @@ export interface ReplayOptions {
   onEvent?: (e: RecordedEvent, i: number) => void;
   /** Ends the replay: no event is dispatched once it aborts, and a wait in progress is cut short. */
   signal?: AbortSignal;
-}
-
-/** Wait a frame, or until `signal` aborts: a hidden tab runs no frames. */
-function rafTick(signal: AbortSignal | undefined): Promise<void> {
-  if (signal?.aborted) return Promise.resolve();
-  return new Promise((resolve) => {
-    const raf = typeof requestAnimationFrame === 'function';
-    const done = () => {
-      if (raf) cancelAnimationFrame(handle);
-      else clearTimeout(handle);
-      signal?.removeEventListener('abort', done);
-      resolve();
-    };
-    const handle: number = raf ? requestAnimationFrame(done) : (setTimeout(done, 0) as unknown as number);
-    signal?.addEventListener('abort', done);
-  });
-}
-
-/** Wait `ms`, or until `signal` aborts. */
-function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  if (ms <= 0 || signal?.aborted) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = () => { cancel(); signal?.removeEventListener('abort', done); resolve(); };
-    const cancel = after(ms, done);
-    signal?.addEventListener('abort', done);
-  });
-}
-
-/** Wait for `work`, or until `signal` aborts: the host's preparation is a wait like any other. */
-function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefined): Promise<void> {
-  if (!signal || work === undefined) return Promise.resolve(work);
-  return new Promise((resolve, reject) => {
-    const done = () => { signal.removeEventListener('abort', done); resolve(); };
-    signal.addEventListener('abort', done);
-    work.then(done, (err: unknown) => { signal.removeEventListener('abort', done); reject(err); });
-    if (signal.aborted) done();
-  });
 }
 
 /** How far the canvas has moved in its window since the recording was made. */
@@ -188,7 +156,7 @@ class HeldPresses {
   }
 
   /** A `pointercancel` for each press still held, in the order they went down. */
-  cancels(): RecordedEvent[] {
+  cancels(): RecordedInput[] {
     return [...this.byId.values()].map(({ press }) => ({ ...press, type: 'pointercancel' as const, buttons: 0 }));
   }
 }
@@ -204,7 +172,7 @@ class HeldKeys {
   }
 
   /** A `keyup` for each key still down. */
-  releases(): RecordedEvent[] {
+  releases(): RecordedInput[] {
     return keyReleases(this.byKey.values());
   }
 }
@@ -234,7 +202,7 @@ function buildKeyboardEvent(rec: Extract<RecordedEvent, { key: string }>): Keybo
   });
 }
 
-function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift, idOf: (id: number) => number): Event {
+function buildEvent(rec: RecordedInput, held: HeldPresses, shift: Shift, idOf: (id: number) => number): Event {
   switch (rec.type) {
     case 'pointerdown':
     case 'pointermove':
@@ -296,7 +264,8 @@ function stampEvent(native: Event, stamp: number): void {
 }
 
 /** Dispatch `rec`'s events in order, at recorded pace or as fast as frames allow. Resolves after the last
- *  event, or as soon as `opts.signal` aborts, having cancelled every press and released every key it still held.
+ *  event, or as soon as `opts.signal` aborts, having cancelled every press, released every key it still held, and
+ *  committed a text edit it left open.
  *  From before `beforeFirstEvent` until then, live input aimed at the canvas is held off it ({@link holdLiveInput}),
  *  so the replay plays over its own baseline. */
 export async function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void> {
@@ -329,7 +298,8 @@ async function play(rec: Recording, opts: ReplayOptions, held: HeldPresses): Pro
   const hover = new ReplayHover(opts.canvas);
   const idOf = replayPointerIds();
   let pinch: RecordedPinch | undefined;
-  const fire = (ev: RecordedEvent, eventOrigin: Recording['origin'], stamp?: number): void => {
+  const text = new ReplayText(opts.canvas);
+  const fire = (ev: RecordedInput, eventOrigin: Recording['origin'], stamp?: number): void => {
     const shift = shiftOf('clientX' in ev ? eventOrigin : undefined, opts.canvas);
     const native = buildEvent(ev, held, shift, idOf);
     markReplayedInput(native, opts.canvas);
@@ -376,7 +346,10 @@ async function play(rec: Recording, opts: ReplayOptions, held: HeldPresses): Pro
       if (signal?.aborted) return;
       origin = ev.origin ?? origin;
       const wall = performance.now();
-      fire(ev, origin, stampOf(i, ev.t));
+      if (ev.type === 'text') {
+        await text.play(ev, signal);
+        if (signal?.aborted) return;
+      } else fire(ev, origin, stampOf(i, ev.t));
       if (held.holdsLongPressable()) holdStart ??= { wall, recorded: ev.t };
       else holdStart = undefined;
     }
@@ -390,5 +363,6 @@ async function play(rec: Recording, opts: ReplayOptions, held: HeldPresses): Pro
     for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev, ev.origin);
     if (pinch) fire({ ...pinch, type: 'gestureend' }, pinch.origin);
     hover.clear();
+    text.finish();
   }
 }

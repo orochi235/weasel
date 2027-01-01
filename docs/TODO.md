@@ -294,19 +294,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P1.5) [agent] ui's `Bar` lays its cells out misaligned, a vertical one worst** (2026-12-24). Mike: "go to
-  weaselforge and look at any of the bar examples and they're just really badly misaligned". Seen in forge the same day:
-  - `ui/Bar/BarField` Vertical: the bar is 40px wide, and every field starts at its left padding (7px) instead of
-    centering, at widths from 20 to 40px. The number field ends 7px past the bar's right edge, the opacity slider 4px.
-  - Inside the turned controls (`Untitled`, `Left`, `sans-serif`, `400 Regular`, the paint field's `Solid`), text,
-    chevron, and icon sit off the control's center line, each by its own amount.
-  - `ui/Bar` Groups, vertical: the framed `Save` is wider than the 40px bar and spills over both edges.
-
-  The horizontal stories' cells measured centered on the line, so check those by eye. The layout is `Bar.module.css`
-  and `BarField.tsx` (`packages/ui/src/components/Bar`); that BarField story puts its fields straight in a `.bar` with no
-  cells, so part of it may be the story's. Closes when every `ui/Bar` story's items share one center line within 1px
-  and stay inside the bar, both orientations, held by a browser test.
-
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
@@ -611,19 +598,12 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
-- **(P2) [agent] [scour] Read a WGSL module's declarations with one parser instead of regexes** (2026-12-20). Scour
-  renderer.gpu.webgpu.wgsl D6 D7 D8 D9 D10 D12 D13 D14 D15 D16 and renderer.gpu.webgpu.device D11, ruled filed: eleven
-  defects, each another valid spelling `wgslReflect.ts`, `wgslEntries.ts`, and `wgslLexical.ts` miss (a type alias, a
-  constant expression, `var <uniform>`, a Unicode name, a CR line ending, a comment holding a semicolon, one name in two
-  scopes). Tokenize the source once, parse its module-scope declarations and entry signatures into a small tree that
-  resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
-  entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
-  reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
 - **(P3) [agent] [scour] WebGPU charges every binding to both shader stages (renderer.gpu.webgpu.device D26).**
   `layoutEntry` (wgpuProgram.ts) makes every binding visible to vertex and fragment, so a valid module with 10
   vertex-only and 10 fragment-only textures is refused at the default 16 per stage; `layout: 'auto'` is out because the
-  uniform ring needs dynamic offsets. Once the WGSL parser above lands, have it also report which module variables each
-  entry point reaches through its calls, and set each layout entry's visibility from that. Closes when that module draws
+  uniform ring needs dynamic offsets. `parseWgsl` (wgslModule.ts) keeps each function's body as a span of the source:
+  have it report which module variables each entry point reaches through its calls, and set each layout entry's
+  visibility from that. Closes when that module draws
   on a device with the default limits and the kit programs' parity tests still pass.
 
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
@@ -773,17 +753,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   a child claims by the alpha it lands at. The property test then also draws random operators and custom blend factors
   over partly transparent parents, with overlapping children of different ids.
 
-- **(P2) [agent] Scope a paint kind's shader programs to its registration (scour renderer.paints D34, D35).** Program
-  ids are one global table, so a kind and the override covering it cannot each keep their own source for an id. Reachable
-  today: kind k declares `p:A`, an override declares `p:B`, the app calls `registerProgram('p', B)`, and disposing the
-  override pops the kind stack before `holdPrograms` throws, leaving k live with the wrong shader. Resolve `bind`'s
-  program name in the kind's own `programs` first, then the global registry. This drops the documented
-  `ExtensionConflictError` for kind programs (`PaintDrawKind.programs` in paintKindTypes.ts) and changes what
-  `getProgramSource(id)` returns for a kind's program; touches paintKinds.ts, draw/paintBind.ts,
-  shaders/CustomPrograms.ts, and program warm-up, with a changeset saying it is breaking. Closes when an override,
-  another kind, and `registerProgram` can each hold the same id with different source, and disposing any of them leaves
-  the others drawing their own.
-
 - **(P2) [agent] A group drawn through a buffer (isolated, or with effects) applies a color matrix's alpha bias only
   where the buffer's alpha is above 0, so a transparent image texel the same matrix reveals on a plain group stays hidden
   (scour renderer.effects D15).** The 2026-12-06 ruling (rulings form q22, option a) says an isolated group tints exactly
@@ -805,16 +774,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   registered paint kinds, so it is an arc of its own with before/after benchmarks (CLAUDE.md, architectural changes).
   Averaging texels or widening the ramp are not the fix. Closes when a 0.499–0.501 red band on a 1,000px rect draws as a
   red band about two pixels wide on both backends, for linear, radial, and conic gradients.
-
-- **(P2) [agent] `History` has no batch, so labkit's `trialHistoryOf` runs a config write ungrouped: a
-  `useTrialConfigChange` handler's edit lands as a second undo entry beside the setting, and a slider drag can leave
-  several (scour labkit.trial.history D33; `sceneTrialHistory` groups through `scene.batch`).** Add
-  `History.batch(label, write, { coalesceKey? })`: every `apply`, `applyOps` and `recordEntry` on that history inside
-  `write` lands in one entry, folded into the top one under the same key while its run is open. Say what a throw inside
-  `write`, a nested batch, undo or redo inside one, and an open journal each do, and fold entries whose forward and base
-  halves differ (`record` in packages/history/src/recording.ts does not today). Then `trialHistoryOf` implements
-  `batch` with it and trialConfigChange.ts gets its one-step wording back for those histories. Closes when a test sees a
-  setting plus a handler edit undo together and a slider drag stay one step.
 
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
@@ -878,15 +837,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   synchronously right before `toDataURL`), and have `@weasel-js/loupe`'s `CanvasSource` redraw path register it.
   Closes when exporting an annotated capture of `LensOverlay.stories.tsx`'s on-demand WebGL story shows its drawn
   frame.
-- **(P2) [agent] The loupe's Token chain (`packages/forge/src/shell/loupe/tokenChain.ts`) reimplements the cascade and
-  gets it wrong wherever it leaves a rule out: it links both tokens of `var(--a, var(--b))`, ends on `inherit`,
-  credits an inactive `@container` rule and a layered rule over an unlayered one, and its cache key misses
-  `:hover`-style state.** Rebuild it so each step is checked against computed values: a custom property's winning
-  declaration is one whose substituted value matches `getComputedStyle(el).getPropertyValue(name)` (ranking only
-  breaks ties, layers and container conditions included), a `var()` follows only the branch that supplies the value,
-  CSS-wide keywords follow to the parent, and the cache key includes which of the dynamic pseudo-classes match along
-  the element's ancestry. Closes when the token-chain tests cover fallback branches, `inherit`, `@container`, `@layer`
-  and a hover state, all passing.
 - **(P3) [agent] prefs `afterTaken` (`packages/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
   source slot it finds, so when a copy and its original share one origin at submission and the host gives them
   separate slots, reopening the moved original restores the copy's callback.** Give each submitted node its own
@@ -928,24 +878,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   gesture's plane (SnapCollect.plane covers only the probes).** Give the snap query a per-layer plane reader, query
   each layer's paths with the probe carried into that layer's plane, and map hits back. Closes when a base-layer
   corner snaps at its drawn location while drawing on an offset parallax layer.
-- **(P2) [agent] The hotkey stack records which entries are held but not which key engaged each, so scopeBindings
-  (routing contributions/assemble.ts) infers the held modifier from the entry's current trigger or override
-  (heldModifierFor) and treats the hotkey tier as proof of a physical hold: a multi-key override, a programmatic
-  engageHotkey, an open keymap sharing the entry's id, two simultaneous modifier holds, and two callers holding one
-  tool on different keys each relax the wrong modifier or none.** Record the engaging key on each hold (none for
-  engageHotkey and keymaps) and relax a held entry's bindings by the modifiers of the holds currently down, the newest
-  hold winning a tie. Closes when each of those five cases matches the held tool's plain drag exactly when its
-  engaging modifier is down.
 - **(P3) [agent] catchGliding (editing move/layout/glide.ts) records only the x/y offset of a mark caught mid-glide,
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
   caught mid-resize and dragged commits at the size it was held at.
-- **(P2) [agent] A path effect's foundHidden records which sources were hidden before the effect by dependency index,
-  so every dependsOn change must remap it: Set Path leaves the replaced path's entry when it hides a visible
-  replacement, and undoing Set Path or Set Spine restores the positional marker before the inverse dependency remap
-  drops it.** Key foundHidden by source node id (reading the old index form on load) and drop the positional
-  remapping. Closes when retargeting onto a visible path then releasing shows it, and undoing a retarget between two
-  already-hidden guides leaves the original guide hidden on release.
 - **(P3) [agent] Shifted-punctuation shortcuts match a US layout only: text-dom's `toggleForKey`
   (`packages/text-dom/src/editing/styleShortcuts.ts`) maps `+`/`_` back through a fixed US table, so on French AZERTY
   Ctrl+Shift on the `-` key reports `6` and subscript never fires, against the documented matching on the unshifted
@@ -966,48 +902,12 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   component.** Keep one tree across the switch (the curved wrapper present in both, inert for a line), or restore
   focus to the same item after the swap, shared by all of them. Closes when a test switches each one's run between
   line and arc with an item focused and focus stays on that item.
-- **(P2) [agent] [scour] A d3 `join()` inside a `scene.batch` that throws cancels a pending exit for good: the batch
-  rolls back, but the exited node is never removed.** (2026-12-22; scour area d3, D26.) `Scene` offers no commit or
-  revert hook: `batch` reports a throw only to its caller, and an edit pass added mid-batch does not hear that batch,
-  so `join` can neither wait for the commit nor restore the exit on a rollback. Let code inside a `scene.batch`
-  register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
-  pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
-  removing its node, with a core test of both hooks under nesting.
-- **(P2) [agent] [scour] A scoped unit's offset is added to sizes as well as positions: `resolveScoped`
-  (`packages/quantity/src/scope.ts`) and `resolveUnit` always add the offset, and prefs' `unitScopedPrefUnit` adds it
-  to every `measure: 'length'` leaf, width as well as x.** (2026-12-22; scour area quantity.units, D52.) Add a length
-  counterpart in quantity (the unit's factor times `lengthInRoot`, no offset), document `resolveScoped` as for
-  positions only and correct the `scopesOf` doc, and let a prefs length leaf say whether it is a position or a size so
-  only positions take the offset. Closes when a scoped width and a scoped x resolve differently by exactly the offset,
-  in quantity and in a prefs form.
-
-- **(P2) [agent] A container's drop rule cannot be asked about nodes that do not exist yet (scour
-  apps.guide-stoat.src.steps.31-themes_3 D12, apps.guide-stoat.src.steps.32-editor_3 D11).** `canDropInto` takes the ids
-  of existing nodes, so Duplicate, an unplaced clone, paste, and insert put a fifth box in Stoat's four-box lane. Tell
-  the dep how many nodes arrive, or their data, and have every path that adds a child through `copyOps` ask it, refusing
-  with the container's reason ("The lane is full"). Covers core's dep, editing's callers, diagram's own `canDropInto`,
-  and the guide's lanes. Closes when duplicate, clone, paste, and insert into a full container are each refused with its
-  reason, tested on a container with a capacity.
-
 - **(P2) [agent] Panel edits get an explicit handle (scour ui-canvas.inspector D22, D25, D26, D29, D30).** `LeafWrites`
   has only `draft`, `commit`, and `cancel` keyed by path, so ui-canvas guesses when an edit begins and ends, and what it
   targets. `LeafWrites.begin` returns an edit that captures its targets (each node, until that node is removed) at the
   press or focus and carries `draft`, `commit`, and `cancel`; each PanelCells control, `useTextDraft` included, ends its
   own on commit, cancel, an unchanged blur, unmount, or a change of target. Breaking for a panel source, and the
   changeset says so. Closes when each of the five has a test and leafWrites infers no edit from a draft call.
-
-- **(P2) [agent] A lab config source writes several paths as one step (scour labkit.controls.fields D18).**
-  `PrefsSource.reset` promises one step, but a lab's only writer is `setConfig(path, value)`, an undo entry each. Add an
-  optional writer of `{ path, value }` lists to `LabConfigInput` and `ControlPanel`, done by the trial as one gesture
-  that restores its settings and any `over` values and runs the change handlers once. Check there whether today's root
-  reset copies `over` values into the trial. Closes when one undo restores a reset of two paths, one of them in `over`,
-  on the trial's own history and on a mounted one that batches.
-
-- **(P2) [agent] An op that writes both the scene and application state loses its external half on undo and on a failed
-  batch (scour core.core.scene.recording D26).** Once an op causes a kit write, only its kit writes are recorded. Let
-  `Op` name the op for its external part, recorded and unwound beside the captured kit ops in recorder.ts and
-  outerOps.ts, and say in the docs that an op naming none writes one or the other. Closes when a test undoes, redoes, and
-  rolls back such an op, bare and inside `scene.batch`.
 
 - **(P3) [agent] One op instance applied twice undoes wrongly (scour guides.guides D28).** Guides' three ops and core's
   delete, setChildOrder, and reorder ops keep one undo snapshot per instance, so the second application overwrites the
@@ -1082,41 +982,12 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   one. Closes when U+221A in a Hebrew run draws flipped on the atlas and outline tiers, shaped and unshaped, and in
   `textToPath`, and text with a substitute code point is unchanged.
 
-- **(P2) [agent] The theme editor's Inspect loses the tokens of a var() shorthand that a longhand in the same rule partly
-  overrides (scour apps.theme-editor.src.theme_1 D8).** `blocksOf` (apps/theme-editor/src/theme/cssBlocks.ts) keeps
-  only `style.cssText`, and once a longhand overrides part of a `var()` shorthand in the same rule the CSSOM no longer
-  gives back the shorthand's text. Read the sheet's source beside the CSSOM, or ask the browser which tokens move a
-  longhand whose text is empty; pick one with a browser test in hand. Closes when a browser test of
-  `.btn { padding: var(--wzl-space-3); padding-left: 0; }` lists `space-3`.
-
-- **(P2) [agent] A mix clock whose run grows keeps only its opening length of history (scour clock D42).** `keepFor`
-  (packages/clock/src/clock.ts) is read only when the transport is made. Ruled 2026-12-25: fix it at the source. blits
-  transports get a history length that can be raised while running, and `@weasel-js/clock` raises it whenever the span
-  grows and `keep` was not given (duration, loop, declare, override). The `grew` cases in clockMix.test.ts then need an
-  explicit `keep`. Closes when a mix clock opened at 3 s, grown to 10 s and played to its end seeks back to 0 with its
-  cues intact.
-
 - **(P2) [agent] Hit a container by what it paints over its children, tested by its commands and boxed in the pick index
   (scour core.canvas.viewHooks D61, D62).** Ruled 2026-12-25 (what is drawn is what is hit): `pickWalk` asks about
   over-children paint only for a container already hit (D61), and `overPathOf` tests it as one union box (D62). Test
   each over-children command by its own geometry, let that paint make the container a hit by itself, and bound it in the
   pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
   group and a press between two corner badges ranks the child on top.
-
-- **(P2) [agent] Undo skips a node or layer an untracked edit replaced under the same id (scour
-  core.core.scene.serialization D29, D33, D34).** Ruled 2026-12-25: skip, reversing docs/unruled.md 2026-12-16 (commit
-  007036cf92); since 69d717dea7 `reconcileSpecs` reshapes nodes in place, so the kit no longer needs replay onto a
-  rebuilt id. Every op naming a node notes it through `NodeLineage` (`kit:move` and `kit:setLayer` included); layers get
-  the same lineage for rename, visibility, lock, parallax, move, add and remove; the notes survive save, restore and
-  coalescing; `stale` (staleReplay.ts) skips on a lineage mismatch for field edits, moves and layer ops. Benchmark the edit
-  and undo paths before and after. Correct the unruled.md note. Closes when the three scenarios pass live and after a
-  reload.
-
-- **(P2) [agent] A diagram outline knows whether its node is labeled (scour diagram.body D24).** Ruled 2026-12-25: a tall
-  labeled bar gets a strip for its label and an unlabeled one keeps its full length, which needs `labeled` passed in the
-  outline's context (not a `~labeled:` variant name) to every place that draws, measures or picks an outline in
-  packages/diagram (painting, body layout, `growToFit`, connector picking; about 12 sites). Its own arc. Closes when a
-  tall labeled bar fits with nonzero content space and an unlabeled one keeps its length.
 
 - **(P2) [agent] Rasterize mesh paints on the GPU at device resolution (scour renderer.paints D67, D68, D70).** Ruled
   2026-12-25: stop baking a mesh into a bitmap of at most `MESH_BAKE_MAX` texels with one color per texel; rasterize the
@@ -1132,14 +1003,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   held touch, since `touch-action` cannot change once the touch has begun; Tree rows and `useReorderDragList`'s rows
   (ItemList and others) both use it. Closes when a touch swipe scrolls a full Tree and a held press reorders a row, in a
   browser test.
-
-- **(P3) [agent] A nested timeline whose remap curve turns back fires its forward stretches only on short frames, and
-  never books them (scour animator.timeline D45).** `forwardRuns` and `passRun` (animator `timeline/nestedClock.ts`)
-  compare only the clock's two ends, so a curve that goes back and then forward loses its forward stretch over a long
-  frame or a whole pass. Curves are blits', so it comes first there: a function answering a remap's monotone stretches
-  (bezier extrema, `linear` points, steps, functions). Then split both on it, and place each event by its own stretch.
-  Closes when, for a curve that turns back, a test fires and books the same events over one long frame as over 1 ms
-  frames.
 
 - **(P3) [agent] A snap moving straight from one target to another is announced nowhere (scour
   apps.guide-stoat.src.steps.44-sound D17).** `SnapOutcomeStore.held()` (core `domains/snap/outcomeStore.ts`) stays
@@ -1200,16 +1063,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   by config and auto paths together. Closes when a resolver that throws while pinned never runs for a pinned leaf in
   an isolated story, and two auto leaves that read each other resolve as they do in the workshop document.
 
-- **(P2) [agent] [scour] A CSF story's `useArgs` guesses which of its writes the trial has taken from the config's
-  value (scour forge.csf_2 D20, D22).** So a repeated value drops a later frame-local arg, and a batch that ends where
-  it began leaves one covering a panel edit. No fix inside forge's csf answers both: a value cannot say how many
-  writes it includes. Number a story's `setConfig` calls and give `StoryContext` the count its `config` already
-  includes, a write the trial drops included. `StoryTrial` and `StoryCell` count what they take; for an isolated story
-  `frameLink` counts the messages it receives and sends the count with the config, or alone when the config did not
-  change. `Scoped` retires `pending` and an overlay's covers by the count, in place of the `lastIndexOf` matching.
-  Closes when tests on a workshop host and a port host, writes both batched and answered one at a time, show that 2,
-  1, 2 then a function keeps the function, and that 2, 1 then a function gives way to a panel edit to 2.
-
 - **(P3) [agent] [scour] The CSS Vars panel keeps old values when a theme rewrites its adopted stylesheet in place
   (scour forge.frame.host D46).** A constructed sheet fires no event, and `watchCssVars`
   (`packages/forge/src/frame/cssVarsWatch.ts`) hears only mutations, stylesheet loads, and resizes. Have
@@ -1242,20 +1095,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   for the picture and the color. Closes when a browser test on each backend parks a pixel Glass lens over known
   artwork and reads that artwork's color at the lens center across several frames.
 
-- **(P2) [agent] A HUD widget cannot hand on a wheel it has no use for (scour hud.widgets.list D36).** An overflowing
-  list claims every wheel and reads only `deltaY`, and an exclusive claim bars the viewport's bindings even when the
-  claim's own action passes, so a horizontal wheel over it is lost. In routing, when an exclusive claim's own binding
-  returns `'pass'`, go on to the bindings the claim barred, as docs/taxonomy.md has an immediate action pass a wheel
-  it has nothing to do with; `onPointer` may then answer `'pass'`, and `hud.wheel` returns it. Closes when a
-  horizontal wheel over an overflowing HUD list pans the canvas, a vertical one still scrolls the list, and an active
-  tool's wheel binding still does not outrank the list.
-
-- **(P3) [agent] A held clock whose mix wraps a blits mix loses state a patch steps by the frame (scour
-  labkit.clock.transport D51).** `heldMixRun` cannot see the subjects behind a wrapper, so `openPlaced` plays to `at`
-  with nothing read on the way. Fix it in blits: a transport reports, or can be told to follow, the subjects read with
-  stepped state, so a held clock replays with them followed whatever wraps the mix. Closes when a `HeldClock` over
-  such a wrapper reads what a live run read at every frame.
-
 - **(P2) [agent] A width point added between anchors adds a middle marker (scour path-tools.girth D57).** A Girth
   press between two anchors inserts a real vertex, and `markerMid` draws on every interior authored vertex, as SVG's
   does, so shaping a line's width changes its markers. Give `vertexWidths` stops at positions between anchors, which
@@ -1273,9 +1112,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   kind in the repo is declared.
 
 - **(P3) [agent] [scour] WebGPU: a missing vertex attribute takes a vertex-buffer slot, so a geometry at the device's
-  limit is refused (scour renderer.gpu.webgpu.device D47).** Once the WGSL parser above lands, compile a variant whose
-  missing inputs are module constants, and drop the default attribute buffer. Closes when a geometry with
-  `maxVertexBuffers` buffers, all read, and one missing input draws on a device with default limits.
+  limit is refused (scour renderer.gpu.webgpu.device D47).** Now that `parseWgsl` (wgslModule.ts) reads a
+  module's declarations, compile a variant whose missing inputs are module constants, and drop the default attribute
+  buffer. Closes when a geometry with `maxVertexBuffers` buffers, all read, and one missing input draws on a device with
+  default limits.
 
 - **(P2) [agent] [scour] A canvas whose CSS size × dpr passes the device's render-target limit draws nothing on WebGPU
   (scour renderer.gpu.webgpu.resources D32).** Draw the whole picture at a reduced density: one effective dpr, the
@@ -1346,14 +1186,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   frame px, for both `Popover` and `Tooltip`. Correcting the height afterward leaves left and right placements wrong.
   Closes when a browser test at scale 0.5, with the trigger at 60% of the viewport height, gives every placement the
   height its side really has.
-
-- **(P2) [agent] A recording leaves out text typed in the canvas's text editor, so a replay commits the old text
-  (scour apps.guide-stoat.src.steps.part4_2 D12).** The double-click that opens the editor is recorded and the typing is
-  not, and a replayed key inserts no text. Record the text each edit receives as an event of its own, and have replay
-  write it into the open editor; it spans `packages/replay`, text-dom, and text-tools. Mike ruled on 2026-12-27 that
-  recordings, draw's saved files included, hold what people type into labels, so correct the replay README, reference
-  9.9's table of recorded keys, and Chapter 50, which all say typing is left out. Closes when a recorded label edit
-  replays to the same text in Chapter 50's example and in draw, through a saved file.
 
 - **(P3) [agent] A mixed or unset `ColorField` cannot be set directly to its placeholder color (scour ui.components.part1_2
   D72).** The native input holds `#000000` there, and a browser fires no event when the color already shown is accepted,

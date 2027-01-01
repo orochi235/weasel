@@ -8,7 +8,7 @@ import { type DispatcherTools, useDispatcherIn } from '../useGestureDispatcher';
 const NO_ELEMENT = { current: null };
 const NO_ENTRIES: UseGestureDispatcherOptions['entriesById'] = new Map();
 const KEYS_ONLY = { contextMenu: false, ingest: false } as const;
-const NO_TOOL: DispatcherTools = { active: null, hotkeyStack: [] };
+const NO_TOOL: DispatcherTools = { active: null, hotkeyStack: [], hotkeyHolds: [] };
 
 /**
  * Bind `actions`' keys on the page, with no provider above: for a hook or a page that has no actions registry to

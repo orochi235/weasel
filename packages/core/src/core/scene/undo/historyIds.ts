@@ -1,5 +1,6 @@
-/** The node ids a history's ops add or remove: ones an undo or redo can bring back. */
+/** The node and layer ids a history's ops name: those an undo or redo can bring back, and those its ops note. */
 import { revertName } from '../ops/opTable';
+import { roleOf, subjectOf, takenBy } from './opRoles';
 
 const ADDS = new Set(['kit:add', revertName('kit:add')]);
 const REMOVES = new Set(['kit:remove', revertName('kit:remove')]);
@@ -15,6 +16,25 @@ export function* idsNamedBy(ops: Iterable<{ readonly name?: string; readonly arg
       const id = n !== null && typeof n === 'object' ? (n as { id?: unknown }).id : undefined;
       if (typeof id === 'string') yield id;
     }
+  }
+}
+
+const REVERT = revertName('');
+
+/** The ids of the nodes, or the layers, each of `ops` adds, removes, or edits. */
+export function* idsNotedBy(
+  ops: Iterable<{ readonly name?: string; readonly args?: unknown }>, of: 'node' | 'layer',
+): Generator<string, void, undefined> {
+  for (const { name, args } of ops) {
+    if (name === undefined || args === null || typeof args !== 'object') continue;
+    const role = roleOf(name.startsWith(REVERT) ? name.slice(REVERT.length) : name);
+    if (role.of !== of) continue;
+    if (role.does === 'remove') {
+      for (const { id } of takenBy(role, args)) yield id;
+      continue;
+    }
+    const id = subjectOf(role, args);
+    if (id !== undefined) yield id;
   }
 }
 

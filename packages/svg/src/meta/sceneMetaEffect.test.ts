@@ -28,7 +28,7 @@ describe('saved path effect parameters', () => {
   });
 
   it('checks options shared by every effect', () => {
-    expect(read({ kind: 'zigzag', size: 1, foundHidden: ['0'] }, 1)).toBeNull();
+    expect(read({ kind: 'zigzag', size: 1, foundHidden: [null] }, 1)).toBeNull();
     expect(read({ kind: 'zigzag', size: 1, hideSources: true, foundHidden: [0] }, 1)).not.toBeNull();
   });
 });

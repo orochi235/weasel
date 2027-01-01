@@ -12,7 +12,7 @@ import { sceneParticipants } from './portLayer';
 import { registerDiagramShape } from './shape';
 import { CONTAINER_STENCILS } from './stencils/containers';
 import { FLOWCHART_STENCILS } from './stencils/flowchart';
-import { stencilDropParentAt } from './stencilTool';
+import { stencilDropAt, stencilDropParentAt } from './stencilTool';
 import type { AnyScene } from '@weasel-js/core';
 
 let unregister = () => {};
@@ -175,6 +175,25 @@ describe('the item drop', () => {
   it('reports nothing for a carry that leaves the canvas', () => {
     const { report, carry, ctxAt } = setup();
     carry(0, 0).onEnd!(ctxAt(240, 160), 'cancel');
+    expect(report).not.toHaveBeenCalled();
+  });
+});
+
+describe('the item drop over a container that refuses a new node with a reason', () => {
+  const full: CanDropIntoDep = (parent) => (parent === 'bag' ? { refuse: 'Bag is full' } : true);
+  const shape = FLOWCHART_STENCILS[0]!;
+
+  it.each([
+    ['placed by the diagram', {}],
+    ['placed by the host', { landing: (_item: unknown, at: { x: number; y: number }, deps: { scene?: unknown }) => stencilDropAt(deps.scene as AnyScene, shape, at, full) }],
+  ])('draws it refused and drops nothing, %s', (_name, opts) => {
+    const { report, carry, ctxAt } = setup(opts, full);
+    const handle = carry(0, 0);
+    handle.onMove!(ctxAt(600, 230));
+    const overlays = overlaysOf(handle);
+    expect(overlays.some((o) => o.kind === 'polyline' && o.role === 'refused')).toBe(true);
+    expect(overlays.find((o) => o.kind === 'reason')).toMatchObject({ text: 'Bag is full' });
+    handle.onEnd!(ctxAt(600, 230), 'commit');
     expect(report).not.toHaveBeenCalled();
   });
 });

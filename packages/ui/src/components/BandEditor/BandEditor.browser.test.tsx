@@ -157,11 +157,12 @@ describe('BandEditor band captions', () => {
       </div>,
     );
     const band = container.querySelector<HTMLElement>('[data-band-index]')!;
-    const caption = band.firstElementChild as HTMLElement;
+    const caption = container.querySelector<HTMLElement>('[data-slider-region-content]')!;
     const text = document.createRange();
     text.selectNodeContents(caption);
-    // The text's own box is taller than a line of leading 1; the caption must not cut it to that line.
-    expect(text.getBoundingClientRect().bottom).toBeGreaterThan(caption.getBoundingClientRect().bottom);
+    // The caption's box is the band's height, not one line of leading 1, which the text's own box is taller than.
+    expect(text.getBoundingClientRect().bottom).toBeLessThanOrEqual(caption.getBoundingClientRect().bottom);
+    expect(getComputedStyle(caption).overflowX).toBe('clip');
     expect(getComputedStyle(caption).overflowY).toBe('visible');
     expect(text.getBoundingClientRect().bottom).toBeLessThanOrEqual(band.getBoundingClientRect().bottom);
   });
@@ -231,4 +232,34 @@ describe('BandEditor mid-drag', () => {
     expect(getComputedStyle(hit).cursor).toBe('grabbing');
     fireEvent.pointerUp(document, { pointerId: 1 });
   });
+});
+
+test('keeps the body and both seams of a narrow band reachable', () => {
+  const value = [{ from: 0, data: 'a' }, { from: 40, data: 'b' }, { from: 41, data: 'c' }];
+  const { container } = render(
+    <div style={{ width: 400 }}><BandEditor value={value} min={0} max={100} scale="linear" onChange={() => {}} /></div>,
+  );
+  const band = container.querySelector('[data-band-index="1"]')!;
+  const box = band.getBoundingClientRect();
+  const y = box.top + box.height / 2;
+  expect(document.elementFromPoint(box.left + box.width / 2, y)).toBe(band);
+  expect(document.elementFromPoint(box.left + 0.5, y)?.closest('[role=slider]')).toHaveAttribute('aria-label', 'Seam 1');
+  expect(document.elementFromPoint(box.right + 0.5, y)?.closest('[role=slider]')).toHaveAttribute('aria-label', 'Seam 2');
+});
+
+test('gives a control in a band its own hit target', () => {
+  const presses: string[] = [];
+  const { container } = render(
+    <div style={{ width: 400 }}>
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={() => {}}
+        renderBand={({ data }) => <button type="button" onClick={() => presses.push(data)}>{data}</button>} />
+    </div>,
+  );
+  const control = container.querySelector<HTMLButtonElement>('[data-band-slot="1"] button:not([data-band-index])')!;
+  const bounds = control.getBoundingClientRect();
+  const hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  expect(hit).toBe(control);
+  expect(control.closest('[data-band-index]')).toBeNull();
+  fireEvent.click(control);
+  expect(presses).toEqual(['b']);
 });

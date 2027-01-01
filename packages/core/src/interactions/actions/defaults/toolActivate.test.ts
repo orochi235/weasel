@@ -36,7 +36,7 @@ describe('createToolActivateAction', () => {
     const setActive = vi.fn();
     const activeTool = {
       active: 'select',
-      hotkeyStack: [],
+      hotkeyStack: [], hotkeyHolds: [],
       setActive,
       pushHotkey: () => () => {},
       popHotkey: () => {},
@@ -69,7 +69,7 @@ describe('createToolActivateAction', () => {
     const setActive = vi.fn();
     const activeTool = {
       active: 'select',
-      hotkeyStack: [],
+      hotkeyStack: [], hotkeyHolds: [],
       setActive,
       pushHotkey: () => () => {},
       popHotkey: () => {},

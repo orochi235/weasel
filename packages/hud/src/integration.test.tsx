@@ -416,6 +416,30 @@ describe('chrome opacity is per gesture', () => {
     expect(seen.map((e) => e.type)).toEqual(['wheel']);
   });
 
+  it('a wheel over a scrolling list scrolls it when vertical and reaches the scene when sideways, under any tool', async () => {
+    const zoom = vi.fn();
+    const api: HarnessApi = { press: vi.fn(), hudRef: { current: null } };
+    const { container } = await mount(api, {
+      defaultActiveTool: 'rect', extraAmbient: [sceneContribution('wheel', zoom)],
+    });
+    const rows = Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, label: `Row ${i}` }));
+    let list!: ReturnType<NonNullable<typeof api.hudRef.current>['list']>;
+    act(() => { list = api.hudRef.current!.list({ id: 'rows', x: 10, y: 10, width: 100, height: 60, rows }); });
+    const canvas = container.querySelector('canvas')!;
+    const wheel = (deltaX: number, deltaY: number) => act(() => {
+      canvas.dispatchEvent(Object.assign(
+        new Event('wheel', { bubbles: true, cancelable: true }), { clientX: 30, clientY: 20, deltaX, deltaY },
+      ));
+    });
+
+    wheel(0, 25);
+    expect(list.scrollTop).toBe(25);
+    expect(zoom).not.toHaveBeenCalled();
+    wheel(25, 0);
+    expect(list.scrollTop).toBe(25);
+    expect(zoom).toHaveBeenCalledTimes(1);
+  });
+
   it('a double-click on chrome does not reach a scene binding', async () => {
     const sceneRun = vi.fn();
     const api: HarnessApi = { press: vi.fn(), hudRef: { current: null } };

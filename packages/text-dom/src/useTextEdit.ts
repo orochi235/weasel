@@ -18,7 +18,7 @@ import { useEditingId } from './editing/editSession';
 import { useHeldNodeStyle } from './editing/heldNodeStyle';
 import { isPlainText, openingRuns, saversFor, type EditDraft } from './textEntry/overlayDraft';
 import { useEditEnd } from './editing/editEnd';
-import { createOverlayEdits } from './textEntry/overlayEdits';
+import { createOverlayEdits, type OverlayContent } from './textEntry/overlayEdits';
 import { useEditCarry, type CarriedEdit } from './editing/overlayCarry';
 import { useOverlayFollow } from './overlayBox/overlayFollow';
 import type { OverlayHistory } from './textEntry/overlayHistory';
@@ -28,7 +28,7 @@ import { usePublishedRange } from './editing/publishedRange';
 import { useSelectionStyling } from './editing/selectionStyling';
 import { useStartEdit, type StartEditHost } from './editing/startEdit';
 import { TEXT_EDIT_FONT_HOLD } from './textEditTypes';
-import type { UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
+import type { TextEditContent, UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
 
 /** In-place text editing via a contenteditable overlay positioned over the text node's screen-space pose. */
 export function useTextEdit(
@@ -50,6 +50,8 @@ export function useTextEdit(
   const draftRef = useRef<EditDraft | null>(null);
   const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle(publishing);
   const historyRef = useRef<OverlayHistory | null>(null);
+  /** The mounted overlay's content, and the session it was mounted for. */
+  const contentRef = useRef<{ readonly session: number; readonly content: OverlayContent } | null>(null);
   const inherited: InheritedStyle = editingId === null
     ? {} : { style: nodeStyle ?? opts.getStyle(editingId), paint: opts.getPaint?.(editingId) };
   const { selection, rangeStyle, rangeRuns, selectionRef, publishRange, syncSelection, clearSelection } =
@@ -69,9 +71,17 @@ export function useTextEdit(
 
   const sendDraft = useCallback((overlay: HTMLElement) => {
     const id = editingIdRef.current;
+    if (id !== null && contentRef.current) optsRef.current.onContent?.(id, contentRef.current.content.read);
     const draft = id !== null && draftRef.current?.changed(overlay, nodeStyleRef.current, saversFor(optsRef.current, id));
     if (id !== null && draft) optsRef.current.onInput?.(id, draft);
   }, [editingIdRef, optsRef, nodeStyleRef]);
+
+  const writeContent = useCallback((next: TextEditContent): boolean => {
+    const open = contentRef.current;
+    if (open?.session !== liveSessionRef.current) return false;
+    open.content.write(next);
+    return true;
+  }, [liveSessionRef]);
 
   const { applyStyleToSelection, toggleStyle, focusRef } = useSelectionStyling({
     overlayRef, editingIdRef, optsRef, draftRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
@@ -104,7 +114,7 @@ export function useTextEdit(
     if (focused) syncSelection();
     else if (carried?.selection) publishRange(overlay, carried.selection);
 
-    const { history, typing } = createOverlayEdits(overlay, {
+    const { history, typing, content } = createOverlayEdits(overlay, {
       holder: draft.holder,
       plain: () => isPlainText(optsRef.current, editingId),
       pending: pendingAt,
@@ -119,6 +129,7 @@ export function useTextEdit(
       dropPending, publishRange, sendDraft, steps: carried?.steps,
     });
     historyRef.current = history;
+    contentRef.current = { session, content };
     if (carried?.armed && isCaretAt(selectionRef.current, carried.armed.at)) armPending(carried.armed.patch, carried.armed.at);
     if (carried) boxes.scroller.seed(carried.scroll);
     if (asked) boxes.scroller.reveal();
@@ -130,6 +141,7 @@ export function useTextEdit(
     });
 
     const stopFollowing = follow(place);
+    optsRef.current.onContent?.(editingId, content.read);
 
     return () => {
       stashCarry(editingId, session, container, overlay, draft, history, boxes.scroller.state());
@@ -139,14 +151,14 @@ export function useTextEdit(
       focusRef.current = moveCaretRef.current = null;
       opened.remove();
       overlayRef.current = null;
-      historyRef.current = null;
+      historyRef.current = contentRef.current = null;
     };
   }, [editingId, session, opts.container, optsRef, takeCarry, takeCaret, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
       follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingAt,
       selectionRef, baseRef, nodeStyleRef, placeRef, focusRef, styleOf, liveSessionRef]);
 
   return {
-    editingId, startEdit, cancelEdit, commitEdit: commit, isEditing, nodeStyle,
+    editingId, startEdit, cancelEdit, commitEdit: commit, writeContent, isEditing, nodeStyle,
     selection, rangeStyle, pendingStyle, applyStyleToSelection, toggleStyle,
     effectiveStyle: editingId === null ? null : shownStyle(inherited, rangeStyle, pendingStyle, rangeRuns),
   };

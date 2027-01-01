@@ -200,7 +200,7 @@ A widget is a plain object; nothing registers it.
 | `id`, `bounds`, `hidden` | `string`, `WidgetBounds`, `boolean` | `WidgetBounds` is a `Rect` in screen-space CSS px relative to the canvas. |
 | `draw(ctx)` | `(HudDrawCtx) => DrawCommand[]` | Required. |
 | `hitTest(x, y)` | `(number, number) => boolean` | Required. |
-| `onPointer(evt)` | `(HudPointerEvent) => void` | Required. |
+| `onPointer(evt)` | `(HudPointerEvent) => void \| 'pass'` | Required. `'pass'`, read only for a wheel, hands the wheel on to the canvas. |
 | `dispose()` | `() => void` | Required; called by `hud.remove`. |
 | `deps(ctx)` | `(HudDrawCtx) => readonly unknown[]` | What `draw` reads besides `ctx`, `bounds`, and focus. |
 | `content(ctx)`, `contentRect` | `(HudContentCtx) => DrawCommand[]`, `WidgetBounds` | An interior painter; `contentRect` is required with it. |
@@ -295,7 +295,8 @@ no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one 
 - **Keys are ui's `ItemList`'s:** Up and Down, Home and End, typeahead, and Enter or Space to activate. The
   keyboard's row is scrolled into view. The list draws its own row ring (`focusRing: false`).
 - **Rows follow their ids.** `setRows` keeps the active, hovered, and pressed rows on the same row ids.
-- **The wheel is the list's only while it overflows**; otherwise it goes on to the canvas.
+- **The wheel is the list's only while it overflows**, and then only one that scrolls it: a mostly horizontal wheel, or
+  one past the end of the rows, goes on to the canvas.
 
 ### Window
 

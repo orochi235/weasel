@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assembleEntries, scopeBindings } from './assemble';
+import type { HotkeyHold } from '../interactions/actions/activeToolContext';
 import type { Contribution } from './types';
 
 const tool = (id: string, extra: Extract<Contribution['eligibility'], { keymap?: never }> = {}): Contribution => ({
@@ -41,17 +42,29 @@ describe('assembleEntries', () => {
   });
 });
 
-describe('scopeBindings under an offhand override', () => {
-  const engaged = { focusedId: null, engagedIds: new Set(['hand']) };
+describe('scopeBindings under a hold', () => {
+  const modsOf = (entry: Contribution, holds: readonly HotkeyHold[], openKeymap: string | null = null) => {
+    const { ordered, state } = assembleEntries([entry], {
+      focusedId: null, hotkeyStack: holds.map((h) => h.id), hotkeyHolds: holds, openKeymap,
+    });
+    return scopeBindings(ordered, state)[0]!.binding.spec.mods;
+  };
 
-  it('lets a held tool drag with the modifier its rebound hold keeps down', () => {
-    const overrides = new Map([['tool.offhand.hand', { kind: 'keyHeld' as const, key: 'Shift' }]]);
-    expect(scopeBindings([tool('hand', { offhand: 'space' })], engaged, overrides)[0]!.binding.spec.mods)
-      .toEqual({ shift: 'optional' });
+  it('takes down the modifier that made the hold, whatever the entry declares', () => {
+    expect(modsOf(tool('hand', { offhand: 'space' }), [{ id: 'hand', key: 'Shift' }])).toEqual({ shift: 'optional' });
+    expect(modsOf(tool('hand', { offhand: 'shift' }), [{ id: 'hand', key: ' ' }])).toBeUndefined();
+    expect(modsOf(tool('hand', { offhand: 'shift' }), [{ id: 'hand', key: null }])).toBeUndefined();
   });
 
-  it('relaxes nothing once the hold is rebound off a modifier', () => {
-    const overrides = new Map([['tool.offhand.hand', { kind: 'keyHeld' as const, key: ' ' }]]);
-    expect(scopeBindings([tool('hand', { offhand: 'shift' })], engaged, overrides)[0]!.binding.spec.mods).toBeUndefined();
+  it('takes down the modifier of every hold, the same binding for either order', () => {
+    const entry = tool('hand');
+    const holds: HotkeyHold[] = [{ id: 'hand', key: 'Shift' }, { id: 'zoom', key: 'Alt' }];
+    expect(modsOf(entry, holds)).toEqual({ alt: 'optional', shift: 'optional' });
+    expect(modsOf(entry, [...holds].reverse())).toBe(modsOf(entry, holds));
+  });
+
+  it('leaves an open keymap strict, though a held tool has its id', () => {
+    const km: Contribution = { id: 'hand', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'drag' }, actionId: 'km.drag' }] };
+    expect(modsOf(km, [{ id: 'hand', key: 'Shift' }], 'hand')).toBeUndefined();
   });
 });

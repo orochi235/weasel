@@ -62,6 +62,7 @@ export type {
   ConfigOf,
   ConfigOption,
   ConfigPath,
+  ConfigPathWrite,
   ConfigPredicate,
   ConfigRule,
   ConfigRuleContext,

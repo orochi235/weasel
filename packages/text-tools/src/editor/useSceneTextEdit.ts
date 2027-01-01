@@ -15,7 +15,8 @@ import { useLatest } from '@weasel-js/react';
 import { drawOneWithoutEditedText, type EditingDrawOne } from './editingDrawOne';
 import { useCancelOnSceneSwap, useEditScene, useEndWhenUneditable } from './openEdit';
 import { textHitAt } from './textHitAt';
-import { registerHostTextEditor, type HostTextEditorHandle } from './hostTextEditors';
+import { hostTextEditDep, mayShow, registerHostTextEditor, type HostTextEditorHandle } from './hostTextEditors';
+import { useServedEdit, useSurfaceTextPort } from './surfaceTextEdit';
 import { editedData, sceneTextDrafts } from './sceneTextDrafts';
 import { dropIfEmpty, type DropEmpty } from './dropEmpty';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
@@ -226,7 +227,7 @@ export function useSceneTextEditor<
   scene: Scene<TData, TLayer, TPose>,
   container: HTMLElement | null,
   options: UseSceneTextEditOptions<TData> = {},
-  canvas: () => Element | null = () => null,
+  canvas: (() => Element | null) | null = null,
 ): UseSceneTextEditReturn {
   // Refs, so the useTextEdit callbacks always see the current values
   // without re-binding.
@@ -238,6 +239,7 @@ export function useSceneTextEditor<
   const drafts = useMemo(() => sceneTextDrafts(edited, optsRef), [edited, optsRef]);
   useEffect(() => () => drafts.close(), [drafts]);
 
+  const surfaceText = useSurfaceTextPort();
   const projection = useProjection(containerRef, canvasRef, optsRef);
 
   const read = useMemo(() => projectionsOf(optsRef), [optsRef]);
@@ -249,9 +251,12 @@ export function useSceneTextEditor<
     fontHold: options.fontHold,
     onStart: (id) => {
       edited.begin();
+      surfaceText.opened(id);
       optsRef.current.onStart?.(id);
     },
-    onEnd: (id) => {
+    onContent: (_id, read) => surfaceText.changed(read),
+    onEnd: (id, how) => {
+      surfaceText.ended(how);
       const scene = edited.end();
       const wrote = drafts.end(id);
       dropIfEmpty(scene, id, optsRef.current.dropEmpty, read);
@@ -325,6 +330,12 @@ export function useSceneTextEditor<
     if (!sceneRef.current.isLocked(asNodeId(id))) open(id, opts);
   }, [open, sceneRef]);
 
+  // The canvas's own editor serves that canvas, unless a host's editor has taken it over; a host's serves those inside
+  // its container that show its scene.
+  useServedEdit(surfaceText, { ...edit, startEdit, isTextNode }, (surface) => (canvas
+    ? canvas() === surface && hostTextEditDep(surface, scene) === null
+    : container?.contains(surface) === true && mayShow(surface, scene)));
+
   const drawOne = useMemo(() => drawOneWithoutEditedText(edit.editingId), [edit.editingId]);
   return { ...edit, startEdit, textAt, isTextNode, drawOne };
 }
@@ -333,12 +344,12 @@ export function useSceneTextEditor<
  *  the origin that view projects from and the region its glyphs are clipped to. */
 function useProjection(
   containerRef: { readonly current: HTMLElement | null },
-  canvasRef: { readonly current: () => Element | null },
+  canvasRef: { readonly current: (() => Element | null) | null },
   optsRef: { readonly current: { view?: View | (() => View) } },
 ): () => { view: View | undefined; box: TextEditClipRect | undefined } {
   return useCallback(() => {
     const root = containerRef.current;
-    const canvas = root ? findMountedCanvas(root, canvasRef.current()) : null;
+    const canvas = root ? findMountedCanvas(root, canvasRef.current?.()) : null;
     const view = resolveView(optsRef.current.view) ?? canvas?.getView();
     if (!root || !canvas) return { view, box: undefined };
     // Layout boxes: under an ancestor transform a client offset is the container's px times its scale.

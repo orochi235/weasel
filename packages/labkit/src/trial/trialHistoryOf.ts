@@ -43,6 +43,7 @@ export function trialHistoryOf(history: History): TrialHistorySource {
       };
     },
     record: (op, label) => history.recordEntry([op], label),
+    batch: (label, write, options) => history.batch(label, write, options),
     serialize: (): SavedTrialHistory => ({
       history: history.serialize(),
       stamps: [...stamps],

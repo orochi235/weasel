@@ -11,7 +11,7 @@ import { maxOf, worldEditToStorage } from '@weasel-js/geom';
 import {
   commitOps, derivedDepOf, documentOf, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts,
   resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, sourcesOf, pathOperationTags,
-  type AnyScene,
+  type AnyScene, withFoundHidden,
 } from '@weasel-js/core';
 import type { Op } from '@weasel-js/history';
 import { isTextData } from '@weasel-js/text';
@@ -128,8 +128,8 @@ function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
         for (const group of groups) {
           const [first, second = first] = group as [AnyNode, AnyNode?];
           const sources = group.map((n) => n.id);
-          const foundHidden = settled.hideSources === true ? sources.flatMap((id, at) => (hiddenOnItsOwn(scene, id) ? [at] : [])) : [];
-          const effect = foundHidden.length > 0 ? { ...settled, foundHidden } : settled;
+          const foundHidden = settled.hideSources === true ? sources.filter((id) => hiddenOnItsOwn(scene, id)) : [];
+          const effect = withFoundHidden(settled, foundHidden);
           const sameParent = first.parent === second.parent;
           const slots = [slotOf(scene, first.id), slotOf(scene, second.id)];
           // Inserting at the upper source's slot puts the steps just under it.

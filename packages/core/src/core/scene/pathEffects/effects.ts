@@ -65,7 +65,7 @@ const oneOf = (...choices: string[]): OptionCheck => optional((value) => typeof 
 const align = oneOf('start', 'center', 'end');
 const COMMON_OPTIONS: OptionChecks<PathEffectOptions> = {
   hideSources: boolean,
-  foundHidden: optional((value) => Array.isArray(value) && value.every(isFiniteNumber)),
+  foundHidden: optional((value) => Array.isArray(value) && value.every((v) => typeof v === 'string' || isFiniteNumber(v))),
 };
 
 const KINDS: KindRules = {

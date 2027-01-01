@@ -3,7 +3,7 @@ import type { BindingOptions, DragSample, InvocationCtx, NodeId } from '@weasel-
 import { operandMethods, poseDescriptorOf, SNAP_ANGLE_STEP, snapMods, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection, PlaneMap, SnapMods } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
-import type { InsertParams, Scene } from '@weasel-js/core';
+import type { ContainerRefusal, InsertParams, Scene } from '@weasel-js/core';
 import type { Op } from '@weasel-js/history';
 import { runBehaviorStart } from '@weasel-js/core';
 import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite, type LayerPlaneOf } from '@weasel-js/core';
@@ -57,6 +57,8 @@ export interface InsertPlace {
    *  picks it (`insertSite`): null for the top of the tree. Read whenever it
    *  is needed, since the container can be left, deleted, or closed mid-drag. */
   readonly parent: () => NodeId | null;
+  /** The container that refuses a commit now, and why; null where none does. */
+  readonly refusal: () => ContainerRefusal | null;
 }
 
 /** Whether the selection is still what the press left it, empty: a host that selected other nodes during the draw
@@ -238,9 +240,11 @@ function pressStart(
   const { insertInto, canDropInto } = ctx.deps;
   // The press's view maps the world the drag is measured in into each layer's, so a page on another plane is found where it shows.
   const planeOf = viewPlaneOf(ctx.deps.view);
+  const landing = () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto, ...(planeOf ? { planeOf } : {}) }) : null);
   const place: InsertPlace = {
     site: { x: ctx.world.x, y: ctx.world.y },
-    parent: () => (scene ? insertSite(scene, { at: place.site, into: insertInto?.get(), canDropInto, ...(planeOf ? { planeOf } : {}) }).parent : null),
+    parent: () => landing()?.parent ?? null,
+    refusal: () => landing()?.refusal ?? null,
   };
   const constrain = () => (insertKind(resolveParams(opts?.params)) === 'line' ? { step: SNAP_ANGLE_STEP } : undefined);
   const snap = createSpanSnap(ctx.deps.snap, constrain, () => {

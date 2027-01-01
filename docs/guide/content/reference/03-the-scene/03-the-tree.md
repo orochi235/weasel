@@ -284,7 +284,10 @@ registers one with `useDepSource('canDropInto', () => fn)` or `useDepSource('can
 puts any node under any parent the table under [Parent and children](#parent-and-children) allows.
 
 ```ts
-type CanDropIntoDep = (parent: string, ids: readonly string[]) => DropVerdict;
+type CanDropIntoDep = (
+  parent: string, ids: readonly string[], leaving?: readonly string[], arriving?: readonly ArrivingNode[],
+) => DropVerdict;
+interface ArrivingNode { kind?: 'mark' | 'group'; data?: unknown }
 type DropVerdict = boolean | DropRefusal;
 interface DropRefusal { refuse: string }
 type CanSwapDep = (a: string, b: string) => boolean;
@@ -292,7 +295,7 @@ type CanSwapDep = (a: string, b: string) => boolean;
 
 ### Dropping into a parent
 
-`childVerdict(scene, parent, ids, canDropInto)` is the one rule for whether `parent` takes `ids` as children,
+`childVerdict(scene, parent, ids, canDropInto, leaving?, arriving?)` is the one rule for whether `parent` takes `ids` as children,
 by a drop, an insert, or a paste. It checks in this order and answers with the first that applies:
 
 | Case | Verdict |
@@ -305,11 +308,16 @@ by a drop, an insert, or a paste. It checks in this order and answers with the f
 | A `canDropInto` dep is registered. | Its answer. |
 | Otherwise, by kind. | `true` for a group, `false` for a mark. |
 
+`leaving` names children of `parent` that leave it in the same edit. `arriving` names nodes that would join it and are
+not in the scene yet, with `ids` empty: one for each root a duplicate, a clone, or a paste copies, and one for an
+insert, whose `data` is left out because its container is picked before the node is built. A container with a capacity
+counts `ids` and `arriving` in, and `leaving` out.
+
 | A verdict of | Means |
 |---|---|
 | `true` | The nodes land. |
-| `false` | A silent no. A drag passes over this parent to the nearest one around it that takes the nodes. |
-| A `DropRefusal` | A no the user is told about. A drag over the parent draws it refused, with `refuse` beside the pointer, and a release there moves nothing. |
+| `false` | A silent no. A drag passes over this parent to the nearest one around it that takes the nodes, and an insert or a paste goes to its page or the top of the tree. A copy beside its source lands all the same. |
+| A `DropRefusal` | A no the user is told about. A drag over the parent draws it refused, with `refuse` beside the pointer, and a release there moves nothing. An insert's or a clone's drag draws the same and adds nothing; Duplicate and Transform Again are disabled for the reason; and a click that places a shape, or a paste, adds nothing and reports it ([§5.3](../05-input/03-actions.md#refusals-and-notices)). |
 
 `refusalOf(verdict)` answers the reason a verdict gives, or `null` for `true`, `false`, and `undefined`. The
 drag that asks is the move action's ([§6.2](../06-editing/02-transforming.md)), and what a layout does

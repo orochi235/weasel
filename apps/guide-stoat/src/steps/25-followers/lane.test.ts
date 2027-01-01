@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { asNodeId, childVerdict, createScene, defaultCommitAdapter, swappable } from '@weasel-js/core';
+import { asNodeId, childVerdict, copyRefusal, createScene, defaultCommitAdapter, swappable } from '@weasel-js/core';
 import { swapOps } from '@weasel-js/editing';
 import { STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';
@@ -16,6 +16,17 @@ function fullLane() {
   scene.history.clear();
   return scene;
 }
+
+it('refuses a box that is not in the scene yet, and takes one while it has room', () => {
+  const scene = fullLane();
+  const canDropInto = laneCanDropInto(scene as never);
+  const inLane = scene.childrenOf(LANE)[1]!;
+  expect(copyRefusal(scene as never, [inLane], canDropInto)).toEqual({ container: LANE, reason: LANE_FULL });
+  expect(canDropInto(LANE, [], [], [{}])).toEqual({ refuse: LANE_FULL });
+  scene.remove(scene.childrenOf(LANE)[0]!);
+  expect(copyRefusal(scene as never, [inLane], canDropInto)).toBeNull();
+  expect(canDropInto(LANE, [], [], [{ kind: 'group', data: { role: 'group' } }])).toBe(false);
+});
 
 it('swaps a box in a full lane for one of its size on the page, as one undo', () => {
   const scene = fullLane();

@@ -7,9 +7,8 @@
  * this registry for any kind it does not recognize.
  */
 
-import { createEmitter, createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection, type Registrant } from '@weasel-js/registry';
-import { authoredPaintWgsl, programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
-import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
+import { createEmitter, createReflectable, type PushOptions, type Reflection } from '@weasel-js/registry';
+import { readPrograms } from './shaders/kindPrograms';
 import type { PaintDrawKind } from './paintKindTypes';
 
 export type {
@@ -21,59 +20,12 @@ const KINDS = createReflectable<PaintDrawKind>({ name: 'draw kinds' });
 /** Every registered draw kind, with the overrides each displaced. */
 export const paintDrawKindRegistry: Reflection<PaintDrawKind> = KINDS.reflection;
 
-const PROGRAMS_HELD = new Map<Registrant<PaintDrawKind>, Map<string, () => void>>();
-
-/** Register the programs `entry` declares in place of whatever another kind's registration of those ids holds:
- *  the kind owns them. Throws `ExtensionConflictError` for one a kind of another id declares with other source,
- *  or one registered outside any kind (`registerProgram`) with other source. */
-function holdPrograms(registration: Registrant<PaintDrawKind>): void {
-  const entry = registration.value;
-  const programs = Object.entries(entry.programs ?? {}).map(([id, declared]) => {
-    if (!declared.glsl && !declared.wgsl) {
-      throw new Error(`weasel registerPaintDrawKind: kind "${entry.id}" declares program "${id}" with no source.`);
-    }
-    return { id, declared, source: paintProgramSource(declared) };
-  });
-  for (const { id, declared, source } of programs) {
-    for (const { value: held } of PROGRAMS_HELD.keys()) {
-      const theirs = held.id === entry.id || !held.programs ? undefined : getOwn(held.programs, id);
-      if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
-    }
-    const have = programSourceRegistry.get(id);
-    if (have && !sameProgramSource(have, source) && programHasOtherHolders(id, programHolds(id))) {
-      throw new ExtensionConflictError('shader program', id);
-    }
-  }
-  const releases = PROGRAMS_HELD.get(registration) ?? new Map<string, () => void>();
-  for (const { id, source } of programs) {
-    const release = programSourceRegistry.register(id, source, { replace: true });
-    releases.get(id)?.();
-    releases.set(id, release);
-  }
-  if (releases.size > 0) PROGRAMS_HELD.set(registration, releases);
-}
-
-function programHolds(id: string): (() => void)[] {
-  const holds: (() => void)[] = [];
-  for (const releases of PROGRAMS_HELD.values()) {
-    const release = releases.get(id);
-    if (release) holds.push(release);
-  }
-  return holds;
-}
-
-function releasePrograms(registration: Registrant<PaintDrawKind>): void {
-  for (const release of PROGRAMS_HELD.get(registration)?.values() ?? []) release();
-  PROGRAMS_HELD.delete(registration);
-}
-
-/** Register a kind's draw half. Returns a disposer that removes it, and the
- *  shader programs it declared. Re-registering an existing id is an
- *  override; disposing it uncovers whatever it displaced, programs included.
- *  `fallback` marks an engine default, which a later registration replaces
- *  without the development clash warning; one registered after an override
- *  goes beneath it, and holds its programs only once disposing the override
- *  uncovers it. */
+/** Register a kind's draw half, with the shader programs it declares. Returns
+ *  a disposer that removes it. Re-registering an existing id is an override;
+ *  disposing it uncovers whatever it displaced, which draws with its own
+ *  programs again. `fallback` marks an engine default, which a later
+ *  registration replaces without the development clash warning; one
+ *  registered after an override goes beneath it. */
 export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushOptions, 'fallback'>): () => void {
   if ((entry.toLocalUnits === undefined) !== (entry.toBoundsUnits === undefined)) {
     const missing = entry.toLocalUnits === undefined ? 'toLocalUnits' : 'toBoundsUnits';
@@ -83,36 +35,8 @@ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushO
       'resize; supply both or neither.',
     );
   }
-  const id = entry.id;
-  const registration = KINDS.batch(() => {
-    const before = new Set(KINDS.stack(id));
-    const drop = KINDS.push(id, entry, options);
-    // By identity: a fallback pushed under an override is not the live registrant.
-    const record = KINDS.stack(id).find((r) => !before.has(r))!;
-    if (KINDS.stack(id).at(-1) !== record) return record;
-    try {
-      holdPrograms(record);
-    } catch (err) {
-      drop();
-      throw err;
-    }
-    return record;
-  });
-  return () => KINDS.batch(() => {
-    const wasLive = KINDS.stack(id).at(-1) === registration;
-    if (!KINDS.release(id, registration)) return;
-    releasePrograms(registration);
-    const live = KINDS.stack(id).at(-1);
-    if (wasLive && live) holdPrograms(live);
-  });
-}
-
-/** A kind's program as the registry holds it: its WGSL inside the paint prelude. */
-function paintProgramSource(src: ProgramSource): ProgramSource {
-  if (!src.wgsl) return src;
-  const wgsl = { frag: assemblePaintWgsl(src.wgsl) };
-  authoredPaintWgsl.set(wgsl, { ...src.wgsl });
-  return { ...src, wgsl };
+  readPrograms(entry);
+  return KINDS.push(entry.id, entry, options);
 }
 
 /** The draw half for `kind`, or `undefined`. A lookup of a kind whose loader
@@ -329,8 +253,6 @@ export async function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
 /** @internal Test helper — do not call from product code. */
 export function _resetPaintDrawKindsForTests(): void {
   KINDS.clear();
-  for (const releases of PROGRAMS_HELD.values()) for (const release of releases.values()) release();
-  PROGRAMS_HELD.clear();
   LOADERS.clear();
   generation++;
 }

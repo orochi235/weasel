@@ -73,6 +73,7 @@ export type {
   InsertExtras,
   LassoSelectDep,
   LayoutDep,
+  ArrivingNode,
   CanDropIntoDep,
   CanSwapDep,
   ColorAtDep,

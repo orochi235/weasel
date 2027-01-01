@@ -56,7 +56,7 @@ export type { BodyEnd, BodyHit, ConnectEnd, ConnectView } from './connectTargets
 export { DRAW_CONNECTOR_ACTION_ID, CONNECTOR_TOOL_ID, createConnectorTool, useConnectorTool } from './connectorTool';
 export { FLOWCHART_STENCILS, stencilInsertOps, stencilIdOf, stencilKind, type StencilKind } from './stencil';
 export type { DiagramStencil } from './stencil';
-export { createStencilTool, stencilDropParentAt, useStencilInsert, useStencilTool } from './stencilTool';
+export { createStencilTool, stencilDropAt, stencilDropParentAt, useStencilInsert, useStencilTool } from './stencilTool';
 export {
   DIAGRAM_TOOLS, STENCIL_TOOLS, createStencilTools, stencilToolSet, useDiagramTools, type UseDiagramToolsOptions,
 } from './diagramTools';
@@ -334,7 +334,8 @@ export { boxForContent, contentBox, outlineDetail, outlineFromD, outlinePath, ou
 export { diagramShape, registerDiagramShape } from './shape';
 export type { DiagramShapeOptions } from './shape';
 export { CONTAINER_LADDER_PX } from './containerLadder';
-export type { Bounds, BuiltinOutline, Outline, OutlineDef } from './outline';
+export type { Bounds, BuiltinOutline, Outline, OutlineContext, OutlineDef } from './outline';
+export { outlineContextOf } from './outlineContext';
 export { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf, siteToward } from './ports';
 export type { PlacedPort } from './ports';
 export type { PortsOptions } from './ports';

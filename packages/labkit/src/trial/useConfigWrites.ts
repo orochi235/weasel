@@ -5,7 +5,7 @@ import { useStore } from 'zustand/react';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { applyConfigWrite } from '../config/configWrite';
-import { writesOver } from '../config/overOwner';
+import { ownedParts, writesOver } from '../config/overOwner';
 import { configValueAt, hasConfigPath, schemaNodeAt, withConfigValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
@@ -43,7 +43,7 @@ export interface ConfigWritesOptions {
 
 /** What `record` shows: its config resolved against the trial's schema, with what the instrument reported laid
  *  over that. A write seeds an auto object it pins from this, so the check and the store write read one value. */
-function shownOf(
+export function shownOf(
   record: TrialRecord,
   schema: ResolvedConfig,
   asRun: ((config: unknown) => unknown) | undefined,
@@ -60,7 +60,7 @@ function shownOf(
 
 /** Whether writing `value` at `path` would leave `record` as it is. A write that changes nothing records nothing,
  *  as an edit that would change nothing does nothing. */
-function changesNothing(
+export function changesNothing(
   record: TrialRecord,
   schema: ResolvedConfig,
   path: string,
@@ -75,7 +75,7 @@ function changesNothing(
   );
 }
 
-function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: string): void {
+export function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: string): void {
   if (
     isDev() &&
     !hasConfigPath(record.config as Record<string, unknown>, path) &&
@@ -271,17 +271,19 @@ export function useShowConfig({
 >): ConfigWrite {
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
   return useCallback(
-    (path: string, value: unknown): void => {
-      if (writesOver(schema, path)) {
-        if (isAuto(value) || !deepEqual(over.read(path), value)) over.write(path, value);
-        return;
+    (at: string, whole: unknown): void => {
+      for (const { path, value } of ownedParts(schema, { path: at, value: whole })) {
+        if (writesOver(schema, path)) {
+          if (isAuto(value) || !deepEqual(over.read(path), value)) over.write(path, value);
+          continue;
+        }
+        const before = stored();
+        if (!before) return;
+        warnUnknownPath(before, schema, path);
+        const shown = shownOf(before, schema, asRun);
+        if (!changesNothing(before, schema, path, value, shown))
+          updateTrialConfig(trialId, path, value, shown);
       }
-      const before = stored();
-      if (!before) return;
-      warnUnknownPath(before, schema, path);
-      const shown = shownOf(before, schema, asRun);
-      if (changesNothing(before, schema, path, value, shown)) return;
-      updateTrialConfig(trialId, path, value, shown);
     },
     [schema, over, stored, updateTrialConfig, trialId, asRun],
   );

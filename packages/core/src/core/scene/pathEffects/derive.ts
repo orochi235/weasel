@@ -16,6 +16,7 @@ import { nodeMemoGeneration } from '../nodeState/nodeMemo';
 import type { DerivedDep } from '../types';
 import type { NodeId } from '@weasel-js/routing';
 import { effectParts, RENAMED_KINDS, sourceCountFault, type PathEffect } from './effects';
+import { foundHiddenIn, withFoundHidden } from './foundHidden';
 import type { EffectSourceReader } from './source';
 import { createPart, getOwn } from '@weasel-js/registry';
 
@@ -32,6 +33,15 @@ export function pathEffectOf(node: { data?: unknown } | undefined): PathEffect |
   const effect = (node?.data as { pathEffect?: PathEffect } | null | undefined)?.pathEffect;
   if (!effect || typeof effect !== 'object' || typeof effect.kind !== 'string') return null;
   return getOwn(RENAMED_KINDS, effect.kind) === undefined ? effect : renamed(effect);
+}
+
+/** `data` with its path effect's found-hidden record naming the sources by id, each as `named` gives it: what a
+ *  loaded node and a copy reading copied sources are stored with. `data` itself where that changes nothing. */
+export function foundHiddenNamed<T>(data: T, sources: unknown, named: (id: NodeId) => NodeId = (id) => id): T {
+  const effect = pathEffectOf({ data });
+  if (!effect?.foundHidden) return data;
+  const next = withFoundHidden(effect, foundHiddenIn(effect, Array.isArray(sources) ? sources : []).map(named));
+  return next === effect ? data : { ...data, pathEffect: next };
 }
 
 /** A path-effect node's two derivations. */
@@ -117,7 +127,7 @@ export function pathEffectNode<TLayer extends string>(
     kind: 'mark',
     layer,
     pose: { x: 0, y: 0, width: 0, height: 0 },
-    data: { pathEffect: effect },
+    data: foundHiddenNamed({ pathEffect: effect }, sources),
     dependsOn: [...sources],
     derivePath: derivations.derivePath,
     derivePose: derivations.derivePose,

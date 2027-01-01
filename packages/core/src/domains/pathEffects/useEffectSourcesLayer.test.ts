@@ -17,7 +17,7 @@ const FX = asNodeId('fx');
 const TEXT = { text: 'Hi', style: { fontSize: 16 }, background: { paint: { kind: 'solid', color: '#fff' } } };
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
-function drawn(hideSources: boolean, selection: readonly NodeId[], foundHidden?: number[], releaseText = false): DrawCommand[] {
+function drawn(hideSources: boolean, selection: readonly NodeId[], foundHidden?: string[], releaseText = false): DrawCommand[] {
   const scene = createScene<unknown, 'main', RectPose>({
     systemLayers: [{ id: 'main' }],
     registry: withPathEffectsRegistry(),
@@ -56,7 +56,7 @@ describe('useEffectSourcesLayer', () => {
   });
 
   it('leaves out a source that was hidden before the effect was made', () => {
-    expect(strokes(drawn(true, [FX], [1]))).toHaveLength(1);
+    expect(strokes(drawn(true, [FX], [P]))).toHaveLength(1);
   });
 
   it('draws nothing when the node is not selected, or shows its sources', () => {

@@ -113,7 +113,11 @@ function groupFolds(
 /** How the Settings panel writes a trial's config: its drafts reach the instrument on every move and keystroke,
  *  and the trial records them with the value they settle on as one undo step. */
 function settingsWrites(ctx: TrialChromeContext) {
-  return { setConfig: ctx.setConfig, draftConfig: ctx.draftConfig ?? ctx.setConfig };
+  return {
+    setConfig: ctx.setConfig,
+    draftConfig: ctx.draftConfig ?? ctx.setConfig,
+    setConfigs: ctx.setConfigs,
+  };
 }
 
 const settingsAuto = (ctx: TrialChromeContext) => ({ auto: ctx.auto, reported: ctx.reported });

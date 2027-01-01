@@ -18,7 +18,7 @@ import type { WalkStep } from '../records/dispatchRecord';
 import { createFirstSeen } from '../records/firstSeen';
 import { carriedBy, gatePointOf, isBroadcast, pressIdOf } from '../surface/inputFacts';
 import { invokerFit } from './invokerFit';
-import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
+import type { BindingScope, InputEvent, MatchOutcome, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred } from './matcher';
 import {
   isEligible, liveForKeys, liveInView, preferContextual, preferViewScoped, ruleCtxOf,
@@ -45,6 +45,7 @@ function assembleScopedBindings(ctx: DispatcherContext, event?: InputEvent): Sco
   const { ordered, state } = assembleEntries(ctx.entriesById.values(), {
     focusedId: ctx.activeToolId,
     hotkeyStack: ctx.hotkeyStack,
+    ...(ctx.hotkeyHolds ? { hotkeyHolds: ctx.hotkeyHolds } : {}),
     ...(allowedCapabilities ? { allowedCapabilities } : {}),
     ...(openKeymap !== null ? { openKeymap } : {}),
     ...(event ? { inputOwner: affordanceOwnerOf(event) } : {}),
@@ -108,10 +109,10 @@ export function rank(
   collectBarred: boolean,
 ): Ranking {
   const view = ctx.viewId ?? null;
-  const outcome = matchSortedWithBarred(
-    event, assembleScopedBindings(ctx, event), ctx.apple, engaged, { collectBarred },
-  );
-  const sorted = preferViewScoped(outcome.matches, view);
+  const scoped = assembleScopedBindings(ctx, event);
+  const match = (withBarred: boolean): MatchOutcome =>
+    matchSortedWithBarred(event, scoped, ctx.apple, engaged, { collectBarred: withBarred });
+  const outcome = match(collectBarred);
   const actionMap = buildActionMap(ctx.actions);
   const ruleCtx = ruleCtxOf(ctx);
   // Asked from the ranking, the filter and the record; a rule runs once per input.
@@ -128,11 +129,18 @@ export function rank(
   // Ranking the ineligible alongside the rest leaves the survivors in the
   // order ranking them alone would: `preferContextual` only reorders within
   // a run of ties, and every tie's members sit together.
-  const ordered = ruleCtx
-    ? preferContextual(sorted, (id) => actionMap.get(id), holds, view, ctx.apple)
-    : sorted;
-  return {
-    ordered,
+  const order = (matches: readonly MatchResult[]): MatchResult[] => {
+    const sorted = preferViewScoped(matches, view);
+    return ruleCtx ? preferContextual(sorted, (id) => actionMap.get(id), holds, view, ctx.apple) : sorted;
+  };
+  const ranking: Ranking = {
+    ordered: order(outcome.matches),
+    exclusive: outcome.exclusive,
+    unclaimed: () => {
+      const { claimOwner: _passed, ...rest } = ranking;
+      const barred = order((collectBarred ? outcome : match(true)).barred);
+      return { ...rest, ordered: barred, barred: [], matched: [], exclusive: false, deadClaim: false };
+    },
     barred: outcome.barred,
     matched: outcome.matched,
     deadClaim: outcome.deadClaim,
@@ -145,6 +153,7 @@ export function rank(
       return a === undefined || holds(a);
     },
   };
+  return ranking;
 }
 
 /** What came of asking a variant of an action: a step that settled it whatever a binding's other options, else the

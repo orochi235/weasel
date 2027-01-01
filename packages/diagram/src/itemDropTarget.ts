@@ -13,7 +13,7 @@ import {
   asPolygonPath, flatSubpaths, pathContainsPoint, rectContainsPoint, type FramedRect as Bounds, type Point as Vec2,
 } from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
-import { diagramDropParentAt } from './containers/canDropInto';
+import { diagramDropAt, type DiagramDrop } from './containers/canDropInto';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSceneData } from './dataTypes';
 import { reorderFrame } from './reorderFrame';
@@ -21,6 +21,7 @@ import { diagramClusterOf } from './clusterBox';
 import { diagramEdgeOf } from './edgeTrait';
 import { diagramLabelOf } from './labelTrait';
 import { outlinePath } from './outline';
+import { outlineContextOf } from './outlineContext';
 import { diagramNodeOf } from './trait';
 import { slotsAlong, type ReorderGap } from './reorder';
 import { membersOf, orderAlong } from './reorderModel';
@@ -83,33 +84,39 @@ function itemBodyAt(scene: DiagramScene, at: Vec2): string | null {
     const box = frame.world(node.id) as RectPose;
     const point = worldToLocal(targetTransformOf(box), at.x, at.y);
     if (point === null) continue;
-    const outline = region === null ? trait?.outline : undefined;
-    const inside = outline === undefined
+    const inside = region !== null || trait?.outline === undefined
       ? rectContainsPoint(box, point.x, point.y)
-      : pathContainsPoint(outlinePath(outline, box), point.x, point.y);
+      : pathContainsPoint(outlinePath(trait.outline, box, outlineContextOf(trait)), point.x, point.y);
     if (inside && clipsAbove(node.id).every((clip) => pathContainsPoint(clip, at.x, at.y))) hit = node.id;
   }
   return hit;
 }
 
+const refused = (target: string | null, at: Vec2, refuse: string) =>
+  ({ target, container: null, index: null, at, gap: null, refuse });
+
 /**
  * What `at` is over, and the insertion bar to draw there in a reorderable container. Given `landing`, the
  * container it names is the whole answer: the target and the holder both, at no place among its members and with
- * no bar, for an item the host places by a rule of its own.
+ * no bar, for an item the host places by a rule of its own. With `refuse`, `container` turned the item away for that
+ * reason: it is the target, and holds nothing.
  */
 export function itemDropTargetAt(
   scene: DiagramScene,
   at: Vec2,
-  landing?: (at: Vec2) => string | null,
+  landing?: (at: Vec2) => string | null | DiagramDrop,
   canDropInto?: CanDropIntoDep,
-): ItemDropTarget & { gap: ReorderGap | null } {
+): ItemDropTarget & { gap: ReorderGap | null; refuse?: string } {
   const point = { x: at.x, y: at.y };
   if (landing !== undefined) {
     const into = landing(point);
-    return { target: into, container: into, index: null, at: point, gap: null };
+    const drop: DiagramDrop = typeof into === 'object' && into !== null ? into : { container: into };
+    if (drop.refuse !== undefined) return refused(drop.container, point, drop.refuse);
+    return { target: drop.container, container: drop.container, index: null, at: point, gap: null };
   }
+  const { container, refuse } = diagramDropAt(scene, point, null, canDropInto);
+  if (refuse !== undefined) return refused(container, point, refuse);
   const target = itemBodyAt(scene, point);
-  const container = diagramDropParentAt(scene, point, null, canDropInto);
   const place = container === null ? null : placeAmong(scene, container, point);
   return { target, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
 }

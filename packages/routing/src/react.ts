@@ -42,7 +42,7 @@ export {
   useActiveToolContext, useOptionalActiveToolContext,
 } from './interactions/actions/activeToolContext';
 export type {
-  ActiveToolContextValue, ActiveToolContextProviderProps,
+  ActiveToolContextValue, ActiveToolContextProviderProps, HotkeyHold,
 } from './interactions/actions/activeToolContext';
 export type { ToolNode } from './interactions/actions/activeToolContext';
 

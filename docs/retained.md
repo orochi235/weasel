@@ -604,7 +604,7 @@ merges are in `git log`.
   at a time (kept until someone deletes them; CI has been green since `fb3a850a9b`). A change to the browser project's flags needs the whole
   project run on Linux, not only the tests it was made for.
 - **skulkr:** never wrap `skulkr fix record` in `timeout`. It writes the records into `.worktrees/audit-scour-hand` before it commits; killed
-  midway, it reports nothing unrecorded while they sit uncommitted there. A recut that removes an area named in `.skulkr/scour/names.json`, whose
+  midway, it reports nothing unrecorded while they sit uncommitted there. A recut that removes an area named in `.scour/ledgers/names.json`, whose
   new id is a real area, makes every skulkr command on its ledgers refuse ("still keep ledgers under ids they no longer have") until
   `skulkr area unname <old computed id>`.
 - **transom:** `transom post` takes its flags before the file, and an HTML page may never arrive, so post PNGs and check `~/.local/state/transom/daemon.log`.

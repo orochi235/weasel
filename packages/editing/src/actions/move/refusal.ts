@@ -1,10 +1,11 @@
 import type { OngoingOverlay, NodeId } from '@weasel-js/routing';
-import { poseDescriptorForNode, composeWorldPose, rectFromPlane, sceneViewPoseAdapter } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, rectFromPlane, scenePoseFrame, type PoseDescriptor } from '@weasel-js/core/engine';
 import { planeOf } from '@weasel-js/core';
+import type { LayerPlaneOf, Scene } from '@weasel-js/core';
 import type { MoveSession } from './session';
 import type { Rect } from '@weasel-js/geom';
 
-/** A container the dragged roots are over and may not land in, and the reason it gives. */
+/** A container what is dragged or drawn may not land in, and the reason it gives. */
 export interface MoveRefusal {
   id: NodeId;
   /** Its world bounds. */
@@ -12,7 +13,7 @@ export interface MoveRefusal {
   reason: string;
 }
 
-/** What a move draws over a refusal: the container's outline, refused, and the reason at the pointer. */
+/** What a drag draws over a refusal: the container's outline, refused, and the reason at the pointer. */
 export function refusalOverlays(refusal: MoveRefusal, pointer: { x: number; y: number }): OngoingOverlay[] {
   const { x, y, width, height } = refusal.bounds;
   const points = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }, { x, y }];
@@ -22,11 +23,17 @@ export function refusalOverlays(refusal: MoveRefusal, pointer: { x: number; y: n
   ];
 }
 
-/** `id`'s world bounds, as the move measures them, carried into the edited plane. */
+/** `id`'s world bounds as the view shows it, carried by `plane` out of its layer's plane into the edited one. */
+export function containerBounds(
+  scene: Scene<unknown, string, unknown>, id: NodeId, descriptor: PoseDescriptor<unknown>, plane: LayerPlaneOf | null,
+): Rect {
+  const node = scene.get(id)!;
+  const bounds = poseDescriptorForNode(descriptor, node).getBounds(scenePoseFrame(scene).world(id));
+  const map = plane?.(node.layer) ?? null;
+  return map ? rectFromPlane(map, bounds) : bounds;
+}
+
+/** {@link containerBounds}, as the move measures them. */
 export function worldBoundsOf(session: MoveSession, id: NodeId): Rect {
-  const node = session.scene.get(id)!;
-  const pose = composeWorldPose(sceneViewPoseAdapter(session.scene), id as string, session.pc.compose);
-  const bounds = poseDescriptorForNode(session.projection, node).getBounds(pose);
-  const plane = planeOf(session.view, node.layer);
-  return plane ? rectFromPlane(plane, bounds) : bounds;
+  return containerBounds(session.scene, id, session.projection, (layer) => planeOf(session.view, layer));
 }

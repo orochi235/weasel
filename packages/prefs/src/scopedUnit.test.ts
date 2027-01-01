@@ -26,14 +26,14 @@ describe('unitScopedPrefUnit', () => {
 
   it('keeps the scale exact under a scope whose offset dwarfs it', () => {
     const FAR: UnitScope = { system: { base: 'u', units: { u: 1 } }, scale: { factor: 1e-9, offset: 1e9 } };
-    const unit = unitScopedPrefUnit([INCHES, FAR]);
+    const unit = unitScopedPrefUnit([INCHES, FAR], { measure: 'position' });
     expect(unit.scale).toBe(1e-9);
     expect(resolvePrefUnit(unit).fromDisplay(1)).toBe(1e9 + 1e-9);
   });
 
   it('drops a display offset the scope cancels', () => {
     const SHIFTED: UnitScope = { system: { base: 'u', units: { u: 1, v: { factor: 1, offset: 10 } } }, scale: { factor: 1, offset: -10 } };
-    const unit = unitScopedPrefUnit([INCHES, SHIFTED], { display: 'v' });
+    const unit = unitScopedPrefUnit([INCHES, SHIFTED], { measure: 'position', display: 'v' });
     expect(unit.offset).toBeUndefined();
     expect(resolvePrefUnit(unit).fromDisplay(5)).toBe(5);
   });
@@ -53,6 +53,14 @@ describe('unitScopedPrefUnit', () => {
 });
 
 describe('prefLeafInUnitScopes', () => {
+  it('adds a scope\'s offset to a position and not to a length', () => {
+    const shifted: UnitScope = { ...MM, scale: { factor: 2, offset: 100 } };
+    const typed = (measure: 'length' | 'position') =>
+      resolvePrefUnit((prefLeafInUnitScopes({ ...X, measure }, [INCHES, shifted]) as PrefNumber).unit!).fromDisplay(5);
+    expect(typed('length')).toBe(10);
+    expect(typed('position')).toBe(110);
+  });
+
   it('gives a length the unit of the scopes it is shown in', () => {
     const leaf = prefLeafInUnitScopes(X, [INCHES, MM]) as PrefNumber;
     expect(leaf.unit).toEqual(unitScopedPrefUnit([INCHES, MM]));

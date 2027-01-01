@@ -158,6 +158,9 @@ resolveScoped({ value: 10, unit: 'mm' }, [INCHES, MM])   // 0.3937…, in inches
 formatScoped(1, 'mm', [INCHES, MM])                      // '25.4mm'
 ```
 
+`resolveScoped` reads a position, so a scope whose `scale` has an offset adds it. A width or a spacing goes
+through `resolveScopedLength`, which only scales.
+
 A scope converts what is shown, typed and snapped to, never what is stored: a value is held in
 the outermost scope's units however deep it sits (ruled 2026-10-20). In weasel a container
 declares one (`GroupNode.units`), its children's poses stay in world units, and pose

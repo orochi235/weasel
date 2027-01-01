@@ -163,7 +163,7 @@ The full contract is [Scopes](../02-foundations/05-numbers-with-units.md#scopes)
 
 | Function | What it answers |
 |---|---|
-| `sceneUnitScopes(scene, id, root, opts?)` | The scopes enclosing `id`, outermost first, under `root`: what `resolveScoped` and `formatScoped` take for a value that positions or sizes it. `{ inclusive: true }` counts `id`'s own scope, for a value written inside it. |
+| `sceneUnitScopes(scene, id, root, opts?)` | The scopes enclosing `id`, outermost first, under `root`: what `resolveScoped` and `formatScoped` take for a value that positions it, and `resolveScopedLength` for one that sizes it. `{ inclusive: true }` counts `id`'s own scope, for a value written inside it. |
 | `sceneSharedUnitScopes(scene, ids, root, opts?)` | The run of scope chains every node of `ids` agrees on, where two containers declaring equal scopes agree. `[root]` for no ids. |
 | `sceneDeclaredScopes(scene, id, opts?)` | The scopes the scene's own nodes declare around `id`, with no root: empty where none does. |
 | `sceneMagnification(scene, ids, opts?)` | Every `drawnAt` in the chain `ids` share, multiplied (`magnificationOf`). 1 outside any scope. |

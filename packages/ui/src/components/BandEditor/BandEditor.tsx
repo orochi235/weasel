@@ -1,14 +1,13 @@
-import { useId, useState, type ReactElement, type ReactNode } from 'react';
-import { useLatest } from '@weasel-js/react';
-import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routing';
-import { useControlDrags } from '@weasel-js/routing/react';
+import { rangeIsPressed } from '../InlineRange/pressedRanges';
+import { useId, type ReactElement, type ReactNode } from 'react';
 import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge, type Retagged } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
+import { useBandDrags } from './useBandDrags';
 import { useBandAxis } from './useBandAxis';
-import { maxTagged, retagBands, untag } from './retag';
-import { edgeRescale, RANGE_EDGE_ATTR, RangeEdgeHandle } from './RangeEdgeHandle';
+import { maxTagged, retagBands, type BandStructure, untag } from './retag';
+import { RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
 import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
 import { BandStrip } from './BandStrip';
@@ -78,10 +77,10 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
 const SEAM_DISPLAY = decimal();
 
 /** The caller's previews and cancel, each taking untagged bands and handing them on in the caller's tagging. */
-function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[]) => Band<T, Retagged<F>>[]) {
+function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[], structure?: BandStructure) => Band<T, Retagged<F>>[]) {
   const { onInput, onRangeInput, onRangeChange } = props;
   return {
-    onInput: onInput && ((next: Band<T>[]) => onInput(retagged(next))),
+    onInput: onInput && ((next: Band<T>[], structure?: BandStructure) => onInput(retagged(next, structure))),
     onCancel: props.onCancel,
     onRangeInput: onRangeInput && ((lo: number, hi: number, next: Band<T>[]) => onRangeInput(lo, hi, retagged(next))),
     onRangeChange: onRangeChange && ((lo: number, hi: number, next: Band<T>[]) => onRangeChange(lo, hi, retagged(next))),
@@ -127,48 +126,45 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   const labelId = useId();
   const labeled = drawsNode(label);
   const value = tagged.map(untag);
-  const retagged = (next: Band<T>[]): Band<T, Retagged<F>>[] => retagBands(tagged, next);
-  const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
+  const retagged = (next: Band<T>[], structure?: BandStructure): Band<T, Retagged<F>>[] => retagBands(tagged, next, structure);
+  const onChange = (next: Band<T>[], structure?: BandStructure) => props.onChange(retagged(next, structure));
   const committed = normalizeBands(value, min, max);
-  const focus = useBandFocus(committed.length);
-  const { drag, drawn, editing, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({
+  const focus = useBandFocus(committed, selectedIndex, onSelectionChange);
+  const { drag, drawn, bandStep, editing: editingBands, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({
     committed, min, max, refuses: hold.refuses, onChange, ...previewsRetagged(props, retagged),
   });
+  const editing = (): boolean => editingBands() || rangeIsPressed(
+    focus.rootRef.current?.querySelector(`:scope > .${s.bands} > [data-band-strip] [data-slider-track]`) ?? null,
+  );
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
   const {
-    trackRef, sc, unit: axis, lo, hi, axisMin, axisMax, bandScale, toUnit, fromUnit, snapRadiusPx, valueAt, pointerUnit,
+    trackRef, sc, unit: axis, lo, hi, axisMin, axisMax, bandScale, toUnit, fromUnit, snapRadiusPx, valueAt, rawUnitAt, pointerUnit,
   } = useBandAxis({ scale, axis: drawn.axis, range: drawn.range, snap, ticks });
 
   // The band handlers go to the strip as they are named.
-  const { onTrackPointerDown, onRootKeyDown, ...bandHandlers } = createBandCommands({
-    committed, min, max, selectedIndex, onSelectionChange, onChange,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, editing,
+  const { splitAt, onRootKeyDown, ...bandHandlers } = createBandCommands({
+    committed, min, max, selectedIndex, onSelectionChange, onChange: bandStep,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, focus, editing,
   });
 
   const maxShown = maxTagged(shown, hi);
 
   const edgeProps = {
-    committed, min, max, limits, scale: sc, display, toUnit, hold, onStep: rangeStep,
+    committed, min, max, limits, scale: sc, display, toUnit, hold, onStep: (edit: Parameters<typeof rangeStep>[0]) => { if (!editing()) rangeStep(edit); },
   };
-  // On the editor rather than each end, which can stop being drawn mid-drag. The strip's own drags have already had
-  // their say by the time a press comes here.
-  const beginEdge = useLatest((press: ControlPress): ControlDragRun | null => {
-    const mark = press.element.closest(`[${RANGE_EDGE_ATTR}]`);
-    if (!mark || mark.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
-    const edge = mark.getAttribute(RANGE_EDGE_ATTR) as RangeEdge;
-    const { fit } = edgeRescale({ ...edgeProps, edge });
-    return rangeRun(edge, press, (clientX, alt) => fit(pointerUnit(clientX, alt)));
+  useBandDrags({
+    rootRef: focus.rootRef, trackRef, edgeProps, refuses: hold.refuses, editing,
+    rangeRun, rawUnitAt, pointerUnit, valueAt, splitAt,
   });
-  const [drags] = useState((): ControlDrag[] => [
-    { id: 'band.range.move', label: 'Move range end', opens: 'press', begin: (press) => beginEdge.current(press) },
-  ]);
-  useControlDrags(focus.rootRef, drags);
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
       {...edgeProps}
       edge={edge}
       at={edge === 'min' ? lo : hi}
+      neighborSpan={edge === 'min'
+        ? toUnit(drawn.bands[1]?.from ?? hi) - toUnit(lo)
+        : toUnit(hi) - toUnit(drawn.bands.at(-1)?.from ?? lo)}
       tagged={edge === 'min' ? shown[0]?.from : maxShown}
     />
   );
@@ -195,7 +191,6 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
             { edge: 'max', at: hi, label: <QuantityText value={maxShown} display={rulerDisplay(display)} mute /> },
           ]
         }
-        onPointerDown={hold.gate(onTrackPointerDown)}
       />
       <div className={s.bands}>
         {props.onRangeChange && edgeHandle('min')}

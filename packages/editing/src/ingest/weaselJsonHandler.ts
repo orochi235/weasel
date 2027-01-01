@@ -18,8 +18,7 @@
  * flavor parses, so they never land as text.
  */
 import type { ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
-import { dwarn } from '@weasel-js/routing';
-import type { IngestItem, NodeId } from '@weasel-js/routing';
+import { reportRefusal, type IngestItem, dwarn, type NodeId } from '@weasel-js/routing';
 import type { InsertAdapter } from '@weasel-js/core/engine';
 // Direct module import (not the ./index barrel) to avoid a cycle — the
 // barrel re-exports this handler.
@@ -100,6 +99,7 @@ function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { t
     ...(cell ? { run: cell.run, key: pasteKeyOfWireText(text) } : {}),
   });
   if (!result) return;
+  if (result.refusal) reportRefusal({ action: { id: 'clipboard.paste', label: 'Paste' }, reason: result.refusal.reason });
   const applied = result.ops.length > 0 && ctx.applyOps(result.ops, 'Paste') !== false;
   if (applied && cell) cell.run = result.run;
   if (result.omitted.length > 0) ctx.clipboard?.onOmitted?.(result.omitted);

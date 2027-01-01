@@ -116,7 +116,7 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
   /**
    * Whether the container `parentId` takes what this gesture would put in it
    * (`childVerdict`), as the scene and the `canDropInto` dep stand now: the
-   * dragged roots on a move, copies not made yet on a clone. Set by move and
+   * dragged roots on a move, and on a clone the copies, which it is told of as `arriving`. Set by move and
    * clone; a behavior that drops into a container of its own finding asks it.
    */
   readonly admits?: (parentId: string) => boolean;

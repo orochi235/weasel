@@ -197,6 +197,10 @@ function buildScene<TData, TLayer extends string, TPose>(
   };
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
+  const afterEdit = (fn: () => void): void => sessions.outside(() => {
+    if (mode.open()) fn();
+    else poseWrites.afterEdit(fn);
+  });
   const arrivals = createArrivalWindow<TData, TLayer, TPose>({
     nodes: state.nodes,
     layoutPass: (arrived, touched, departed, before) =>
@@ -205,10 +209,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     writePose,
     refuses: (id) => !locks.isLifted() && locks.isLocked(id),
     locksLifted: locks.isLifted,
-    outside: (fn) => sessions.outside(() => {
-      if (mode.open()) fn();
-      else poseWrites.afterEdit(fn);
-    }),
+    outside: afterEdit,
   });
 
   // `recording` is assigned below, before anything mints an id.
@@ -234,7 +235,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     preimage: (kind, payload, forward) => edits.preimage(kind, payload, forward),
     poseWrites,
     config: options,
-    outside: sessions.outside,
+    outside: sessions.outside, afterEdit,
   });
 
   const edits = createSceneEdits<TData, TLayer, TPose>({

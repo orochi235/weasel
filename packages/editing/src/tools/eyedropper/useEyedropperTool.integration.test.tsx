@@ -178,7 +178,7 @@ describe('useEyedropperTool through the gesture dispatcher', () => {
       </Harness>,
     );
     const canvas = container.querySelector('canvas')!;
-    act(() => { ctx.pushHotkey('eyedropper'); });
+    act(() => { ctx.pushHotkey('eyedropper', 'Alt'); });
     act(() => { fire(canvas, 'pointerdown', { clientX: 10, clientY: 10, altKey: true }); });
     act(() => { fire(canvas, 'pointerup', { clientX: 10, clientY: 10, altKey: true }); });
     expect(onPick).toHaveBeenCalledExactlyOnceWith('#7fb069');

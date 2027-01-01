@@ -2,7 +2,6 @@
 import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, type GateSource } from '../scene/nodeState/nodeGates';
 import { quantizedWritableShape } from '../scene/poseWrites/outputGrid';
-import { foundHiddenRetargeted } from '../scene/pathEffects/foundHidden';
 import { changesPose } from '../scene/poseWrites/poseRules';
 import { sameValue } from '../scene/posing/sameValue';
 import { stayingChildren } from '../scene/store/sceneMutators';
@@ -138,11 +137,8 @@ export function stagedContent(
     },
     setDependsOn(id: string, dependsOn: readonly string[] | 'children' | undefined): void {
       guard(id);
-      const node = requireNode(id);
-      const to = typeof dependsOn === 'string' ? dependsOn : dependsOn?.map(asNodeId);
-      const data = foundHiddenRetargeted(node.data, node.dependsOn, to);
-      update(id, { dependsOn: to, ...(data === null ? {} : { data }) });
-      if (data !== null) writes.add(id);
+      requireNode(id);
+      update(id, { dependsOn: typeof dependsOn === 'string' ? dependsOn : dependsOn?.map(asNodeId) });
     },
     setLayout(id: string, layout: RecordedNode['layout'] | null): void {
       const node = requireNode(id);

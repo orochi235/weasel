@@ -16,7 +16,8 @@ import { bodyRules } from './bodyRules';
 import { entryMemo } from './entryMemo';
 import { frameFor, type FrameOptions } from './layoutFrame';
 import { onOutlinesChange } from './outlines/table';
-import { outlineDetail, outlinePath, outlineSolid, type Outline } from './outline';
+import { outlineDetail, outlinePath, outlineSolid, type Outline, type OutlineContext } from './outline';
+import { outlineContextOf } from './outlineContext';
 import { diagramContainerOf, headerBox, laneOutlineOf } from './containers/trait';
 import { containerLadder } from './containerLadder';
 import { diagramNodeOf, type DiagramNodeReader } from './trait';
@@ -35,20 +36,31 @@ export interface DiagramShapeOptions<TPose> extends FrameOptions<TPose> {
   poseDescriptor?: FrameOptions<TPose>['poseDescriptor'];
 }
 
+/** The outline a node is drawn as, and what the outline is told of the node. */
+interface Drawn {
+  outline: Outline;
+  context: OutlineContext;
+}
+
 /** The entry, for a consumer composing their own painter list. */
 export function diagramShape<TPose>(
   opts: DiagramShapeOptions<TPose> = {},
 ): NodeShapeEntry<unknown, TPose> {
   const frame = frameFor(opts, RECT_POSE_DESCRIPTOR as never);
-  const outlineOf = (node: { id: string; kind: 'mark' | 'group'; data: unknown }) =>
-    diagramNodeOf(node, opts.read)?.outline ?? laneOutlineOf(node) ?? sequenceOutlineOf(node);
+  const drawnOf = (node: { id: string; kind: 'mark' | 'group'; data: unknown }): Drawn | undefined => {
+    const trait = diagramNodeOf(node, opts.read);
+    if (trait?.outline !== undefined) return { outline: trait.outline, context: outlineContextOf(trait) };
+    const lane = laneOutlineOf(node);
+    return lane !== undefined ? { outline: lane, context: {} } : sequenceOutlineOf(node);
+  };
 
   /** The outline with everything painted in it but, with `headerOnly`, the rules between the rows it leaves out. */
   const paint = (
     node: Parameters<NodeShapeEntry<unknown, TPose>['paint']>[0], pose: TPose, ctx: NodePaintCtx | undefined, headerOnly: boolean,
   ): DrawCommand[] => {
-    const outline = outlineOf(node);
-    if (outline === undefined) return [];
+    const drawn = drawnOf(node);
+    if (drawn === undefined) return [];
+    const { outline, context } = drawn;
     const d = node.data as { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null };
     const box = frame.box(pose);
     const declaredFill = resolveFill(d.fill, ctx?.inherited?.fill);
@@ -58,14 +70,14 @@ export function diagramShape<TPose>(
     const declaredHeader = diagramContainerOf(node)?.header;
     const header = headerBox(box, declaredHeader);
     const divider = header === null || !stroke ? [] : [{ kind: 'path' as const, path: dividerPath(box, header, declaredHeader!.side), stroke }];
-    const detailPath = stroke ? outlineDetail(outline, box) : null;
+    const detailPath = stroke ? outlineDetail(outline, box, context) : null;
     const detail = stroke && detailPath ? [{ kind: 'path' as const, path: detailPath, stroke }] : [];
-    const solidPath = declaredStroke ? outlineSolid(outline, box) : null;
+    const solidPath = declaredStroke ? outlineSolid(outline, box, context) : null;
     const solidFill = declaredStroke && solidPath ? commandFill({ paint: declaredStroke.paint }, box) : null;
     const solid = solidPath && solidFill ? [{ kind: 'path' as const, path: solidPath, fill: solidFill }] : [];
     const trait = diagramNodeOf(node, opts.read);
     const rules = stroke && trait !== null && !headerOnly ? bodyRules(trait, box).map((path) => ({ kind: 'path' as const, path, stroke })) : [];
-    const path = outlinePath(outline, box);
+    const path = outlinePath(outline, box, context);
     const bandPaint = (d as { headerFill?: Fill }).headerFill ?? (declaredStroke ? { paint: declaredStroke.paint } : null);
     const bandFill = trait?.header === undefined || bandPaint === null ? null : commandFill(bandPaint, box);
     const band = trait?.header === undefined || !bandFill ? [] : [{
@@ -82,18 +94,18 @@ export function diagramShape<TPose>(
 
   return {
     id: opts.id ?? 'diagram:outline',
-    matches: (node) => outlineOf(node) !== undefined,
+    matches: (node) => drawnOf(node) !== undefined,
     paint: (node, pose, ctx) => paint(node, pose, ctx, false),
     ladder: containerLadder<TPose>({
       header: (node, pose, ctx) => paint(node, pose, ctx, true),
       headerBounds: (node, pose, ctx) => {
-        const outline = outlineOf(node);
+        const drawn = drawnOf(node);
         const box = frame.box(pose);
-        if (outline === undefined) return { x: box.x, y: box.y, width: 0, height: 0 };
+        if (drawn === undefined) return { x: box.x, y: box.y, width: 0, height: 0 };
         // The outline, its band and detail inside it, and a divider across the box, each stroked.
         const stroke = resolveStroke((node.data as { stroke?: Stroke | Inherit | null }).stroke, ctx?.inherited?.stroke);
         const reach = stroke ? strokeReachAt(stroke, ctx?.scale ?? 1, ctx?.leastScale) : 0;
-        const path = boundsOfPath(outlinePath(outline, box));
+        const path = boundsOfPath(outlinePath(drawn.outline, box, drawn.context));
         const x = Math.min(box.x, path.x), y = Math.min(box.y, path.y);
         const right = Math.max(box.x + box.width, path.x + path.width), bottom = Math.max(box.y + box.height, path.y + path.height);
         return { x: x - reach, y: y - reach, width: right - x + 2 * reach, height: bottom - y + 2 * reach };
@@ -103,16 +115,17 @@ export function diagramShape<TPose>(
     // The drawn boundary, so picking and clipping follow the diamond rather
     // than its bounding box.
     silhouette: (node, pose) => {
-      const outline = outlineOf(node);
-      return outline === undefined ? null : outlinePath(outline, frame.box(pose));
+      const drawn = drawnOf(node);
+      return drawn === undefined ? null : outlinePath(drawn.outline, frame.box(pose), drawn.context);
     },
   };
 }
 
 /** A sequence part's outline: its head, note, or box, which the sequence draws and no connector meets. */
-function sequenceOutlineOf(node: { data: unknown }): Outline | undefined {
-  if (sequencePartOf(node) === null) return undefined;
-  return (node.data as { diagram?: { outline?: Outline } }).diagram?.outline;
+function sequenceOutlineOf(node: { data: unknown }): Drawn | undefined {
+  const part = sequencePartOf(node)?.part;
+  const outline = part === undefined ? undefined : (node.data as { diagram?: { outline?: Outline } }).diagram?.outline;
+  return outline === undefined ? undefined : { outline, context: { labeled: part === 'head' || part === 'note' } };
 }
 
 /** The line between a container's header and its body, across the side the header is declared on: a side header

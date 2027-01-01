@@ -30,6 +30,7 @@ export {
   type TextAlongEffect,
   type ZigzagEffect,
 } from './effects';
+export { foundHiddenIn, withFoundHidden } from './foundHidden';
 export { textAlongParts } from './textAlong';
 export type { EffectBand, EffectItem, EffectSource, EffectSourceReader } from './source';
 export { noteFontRead } from '../derived/fontReads';

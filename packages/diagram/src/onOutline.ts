@@ -8,7 +8,7 @@
  * space. So the point is cast back onto the outline along the ray from the
  * center of where the outline is painted, which is the direction an edge leaves anyway.
  */
-import { outlinePath, type Bounds, type Outline } from './outline';
+import { outlinePath, type Bounds, type Outline, type OutlineContext } from './outline';
 import type { Port } from './types';
 import { fillsOpenSubpaths, flatSubpaths, type Path } from '@weasel-js/geom';
 
@@ -19,15 +19,15 @@ const TOLERANCE = 0.25;
  *  another, as {@link outlineRings} gives them. Where the outline has more than
  *  one subpath, the step from one to the next is no part of it; cast rays at
  *  {@link outlineRings}, which keeps them apart. */
-export function outlinePolyline(outline: Outline, bounds: Bounds): number[] {
-  return outlineRings(outline, bounds).flat();
+export function outlinePolyline(outline: Outline, bounds: Bounds, ctx?: OutlineContext): number[] {
+  return outlineRings(outline, bounds, ctx).flat();
 }
 
 /** The outline as rings, one per subpath: `[[x0, y0, x1, y1, …], …]`, with corner shapes drawn as the painter draws
  *  them. A person's head and body are two. A closed subpath, and an open one the path's `openFill` fills, ends back
  *  at its start; any other open one is left open, the line it draws. */
-export function outlineRings(outline: Outline, bounds: Bounds): number[][] {
-  return flattenRings(outlinePath(outline, bounds));
+export function outlineRings(outline: Outline, bounds: Bounds, ctx?: OutlineContext): number[][] {
+  return flattenRings(outlinePath(outline, bounds, ctx));
 }
 
 /** `run` ending back at its start, so a ray leaving through its last edge still finds a crossing. */
@@ -129,9 +129,10 @@ export function portsOnOutline(
   ports: readonly Port[],
   outline: Outline,
   bounds: Bounds,
+  ctx?: OutlineContext,
 ): Port[] {
   if (bounds.width <= 0 || bounds.height <= 0) return [...ports];
-  const poly = outlineRings(outline, bounds);
+  const poly = outlineRings(outline, bounds, ctx);
   const painted = paintedBoundsOf(poly, bounds);
   const center = { x: painted.x + painted.width / 2, y: painted.y + painted.height / 2 };
   return ports.map((port) => {

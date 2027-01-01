@@ -29,6 +29,7 @@ An `Op` is an invertible mutation.
 | `sessionOnly` | The op changes only what no document saves, such as a placed guide, and no other op depends on it. A snapshot leaves it out and keeps the entries around it. |
 | `replayMemory` | What the op's owner remembers of it between replays, a `ReplayMemory`. The history carries it and never reads it. See [below](#replay-memory). |
 | `caused()` | What the entry records in this op's place once it has applied: the ops that replay what it did. For an op whose effect is decided as it runs, so that undo and redo return to what it wrote. Read once, after the batch's first apply. |
+| `external()` | For an op handed to a scene that writes both the scene and state elsewhere: the op for the part elsewhere, or `undefined` when it changed nothing there ([§3.12](../03-the-scene/12-changing-a-scene.md#applying-ops)). A history on its own does not read it. |
 
 ### Replay memory
 
@@ -81,6 +82,7 @@ The adapter is passed to each op's `apply`.
 | `apply(op, label?)` | Applies one op and pushes an entry. |
 | `applyOps(ops, label)` | Applies a batch and pushes it as one entry. |
 | `recordEntry(ops, label, options?)` | Pushes an entry whose ops have already been applied, without calling `apply`. For recording changes made outside the history. `options.selectionBefore` is the selection from before the ops ran, which the engine cannot sample after the fact; `options.coalesceKey` folds the entry into the one on top. |
+| `batch(label, write, options?)` | Runs `write` and lands everything it applied or recorded here in one entry. See [Batches](#batches). |
 | `undo()`, `redo()` | One step back or forward. |
 | `canUndo()`, `canRedo()` | Whether there is a step to take. |
 | `undoDepth()`, `redoDepth()` | How many entries each stack holds. |
@@ -143,6 +145,31 @@ Two mechanisms merge a new batch into the entry on top, so one undo takes back a
 
 Only the entry the last push created is ever a merge target, and any other history operation closes the
 run.
+
+## Batches
+
+`batch` makes one entry of edits made in several calls, by code that need not know of each other:
+
+```ts
+history.batch('Set width', () => {
+  history.apply(setWidth(12));
+  relayout();   // applies ops of its own
+}, { coalesceKey: 'width' });
+```
+
+It returns what `write` returns. The entry takes the batch's label, and listeners hear one step, once `write` has
+returned; a batch that changed nothing pushes nothing. With a `coalesceKey` it folds into the entry on top as
+`recordEntry` does under that key, so a slider's drag is one entry.
+
+| Inside `write` | What happens |
+|---|---|
+| A throw | The batch's edits are taken back, the selection is restored, nothing is recorded, and the error propagates. If an op throws while being taken back, the edits stay applied and are kept as an entry. |
+| Another `batch` | It joins the outer entry, whose label and key stand. A throw out of it takes back only its own edits. |
+| A step or a stack change (`undo`, `redo`, `goto`, `clear`, `dropRedo`, `restore`, and the rest), or opening or resuming a journal or session | Throws. |
+| `serialize()` | Saves the batch so far as the entry it would land as. |
+
+`batch` throws while a journal is active. `write` is synchronous: an edit made after it returns is an entry of its own.
+On a scene's history, `scene.history.batch` is `scene.batch`.
 
 ## Journals
 

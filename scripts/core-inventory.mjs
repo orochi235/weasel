@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { cli } from './lib/help.mjs';
+import { exitUnlessOwnInstall } from './lib/own-install.mjs';
 import { entries } from '../packages/core/entries.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -127,6 +128,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       update: { type: 'boolean', description: 'rewrite the inventory to match the source instead of failing' },
     },
   });
+  exitUnlessOwnInstall(ROOT);
   const actual = collectInventory();
   const recorded = existsSync(INVENTORY) ? JSON.parse(readFileSync(INVENTORY, 'utf8')) : {};
   const diff = diffInventory(recorded, actual);

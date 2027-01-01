@@ -2,7 +2,8 @@
  * Ops built outside the scene and handed to `applyBatch` or `scene.history`.
  *
  * An undo entry holds the scene's own ops, so an outer op is recorded as the
- * kit ops it caused. One that wrote no scene state is recorded as itself, and
+ * kit ops it caused, beside the `external` op it names for what it wrote
+ * elsewhere. One that wrote no scene state is recorded as itself. Either
  * needs an adapter to replay through: the one it was applied with, or after a
  * reload the one `setHistoryAdapter` supplies.
  */
@@ -40,8 +41,8 @@ export interface OuterOps {
    *  op while no adapter is wired. Without `context`, as for a replay, the
    *  rebuild is strict. */
   rebuild(name: string, args: unknown, context?: RebuildContext): Op | UnresolvableOp | null;
-  /** `op` as an engine applies it: its entry records the kit ops it caused,
-   *  or the op itself when it caused none. */
+  /** `op` as an engine applies it: its entry records the kit ops it caused and its `external` part, or the op itself
+   *  when it has neither. */
   causing(op: Op): Op;
   /** Apply `ops` against `adapter` as one entry: part of the open `batch`
    *  when there is one, else on the active journal, else on `engine`. */
@@ -54,11 +55,14 @@ export interface OuterOps {
   activeJournal(): Journal | null;
 }
 
-/** A kit op under the key of the outer op that caused it, so two edits merge
+/** An op an outer op left in its place, under the key of that outer op, so two edits merge
  *  when their outer ops would have. */
 function keyed(kit: Op, outerKey: string | undefined): Op {
   const key = outerKey === undefined || kit.coalesceKey === undefined ? undefined : JSON.stringify([outerKey, kit.coalesceKey]);
-  return { name: kit.name, args: kit.args, coalesceKey: key, replayMemory: kit.replayMemory, apply: kit.apply, invert: kit.invert };
+  return {
+    name: kit.name, args: kit.args, coalesceKey: key, replayMemory: kit.replayMemory, sessionOnly: kit.sessionOnly,
+    apply: kit.apply, invert: kit.invert,
+  };
 }
 
 export function createOuterOps(env: OuterOpsEnv): OuterOps {
@@ -80,6 +84,8 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
       get replayMemory() { return op.replayMemory; },
       apply(adapter) {
         const { result, ops } = env.recorder().capturing(() => given.apply(adapter));
+        const outside = result === false || result === 'noop' ? undefined : given.external?.();
+        if (outside) ops.push(recordedAdapterOp(outside));
         if (ops.length > 0) {
           const key = op.coalesceKey;
           caused = ops.map((kit) => keyed(kit, key));

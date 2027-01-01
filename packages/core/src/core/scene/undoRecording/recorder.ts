@@ -8,13 +8,13 @@ import type { History, Journal, RecordEntryOptions, Op } from '@weasel-js/histor
 import type { ArrangedPose } from 'core/ops/arrange';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from '../layout/arrivalWindow';
+import type { Landings } from './landings';
 import { bindOpToAdapter, recordedAdapterOp } from '../ops/boundOps';
 import type { EditMode } from '../sessions/editMode';
 import type { EditPasses } from '../sessions/editPass';
 import { OpMemory } from '../undo/opMemory';
 import type { Notifier } from '../store/notifier';
 import type { NodeId } from '@weasel-js/routing';
-import { commitAwareUntracked } from '../layout/untrackedCommit';
 import { runUntracked, writeSettled } from '../layout/untrackedEdit';
 
 /** What the recorder needs from the scene it records for. */
@@ -37,6 +37,7 @@ export interface RecorderEnv {
   /** An op ran that no entry will hold. */
   unrecorded(kind: string, payload: unknown): void;
   log: AppliedLog;
+  landings: Pick<Landings, 'land'>;
   arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'nest' | 'unnest'>;
   passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
   selection(): readonly NodeId[];
@@ -117,12 +118,24 @@ function recordBare(env: RecorderEnv, kind: string, payload: unknown, label: str
     else env.log.atomically(() => pushOwn(env, env.makeOp(kind, payload), label), () => true);
   } finally {
     env.historyNotices.leave();
+    env.landings.land();
   }
 }
 
 /** What an entry records for `op`: the ops it names as caused, as a push records them, else itself. */
 function asRecorded(op: Op): Op[] {
   return op.caused?.() ?? [recordedAdapterOp(op)];
+}
+
+/** Log what an op built outside the scene wrote elsewhere, for a throw to take back, and record it in `into` past the
+ *  kit ops it put there from `before` on: its `external` op, or the op itself when it wrote no scene state. */
+function noteOutside(log: AppliedLog, op: Op, adapter: unknown, into: Op[] | null, before: number): void {
+  const external = op.caused ? undefined : op.external?.();
+  const bound = bindOpToAdapter(external ?? op, adapter);
+  log.logOutside(bound);
+  if (into === null) return;
+  if (external) into.push(recordedAdapterOp(bound));
+  else if (into.length === before) appendAll(into, asRecorded(bound));
 }
 
 /** The outermost open batch's entry, as it collects. */
@@ -145,18 +158,15 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
       const result = op.apply(adapter);
       if (result === false || result === 'noop') continue;
       applied++;
-      const own = op.replayMemory instanceof OpMemory;
-      if (own && into.ops.length > before) continue;
-      const bound = bindOpToAdapter(op, adapter);
-      if (!own) env.log.logOutside(bound);
-      if (into.ops.length === before) appendAll(into.ops, own ? [bound] : asRecorded(bound));
+      if (!(op.replayMemory instanceof OpMemory)) noteOutside(env.log, op, adapter, into.ops, before);
+      else if (into.ops.length === before) into.ops.push(bindOpToAdapter(op, adapter));
     }
   }, () => false);
   return applied;
 }
 
 /** Apply `ops` outside a batch, beside the kit ops an engine step is
- *  `captured`: one that wrote no scene state is captured itself, bound to
+ *  `captured`: what one wrote elsewhere is captured too, bound to
  *  `adapter`, so its entry undoes it. `captured` is null where nothing records. */
 function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, captured: Op[] | null): number {
   let applied = 0;
@@ -166,9 +176,7 @@ function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, c
     if (result === false || result === 'noop') continue;
     applied++;
     if (op.replayMemory instanceof OpMemory) continue;
-    const bound = bindOpToAdapter(op, adapter);
-    log.logOutside(bound);
-    if (captured !== null && captured.length === before) appendAll(captured, asRecorded(bound));
+    noteOutside(log, op, adapter, captured, before);
   }
   return applied;
 }
@@ -249,7 +257,7 @@ function runBatch<T>(
     if (!outermost) return;
     const reports = slot.held;
     slot.held = [];
-    if (!landed || !slot.collecting) return;
+    if (!landed || !slot.collecting) return env.landings.land();
     const finished = slot.collecting;
     slot.collecting = null;
     // The ops were applied as they were issued, so the entry is pushed
@@ -259,6 +267,7 @@ function runBatch<T>(
       const at = finished.journal?.isActive() ? finished.journal : env.journal();
       env.historyNotices.bracket(() => (at ?? engine).recordEntry(finished.ops, finished.label, finished.entry));
     }
+    env.landings.land();
     // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
     // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
     if (settled !== null) reports.push(settled);
@@ -324,11 +333,11 @@ export function createRecorder(env: RecorderEnv): Recorder {
   const joins = (onTarget = true): boolean =>
     mode.open() && !mode.untracked() && (onTarget || !mode.records() || runningOp > 0);
 
-  const untracked = commitAwareUntracked((fn, commit) => runUntracked(env, fn, (moves) => {
+  const untracked = <T>(fn: () => T): T => runUntracked(env, fn, (moves) => {
     if (slot.collecting === null) return false;
     slot.held.push(moves);
     return true;
-  }, commit));
+  });
 
   return {
     record,

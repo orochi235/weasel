@@ -180,7 +180,9 @@ paste from memory and one from the system clipboard are indistinguishable in his
 
 Two `useSceneAdapter` options steer where a paste lands, and `<SceneCanvas>` passes both: `pasteInto()`, the
 container a paste lands in, read at each paste (the canvas passes the `insertInto` dep's), and `canDropInto()`,
-the `canDropInto` dep, which may refuse a page.
+the `canDropInto` dep, told of the pasted roots as `arriving`. One it answers `false` for is passed over. One it
+refuses with a reason refuses the whole paste: `commitPaste` answers nothing and calls `ctx.onRefuse` with the
+`ContainerRefusal` (`{ container, reason }`), and the kit's pastes report it (`reportRefusal`).
 
 ### What a copy captures
 

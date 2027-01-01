@@ -5,6 +5,7 @@
  */
 import { bodyNeedOf, growToBody, measureBody, type BodyFloor, type BodySpec, type MeasureRowText } from './body';
 import { contentBox, type Bounds } from './outline';
+import { specContextOf } from './outlineContext';
 
 /** How many times a box is grown by its rows' shortfall before it is taken as it stands. */
 const STEPS = 8;
@@ -24,7 +25,7 @@ export function growToFit<TPose extends Bounds>(
   const need = bodyNeedOf(spec, measure);
   if (need === undefined) return grown;
   const shortfall = (b: Bounds) => {
-    const c = contentBox(spec.outline, { x: 0, y: 0, width: b.width, height: b.height });
+    const c = contentBox(spec.outline, { x: 0, y: 0, width: b.width, height: b.height }, specContextOf(spec));
     return { width: Math.max(need.width - c.width, 0), height: Math.max(need.height - c.height, 0) };
   };
   let short = shortfall(grown);

@@ -17,6 +17,7 @@ import type { SnapMods } from '@weasel-js/core';
 import { useMemo, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DiagramSceneData } from './dataTypes';
 import { itemDropTargetAt, outlineOf, type ItemDropTarget } from './itemDropTarget';
+import type { DiagramDrop } from './containers/canDropInto';
 import type { ParticipantSource } from './portAffordance';
 
 export type { ItemDropTarget } from './itemDropTarget';
@@ -68,8 +69,10 @@ export interface ItemDropOptions {
    * `target` and `container` with no `index`, and draws no insertion bar. Answer it from the rule the add follows,
    * so the preview promises what the drop does. Default: the item is placed as a shape would be, in the innermost
    * container under the pointer that admits a shape, at the place among its members nearest the pointer.
+   * A `DiagramDrop` with `refuse` names the container that turns the item away: it is drawn refused, with the reason,
+   * and a release there drops nothing.
    */
-  landing?: (item: unknown, at: Vec2, deps: ActionDeps) => string | null;
+  landing?: (item: unknown, at: Vec2, deps: ActionDeps) => string | null | DiagramDrop;
 }
 
 type DiagramScene = Scene<DiagramSceneData, 'main', RectPose>;
@@ -100,8 +103,8 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
         // Asked at each move, not once per place: the target hands the host the pointer too.
         const landAt = landing === undefined ? undefined : (at: Vec2) => landing(item, at, deps);
         const over = (at: Vec2) => {
-          const { gap, ...drop } = itemDropTargetAt(scene, at, landAt, deps.canDropInto);
-          return { drop, gap, verdict: canDrop(item, drop) };
+          const { gap, refuse, ...drop } = itemDropTargetAt(scene, at, landAt, deps.canDropInto);
+          return { drop, gap, verdict: refuse === undefined ? canDrop(item, drop) : { refuse } };
         };
         let pointer = { ...ctx.world };
         let generation = participants.generation?.();

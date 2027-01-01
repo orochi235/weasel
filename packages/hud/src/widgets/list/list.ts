@@ -150,10 +150,11 @@ function createListPointer(view: ListView, cuts: ListCuts, nav: ListNav, reveal:
       hoverPoint = null;
       hearPointer({ type: 'hoverleave', native: null });
     },
-    onPointer(evt: HudPointerEvent) {
+    onPointer(evt: HudPointerEvent): void | 'pass' {
       if (evt.type === 'wheel') {
         hoverPoint = { type: 'hovermove', x: evt.x, y: evt.y, native: evt.native };
-        if (!view.scrollBy(evt.deltaY)) return;
+        // A trackpad's sideways swipe drifts a little down: the list takes only a wheel that is mostly vertical.
+        if (Math.abs(evt.deltaX) > Math.abs(evt.deltaY) || !view.scrollBy(evt.deltaY)) return 'pass';
         reveal.relayout(() => undefined);
         refreshHover();
         changed();

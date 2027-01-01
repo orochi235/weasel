@@ -13,6 +13,13 @@ export interface LayoutDep {
   reflow?: ReflowTransition<unknown> | null;
 }
 
+/** A node an edit adds to a container, which is not in the scene yet: a copy, a paste, or an insert. What is not
+ *  known yet is left out: an insert picks its container before it builds its node. */
+export interface ArrivingNode {
+  readonly kind?: 'mark' | 'group';
+  readonly data?: unknown;
+}
+
 /**
  * Whether the nodes `ids` may be dropped into the container `parent`. A move
  * consults it before reparenting anything. Where it answers `false`,
@@ -24,5 +31,12 @@ export interface LayoutDep {
  *
  * `leaving`, when given, names children of `parent` that leave it in the same edit, as the one a swap trades
  * away: a container with a capacity counts them out, so a full one can trade one child for another.
+ *
+ * `arriving`, when given, names nodes that join `parent` and are not in the scene yet: one for each root a
+ * duplicate, a clone, or a paste copies in, and one for an insert. `ids` is empty then, so a container with a
+ * capacity counts both. Where it answers a `DropRefusal` nothing is added, and the user is told the reason. Where it
+ * answers `false`, an insert or a paste passes over the container, and a copy lands beside its source all the same.
  */
-export type CanDropIntoDep = (parent: string, ids: readonly string[], leaving?: readonly string[]) => DropVerdict;
+export type CanDropIntoDep = (
+  parent: string, ids: readonly string[], leaving?: readonly string[], arriving?: readonly ArrivingNode[],
+) => DropVerdict;

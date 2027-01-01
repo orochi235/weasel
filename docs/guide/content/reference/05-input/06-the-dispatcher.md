@@ -88,6 +88,10 @@ Rules that bite:
   that declares nothing. Routing's named hit predicates declare it ([§5.5](05-bindings.md#target-predicates)).
 - **The claim outranks the tier.** Barring happens before ranking, so a vague active-tool binding cannot beat
   the claim owner's precise ambient one.
+- **A claim can be passed on.** When an immediate action the claim admitted returns `'pass'`, the walk goes on
+  through the other admitted bindings and then through the ones the claim barred, ranked among themselves; with a
+  keymap open, the keymap's first. A refusing `enabled()` or an ongoing action's empty handle leaves the claim
+  standing.
 - **A dead claim.** An exclusive claim that leaves no binding to receive the input drops it silently. In a dev
   build `reportDeadClaim` warns once per owner. The eager `pointerdown` at the press stage is exempt, since the
   press is dispatched again as the drag or click it becomes.

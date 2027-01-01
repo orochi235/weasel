@@ -28,6 +28,8 @@ export interface AppliedLogEnv {
   /** Mark what the open edit has noted of its writes (its arrivals, its passes' summary), when `atomically`
    *  opens; the answer puts that back once a throw's writes are taken back. */
   savepoint(): () => void;
+  /** Called once a throw's writes are taken back, inside another edit that is still open. */
+  tookBack(): void;
 }
 
 export class RestoreAppliedPayload {
@@ -144,6 +146,9 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         for (const restore of selectionsBefore) restore();
         restoreNotes();
         if (log.length > 0) env.notify();
+        applied = outer;
+        skips = outerSkips;
+        if (outer !== null) env.tookBack();
         throw err;
       } finally {
         applied = outer;

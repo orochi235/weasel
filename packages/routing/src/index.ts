@@ -151,7 +151,7 @@ export { actionsTagged, taggedActionItems, matchActionItem } from './interaction
 // Both a const table and the union of its values, under one name.
 export { actionCursor, ActionDisabledReason } from './interactions/actions/action';
 export type { ActionUnavailable } from './interactions/actions/action';
-export { subscribeRefusals } from './interactions/actions/refusal';
+export { reportRefusal, subscribeRefusals } from './interactions/actions/refusal';
 export type { Refusal } from './interactions/actions/refusal';
 export { actionBindings, bindAction, bindingOptionsOf } from './interactions/actions/binding';
 export type { GestureBinding, BindingOf, BoundGesture, BindingSource } from './interactions/actions/binding';
@@ -238,6 +238,7 @@ export type {
 } from './contributions/types';
 export { liveScope } from './contributions/eligibility';
 export type { EligibilityState } from './contributions/eligibility';
+export type { HeldModifier } from './contributions/heldModifier';
 export { assembleEntries, scopeBindings } from './contributions/assemble';
 export type { AssemblyInputs } from './contributions/assemble';
 export { mergeContributions } from './contributions/merge';
@@ -306,3 +307,7 @@ export type { MenuAccess } from './menus/compoundRows';
 
 export { takeSurfaceKeys } from './interactions/dispatcher/dispatchCore';
 export { beginSurfaceReplay } from './interactions/dispatcher/surface/surfaceReplay';
+export { observeSurfaceText, registerSurfaceTextEditor, surfaceTextEditor } from './interactions/dispatcher/surface/surfaceText';
+export type {
+  OpenSurfaceText, SurfaceTextContent, SurfaceTextEditor, SurfaceTextEditorHandle, SurfaceTextEnd, SurfaceTextEntry,
+} from './interactions/dispatcher/surface/surfaceText';

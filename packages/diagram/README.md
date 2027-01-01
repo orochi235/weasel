@@ -800,7 +800,8 @@ stroked over the fill: a cylinder's rim, a note's fold, a cube's front edges.
 The state-machine figures `'start'` (a filled dot), `'end'` (a ring around a
 dot), and `'bar'` (a fork or join, 6 thick along the box's longer side) keep
 their proportions centered in any box, and fill their solid part in the
-stroke's color.
+stroke's color. A bar standing up that has a label stops short of a strip for it
+at the foot of the box; one without runs the box's whole height.
 
 `registerOutline(name, def)` adds a name, or shadows a built-in until its
 disposer runs. An `OutlineDef` builds `path` in a node's bounds, and optionally
@@ -808,6 +809,11 @@ disposer runs. An `OutlineDef` builds `path` in a node's bounds, and optionally
 for sizing a node to its rows). `outlineFromD(d, { detail, content })` builds one
 from SVG path data in a unit square, and throws on data that does not parse or draws nothing, and on a `content` box with no area or reaching outside that square. A saved name that is not registered paints
 as whatever `'rect'` resolves to and warns once.
+
+Each method's last argument is an `OutlineContext`, whose `labeled` says whether the
+node holds rows, so an outline can leave them room only when there are some.
+`outlinePath`, `contentBox`, and the rest take one too: pass `outlineContextOf(trait)`
+when you draw or measure a node yourself, or a labeled node reads as unlabeled.
 
 `marks` draws more over a box than its rows. A mark with `d` is SVG path data
 in a unit square, stretched over the node's box; it takes `fill`, `stroke`,

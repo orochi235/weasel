@@ -25,7 +25,7 @@ export interface Halves {
   runs?: readonly Run[];
 }
 
-export const isPlain = (run: Run): boolean => run.forwardOps === run.baseOps;
+export const isPlain = (run: Pick<Run, 'forwardOps' | 'baseOps'>): boolean => run.forwardOps === run.baseOps;
 
 export const plainRun = (ops: readonly Op[]): Run => ({ forwardOps: ops, baseOps: ops });
 

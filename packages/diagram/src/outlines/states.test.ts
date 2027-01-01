@@ -29,6 +29,25 @@ describe('state outlines', () => {
     expect(box(outlineSolid('bar', TALL)!)).toEqual({ x: 7, y: 0, width: 6, height: 80 });
   });
 
+  it('stops a labeled bar standing up short of a strip across its foot', () => {
+    const ctx = { labeled: true };
+    expect(box(outlineSolid('bar', TALL, ctx)!)).toEqual({ x: 7, y: 0, width: 6, height: 60 });
+    expect(contentBox('bar', TALL, ctx)).toEqual({ x: 0, y: 60, width: 20, height: 20 });
+    expect(box(outlinePath('bar', WIDE, ctx))).toEqual(box(outlinePath('bar', WIDE)));
+  });
+
+  it('never gives a labeled bar less room as its box widens', () => {
+    for (let height = 1; height <= 60; height++) {
+      let last = { width: 0, height: 0 };
+      for (let width = 1; width <= 80; width++) {
+        const c = contentBox('bar', { x: 0, y: 0, width, height }, { labeled: true });
+        expect(c.width, `${width}x${height}`).toBeGreaterThanOrEqual(last.width);
+        expect(c.height, `${width}x${height}`).toBeGreaterThanOrEqual(last.height - 1e-9);
+        last = c;
+      }
+    }
+  });
+
   it.each(['start', 'end', 'bar'])('lays a %s\'s rows under the figure, sizing a box they fit in', (outline) => {
     const want = { width: 80, height: 20 };
     const b = { x: 0, y: 0, ...boxForContent(outline, want) };

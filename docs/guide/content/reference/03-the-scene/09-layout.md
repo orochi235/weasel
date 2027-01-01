@@ -213,7 +213,7 @@ type DropVerdict = boolean | DropRefusal;
 target refused with the reason beside the pointer, and a release there lands nothing. `refusalOf(verdict)`
 answers the reason, or `null`.
 
-- **`canDropInto`** is the dep that answers it: `(parent, ids) => DropVerdict`. On `false` the layout drop
+- **`canDropInto`** is the dep that answers it: `(parent, ids, leaving?, arriving?) => DropVerdict` ([§3.3](03-the-tree.md#dropping-into-a-parent)). On `false` the layout drop
   treats the container as if it were not there. Absent, a group takes any drop and a mark takes none.
 - **`childVerdict(scene, parent, ids, canDropInto)`** is the one rule for drop, insert, and paste. A locked
   parent, a hidden one, and one whose frame is singular take nothing. The page run and pages apply their own

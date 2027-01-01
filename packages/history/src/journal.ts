@@ -2,6 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
 import { cancelSteps } from './cancelSteps';
 import { entryMethods } from './journalEntries';
+import { _ownJournalInternal } from './journalHandles';
 import { appliedIn, closeScope, openScope, type WriteScope } from './writeLog';
 import { holdingSkips } from './heldSkips';
 import type { Halves } from './runs';
@@ -10,23 +11,6 @@ import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptio
 const RESUMERS = new WeakMap<Journal, () => void>();
 /** A journal opened inside another, to the one it was opened in. */
 const ENCLOSING = new WeakMap<Journal, Journal>();
-
-/** Each journal handle that stands in for another → the one it stands in for: a scene's over the history's own, an
- *  editing session's over its scene's. */
-const STANDS_FOR = new WeakMap<Journal, Journal>();
-
-/** Note that `handle` stands in for `journal`, and answer `handle`. Not part of the public API. */
-export function _standingForInternal(handle: Journal, journal: Journal): Journal {
-  STANDS_FOR.set(handle, journal);
-  return handle;
-}
-
-/** The history's own journal under `handle`, which it knows journals by. Not part of the public API. */
-export function _ownJournalInternal(handle: Journal): Journal {
-  let at = handle;
-  for (let next = STANDS_FOR.get(at); next !== undefined; next = STANDS_FOR.get(at)) at = next;
-  return at;
-}
 
 /** Whether `j` is open, active or suspended: not yet committed or cancelled. Not part of the public API. */
 export function _journalUnclosedInternal(j: Journal): boolean {
@@ -51,6 +35,8 @@ interface Parts {
   label: string;
   /** The selection its commit's entry restores: the one it opened under. */
   selectionBefore: readonly string[] | undefined;
+  /** The key its commit's entry carries whatever its own entries do: a batch's. */
+  coalesceKey: string | undefined;
   /** It has been suspended. */
   sealsParent(): boolean;
   /** Close it as canceled, along with its entries, and answer what tells its listeners. */
@@ -121,7 +107,8 @@ export function _pendingCommitInternal(j: Journal): PendingCommit | null {
   const parts = PARTS.get(j);
   if (!parts) return null;
   const access = _journalAccessInternal(parts.inner);
-  const { coalesceKey, ...halves } = access.pendingOps();
+  const { coalesceKey: shared, ...halves } = access.pendingOps();
+  const coalesceKey = parts.coalesceKey ?? shared;
   if (halves.forwardOps.length === 0) return null;
   const scope = access.writes;
   return {
@@ -144,7 +131,7 @@ export interface PendingCommit {
   /** Closing the journal ends the parent's coalescing run first, so the commit folds into nothing there. */
   sealsParent: boolean;
   selectionBefore?: readonly string[];
-  /** The key every entry it holds was recorded under, which its commit continues on the parent. */
+  /** The key every entry it holds was recorded under, or its batch's, which its commit continues on the parent. */
   coalesceKey?: string;
   /** Where it logs what it writes. */
   scope?: WriteScope;
@@ -176,6 +163,12 @@ export interface BeginJournalOptions {
   /** Coalesce window for the journal's own entries, as
    *  `CreateHistoryOptions.coalesceWindowMs`. Defaults to the parent's. */
   coalesceWindowMs?: CreateHistoryOptions['coalesceWindowMs'];
+}
+
+/** What a history opens a journal with. `batch` makes it a `History.batch`'s, whose entry takes its `coalesceKey`.
+ *  Not part of the public API. */
+export interface JournalOptions extends BeginJournalOptions {
+  batch?: { coalesceKey?: string };
 }
 
 /**
@@ -254,7 +247,7 @@ export interface Journal {
 export function createJournalInternal(
   parent: History,
   adapter: unknown,
-  opts: BeginJournalOptions,
+  opts: JournalOptions,
   /** Hears the journal become active again, suspend, or close. */
   onState?: (state: 'active' | 'suspended' | 'closed') => void,
   inherited: Pick<CreateHistoryOptions, 'coalesceWindowMs' | 'now' | 'debug' | 'selection'> = {},
@@ -380,6 +373,7 @@ export function createJournalInternal(
     children,
     label: opts.label,
     selectionBefore,
+    coalesceKey: opts.batch?.coalesceKey,
     sealsParent: () => suspendedOnce,
     end() {
       close();

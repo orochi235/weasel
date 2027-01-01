@@ -6,6 +6,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
 import { CustomPrograms } from './CustomPrograms';
+import { _resetPaintDrawKindsForTests, registerPaintDrawKind } from '../paintKinds';
+import { kindProgram } from './kindPrograms';
 import { programSourceRegistry, registerProgram, _resetProgramRegistryForTests } from './registerProgram';
 
 const FRAG = `#version 300 es
@@ -59,6 +61,42 @@ describe('CustomPrograms on a restored context', () => {
     programs.restore();
     expect(programs.ensure('fx')).toBeNull();
     expect(programs.registry.has('fx')).toBe(false);
+  });
+});
+
+describe('programs of several paint kinds under one id', () => {
+  const kind = (id: string, frag: string) => registerPaintDrawKind({ id, programs: { p: { glsl: { frag } } }, bind: () => null });
+  beforeEach(() => { _resetPaintDrawKindsForTests(); _resetProgramRegistryForTests(); });
+
+  it('compile apart, and each from its own source again on a restored context', () => {
+    const compiled: string[] = [];
+    const { gpu } = device();
+    const create = gpu.createProgram;
+    gpu.createProgram = (source, options) => {
+      compiled.push((source as { glsl: { frag: string } }).glsl.frag);
+      return create.call(gpu, source, options);
+    };
+    const programs = new CustomPrograms(gpu);
+    kind('k', FRAG);
+    kind('other', OTHER);
+    registerProgram('p', { glsl: { frag: FRAG } });
+    const keys = [kindProgram('k', 'p'), kindProgram('other', 'p'), 'p'] as const;
+    expect(new Set(keys.map((key) => programs.ensure(key))).size).toBe(3);
+    expect(compiled).toEqual([FRAG, OTHER, FRAG]);
+    compiled.length = 0;
+    programs.restore();
+    expect(compiled).toEqual([FRAG, OTHER, FRAG]);
+  });
+
+  it('drop only the disposed kind\'s', () => {
+    const programs = new CustomPrograms(device().gpu);
+    const off = kind('k', FRAG);
+    kind('other', OTHER);
+    programs.ensure(kindProgram('k', 'p'));
+    const kept = programs.ensure(kindProgram('other', 'p'));
+    off();
+    programs.refresh();
+    expect([...programs.registry]).toEqual([[kindProgram('other', 'p'), kept]]);
   });
 });
 

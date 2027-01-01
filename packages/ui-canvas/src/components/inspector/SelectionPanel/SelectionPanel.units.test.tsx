@@ -13,7 +13,7 @@ const properties: NodePropertiesEntry[] = [{
   schema: {
     name: 'Properties',
     members: {
-      'pose.x': { kind: 'number', name: 'X', description: 'x', default: 0, measure: 'length' },
+      'pose.x': { kind: 'number', name: 'X', description: 'x', default: 0, measure: 'position' },
       'pose.y': { kind: 'number', name: 'Y', description: 'y', default: 0 },
     },
   },

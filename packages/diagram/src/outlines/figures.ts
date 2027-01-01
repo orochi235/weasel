@@ -5,7 +5,7 @@
 import { DEG_TO_RAD, boundsOfPath, ellipsePath, transformPath, PathBuilder, polygonFromPoints } from '@weasel-js/geom';
 import { KAPPA } from './flowchart';
 import { insetByShorter } from './storage';
-import type { Bounds, OutlineDef } from './types';
+import type { Bounds, OutlineContext, OutlineDef } from './types';
 
 /** How far a corner of radius r bites into the inscribed rect, per side. */
 const BITE = 1 - Math.SQRT1_2;
@@ -150,9 +150,9 @@ export function figureOver(def: OutlineDef, aspect: number, share: number): Outl
   };
   const { detail, solid } = def;
   return {
-    path: (b) => def.path(figureBox(b)),
-    ...(detail ? { detail: (b: Bounds) => detail(figureBox(b)) } : {}),
-    ...(solid ? { solid: (b: Bounds) => solid(figureBox(b)) } : {}),
+    path: (b, ctx) => def.path(figureBox(b), ctx),
+    ...(detail ? { detail: (b: Bounds, ctx?: OutlineContext) => detail(figureBox(b), ctx) } : {}),
+    ...(solid ? { solid: (b: Bounds, ctx?: OutlineContext) => solid(figureBox(b), ctx) } : {}),
     content: ({ x, y, width: w, height: h }) => ({ x, y: y + h * share, width: w, height: h * (1 - share) }),
     boxForContent: (c) => ({ width: c.width, height: c.height / (1 - share) }),
   };

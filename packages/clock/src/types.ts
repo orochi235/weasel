@@ -1,4 +1,4 @@
-import type { Transport } from '@msb235/blits';
+import type { CatchUp, Transport } from '@msb235/blits';
 
 /**
  * What a caller declares to get a clock: how long a pass runs, how many
@@ -44,13 +44,17 @@ export interface ClockSpec {
    *  the history it keeps; a seek further back lands on the earliest time
    *  kept, though a `reset` still starts the run over, and a new `duration`, `loop`, declaration or override that
    *  ends the run before the earliest time kept makes the mix again, so what was cued on it is gone. Default: the run's
-   *  length when it ends, else two passes, else one minute; `Infinity` keeps
+   *  length when it ends, else two passes, else one minute, and longer once the run is made longer; `Infinity` keeps
    *  it all. Ignored without a `mix`, which seeks anywhere. */
   keep?: number;
   /** ms of the run between the copies a `mix`'s history keeps of a patch's state. A seek back restores the nearest
    *  copy and steps on from it in one step, so a patch stepped by the frame's gap lands only near where it stood;
    *  at or under the frame's length it lands exactly there, for a copy a frame. Default: blits' own, 200. */
   keepEvery?: number;
+  /** How a patch that steps catches a subject up over frames it was not read in, for every voice on the `mix` that does
+   *  not say: `'frames'` steps it once for each, as if it had been read all along, as far back as `keep` reaches.
+   *  Default: blits' own, `'exact'`, one step over the whole gap. Ignored without a `mix`. */
+  catchUp?: CatchUp;
 }
 
 /** What a clock needs of the blits `Mix` that `ClockSpec.mix` makes. */

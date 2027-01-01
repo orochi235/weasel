@@ -1,4 +1,4 @@
-import type { History, Journal } from '@weasel-js/history';
+import type { History, HistoryBatchOptions, Journal } from '@weasel-js/history';
 import type { Reflection } from '@weasel-js/registry';
 import type { SceneHistoryPersistence, SceneReplay } from './undo/historyForm';
 import type { LayoutStrategy } from '../../layout/types';
@@ -77,6 +77,8 @@ export interface SceneHistory extends History {
   /** As {@link History.recordEntry}. Called inside an open `scene.batch`, the ops join that batch's entry, whose
    *  label and options stand, and are taken back with it when it throws. */
   recordEntry(...args: Parameters<History['recordEntry']>): void;
+  /** {@link Scene.batch}: scene edits made in `write` join the entry too, and with a journal open it lands there. */
+  batch<T>(label: string, write: () => T, options?: HistoryBatchOptions): T;
   /** Every journal opened on this history and not yet closed, suspended ones included, and the one the scene's
    *  active-journal accessor answers. `loadState` throws while there is one. */
   openJournals(): readonly Journal[];
@@ -358,6 +360,14 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  `applyBatch`, `history.apply` / `applyOps` and `recordEntry` (the facade's and a journal's), which exist
    *  to record. */
   untracked<T>(fn: () => T): T;
+  /** Tie what a caller keeps beside the scene to the edit it is made in. `commit` runs once the outermost edit open
+   *  now has landed (a `batch`, an `untracked`, an `applyBatch`, an undo or redo), after its entry is recorded and
+   *  before the scene's subscribers hear of it; outside any edit it runs at once. `revert` runs instead when that
+   *  edit, or one nested in it that `whenLanded` was called in, throws and is taken back: after the scene is as it was
+   *  before, newest first, and for a nested edit whose throw is caught, before the enclosing one goes on.
+   *  An edit that has landed never reverts: a later undo, or a journal's cancel, calls neither.
+   *  An edit `commit` makes is one of its own. A hook run later that throws is logged, and the rest still run. */
+  whenLanded(hooks: import('./undoRecording/landings').SceneLandingHooks): void;
   /** Read-only snapshot of every history entry currently reachable from
    *  the present state. Oldest applied first, then redoable entries in
    *  the order they'd be re-applied. Each entry id is stable. */

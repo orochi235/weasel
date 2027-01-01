@@ -42,6 +42,20 @@ describe('copying with a page selected', () => {
   });
 });
 
+describe('pasting a path effect with its sources', () => {
+  it('names the pasted sources in its record of those it found hidden', () => {
+    const scene: S = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: rect(0), data: { label: 'a' } });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: rect(100), data: { label: 'b' } });
+    const fx = scene.add({
+      kind: 'mark', layer: 'main', pose: rect(0), dependsOn: [a, b], derivePath: between,
+      data: { label: 'fx', pathEffect: { kind: 'tween', steps: 1, hideSources: true, foundHidden: [b] } } as D,
+    });
+    const { byLabel } = paste(scene, [a, b, fx]);
+    expect(byLabel.get('fx')!.data).toMatchObject({ pathEffect: { foundHidden: [byLabel.get('b')!.id] } });
+  });
+});
+
 describe('pasting at a drop point', () => {
   it('lands the cluster by the nodes it places, not an edge whose stored pose its path does not follow', () => {
     const scene: S = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });

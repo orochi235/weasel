@@ -84,6 +84,13 @@ export type ProgramSource =
 /** The authored WGSL behind a generated paint program. */
 export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
 
+/** A frozen copy of `source`, which a later write to the caller's objects cannot reach. */
+export function snapshotSource({ glsl, wgsl }: ProgramSource): ProgramSource {
+  return Object.freeze(glsl
+    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
+    : { wgsl: Object.freeze({ ...wgsl! }) });
+}
+
 /** Whether `a` and `b` hold the same source in every language. */
 export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
   const same = (x?: ShaderSource, y?: ShaderSource) => x === y
@@ -97,29 +104,20 @@ export type ProgramSourceRegistry = ExtensionRegistry<ProgramSource>;
 
 const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program', same: sameProgramSource });
 const registerSource = registry.register;
-registry.register = (id, source, options) => {
-  const { glsl, wgsl } = source;
-  const snapshot = glsl
-    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
-    : { wgsl: Object.freeze({ ...source.wgsl! }) };
-  const authored = wgsl && authoredPaintWgsl.get(wgsl);
-  if (authored && snapshot.wgsl) authoredPaintWgsl.set(snapshot.wgsl, authored);
-  return registerSource(id, Object.freeze(snapshot), options);
-};
+registry.register = (id, source, options) => registerSource(id, snapshotSource(source), options);
 
-/** Every registered program's source, keyed by program id. `register` on it returns the release
+/** The source of every program registered on its own, keyed by program id; a paint kind's are in its own `programs`.
+ *  `register` on it returns the release
  *  `registerProgram` does not. */
 export const programSourceRegistry: ProgramSourceRegistry = registry;
-
-/** @internal Whether another owner holds the shader source. */
-export const programHasOtherHolders = registry.hasOtherHolders;
 
 /** @internal Test helper — do not call from product code. */
 export function _resetProgramRegistryForTests(): void {
   registry.clear();
 }
 
-/** The source registered under `id`, or `null` when nothing is. */
+/** The source `registerProgram` registered under `id`, or `null` when nothing is. A paint kind's programs are its own:
+ *  read them from `paintDrawKindRegistry.get(kind)?.programs`. */
 export function getProgramSource(id: string): ProgramSource | null {
   return registry.get(id) ?? null;
 }

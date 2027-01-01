@@ -1,10 +1,11 @@
 /**
- * Which node a recorded add or removal is of, told apart from another later given the same id.
+ * Which node a recorded op is of, told apart from another later given the same id. A scene keeps one of these for its
+ * nodes and one for its layers; "node" below stands for either.
  *
- * A recorded op notes the node object it put in or took. Undoing a removal, or redoing an add, brings its node back as
- * a new object with the same identity. A node an edit placed independently under the same id has its own identity.
+ * A recorded op notes the node object it put in, took, or edited. Undoing a removal, or redoing an add, brings its node
+ * back as a new object with the same identity. A node an edit placed independently under the same id has its own
+ * identity.
  */
-import type { NodeId } from '@weasel-js/routing';
 
 /** A class extending this adds its private fields to the object its constructor is handed. */
 class Stamped {
@@ -47,14 +48,20 @@ export type OtherNodes = readonly (readonly [id: string, node: number])[];
 export interface Adoption {
   /** The node an op has under `id`: the one `others` lists, else the one live there, or while none is, the one
    *  every op that names `id` and lists no other shares. */
-  node(id: NodeId, others: OtherNodes | undefined): object;
+  node(id: string, others: OtherNodes | undefined): object;
 }
 
-type Taken = readonly { id: NodeId }[];
+type Taken = readonly { readonly id: string }[];
 
 export interface NodeLineage {
+  /** The node live under `id`, for an op that edits it in place to note. */
+  edited(id: string): Noted;
+  /** The node live under `id`. */
+  live(id: string): object | undefined;
   /** An op that `noted` a node before put it under `id`: what it notes now. */
-  made(id: NodeId, noted: Noted): Noted;
+  made(id: string, noted: Noted): Noted;
+  /** The undo of an add is about to take out the node under `id`. */
+  unmaking(id: string): void;
   /** An edit nobody recorded added a node, or removed the nodes `removed` names. */
   unrecorded(removed?: Taken, heldIds?: () => ReadonlySet<string>): void;
   /** What a removal about to take `taken` notes, when it has `noted` nothing yet. */
@@ -105,11 +112,11 @@ function compact(slots: readonly PeerSlot[]): PeerSlot[] {
 
 /** Peer removals wait in order, without keeping their departed nodes or identities alive. */
 export function createPeerTakes() {
-  const taken = new Map<NodeId, PeerSlot[]>();
+  const taken = new Map<string, PeerSlot[]>();
   let count = 0;
   let sweepAt = 64;
-  let saved: Map<NodeId, PeerSlot[] | undefined> | null = null;
-  const save = (id: NodeId): void => {
+  let saved: Map<string, PeerSlot[] | undefined> | null = null;
+  const save = (id: string): void => {
     if (saved !== null && !saved.has(id)) saved.set(id, taken.get(id)?.slice());
   };
   const sweep = (): void => {
@@ -123,7 +130,7 @@ export function createPeerTakes() {
     sweepAt = Math.max(64, count * 2);
   };
   return {
-    note(id: NodeId, identity: object): void {
+    note(id: string, identity: object): void {
       save(id);
       const ref = new WeakRef(identity);
       const stack = taken.get(id);
@@ -131,7 +138,7 @@ export function createPeerTakes() {
       else stack.push(ref);
       if (++count >= sweepAt && saved === null) sweep();
     },
-    back(id: NodeId): object | undefined {
+    back(id: string): object | undefined {
       const stack = taken.get(id);
       if (stack === undefined) return undefined;
       save(id);
@@ -172,7 +179,7 @@ export function createPeerTakes() {
 
 /** IDs an unrecorded edit vacated while history could still name their nodes. */
 function createVacatedIds() {
-  const ids = new Set<NodeId>();
+  const ids = new Set<string>();
   let sweepAt = 64;
   return {
     note(removed: Taken, heldIds?: () => ReadonlySet<string>): void {
@@ -182,7 +189,7 @@ function createVacatedIds() {
       for (const id of ids) if (!held.has(id)) ids.delete(id);
       sweepAt = Math.max(64, ids.size * 2);
     },
-    has: (id: NodeId) => ids.has(id),
+    has: (id: string) => ids.has(id),
     size: () => ids.size,
     clear(): void {
       ids.clear();
@@ -191,14 +198,30 @@ function createVacatedIds() {
   };
 }
 
-export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLineage {
-  /** An op has noted a node, and a removal has. */
+/** An {@link Adoption} over `nodes`. `adopted` is told of each op read, and whether it names a node other than the one now
+ *  under its id. */
+function createAdoption(nodes: { get(id: string): object | undefined }, adopted: (another: boolean) => void): Adoption {
+  const absent = new Map<string, object>();
+  const others = new Map<number, object>();
+  return {
+    node(id, listed) {
+      const other = listed?.find((o) => o[0] === id)?.[1];
+      adopted(other !== undefined);
+      return other === undefined ? nodes.get(id) ?? standIn(absent, id) : standIn(others, other);
+    },
+  };
+}
+
+export function createNodeLineage(nodes: { get(id: string): object | undefined }): NodeLineage {
+  /** An op has noted a node, and one other than the add that made it has. */
   let noting = false;
-  let removing = false;
+  let shared = false;
   let mixed = false;
   let peer = false;
   const vacated = createVacatedIds();
   const peerTakes = createPeerTakes();
+  /** Nodes a peer's undo of an add took out, for its redo to bring back: the wire names a redone add as a fresh one. */
+  const peerUnmade = createPeerTakes();
   const numbers = new WeakMap<object, number>();
   let lastNumber = 0;
   let current: Adoption | null = null;
@@ -210,45 +233,43 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
     if (number !== undefined) numbers.set(Lineage.of(node), number);
   }
 
-  const adoption = (): Adoption => {
-    const absent = new Map<NodeId, object>();
-    const others = new Map<number, object>();
-    return {
-      node(id, listed) {
-        noting = removing = true;
-        const other = listed?.find((o) => o[0] === id)?.[1];
-        if (other === undefined) return nodes.get(id) ?? standIn(absent, id);
-        mixed = true;
-        return standIn(others, other);
-      },
-    };
-  };
+  const adoption = (): Adoption => createAdoption(nodes, (another) => {
+    noting = shared = true;
+    if (another) mixed = true;
+  });
 
   return {
-    made(id, noted) {
+    edited(id) {
+      noting = shared = true;
+      return nodes.get(id);
+    },
+    live: (id) => nodes.get(id),
+    unmaking(id) {
+      const node = peer && noting ? nodes.get(id) : undefined;
+      if (node !== undefined) peerUnmade.note(id, Lineage.of(node));
+    },
+    made(id, before) {
       if ((peer && noting) || vacated.has(id)) {
         mixed = true;
         vacated.clear();
       }
+      const noted = before ?? (peer ? peerUnmade.back(id) : undefined);
       const node = nodes.get(id);
       if (node === undefined) return noted;
       noting = true;
-      // Only a removal notes a node another op did, and then has to find this one from that.
-      if (noted === undefined || noted === node || !removing) return node;
+      // While only adds have noted nodes, no other op has to find this one from the one it noted.
+      if (noted === undefined || noted === node || !shared) return node;
       restoreIdentity(noted, node);
       return noted;
     },
     unrecorded(removed, heldIds) {
       if (!noting || mixed) return;
-      if (removed === undefined) {
-        mixed = true;
-        vacated.clear();
-        return;
-      }
-      vacated.note(removed, heldIds);
+      if (removed !== undefined) return vacated.note(removed, heldIds);
+      mixed = true;
+      vacated.clear();
     },
     taking(taken) {
-      noting = removing = true;
+      noting = shared = true;
       if (taken.length === 1 && !peer) return [nodes.get(taken[0]!.id)];
       const noted: Noted[] = [];
       for (const { id } of taken) {
@@ -296,15 +317,16 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
       const outer = peer;
       peer = true;
       try {
-        return peerTakes.transaction(fn);
+        return peerTakes.transaction(() => peerUnmade.transaction(fn));
       } finally {
         peer = outer;
       }
     },
     forget() {
-      noting = removing = mixed = false;
+      noting = shared = mixed = false;
       vacated.clear();
       peerTakes.clear();
+      peerUnmade.clear();
     },
   };
 }

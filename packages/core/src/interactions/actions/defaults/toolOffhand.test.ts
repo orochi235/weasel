@@ -39,7 +39,7 @@ describe('createToolOffhandAction', () => {
     const popSpy = vi.fn();
     const activeTool = {
       active: 'select',
-      hotkeyStack: [],
+      hotkeyStack: [], hotkeyHolds: [],
       setActive: () => {},
       pushHotkey: pushSpy,
       popHotkey: popSpy,
@@ -55,7 +55,7 @@ describe('createToolOffhandAction', () => {
       } as never,
       { params: { toolId: 'hand' } },
     );
-    expect(pushSpy).toHaveBeenCalledWith('hand');
+    expect(pushSpy).toHaveBeenCalledWith('hand', undefined);
     expect(releaseSpy).not.toHaveBeenCalled();
     handle.onEnd?.({} as never, 'commit');
     expect(releaseSpy).toHaveBeenCalledTimes(1);
@@ -65,7 +65,7 @@ describe('createToolOffhandAction', () => {
   it('start resolves thunk-form params at call time', () => {
     const pushSpy = vi.fn();
     const activeTool = {
-      active: 'select', hotkeyStack: [], setActive: () => {},
+      active: 'select', hotkeyStack: [], hotkeyHolds: [], setActive: () => {},
       pushHotkey: pushSpy, popHotkey: () => {},
     };
     const action = createToolOffhandAction([]);
@@ -74,7 +74,7 @@ describe('createToolOffhandAction', () => {
       { deps: { activeTool } } as never,
       { params: () => ({ toolId: 'eyedropper' }) },
     );
-    expect(pushSpy).toHaveBeenCalledWith('eyedropper');
+    expect(pushSpy).toHaveBeenCalledWith('eyedropper', undefined);
   });
 
   it('start is a no-op when activeTool dep is missing', () => {
@@ -87,7 +87,7 @@ describe('createToolOffhandAction', () => {
   it('start is a no-op when params.toolId is missing', () => {
     const pushSpy = vi.fn();
     const activeTool = {
-      active: 'select', hotkeyStack: [], setActive: () => {},
+      active: 'select', hotkeyStack: [], hotkeyHolds: [], setActive: () => {},
       pushHotkey: pushSpy, popHotkey: () => {},
     };
     const action = createToolOffhandAction([]);

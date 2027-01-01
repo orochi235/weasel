@@ -105,7 +105,10 @@ const MIDDLE: readonly number[] = [0.5];
 
 /** Every place graph node `node`'s port `port` may sit, with the node standing at `bounds`. */
 export function graphPortSites(node: GraphNode, bounds: Bounds, port: string): readonly Port[] {
-  const trait = { ...(node.ports !== undefined ? { ports: node.ports } : {}), ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  const trait = {
+    ...(node.ports !== undefined ? { ports: node.ports } : {}),
+    ...(node.outline !== undefined ? { outline: node.outline } : {}), ...(node.labeled !== undefined ? { labeled: node.labeled } : {}),
+  };
   return portSitesOf({ id: node.id, kind: 'mark', data: null }, bounds, port, { read: () => trait });
 }
 

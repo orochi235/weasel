@@ -1,6 +1,6 @@
 export { createReflectable, createValuesReader } from './extensions/reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensions/extensionRegistry';
-export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions, OwnedExtensionRegistry } from './extensions/extensionRegistry';
+export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions } from './extensions/extensionRegistry';
 export { createEmitter, createKeyedEmitter, type Emitter, type KeyedEmitter } from './signals/emitter';
 export { createChangeBatch, type ChangeBatch, type ChangeBatchOptions } from './signals/changeBatch';
 export { createValueStore, type ValueStore } from './signals/valueStore';

@@ -101,6 +101,7 @@ export const ActionButton = forwardRef(function ActionButton(props: ActionButton
         id={menu?.id ?? native.id}
         type="button"
         data-form={form}
+        data-words={form === 'bar' && words ? '' : undefined}
         aria-label={label}
         {...(palette ? { 'aria-current': active ? 'true' : undefined } : { 'aria-pressed': active })}
         {...appearance}

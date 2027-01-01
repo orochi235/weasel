@@ -82,6 +82,8 @@ export type ToFrame =
   /** What changed of the inputs `init` sent, in one message so the frame renders them together. A key it lacks is unchanged;
    *  one holding `undefined` changed to that. */
   | { type: 'inputs'; config?: unknown; state?: unknown; globals?: StoryGlobals }
+  /** How many `setConfig` messages from this frame the config it was last sent includes, those the trial dropped too. */
+  | { type: 'writes'; taken: number }
   | { type: 'vars.set'; name: string; value: string | null }
   /** Run axe over the story's own subtree. Answered by `a11y` carrying the same `id`. */
   | { type: 'a11y.run'; id: string }

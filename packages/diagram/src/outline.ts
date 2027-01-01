@@ -9,9 +9,9 @@
  */
 import { transformPath, rectPath, type Path } from '@weasel-js/geom';
 import { resolveOutline, type BuiltinOutline } from './outlines/table';
-import type { Bounds } from './outlines/types';
+import type { Bounds, OutlineContext } from './outlines/types';
 
-export type { Bounds, OutlineDef } from './outlines/types';
+export type { Bounds, OutlineContext, OutlineDef } from './outlines/types';
 export type { BuiltinOutline } from './outlines/table';
 export { outlineFromD, outlineRegistry, registerOutline } from './outlines/table';
 
@@ -21,26 +21,28 @@ export { outlineFromD, outlineRegistry, registerOutline } from './outlines/table
 export type Outline = BuiltinOutline | (string & {}) | Path;
 
 /** The path `outline` describes inside `bounds`. A zero-area box gives a
- *  zero-area rect rather than a degenerate polygon. */
-export function outlinePath(outline: Outline, bounds: Bounds): Path {
+ *  zero-area rect rather than a degenerate polygon. Pass the node's own `ctx`
+ *  ({@link outlineContextOf} reads it off a trait) here and to the functions
+ *  below, or a labeled node is drawn and measured as an unlabeled one. */
+export function outlinePath(outline: Outline, bounds: Bounds, ctx?: OutlineContext): Path {
   const { x, y, width: w, height: h } = bounds;
   if (w <= 0 || h <= 0) return rectPath(x, y, Math.max(w, 0), Math.max(h, 0));
   if (typeof outline !== 'string') return transformPath(outline, [w, 0, 0, h, x, y]);
-  return resolveOutline(outline).path(bounds);
+  return resolveOutline(outline).path(bounds, ctx);
 }
 
 /** The strokes `outline` draws over its fill — a cylinder's rim, a note's
  *  fold — or null when it has none. */
-export function outlineDetail(outline: Outline, bounds: Bounds): Path | null {
+export function outlineDetail(outline: Outline, bounds: Bounds, ctx?: OutlineContext): Path | null {
   if (typeof outline !== 'string' || bounds.width <= 0 || bounds.height <= 0) return null;
-  return resolveOutline(outline).detail?.(bounds) ?? null;
+  return resolveOutline(outline).detail?.(bounds, ctx) ?? null;
 }
 
 /** What `outline` fills in its stroke's color over its fill — a start state's
  *  dot — or null when it has none. */
-export function outlineSolid(outline: Outline, bounds: Bounds): Path | null {
+export function outlineSolid(outline: Outline, bounds: Bounds, ctx?: OutlineContext): Path | null {
   if (typeof outline !== 'string' || bounds.width <= 0 || bounds.height <= 0) return null;
-  return resolveOutline(outline).solid?.(bounds) ?? null;
+  return resolveOutline(outline).solid?.(bounds, ctx) ?? null;
 }
 
 /**
@@ -49,14 +51,16 @@ export function outlineSolid(outline: Outline, bounds: Bounds): Path | null {
  * a parallelogram's lean are outside its own box, and a label placed against
  * the bounding box lands there and gets clipped away by the silhouette.
  */
-export function contentBox(outline: Outline, bounds: Bounds): Bounds {
+export function contentBox(outline: Outline, bounds: Bounds, ctx?: OutlineContext): Bounds {
   if (typeof outline !== 'string') return bounds;
-  return resolveOutline(outline).content?.(bounds) ?? bounds;
+  return resolveOutline(outline).content?.(bounds, ctx) ?? bounds;
 }
 
 /** The box whose {@link contentBox} is at least `content` — the inverse, for
  *  sizing a node to what its rows measured. */
-export function boxForContent(outline: Outline, content: Pick<Bounds, 'width' | 'height'>): Pick<Bounds, 'width' | 'height'> {
+export function boxForContent(
+  outline: Outline, content: Pick<Bounds, 'width' | 'height'>, ctx?: OutlineContext,
+): Pick<Bounds, 'width' | 'height'> {
   if (typeof outline !== 'string') return content;
-  return resolveOutline(outline).boxForContent?.(content) ?? content;
+  return resolveOutline(outline).boxForContent?.(content, ctx) ?? content;
 }

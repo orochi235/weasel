@@ -4,9 +4,10 @@ import { startAutoPathsOf } from '../config/autoConfig';
 import { applyConfigWrite, type ConfigWriteSchema } from '../config/configWrite';
 import { type ConfigLeafSchema, configLeafAt, configLeaves } from '../config/leaves';
 import { configValueAt, isConfigPathUnder } from '../config/path';
-import type { ResolvedConfig } from '../config/types';
+import type { ConfigPathWrite, ResolvedConfig } from '../config/types';
 
 type Write = (path: string, value: unknown) => void;
+type WriteAll = (writes: readonly ConfigPathWrite[]) => void;
 type SetAuto = (fn: (prev: ReadonlySet<string>) => ReadonlySet<string>) => void;
 
 const startSet = (resolved: ResolvedConfig): ReadonlySet<string> =>
@@ -77,7 +78,7 @@ export function usePanelWrites(
   { given, auto, shape, setOwnAuto }: ReturnType<typeof usePanelAuto>,
   schema: ConfigWriteSchema,
   config: Record<string, unknown>,
-  writes: { setConfig: Write; draftConfig?: Write },
+  writes: { setConfig: Write; setConfigs?: WriteAll; draftConfig?: Write },
   shown?: unknown,
 ) {
   const drafts = useDraftedOver(schema, shape);
@@ -89,36 +90,48 @@ export function usePanelWrites(
       else now.delete(path);
       return now;
     });
+  /** The write the owner hears for `value` at `path`, if any, with the panel's own auto set following it. */
+  const pinned = (path: string, value: unknown): ConfigPathWrite | undefined => {
+    if (given) return { path, value };
+    // Folded into the latest set, not this render's: a reset of several leaves writes each in one event.
+    setOwnAuto((prev) => {
+      const { autoPaths } = applyConfigWrite(schema, config, [...prev], path, value);
+      return autoPaths.length === prev.size && autoPaths.every((p) => prev.has(p))
+        ? prev
+        : new Set(autoPaths);
+    });
+    // A field written into an auto object pins the object from what it read while auto, so the whole object is
+    // written; any other write stores what `value` holds, its sentinels read as what is held there.
+    if (isAuto(value)) return undefined;
+    const next = applyConfigWrite(schema, config, [...auto], path, value, shown).config;
+    // A value holding nothing but sentinels writes nothing.
+    if (next === config) return undefined;
+    const at = [...auto].find((p) => p !== path && isConfigPathUnder(path, p)) ?? path;
+    return { path: at, value: configValueAt(next, at) };
+  };
   const pinning =
     (write: Write): Write =>
     (path, value) => {
-      if (given) {
-        write(path, value);
-        return;
-      }
-      // Folded into the latest set, not this render's: a reset of several leaves writes each in one event.
-      setOwnAuto((prev) => {
-        const { autoPaths } = applyConfigWrite(schema, config, [...prev], path, value);
-        return autoPaths.length === prev.size && autoPaths.every((p) => prev.has(p))
-          ? prev
-          : new Set(autoPaths);
-      });
-      // A field written into an auto object pins the object from what it read while auto, so the whole object is
-      // written; any other write stores what `value` holds, its sentinels read as what is held there.
-      if (!isAuto(value)) {
-        const next = applyConfigWrite(schema, config, [...auto], path, value, shown).config;
-        // A value holding nothing but sentinels writes nothing.
-        if (next === config) return;
-        const at = [...auto].find((p) => p !== path && isConfigPathUnder(path, p)) ?? path;
-        write(at, configValueAt(next, at));
-      }
+      const to = pinned(path, value);
+      if (to) write(to.path, to.value);
     };
   const settle = pinning(writes.setConfig);
-  const setConfig: Write = (path, value) => {
-    // A group's write settles every leaf under it, so it ends their drafts too.
+  // A group's write settles every leaf under it, so it ends their drafts too.
+  const endDrafts = (path: string): void => {
     for (const at of [...drafts.keys()]) if (isConfigPathUnder(at, path)) drafts.delete(at);
+  };
+  const setConfig: Write = (path, value) => {
+    endDrafts(path);
     settle(path, value);
   };
+  const writeAll = writes.setConfigs;
+  const setConfigs: WriteAll | undefined =
+    writeAll &&
+    ((all) => {
+      for (const { path } of all) endDrafts(path);
+      const heard = all.flatMap(({ path, value }) => pinned(path, value) ?? []);
+      if (heard.length > 0) writeAll(heard);
+    });
   const draft = writes.draftConfig && pinning(writes.draftConfig);
   const draftConfig: Write | undefined =
     draft &&
@@ -149,5 +162,5 @@ export function usePanelWrites(
   };
   // An owner tracking the set may know its panel by the writer an action is told, so it is told the owner's own.
   const actionConfig = given ? writes.setConfig : setConfig;
-  return { setRowAuto, setConfig, actionConfig, draftConfig, cancelDraft };
+  return { setRowAuto, setConfig, setConfigs, actionConfig, draftConfig, cancelDraft };
 }

@@ -6,7 +6,7 @@ import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import type { ReactNode } from 'react';
 import type { ZoomRange } from '../canvas/CameraInput';
 import type { AutoReports } from '../config/autoReports';
-import type { ResolvedConfig } from '../config/types';
+import type { ConfigPathWrite, ResolvedConfig } from '../config/types';
 import type { TrialGuidesChrome } from '../rulers/types';
 import type { SavedSnapshot } from '../state/types';
 
@@ -260,6 +260,8 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
    *  as one undo step with the `setConfig` it settles on, however long the edit pauses. A `<ControlPanel>`'s
    *  `draftConfig`. A context built without one drafts through `setConfig`. */
   draftConfig?: (key: string, value: unknown) => void;
+  /** Writes several values as one undo step: a `<ControlPanel>`'s `setConfigs`. */
+  setConfigs?: (writes: readonly ConfigPathWrite[]) => void;
   /** The lab's values for the schema `configSchema` is drawn over, which `config` does not hold.
    *  `setConfig` writes a path of that schema there. */
   overValues?: Readonly<Record<string, unknown>>;

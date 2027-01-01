@@ -59,7 +59,7 @@ export const KIND_ATTRS: Record<PrefKind, KindAttrs> = {
     control: control(['input', 'slider']),
     scale: choice('Scale', 'How its slider spaces values along the track: log gives even ratios even distances, for a range above zero; sqrt spreads the low end less. Typed values, step and stops are unchanged.', ['linear', 'log', 'sqrt']),
     endless: choice('Endless', 'Which ends have no limit.', ['min', 'max', 'both']),
-    measure: choice('Measure', 'What kind of quantity it is. A length is stored in world units and shown in the units of the node it belongs to.', ['length']),
+    measure: choice('Measure', 'What kind of quantity it is. A length or a position is stored in world units and shown in the units of the node it belongs to; only a position moves with where those units start.', ['length', 'position']),
   },
   boolean: { control: control(['checkbox', 'switch', 'toggle']) },
   string: { control: control(['input', 'textarea']) },

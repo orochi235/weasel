@@ -62,7 +62,7 @@ configure it, with the engine's defaults.
 ## What an entry restores
 
 - **The document.** An entry holds the scene's own ops for the writes an edit made, whichever way the edit
-  was made. An undo restores those writes; for an `applyBatch` entry it does not call the ops' `invert()` or
+  was made, and beside them the `external()` part an op named. An undo restores those writes; for an `applyBatch` entry it does not call the ops' `invert()` or
   the adapter again.
 - **An op that wrote no scene state** (a selection change handed to `applyBatch`, an app's op over its own
   store) is held as itself beside the scene's writes, bound to the adapter `applyBatch` was given, and a

@@ -1,13 +1,14 @@
 import { useLatest } from '@weasel-js/react';
 import { useMemo, useRef } from 'react';
 import type { AnnotationsApi } from '../annotations/types';
-import type { ResolvedConfig } from '../config/types';
+import type { ConfigPathWrite, ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { TrialConfigChangeHandler } from './trialConfigChange';
 import type { MountedTrialHistory } from './trialHistory';
 import { type ConfigWrite, useConfigWrites, useShowConfig } from './useConfigWrites';
 import { useOverWrites } from './useOverWrites';
+import { useSeveralWrites } from './useSeveralWrites';
 import { type StateWrite, useStateWrites } from './useStateWrites';
 import { type TrialSnapshot, useTrialSnapshot } from './useTrialSnapshot';
 import { useWriteGestures } from './useWriteGestures';
@@ -54,8 +55,13 @@ export interface TrialWrites {
    *  history where it has one that batches. A path of
    *  the schema the config is drawn over goes to the lab's `over` instead,
    *  recorded the same way. A write after drafts to the same path is the value
-   *  their edit settled on: it joins their entry, and ends it. */
+   *  their edit settled on: it joins their entry, and ends it. A value holding settings of both, the whole
+   *  config's say, is split between them, as `setConfigs` lands several. */
   setConfig: ConfigWrite;
+  /** Write several values as one step, on the lab's `over` or the trial: one undo restores them all, and
+   *  `onConfigChange` and the handlers each run once, after the last. An instrument's own history that does not
+   *  batch takes a step for the trial's and one for the `over`'s. */
+  setConfigs: (writes: readonly ConfigPathWrite[]) => void;
   /** Write a value an edit is passing through, as `setConfig` does, into an entry
    *  that stays open, however long the edit pauses, until a `setConfig` to the
    *  same path settles it or another edit intervenes: a slider's drag is one step. */
@@ -109,7 +115,7 @@ export function useTrialWrites({
     gestures,
   });
   const over = useOverWrites(schema);
-  const { setConfig, draftConfig } = useConfigWrites({
+  const { setConfig: writeOne, draftConfig } = useConfigWrites({
     store,
     trialId,
     instrument,
@@ -122,9 +128,24 @@ export function useTrialWrites({
     over,
     asRun,
   });
+  const { setConfig, setConfigs } = useSeveralWrites({
+    store,
+    trialId,
+    instrument,
+    schema,
+    stored,
+    changes,
+    ownHistory,
+    lastWriteRef: lastWrite,
+    gestures,
+    over,
+    asRun,
+    snapshot,
+    writeOne,
+  });
   const showConfig = useShowConfig({ store, trialId, schema, stored, over, asRun });
   return useMemo(
-    () => ({ snapshot, setState, draftState, setConfig, draftConfig, showConfig }),
-    [snapshot, setState, draftState, setConfig, draftConfig, showConfig],
+    () => ({ snapshot, setState, draftState, setConfig, setConfigs, draftConfig, showConfig }),
+    [snapshot, setState, draftState, setConfig, setConfigs, draftConfig, showConfig],
   );
 }

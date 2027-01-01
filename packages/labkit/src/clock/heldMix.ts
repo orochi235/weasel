@@ -61,6 +61,9 @@ function open(spec: ClockCapability, keep: number): OpenRun | null {
     keep,
     // Under a step, so a sum of steps that rounds short of one still keeps a copy.
     keepEvery: step / 2,
+    // It is played with its subjects read at every frame, where stepping through the frames missed would do so again
+    // for each time read.
+    catchUp: spec.catchUp ?? 'exact',
     mix: (t) => {
       transport = t;
       return make(t);

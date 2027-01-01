@@ -16,6 +16,7 @@ import { outlineOf } from './dataTypes';
 import { asideFace, ownRowFont, rowTextStyle } from './rowStyle';
 import type { IconSpec } from '@weasel-js/icons';
 import { outlinePath, type Outline } from './outline';
+import { specContextOf } from './outlineContext';
 import { boundsOfPath } from '@weasel-js/geom';
 import { buildTurned, clickedPose } from './uprightBuild';
 import * as coreOps from '@weasel-js/core/ops';
@@ -83,13 +84,13 @@ export function stencilBody(
   return { spec, measure, size: { width, height } };
 }
 
-/** A zero-size box — a click rather than a drag — becomes `size` with the figure `outline` draws centered on where it
+/** A zero-size box — a click rather than a drag — becomes `size` with the figure `spec`'s outline draws centered on where it
  *  landed: a start dot over its label strip lands on the point, not the box around both. Only the box changes: a turn
  *  the pose carries, as under a turned container, is kept, as a drag keeps it. */
-function placedBounds(outline: Outline, size: { width: number; height: number }, b: RectPose): RectPose {
+function placedBounds(spec: BodySpec, size: { width: number; height: number }, b: RectPose): RectPose {
   if (b.width > 0 && b.height > 0) return b;
   const box = { x: -size.width / 2, y: -size.height / 2, ...size };
-  const drawn = boundsOfPath(outlinePath(outline, box));
+  const drawn = boundsOfPath(outlinePath(spec.outline, box, specContextOf(spec)));
   const offset = drawn.width > 0 || drawn.height > 0 ? { x: drawn.x + drawn.width / 2, y: drawn.y + drawn.height / 2 } : { x: 0, y: 0 };
   return clickedPose(b, size, offset);
 }
@@ -116,7 +117,7 @@ export function stencilInsertOps<TLayer extends string>(
   const id = opts.newId();
   const style = { ...(opts.style ?? DEFAULT_NODE_STYLE), ...stencil.style };
   const { spec, measure, size } = stencilBody(stencil, opts);
-  const at = placedBounds(stencil.outline, size, bounds);
+  const at = placedBounds(spec, size, bounds);
   const font = opts.font ?? DEFAULT_FONT;
   const themeFontSize = opts.themeFontSize ?? (opts.font === undefined ? DEFAULT_FONT.fontSize : undefined);
   const sized = themeFontSize !== undefined ? { themeFontSize } : {};

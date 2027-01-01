@@ -17,8 +17,8 @@ describe('Dialog', () => {
   });
 
   it('renders title and body when open', () => {
-    renderWithIcons(<Dialog open title="Preferences">body content</Dialog>);
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    renderWithIcons(<Dialog open id="preferences" title="Preferences">body content</Dialog>);
+    expect(document.getElementById('preferences')).toContainElement(screen.getByRole('dialog'));
     expect(screen.getByText('Preferences')).toBeTruthy();
     expect(screen.getByText('body content')).toBeTruthy();
   });
@@ -34,11 +34,13 @@ describe('Dialog', () => {
     const onOpenChange = vi.fn();
     const { container } = renderWithIcons(
       <div data-testid="host">
-        <Dialog inline open={false} onOpenChange={onOpenChange} title="Preview" footer={<span>foot</span>}>body</Dialog>
+        <Dialog inline id="preferences-preview" data-example="preview" open={false} onOpenChange={onOpenChange} title="Preview" footer={<span>foot</span>}>body</Dialog>
       </div>,
     );
     const dialog = screen.getByRole('dialog', { name: 'Preview' });
     expect(screen.getByTestId('host')).toContainElement(dialog);
+    expect(dialog.parentElement).toHaveAttribute('id', 'preferences-preview');
+    expect(dialog.parentElement).toHaveAttribute('data-example', 'preview');
     expect(container.querySelector('[data-weasel-overlay]')).toBeNull();
     expect(screen.getByText('foot')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));

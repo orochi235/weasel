@@ -12,7 +12,7 @@ import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { Op } from '@weasel-js/history';
 import type { MeasureRowText } from './body';
-import { diagramDropParentAt } from './containers/canDropInto';
+import { diagramDropAt, type DiagramDrop } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
 import { stencilInsertOps, stencilIdOf, stencilKind, type DiagramStencil } from './stencil';
 import { firstSight } from './firstSight';
@@ -46,12 +46,21 @@ export function useStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' | 'd
 
 /**
  * The container or lane a stencil inserted with its center at `at` becomes a member of, or `null` for the top level:
- * the rule {@link useStencilInsert} builds by, for anything that previews where a stencil will land.
+ * the rule {@link useStencilInsert} builds by, for anything that previews where a stencil will land. With `refuse`, that
+ * container turned it away for that reason, and it is not inserted.
  */
+export function stencilDropAt(
+  scene: AnyScene, stencil: DiagramStencil | ContainerStencil, at: Vec2, canDropInto?: CanDropIntoDep,
+): DiagramDrop {
+  return diagramDropAt(scene, at, 'role' in stencil ? stencil.role : null, canDropInto);
+}
+
+/** The container {@link stencilDropAt} puts a stencil in: null for the top level, and where one refuses it. */
 export function stencilDropParentAt(
   scene: AnyScene, stencil: DiagramStencil | ContainerStencil, at: Vec2, canDropInto?: CanDropIntoDep,
 ): string | null {
-  return diagramDropParentAt(scene, at, 'role' in stencil ? stencil.role : null, canDropInto);
+  const drop = stencilDropAt(scene, stencil, at, canDropInto);
+  return drop.refuse === undefined ? drop.container : null;
 }
 
 /** Options for {@link useStencilInsert}. */
@@ -82,7 +91,7 @@ function warnUnknownStencil(id: string): void {
  * Registers the `insert` dep for stencil kinds. Any other kind goes to the
  * `insert` dep this one displaced, so core's rect, ellipse and text tools
  * keep working beside the stencils. A stencil drawn inside a container or a
- * lane becomes its member (`diagramDropParentAt`).
+ * lane becomes its member (`diagramDropAt`), and one a container refuses with a reason is not inserted.
  */
 export function useStencilInsert(stencils: readonly DiagramStencil[], opts: StencilInsertOptions = {}): void {
   const registry = useDepRegistry();
@@ -106,10 +115,12 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       const center = { x: world.x + world.width / 2, y: world.y + world.height / 2 };
       const { style, measure, font, containerStyle, laneStyles, theme } = optsRef.current;
       const canDropInto = registry.get('canDropInto');
-      const into = stencilDropParentAt(scene as AnyScene, stencil, center, canDropInto);
+      const { container: into, refuse } = stencilDropAt(scene as AnyScene, stencil, center, canDropInto);
+      if (refuse !== undefined) return null;
       // Drawn in world; built in the frame of the container it lands in, else where core's inserts land: the page
       // for its center in a paged scene, or the top of the tree.
       const site = into === null ? insertSite(scene as never, { at: center, ...(canDropInto ? { canDropInto } : {}) }) : null;
+      if (site?.refused) return null;
       const parent = into ?? site?.parent ?? null;
       // On the layer an insert into that parent goes on, as core's own inserts land, unless one is set.
       const nested = into === null ? null : insertSite(scene as never, { at: center, into, ...(canDropInto ? { canDropInto } : {}) });

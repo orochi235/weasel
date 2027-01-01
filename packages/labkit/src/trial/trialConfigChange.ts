@@ -14,9 +14,9 @@ export const TrialConfigChangeContext = createContext<MountTrialConfigChange | n
 /**
  * Runs `handler` inside every write of the trial's settings — the panel, chrome, `ctx.setConfig` — once the
  * value has landed and before anything renders. What it writes onto the history the instrument handed over with
- * `useTrialHistory` joins the undo entry when that history supports batching, so a setting that drives the instrument's own data,
+ * `useTrialHistory` joins the setting's undo entry, so a setting that drives the instrument's own data,
  * a style written onto a scene's selected strokes say, is one undo step with the panel, and a slider's drag is
- * one step. A write to a setting the config is drawn over (`over`) runs it too, with that setting's shared value at
+ * one step; over a history whose source has no `batch`, each is a step of its own. A write to a setting the config is drawn over (`over`) runs it too, with that setting's shared value at
  * its path in both configs. Undo, redo, Reset and a record loaded do not run it: they carry that data with the
  * settings already.
  */

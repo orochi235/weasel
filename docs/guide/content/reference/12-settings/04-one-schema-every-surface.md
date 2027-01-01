@@ -260,7 +260,8 @@ each leaf through the lab's rules and then labkit's own; `useConfigSchema(instru
 It reads `config` and writes through `setConfig(path, value)`: a dotted path for a leaf inside an `f.group`, the bare
 key at the root. A `.resettable()` group's reset is one write of the group's whole value at its own path, and a reset
 of the whole panel writes the whole config at `''`. A setting outside the group that one of its aliases shows is reset
-too, by a write at its own path. With `draftConfig`, the values an edit passes through go there and
+too, by a write at its own path. Where a reset makes several writes, `setConfigs(writes)` hears them as one list of
+`{ path, value }`, to land as one undo step; without it, each is a `setConfig`. With `draftConfig`, the values an edit passes through go there and
 `setConfig` hears only the settled value; without it, a typed field writes only on Enter or blur and a slider as it
 moves. Its source is `createLabConfigSource` (`useLabConfigSource`). Its rows draw under the `lab` policy. The rest of
 its props (`pack`, `layout`, `motif`, `collapse`, and the matrix and dialog rows) belong to
@@ -338,7 +339,7 @@ All of these are React components; the schemas they draw, and `PrefsSource`, nee
 | Node properties | `SelectionPanel` | `ui-canvas` | Each kind's `NodePropertiesEntry` schema, over the selected nodes. | The scene, one batch per commit. |
 | Bars | `PrefsBar` | `ui` | A `PrefGroup` and values by dotted path. | `onChange(path, value)`. |
 | Menus | `BarMenu`, the context menu | `ui`, `routing` | A group drawn `as: 'menu'`, resolved by `resolveSchemaMenu`. | Its sources' `onChange`; actions run. |
-| Lab controls | `ControlPanel` | `labkit` | A `ResolvedConfig` and `config`. | `setConfig`, and `draftConfig` while an edit is under way. |
+| Lab controls | `ControlPanel` | `labkit` | A `ResolvedConfig` and `config`. | `setConfig`, `draftConfig` while an edit is under way, and `setConfigs` for a reset of several. |
 | Themes | any of the above | `theme` | `themePrefsSchema(theme)` and `themePrefsValues(store, base)`. | A prefs store, which `themeFromPrefs` reads back. |
 | Feature settings | any of the above | `editor`, `guides`, `path-tools` | A group mounted in the app's schema. | The app's store; the feature reads its values. |
 

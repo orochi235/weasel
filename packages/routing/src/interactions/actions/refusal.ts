@@ -1,13 +1,14 @@
 /**
- * Keystrokes that reached a command which would not run, page-wide, as the keys are: whatever tells the user why
+ * Commands reached that would not run, page-wide, as the keys are: whatever tells the user why
  * (ui's `ToastRegion`) hears every surface's.
  */
 import { createEmitter } from '@weasel-js/registry';
 import type { Action, ActionUnavailable } from './action';
 
-/** A command a keystroke reached that would not run, and why: what its `enabled` answered. */
+/** A command that would not run, and why: what its `enabled` answered to a keystroke, or what stood in its way once it
+ *  ran ({@link reportRefusal}). */
 export interface Refusal {
-  action: Action;
+  action: Pick<Action, 'id' | 'label'>;
   reason: ActionUnavailable;
 }
 
@@ -27,7 +28,13 @@ export function noteRefusal(e: Event, refusal: Refusal): void {
   }, 0);
 }
 
-/** Hear every refusal a keystroke meets on the page. Returns the unsubscribe. */
+/** Tell the page's listeners that a command reached by a click, a menu, or a paste did nothing, and why: a container
+ *  that is full, say. For one whose `enabled` could not answer, since only running it finds where it lands. */
+export function reportRefusal(refusal: Refusal): void {
+  heard.emit(refusal);
+}
+
+/** Hear every refusal a keystroke meets on the page, and every one reported ({@link reportRefusal}). Returns the unsubscribe. */
 export function subscribeRefusals(listener: (refusal: Refusal) => void): () => void {
   return heard.subscribe(listener);
 }

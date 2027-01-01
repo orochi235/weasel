@@ -100,10 +100,11 @@ export function addLensControls(host: LensControlsHost): LensControls {
     w.onPointer = (evt) => {
       if (evt.type === 'down') pressed.add(w);
       if (pressed.size > 0) side = rim().side;
-      press(evt);
+      const said = press(evt);
       if (evt.type === 'up' || evt.type === 'cancel') pressed.delete(w);
       if (pressed.size === 0) side = undefined;
       host.requestRedraw();
+      return said;
     };
     hud.add(w);
   }

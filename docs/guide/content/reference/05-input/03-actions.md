@@ -320,6 +320,10 @@ a listener hears it a task later, and only if nothing on the page took the keyst
 No refusal is reported when any action the walk reached passed its gate. ui's `ToastRegion` is the kit's
 listener.
 
+`reportRefusal({ action, reason })` tells the same listeners at once, for a command whose `enabled` could not answer
+because only running it finds where it lands: a paste, or a click that places a shape, into a full container. A
+refusal's `action` is an `id` and a `label`.
+
 A **notice** is an action telling the user something went wrong after it ran. `useNotices(notices)` (core,
 React) publishes a `NoticesDep` (`warn(title, opts?)`, with `NoticeOptions` `id?` and `description?`; a later
 notice with the same `id` replaces one) as the `notices` dep, and does nothing outside a

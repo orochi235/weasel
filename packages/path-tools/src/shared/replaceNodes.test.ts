@@ -208,11 +208,11 @@ describe('the sources an expanded effect hid', () => {
     const env = setup();
     env.path('shape', LINE);
     env.effect('it', ROUGH, ['shape']);
-    env.effect('reader', { ...HIDING, foundHidden: [0] }, ['it']);
+    env.effect('reader', { ...HIDING, foundHidden: ['it'] }, ['it']);
     const [made] = await env.run(expandPathEffectAction, 'it');
     expect(env.node('reader')!.dependsOn).toEqual([made]);
-    expect(pathEffectOf(env.node('reader')!)!.foundHidden).toEqual([0]);
+    expect(pathEffectOf(env.node('reader')!)!.foundHidden).toEqual([made]);
     env.scene.undo();
-    expect(pathEffectOf(env.node('reader')!)!.foundHidden).toEqual([0]);
+    expect(pathEffectOf(env.node('reader')!)!.foundHidden).toEqual(['it']);
   });
 });

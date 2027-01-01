@@ -160,7 +160,7 @@ const schemasOf = ({ src, roots }: Ctx): readonly (PrefGroup | PrefSection)[] =>
 /** `key` names the row; `path` is where its value lives, which differs from
  *  `key` only for a leaf reached through an alias. `owner` is the leaf, as the owner of what it holds. */
 function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: PrefOwner): MenuEntry[] {
-  const off = ctx.readout === true || !owner.status.enabled;
+  const off = ctx.readout === true || !owner.status.enabled || ctx.src.disabledAt?.(key) === true || ctx.src.disabledAt?.(path) === true;
   const rows = rowsOf(ctx, leaf, key, path, owner, off);
   return off ? withReason(rows, leaf.disabledReason) : rows;
 }
@@ -223,13 +223,13 @@ function drawIn(ctx: Ctx, values: (path: string) => unknown, leaf: PrefLeaf, pat
   const { onChange } = ctx.src;
   const within = (readout: unknown): Ctx => (readout === true ? { ...ctx, readout: true } : ctx);
   const inLeaf = within((leaf as { readout?: boolean }).readout);
-  const off = inLeaf.readout === true || !owner.status.enabled;
+  const off = inLeaf.readout === true || !owner.status.enabled || ctx.src.disabledAt?.(path) === true;
   return {
     roots: schemasOf(ctx),
     access: { values, ...(onChange ? { onChange } : {}) },
     off,
     ownOff: off || owner.switchOf !== undefined,
-    fieldOff: (at) => inLeaf.readout === true || !prefStatusIn(owner, at, holdsIn(ctx)).enabled,
+    fieldOff: (at) => inLeaf.readout === true || ctx.src.disabledAt?.(at) === true || !prefStatusIn(owner, at, holdsIn(ctx)).enabled,
     entry: (item, at, access) => {
       const inner = through(inLeaf, access, at);
       const sits = prefStatusIn(owner, at, holdsIn(ctx));

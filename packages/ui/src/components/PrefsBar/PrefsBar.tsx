@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, prefStatusAt, prefValueAt, prefReader, prefValueOrDefault, createValuesSource, type PrefsSource, type PrefAlias, type PrefAliasTargets, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, prefValueAt, prefReader, prefValueOrDefault, createValuesSource, type PrefsSource, type PrefAlias, type PrefAliasTargets, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import type { LiveControl } from '../Prefs/form/commitPolicy';
 import { entryApplier, type EntryAt } from '../Prefs/entries/entry';
 import { useParamsPolicy } from '../Prefs/form/useParamsPolicy';
@@ -77,7 +77,7 @@ export function PrefsBar(props: PrefsBarProps) {
   const draw: Draw = { schema, values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
-  const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over };
+  const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over, disabledAt: (path: string) => disabled.has(path) };
   const nodes = shown === null ? [] : shownBarNodes(groupBarNodes(shown, '', open, menu), (node) => shownNode(node, draw));
   return (
     <Bar
@@ -87,7 +87,7 @@ export function PrefsBar(props: PrefsBarProps) {
       overflow={props.overflow ?? schema.overflow}
       keysOf={(container) => childKeysAt(ordered, container)}
     >
-      {barNodeChildren(nodes, { cells: (leaves) => barCells(leaves, draw), disabledAt: (path) => !prefStatusAt(schema, path, judge(), { aliasOver: over, aliasHolds: targets.holds }).enabled })}
+      {barNodeChildren(nodes, { cells: (leaves) => barCells(leaves, draw) })}
       {children}
     </Bar>
   );
@@ -193,7 +193,7 @@ function GroupBody({ draw, group, path }: { draw: Draw; group: PrefGroup; path: 
   const onChange = draw.onChange ?? ignore;
   const ctx: WalkCtx = {
     // The bar draws its own leaves: the source answers only what the pane's groups ask of it.
-    source: createValuesSource(group, () => values, onChange, { mixed: draw.mixed }),
+    source: createValuesSource(group, () => values, onChange, { mixed: draw.mixed, over: draw.source.over ?? draw.schema }),
     values,
     onChange,
     mixed: draw.mixed,

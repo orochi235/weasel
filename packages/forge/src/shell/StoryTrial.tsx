@@ -2,6 +2,7 @@ import { type RenderContext, TrialIdContext, useTrialClockHandle } from '@weasel
 import { useLatest } from '@weasel-js/react';
 import { type RefObject, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StoryRoleContext } from '../csf/argsContext';
+import { ConfigWritesContext, useConfigWrites } from '../csf/configWrites';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
 import type { LoadedStory } from '../story/types';
@@ -43,10 +44,11 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
 
   // Stable, as the frame's were: a story may list them as effect dependencies.
   // The pins belong to the trial; a story cannot see them, so it cannot set them either.
-  const setConfig = useCallback((path: string, value: unknown) => {
-    const { config: trialConfig, setConfig: write } = latestRef.current;
-    writeStoryConfig(trialConfig, write, path, value);
+  const write = useCallback((path: string, value: unknown) => {
+    const { config: trialConfig, setConfig: writeTrial } = latestRef.current;
+    writeStoryConfig(trialConfig, writeTrial, path, value);
   }, [latestRef]);
+  const { setConfig, writes } = useConfigWrites(write);
   const setState = useCallback((next: unknown) => latestRef.current.setState(next), [latestRef]);
 
   // The story's clock is the one labkit made for its trial from the timeline the instrument declares.
@@ -80,7 +82,9 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const render = (globals: StoryGlobals) => pending ? null : (
     <StoryRoleContext.Provider value={role}>
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} onError={reportError} onFaultChange={reportFault} globals={globals} initializationFault={fault} />
+        <ConfigWritesContext.Provider value={writes}>
+          <StoryBody {...body} onError={reportError} onFaultChange={reportFault} globals={globals} initializationFault={fault} />
+        </ConfigWritesContext.Provider>
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );

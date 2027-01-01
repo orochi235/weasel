@@ -1,5 +1,5 @@
 import type { Quantity } from './quantity';
-import { convertUnitValue, entryScale, formatUnit, resolveUnit, type FormatUnitOptions, type Unit, type UnitEntry, type UnitSystem, type UnitValue } from './units';
+import { convertUnitValue, entryScale, formatUnit, resolveUnit, resolveUnitLength, type FormatUnitOptions, type Unit, type UnitEntry, type UnitSystem, type UnitValue } from './units';
 
 /**
  * A unit system nested in another: a sub-assembly drawn in millimeters inside
@@ -61,12 +61,20 @@ export function fromRoot(rootBase: number, scopes: readonly UnitScope[]): number
  * Resolve `v` where it was written — against the innermost scope's unit
  * system, so `ft` inside a metric sub-assembly is an error rather than a
  * silent inch measure — and return it in the outermost scope's base units.
+ * For a position: every offset on the way out is added. A width, a spacing,
+ * or any other size goes through {@link resolveScopedLength}.
  */
 export function resolveScoped(v: UnitValue | Quantity, scopes: readonly UnitScope[]): number {
   return toRoot(resolveUnit(v, scopes[scopes.length - 1]?.system), scopes);
 }
 
-/** A measure in the outermost scope's base units, as text in a unit of the innermost scope. */
+/** {@link resolveScoped} for a length: `v` scaled by its unit and by every scope, with no offset added, so 10 long
+ *  stays 10 long wherever the scope's zero sits. */
+export function resolveScopedLength(v: UnitValue | Quantity, scopes: readonly UnitScope[]): number {
+  return resolveUnitLength(v, scopes[scopes.length - 1]?.system) * lengthInRoot(scopes);
+}
+
+/** A position in the outermost scope's base units, as text in a unit of the innermost scope. */
 export function formatScoped(
   rootBase: number,
   displayUnit: Unit,
@@ -90,7 +98,8 @@ export interface ScopeTree<Id> {
 
 /**
  * The scopes enclosing `id`, outermost first, under `root`: what
- * {@link resolveScoped} takes for a value that positions or sizes `id`. A
+ * {@link resolveScoped} takes for a value that positions `id`, and
+ * {@link resolveScopedLength} for one that sizes it. A
  * node's own scope covers its children, not itself, unless `inclusive`.
  */
 export function scopesOf<Id>(id: Id, root: UnitScope, tree: ScopeTree<Id>): UnitScope[] {

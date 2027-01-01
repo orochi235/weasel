@@ -20,8 +20,10 @@ export type ClockCapability = ClockSpec;
 export type TrialClock = Clock;
 /** A trial's clock and what labkit does with it; see `ClockHandle`. */
 export type TrialClockHandle = ClockHandle;
-/** A trial's clock, opened from its declaration. */
-export const createTrialClock = createClock;
+/** A trial's clock, opened from its declaration. A patch on its mix that steps goes through each frame a subject was not
+ *  read in, unless the declaration says otherwise, so what a subject shows does not depend on when it was first read. */
+export const createTrialClock = (spec: ClockSpec, at?: ClockPosition): ClockHandle =>
+  createClock({ ...spec, catchUp: spec.catchUp ?? 'frames' }, at);
 
 /** What a declaration sets that a clock takes up in place, through `declare`: `rate` as the one `reset` opens at. */
 export const declaredShape = (s: ClockSpec): string =>
@@ -30,7 +32,7 @@ export const declaredShape = (s: ClockSpec): string =>
 /** What a declaration sets that only a clock opened from it has; a change to any of it is a new clock. A `mix`
  *  counts by whether there is one, as one written inline is a new function each render. */
 export const openingShape = (s: ClockSpec): string =>
-  `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}|${s.keep}|${s.keepEvery}|${s.mix !== undefined}`;
+  `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}|${s.keep}|${s.keepEvery}|${s.catchUp}|${s.mix !== undefined}`;
 
 /** A trial's clock, reopened at a stored position. */
 export interface ReopenedClock {
@@ -47,11 +49,11 @@ export interface ReopenedClock {
  *  or opened fresh where the declaration refuses it: a stored backward rate on a clock now declared not seekable, or a
  *  record edited by hand. */
 export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined): ReopenedClock {
-  if (!at) return { handle: createClock(spec), reopenAt: null, fresh: true, moved: false };
+  if (!at) return { handle: createTrialClock(spec), reopenAt: null, fresh: true, moved: false };
   try {
     const placed = positionOn(spec, at);
     return {
-      handle: createClock(spec, placed.at),
+      handle: createTrialClock(spec, placed.at),
       // With the origin it is shown at where it names none, which a later declaration may move.
       reopenAt: placed.reached
         ? null
@@ -60,7 +62,7 @@ export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined)
       moved: placed.reached && placed.moved,
     };
   } catch (error) {
-    const fresh = createClock(spec);
+    const fresh = createTrialClock(spec);
     if (isDev())
       console.warn(
         `[labkit] a stored clock position its declaration refuses opens fresh: ${error}`,

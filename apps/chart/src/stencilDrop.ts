@@ -3,7 +3,7 @@ import {
 } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import {
-  createItemDropContribution, stencilDropParentAt, stencilKind, type ContainerStencil, type DiagramStencil, type ItemDrop, type ParticipantSource,
+  createItemDropContribution, stencilDropAt, stencilKind, type ContainerStencil, type DiagramDrop, type DiagramStencil, type ItemDrop, type ParticipantSource,
 } from '@weasel-js/diagram';
 
 type Point = { x: number; y: number };
@@ -41,9 +41,9 @@ function dropStencil(drop: ItemDrop, deps: ActionDeps, mods: SnapMods): void {
 export function stencilDrop(
   participants: ParticipantSource<RectPose>, stencils: readonly (DiagramStencil | ContainerStencil)[],
 ): Contribution {
-  const landing = (item: unknown, at: Point, deps: ActionDeps): string | null => {
+  const landing = (item: unknown, at: Point, deps: ActionDeps): DiagramDrop | null => {
     const stencil = stencils.find((s) => s.id === item);
-    return stencil === undefined || deps.scene === undefined ? null : stencilDropParentAt(deps.scene as AnyScene, stencil, at, deps.canDropInto);
+    return stencil === undefined || deps.scene === undefined ? null : stencilDropAt(deps.scene as AnyScene, stencil, at, deps.canDropInto);
   };
   return createItemDropContribution({ participants, requires: DROP_REQUIRES, report: dropStencil, landing });
 }

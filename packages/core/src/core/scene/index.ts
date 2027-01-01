@@ -69,6 +69,7 @@ export type { ScopedScene } from './nodeFields/unitScopes';
 export { SceneArrivalRefused } from './layout/arrivals';
 export type { SceneEditPass, SceneEditPassOptions, SceneEditSummary } from './sessions/editPass';
 export type { SceneBatchOptions } from './undoRecording/recorder';
+export type { SceneLandingHooks } from './undoRecording/landings';
 export { definesFrame, derivedDepOf, derivedPose, documentDepOf, documentPose, effectivePose } from './posing/effectivePose';
 export { createPoseFeed } from './poseOverrides/poseFeed';
 export type { FeedDelta, FeedNode, PoseFeed } from './poseOverrides/poseFeed';

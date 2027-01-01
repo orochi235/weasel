@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createHistory, type Op } from '@weasel-js/history';
-import { heldNodeIds } from '../undo/historyFacade';
+import { heldIds } from '../undo/historyFacade';
 import { createNodeLineage } from './nodeLineage';
 import { asNodeId } from '../types';
 import type { NodeId } from '@weasel-js/routing';
@@ -46,5 +46,5 @@ it('counts a branch, suspended journals, journal redo, and pending batch ops as 
   nested.undo();
   nested.suspend();
   journal.suspend();
-  expect(heldNodeIds(history, [add('batch')])).toEqual(new Set(['branch', 'current', 'journal', 'journal-redo', 'batch']));
+  expect(heldIds(history, [add('batch')], 'node')).toEqual(new Set(['branch', 'current', 'journal', 'journal-redo', 'batch']));
 });

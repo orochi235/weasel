@@ -10,7 +10,7 @@ import {
 import { pressesOf, pressOn, UNNAMED_KEY, type Press } from './presses';
 import { codesTyping, eventKeyName, foldKey, matchKey, specificity, type GestureSpec } from '@weasel-js/gestures';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
-import type { heldModifierOf } from '../../../contributions/heldModifier';
+import type { HeldModifier } from '../../../contributions/heldModifier';
 
 /** Two or more bindings declare the same exact (phase, gesture, arg, target,
  *  modifiers) tuple, so slot order alone picks one. */
@@ -43,15 +43,14 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
   const rowIds = new Map<ConflictRow, string>();
   const rowOwners = new Map<ConflictRow, Contribution<unknown>>();
-  const rowHeld = new Map<ConflictRow, HeldModifier>();
+  const rowHeld = new Map<ConflictRow, HeldForm['modifiers']>();
   for (const owner of entries) {
     const form = heldForms?.get(owner);
-    const held = form?.modifier ?? undefined;
     conflictRowsOf(form?.as ?? owner, roles).forEach((row, i) => {
       if (reaches && !reaches(owner, row)) return;
       rows.push(row);
       rowOwners.set(row, owner);
-      if (held) rowHeld.set(row, held);
+      if (form) rowHeld.set(row, form.modifiers);
       rowRules.set(row, bindingRuleFor(rules?.get(owner), actionRules?.get(row.actionId), bindingRule?.(row)));
       rowIds.set(row, bindingKeyOf(owner, i));
     });
@@ -66,7 +65,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       const rank = specificity(entry.spec, platform === 'mac').join();
       const held = rowHeld.get(entry);
       for (const press of pressesOf(entry, platform)) {
-        if (held !== undefined && !press.mods.includes(held)) continue;
+        if (held && !held.some((modifier) => modifier === null || press.mods.includes(modifier))) continue;
         if (pressReaches && !pressReaches(entry, press)) continue;
         const key = compositeKey([platform, entry.gesture, press.id, targetKey(entry), rank]);
         const bucket = groups.get(key);
@@ -152,9 +151,6 @@ export function bindingKeyOf(owner: Contribution<unknown>, i: number): string {
   return `${identityKeyOf(owner)}.${i}`;
 }
 
-/** A modifier key an entry can be held on. */
-export type HeldModifier = NonNullable<ReturnType<typeof heldModifierOf>>;
-
 /** A declared hold that has only one physical key. Programmatic holds have no trigger here. */
 export function singleHoldKey(spec: GestureSpec): string | undefined {
   if (spec.kind !== 'keyHeld') return undefined;
@@ -168,8 +164,8 @@ export function singleHoldKey(spec: GestureSpec): string | undefined {
 
 /** An entry as the dispatcher reads it while a hotkey holds it. */
 export interface HeldForm {
-  /** The modifier key the hold keeps down, if it is one. */
-  modifier: HeldModifier | null;
+  /** What each key it can be held on keeps down: a modifier, or `null` for any other key. */
+  modifiers: readonly (HeldModifier | null)[];
   /** Physical key for a trigger that can only be held one way. */
   singleKey: string | undefined;
   /** The entry with its bindings as they read while held. */

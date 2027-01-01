@@ -15,8 +15,8 @@ export const BOX_PROPERTIES: NodePropertiesEntry = {
   schema: pref.section('Box', {
     // --8<-- [start:place]
     place: pref.section('Place', {
-      'pose.x': pref.number('X', 0, { description: "The box's left edge, in its parent's frame.", measure: 'length' }),
-      'pose.y': pref.number('Y', 0, { description: "The box's top edge, in its parent's frame.", measure: 'length' }),
+      'pose.x': pref.number('X', 0, { description: "The box's left edge, in its parent's frame.", measure: 'position' }),
+      'pose.y': pref.number('Y', 0, { description: "The box's top edge, in its parent's frame.", measure: 'position' }),
     }),
     // --8<-- [end:place]
     paint: pref.section('Paint', {

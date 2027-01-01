@@ -43,6 +43,12 @@ export function createSceneState<TData, TLayer extends string, TPose>(
   layers.reset(initialLayers);
   const locks = createLockGuard(state);
   const lineage = createNodeLineage(state.nodes);
+  const layerLineage = createNodeLineage({
+    get(id) {
+      const at = state.layerIndex.get(id as TLayer);
+      return at === undefined ? undefined : state.layers[at];
+    },
+  });
   const docValues = createDocStore(state.docValues);
   docValues.reset(initialDoc);
 
@@ -76,8 +82,8 @@ export function createSceneState<TData, TLayer extends string, TPose>(
     state,
     order,
     locks,
-    stale: createStaleReplay(state, store.dependents, lineage),
-    memory: { lineage, nodes: state.nodes },
+    stale: createStaleReplay(state, store.dependents, { lineage, layerLineage }),
+    memory: { lineage, layerLineage },
     fnFields,
     store,
     layers,

@@ -2,7 +2,7 @@ import type { ApplyOps } from '../applyOps';
 import type { ParallaxOptions } from '../viewport/parallax';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
 import type { Target } from '@weasel-js/animator';
-import type { WorldPoint } from '@weasel-js/routing';
+import type { WorldPoint, NodeId } from '@weasel-js/routing';
 import type { Rect, View } from '@weasel-js/geom';
 
 /**
@@ -31,11 +31,19 @@ export interface PasteOmission {
   missing?: string[];
 }
 
+/** A container that says no to nodes an edit would add to it, and the reason it gives (`DropRefusal`). */
+export interface ContainerRefusal {
+  container: NodeId;
+  reason: string;
+}
+
 /** What `commitPaste` is told beyond the snapshot and the offset. */
 export interface PasteCtx {
   dropPoint?: WorldPoint;
   /** Called once per copied node the paste leaves out. */
   onOmit?: (omission: PasteOmission) => void;
+  /** Called when a container refuses the paste with a reason (`DropRefusal`), which then makes nothing. */
+  onRefuse?: (refusal: ContainerRefusal) => void;
 }
 
 /**

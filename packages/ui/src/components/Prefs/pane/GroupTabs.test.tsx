@@ -37,10 +37,10 @@ describe('GroupTabs', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('stays on the tab it fell back to when the picked one comes back', () => {
+  it.each([[[]], [[tab('a')]]])('resets a removed tab pick before it returns (%j)', (remaining) => {
     const { rerender } = render(<GroupTabs tabs={[tab('a'), tab('b')]} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Tab b' }));
-    rerender(<GroupTabs tabs={[tab('a')]} />);
+    rerender(<GroupTabs tabs={remaining} />);
     rerender(<GroupTabs tabs={[tab('a'), tab('b')]} />);
     expect(screen.getByRole('tab', { name: 'Tab a' })).toHaveAttribute('aria-selected', 'true');
   });

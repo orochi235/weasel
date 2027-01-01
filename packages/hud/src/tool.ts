@@ -203,10 +203,10 @@ function wheelAction(): Action {
       timing: 'immediate' as const,
       run: (_deps, params) => {
         const widget = liveWidgetIn(params?.affordance, 'wheel');
-        if (!widget || params?.clientX === undefined || params.clientY === undefined) return;
+        if (!widget || params?.clientX === undefined || params.clientY === undefined) return undefined;
         // A wheel's client coords are already canvas-local, the space widgets
         // lay out in — no view conversion, unlike the point gestures.
-        widget.onPointer({
+        return widget.onPointer({
           type: 'wheel',
           x: params.clientX, y: params.clientY,
           deltaX: params.deltaX ?? 0, deltaY: params.deltaY ?? 0,

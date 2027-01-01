@@ -45,7 +45,6 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       const clearsRun = parent !== null && node.pageRun !== undefined && spec.pageRun === undefined;
       if (clearsRun) scene.setPageRun(id, null);
       if (parent !== node.parent) scene.move(id, parent);
-      // A retarget moves the data's `foundHidden` along, so it goes first: data `next` states is already in its order.
       if (!same(spec.dependsOn, before.dependsOn)) scene.setDependsOn(id, spec.dependsOn);
       if (!same(spec.data, before.data)) scene.update(id, { data: spec.data });
       if (!same(spec.units, before.units)) scene.setUnits(id, spec.units ?? null);

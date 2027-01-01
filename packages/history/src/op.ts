@@ -12,6 +12,9 @@ export interface ReplayMemory {
   /** The op has just been stepped over, and the step back over the same edit runs the op `next` belongs to in its
    *  place: the two halves of a coalesced entry hold different ops for one edit. */
   pass(next: ReplayMemory): void;
+  /** Whether this op edits what `earlier`'s op does, asked of two ops that share a coalesce key once both have applied:
+   *  false keeps this op's push an entry of its own. Without it the shared key is answer enough. */
+  continues?(earlier: ReplayMemory): boolean;
 }
 
 /**
@@ -49,6 +52,12 @@ export interface Op {
    *  so that undo and redo return to what it wrote rather than working it out
    *  again. Read once, after the batch's first apply; never on a replay. */
   caused?(): Op[];
+  /** For an op handed to a scene that writes scene state and state elsewhere: the op for the part elsewhere, as this
+   *  apply left it, or undefined when it changed nothing there. A scene records its own writes in the op's place, so
+   *  the entry holds this beside them, and a failed batch takes both back; an op without it writes the scene or
+   *  somewhere else, not both. Read once, after the first apply. It writes no scene state itself. An op with `caused`
+   *  names its outside part there instead. */
+  external?(): Op | undefined;
   /** What the op's owner remembers of it between replays. Its inverse, and any wrapper of either, carries the same. */
   replayMemory?: ReplayMemory | undefined;
   label?: string;

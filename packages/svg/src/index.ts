@@ -32,6 +32,7 @@ export { specificity, compareSpecificity, type Specificity } from './stylesheets
 export { splitTopLevel, stripComments } from './stylesheets/cssScan';
 export { closeOf, closerOf, cssTokens, isDelim, tokenAt, type CssToken, type CssTokenKind } from './stylesheets/cssTokens';
 export { CascadeLayers } from './stylesheets/stylesheet';
+export { readLinkedSources, writtenBlock } from './stylesheets/written';
 export { evaluateMediaQuery, DEFAULT_MEDIA_ENVIRONMENT, type SvgMediaEnvironment } from './stylesheets/media';
 export { evaluateSupports, type SupportsOptions } from './stylesheets/supports';
 export { unpackSvgFiles } from './unpack/unpackFiles';

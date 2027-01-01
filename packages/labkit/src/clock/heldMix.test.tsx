@@ -62,7 +62,7 @@ const specOf = (make: ReturnType<typeof mixOf>, step = 10) => ({
 });
 
 /** The pose of `subject` at `at` on a clock played there from its start, read at every frame. */
-function live(spec: ReturnType<typeof specOf>, at: number, subject = 'a'): number {
+function live(spec: Parameters<typeof createClock>[0], at: number, subject = 'a'): number {
   const handle = createClock(spec);
   const m = handle.mix as Mix<string, Pose>;
   handle.onFrame(() => m.probe(subject));
@@ -178,6 +178,64 @@ describe('a ClockFrames frame’s mix', () => {
       </ClockFrames>,
     );
     expect(read.map(Math.round)).toEqual([0, 25, 50, 75, 0]);
+  });
+});
+
+describe('a held clock whose mix only wraps one on the clock', () => {
+  /** What wraps the mix gives its poses alone, so nothing outside it can tell which subjects it reads. */
+  const wrapped = (transport: Transport) => {
+    const inner = mixOf(spring)(transport);
+    return {
+      get now() {
+        return inner.now;
+      },
+      x: (subject: string) => inner.probe(subject).x,
+    };
+  };
+  function Own({ subjects, into }: { subjects: string[]; into: (poses: number[]) => void }) {
+    const m = useTrialMix<ReturnType<typeof wrapped>>();
+    useClockFrame(() => into(subjects.map((s) => m?.x(s) ?? Number.NaN)));
+    return null;
+  }
+
+  it('reads in each frame what a run read at every frame does', () => {
+    const plain = specOf(mixOf(spring));
+    const expected = [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000].map((at) => live(plain, at));
+    const read: number[][] = [];
+    render(
+      <ClockFrames aria-label="Run" spec={{ ...plain, mix: wrapped }} every={250} passes="all">
+        <Own subjects={['a', 'b']} into={(poses) => read.push(poses)} />
+      </ClockFrames>,
+    );
+    expect(read).toHaveLength(expected.length);
+    for (const [i, poses] of read.entries())
+      for (const x of poses) expect(x).toBeCloseTo(expected[i] as number, 8);
+  });
+
+  it('reads it moved on and back, with subjects first read late, in a run that never ends', () => {
+    const plain = { ...specOf(mixOf(spring)), loop: true };
+    const spec = { ...plain, mix: wrapped };
+    let read: number[] = [];
+    const held = (at: number, subjects: string[]) => (
+      <HeldClock spec={spec} at={at}>
+        <Own
+          subjects={subjects}
+          into={(poses) => {
+            read = poses;
+          }}
+        />
+      </HeldClock>
+    );
+    const { rerender } = render(held(5000, ['a']));
+    expect(read[0]).toBeCloseTo(live(plain, 5000), 8);
+    for (const [at, subjects] of [
+      [9000, ['a', 'b']],
+      [700, ['a']],
+      [6400, ['c', 'a']],
+    ] as const) {
+      rerender(held(at, [...subjects]));
+      for (const x of read) expect(x).toBeCloseTo(live(plain, at), 8);
+    }
   });
 });
 

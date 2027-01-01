@@ -152,8 +152,6 @@ list and `'children'`, as one undo step. `undefined` drops the declaration.
 - It throws for an id not in the scene and on a locked node. Declaring what the node already declares records
   nothing.
 - It drops the node's own memo and those of everything deriving from it.
-- On a path effect it also moves `data.pathEffect.foundHidden` to the sources' new positions, in the same step
-  ([Path effects](#path-effects)).
 - The op is `setDependsOn` from `@weasel-js/core/ops`, taking `SetDependsOnArgs`:
   `{ id, from, to, label?, coalesceKey? }`, where `from` and `to` are `readonly string[] | 'children' | undefined`.
 
@@ -295,7 +293,7 @@ by default, or `'distance'`), `distance`, `rotate` (default `true`), and `orient
 | `PathEffectOptions` | Default | Meaning |
 |---|---|---|
 | `hideSources` | `false` | The sources are hidden while the effect shows them. |
-| `foundHidden` | all hidden by the effect | With `hideSources`, the positions of the sources that were hidden already when it was made. It leaves those hidden when it goes and takes none of them with it. |
+| `foundHidden` | all hidden by the effect | With `hideSources`, the ids of the sources that were hidden already when it took them; an id it no longer reads counts for nothing. It leaves those hidden when it goes and takes none of them with it. |
 
 - **A missing source draws nothing.** The effect paints nothing, and its pose falls back, when a source it needs
   is gone, a tween's named spine included, or its kind is one the build does not know.

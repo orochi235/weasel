@@ -179,7 +179,7 @@ export interface TimelineTrack {
    * Its clock run through a blits remap: each pass plays `window` of its own time (default all of
    * it) along `curve` over `length` ms, so it can play a slice, freeze, reverse or scrub as a
    * Lottie precomp's time remap does. Its events fire where its clock runs forward, and are booked
-   * ahead where it does, its clock taken as moving evenly through each pass.
+   * ahead for when it reaches them, each forward stretch of a curve that turns back included.
    */
   remap?: Remap;
 }

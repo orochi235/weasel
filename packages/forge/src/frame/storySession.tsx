@@ -1,5 +1,6 @@
 import type { ConfigActionContext } from '@weasel-js/labkit/config';
 import { withStoryGlobals } from '../shell/globals';
+import { ConfigWritesContext, createConfigWrites } from '../csf/configWrites';
 import { flushSync } from 'react-dom';
 import type { createKitRoot } from '../kitIcons';
 import { type FromFrame, type StoryGlobals, configKey, type ToFrame } from '../protocol/messages';
@@ -26,6 +27,8 @@ export interface StorySessionOptions {
 export interface StorySession {
   init(msg: Extract<ToFrame, { type: 'init' }>): void;
   update(msg: Extract<ToFrame, { type: 'inputs' }>): void;
+  /** Says how many of the story's config writes the config the session holds includes. */
+  takeWrites(taken: number): void;
   /** Runs the story's action leaf at `path` against the config the session holds, once an input has rendered the story. */
   runAction(path: string): void;
   dispose(): void;
@@ -105,7 +108,8 @@ export function createStorySession({
   let shown = false;
 
   const answers = createAnswers(story, send);
-  const setConfig = (path: string, value: unknown) => send({ type: 'setConfig', path, value });
+  const writes = createConfigWrites();
+  const setConfig = writes.counted((path, value) => send({ type: 'setConfig', path, value }));
   const setState = (next: unknown) => {
     state = typeof next === 'function' ? (next as (prev: unknown) => unknown)(state) : next;
     unseeded = false;
@@ -117,16 +121,18 @@ export function createStorySession({
     const ctx: StoryContext = { config, setConfig, state, setState, globals: globals.current(), title: story.title, name: story.name };
     const at = seq;
     root.render(
-      <StoryHost
-        story={story}
-        ctx={ctx}
-        decorators={decorators}
-        resetKey={resetKey}
-        onError={(error) => {
-          threw = true;
-          send(fault('render', error, at));
-        }}
-      />,
+      <ConfigWritesContext.Provider value={writes}>
+        <StoryHost
+          story={story}
+          ctx={ctx}
+          decorators={decorators}
+          resetKey={resetKey}
+          onError={(error) => {
+            threw = true;
+            send(fault('render', error, at));
+          }}
+        />
+      </ConfigWritesContext.Provider>,
     );
     answers.follow(config);
   };
@@ -190,6 +196,7 @@ export function createStorySession({
         take(msg);
       }),
     update: (msg) => input(() => take(msg)),
+    takeWrites: writes.take,
     runAction: (path) => {
       if (shown) runStoryAction(story, path, { config: config as Record<string, unknown>, setConfig }, send);
     },

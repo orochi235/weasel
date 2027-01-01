@@ -187,7 +187,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `snap?` | `SnapDep` (`begin(req)` returns a `SnapSession`). Absent means no snapping. [§5.18](18-snapping.md) | The canvas |
 | `snapReadout?` | `SnapReadoutDep`: the store the snap readout layer draws | The canvas |
 | `layout?` | `LayoutDep`: `getLayout(containerId)`, `reflow?`. Absent: `move` skips reflow. [§3.9](../03-the-scene/09-layout.md) | The canvas |
-| `canDropInto?` | `CanDropIntoDep`: which containers a move may drop into | A host (diagram's `DiagramView`) |
+| `canDropInto?` | `CanDropIntoDep`: which containers take what a move, a copy, a paste, or an insert would put in them | A host (diagram's `DiagramView`) |
 | `canSwap?` | `CanSwapDep`: which two nodes may trade places | A host |
 | `clipboard?` | `ClipboardDep`. Absent: `clipboard.copy` and `clipboard.cut` do nothing. | A host |
 | `applyOps?` | `(ops: Op[], label: string) => void`: a commit hook. Present, `move` and other default actions submit their committed ops through it instead of `scene.applyBatch`. | A host with its own history integration |

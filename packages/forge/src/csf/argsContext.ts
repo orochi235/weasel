@@ -1,11 +1,20 @@
 import { type Context, createContext, type Dispatch, type SetStateAction } from 'react';
-import { createKeyedEmitter, getOwn } from '@weasel-js/registry';
+import { createKeyedEmitter, getOwn, setOwn } from '@weasel-js/registry';
 import { configKey } from '../protocol/messages';
+import type { ConfigWrites } from './configWrites';
 
 type Args = Record<string, unknown>;
 
+/** A value kept in the frame over a key of the config. */
 export interface LocalArg {
-  overlay?: { value: unknown; covers: readonly string[]; resetTo?: string };
+  value: unknown;
+  /** What the config holds for the key while this stands over it, as {@link coverOf} records it. */
+  over: string;
+  /** The number of the story's last write to the key before this, until the config includes it: whatever the config holds
+   *  by then came before this value. Null once it does. */
+  awaits: number | null;
+  /** Stands in for a reset only until the config includes it. */
+  reset?: true;
 }
 
 export type LocalArgs = Record<string, LocalArg>;
@@ -17,9 +26,33 @@ export const coverOf = (value: unknown): string => configKey(value);
 export const appliedLocal = (local: LocalArgs, config: Args): Args =>
   Object.fromEntries(
     Object.entries(local)
-      .filter(([key, entry]) => entry.overlay?.covers.includes(coverOf(getOwn(config, key))))
-      .map(([key, entry]) => [key, entry.overlay?.value]),
+      .filter(([key, entry]) => entry.awaits !== null || entry.over === coverOf(getOwn(config, key)))
+      .map(([key, entry]) => [key, entry.value]),
   );
+
+/** `local` against a config that includes the story's first `taken` writes, without what the config has moved past; the
+ *  same object where nothing changed. */
+export function settledLocal(local: LocalArgs, config: Args, taken: number): LocalArgs {
+  let changed = false;
+  const next: LocalArgs = {};
+  for (const [key, entry] of Object.entries(local)) {
+    if (entry.awaits !== null && entry.awaits > taken) {
+      setOwn(next, key, entry);
+      continue;
+    }
+    const answered = entry.awaits !== null;
+    changed ||= answered;
+    if (entry.over !== coverOf(getOwn(config, key)) || (answered && entry.reset)) changed = true;
+    else setOwn(next, key, answered ? { ...entry, awaits: null } : entry);
+  }
+  return changed ? next : local;
+}
+
+/** The story's last write to a key: its number among the story's writes, and the value, as {@link coverOf} records it. */
+export interface KeyWrite {
+  readonly at: number;
+  readonly value: string;
+}
 
 /** Each trial's frame-local args as its story last committed them, for what reads args outside the render. Trial
  *  `null` holds standalone renders. */
@@ -90,8 +123,9 @@ export interface ArgsScope {
   reportArgsUse: () => void;
   /** The story's own args, before config and the frame-local ones. */
   original: Args;
-  /** What each key was sent that `config` has yet to answer, oldest first, as {@link coverOf} records it. */
-  pending: Map<string, string[]>;
+  /** The last write to each key; one numbered past `writes.taken()` is not in `config` yet. */
+  pending: Map<string, KeyWrite>;
+  writes: ConfigWrites;
   encode: (key: string, value: unknown) => unknown;
   setConfig: (path: string, value: unknown) => void;
   /** Args a MessagePort would not deliver intact, kept in the frame because config crosses one. */

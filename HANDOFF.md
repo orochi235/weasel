@@ -4,20 +4,49 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Landing other sessions' branches (2026-12-31, msb account)
+
+Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` and `grep -cE '^- \*\*' docs/TODO.md`.
+
+This session, in `.worktrees/hand-scour`, is where the other sessions send a ready sha; keep the worktree while they do. It lands on local `main` and does not push: Mike has
+not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
+
+**Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
+(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`. Still being written, by their own sessions: `todo/prefs-declared-kinds`.
+
+**How a batch goes here:**
+- `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
+  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-1231i/` is a template: it also waits for the batch under it.
+- Checks a branch has not run go first, as `node scripts/fleet-test.mjs <sha> --tests typecheck lint <checks>`; exports go through `node scripts/fleet-ci.mjs unnameable <sha>`. Both
+  batches that went red did so on a check their author had not run, and both were fixed here in a few lines rather than sent back.
+- Green, `main` fast-forwards from `~/src/weasel`. Then message the author, and send the todo pass the landed sha, the tested sha where it differs, and the three job ids
+  (`onto jobs --since 15m --internal`).
+- **Scour commits rulings to `main` while a batch runs**, which refuses the fast-forward. Merge `main` into the batch, and land without a rerun only if
+  `git diff --name-only <tested sha> HEAD` lists nothing outside `.scour/ledgers/`, which no test or check reads. That was this session's call; Mike was told and has not ruled on it.
+
+**For Mike to look at when he likes**, told and unanswered: the calls made without him in `docs/unruled.md` under "A paint kind's own shader programs" (a breaking change), "A labeled bar
+standing up", and "Recorded text".
+
+Scour fix run 2635 (31 `ui.components.Prefs` defects) has changed nothing: Codex refused it at 19:23 and it is parked until the quota resets, 2027-01-05 20:46. `scour fix ls` calls it "verifying".
+
 ## Triage and open questions, ruled by hand (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
-`skulkr question ls` list for weasel. Both were empty at about 14:55; the rulings are on local `main`, in `.skulkr/scour/rulings.jsonl`.
+`skulkr question ls` list for weasel. Both were empty at about 14:55; the rulings are on local `main`, in `.scour/ledgers/rulings.jsonl`.
 
 **Both lists filled again when 162 areas were named at 15:24, and were emptied again by a repair the same day** (`4cbd987905`). Nothing had gone unruled: clearing 13 names
 had moved 13 live areas' ledgers onto ids no area has (`svg.properties` to `svg.part2_3`), and a rename left rulings and read marks under the old ids. skulkr is fixed on its
 local `main` (`722253c8`, unpushed), and the ledgers are back, checked against their copies from before. The state from before the repair is in
 `~/.local/state/weasel-skulkr/lost-links/scour-before-repair/` (1.2 GB): delete it once the queues have run a day without trouble.
 
-**Waiting on Mike**, on the rulings form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd; its `answers` collection holds what he picks):
-- q113, `ui.components.ToolbarDock` D67: what a torn-off toolbar shows when brought back over a dock. Pick b (it stays under the pointer).
-- q90, `routing.interactions` D54: where a drag ends when the page never saw the release. Triage's pick is a (where it was last seen held).
-- Rule each `fix` with his choice as the direction (the `skulkr-rule` skill), then take its id out of `OPEN` in the form's page. q01, q10, q35, and q37 stay there, as skulkr's handoff says.
+**His last two answers are recorded** (2026-12-31, from the rulings form, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd):
+- `ui.components.ToolbarDock` D67 (q113, b) is `fixed`: `089a6d912c` already keeps a lifted bar under the pointer.
+- `routing.interactions.carry-control-drags` D31 (q90, a; the form calls it `routing.interactions` D54) is `fix`, over its dismissal of 2026-12-25: a missed release commits where the
+  pointer was last held. The ruling's direction lists the code, docs, and tests to change. It waits in the fix queue.
+- q01, q10, q35, and q37 stay on the form, as scour's handoff says.
+
+**A checkout older than `d016529f5c` (2026-12-31) has `.skulkr`, not `.scour`,** and there `scour question ls` lists 1,700 defects as waiting and `scour triage ls` 970 areas. Nothing
+refilled: bring the branch up to `main`.
 
 **To watch in the next fix runs:**
 - Fix run 2615 took 25 `text.layout` defects in one batch and returned 13 as `question` with "pending" for a reason, though 12 had directions. They were ruled `fix`
@@ -28,7 +57,7 @@ local `main` (`722253c8`, unpushed), and the ledgers are back, checked against t
 
 blits has questions of its own (`skulkr question ls --tenant blits`), left alone: he asked in weasel, and was told.
 
-No fix run was queued and no queue resumed: skulkr work is on hiatus, and the next section lists what has to happen before the queues resume.
+The queues were resumed on 2026-12-31; the next section says how.
 
 ## Topic folders and skulkr's areas (2026-12-30, msb account)
 
@@ -37,7 +66,7 @@ proximity"; then "also would be nice if we could take anything with just a part 
 it, update the skulkr documentation with our findings/decisions". The number it moves: ids in `skulkr area ls` ending `.part<N>` or `_<N>` (170 when asked).
 
 - **weasel, on `main` since 2026-12-31** (batch green, unpushed): every flat directory over 3,250 lines (the largest arm, 2,600, times its 1.25 tolerance),
-  and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.skulkr/config.mjs` lists those directories in `splitDirs`.
+  and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.scour/config.mjs` lists those directories in `splitDirs`.
 - **skulkr, on its `main`** (unpushed): `partition.splitDirs` and `splitMinLines`, with a test, `docs/config.md`, `docs/decisions.md`, `docs/TODO.md`, and the onboard skill.
 - **Kept in `~/.local/state/weasel-skulkr/topic-folders/`:** `mv/*.map` and `mv/move.mjs` (the moves, repeatable on a newer `main`), `sweep.mjs` (short paths in prose),
   `sim2.mjs` (the cut a commit would give), and `names.txt` (a name for every numbered area of the new cut).
@@ -49,28 +78,14 @@ He added, 2026-12-31: "make sure defects and ledgers and stats also get divided 
 **Done, 2026-12-31:** every ledger is carried, `text.layout`'s included (56 of its 58 defects moved; D10 and D39 stay, as their files do), and all 162 numbered
 areas have names from `names.txt`. The copies from before are in `~/.local/state/weasel-batch-1231/`, whose `scour-before-names/` is the whole scour state.
 
-**skulkr work is on hiatus** (Mike, 2026-12-31: "for a day or two"). The delve, triage, and fix queues are paused, and weasel's three drains are stopped.
-
-**Before the queues resume, in order:**
-1. `skulkr area cut --force` and commit `.skulkr/partition.json`, which dates from 2026-12-26.
-2. Start the drains on the current code, then resume the queues.
+**scour is running again on weasel** (Mike, 2026-12-31, about 19:15: "start it again"). The areas were cut again and committed (`14eb7bdb3d`: 473 areas in the file, every live area id unchanged,
+so nothing was carried), the drains were started on the current code, and the delve, triage, and fix queues were resumed in the order he left them, one lane each. The state from before the
+cut is in `~/.local/state/weasel-scour-before-cut-2026-12-31/` (1.4 GB): delete it once the queues have run a day without trouble. Triage's drain ends when nothing is due, and starts itself.
+Delves and fixes run on Codex, whose weekly quota read 100% at the start and resets 2027-01-05 20:47: a run stopped by the limit parks until then and goes on by itself.
+Asked whether to move some of it to Claude meanwhile, Mike said "sit it out for now" (2026-12-31): leave the agents table alone.
 
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
-
-## GitHub's red visual check (2026-12-31, msb account)
-
-Mike, word for word, 2026-12-31: "is this still relevant or did we already do it all? also resume" (about a pasted plan to merge three branches with the
-folder move). It was already done: all of it is on origin's `main`. Of that plan, only his look at the seven rewritten demos has no record: annotation
-capture, the hand-drawn menu model, force-directed graph, audio, minimap, full-screen effect passes, and content ingestion. He then said "yes" to fixing GitHub's red visual check, and "yes" to
-pushing this branch for the capture. The number it moves: failures in the Visual Regression workflow (`gh run list --workflow visual.yml`), 11 when he asked.
-
-- **The two fixes**, merged as `batch/2026-12-31b`: the panel stances spec reads a sheet's paint from `::before` (ten failures), and a rack bypass leaves its port
-  straight, with its baseline from CI capture run 53043707173 (one failure). The arc over the stages went on purpose in `6b31809a4f` (2026-12-30).
-- **In the same batch:** a vitest run sent with `onto do`, and `dev:fleet`, take the installed libraries, not the node's own checkouts. That was the live-lens failure on
-  teitou. `dev:fleet` was run there on 2026-12-31: draw and forge loaded without errors, and forge took windease and blits from `node_modules`.
-
-**Next:** the hourly promotion pushes `main`. The fleet does not run the visual specs, so the proof is GitHub's Visual Regression run on that push. When it is green, delete this section.
 
 ## Single-branch landing (2026-12-29, msb account)
 
@@ -113,28 +128,6 @@ It can put a revert, or load-failure entries in `docs/TODO.md`, on local `main`,
 `a35d6f6` plus only the fix for a gap in what a revert retests (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is
 `~/.local/state/weasel-promote/onto-a35d6f6`. Promotion's state is `~/.config/onto/promote/weasel-bc15336f.json`, with a `.log` beside it. The fix, `0e2b3292a`, is on onto's `main`, so a plain build of `main` can replace it.
 
-## Waiting on a blits release (2026-12-29, msb account)
-
-The latest on npm is 3.1.1 (2026-12-31). blits' pushed `main` holds what both of these need, unreleased. The release has Breaking entries, so its level
-and its time are the maintainer's.
-
-**`blits-three`** is done and waits on it. The release must hold blits `018f797e0`. The branch's `docs/HANDOFF.md` says what is next; it is checked out in
-`~/src/weasel-blits-test`, and it retires three TODO entries when it lands.
-
-**Clock D42, animator.timeline D45, and labkit.clock.transport D51** in `docs/TODO.md`, the last of what kouhai t-1584 (#blits-five-and-reset) asked for:
-settle it when they land. blits has `historyMs` on a mix or transport, `remapStretches(remap, duration)`, and `catchUp: 'frames'`. That last one replaces
-what D51's entry proposes: a wrapper can make its subjects as it goes, so following them by name cannot work. weasel pins blits from npm, so write these against
-`alpo link blits`; the peer and exact dev ranges rise with the release.
-- **D42**, `packages/clock/src/clock.ts` and `history.ts` (`keepFor`): set `historyMs` whenever the span grows and
-  `spec.keep` was not given (duration, loop, `declare`, override). The `grew` cases in `clockMix.test.ts` then need an
-  explicit `keep`.
-- **D45**, `packages/animator/src/timeline/nestedClock.ts`: split `forwardRuns` and `passRun` on `remapStretches`, and
-  place each event by its own stretch. `passRun` answers one run today; its callers are `booking.ts`,
-  `bookingPasses.ts`, `fireEvents.ts`, and `crossings.ts`.
-- **D51**: carry `catchUp` through `@weasel-js/clock`'s `openTransport`, and have labkit's trial clocks open with
-  `'frames'`. `packages/labkit/src/clock/heldMix.ts` replays a run with its subjects followed for the same reason, so
-  see whether that machinery can go.
-
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
@@ -158,8 +151,47 @@ or the maintainer stops the run. A brief to an agent in this run carries a speed
 From kouhai's weasel list on 2026-12-26, left open: t-1211 (sortable guide tables), t-1218 (API links in the guide), and t-1220 (compact declarations in the
 API reference), docs-site work that fits one lane; and t-1448 (split `text.layout`, `packages/text/src/layout`, into topic folders).
 
-**`fix/stroke-tiny-dash`** (2026-12-26, msb account) is ready but unmerged: reapply the stroke half of 1917df7704 (the dash merge, taken out in f830f5d50e) on a
-new branch and land it. Not started.
+**A pass over the `[agent]` P2s is open on `todo/2026-12-31`** (worktree `.worktrees/todo-backlog`, msb account). The maintainer, 2026-12-31, about 16:50: "also
+spawn a new tab to work through some of our todo backlog". Starting at the `[agent]` P2s was a session's choice, from the 2026-12-14 order above. The number it
+moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (`[agent]` P2s: 41 and 2). Skulkr is on hiatus: no queues, rounds, or fix runs.
+
+- **The first eight entries went to `main` as `batch/2026-12-31c`** (TODO 178 → 170; `[agent]` P2s 41 → 33): `foundHidden` by node id, a scope's offset for positions
+  only, the HUD wheel, `History.batch`, `scene.whenLanded`, `Op.external()`, `setConfigs`, and `canDropInto`'s `arriving`, whose judgment calls are at the top of
+  `docs/unruled.md`. Scene edits, undo, redo, save, and heap measured the same before and after, within the run's noise (teitou, 12 rounds, 2026-12-31; rows in
+  `~/.local/state/weasel-batch-1231c/`). `whenLanded` callbacks and `Op.external` ops were not timed. The command is `scour` now, its folder `.scour/`.
+- Undo skips a node or layer an untracked edit replaced under the same id (core.core.scene.serialization D29, D33, D34, D40) is written and
+  on `main` since 2026-12-31 (03e0878425, landed by `batch/2026-12-31d`, whose whole run passed). `opRoles.ts` says what each kit op is of; `opMemory.ts` notes that node or layer; `staleReplay.ts` skips on a mismatch.
+  The fleet passed core's `src/core`, all of history and d3, the root typecheck, core and history alone, and eslint on the final code but for a
+  three-line reshuffle of `nodeLineage.ts`'s `unrecorded`, after which only `scene.staleReplay.replaced.test.ts` reran, here. Before the size split it also passed
+  editing, path-tools, diagram, routing, labkit's `trial`, and, a version earlier, all of labkit, editor, ui, and the apps. With `main` merged in, core's `src/core`, history, d3, the root typecheck,
+  `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed.
+  Benchmark: `scripts/bench-scene-undo.mjs`, rows beside it (msb-uai, then teitou for the last version). On teitou, each case is within 5% of before except a pose edit
+  inside a batch of 100, 5.8% slower (0.370 to 0.391 us an op), which is the lookup that notes the node, and a save after an untracked add, about 20% slower
+  (0.104 to 0.124 us an op), which now checks every edit. An entry's heap went from 86 to 77 bytes. Two calls are in `docs/unruled.md`.
+- Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
+  changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
+- `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
+- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
+  live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
+  no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
+  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way. `todo/wgsl-parser` is merged and can be deleted.
+- **Sent for a batch on 2026-12-31, about 21:25, from `todo/2026-12-31`:** the theme editor's two Inspect fixes, the loupe's Token chain with its lost-shorthand fix
+  (f52b96077c: the source reader is now `writtenBlock` in `@weasel-js/svg`, which the theme editor uses too), and the paint-kind programs branch, reviewed and merged in
+  946ffa7375. Root typecheck, eslint, their unit and browser tests, `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed. `WeaselRenderer.ts` is at 508
+  lines, over the size limit, which is advisory. When it lands, push the landed sha and delete `todo/paint-kind-programs` with `.worktrees/todo-agent`.
+- **The next batch, `todo/ready-31g`** (2026-12-31): the CSF `useArgs` entry (1fba8015d3) and the guide's short pages no longer scrolling (773e812211). Forge's unit and browser
+  tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
+  pages with the rule injected, and shows on the site once `main` is pushed.
+- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). The
+  preference leaf of an undeclared kind looked self-contained. Clock D42 landed with `blits-three`, in batch 31j.
+- Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
+- `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
+  keep file edits in a command of their own.
+- This worktree has no built packages, so no dev server starts in it. Browser work goes through a `*.browser.test.tsx` on the fleet with `--out` for screenshots, about a minute a run.
+- The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
+  `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
+- Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,
+  and on 2026-12-31 that ran a typecheck and a whole-tree eslint on this machine.
 
 ## Left from the guided fix rounds (2026-12-24 to 2026-12-26)
 
@@ -186,7 +218,7 @@ new branch and land it. Not started.
   keyboard". `launchctl bootout gui/501/tech.michaelbaker.shared-chrome` stops it.
 - **2026-12-26:** should a straight slider nested under a curved one take pointer input (`pointer-events: auto` on `.root`), or stay display-only (run 1931)?
 - **2026-12-24:** which account takes `fix/stroke-tiny-dash`, and when?
-- **2026-12-24:** `minFiles: 10` (`.skulkr/config.mjs`) folds theme's `apply`, `hooks`, and `prefs` into the `theme` area; 4 would split them, but took the repo from 327 areas to 516.
+- **2026-12-24:** `minFiles: 10` (`.scour/config.mjs`) folds theme's `apply`, `hooks`, and `prefs` into the `theme` area; 4 would split them, but took the repo from 327 areas to 516.
 - **2026-12-24:** teitou needs a reboot, by the maintainer, for its `fseventsd` (SIP refuses `launchctl kickstart -k`): 36 GB and a full core after 58 days, file events 2.4 to 3.8 s late, and 3 of 10 lost. icons-plugin's
   `watch.build` and `plugin.build` tests failed there and passed on msb-uai.
 - **2026-12-20:** the runtime and authoring splits of `text-tools` (`TEXT_PAINTER`), `plot`, and `diagram` (`withDiagramRegistry`) in `docs/TODO.md` are one arc, and each needs a new npm package. The names and the
@@ -316,6 +348,9 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
 ## Not seen in a browser
 
 Passed its tests and was never looked at by a person. Delete a line when someone has.
+
+- 2026-12-31: Mike's look at the seven rewritten demos has no record: annotation capture, the hand-drawn menu model, force-directed graph, audio,
+  minimap, full-screen effect passes, and content ingestion.
 
 - 2026-12-27, tests only: forge's `Bar` story, whose rows now hide a reset at its default, and the solver lab demo after pin warps moved to `@weasel-js/geom/warp/pins`.
 

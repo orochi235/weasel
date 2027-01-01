@@ -14,8 +14,8 @@ export const BOX_PROPERTIES: NodePropertiesEntry = {
   name: 'box',
   schema: pref.section('Box', {
     place: pref.section('Place', {
-      'pose.x': pref.number('X', 0, { description: "The box's left edge, in its parent's frame.", measure: 'length' }),
-      'pose.y': pref.number('Y', 0, { description: "The box's top edge, in its parent's frame.", measure: 'length' }),
+      'pose.x': pref.number('X', 0, { description: "The box's left edge, in its parent's frame.", measure: 'position' }),
+      'pose.y': pref.number('Y', 0, { description: "The box's top edge, in its parent's frame.", measure: 'position' }),
     }),
     paint: pref.section('Paint', {
       // A gradient holds no color, so the field shows only while the fill is a solid color.

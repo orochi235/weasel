@@ -48,8 +48,8 @@ export function startCloneBehaviors(
     kitSettings: readers.kitSettings,
     frames: sceneGestureFrames(scene, ctx.deps),
     offset: boundsOffset(poseDescriptorOf(ctx.deps.poseDescriptor)),
-    // The copies have no ids yet, as an insert's nodes have none.
-    admits: (parent) => childVerdict(scene, parent as NodeId, [], ctx.deps.canDropInto) === true,
+    // The copies have no ids yet: a container is told of the nodes they are made from.
+    admits: (parent) => childVerdict(scene, parent as NodeId, [], ctx.deps.canDropInto, undefined, roots.flatMap((id) => scene.get(id) ?? [])) === true,
     adapter: defaultCommitAdapter(scene, operandMethods(ctx.deps.operands)),
     scratch: {},
   };

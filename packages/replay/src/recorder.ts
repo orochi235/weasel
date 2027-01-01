@@ -1,10 +1,12 @@
 /** DOM input recorder. Captures pointer and wheel events on the surface it is given (or the
  *  canvas's document), and keyboard events on the window of the surface's document, in the capture
  *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
- *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
+ *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits. What is typed
+ *  in the canvas's text editor is kept as the text the edit holds after each change, not as keys.
  */
-import { documentOf, eventTaken, isNode } from '@weasel-js/gestures';
+import { documentOf, eventTaken, isEditableTarget, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
+import { observeSurfaceText, surfaceTextEditor, type SurfaceTextEntry } from '@weasel-js/routing';
 import { dropRecordOf, keyRecordOf, keyReleases, menuRecordOf, pasteRecordOf, physicalKeyOf, pinchRecordOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
 import { ownerOf, pasteOwnedElsewhere } from './liveInput';
 import { PointerLog } from './pointerLog';
@@ -14,7 +16,7 @@ export {
   decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type InputRecorder, type RecordedEvent, type RecordedEventFields, type RecordedPointer, type Recording,
   type RecordedGuide, type RecordedMode, type RecordedTransformMemory, type RecordingBaseline, type RecordingProfile,
-  type RecordedClipboardItem, type RecordedDrop, type RecordedPaste, type RecordedPinch,
+  type RecordedClipboardItem, type RecordedDrop, type RecordedPaste, type RecordedPinch, type RecordedText,
 } from './recording';
 
 const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
@@ -153,16 +155,18 @@ function listenInput(
   surface: EventTarget,
   doc: Document,
   handlers: ReturnType<typeof capturePointers> & ReturnType<typeof captureOtherInput>
-    & { key: ReturnType<typeof captureKeys>['listenKey']; blur: (e: Event) => void },
+    & { key: ReturnType<typeof captureKeys>['listenKey']; blur: (e: Event) => void; inTextEdit: (e: Event) => boolean },
 ): () => void {
   const win = doc.defaultView;
+  // A press in the text editor places its caret; replayed on the canvas it would end the edit.
+  const offText = (fn: (e: Event) => void) => (e: Event): void => { if (!handlers.inTextEdit(e)) fn(e); };
   return listen([
     ...DOCUMENT_TYPES.map((type) => ({ on: doc, type, fn: handlers.documentPointer(surface, doc, type) })),
-    ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlers.pointer(type) })),
+    ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: offText(handlers.pointer(type)) })),
     ...PINCH_TYPES.map((type) => ({ on: surface, type, fn: handlers.pinch(type) })),
     { on: surface, type: 'drop', fn: handlers.drop },
-    { on: surface, type: 'wheel', fn: handlers.wheel },
-    { on: surface, type: 'contextmenu', fn: handlers.contextmenu },
+    { on: surface, type: 'wheel', fn: offText(handlers.wheel) },
+    { on: surface, type: 'contextmenu', fn: offText(handlers.contextmenu) },
     ...KEY_TYPES.map((type) => ({ on: win ?? doc, type, fn: handlers.key(type) })),
     { on: win ?? doc, type: 'paste', fn: handlers.paste },
     ...(win ? [{ on: win, type: 'blur' as const, fn: handlers.blur }] : []),
@@ -247,6 +251,20 @@ export function createInputRecorder<TView = unknown>(opts: {
     }
   };
   const other = captureOtherInput(opts.canvas, now, classifyTarget, add, provision);
+  const inTextEdit = (e: Event): boolean => {
+    const canvas = opts.canvas();
+    return canvas !== null && isEditableTarget(e.target) && surfaceTextEditor(canvas)?.open() != null;
+  };
+  const textRecord = (entry: SurfaceTextEntry): RecordedEvent => ({ type: 'text', t: now(), target: 'other', ...entry });
+  /** Hear the canvas's text editor, beginning with an edit already open, whose text the baseline lacks. */
+  const listenText = (): (() => void) => {
+    const canvas = opts.canvas();
+    const editor = canvas && surfaceTextEditor(canvas);
+    const open = editor?.open();
+    const content = editor?.read();
+    if (open && content) append(textRecord({ node: open.node, content }));
+    return observeSurfaceText(opts.canvas, (entry) => add(textRecord(entry)));
+  };
   const keys = captureKeys(add, provision, settle, changed.emit, (t) => pointers.positionsBeforeKey(t).forEach(append), now, classifyTarget, opts.canvas, opts.skipKey);
 
   return {
@@ -265,7 +283,8 @@ export function createInputRecorder<TView = unknown>(opts: {
       doc = documentOf(surface) ?? document;
       viewport = viewportNow(doc.defaultView);
       startTime = clock();
-      unlisten = listenInput(surface, doc, { ...pointer, ...other, key: keys.listenKey, blur: handleBlur });
+      const stops = [listenText(), listenInput(surface, doc, { ...pointer, ...other, key: keys.listenKey, blur: handleBlur, inTextEdit })];
+      unlisten = () => { for (const stop of stops) stop(); };
       changed.emit();
     },
     stop() {

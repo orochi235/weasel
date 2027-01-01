@@ -14,12 +14,13 @@ export interface PathEffectOptions {
   /** Its sources are hidden while it shows them. */
   hideSources?: boolean;
   /**
-   * With `hideSources`, the positions in its sources of those already hidden
-   * when it was made: it leaves them hidden when it goes, and takes none of
-   * them with it. Absent, it hid them all. `scene.setDependsOn` moves it
-   * with the sources it names.
+   * With `hideSources`, the ids of the sources that were hidden already when
+   * it took them: it leaves them hidden when it goes, and takes none of them
+   * with it. Absent, it hid them all. An id it no longer reads counts for
+   * nothing. An effect saved before 2026-12-31 may hold positions in its
+   * sources here; `foundHiddenIn` reads both.
    */
-  foundHidden?: readonly number[];
+  foundHidden?: readonly string[];
 }
 
 /** One rigid piece an effect lays along a path, in its own frame: x from 0 at its leading edge to `length`, y down,

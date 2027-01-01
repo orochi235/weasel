@@ -214,7 +214,7 @@ under its `minItems` and `maxItems`: `stored` itself where its length is allowed
 | `step` | The step, in the stored unit. |
 | `display` | A quantity `Display`: how the value shows, speaks, and reads back. Presentation only. |
 | `unit` | A display unit. See [Units](#units). |
-| `measure` | `'length'`: a length stored in world units, which a surface over a scene node shows in the unit of the node's unit scopes. A `unit` of the leaf's own wins. |
+| `measure` | `'length'` or `'position'`: a size or a coordinate stored in world units, which a surface over a scene node shows in the unit of the node's unit scopes. Only a position takes a scope's offset. A `unit` of the leaf's own wins. |
 | `stops` | Values a slider's drag catches on, in the stored unit. Alt passes them by; a key step crossing one stops there. |
 | `scale` | How a slider spaces values: `'linear'` (default), `'log'` for a range above zero, `'sqrt'`, or `{ to, from }`. It moves only where a value sits on the track. A `'log'` track over a range not above zero warns once in development and draws linear. |
 | `endless` | `'min'`, `'max'`, or `'both'`: the end that gets a stop for ±Infinity, one step beyond the range. |

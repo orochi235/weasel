@@ -9,6 +9,74 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## A labeled bar standing up (2026-12-31)
+
+- 2026-12-31 (my call): the strip a tall labeled state bar leaves is the bottom quarter of its box, as an actor's label strip is. The ruling
+  says it gets a strip, not how tall; a strip fitted to the label's own height was the alternative, and an outline is not told that height.
+- 2026-12-31 (my call): a node counts as labeled when it has any row, a blank one included, so clearing a fork's label leaves its strip.
+- 2026-12-31 (my call): a tall labeled bar whose label is wider than its box is tall still grows wide enough to lie down, since a bar runs
+  along its box's longer side.
+
+## A CSF story's own writes, counted (2026-12-31)
+
+- 2026-12-31 (my call): the count of a story's writes reaches forge's `useArgs` through a React context each host provides, not a field of
+  the public `StoryContext`, and a count that moves while the config stands does not render the story again.
+- 2026-12-31 (my call): a value kept in the frame after a write to an arg that a lens's comparison sets gives way to the comparison's, since
+  that write never lands.
+
+## Tools held on modifier keys (2026-12-31)
+
+- 2026-12-31 (my call): the dev-time conflict check does not report two tools held at once on different modifier keys, though both now
+  take the same press then: the newer hold wins it, by rule.
+
+## Words down a vertical bar (2026-12-31)
+
+- 2026-12-31 (my call): in a vertical `Bar`, a `Button` or `ActionButton` showing words always turns to read up the bar, short words
+  included, as a popover's button already did. A `Bar.Readout` turns only where it is too wide, as a field does.
+## A paint kind's own shader programs (2026-12-31)
+
+- 2026-12-31 (my call): nothing outside a paint kind reaches the programs it declares, so `getProgramSource`, `<Canvas shaders>`, and a
+  `shader` command naming one find nothing. Falling back to a kind's program for an id nothing registered was the alternative; which
+  kind answers would depend on the order they were registered in.
+- 2026-12-31 (my call): a renderer keeps a kind's compiled program under the kind's id and the program's, so an override with other source
+  replaces it as a re-registered program is replaced: on WebGPU the old one draws until the GPU accepts the new one. Two kinds declaring
+  the same source compile it twice.
+- 2026-12-31 (my call): `renderer.registerPaintKindPrograms(kind)` is new, since `renderer.registerProgram({ id })` was the way to compile a
+  kind's program ahead of its first draw. It compiles the listed `registeredPrograms` too. `<Canvas shaders>` has no counterpart.
+- 2026-12-31 (my call): a kind registered beneath an override has its programs read at once, so one with no source throws from its own
+  registration. It used to throw from disposing the override.
+- 2026-12-31 (my call): `OwnedExtensionRegistry` and `hasOtherHolders` are gone from the registry package. They were never released, and only
+  the program conflict check used them.
+
+## WGSL read by a parser (2026-12-31)
+
+- 2026-12-31 (my call): where a vertex stage's parameter and a member of its struct parameter share a name, the name and its `a_` form
+  feed the parameter, and the member is fed by its path, `v.position`. Between two struct parameters the first has the name. Every
+  struct member answers to its path. It used to be whichever came last.
+- 2026-12-31 (my call): a size, binding, or location computed from a float, a vector's component, or an `override` is refused, naming it,
+  though WGSL allows the first two. Integers, bools, and `min`, `max`, `abs`, `sign`, `clamp`, and `select` are read.
+
+## Undo of a node or layer replaced under the same id (2026-12-31)
+
+- 2026-12-31 (my call): only the node or layer an op edits has to be the one it was recorded of. A parent, a dependency, or a layer the op
+  puts it on or in is still taken by id, so undoing a move goes back under a group an untracked edit rebuilt.
+- 2026-12-31 (my call): when another scene takes back its add of a node and then adds that id again, this scene takes it for the redo of the
+  same node, so its own edits of the node still undo. The wire does not tell a redone add from a new one.
+
+## Containers asked about nodes that do not exist yet (2026-12-31)
+
+- 2026-12-31 (my call): a container or page that refuses with a reason (`DropRefusal`) stops an insert or a paste, which used to land on the
+  page or at the top of the tree. One answering `false` is still passed over.
+- 2026-12-31 (my call): a duplicate or a clone left beside its source asks the source's container, and only a refusal with a reason stops it.
+  A plain `false` does not, since the source is already there and rules like diagram's answer `false` for edges a container holds.
+- 2026-12-31 (my call): a paste or a click that places a shape has nowhere to draw a refusal, so it goes to the refusal toast
+  (`reportRefusal`), and a `Refusal`'s `action` is now only an `id` and a `label`.
+
+## A lab's settings written several at once (2026-12-31)
+
+- 2026-12-31 (my call): resetting a lab's whole Settings panel resets the settings of the lab's `over` it shows as well, for every trial that
+  reads them. It used to copy their values into the trial.
+
 ## Audit scour fix 2481 (2026-12-29): View marker drags
 
 - 2026-12-29 (the fixer's call, scour fix 2481): an active view marker drag ends when a move finds the marker missing
@@ -6503,13 +6571,6 @@ Calls the lanes made without a ruling:
 - 2026-12-02 (the fixer's call): the loupe model's `pick` answers `null` and reports nothing while the lens is hidden,
   with or without a point, as `resample` ignores a hidden lens. Sampling `p` itself, as `sourceAt` answers for a
   hidden lens, was the alternative.
-## Audit round seventy-nine (2026-11-23): renderer, part two
-
-- 2026-11-23 (the fixer's call): a paint kind declaring a program id that a kind of another id, registered and not yet
-  disposed, declares with other source throws `ExtensionConflictError`, as `registerProgram` does; an override under
-  the same kind id still replaces it. Letting the later kind take the program, or restoring the earlier holder's when
-  it is disposed, were the alternatives.
-
 ## Audit round eighty (2026-11-23): forge's vite plugin, part two
 
 - 2026-11-23 (the fixer's call): forge's API panel gives no definition to a type name that a component's props and ref
@@ -8255,8 +8316,6 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): what an op remembers between replays (`Op.replayMemory`) belongs to the op, and `packages/history`
   carries it unread. The alternative, the engine skipping the return of any op that reported a no-op, would have silenced
   `onSkip` for a placeholder on the way back.
-- 2026-12-16 (the builder's call): only adds and removals tell a node from a replacement under its id. An edit of one (`kit:setPose`,
-  `kit:setData`) still replays onto whatever holds the id, so an untracked edit that rebuilds a node keeps its older entries.
 - 2026-12-16 (the builder's call): a HUD reads the direction its canvas element computes unless told otherwise, so a HUD already on a
   right-to-left page changes sides. Its windows, labels and loupe stay as they were.
 - 2026-12-16 (the builder's call): a tween's interpolator is made from where the interrupt will leave the target, and made again only
@@ -9537,8 +9596,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-24 (the ruling's direction): a square stadium offers its rows the square inscribed in its circle, and its
   content never narrows as the box widens (diagram.outlines D15).
-- 2026-12-24 (the ruling's direction): a vertical state bar lays its label out at its right. A strip at its foot was the
-  alternative, and would shorten every unlabeled vertical fork (diagram.outlines D16).
 - 2026-12-24 (the ruling's direction): `registerOutline` throws on a name starting with `~turned:`. Letting such a
   registration replace a turned outline was the alternative (diagram.outlines D19).
 - 2026-12-24 (the ruling's direction): a component narrower than 58 px lays its rows out under its glyph when that
@@ -12463,3 +12520,58 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): Preference weight axes use a numbered suffix when the joined axis
   name would collide with a selector or another axis. The selector name continues to address its own
   options (prefs.part3_4 D47).
+
+## The loupe's Token chain (2026-12-31)
+
+- 2026-12-31 (my call): an `@container` query is not evaluated. A rule in one is credited where its value is the computed one and no rule
+  known to apply comes to the same, so an active one that changes nothing visible is passed over.
+- 2026-12-31 (my call): `inherit`, `unset`, and a `var()` with nothing to give list their own step, then the parent's, so a property can
+  appear twice in a row, as `color ← color` already did for `currentColor`.
+- 2026-12-31 (my call): text whose own color the browser sets, as a link's or a button's, has an empty chain. It used to name the nearest ancestor's rule.
+
+## Recorded text (2026-12-31)
+
+- 2026-12-31 (my call): a recording keeps typing as the whole content of the edit after each change, not as keystrokes or differences.
+  That covers input methods, pastes, styling, and the edit's own undo with one event type, at the cost of repeating a long
+  label's text once per change.
+- 2026-12-31 (my call): the edit's opening state is an event too, so a replay can open the edit by its node where no replayed input does, as
+  for a recording started mid-edit.
+- 2026-12-31 (my call): a replay starting over an open edit commits it, before the baseline loads, and one that ends or is stopped inside a
+  replayed edit commits that.
+- 2026-12-31 (my call): presses, wheels, and context menus inside a text field are left out of a recording while a label edit is open, when
+  the recorder listens on the whole document. Replayed on the canvas they would end the edit.
+- 2026-12-31 (my call): each replayed change is its own step in the edit's undo, where live typing joins a run of keys into one.
+- 2026-12-31 (my call): the recording's format version stays 1, so an older package refuses the file by its unknown event type, as it did
+  for pastes and pinches.
+## blits-backed clocks and timelines (2026-12-27)
+
+- 2026-12-27 (the agent's call): an event exactly where a nested timeline's remap curve turns from running back to running
+  forward does not fire as the clock sets out again, since it came to that event running back; a seek that lands there fires
+  it. Firing it on the way out, as a pass's start does, was the alternative (`animator.timeline` D45).
+- 2026-12-27 (the agent's call): labkit's trial clocks catch a subject up frame by frame (`catchUp: 'frames'`) unless the
+  declaration says otherwise, while the run a `<HeldClock>` reads its mix off still follows its subjects and plays again, as
+  that keeps a bounded history of a run that never ends. A mix that only wraps one cannot be followed, so a clock held on it
+  keeps the frames of its whole run (`labkit.clock.transport` D51).
+## Preferences rail folds
+
+- 2026-12-31 (the fixer's call): Opening a page reveals its entry, including when a parent redirects to the current page. When filtering ends, folds above the open page are cleared and the page keeps its own fold.
+
+## Band editor range handle semantics
+
+- 2026-12-31 (the fixer's call): A range handle with two finite bounds is a slider. A handle with an unbounded end is a spinbutton, with the unbounded side omitted from its accessible limits.
+
+## Preference bar menus
+
+- 2026-12-31 (the fixer's call): A bar menu opens while any of its leaves stays enabled, including a switch that can enable the rest of the menu.
+
+## Band editor selection after structural edits
+
+- 2026-12-31 (the fixer's call): A split or merge remaps band focus and reports a new selection once the caller draws the accepted value.
+
+## Controls in band content
+
+- 2026-12-31 (the fixer's call): Controls in a band's content take their own presses. Focusing one selects its band, and plain content leaves the band's gestures available.
+
+## Pointer targets for narrow bands
+
+- 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.

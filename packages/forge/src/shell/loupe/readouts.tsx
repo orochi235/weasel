@@ -15,10 +15,13 @@ import {
   useFrameSchedule,
   useShownSource,
 } from '@weasel-js/labkit/loupe';
-import { Fragment, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { readLinkedSources } from '@weasel-js/svg';
+import { Fragment, useCallback, useContext, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import { CssVarsStateContext } from '../cssVars/cssVarsState';
 import type { ForgeComparison } from './conditions';
+import { sheetsOf } from '../../styles/styleSheets';
 import { colorAt, paintedText, paintsAt } from './paintedColor';
+import { sameColor } from './computedValue';
 import { tokenChain } from './tokenChain';
 import { createStoryWatcher } from './storyWatcher';
 import { trialAt } from './trialAt';
@@ -244,13 +247,6 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, slotSc
 /** A Token reading: the color's property, each custom property it passes through, and the value they end at. */
 export type TokenReading = { steps: readonly string[] } | { unavailable: string };
 
-/** Whether `declared` parses as `computed`, to within a byte per channel, the rounding a computed color takes. */
-function sameColor(declared: string, computed: string): boolean {
-  const a = tryParseColor(declared);
-  const b = tryParseColor(computed);
-  return a !== null && b !== null && a.every((v, i) => Math.abs(v - (b[i] as number)) <= 1 / 255 + 1e-9);
-}
-
 /**
  * How the color under a lens's aim is declared, read from the DOM: the lens's compared copy, or the main story when
  * nothing is compared. A Pixels capture of changed conditions has no DOM to read.
@@ -312,6 +308,21 @@ function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc:
   );
 }
 
+/** Fetches the linked stylesheets a chain may have to read as written, while `reads`, and renders again once they are in. */
+function useLinkedSources(reads: boolean, doc: Document | undefined): void {
+  const [, reread] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!reads) return;
+    let gone = false;
+    void readLinkedSources(sheetsOf(doc ?? document)).then(() => {
+      if (!gone) reread();
+    });
+    return () => {
+      gone = true;
+    };
+  }, [reads, doc]);
+}
+
 /** The Token readout: the chain of tokens the color under the aim comes from, each token opening the CSS vars panel at it. */
 export function TokenReadout({ lens, settings, sources, reticle, interior }: LensReadoutProps<ForgeComparison>) {
   const cssVars = useContext(CssVarsStateContext);
@@ -320,6 +331,8 @@ export function TokenReadout({ lens, settings, sources, reticle, interior }: Len
   // Uncompared, a Pixels lens is read from the main story, as `tokenAt` has it.
   const readsStory = kind === 'pixels' && settings.compare === null;
   const subscribe = useStoryChanges(source, readsStory ? reticle : null, interior?.ownerDocument);
+  const reads = kind === 'live' || kind === 'pixels';
+  useLinkedSources(reads, interior?.ownerDocument);
   const json = useSyncExternalStore(subscribe, () =>
     kind === 'live' || kind === 'pixels' ? JSON.stringify(tokenAt(kind, interior, settings, reticle)) : null,
   );

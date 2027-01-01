@@ -16,6 +16,7 @@ import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
 import { isPageStructure } from '../nodeState/nodeGates';
 import { nestedPageRun, tiltOf, uprightPose } from '../layers/uprightPages';
 import { detach } from '../store/owned';
+import { foundHiddenNamed } from '../pathEffects/derive';
 import { statedFields } from '../nodeFields/statedFields';
 import type { SavedNode } from '../nodeFields/sceneRegistry';
 import type {
@@ -232,6 +233,7 @@ function currentSpecs<TData, TLayer extends string, TPose>(
       spec.dependsOn = n.dependsOn === 'children'
         ? 'children'
         : detach(n.dependsOn as readonly NodeId[]);
+      spec.data = foundHiddenNamed(spec.data, spec.dependsOn);
     }
     const serialized = n as unknown as Record<string, string | undefined>;
     for (const field of NODE_FN_FIELDS) {

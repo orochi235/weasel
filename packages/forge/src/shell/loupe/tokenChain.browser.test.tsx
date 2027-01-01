@@ -1,7 +1,9 @@
 import './tokenChain.browser.test.css';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LENS_DEFAULTS, type LensIds, type LensSettings, type LensSource } from '@weasel-js/labkit/loupe';
+import { readLinkedSources } from '@weasel-js/svg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createOverrides } from '@weasel-js/forge/testing/frame';
 import { createCssVarsState, CssVarsStateContext, scopeOf } from '@weasel-js/forge/testing/shell';
 import type { ForgeComparison } from './conditions';
@@ -21,6 +23,19 @@ function story(attrs = ''): HTMLElement {
     `<div class="fg-tc-root" data-fg-host="fg-tc" ${attrs}><div class="fg-tc-box"></div><p class="fg-tc-text">Hello</p></div>`,
   );
   return document.querySelector('.fg-tc-root') as HTMLElement;
+}
+
+/** A linked stylesheet of `css`, loaded. */
+async function linked(css: string): Promise<HTMLLinkElement> {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+  await new Promise((done, fail) => {
+    link.onload = done;
+    link.onerror = fail;
+    document.head.append(link);
+  });
+  return link;
 }
 
 const centerOf = (el: Element | Range) => {
@@ -203,6 +218,45 @@ describe('tokenChain', () => {
     expect(behind(property, body)).toEqual(tokens);
   });
 
+  it.each([
+    ['in a rule', '.fg-tc-aim { background: var(--wzl-one); background-size: cover }', 'var(--wzl-one)', 'rgb(1, 1, 1)'],
+    ['in a nested rule', '.outer { & .fg-tc-aim { background: var(--wzl-one); background-size: cover } }', 'var(--wzl-one)', 'rgb(1, 1, 1)'],
+    ['written twice, the important one standing', '.fg-tc-aim { background: var(--wzl-two) !important; background: var(--wzl-one); background-size: cover !important }', 'var(--wzl-two)', 'rgb(2, 2, 2)'],
+    ['over a weaker rule that keeps its text', 'p { background-color: var(--wzl-two) } .fg-tc-aim { background: var(--wzl-one); background-size: cover }', 'var(--wzl-one)', 'rgb(1, 1, 1)'],
+  ])('follows a background a longhand partly overrides, %s', (_name, css, declared, value) => {
+    const sheet = document.createElement('style');
+    sheet.textContent = `:root { --wzl-one: rgb(1, 1, 1); --wzl-two: rgb(2, 2, 2) } ${css}`;
+    document.head.append(sheet);
+    try {
+      document.body.insertAdjacentHTML('beforeend', '<div class="outer"><p class="fg-tc-aim">Hi</p></div>');
+      const element = document.querySelector('.fg-tc-aim')!;
+      expect(getComputedStyle(element).backgroundColor).toBe(value);
+      const at: ColorAt = { element, property: 'background-color', value };
+      // Twice: the source is read once, and each rule's text asked for on every read.
+      for (let i = 0; i < 2; i += 1) expect(tokenChain(at).map((l) => l.declared)).toEqual([declared, value]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it('follows a background a longhand partly overrides in the style attribute', () => {
+    expect(behind('background-color', '<i style="background: var(--one); background-size: cover"></i>')).toEqual(['--one']);
+  });
+
+  it('follows one in a linked sheet once its source is fetched, a chain read before then notwithstanding', async () => {
+    const css = ':root { --wzl-one: rgb(1, 1, 1) } .fg-tc-aim { background: var(--wzl-one); background-size: cover }';
+    const link = await linked(css);
+    try {
+      document.body.insertAdjacentHTML('beforeend', '<p class="fg-tc-aim">Hi</p>');
+      const at: ColorAt = { element: document.querySelector('.fg-tc-aim')!, property: 'background-color', value: 'rgb(1, 1, 1)' };
+      expect(tokenChain(at)).toEqual([]);
+      await readLinkedSources([link.sheet!]);
+      expect(tokenChain(at).map((l) => l.declared)).toEqual(['var(--wzl-one)', 'rgb(1, 1, 1)']);
+    } finally {
+      link.remove();
+    }
+  });
+
   /** The tokens behind the color of `pick`'s element, under `outer` in the page and `inner` in a host's shadow root. */
   function acrossTrees(outer: string, inner: string, pick: (host: Element, root: ShadowRoot) => Element): string[] {
     const sheet = document.createElement('style');
@@ -314,6 +368,97 @@ describe('tokenChain', () => {
     }
   });
 
+  const AIM = '<div class="outer"><p class="fg-tc-aim">Hi</p></div>';
+  const LAYERED = '.fg-tc-aim { color: var(--ink) }';
+
+  it.each([
+    ['the fallback where its token is unset', '.fg-tc-aim { color: var(--nope, var(--wzl-two)) }', ['--wzl-two']],
+    ['the token where it is set, not its fallback', '.fg-tc-aim { color: var(--wzl-one, var(--wzl-two)) }', ['--wzl-one']],
+    ['a fallback inside a fallback', '.fg-tc-aim { color: var(--nope, var(--nor, var(--wzl-three))) }', ['--wzl-three']],
+    ['the fallback of a token set to one that is not', '.fg-tc-aim { --mid: var(--nope); color: var(--mid, var(--wzl-two)) }', ['--wzl-two']],
+    ['the fallback of a token in a cycle', '.fg-tc-aim { --a: var(--b); --b: var(--a); color: var(--a, var(--wzl-two)) }', ['--wzl-two']],
+  ])('follows only the branch of a var() that supplies the value: %s', (_name, css, tokens) => {
+    expect(tokensUnder(css, AIM)).toEqual(tokens);
+  });
+
+  it.each([
+    ['inherit', '.outer { color: var(--wzl-one) } .fg-tc-aim { color: inherit }', ['color', '--wzl-one']],
+    ['unset', '.outer { color: var(--wzl-one) } .fg-tc-aim { color: unset }', ['color', '--wzl-one']],
+    ['a var() with nothing to give', '.outer { color: var(--wzl-one) } .fg-tc-aim { color: var(--nope) }', ['color', '--wzl-one']],
+    ['inherit on a custom property', '.outer { --ink: var(--wzl-one) } .fg-tc-aim { --ink: inherit; color: var(--ink) }', ['--ink', '--ink', '--wzl-one']],
+    ['revert-layer, to the layer below', '@layer a, b; @layer a { .fg-tc-aim { color: var(--wzl-one) } } @layer b { .fg-tc-aim { color: revert-layer } }', ['--wzl-one']],
+  ])('follows %s to where the value comes from', (_name, css, tokens) => {
+    expect(tokensUnder(css, AIM)).toEqual(tokens);
+  });
+
+  it.each([
+    ['an unlayered rule over a layered one of higher specificity', '@layer a { .outer .fg-tc-aim { color: var(--wzl-two) } } .fg-tc-aim { color: var(--wzl-one) }', '--wzl-one'],
+    ['the later layer', '@layer a, b; @layer b { .fg-tc-aim { color: var(--wzl-one) } } @layer a { .outer .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+    ['the earlier layer, where both are important', '@layer a, b; @layer a { .fg-tc-aim { color: var(--wzl-one) !important } } @layer b { .fg-tc-aim { color: var(--wzl-two) !important } }', '--wzl-one'],
+    ['the unlayered of two coming to one color', '@layer a { .outer .fg-tc-aim { color: var(--wzl-same) } } :root { --wzl-same: rgb(1, 1, 1) } .fg-tc-aim { color: var(--wzl-one) }', '--wzl-one'],
+  ])('credits %s', (_name, css, token) => {
+    expect(tokensUnder(css, AIM)).toEqual([token]);
+  });
+
+  it.each([
+    ['a token', `${LAYERED} .fg-tc-aim { --ink: var(--wzl-one) } @container (width > 1px) { .fg-tc-aim { --ink: var(--wzl-two) } }`, ['--ink', '--wzl-two']],
+    ['the color itself', `${PLAIN} @container (width > 1px) { .fg-tc-aim { color: var(--wzl-two) } }`, ['--wzl-two']],
+  ])('credits an @container rule setting %s where its query holds, and not where it does not', (_name, css, tokens) => {
+    // Further apart than the rounding a color comparison allows.
+    const sized = `:root { --wzl-two: rgb(200, 0, 0) } .outer { container-type: inline-size } ${css}`;
+    expect(tokensUnder(sized, AIM)).toEqual(tokens);
+    document.body.replaceChildren();
+    expect(tokensUnder(sized.replace('width > 1px', 'width > 99999px'), AIM).at(-1)).toBe('--wzl-one');
+  });
+
+  it('prefers a rule known to apply over an @container one coming to the same color', () => {
+    const css = `:root { --wzl-same: rgb(1, 1, 1) } ${PLAIN} @container (width > 99999px) { .fg-tc-aim { color: var(--wzl-same) } }`;
+    expect(tokensUnder(`.outer { container-type: inline-size } ${css}`, AIM)).toEqual(['--wzl-one']);
+  });
+
+  it('names no rule of an ancestor for a color the browser gives the element itself, or a property that does not inherit', () => {
+    const at = (html: string, css = '') => {
+      document.body.innerHTML = `<style>${css}</style>${html}`;
+      const element = document.querySelector('.fg-tc-aim')!;
+      return tokenChain({ element, property: 'color', value: getComputedStyle(element).color }).map((l) => l.property);
+    };
+    expect(at('<div style="color: rgb(1, 1, 1)"><button class="fg-tc-aim">b</button></div>')).toEqual([]);
+    const own = '@property --own { syntax: "<color>"; inherits: false; initial-value: rgb(9, 9, 9) }';
+    expect(at('<div style="--own: rgb(1, 1, 1)"><p class="fg-tc-aim" style="color: var(--own)">b</p></div>', own)).toEqual(['color']);
+  });
+
+  it('walks again when focus changes the rule behind the same color', () => {
+    document.body.innerHTML = `<style>
+      .outer { --ink: var(--one); --one: rgb(1, 1, 1); --two: rgb(1, 1, 1) } .outer:focus { --ink: var(--two) }
+      .fg-tc-aim { color: var(--ink) }
+    </style><div class="outer" tabindex="0"><p class="fg-tc-aim">Hi</p></div>`;
+    const element = document.querySelector('.fg-tc-aim')!;
+    const at: ColorAt = { element, property: 'color', value: 'rgb(1, 1, 1)' };
+    expect(tokenChain(at).map((l) => l.property)).toEqual(['color', '--ink', '--one']);
+    document.querySelector<HTMLElement>('.outer')!.focus();
+    expect(tokenChain(at).map((l) => l.property)).toEqual(['color', '--ink', '--two']);
+  });
+
+  it('walks again when the pointer comes to rest on an ancestor, with the color unchanged', async () => {
+    document.body.innerHTML = `<style>
+      .outer { --ink: var(--one); --one: rgb(1, 1, 1); --two: rgb(1, 1, 1) } .outer:hover { --ink: var(--two) }
+      .fg-tc-aim { color: var(--ink) }
+    </style><div class="outer"><p class="fg-tc-aim">Hi</p></div>`;
+    const element = document.querySelector('.fg-tc-aim')!;
+    const at: ColorAt = { element, property: 'color', value: 'rgb(1, 1, 1)' };
+    await userEvent.unhover(document.body);
+    expect(tokenChain(at).at(-1)?.property).toBe('--one');
+    await userEvent.hover(element);
+    expect(tokenChain(at).at(-1)?.property).toBe('--two');
+  });
+
+  it('reads a declaration written after a nested rule as its parent rule’s', () => {
+    document.body.innerHTML = `<style>:root { --wzl-fg: #111 } .outer { .fg-tc-aim { margin: 0 } color: var(--wzl-fg) }</style>${AIM}`;
+    const element = document.querySelector('.outer')!;
+    const chain = tokenChain({ element, property: 'color', value: 'rgb(17, 17, 17)' });
+    expect(chain.map((l) => [l.property, l.selector])).toEqual([['color', '.outer'], ['--wzl-fg', ':root']]);
+  });
+
   it('reads text that takes no pointer, as it is drawn over what does', () => {
     const root = story();
     const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
@@ -395,6 +540,18 @@ describe('TokenReadout', () => {
       expect(asked).toHaveBeenCalledWith({ name: '--wzl-bg', trialId: 'story' });
     } finally {
       off();
+    }
+  });
+
+  it('fetches a linked sheet to read a background a longhand partly overrides', async () => {
+    const link = await linked('.fg-tc-root .fg-tc-box { background: var(--wzl-gray-900); background-size: cover }');
+    try {
+      mountReadout({}, 'live', centerOf(story().querySelector('.fg-tc-box')!));
+      await vi.waitFor(() =>
+        expect(document.querySelector('.fg-lens-token')!.textContent).toBe('background-color ← --wzl-gray-900 ← #18181b'),
+      );
+    } finally {
+      link.remove();
     }
   });
 

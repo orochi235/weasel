@@ -7,7 +7,7 @@ import type { InFlightGestures } from '../running/inFlightGestures';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { bindsInKeymap, firesInKeymap, keymapSettledRecord } from '../records/predict';
-import type { Ranking, Walked } from './ranking';
+import { passedClaim, type Ranking, type Walked } from './ranking';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
 
 /** One walk of an input's candidates: the whole input's, or one keymap pass's. */
@@ -15,6 +15,8 @@ interface Pass {
   r: Ranking;
   walked: Walked;
   ctx: DispatcherContext;
+  /** Whether it walked what an exclusive claim, since passed on, had barred. */
+  unclaimed: boolean;
 }
 
 /** The first action the walks asked whose `enabled` refused, and its answer; `null` when an action they reached passed
@@ -55,14 +57,21 @@ export function routeInput(
   const passes: Pass[] = [];
   // A keymap's pass and the passes after it are one input: an action one of them asked, the rest do not ask again.
   const tried = createWalkMemo();
-  const walkPass = (passCtx: DispatcherContext): 'handled' | 'unhandled' => {
-    const r = rank(event, passCtx, inFlight.engagedOwners(), trace !== null);
+  const claimPassed = (): boolean => passes.some(({ r, walked }) => passedClaim(r, walked));
+  const walkPass = (passCtx: DispatcherContext, unclaimed = false): 'handled' | 'unhandled' => {
+    const claimed = unclaimed ? passes.find((p) => p.ctx.keymapPass === passCtx.keymapPass) : undefined;
+    const r = claimed?.r.unclaimed() ?? rank(event, passCtx, inFlight.engagedOwners(), trace !== null);
     const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false, tried);
-    passes.push({ r, walked, ctx: passCtx });
+    passes.push({ r, walked, ctx: passCtx, unclaimed });
     return walked.stop === 'fired' ? 'handled' : 'unhandled';
   };
+  const walkUnkeyed = (): 'handled' | 'unhandled' => {
+    const said = walkPass(ctx);
+    return said === 'unhandled' && claimPassed() ? walkPass(ctx, true) : said;
+  };
   const outcome = routeThroughKeymap(event, ctx, {
-    run: (pass) => walkPass({ ...ctx, keymapPass: pass }),
+    run: (pass, _ev, unclaimed) => walkPass({ ...ctx, keymapPass: pass }, unclaimed),
+    claimPassed,
     binds: (ev) => bindsInKeymap(ev, ctx, inFlight.engagedOwners()),
     fires: (ev) => firesInKeymap(ev, ctx, inFlight.engagedOwners()),
     cancelGesture: (offer) => {
@@ -71,7 +80,7 @@ export function routeInput(
       offer();
       return before.some(([id, slot]) => inFlight.slotOf(id) !== slot);
     },
-  }) ?? walkPass(ctx);
+  }) ?? walkUnkeyed();
   const record = (result: Outcome): void => {
     trace?.push(passes.length > 0
       ? buildDispatchRecord(passes, event, ctx, false, result)

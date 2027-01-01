@@ -23,7 +23,8 @@
  *   curve tessellation runs at an output-scale tolerance (`flattenTolerancePx`, default 0.25
  *   output px).
  */
-import { getProgramSource, readWebGlRgba, WeaselRenderer } from '@weasel-js/renderer';
+import { getOwn } from '@weasel-js/registry';
+import { getProgramSource, paintDrawKindRegistry, readWebGlRgba, WeaselRenderer } from '@weasel-js/renderer';
 import { registerShaders } from '../backend/registerShaders';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
@@ -226,12 +227,16 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   }
   const target = rasterTarget(options);
   const report = options.report;
-  const onProgramUnavailable = report && ((id: string) => report({
-    kind: 'shader', subject: id,
-    message: getProgramSource(id)?.glsl
-      ? `the shader program "${id}" failed to compile; what it draws is left out`
-      : `the shader program "${id}" has no GLSL source; what it draws is left out`,
-  }));
+  const onProgramUnavailable = report && ((id: string, paintKind?: string) => {
+    const source = paintKind === undefined ? getProgramSource(id) : getOwn(paintDrawKindRegistry.get(paintKind)?.programs, id);
+    const name = paintKind === undefined ? `"${id}"` : `"${id}" of paint kind "${paintKind}"`;
+    report({
+      kind: 'shader', subject: id,
+      message: source?.glsl
+        ? `the shader program ${name} failed to compile; what it draws is left out`
+        : `the shader program ${name} has no GLSL source; what it draws is left out`,
+    });
+  });
   let renderer: WeaselRenderer | null = null;
   let disposed = false;
 

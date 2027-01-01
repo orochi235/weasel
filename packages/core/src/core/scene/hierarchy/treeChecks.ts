@@ -24,11 +24,13 @@ export const unknownNode = (id: NodeId): Misfit => ({ why: `unknown node id "${i
 /** The node under `id` is not the one the op was recorded of. */
 export const anotherNode = (id: NodeId): Misfit => ({ why: `another node holds the id "${id}"`, membership: true });
 
+/** The layer under `id` is not the one the op was recorded of. */
+export const anotherLayer = (id: string): Misfit => ({ why: `another layer holds the id "${id}"` });
+
 export function createTreeChecks<TData, TLayer extends string, TPose>(
   { nodes, layers, layerIndex }: TreeState<TData, TLayer, TPose>,
   dependents: Pick<DependentsIndex, 'dependentsOf'>,
 ) {
-  const missingNode = (id: NodeId): Misfit | null => (nodes.has(id) ? null : unknownNode(id));
   const heldNode = (id: NodeId): Misfit | null => (nodes.has(id) ? { why: `id collision on "${id}"`, membership: true } : null);
   const missingLayer = (layer: TLayer): Misfit | null => (layerIndex.has(layer) ? null : { why: `unknown layer "${layer}"` });
   const heldLayer = (layer: TLayer): Misfit | null => (layerIndex.has(layer) ? { why: `duplicate layer id "${layer}"` } : null);
@@ -94,7 +96,7 @@ export function createTreeChecks<TData, TLayer extends string, TPose>(
     return left === undefined ? null : { why: `cannot remove node "${id}" and leave its child "${left}"` };
   };
   return {
-    missingNode, heldNode, missingLayer, heldLayer, notUserLayer, occupied, misplaced, sinksChild, strandsDependent, reorderSinks,
+    heldNode, missingLayer, heldLayer, notUserLayer, occupied, misplaced, sinksChild, strandsDependent, reorderSinks,
     strandsChild,
   };
 }

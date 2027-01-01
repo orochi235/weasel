@@ -4,7 +4,9 @@
  * effects hide stays hidden until neither does. One hidden before any effect
  * hid it stays hidden.
  */
-import { pathEffectOf, type PathEffect, type AnyNode, sourcesHiddenBy, type AnyScene } from '@weasel-js/core';
+import {
+  pathEffectOf, foundHiddenIn, withFoundHidden, type AnyNode, sourcesHiddenBy, sourcesOf, type AnyScene,
+} from '@weasel-js/core';
 import type { NodeId } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/history';
 import * as ops from '@weasel-js/core/ops';
@@ -34,15 +36,22 @@ export function releasedOps(
 }
 
 /**
- * The ops for `effect` taking `source` as its source at position `at`, where
- * it hides its sources: `source` is hidden, or, where it is hidden already on
- * its own, recorded in `foundHidden` so letting it go leaves it hidden. Goes
- * after the retarget of `dependsOn`, which has dropped the old source's place.
+ * The ops pointing `effect` at the sources `to`. Where it hides its sources,
+ * one it takes on is hidden, or, hidden already on its own, recorded in
+ * `foundHidden` so letting it go leaves it hidden; one it drops leaves the
+ * record. {@link releasedOps} shows a dropped one.
  */
-export function takenOps(scene: AnyScene, effect: AnyNode, at: number, source: NodeId, label: string): Op[] {
+export function retargetedOps(scene: AnyScene, effect: AnyNode, to: readonly NodeId[], label: string): Op[] {
+  const sources = sourcesOf(effect);
+  const retarget = ops.setDependsOn({ id: effect.id, from: effect.dependsOn, to, label });
   const record = pathEffectOf(effect);
-  if (record?.hideSources !== true) return [];
-  if (!hiddenOnItsOwn(scene, source, new Set([effect.id]))) return hiddenOps(scene, source, true, label);
-  const pathEffect: PathEffect = { ...record, foundHidden: [...(record.foundHidden ?? []).filter((i) => i !== at), at] };
-  return [ops.setData({ id: effect.id, from: effect.data, to: { ...(effect.data as object), pathEffect }, label })];
+  if (record?.hideSources !== true) return [retarget];
+  const held = foundHiddenIn(record, sources);
+  const found = to.filter((id) => (sources.includes(id) ? held.includes(id) : hiddenOnItsOwn(scene, id, new Set([effect.id]))));
+  const pathEffect = withFoundHidden(record, found);
+  return [
+    retarget,
+    ...(pathEffect === record ? [] : [ops.setData<unknown>({ id: effect.id, from: effect.data, to: { ...(effect.data as object), pathEffect }, label })]),
+    ...to.flatMap((id) => (sources.includes(id) || found.includes(id) ? [] : hiddenOps(scene, id, true, label))),
+  ];
 }

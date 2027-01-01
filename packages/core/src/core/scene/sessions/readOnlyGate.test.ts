@@ -26,10 +26,14 @@ const SCENE_OPEN = [
   'batch', 'untracked', 'unlocked',
   // Teaches the scene to read an op; applying one is `recordOp`.
   'registerOp',
+  // Changes nothing: it hears how the open edit ends.
+  'whenLanded',
 ];
 const HISTORY_OPEN = [
   'undoDepth', 'redoDepth', 'entries', 'heldEntryIds', 'timestampAt', 'depthAt', 'branches', 'getVersion', 'subscribe', 'observe', 'observeJournal',
   'serialize', 'allForwardOps', 'nextEntryId',
+  // As the scene's.
+  'batch',
 ];
 
 const JOURNAL_OPEN = ['entries', 'observe', 'observeJournal', 'getVersion', 'subscribe', 'isActive', 'commit', 'cancel', 'suspend'];

@@ -85,7 +85,14 @@ const labOpsOn = (lab: LabCommands, trialId: string) =>
 export interface TrialChromeSources
   extends Pick<
     TrialChromeContext,
-    'title' | 'isLastTrial' | 'configSchema' | 'auto' | 'reported' | 'setConfig' | 'draftConfig'
+    | 'title'
+    | 'isLastTrial'
+    | 'configSchema'
+    | 'auto'
+    | 'reported'
+    | 'setConfig'
+    | 'draftConfig'
+    | 'setConfigs'
   > {
   trialId: string;
   record: TrialRecord;
@@ -123,6 +130,7 @@ export function useTrialChromeContext({
   reported,
   setConfig,
   draftConfig,
+  setConfigs,
 }: TrialChromeSources): TrialChromeContext {
   // A store's actions never change, so they are read once rather than subscribed to.
   const writes = useMemo(() => store.getState(), [store]);
@@ -172,6 +180,7 @@ export function useTrialChromeContext({
       reported,
       setConfig,
       draftConfig,
+      ...(setConfigs ? { setConfigs } : {}),
       overValues,
       collapsedSections: record.collapsedSections ?? NO_SECTIONS,
       setSectionCollapsed: (key, collapsed) =>
@@ -193,6 +202,7 @@ export function useTrialChromeContext({
     isLastTrial,
     setConfig,
     draftConfig,
+    setConfigs,
     undoBindings,
     loupe,
     guides,

@@ -188,6 +188,9 @@ const PASS_TITLES: Record<RankedPass, string> = {
   all: 'Ranked',
   keymap: 'Ranked in the keymap',
   outside: 'Ranked outside the keymap',
+  'all-unclaimed': 'Ranked once the claim passed',
+  'keymap-unclaimed': 'Ranked in the keymap once the claim passed',
+  'outside-unclaimed': 'Ranked outside the keymap once the claim passed',
 };
 
 const skippedNote = (skipped: WalkSkipped): string => `not walked: ${SETTLED_BY[skipped]}`;

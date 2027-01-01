@@ -32,7 +32,7 @@ export function rebuildingAdapterOps(rebuild: RebuildOp): RebuildOp {
  *  it stores and later replays must close over the right one. Forwards
  *  the apply return value (no-op detection) and reads through
  *  `coalesceKey`/`name`/`args`/`label` for coalescing, eviction, and saving, and
- *  `caused`, each op it names bound the same way. See
+ *  `caused` and `external`, each op they name bound the same way. See
  *  `bindOpToHistoryAdapter` for RESTORED entries (lazy accessor). */
 export function bindOpToAdapter(op: Op, adapter: unknown): Op {
   return {
@@ -47,6 +47,12 @@ export function bindOpToAdapter(op: Op, adapter: unknown): Op {
     apply: () => op.apply(adapter),
     // What the op says it caused replays against the same adapter.
     ...(op.caused && { caused: () => op.caused!().map((c) => bindOpToAdapter(c, adapter)) }),
+    ...(op.external && {
+      external: () => {
+        const outside = op.external!();
+        return outside && bindOpToAdapter(outside, adapter);
+      },
+    }),
     invert: () => bindOpToAdapter(op.invert(), adapter),
   };
 }

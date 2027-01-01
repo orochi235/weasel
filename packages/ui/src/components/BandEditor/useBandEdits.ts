@@ -1,16 +1,18 @@
-import { useRef, useState } from 'react';
+import { useInsertionEffect, useRef, useState } from 'react';
 import type { Band, RangeEdge } from '@weasel-js/quantity';
-import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
+import { editRun, type ControlDragRun, type ControlRelease } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import type { Edit, EditCallbacks, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 import { seamGhost } from './seamGhost';
 import type { DraftGhostAt } from './DraftGhost';
+import type { BandStructure } from './retag';
 import type { RangeEdit } from './RangeEdgeHandle';
 
 /** What a band editor's edits change: its bands, and the range they divide. */
 interface BandState<T> {
   bands: Band<T>[];
+  structure?: BandStructure;
   min: number;
   max: number;
 }
@@ -34,11 +36,32 @@ export interface BandEditInputs<T> {
   min: number;
   max: number;
   refuses: boolean;
-  onInput?: (next: Band<T>[]) => void;
-  onChange: (next: Band<T>[]) => void;
+  onInput?: (next: Band<T>[], structure?: BandStructure) => void;
+  onChange: (next: Band<T>[], structure?: BandStructure) => void;
   onCancel?: () => void;
   onRangeInput?: (min: number, max: number, bands: Band<T>[]) => void;
   onRangeChange?: (min: number, max: number, bands: Band<T>[]) => void;
+}
+
+function writeSeams<T>({ bands, min, max }: BandState<T>, moved: readonly number[], seams: number[]): Band<T>[] {
+  let lower = min;
+  let upper = max;
+  let nextFixed = 0;
+  let at = 0;
+  return bands.map((band, i) => {
+    if (moved[at] !== i - 1) {
+      lower = band.from;
+      return band;
+    }
+    if (nextFixed <= i) {
+      let end = at + 1;
+      while (moved[end] === i - 1 + end - at) end++;
+      nextFixed = i + end - at;
+      upper = bands[nextFixed]?.from ?? max;
+    }
+    lower = Math.max(lower, Math.min(upper, seams[at++]!));
+    return { ...band, from: lower };
+  });
 }
 
 /** The seams named in `moved`, each by its place in the list of seams. Gone once the number of bands changes. */
@@ -47,10 +70,7 @@ function seamsPart<T>(count: number, moved: readonly number[]): EditPart<BandSta
     read: ({ bands }) => (bands.length === count ? moved.map((k) => bands[k + 1]!.from) : undefined),
     write: (state, seams) => ({
       ...state,
-      bands: state.bands.map((band, i) => {
-        const at = moved.indexOf(i - 1);
-        return at < 0 ? band : { ...band, from: seams[at]! };
-      }),
+      bands: writeSeams(state, moved, seams),
     }),
   };
 }
@@ -75,13 +95,15 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
   // Which callbacks the open edit reports to: an edge's go to `onRangeInput` and `onRangeChange`. Getters, since each
   // pair may or may not have a preview, and which is asked is not known until the edit is.
   const ofRange = useRef(false);
+  const rangeAvailable = useRef(false);
+  useInsertionEffect(() => { rangeAvailable.current = inputs.onRangeChange !== undefined; });
   const { onInput, onChange, onCancel, onRangeInput, onRangeChange } = inputs;
   const callbacks: EditCallbacks<BandState<T>> = {
     get onInput() {
       if (ofRange.current) return onRangeInput && ((next: BandState<T>) => onRangeInput(next.min, next.max, next.bands));
-      return onInput && ((next: BandState<T>) => onInput(next.bands));
+      return onInput && ((next: BandState<T>) => onInput(next.bands, next.structure));
     },
-    onChange: (next) => (ofRange.current ? onRangeChange?.(next.min, next.max, next.bands) : onChange(next.bands)),
+    onChange: (next) => (ofRange.current ? onRangeChange?.(next.min, next.max, next.bands) : onChange(next.bands, next.structure)),
     onCancel,
   };
   const { shown, edits } = useControlEdits<BandState<T>>({ bands: committed, min, max }, callbacks, { refuses: inputs.refuses });
@@ -130,26 +152,45 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     if (edit) ofRange.current = true;
     return edit;
   };
-  /** Follows a press on the range's `edge`, `place` answering the rescale a client x asks for, with Alt held or not. */
-  const rangeRun = (edge: RangeEdge, press: ControlPress, place: (clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
+  /** Follows a range edge, reading its placement again at release so updated limits apply. `place` measures from where
+   *  the edit begins, read at each placement: a press that canceled another drag comes before the render that puts that
+   *  drag's range back. */
+  const rangeRun = (edge: RangeEdge, place: (from: RangeEdit<T>, clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
     const edit = beginRange();
     if (!edit) return null;
     let drawn = false;
-    return editRun(edit, (at, { modifiers }) => {
-      if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: edge === 'min' ? min : max }, axis: [min, max] });
+    let base: { of: RangePart; from: RangeEdit<T> } | null = null;
+    const atPoint = (x: number, alt: boolean): RangePart | null => {
+      const of = edit.from;
+      if (base?.of !== of) {
+        const { bands } = rangePart<T>(committed.length).write({ bands: committed, min, max }, of);
+        base = { of, from: { range: of.range, bands } };
+      }
+      const to = place(base.from, x, alt);
+      if (to === null) return null;
+      const next = rangeOf(to);
+      if (!drawn && deepEqual(next, of)) return null;
+      if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: of.range[edge === 'min' ? 0 : 1] }, axis: of.range });
       drawn = true;
-      // Back at the press is back at the start, however far off the end's own place the press landed.
-      if (at.x === press.at.x) return edit.from;
-      const to = place(at.x, modifiers.alt);
-      return to && rangeOf(to);
+      return next;
+    };
+    return editRun(edit, (at, { modifiers }) => atPoint(at.x, modifiers.alt), {
+      live: () => rangeAvailable.current,
+      released: ({ at, ctx }: ControlRelease) => atPoint(at.x, ctx.modifiers.alt),
     });
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
+
+  const bandStep = (bands: Band<T>[], structure?: BandStructure): void => {
+    if (edits.active) return;
+    ofRange.current = false;
+    edits.step({ bands, min, max, structure });
+  };
 
   const drawn: { bands: Band<T>[]; axis: [number, number]; range?: [number, number] } = {
     bands: shown.bands,
     axis: drag?.axis ?? [min, max],
     range: drag?.axis && [shown.min, shown.max],
   };
-  return { drag, drawn, editing: () => edits.active, seamInput, seamCommit, seamCancel, rangeRun, rangeStep };
+  return { drag, drawn, bandStep, editing: () => edits.active, seamInput, seamCommit, seamCancel, rangeRun, rangeStep };
 }

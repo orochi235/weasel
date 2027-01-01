@@ -116,8 +116,9 @@ previews, so the lane's boxes part before the release. On release it reparents t
 and applies `commitDrop`, as one entry. Where containers nest, the innermost one holding that center takes the drop.
 
 Whether a container takes a drop at all is a separate question, answered by the `canDropInto` dep. It is a function
-of the parent, the ids that would land, and the ids leaving in the same edit, as when a swap trades one child for
-another. It answers a `DropVerdict`: `true`, `false`, or `{ refuse: string }`. Without the dep, a group takes any drop
+of the parent, the ids that would land, the ids leaving in the same edit, as when a swap trades one child for
+another, and the nodes arriving that are not in the scene yet: the copies a duplicate, a clone, or a paste makes, and
+the node an insert will. It answers a `DropVerdict`: `true`, `false`, or `{ refuse: string }`. Without the dep, a group takes any drop
 and a mark takes none, so the lane needs one:
 
 ```ts
@@ -126,7 +127,8 @@ and a mark takes none, so the lane needs one:
 
 `false` is a silent no: the drag carries on as though the lane were not there, which is what happens to the group
 of Work and Done. A refusal with a reason is drawn: with four boxes in the lane, a fifth held over it shows "The
-lane is full" beside the pointer, and a release there moves nothing. A strategy can also turn a drop away, by offering
+lane is full" beside the pointer, and a release there moves nothing. Duplicate is disabled for that reason while a
+box in the full lane is selected. A strategy can also turn a drop away, by offering
 no targets, but only the dep can say why. The dep is asked about every parent, pages included, so it answers `true`
 for groups.
 
@@ -160,14 +162,14 @@ two parts: `system`, a unit system such as `PIXELS`, `METRIC_MM`, or `IMPERIAL_I
 `{ system: METRIC_MM, scale: 4 }`: inside it, a millimeter is four world units. A scope covers the container's
 children and not the container, and scopes nest.
 
-A property schema says which of its numbers are lengths:
+A property schema says which of its numbers are lengths and which are positions:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/properties.ts:place"
 ```
 
 Given the document's scope, as in `<SelectionPanel units={DOCUMENT_UNITS}>`, the inspector shows each
-`measure: 'length'` number in the scope its node sits in, and converts what is typed back to world units. Start's X
+number with a `measure` in the scope its node sits in, and converts what is typed back to world units. Start's X
 reads 40 px. A lone box in the lane is stored at 220 in the lane's frame and reads 55 mm. A selection spanning
 scopes is shown in the scope its nodes share, and a leaf with a `unit` of its own keeps that unit wherever its
 node is. [Numbers with units](reference/02-foundations/05-numbers-with-units.md) covers unit systems and scopes.

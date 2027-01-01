@@ -34,3 +34,10 @@ export function sendOverrides(current: Link, next: CssOverrides): void {
   for (const [name, value] of changedOverrides(current.overrides, next)) current.channel.send({ type: 'vars.set', name, value });
   current.overrides = next;
 }
+
+/** Tells the frame that the config it was last sent includes its first `taken` writes. */
+export function sendWrites({ writes, channel }: Link, taken: number): void {
+  if (taken <= writes.told) return;
+  writes.told = taken;
+  channel.send({ type: 'writes', taken });
+}

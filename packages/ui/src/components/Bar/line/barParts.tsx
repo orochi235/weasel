@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { holdScope, type HoldProps } from '../../Disabled';
 import { useRun } from '../../Run';
+import { useBarCell } from './barCell';
 import s from './barParts.module.css';
 
 /** Props for {@link BarGroup}. `disabled` and `readOnly` hold every control in it. */
@@ -95,8 +96,10 @@ export interface BarReadoutProps {
   className?: string;
 }
 
-/** One readout on a bar: a status strip's words, never wrapping. */
+/** One readout on a bar: a status strip's words, never wrapping. Down a side bar too narrow for it, it turns to read
+ *  along the bar, as a field does. */
 export function BarReadout({ title, muted, children, className }: BarReadoutProps) {
   const cls = [s.readout, muted && s.muted, title !== undefined && s.hasTitle, className].filter(Boolean).join(' ');
-  return <span className={cls} title={title}>{children}</span>;
+  const cell = useBarCell();
+  return <span {...cell(cls)} title={title}>{children}</span>;
 }

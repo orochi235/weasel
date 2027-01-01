@@ -21,6 +21,7 @@ import { deriveDraft, type DerivedDraft } from './theme/draft';
 import { clearDraft, draftHistory, persistDraft, type StoredDraft } from './theme/draftStorage';
 import { EXPORTS, download, exportFile } from './theme/exportFiles';
 import { describeIssue } from './theme/issues';
+import { readLinkedSources } from '@weasel-js/svg';
 import { documentSheets, tokensReadAt } from './theme/inspect';
 import { LAYERS, adoptGenerated, countTokens, jumpLayerFor, layerNames, runtimeTheme, type LayerId } from './theme/model';
 import { HistorySlot } from './HistorySlot';
@@ -443,7 +444,10 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
         </section>
         <aside className={styles.previewColumn} aria-label="Preview">
           <div className={styles.previewBar}>
-            <Button size="sm" pressed={inspecting} onClick={() => setInspecting((on) => !on)}>
+            <Button size="sm" pressed={inspecting} onClick={() => {
+              if (!inspecting) void readLinkedSources(documentSheets());
+              setInspecting(!inspecting);
+            }}>
               Inspect
             </Button>
             {inspecting && reads.length === 0 && <span className={styles.metric}>Click a component to see the tokens it reads.</span>}

@@ -28,7 +28,7 @@ baked tiles, are [§4.12](12-large-scenes.md).
 | Program sources (`registerProgram`, `registerEffect`) | Module-level `programSourceRegistry` | The module's, unless registered through `programSourceRegistry.register`, which returns a release. |
 | Textures (`registerTexture`) | Module-level `textureRegistry` | Until `unregisterTexture`. |
 | Paint draw kinds | Module-level `paintDrawKindRegistry` | Until the disposer `registerPaintDrawKind` returned runs. |
-| Compiled programs | Each renderer | Compiled on the first frame that draws with each, or by `renderer.registerProgram(handle)`. |
+| Compiled programs | Each renderer | Compiled on the first frame that draws with each, or by `renderer.registerProgram(handle)` or `renderer.registerPaintKindPrograms(kind)`. |
 | Uploaded textures, image textures, path meshes, gradient ramps, mesh bakes | Each renderer | Until evicted, the renderer is disposed, or its context is lost. |
 | Retained surfaces, effect buffers, baked tiles | Each renderer | Freed by `dispose` and by a context loss. |
 | The WebGL device over one `WebGL2RenderingContext` | Shared by every renderer on that context, counted | Each renderer's `dispose` releases its share; the context itself is never touched. |
@@ -79,6 +79,7 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
 | `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
 | `registerProgramAsync(handle)` | `registerProgram`, resolving once the program has compiled and rejecting with its `ShaderCompileError` on either backend. On WebGPU a replacement of a program already drawn also waits for the GPU's answer on every pipeline the old one draws with; a first registration resolves on the shader module alone. |
+| `registerPaintKindPrograms(kind)` | Compiles the programs a registered paint kind draws with, its own and those it lists, before its first draw. Resolves once they have compiled, and rejects with a failed compile or for a kind that is not registered. |
 | `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits for the compile on WebGL only; on WebGPU a draw whose pipeline the GPU then refuses is missing from the frame. Await `registerProgramAsync` to know a program draws. |
 | `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. On WebGPU the renderer still presents the whole canvas, replacing anything else on it. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |
@@ -198,7 +199,7 @@ context is lost or the renderer disposed.
 |---|---|
 | `registerProgram(id, source, options?)` | Registers a program's source and returns its `ShaderProgramHandle`, `{ id }`. Nothing compiles here. |
 | `programSourceRegistry` | The registry itself. Its `register` returns a release, which `registerProgram` does not. |
-| `getProgramSource(id)` | The source registered under `id`, or `null`. |
+| `getProgramSource(id)` | The source registered under `id`, or `null`. A paint kind's programs are its own, and are not found here. |
 
 `ProgramSource` is `{ glsl?: ShaderSource; wgsl?: ShaderSource }` with at least one present, and
 `ShaderSource` is `{ vert?, frag }`. Leaving out `vert` uses the kit's vertex shader, which is the
@@ -229,7 +230,7 @@ recommended form. A source with neither language throws.
 
 A program compiles in each renderer the first time it is drawn. A failure is logged once and that command draws
 nothing; a program asked for with no source registered warns and draws nothing. `renderer.registerProgram`
-compiles ahead and throws instead. `ShaderCompileError` carries `stage` (`'vertex'`, `'fragment'`, or
+compiles ahead and throws instead, as `renderer.registerPaintKindPrograms` does for a paint kind's programs. `ShaderCompileError` carries `stage` (`'vertex'`, `'fragment'`, or
 `'link'`) and the driver's `log`.
 
 ### Writing WGSL
@@ -309,7 +310,7 @@ these are the renderer's own functions.
 | `id` | The `kind` a paint carries. |
 | `bind(ctx, fill)` | Returns `PaintBinding`, `{ program, uniforms? }`, or `null` to decline. `program` is one the kind declares in `programs` or `registeredPrograms`. The renderer sends `u_proj`, `u_model`, and `u_origin` itself. |
 | `toLocalUnits(fill, box)`, `toBoundsUnits(fill, box)` | Bounds frame to the frame the node is painted in, and back. Both or neither: `PaintUnitConversions` refuses one alone. |
-| `programs` | Shader programs `bind` names, by id. Registering the kind registers them. |
+| `programs` | Shader programs `bind` names, by id. They belong to this registration. |
 | `registeredPrograms` | Ids of programs registered on their own with `registerProgram` that `bind` may also name. A binding naming a program in neither slot draws nothing, and development warns once. |
 | `screenAnchored` | The fragment reads its screen position, so a retained group painting with it is redrawn on a pan. |
 
@@ -322,8 +323,10 @@ these are the renderer's own functions.
   never culled.
 - **Paint from `v_world` through `spaceInverse`**, never from `a_position`: text below the outline tier paints
   a quad over its glyphs' box and masks it.
-- **A declared program holding other source** than another kind's or a `registerProgram` registration under the
-  same id throws `ExtensionConflictError`.
+- **A declared program is the kind's own.** Another kind, an override of this one, and `registerProgram` may
+  each hold other source under the same id. `bind`'s name is looked up in `programs`, then in
+  `registeredPrograms`. `getProgramSource`, `<Canvas shaders>`, and a `shader` command never reach it;
+  `renderer.registerPaintKindPrograms(kind)` compiles a kind's programs ahead of its first draw.
 - **A registered kind never joins a batched run.**
 
 `PaintBindContext` is what `bind` receives:
@@ -340,7 +343,7 @@ these are the renderer's own functions.
 
 | Function | Does |
 |---|---|
-| `registerPaintDrawKind(entry, options?)` | Registers the draw half and its programs; returns a disposer. Re-registering an id overrides; disposing uncovers what it displaced, programs included. `fallback` marks an engine default. |
+| `registerPaintDrawKind(entry, options?)` | Registers the draw half with its programs; returns a disposer. Re-registering an id overrides; disposing uncovers what it displaced, which draws with its own programs again. `fallback` marks an engine default. |
 | `registerPaintDrawKindLoader(id, load, options?)` | Declares a kind loaded the first time it is looked up. Until it lands, its paints draw nothing. A second loader for an id overrides the first. |
 | `warmPaintKinds(kinds?)` | Loads kinds ahead of the first frame; all loadable ones without a list. Rejects on a failed load or an id neither registered nor loadable. |
 | `getPaintDrawKind(kind)` | The draw half, or `undefined`; `undefined` reads as `'solid'`. A miss on a kind with a loader starts the load. |

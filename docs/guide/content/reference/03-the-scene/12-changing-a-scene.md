@@ -17,7 +17,7 @@ quantizing, and the edits a lock refuses.
 | The op factories, under short names (`insert`, `setPose`, and the rest) | `@weasel-js/core/ops`, conventionally `import * as ops` |
 | `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, `writesLocked`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
 | `Op`, `createSwapOp`, `SwapOpOptions` | `@weasel-js/history` |
-| `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
+| `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneLandingHooks`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `sceneMutators`, `SceneMutators` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `quantizedPreview`, `quantizedNodePose` | `@weasel-js/core/engine` |
 
@@ -61,8 +61,7 @@ when it throws.
 - **`setLayer` on a container is one step** of one `kit:setLayer` per node in the subtree: lowered nodes top
   down, then raised ones bottom up, so no step puts a child below its parent. A node already on `layer` records
   nothing, whatever its descendants are on.
-- **`setDependsOn` order counts:** `[b, a]` is not `[a, b]`. When the node's data carries a path effect with
-  `foundHidden` positions, the step also records a `kit:setData` that moves them to the new sources.
+- **`setDependsOn` order counts:** `[b, a]` is not `[a, b]`.
 - **`setPose` on a laid-out container's child, or one that resizes a laid-out container,** runs the layout
   pass in the same step ([§3.9](09-layout.md#the-layout-pass)). A bare call that does so runs as a batch of
   its own, and so does every bare call while an edit pass is added, so what they write lands in its entry.
@@ -98,7 +97,7 @@ scene's own: `registerOp` refuses the prefix.
 
 ## Ops
 
-An op is `{ apply(adapter), invert(), name?, args?, label?, coalesceKey?, elideNoop?, sessionOnly?, replayMemory?, caused? }`
+An op is `{ apply(adapter), invert(), name?, args?, label?, coalesceKey?, elideNoop?, sessionOnly?, replayMemory?, caused?, external? }`
 ([§2.4](../02-foundations/04-history.md#an-op)). `apply` writes through an **adapter**, any object with the
 methods it calls ([§3.18](18-the-adapter.md)), and returns `false` or `'noop'` when it changed nothing.
 
@@ -164,7 +163,10 @@ Applies `ops` in order against `adapter` as one undo entry.
   the scene's history ([§3.13](13-history-on-a-scene.md#journals-over-a-scene)).
 - **What it records.** Each op is recorded as the kit ops it caused through the scene. An op that wrote no
   scene state, such as `ops.setSelection` or an app's op over its own store, is recorded as itself, bound to
-  `adapter`. Undo restores the recorded writes and never calls an op's `invert()`.
+  `adapter`. Undo restores the recorded writes and never calls the `invert()` of an op that wrote scene state.
+- **An op that writes both** the scene and state elsewhere names the part elsewhere as an op, through `external()`.
+  That op is recorded beside the kit ops, so undo, redo, and a batch that throws restore both halves. An op without
+  `external()` writes one or the other: beside a scene write, what it wrote elsewhere is not in the entry.
 - **What an op states is not recorded.** An op applied over a document that already holds its result, as
   after an `untracked` preview, records a write from that value to itself, and undo goes nowhere. Put the
   document back first.
@@ -236,6 +238,24 @@ Runs `fn` and records every edit it makes as one undo entry labeled `label`, and
 - **`SceneBatchOptions.coalesceKey`** folds this batch's entry into the one before it when that one carries the
   same key and nothing came between: one entry for a run of batches, such as a color dragged. It needs no
   coalesce window; a `seal` ends the run.
+
+### Work tied to a batch landing
+
+```ts
+scene.whenLanded(hooks: SceneLandingHooks): void;   // { commit?: () => void; revert?: () => void }
+```
+
+For what a caller keeps beside the scene, which a batch that throws cannot take back for it.
+
+- **`commit`** runs once the outermost edit open now has landed: a `batch`, an `untracked`, an `applyBatch`, an
+  undo, or a redo. Its entry is recorded by then, and subscribers have not been notified. Outside any edit it runs
+  at once.
+- **`revert`** runs instead when the edit it was registered in, or any around it, throws. The scene is already back
+  as it was. Hooks revert newest first, and those of a nested batch whose throw is caught run before the enclosing
+  batch goes on.
+- **A later undo calls neither,** and nor does canceling a journal: the edit landed.
+- **An edit `commit` makes is one of its own,** with its own undo entry.
+- **A hook that throws** is logged, and the rest run. A `commit` run at once throws to its caller.
 
 ## Untracked writes
 

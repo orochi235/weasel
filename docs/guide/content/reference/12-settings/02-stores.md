@@ -276,9 +276,9 @@ the store is open. One that throws, or answers the option itself, gives no paren
 Unrelated to scoped prefs: a **unit scope** is a `@weasel-js/quantity` `UnitScope`, the unit system a scene node's
 lengths are shown in ([§2.5](../02-foundations/05-numbers-with-units.md)). `unitScopedPrefUnit(scopes, opts?)` requires a chain starting with the root scope, as returned by
 `sceneUnitScopes`. It is the
-`PrefLinearUnit` of a length stored in world units and shown in the innermost scope's system (`opts`: `display`,
-default the system's base, `places`, `suffix`, `compact`). `prefLeafInUnitScopes(leaf, scopes)` gives every `number`
-leaf with `measure: 'length'` and no `unit`, its own or inside an object, list, map, or union, that unit; it returns
+`PrefLinearUnit` of a length stored in world units and shown in the innermost scope's system (`opts`: `measure`,
+`'length'` by default or `'position'`, which adds the scopes' offsets, `display`, default the system's base, `places`, `suffix`, `compact`). `prefLeafInUnitScopes(leaf, scopes)` gives every `number`
+leaf with a `measure` and no `unit`, its own or inside an object, list, map, or union, that unit; it returns
 the same leaf where nothing changes.
 
 ## Layers

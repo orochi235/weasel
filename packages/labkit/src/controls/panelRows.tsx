@@ -23,6 +23,7 @@ import { schemaNodeAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
 import { type Rows, sectionRows } from './controlPack';
+import type { LabConfigInput } from './labSource';
 import { headingActions, liftedControl, sectionFrame, sectionKey } from './panelHeadings';
 import {
   mergedResets,
@@ -51,6 +52,8 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   /** `config` with every auto path resolved. */
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
+  /** Writes several values as one step, as a reset does. */
+  setConfigs?: LabConfigInput['setConfigs'];
   /** The writer an action's run is told. */
   actionConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;

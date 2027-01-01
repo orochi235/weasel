@@ -130,7 +130,8 @@ The one rule for whether a parent takes children, by drop, insert, or paste, is 
 
 `insertParent(scene, into, canDropInto?, at?)` is where an insert lands: `into` when it exists and admits the
 insert; else, in a paged scene, the page under `at` when it admits one, or failing that the nearest page that
-does; else `null`, the top of the tree. With no page under `at` and the pasteboard on, no page is chosen.
+does; else `null`, the top of the tree. A container or page that refuses with a reason (`DropRefusal`) takes the
+insert nowhere: `insertSite` answers `refused`, with the `refusal`. With no page under `at` and the pasteboard on, no page is chosen.
 
 ## Page structure
 

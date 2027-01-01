@@ -41,7 +41,7 @@ export function footprintNode(node: GraphNode): GraphNode {
   const b = node.bounds;
   const bounds = grownBy(b, m);
   const specs = node.ports ?? DEFAULT_PORTS;
-  const trait = { ports: specs, ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  const trait = { ports: specs, ...(node.outline !== undefined ? { outline: node.outline } : {}), ...(node.labeled !== undefined ? { labeled: node.labeled } : {}) };
   const ports = specs.map((spec): PortSpec => {
     const [at, ...sites] = portSitesOf({ id: node.id, kind: 'mark', data: null }, b, spec.id, { read: () => trait });
     if (at === undefined) return spec;
@@ -52,7 +52,7 @@ export function footprintNode(node: GraphNode): GraphNode {
       ...(spec.sites !== undefined ? { sites: sites.map((s) => ({ ...anchorIn(bounds, s.point), normal: s.normal })) } : {}),
     };
   });
-  const { outline: _o, margin: _m, ...kept } = node;
+  const { outline: _o, labeled: _l, margin: _m, ...kept } = node;
   return { ...kept, bounds, ports };
 }
 

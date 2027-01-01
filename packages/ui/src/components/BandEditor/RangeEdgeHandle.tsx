@@ -12,6 +12,7 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { KEY_STEP, pct } from './track';
 import { rangeKey } from '@weasel-js/ui-input';
 import { isPrimaryPress } from '@weasel-js/gestures';
+import { SeamHit } from './SeamHit';
 import type { ControlHold } from '../Disabled/controlHold';
 
 /** A rescale of the whole range: the new ends and the bands refitted between them. `bands` is the committed
@@ -35,6 +36,8 @@ export interface RangeEdgeHandleProps<T> {
   toUnit: (value: number) => number;
   /** A key step: its preview and its commit at once, with no drag drawn. */
   onStep: (edit: RangeEdit<T>) => void;
+  /** Width of the neighboring band on the drawn axis, in track units. */
+  neighborSpan: number;
   /** The editor's hold: held, the end neither drags nor steps. */
   hold: ControlHold;
 }
@@ -46,17 +49,17 @@ export const RANGE_EDGE_ATTR = 'data-range-edge';
  *  there, or null for none. */
 export function edgeRescale<T>(
   { edge, committed, min, max, limits, scale }: Pick<RangeEdgeHandleProps<T>, 'edge' | 'committed' | 'min' | 'max' | 'limits' | 'scale'>,
-): { reach: readonly [number, number]; fromBase: (u: number) => number; fit: (to: number) => RangeEdit<T> | null } {
+): { reach: readonly [number, number]; fromBase: (u: number) => number; position: (v: number) => number; fit: (to: number) => RangeEdit<T> | null } {
   const edges = unitEdges(committed, scale, min, max);
   // With no bands the track's one span stands for none, and nothing there can stretch: the ends hold.
   const locked = committed.length === 0 ? [true] : committed.map((b) => b.locked === true);
   const unit = unitScale(scale, min, max);
-  const toBase = (v: number): number => {
+  const toBase = (v: number, fallback: number): number => {
     if (!Number.isFinite(v)) return v;
     const u = unit.position(v);
-    return Number.isNaN(u) ? -Infinity : u;
+    return Number.isNaN(u) ? fallback : u;
   };
-  const unitLimits: [number, number] | undefined = limits && [toBase(limits[0]), toBase(limits[1])];
+  const unitLimits: [number, number] | undefined = limits && [toBase(limits[0], -Infinity), toBase(limits[1], Infinity)];
   // A limit reached exactly reads back as the limit, not its round trip through track units.
   const fromBase = (u: number): number =>
     limits && unitLimits && u === unitLimits[0] ? limits[0]
@@ -70,13 +73,19 @@ export function edgeRescale<T>(
     if (!next) return null;
     if (next === edges) return { range: [min, max], bands: committed };
     const range: [number, number] = edge === 'min' ? [fromBase(next[0]), max] : [min, fromBase(next[next.length - 1])];
+    if (!Number.isFinite(range[0]) || !Number.isFinite(range[1]) || range[0] >= range[1]) return null;
     // A seam the rescale left in place keeps its committed value, not its round trip through track units.
-    const bands = committed.map((b, i) => ({
-      ...b, from: i === 0 ? range[0] : next[i] === edges[i] ? b.from : fromBase(next[i]),
-    }));
+    const bands: Band<T>[] = [];
+    let previous = range[0];
+    for (const [i, band] of committed.entries()) {
+      const from = i === 0 ? range[0] : next[i] === edges[i] ? band.from : fromBase(next[i]);
+      if (!Number.isFinite(from) || from < previous || from > range[1]) return null;
+      bands.push({ ...band, from });
+      previous = from;
+    }
     return { range, bands };
   };
-  return { reach, fromBase, fit };
+  return { reach, fromBase, position: (v) => unit.position(v), fit };
 }
 
 /**
@@ -89,9 +98,14 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
   const locale = useFieldLocale();
   const { reach: [reachLo, reachHi], fromBase, fit } = edgeRescale(props);
 
+  const lower = Number.isFinite(reachLo) ? fromBase(reachLo) : undefined;
+  const upper = Number.isFinite(reachHi) ? fromBase(reachHi) : undefined;
+  const bounded = Number.isFinite(lower) && Number.isFinite(upper);
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!isPrimaryPress(e)) return;
     e.preventDefault();
+    e.currentTarget.focus();
     e.stopPropagation();
   };
 
@@ -107,21 +121,23 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
 
   return (
     <div
-      role="slider"
+      role={bounded ? 'slider' : 'spinbutton'}
       tabIndex={props.hold.tabIndex(0)}
       {...props.hold.focus}
       aria-readonly={props.hold.access.state === 'readOnly' ? true : undefined}
       className={[s.seam, s.edge].join(' ')}
       style={{ '--be-at': pct(props.toUnit(at)) } as CSSProperties}
       aria-label={edge === 'min' ? 'Range start' : 'Range end'}
-      aria-orientation="horizontal"
-      aria-valuemin={Number.isFinite(reachLo) ? fromBase(reachLo) : undefined}
-      aria-valuemax={Number.isFinite(reachHi) ? fromBase(reachHi) : undefined}
+      aria-orientation={bounded ? 'horizontal' : undefined}
+      aria-valuemin={Number.isFinite(lower) ? lower : undefined}
+      aria-valuemax={Number.isFinite(upper) ? upper : undefined}
       aria-valuenow={at}
       aria-valuetext={qty(props.tagged ?? at, display, { locale }).spoken}
       {...{ [RANGE_EDGE_ATTR]: edge }}
       onPointerDown={props.hold.gate(onPointerDown)}
       onKeyDown={props.hold.gate(onKeyDown)}
-    />
+    >
+      <SeamHit left={edge === 'min' ? 1 : props.neighborSpan} right={edge === 'max' ? 1 : props.neighborSpan} />
+    </div>
   );
 }

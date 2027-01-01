@@ -5,7 +5,11 @@ import { createInsertOp } from 'core/ops/create';
 import { createSetLockedOp } from 'core/ops/nodeFlags';
 import { copiedRoots, subtreeIds } from '../targets/selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
+import type { ArrivingNode, CanDropIntoDep } from '../depTypes/layoutDeps';
+import { arrivalRefusal } from '../targets/admitsChild';
+import type { ContainerRefusal } from 'core/adapters/types';
 import { worldEditToStorage, type Path } from '@weasel-js/geom';
+import { foundHiddenNamed } from 'core/scene/pathEffects/derive';
 import { effectivePose } from 'core/scene/posing/effectivePose';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { sceneDerivedPathOf } from 'canvas/nodeDraw/derivedPath';
@@ -92,6 +96,34 @@ function copySubtree(
 }
 
 /**
+ * The first container that refuses, with a reason, the copies `copyOps` would make of `ids`: each goes in its
+ * source's parent, or in `rootParent` when given. Null when none does. Every path that commits `copyOps` asks this
+ * first, and copies nothing on a refusal.
+ */
+export function copyRefusal(
+  scene: AnyScene,
+  ids: readonly string[],
+  canDropInto: CanDropIntoDep | undefined,
+  rootParent?: NodeId | null,
+): ContainerRefusal | null {
+  if (canDropInto === undefined) return null;
+  const arriving = new Map<NodeId, ArrivingNode[]>();
+  for (const id of copiedRoots(scene, ids)) {
+    const node = scene.get(id);
+    const parent = rootParent === undefined ? node?.parent ?? null : rootParent;
+    if (node === undefined || parent === null) continue;
+    const held = arriving.get(parent);
+    if (held) held.push(node);
+    else arriving.set(parent, [node]);
+  }
+  for (const [parent, nodes] of arriving) {
+    const refusal = arrivalRefusal(scene, parent, nodes, canDropInto);
+    if (refusal) return refusal;
+  }
+  return null;
+}
+
+/**
  * Insert ops copying each of `ids` with its whole subtree, so copying a group
  * produces a populated group. Ops are in pre-order: a parent is inserted
  * before its children. A copied root goes under `rootParent`, onto its layer with whatever of its
@@ -128,7 +160,10 @@ export function copyOps(
     const node = (op.args as { node: AnyNode }).node;
     const deps = node.dependsOn;
     if (!Array.isArray(deps) || !deps.some((dep) => copyOf.has(dep))) continue;
-    (node as { dependsOn?: readonly NodeId[] }).dependsOn = deps.map((dep) => copyOf.get(dep) ?? dep);
+    const named = (dep: NodeId): NodeId => copyOf.get(dep) ?? dep;
+    const copy = node as { dependsOn?: readonly NodeId[]; data: unknown };
+    copy.data = foundHiddenNamed(copy.data, deps, named);
+    copy.dependsOn = deps.map(named);
   }
   for (const id of relock) ops.push(createSetLockedOp({ id, from: false, to: true, label }));
   return { ops, copies };
