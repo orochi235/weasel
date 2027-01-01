@@ -13048,3 +13048,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
   motion of its override targets even if another animator is moving them. Override subscribers
   hear the cleanup once before the owner silently clears any overrides they wrote in reply.
+
+## Audit scour fix 2695 (2027-01-01): Forge API overloads
+
+- 2027-01-01 (the ruling's direction, scour fix 2695): the live TypeScript reader owns every displayed
+  ref signature and its type links, including overloads. TypeDoc supplies documentation and links to
+  its pages. Using TypeDoc's declaration signatures instead would discard the component's concrete
+  type arguments or restore overloads combined by the live reader (`forge.vite.stories` D58).

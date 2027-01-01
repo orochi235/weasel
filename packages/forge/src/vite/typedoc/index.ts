@@ -1,12 +1,11 @@
 import { readFileSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
 import { packageRootOf } from '../packageName.ts';
-import type { ApiMember, ApiProp, ApiTypeRef } from '../../story/api.ts';
+import type { ApiMember, ApiProp } from '../../story/api.ts';
 import type { ReadApi } from '../apiTable.ts';
-import { overloadRefsOf } from '../typeDefs.ts';
 import { collect, handleOf, membersOf, propsTypeOf } from './collect.ts';
 import { indexProject, Kind, type TdIndex, type TdReflection, type TdType, type TypedocHref } from './json.ts';
-import { descriptionOf, type Linker, signatureText, tagOf, unfenced } from './print.ts';
+import { descriptionOf, type Linker, tagOf, unfenced } from './print.ts';
 
 export type { TypedocHref, TypedocTarget } from './json.ts';
 
@@ -19,16 +18,11 @@ export interface EntryDocs {
   inheritedFrom?: string;
 }
 
-export interface MemberDocs extends EntryDocs {
-  /** A method's every overload, arrow style; empty for a property. */
-  signatures: string[];
-}
-
 /** A component as TypeDoc documents it: its page, its props, and its ref handle's members, by name. */
 export interface ComponentDocs {
   href?: string;
   props: Map<string, EntryDocs>;
-  members: Map<string, MemberDocs>;
+  members: Map<string, EntryDocs>;
 }
 
 /** A TypeDoc project, read. */
@@ -127,16 +121,11 @@ function entryDocs(entry: TdReflection, comment: TdReflection['comment'], linker
   return docs;
 }
 
-/** A function type's call signatures, as a property holding a function declares them; none for any other type. */
-const callSignaturesOf = (type: TdType | undefined): TdReflection[] =>
-  type?.type === 'reflection' && !type.declaration?.children?.length ? (type.declaration?.signatures ?? []) : [];
-
-function memberDocs(member: TdReflection, linker: Linker): MemberDocs {
-  const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : callSignaturesOf(member.type);
-  return {
-    ...entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature)?.comment, linker),
-    signatures: signatures.map((signature) => signatureText(signature, linker.index)),
-  };
+function memberDocs(member: TdReflection, linker: Linker): EntryDocs {
+  const call = member.type?.type === 'reflection' && !member.type.declaration?.children?.length
+    ? member.type.declaration?.signatures?.[0]
+    : undefined;
+  return entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature ?? call)?.comment, linker);
 }
 
 /**
@@ -179,13 +168,11 @@ export function mtimeOf(file: string): number | undefined {
  * The API `live` read from the component's types, with what TypeDoc's comments say where TypeDoc documents the
  * component and none of the files it was read from changed after the JSON was written. The rows, their types and
  * their defaults stay the live reader's, so an edit shows at once; descriptions, deprecations, where a prop is
- * inherited from, a method's overloads and the component's page come from TypeDoc. `refsIn` finds the references in
- * those overloads to the definitions `live` carries.
+ * inherited from, and the component's page come from TypeDoc.
  */
 export function withTypedoc(
   live: ReadApi,
   docs: TypedocDocs | null,
-  refsIn: (text: string) => ApiTypeRef[],
   modified: (file: string) => number | undefined = mtimeOf,
 ): ReadApi {
   if (!docs || !live.component) return live;
@@ -207,16 +194,11 @@ export function withTypedoc(
   const member = (row: ApiMember): ApiMember => {
     const found = component.members.get(row.name);
     if (!found) return row;
-    const { overloads, overloadRefs, ...rest } = row;
-    const documented = found.signatures.length > 1 ? found.signatures.slice(1) : undefined;
     return {
-      ...rest,
+      ...row,
       ...(found.description ? { description: found.description } : {}),
       ...(found.deprecated !== undefined ? { deprecated: found.deprecated } : {}),
       ...(found.inheritedFrom ? { inheritedFrom: found.inheritedFrom } : {}),
-      ...(documented
-        ? { overloads: documented, ...overloadRefsOf(documented, refsIn) }
-        : { ...(overloads ? { overloads } : {}), ...(overloadRefs ? { overloadRefs } : {}) }),
     };
   };
   return {

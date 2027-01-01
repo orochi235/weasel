@@ -44,12 +44,11 @@ describe('readTypedoc', () => {
     expect(chart.props.get('tone')).toEqual({ description: 'The ink.', inheritedFrom: 'Toned' });
   });
 
-  it("reads the ref handle's members, a method's every overload with it", () => {
+  it("reads the ref handle's member documentation", () => {
     expect(chart.members.get('toModel')).toEqual({
       description: 'Maps a plot point to the model.',
-      signatures: ['(pt: Point) => Point', '<T>(x: number, ...rest: (number | T)[]) => Point'],
     });
-    expect(chart.members.get('width')).toEqual({ description: 'In pixels.', signatures: [] });
+    expect(chart.members.get('width')).toEqual({ description: 'In pixels.' });
   });
 
   it('reads the props of a type mapped over a union and indexed by it, as a discriminated props type is', () => {
@@ -394,7 +393,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
   it("reads a ref handle's accessor's comment from its get or set signature", () => {
     const props = object(501, [{ id: 502, name: 'ref', variant: 'declaration', kind: 1024, type: react('Ref', to(400, 'ThingHandle')) }]);
     const thing = readTypedoc(project(handle, fn(500, props)), 0).component('Thing', FILE)!;
-    expect(thing.members.get('value')).toEqual({ description: 'The current value.', signatures: [] });
+    expect(thing.members.get('value')).toEqual({ description: 'The current value.' });
   });
 
   it("reads an inline ref handle's members", () => {
@@ -407,7 +406,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     };
     const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(510, [focus]))] };
     const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
-    expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+    expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.' });
   });
 
   it("reads every call signature of a ref handle's function-valued property", () => {
@@ -430,7 +429,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     };
     const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(520, [open]))] };
     const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
-    expect(thing.members.get('open')).toEqual({ description: 'Opens a row.', signatures: ['(id: string) => void', '(index: number) => void'] });
+    expect(thing.members.get('open')).toEqual({ description: 'Opens a row.' });
   });
 
   it('reads the props and instance members of a class component', () => {
@@ -453,7 +452,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     };
     const docs = readTypedoc(project(thing), 0).component('Thing', FILE)!;
     expect(docs.props.get('label')).toEqual({ description: 'The text.' });
-    expect(docs.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+    expect(docs.members.get('focus')).toEqual({ description: 'Moves focus here.' });
   });
 
   it("reads a class component's props through a generic base, as the type argument it is given", () => {
@@ -496,7 +495,7 @@ describe('withTypedoc', () => {
     ref: {
       type: 'ChartHandle',
       members: [
-        { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false },
+        { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, overloads: ['(points: Point[]) => Point'], overloadRefs: [[{ start: 9, end: 14, type: 'Point' }]] },
         { name: 'width', kind: 'property', signature: 'number', readonly: true },
       ],
     },
@@ -506,10 +505,9 @@ describe('withTypedoc', () => {
   });
   const docs = readTypedoc(project, 1000, href);
   const older = () => 500;
-  const pointIn = (text: string) => [...text.matchAll(/\bPoint\b/g)].map(({ index }) => ({ start: index, end: index + 5, type: 'Point' }));
 
-  it("keeps the live rows and types, and takes TypeDoc's comments, overloads and page", () => {
-    const merged = withTypedoc(live(), docs, pointIn, older);
+  it("keeps the live rows and types, and takes TypeDoc's comments and page", () => {
+    const merged = withTypedoc(live(), docs, older);
     expect(merged.href).toBe('ref:@demo/ui/Chart');
     expect(merged.props.map((p) => p.name)).toEqual(['label', 'size', 'loud', 'fresh']);
     expect(merged.props[0]?.description).toMatch(/\[`Point`\]\(ref:@demo\/ui\/Point\)/);
@@ -522,8 +520,8 @@ describe('withTypedoc', () => {
       signature: '(pt: Point) => Point',
       readonly: false,
       description: 'Maps a plot point to the model.',
-      overloads: ['<T>(x: number, ...rest: (number | T)[]) => Point'],
-      overloadRefs: [[{ start: 43, end: 48, type: 'Point' }]],
+      overloads: ['(points: Point[]) => Point'],
+      overloadRefs: [[{ start: 9, end: 14, type: 'Point' }]],
     });
     expect(merged.inherited).toEqual([{ from: 'DomProps', count: 2 }]);
     expect(merged.types).toEqual(live().types);
@@ -532,19 +530,19 @@ describe('withTypedoc', () => {
   it("takes a ref member's deprecation from TypeDoc, as a prop's", () => {
     const deprecating: TypedocDocs = {
       mtime: 1000,
-      component: () => ({ props: new Map(), members: new Map([['width', { deprecated: 'use `size`', signatures: [] }]]) }),
+      component: () => ({ props: new Map(), members: new Map([['width', { deprecated: 'use `size`' }]]) }),
     };
-    expect(withTypedoc(live(), deprecating, pointIn, older).ref?.members[1]?.deprecated).toBe('use `size`');
+    expect(withTypedoc(live(), deprecating, older).ref?.members[1]?.deprecated).toBe('use `size`');
   });
 
   it('reads the live API alone when a file it was read from changed after the JSON was written', () => {
-    expect(withTypedoc(live(), docs, pointIn, () => 2000)).toEqual(live());
+    expect(withTypedoc(live(), docs, () => 2000)).toEqual(live());
   });
 
   it('reads the live API alone without a JSON, or where TypeDoc does not document the component', () => {
-    expect(withTypedoc(live(), null, pointIn, older)).toEqual(live());
+    expect(withTypedoc(live(), null, older)).toEqual(live());
     const elsewhere = { ...live(), component: { name: 'Chart', file: '/repo/Other.tsx' } };
-    expect(withTypedoc(elsewhere, docs, pointIn, older)).toEqual(elsewhere);
+    expect(withTypedoc(elsewhere, docs, older)).toEqual(elsewhere);
   });
 });
 
