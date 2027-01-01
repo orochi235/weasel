@@ -130,7 +130,7 @@ const UNUSED_CURRENT: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
  */
 export function viewForAim(framed: AimRectInput, size: Dims, fit: 'exact' | 'contain'): View {
   const rect = toAimRect(framed);
-  const upright = rect.width > 0 && rect.height > 0 && size.width > 0 && size.height > 0
+  const upright = (fit === 'contain' ? rect.width > 0 || rect.height > 0 : rect.width > 0 && rect.height > 0) && size.width > 0 && size.height > 0
     ? normalizeView(fitViewToBounds(rect, size, UNUSED_CURRENT, {
       mode: fit === 'exact' ? 'stretch' : 'contain', padding: 0, minScale: 0, maxScale: Infinity,
     })!)
