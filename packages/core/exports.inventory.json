@@ -813,6 +813,7 @@
     "LengthTable": "type",
     "LifecycleAdapter": "type",
     "LifecycleAnimation": "type",
+    "LinearMap": "type",
     "LiveAnimation": "type",
     "LiveBindingResolver": "type",
     "LiveSources": "type",
