@@ -38,6 +38,10 @@ export interface ListEditorProps<T = string> extends HoldProps {
   /** A text entry commits once typing rests, as well as on blur or Enter. Defaults to the
    *  `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
+  /** Receives changes as text entries are typed, in addition to settled changes. */
+  onInput?: (next: readonly T[]) => void;
+  inputWaitMs?: number;
+  onCancel?: () => void;
   /** Shown in an empty entry. */
   placeholder?: string;
   /** The most characters a text entry takes, counted as an `<input>`'s `maxLength` counts them. */
@@ -104,16 +108,19 @@ export function ListEditor<T>({
   entryReadOnly = false,
   entryDisabled,
   settleWhenIdle,
+  onInput: preview,
+  inputWaitMs,
+  onCancel: cancel,
   ...hold
 }: ListEditorProps<T>) {
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
-  const { onChange } = useHeldCallbacks(access)({ onChange: report });
+  const { onChange, onInput, onCancel } = useHeldCallbacks(access)({ onChange: report, onInput: preview, onCancel: cancel });
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
   const { entries: held, write } = useEntryIds<T, PendingFocus>(value, onChange);
   const { ids } = held;
   const focus = useListFocus(held.focus);
-  const entries = useEntryDraft(held, write, settleWhenIdle, disabled || entryReadOnly);
+  const entries = useEntryDraft(held, write, { settleWhenIdle, held: disabled || entryReadOnly, onInput, inputWaitMs, onCancel });
   const list = entries.typed;
 
   const { insert, remove, edit, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });

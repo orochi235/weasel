@@ -122,6 +122,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
     return (
       <ListLeaf
         ctx={ctx}
+        surface={parts.surface}
         drawsStrings={parts.renderers?.string !== undefined || namesAnEntry(parts.renderers, ctx.path)}
         renderItem={(item) => renderNestedLeaf(item, parts)}
       />

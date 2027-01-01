@@ -12521,3 +12521,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-31 (the ruling's direction, scour fix 2636): A layer's name identifies it in preference origins and
   reset previews. Display labels can be shared by distinct layers.
+
+## Commit policy for text list entries
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): Plain text list entries follow their surface's text
+  commit policy and delay. Token controls continue to commit whole tokens.
