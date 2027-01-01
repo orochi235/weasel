@@ -271,3 +271,15 @@ it('two layers over one storage and prefix hear each other', () => {
   expect([store.get('n'), store.get('n', { layer: 'user' })]).toEqual([2, 2]);
   expect(heard.flat().filter(({ path }) => path === 'n').map(({ value }) => value)).toEqual([2]);
 });
+
+it('announces a deletion once across two writable layers sharing a record', async () => {
+  const { storage, peer } = testStorage({ n: 8 });
+  const store = openPrefsSync(SCHEMA, { layers: [{ name: 'near', storage }, { name: 'far', storage }], writes: 'near' });
+  await store.flush();
+
+  const heard = heardBy(store);
+  await peer.delete('n');
+  await settle();
+
+  expect(heard.flat().filter(({ path }) => path === 'n')).toHaveLength(1);
+});
