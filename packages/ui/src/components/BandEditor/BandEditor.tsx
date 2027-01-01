@@ -1,3 +1,4 @@
+import { rangeIsPressed } from '../InlineRange/pressedRanges';
 import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { useLatest } from '@weasel-js/react';
@@ -132,9 +133,12 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   const onChange = (next: Band<T>[], structure?: BandStructure) => props.onChange(retagged(next, structure));
   const committed = normalizeBands(value, min, max);
   const focus = useBandFocus(committed.length);
-  const { drag, drawn, bandStep, editing, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({
+  const { drag, drawn, bandStep, editing: editingBands, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({
     committed, min, max, refuses: hold.refuses, onChange, ...previewsRetagged(props, retagged),
   });
+  const editing = (): boolean => editingBands() || rangeIsPressed(
+    focus.rootRef.current?.querySelector('[data-band-strip] [data-slider-track]') ?? null,
+  );
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
   const {
@@ -150,14 +154,14 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   const maxShown = maxTagged(shown, hi);
 
   const edgeProps = {
-    committed, min, max, limits, scale: sc, display, toUnit, hold, onStep: rangeStep,
+    committed, min, max, limits, scale: sc, display, toUnit, hold, onStep: (edit: Parameters<typeof rangeStep>[0]) => { if (!editing()) rangeStep(edit); },
   };
   // On the editor rather than each end, which can stop being drawn mid-drag. The strip's own drags have already had
   // their say by the time a press comes here.
   const liveLimits = useLatest(limits);
   const beginEdge = useLatest((press: ControlPress): ControlDragRun | null => {
     const mark = press.element.closest(`[${RANGE_EDGE_ATTR}]`);
-    if (!mark || mark.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
+    if (editing() || !mark || mark.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
     const edge = mark.getAttribute(RANGE_EDGE_ATTR) as RangeEdge;
     const start = edge === 'min' ? 0 : 1;
     const offset = start - rawUnitAt(press.at.x);
