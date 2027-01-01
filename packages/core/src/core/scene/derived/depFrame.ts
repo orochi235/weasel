@@ -4,7 +4,7 @@
  * something in another container would otherwise read it in that
  * container's frame and place itself as though the two frames were one.
  */
-import { boxFrameOf, identity, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { boxFrameOf, identity, invalidatePathCorners, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter, type PoseComposition } from '../posing/composeFrame';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
 import type { NodeId } from '../types';
@@ -149,3 +149,15 @@ export function carryPathBy(path: Path, m: Affine): Path {
  *  under a matrix that changes every frame holds no more than this. */
 const CARRIED_PER_PATH = 8;
 const carried = new WeakMap<Path, Map<string, Path>>();
+
+/** Drop geometry keyed by an override's path after in-place edits. */
+export function markOverridePathEdited(path: Path): void {
+  carried.delete(path);
+  invalidatePathCorners(path);
+  const parts = derivedPartsOf(path);
+  if (parts === undefined) return;
+  for (const part of parts) {
+    carried.delete(part.path);
+    invalidatePathCorners(part.path);
+  }
+}

@@ -13,7 +13,6 @@ import {
   type Contour,
 } from './cornerSegments';
 import type { Point } from './cubicMath';
-import { createPart } from '@weasel-js/registry';
 
 /** Below this turn (radians) an anchor is smooth, and no corner can be cut. */
 export const MIN_TURN = 1e-3;
@@ -157,15 +156,23 @@ export interface ResolvedCorners {
   anchorSources: Uint32Array | null;
 }
 
-const expanded = createPart((path: PolygonPath): ResolvedCorners =>
-  hasCorners(path) ? expand(path) : { path: withoutCorners(path), anchorSources: null });
+const expanded = new WeakMap<PolygonPath, ResolvedCorners>();
+
+/** Forget expanded corners after a caller edits a path in place. */
+export function invalidatePathCorners(path: Path): void {
+  if (path.kind === 'polygon') expanded.delete(path);
+}
 
 /** {@link resolveCorners}, also answering which source anchor each anchor of
  *  the result came from, so an array kept per anchor (`vertexColors`) can be
  *  carried onto it with {@link remapPerAnchor}. */
 export function resolveCornersWithSources(path: PolygonPath): ResolvedCorners {
   if (path.corners === undefined) return { path, anchorSources: null };
-  return expanded(path);
+  const previous = expanded.get(path);
+  if (previous !== undefined) return previous;
+  const built = hasCorners(path) ? expand(path) : { path: withoutCorners(path), anchorSources: null };
+  expanded.set(path, built);
+  return built;
 }
 
 /**

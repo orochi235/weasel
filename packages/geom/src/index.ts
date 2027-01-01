@@ -65,7 +65,7 @@ export {
 } from './paths/pathOrigin';
 export { samePolygon } from './paths/samePolygon';
 export {
-  cornerCuts, cornerFrameAt, cornerFrames, remapPerAnchor, resolveCorners,
+  cornerCuts, cornerFrameAt, cornerFrames, invalidatePathCorners, remapPerAnchor, resolveCorners,
   resolveCornersWithSources, type CornerCut, type CornerFrame, type ResolvedCorners,
 } from './paths/corners';
 export {
