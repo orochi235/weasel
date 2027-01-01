@@ -70,6 +70,7 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
       if (!layer.cache.writable || had.some((path) => given.includes(path))) store(layer, left, given);
       for (const path of given) {
         const over = left.find((lock) => isLockedBy([lock], path));
+        if (over !== undefined && !leavesUnder(leaves.keys(), path).some((each) => mayHold(leaves.get(each), name))) continue;
         if (over !== undefined) warn(`"${path}" stays locked by the layer "${name}", which locks ${over === '' ? 'every leaf' : `"${over}"`}`);
       }
     },
