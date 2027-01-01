@@ -280,8 +280,7 @@ function listenHover(
   });
   // The pointer channel does this when it is on.
   listeners.on(canvas?.ownerDocument, 'pointerup', (e: PointerEvent) => {
-    if (yieldsToNested(e)) hover.onLeave(e);
-    else hover.released(e);
+    hover.released(e);
   }, true);
   listeners.on(canvas?.ownerDocument, 'pointercancel', (e: PointerEvent) => { hover.canceled(e.pointerId); }, true);
 }

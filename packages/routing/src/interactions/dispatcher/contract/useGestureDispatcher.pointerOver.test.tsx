@@ -163,6 +163,31 @@ describe.each([
     expect(outer.style.cursor).toBe('');
   });
 
+  it('restores the outer cursor when a captured nested release physically hits it', async () => {
+    const { container } = render(<Root><Nested outerPeek={() => {}} outerHover={() => {}} /></Root>);
+    const outer = container.firstElementChild as HTMLElement;
+    const inner = outer.querySelector('canvas')!;
+    const descriptors = {
+      elementFromPoint: Object.getOwnPropertyDescriptor(document, 'elementFromPoint'),
+      hasPointerCapture: Object.getOwnPropertyDescriptor(inner, 'hasPointerCapture'),
+    };
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => outer });
+    Object.defineProperty(inner, 'hasPointerCapture', { configurable: true, value: () => true });
+    try {
+      pointer(outer, 'pointermove', 1);
+      pointer(inner, 'pointermove', 1);
+      pointer(inner, 'pointerdown', 1);
+      pointer(inner, 'pointerup', 1);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(outer.style.cursor).toBe('grab');
+    } finally {
+      if (descriptors.elementFromPoint) Object.defineProperty(document, 'elementFromPoint', descriptors.elementFromPoint);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+      if (descriptors.hasPointerCapture) Object.defineProperty(inner, 'hasPointerCapture', descriptors.hasPointerCapture);
+      else Reflect.deleteProperty(inner, 'hasPointerCapture');
+    }
+  });
+
   it('releases the outer surface once the pointer moves on from it into the nested one', () => {
     const peek = vi.fn();
     const hovered = vi.fn();
