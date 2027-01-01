@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ActionsNode } from './ActionsProvider';
 import { dynamicActionId } from './actionIds';
 import { ActionDisabledReason, type Action } from './action';
+import { resolveParams } from './bindingOpts';
 import { createDepRegistry } from './depNode';
 import type { DepName } from '../../index';
 import { createDispatcher } from '../dispatcher/dispatcher';
@@ -161,13 +162,15 @@ it('shares one tuning read between admission and an imperative invocation', () =
   node.registry.preview(id)();
   node.registry.register({
     id, label: 'Snapshot', enabled,
-    invoker: { timing: 'ongoing', start: (ctx) => {
-      seen.push(ctx.params?.value);
-      return { onMove() {} };
+    invoker: { timing: 'ongoing', start: (ctx, opts) => {
+      seen.push(ctx.params?.value, resolveParams(opts?.params)?.value);
+      return { onMove() { seen.push(resolveParams(opts?.params)?.value); } };
     } },
   });
-  expect(node.registry.begin(id)).not.toBeNull();
-  expect(seen).toEqual([1, 1, 2, 2, 3, 3]);
+  const control = node.registry.begin(id);
+  expect(control).not.toBeNull();
+  control?.update();
+  expect(seen).toEqual([1, 1, 2, 2, 3, 3, 3, 4]);
 });
 
 it('diagnoses undeclared deps for standalone trigger, preview, and begin', () => {

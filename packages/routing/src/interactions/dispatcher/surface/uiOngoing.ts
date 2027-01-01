@@ -26,12 +26,16 @@ function cancelQuietly(actionId: string, handle: OngoingHandle, deps: ActionDeps
 }
 
 function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDeps, params?: Record<string, unknown>, snapshot = params): OngoingHandle | undefined {
+  let starting = snapshot;
+  const opts = snapshot === params ? { params } : { params: () => starting ?? params ?? {} };
   try {
     // Even empty context params distinguish UI-driven starts from gesture-driven ones.
-    return invoker.start(uiInvocationCtx(deps, snapshot ?? {}), { params });
+    return invoker.start(uiInvocationCtx(deps, snapshot ?? {}), opts);
   } catch (e) {
     console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
     return undefined;
+  } finally {
+    starting = undefined;
   }
 }
 
