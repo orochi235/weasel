@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import polygonClipping from 'polygon-clipping';
 import { pathToMultiPolygon, type MultiPolygon, type Ring } from './adapter';
 import { pathDividePieces, pathFaceArrangement, pathFacePieces } from './ops';
+import { pathFromD } from '../paths/pathFromD';
 import type { Path, PolygonPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
 
@@ -164,4 +165,11 @@ it('preserves thin faces translated along their long axes', () => {
   expect(pathDividePieces(vertical)).toHaveLength(1);
   expect(pathDividePieces(horizontal)).toHaveLength(1);
   expect(pathFaceArrangement([vertical, horizontal]).faces).toHaveLength(2);
+});
+
+it('cuts a shallow but resolved crossing in a face arrangement', () => {
+  const delta = 2 ** -28;
+  const a = pathFromD('M0 0 H10000 V10 H0 Z');
+  const b = pathFromD(`M0 ${-delta} L10000 ${delta} V20 H0 Z`);
+  expect(pathFaceArrangement([a, b]).faces).toHaveLength(3);
 });

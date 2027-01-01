@@ -104,9 +104,10 @@ function cutPair(s: Seg, o: Seg): void {
   const epsX = Math.max(s.noise.x, o.noise.x), epsY = Math.max(s.noise.y, o.noise.y);
   const rx = s.bx - s.ax, ry = s.by - s.ay;
   const sx = o.bx - o.ax, sy = o.by - o.ay;
-  const d = rx * sy - ry * sx;
+  const left = rx * sy, right = ry * sx;
+  const d = left - right;
   const lenR = Math.hypot(rx, ry), lenS = Math.hypot(sx, sy);
-  if (Math.abs(d) > 1e-12 * lenR * lenS) {
+  if (Math.abs(d) > COMPUTED * (Math.abs(left) + Math.abs(right))) {
     const qx = o.ax - s.ax, qy = o.ay - s.ay;
     const t = (qx * sy - qy * sx) / d;
     const u = (qx * ry - qy * rx) / d;
