@@ -126,7 +126,11 @@ export function readFontVariant(v: string, warn: Warn): FontVariantCaps | undefi
   if (badFontVariant(v)) return undefined;
   let out: FontVariantCaps | undefined = 'normal';
   for (const t of variantWords(v)) {
-    if (t === 'normal' || t === 'none') continue;
+    if (t === 'normal') continue;
+    if (t === 'none') {
+      warn('font-variant "none": ligature suppression is not modeled; dropped');
+      continue;
+    }
     if (t === 'small-caps') out = t;
     else {
       warn(`font-variant "${v}": "${t}" is not modeled; dropped`);

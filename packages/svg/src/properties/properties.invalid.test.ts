@@ -96,7 +96,7 @@ describe('a font-variant shorthand CSS rejects', () => {
   };
 
   it('resets small caps by any valid value naming no caps', () => {
-    expect(inSmallCaps('font-variant:none')).toEqual({ caps: 'normal', warnings: 0 });
+    expect(inSmallCaps('font-variant:none')).toEqual({ caps: 'normal', warnings: 1 });
     expect(inSmallCaps('font-variant:common-ligatures')).toEqual({ caps: 'normal', warnings: 1 });
     expect(inSmallCaps('font-variant:STYLISTIC(a b) ruby')).toMatchObject({ caps: 'normal' });
   });
@@ -210,6 +210,11 @@ it('reports external marker references on every marker longhand', () => {
     expect(readProperty(prop, 'url(other.svg#arrow)', (warning) => warnings.push(warning))).toBeUndefined();
     expect(warnings).toEqual([expect.stringContaining('outside this document')]);
   }
+});
+
+it('reports that font-variant none cannot suppress ligatures', () => {
+  expect(isDeclarationHonored('font-variant', 'none')).toBe(false);
+  expect(isDeclarationHonored('font-variant', 'normal')).toBe(true);
 });
 
 describe('escaped paint URLs', () => {
