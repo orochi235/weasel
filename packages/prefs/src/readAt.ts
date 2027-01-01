@@ -39,13 +39,25 @@ export function readValue(
   return resolveHeld(source, leaf, now.held.get(path), weightsOf(source, selection, weights));
 }
 
+type ValueTree = Record<string, unknown>;
+type SelectionTrees = Snapshot['underAt'];
+
+const unusedTree = new FinalizationRegistry<{
+  cache: WeakRef<SelectionTrees>;
+  key: string;
+  tree: WeakRef<ValueTree>;
+}>(({ cache, key, tree }) => {
+  const entries = cache.deref();
+  if (entries?.get(key) === tree) entries.delete(key);
+});
+
 /** The tree as `now` reads with each selector `at` names set to the option it gives: one object for the snapshot and
  *  the options named. */
 export function valuesAt(source: Omit<SnapshotSource, 'cache'>, now: Snapshot, at: PrefSelection): Record<string, unknown> {
   const named = Object.entries(selectionAt(readSelectorsOf(source), {}, at, source.admitted, source.groups));
   if (named.length === 0) return now.tree;
   const key = compositeKey(named.sort(([a], [b]) => (a < b ? -1 : 1)).flat());
-  const known = now.underAt.get(key);
+  const known = now.underAt.get(key)?.deref();
   if (known) return known;
   const selection = resolveSelection(source, now.selectorsHeld, at);
   const weights = selectionWeights(selection);
@@ -55,6 +67,8 @@ export function valuesAt(source: Omit<SnapshotSource, 'cache'>, now: Snapshot, a
     const value = selectors.has(path) ? optionUnder(source, now, at, selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
     assignPrefValueAt(tree, path, value);
   }
-  now.underAt.set(key, tree);
+  const ref = new WeakRef(tree);
+  now.underAt.set(key, ref);
+  unusedTree.register(tree, { cache: new WeakRef(now.underAt), key, tree: ref });
   return tree;
 }
