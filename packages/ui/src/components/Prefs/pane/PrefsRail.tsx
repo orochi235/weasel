@@ -101,6 +101,7 @@ export function PrefsRail(props: PrefsRailProps) {
           data-rail-fold={foldable && nested ? item.path : undefined}
           data-pref-rail={isDropPath(item.path) ? undefined : item.path}
           data-drop-placeholder={isDropPath(item.path) ? dropSlot(item.path) ?? '' : undefined}
+          inert={isDropPath(item.path) || undefined}
           data-drop-rail={isDropPath(item.path) ? '' : undefined}
           data-drop={dropInto === item.path ? 'into' : undefined}
           {...hiddenAttrs(hidden?.has(item.path) === true)}

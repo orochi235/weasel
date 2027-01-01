@@ -1,5 +1,5 @@
 import {
-  createContext, forwardRef, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type ContextType, type ReactElement, type ReactNode,
+  createContext, forwardRef, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type ContextType, type ReactElement, type ReactNode,
   type Ref, type RefAttributes,
 } from 'react';
 import {
@@ -155,6 +155,7 @@ export const TabList = forwardRef(function TabList<T extends object>(
 export type TabProps = Omit<RACTabProps, 'className' | 'children' | 'isDisabled'> & {
   children?: ReactNode;
   className?: string;
+  inert?: boolean;
   /** The tab cannot be chosen. Arrow keys still land on it, as on a menu's or a listbox's disabled row. */
   disabled?: boolean;
   /** Why it cannot be chosen, shown after its name once keyboard focus or the pointer rests on it. */
@@ -162,11 +163,15 @@ export type TabProps = Omit<RACTabProps, 'className' | 'children' | 'isDisabled'
 };
 
 /** One tab button. Its `id` selects the {@link TabPanel} it reveals. */
-export function Tab({ children, className, disabled, disabledReason, href, ...rest }: TabProps) {
+export function Tab({ children, className, disabled, disabledReason, href, inert, ...rest }: TabProps) {
   const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : tabSlotKey(rest.id));
   const el = useRef<HTMLElement | null>(null);
   // React Aria disables a tab only by passing over it; this marks it held, read back by `isHeldKey`.
   const held = { ...(disabled ? { 'aria-disabled': true } : {}), ref: useHeldAriaRef(disabled, disabledReason, el) };
+  const ref = useCallback((node: HTMLElement | null) => {
+    if (node) node.inert = inert === true;
+    return held.ref(node);
+  }, [held.ref, inert]);
   const tipId = useId();
   const tip = disabled && disabledReason
     ? tooltipContent({ label: children, ariaLabel: rest['aria-label'], reason: disabledReason })
@@ -179,14 +184,14 @@ export function Tab({ children, className, disabled, disabledReason, href, ...re
   );
   if (slot === undefined) {
     return (
-      <RACTab {...rest} href={disabled ? undefined : href} {...held} className={[s.tab, className].filter(Boolean).join(' ')}>
+      <RACTab {...rest} href={disabled ? undefined : href} {...held} ref={ref} className={[s.tab, className].filter(Boolean).join(' ')}>
         {body}
       </RACTab>
     );
   }
   const { className: _, style: __, ...at } = slot;
   return (
-    <RACTab {...rest} href={disabled ? undefined : href} {...held} {...at} className={slotClass(slot, [s.tab, className].filter(Boolean).join(' '))} style={slotStyle(slot, rest.style)}>
+    <RACTab {...rest} href={disabled ? undefined : href} {...held} ref={ref} {...at} className={slotClass(slot, [s.tab, className].filter(Boolean).join(' '))} style={slotStyle(slot, rest.style)}>
       {body}
     </RACTab>
   );

@@ -47,6 +47,7 @@ export function BarDivider(_props: BarDividerProps): null {
 /** Attributes a bar puts on an element of its own, beside those it sets itself: its class, its role, its name, and the
  *  styles that lay it out are not among them. */
 export interface BarAttrs {
+  inert?: boolean;
   id?: string;
   title?: string;
   dir?: string;
