@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../../actions/action';
-import type { ImmediateInvoker } from '../../actions/invoker';
+import type { InvocationCtx, ImmediateInvoker } from '../../actions/invoker';
 import type { BindingOptions } from '../../actions/bindingOpts';
 import { createDispatcher } from '../dispatcher';
 import type { InputEvent } from './matcher';
@@ -79,8 +79,8 @@ describe('two drag bindings of one action with the same params', () => {
     [{ id: 'first' }, { id: 'second' }],
   ] satisfies [BindingOptions, BindingOptions][])("tries distinct options after start declines", (first, second) => {
     const onEnd = vi.fn();
-    const start = vi.fn((_ctx: unknown, opts?: BindingOptions) => (opts?.behaviors?.length || opts?.id === 'second' ? { onEnd } : {}));
-    const enabled = vi.fn(() => true as const);
+    const start = vi.fn((_ctx: InvocationCtx, opts?: BindingOptions) => (opts?.behaviors?.length || opts?.id === 'second' ? { onEnd } : {}));
+    const enabled = vi.fn((_deps: InvocationCtx['deps']) => true as const);
     const action: Action = {
       id: 'move',
       label: 'move',
@@ -96,6 +96,7 @@ describe('two drag bindings of one action with the same params', () => {
     expect(d.handleInput(press, makeCtx({ actions: makeRegistry([action]) }))).toBe('handled');
     expect(start).toHaveBeenCalledTimes(2);
     expect(enabled).toHaveBeenCalledOnce();
+    expect(start.mock.calls[1]![0].deps === enabled.mock.calls[0]![0]).toBe(true);
     expect(d.inFlight().size).toBe(1);
   });
 

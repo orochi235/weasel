@@ -159,6 +159,7 @@ export function rank(
 /** What came of asking a variant of an action: a step that settled it whatever a binding's other options, else the
  *  invocation options of each binding of it that passed the gate, with what its walk did. */
 interface Judged {
+  deps?: ActionDeps;
   settled?: WalkedStep;
   ran: Array<{ invocation: unknown; walked: WalkedStep }>;
 }
@@ -287,7 +288,7 @@ export function walk(
     // `ActionsRegistry.trigger`, including the dev undeclared-read guard.
     let deps: ActionDeps;
     try {
-      deps = createActionDeps(action, ctx.depRegistry);
+      deps = judged.deps ??= createActionDeps(action, ctx.depRegistry);
     } catch (err) {
       console.error(`weasel dispatcher: dependencies for action "${action.id}" threw`, err);
       judged.settled = push({ kind: 'barred', reason: 'dependency-threw' });
