@@ -29,6 +29,7 @@ export interface Painting {
   tiles: SceneViewTiles;
   /** What this view drew each node as last frame. */
   lodState: LodState;
+  sceneEpoch?: number;
   size: { width: number; height: number; dpr: number };
   inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'ghosts' | 'selected'>> & { extraCommands: FrameInputs['extraCommands'] };
 }

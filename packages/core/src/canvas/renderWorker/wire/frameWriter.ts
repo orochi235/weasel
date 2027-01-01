@@ -19,6 +19,8 @@ export interface FrameWriter {
   write(inputs: SceneRenderInputs<unknown, string, unknown>): FrameMessage;
   /** Send the scene whole next frame, as for a new scene. */
   forgetScene(): void;
+  /** Reset the worker to a different scene and return its epoch. */
+  replaceScene(): number;
   /** Send the pose overrides next frame. */
   overridesChanged(): void;
   /** The last frame written never reached the worker: send everything next frame. */
@@ -69,6 +71,7 @@ export function createFrameWriter(): FrameWriter {
   let selectedHeld: readonly string[] | undefined = NO_SELECTION;
   const diff = createSceneDiff();
   let sceneVersion = -1;
+  let sceneEpoch = 0;
   let overridesDirty = true;
   let scrollAt = -1;
   /** Whether this worker has been told of reduced motion. */
@@ -95,6 +98,10 @@ export function createFrameWriter(): FrameWriter {
   };
   return {
     forgetScene,
+    replaceScene() {
+      forgetScene();
+      return ++sceneEpoch;
+    },
     lost,
     overridesChanged() { overridesDirty = true; },
     write(inputs) {
@@ -120,7 +127,10 @@ export function createFrameWriter(): FrameWriter {
       if (delta) msg.scene = delta;
       // The worker's scene drops its alphas, overrides and scroll offsets on a reset, so a
       // reset sends them all again.
-      if (delta?.reset) alphas.clear();
+      if (delta?.reset) {
+        alphas.clear();
+        if (sceneEpoch > 0) msg.sceneEpoch = sceneEpoch;
+      }
     }
     // What crosses of an override reads the node: its shown data is a function of the stored
     // data, and one for a node not yet added does not cross at all.

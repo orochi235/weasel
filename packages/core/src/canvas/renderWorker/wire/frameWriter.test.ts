@@ -204,3 +204,20 @@ it('sends the selection by value, including a clear and a resend after a lost fr
   selected.length = 0;
   expect(write().selected).toEqual([]);
 });
+
+it('identifies a scene replacement on reset and retains its identity after a lost reply', () => {
+  const writer = createFrameWriter();
+  const first = pair().page as unknown as AnyScene;
+  const replacement = pair().page as unknown as AnyScene;
+  const write = (scene: AnyScene) => writer.write({ scene, view: VIEW, width: 10, height: 10 });
+  expect(write(first).sceneEpoch).toBeUndefined();
+  writer.lost();
+  expect(write(first).sceneEpoch).toBeUndefined();
+  const epoch = writer.replaceScene();
+  const reset = write(replacement);
+  expect(reset.scene?.reset).toBeTruthy();
+  expect(reset.sceneEpoch).toBe(epoch);
+  expect(write(replacement).sceneEpoch).toBeUndefined();
+  writer.lost();
+  expect(write(replacement).sceneEpoch).toBe(epoch);
+});

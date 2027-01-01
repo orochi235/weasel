@@ -82,6 +82,8 @@ export interface WorkerFrameTiming {
 export interface FrameInputs {
   view?: View;
   timed?: true;
+  /** Identity of a replacement scene, carried with its reset and any retries. */
+  sceneEpoch?: number;
   size?: { width: number; height: number; dpr: number };
   layers?: { layerVisibility?: Record<string, boolean>; layerOrder?: readonly string[] };
   cull?: boolean;
@@ -143,7 +145,7 @@ export type FromWorker =
   /** Frame `id` landed, or failed to paint. `painted`: it painted. `lost`: some of what it carried failed to land,
    *  so the page sends everything next. `lod` is present when the collapsed nodes moved, only on a frame that painted.
    *  `taken`: the number of the last animator call the worker has taken in, present when the frame carried any. */
-  | { type: 'drawn'; id: number; painted?: true; lost?: true; lod?: LodSkipsDelta; taken?: number; timing?: WorkerFrameTiming }
+  | { type: 'drawn'; id: number; sceneEpoch?: number; painted?: true; lost?: true; lod?: LodSkipsDelta; taken?: number; timing?: WorkerFrameTiming }
   /** `painting`: whether the host holds a canvas it can paint, which settles a start whose `ready` was lost. */
   | { type: 'pong'; id: number; painting: boolean }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context

@@ -12920,3 +12920,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2664): reorder adapters supply a child's parent through `getParent`.
   Flat stores return `null`. Finding a parent by scanning the tree on every reorder would add work to each edit
   (`core.core.ops.create-arrange` D46).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): replacing a canvas's Scene object starts a fresh level-of-detail
+  record. Reloading data into the same Scene or resynchronizing a render worker keeps the record for that view
+  (`core.canvas.renderWorker.page` D16).

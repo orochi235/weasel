@@ -132,7 +132,13 @@ function takeInputs(
     sceneRefused = !step(() => mirror.apply(delta));
   }
   if (!sceneRefused) {
-    if (msg.scene?.reset) alphas.clear();
+    if (msg.scene?.reset) {
+      alphas.clear();
+      if (msg.sceneEpoch !== undefined && msg.sceneEpoch !== painting.sceneEpoch) {
+        painting.lodState = createLodState();
+        painting.sceneEpoch = msg.sceneEpoch;
+      }
+    }
     if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
     if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
     for (const [id, a] of msg.alpha ?? []) {
@@ -275,7 +281,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         const { landed, painted, timing } = frame(msg);
         const lod = skips.next(painting?.lodState, msg, painted);
         post({
-          type: 'drawn', id: msg.id, ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
+          type: 'drawn', id: msg.id, ...(painting?.sceneEpoch === undefined ? {} : { sceneEpoch: painting.sceneEpoch }),
+          ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
           ...(msg.animations ? { taken } : {}),
           ...(timing ? { timing } : {}),
         });
