@@ -1,4 +1,4 @@
-import { clientScaleOf, shownLayoutOf, type ShownElement } from '@weasel-js/gestures';
+import { accumulatedTransformOf, clientScaleOf, type LinearMap, shownLayoutOf, type ShownElement } from '@weasel-js/gestures';
 
 export { clientScaleOf, type ShownElement };
 
@@ -13,6 +13,8 @@ export interface LayoutBox {
   /** Client pixels per CSS pixel of the element, per axis: negative on an axis a reflection runs backward, so a
    *  size scales by its absolute value. */
   scale: { x: number; y: number };
+  /** Client-space axes for boxes turned or skewed relative to the viewport. */
+  axes?: LinearMap;
 }
 
 /**
@@ -23,7 +25,22 @@ export interface LayoutBox {
  */
 export function layoutBoxOf(el: ShownElement): LayoutBox {
   const r = el.getBoundingClientRect();
-  const { scale, ...layout } = shownLayoutOf(el, r);
+  const node = (el as Partial<Element>).nodeType === 1 ? (el as Element) : null;
+  const transform = node ? accumulatedTransformOf(node) : undefined;
+  const { scale, width, height } = shownLayoutOf(el, r, transform);
+  if (transform && (Math.abs(transform[1]) > 1e-10 || Math.abs(transform[2]) > 1e-10)
+    && width > 0 && height > 0 && r.width !== undefined && r.height !== undefined) {
+    const [a, b, c, d] = transform;
+    const spanX = Math.abs(a) * width + Math.abs(c) * height;
+    const spanY = Math.abs(b) * width + Math.abs(d) * height;
+    const zoom = (r.width + r.height) / (spanX + spanY);
+    const axes: LinearMap = [a * zoom, b * zoom, c * zoom, d * zoom];
+    return {
+      left: r.left + (r.width - axes[0] * width - axes[2] * height) / 2,
+      top: r.top + (r.height - axes[1] * width - axes[3] * height) / 2,
+      width, height, scale, axes,
+    };
+  }
   // A transform that flattens an axis leaves its layout size where layout put it, and a rect that leaves a size out
   // says nothing about it.
   const along = (client: number | undefined, by: number, size: number) =>
@@ -33,13 +50,26 @@ export function layoutBoxOf(el: ShownElement): LayoutBox {
     left: scale.x < 0 ? r.left + (r.width ?? 0) : r.left,
     top: scale.y < 0 ? r.top + (r.height ?? 0) : r.top,
     scale,
-    width: along(r.width, scale.x, layout.width), height: along(r.height, scale.y, layout.height),
+    width: along(r.width, scale.x, width), height: along(r.height, scale.y, height),
   };
 }
 
 /** The client rect `box` is drawn over: its top left and its size in client px, whichever way its axes run. Where a
  *  reader wants the visual corner rather than the element's own (0, 0), which a reflection puts on the far edge. */
 export function drawnRectOf(box: LayoutBox): { left: number; top: number; width: number; height: number } {
+  if (box.axes) {
+    const [a, b, c, d] = box.axes;
+    const wx = a * box.width;
+    const wy = b * box.width;
+    const hx = c * box.height;
+    const hy = d * box.height;
+    return {
+      left: box.left + Math.min(0, wx) + Math.min(0, hx),
+      top: box.top + Math.min(0, wy) + Math.min(0, hy),
+      width: Math.abs(wx) + Math.abs(hx),
+      height: Math.abs(wy) + Math.abs(hy),
+    };
+  }
   const w = box.width * box.scale.x;
   const h = box.height * box.scale.y;
   return { left: Math.min(box.left, box.left + w), top: Math.min(box.top, box.top + h), width: Math.abs(w), height: Math.abs(h) };
@@ -108,13 +138,15 @@ export function contentBoxOf(el: ShownElement): LayoutBox {
   const box = layoutBoxOf(el);
   const inset = insetOf(el);
   if (inset === NO_INSET) return box;
-  const { scale } = box;
+  const { scale, axes } = box;
+  const [left, top] = pointFromBox(box, inset.left, inset.top);
   return {
-    left: box.left + inset.left * scale.x,
-    top: box.top + inset.top * scale.y,
+    left,
+    top,
     width: Math.max(0, box.width - inset.left - inset.right),
     height: Math.max(0, box.height - inset.top - inset.bottom),
     scale,
+    ...(axes && { axes }),
   };
 }
 
@@ -139,8 +171,13 @@ export function canvasToClient(
   x: number,
   y: number,
 ): [number, number] {
-  const { left, top, scale } = contentBoxOf(canvas);
-  return [left + x * scale.x, top + y * scale.y];
+  return pointFromBox(contentBoxOf(canvas), x, y);
+}
+
+function pointFromBox({ left, top, scale, axes }: LayoutBox, x: number, y: number): [number, number] {
+  if (!axes) return [left + x * scale.x, top + y * scale.y];
+  const [a, b, c, d] = axes;
+  return [left + a * x + c * y, top + b * x + d * y];
 }
 
 /** What {@link scrolledPlaceOf} reads off a scroller: its box, its border, and how far it is scrolled. */
@@ -184,10 +221,20 @@ export function scrolledPlaceOf(el: Pick<ShownElement, 'getBoundingClientRect'>,
  * that has no point; a gesture in progress keeps its last one, and ends there.
  */
 export function clientToCanvasRect(
-  rect: { left: number; top: number; scale?: { x: number; y: number } },
+  rect: { left: number; top: number; scale?: { x: number; y: number }; axes?: LinearMap },
   clientX: number,
   clientY: number,
 ): [number, number] | null {
+  if (rect.axes) {
+    const [a, b, c, d] = rect.axes;
+    const det = a * d - b * c;
+    if (det === 0 || !Number.isFinite(det)) return null;
+    // eslint-disable-next-line no-restricted-syntax -- translate from the box origin before inverting its axes
+    const x = clientX - rect.left;
+    // eslint-disable-next-line no-restricted-syntax -- translate from the box origin before inverting its axes
+    const y = clientY - rect.top;
+    return [(d * x - c * y) / det, (a * y - b * x) / det];
+  }
   const { x, y } = rect.scale ?? { x: 1, y: 1 };
   // A negative scale is a reflection and maps; only a flattened or unbounded one does not.
   if (!(x !== 0 && Number.isFinite(x) && y !== 0 && Number.isFinite(y))) return null;

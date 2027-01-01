@@ -12705,3 +12705,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Lite loupe input handoff
 
 - 2027-01-01 (scour fix 2652): When another lite loupe takes over a camera's input registration, the displaced loupe clears both hover and peek. If its registration becomes active again, the next hover can raise it.
+
+## Coordinates on transformed canvases
+
+- 2027-01-01 (scour fix 2652): Canvas point conversion uses both axes of an affine CSS transform, including rotation, skew, and reflection. Scalar client scale still describes the size of the bounding box.
