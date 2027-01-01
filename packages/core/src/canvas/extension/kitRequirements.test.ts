@@ -127,6 +127,12 @@ describe('checkRequirements', () => {
     ]);
   });
 
+  it('checks a real prerelease named unknown', () => {
+    expect(checkRequirements({ core: '^2' }, { core: '1.9.0-unknown' })).toEqual([
+      { package: 'core', range: '^2', running: '1.9.0-unknown', reason: 'unsatisfied' },
+    ]);
+  });
+
   it('skips a package whose build does not know its own version', () => {
     expect(checkRequirements({ core: '^9' }, { core: '0.0.0-unknown' })).toEqual([]);
   });
