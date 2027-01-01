@@ -12,6 +12,7 @@ import { CommonJsGraph, isCommonJs } from './commonJs';
 const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
   ...Object.fromEntries(Object.entries(config.env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
   ...config.define,
+  ...config.environments.client?.define,
 });
 
 /** Adds each file loaded to `read`, and each CommonJS one to `commonJs`, whose code it leaves to Node. */
