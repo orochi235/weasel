@@ -52,9 +52,22 @@
   user-select: none;
   display: block;
   width: 100%;
-  /* The sort arrow stays on its header's line: the column grows to hold it. */
   white-space: nowrap;
 }
+.headLabel { position: relative; }
+/* The sorted column's caret, out of flow in the gutter the cells' padding leaves: past the label's end, or before its start
+   where the column is end-aligned, so it never lies over the label's own cells. Sized in px, as the gutter is. */
+.sortMark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.numeric .sortMark { inset-inline: auto 100%; }
+.sortMark > svg { width: 9px; height: 9px; }
+.sortMark[data-sort-mark='asc'] > svg { transform: scaleY(-1); }
 .sortButton:not(:disabled, [data-disabled]):hover { color: var(--wzl-fg); }
 .sortButton:focus-visible {
   outline: 2px solid var(--wzl-focus-ring);
