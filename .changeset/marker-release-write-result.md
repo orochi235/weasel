@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": major
 ---
 
 A marker drag applies its release position when the source becomes writable again.

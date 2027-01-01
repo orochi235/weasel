@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 Presentation stepping reports when the canvas camera is read-only.

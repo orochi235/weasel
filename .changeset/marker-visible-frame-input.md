@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": major
 ---
 
 Marker aims receive the same projection space during drawing and hit testing.

@@ -1,6 +1,6 @@
 ---
-"@weasel-js/core": patch
-"@weasel-js/kernel3d": patch
+"@weasel-js/core": major
+"@weasel-js/kernel3d": major
 ---
 
 View-marker drags preserve external camera changes and respect live writability.
