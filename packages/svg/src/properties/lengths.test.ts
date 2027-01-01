@@ -317,3 +317,26 @@ describe('a length too large to hold', () => {
     expect(nodes[0]).toMatchObject({ style: { fontSize: 24 }, stroke: { width: 12 } });
   });
 });
+
+describe('nested viewport sizes', () => {
+  it.each(['-50%', '-20px'])('uses the outer width for invalid nested width %s', (width) => {
+    const { nodes } = parseSvg(`<svg ${NS} viewBox="0 0 400 200"><svg width="${width}"><rect x="50%" width="1" height="1"/></svg></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ x: 200 });
+  });
+
+  it('resolves mixed percentages and lengths against the outer viewport', () => {
+    const { nodes, warnings } = parseSvg(
+      `<svg ${NS} viewBox="0 0 400 200"><svg style="width:calc(100% - 20px); height:100px"><rect width="50%" height="50%"/></svg></svg>`,
+    );
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 190, height: 50 });
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns once for an unconverted nested width', () => {
+    const { nodes, warnings } = parseSvg(
+      `<svg ${NS} viewBox="0 0 400 200"><svg width="2ch"><rect width="50%" height="10"/><rect width="25%" height="10"/></svg></svg>`,
+    );
+    expect(nodes.map((node) => (node as SvgPathNode).path)).toMatchObject([{ width: 200 }, { width: 100 }]);
+    expect(warnings).toEqual([expect.stringContaining('width="2ch"')]);
+  });
+});

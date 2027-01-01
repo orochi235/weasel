@@ -11,6 +11,8 @@ import type { Rect } from '@weasel-js/geom';
 import { isLengthUnit } from './lengthUnits';
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
 import { mediaOf, rootFontSizeOf } from '../cascade/cascade';
+import { lengthAlong } from '../cssAnimation/cssTransformList';
+import { numeric } from '../stylesheets/cssNumeric';
 import { geometryAttribute } from '../cssAnimation/cssGeometry';
 import { styleAt } from '../cascade/styleAt';
 import { parseViewBoxAttr } from '../read/viewBox';
@@ -125,23 +127,42 @@ function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): 
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 
-/** A nested `<svg>`'s or a `<symbol>`'s `width` or `height`: absent or `auto` is `100%`, and a percentage
- *  is of the viewport it sits in; `NaN` where there is none. */
-function viewportSide(el: Element, name: 'width' | 'height', around: () => Viewport | undefined): number {
-  const { owner, raw: given } = sideOf(el, name);
-  const raw = given ?? '100%';
+const viewportDimension = numeric(['length', 'percentage'], 0);
+
+/** A nested viewport side defaults to the corresponding outer extent. */
+function viewportSide(
+  el: Element, name: 'width' | 'height', around: () => Viewport | undefined, warn?: (message: string) => void,
+): number {
+  const { owner, raw } = sideOf(el, name);
+  if (raw === null) return around()?.[name] ?? NaN;
   const m = LENGTH.exec(raw);
-  if (m?.[2] !== '%') return resolveLength(raw, owner, name, name === 'width' ? 'x' : 'y', NaN, () => {});
-  const outer = around();
-  return outer ? (Number(m[1]) / 100) * outer[name] : NaN;
+  if (m && Number(m[1]) < 0) return around()?.[name] ?? NaN;
+  let size: number | null;
+  if (m?.[2] === '%') {
+    size = Number(m[1]) / 100 * (around()?.[name] ?? NaN);
+  } else if (raw.includes('(')) {
+    size = lengthAlong(raw, around()?.[name], (part) => cssLength(part, owner));
+    if (size !== null) size = Math.max(0, size);
+  } else {
+    size = cssLength(raw, owner);
+  }
+  if (size !== null && Number.isFinite(size)) return size;
+  if (warn && viewportDimension(raw)) warn(`<${tagOf(owner)} ${name}="${raw}"> cannot size the viewport; the outer ${name} is used`);
+  return around()?.[name] ?? NaN;
 }
 
-/** Whether `el`, a nested `<svg>` or a `<symbol>`, establishes a viewport or a view box with no area, through which SVG draws nothing. */
-export function hasEmptyViewport(el: Element): boolean {
+/** Whether the viewport or view box has no area. */
+export function hasEmptyViewport(el: Element, warn?: (message: string) => void): boolean {
   const box = parseViewBoxAttr(el.getAttribute('viewBox'));
   if (box && (box.width === 0 || box.height === 0)) return true;
-  const around = (): Viewport | undefined => viewportOf(el);
-  return viewportSide(el, 'width', around) === 0 || viewportSide(el, 'height', around) === 0;
+  let outer: Viewport | undefined | null = null;
+  const around = (): Viewport | undefined => {
+    if (outer === null) outer = viewportOf(el);
+    return outer;
+  };
+  const width = viewportSide(el, 'width', around, warn);
+  const height = viewportSide(el, 'height', around, warn);
+  return width === 0 || height === 0;
 }
 
 /** Where a viewport's side is given: a `<use>` drawing it sizes it over its own `width` and `height`. */
