@@ -45,6 +45,18 @@ const moveTo = (el: HTMLElement, left: number, top: number) => {
   set(el, 'top', `${top}px`);
 };
 
+type HitRoot = Document | ShadowRoot;
+
+function hitPath(element: Element): Map<HitRoot, Element> {
+  const path = new Map<HitRoot, Element>();
+  for (let el: Element | null = element; el; ) {
+    const root = el.getRootNode() as HitRoot;
+    path.set(root, el);
+    el = 'host' in root ? root.host : null;
+  }
+  return path;
+}
+
 function overlapsInFront(a: HTMLElement, b: HTMLElement): number {
   const ra = a.getBoundingClientRect();
   const rb = b.getBoundingClientRect();
@@ -53,13 +65,46 @@ function overlapsInFront(a: HTMLElement, b: HTMLElement): number {
   const top = Math.max(ra.top, rb.top);
   const bottom = Math.min(ra.bottom, rb.bottom);
   if (left >= right || top >= bottom) return 0;
-  const stack = a.ownerDocument.elementsFromPoint((left + right) / 2, (top + bottom) / 2);
-  const ia = stack.findIndex((el) => a.contains(el));
-  const ib = stack.findIndex((el) => b.contains(el));
-  return ia >= 0 && ib >= 0 ? ib - ia : 0;
+  const other = hitPath(b);
+  for (const [root, hitA] of hitPath(a)) {
+    const hitB = other.get(root);
+    if (!hitB || hitA === hitB) continue;
+    const stack = root.elementsFromPoint((left + right) / 2, (top + bottom) / 2);
+    const ia = stack.findIndex((el) => hitA.contains(el));
+    const ib = stack.findIndex((el) => hitB.contains(el));
+    if (ia >= 0 && ib >= 0) return ib - ia;
+    // A modal's inert surroundings cannot appear in the hit stack.
+    if (ia >= 0 && matches(a, ':modal')) return 1;
+    if (ib >= 0 && matches(b, ':modal')) return -1;
+    return 0;
+  }
+  return 0;
 }
 
 function initialOrder<T>(entries: [HTMLElement, T][]): [HTMLElement, T][] {
+  const first = entries.at(0)?.[0];
+  if (!first || entries.length < 2) return entries;
+  const Sheet = first.ownerDocument.defaultView?.CSSStyleSheet;
+  if (!Sheet?.prototype.replaceSync) return orderByHits(entries);
+  const sheet = new Sheet();
+  sheet.replaceSync(':is(:popover-open, :modal) { pointer-events: auto !important; }');
+  const roots = new Map<HitRoot, CSSStyleSheet[]>();
+  try {
+    for (const [source] of entries) {
+      for (const root of hitPath(source).keys()) {
+        if (roots.has(root)) continue;
+        const previous = root.adoptedStyleSheets;
+        root.adoptedStyleSheets = [...previous, sheet];
+        roots.set(root, previous);
+      }
+    }
+    return orderByHits(entries);
+  } finally {
+    for (const [root, previous] of roots) root.adoptedStyleSheets = previous;
+  }
+}
+
+function orderByHits<T>(entries: [HTMLElement, T][]): [HTMLElement, T][] {
   const behind = new Map<HTMLElement, Set<HTMLElement>>();
   for (const [i, [source]] of entries.entries()) {
     for (const [other] of entries.slice(i + 1)) {
