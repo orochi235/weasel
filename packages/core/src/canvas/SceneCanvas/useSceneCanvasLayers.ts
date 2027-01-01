@@ -16,7 +16,7 @@ import { usePathEditOverlayLayer } from 'domains/paths/usePathEdit';
 import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
-import { builtLayersOf, isCustomEntry, STANDARD_SLOTS, validateFixedLayer, type CanvasLayers, type LayersMap } from '../layers/layerSlots';
+import { builtLayersOf, isCustomEntry, STANDARD_SLOTS, validateFixedLayer, type CanvasLayers, type LayersMap, type SceneSlotLayers } from '../layers/layerSlots';
 import { createSlopsDebugLayer } from '../layers/slopsDebugLayer';
 import { useTargetBasePx } from 'core/device/useTargetBasePx';
 import { targetSizesPx } from 'core/device/targets';
@@ -94,6 +94,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   args: SceneCanvasLayersArgs<TData, TLayer, TPose>,
 ): {
   layers: CanvasLayers;
+  sceneLayers: SceneSlotLayers | undefined;
   /** The `scene` slot as resolved: the caller's over the presets', over the default. */
   sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
   /** Where the selection overlay paints its rotate badge, or null. */
@@ -186,29 +187,31 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   );
 
   const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, scene as never, outlineReader);
-  const layers = useMemo<CanvasLayers>(() => ({
-    ...builtLayersOf(merged),
-    scene: sceneLayers,
-    selectionOverlay: selectionOverlayLayer ? { layer: selectionOverlayLayer } : null,
-    enteredGroupFrame: { layer: enteredFrameLayer, before: 'selectionOverlay' },
-    departureGhost: { layer: departureLayer, after: 'scene' },
-    previewGhost: { layer: previewLayer, after: 'departureGhost' },
-    effectSources: { layer: effectSourcesLayer, after: 'previewGhost' },
-    dispatcherOverlay: gestureSlot === null || isCustomEntry(gestureSlot)
-      ? gestureSlot
-      : { layer: dispatcherOverlay, after: 'effectSources' },
-    pathEditingOverlay: overlaySlot === null || isCustomEntry(overlaySlot)
-      ? overlaySlot
-      : { layer: pathEditingOverlayLayer, after: 'selectionOverlay' },
-    ...readoutEntries({
-      pathEditing: overlaySlot !== null,
-      snapReadout: args.snapReadout ? snapReadoutLayer : null,
-      slops: slops ? slopsLayer : null,
-    }),
-  }), [merged, sceneLayers, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
+  const layers = useMemo<CanvasLayers>(() => {
+    const { scene: _scene, ...slots } = merged;
+    return {
+      ...builtLayersOf(slots),
+      selectionOverlay: selectionOverlayLayer ? { layer: selectionOverlayLayer } : null,
+      enteredGroupFrame: { layer: enteredFrameLayer, before: 'selectionOverlay' },
+      departureGhost: { layer: departureLayer, after: 'scene' },
+      previewGhost: { layer: previewLayer, after: 'departureGhost' },
+      effectSources: { layer: effectSourcesLayer, after: 'previewGhost' },
+      dispatcherOverlay: gestureSlot === null || isCustomEntry(gestureSlot)
+        ? gestureSlot
+        : { layer: dispatcherOverlay, after: 'effectSources' },
+      pathEditingOverlay: overlaySlot === null || isCustomEntry(overlaySlot)
+        ? overlaySlot
+        : { layer: pathEditingOverlayLayer, after: 'selectionOverlay' },
+      ...readoutEntries({
+        pathEditing: overlaySlot !== null,
+        snapReadout: args.snapReadout ? snapReadoutLayer : null,
+        slops: slops ? slopsLayer : null,
+      }),
+    };
+  }, [merged, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
   ]);
 
-  return { layers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
+  return { layers, sceneLayers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
 }
 
 /** The snap readout and the slops halos, laid over the selection chrome and the anchor overlay, whichever are on.

@@ -116,7 +116,7 @@ function CanvasInner<TPose>(
 
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
-  const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
+  const { stack: layers, slots } = useSlotLayers(props.layers, props.sceneLayers, tools, props.backgroundFill, props.decorationLayer);
   const above = { viewRegistry, debugOverlay, cursorLayer: paintedCursorLayer };
   const stackInputs = useRef({ layers, above });
   useInsertionEffect(() => { stackInputs.current = { layers, above }; });

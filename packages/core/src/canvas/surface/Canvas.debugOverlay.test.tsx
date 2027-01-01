@@ -28,7 +28,7 @@ describe('Canvas debug overlay', () => {
       const { container } = render(
         <Canvas
           width={100} height={100}
-          layers={{ scene: noopScene() }}
+          layers={{}} sceneLayers={noopScene()}
           debug={false}
           debugSinkRef={sinkRef}
         />,
@@ -43,7 +43,7 @@ describe('Canvas debug overlay', () => {
     render(
       <Canvas
         width={100} height={100}
-        layers={{ scene: noopScene() }}
+        layers={{}} sceneLayers={noopScene()}
         debug={{ layers: true }}
         debugSinkRef={sinkRef}
       />,
@@ -60,7 +60,7 @@ describe('Canvas debug overlay', () => {
   it('builds a debug sink from the URL when debug is undefined, and none without the flag', () => {
     const sinkRef: { current: CanvasDebugSink | null } = { current: null };
     const mount = () => render(
-      <Canvas width={100} height={100} layers={{ scene: noopScene() }} debugSinkRef={sinkRef} />,
+      <Canvas width={100} height={100} layers={{}} sceneLayers={noopScene()} debugSinkRef={sinkRef} />,
     );
     withSearch('', () => {
       mount().unmount();

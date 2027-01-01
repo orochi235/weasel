@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { composeOrderedLayers, placeToolOverlays } from './layerOrder';
 import type { RenderLayer } from '../../core/layers/render';
-import type { LayerSlotValue } from './layerSlots';
+import type { CanvasLayers, LayerSlotValue, SceneSlotLayers } from './layerSlots';
 import type { OverlayPosition } from '@weasel-js/routing';
 
 function L(id: string): RenderLayer<unknown> {
@@ -11,6 +11,14 @@ function L(id: string): RenderLayer<unknown> {
 describe('composeOrderedLayers', () => {
   it('reserves generated scene anchor keys even before that scene layer exists', () => {
     expect(() => composeOrderedLayers({ 'scene:main': { layer: L('custom') } }, {})).toThrow(/"scene:main".*reserved/);
+  });
+
+  it('reserves split scene values for the dedicated scene input', () => {
+    const split: SceneSlotLayers = { layers: [{ key: 'scene', layer: L('base') }] };
+    // @ts-expect-error Only custom layer entries are allowed at custom keys.
+    const invalid: CanvasLayers = { custom: split };
+    expect(() => composeOrderedLayers(invalid, {})).toThrow(/custom layer entry/);
+    expect(() => composeOrderedLayers({ scene: split }, {})).toThrow(/sceneLayers/);
   });
 
   it('throws on a custom with both after and before', () => {

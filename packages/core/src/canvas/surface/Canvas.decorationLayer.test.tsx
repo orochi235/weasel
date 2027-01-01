@@ -29,7 +29,8 @@ describe('Canvas decorationLayer prop', () => {
         <Canvas
           width={200}
           height={100}
-          layers={{ decorationLayer: null, annotation: { layer: { ...decorationLayer, id: 'annotation' } }, scene: { layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] } }}
+          layers={{ decorationLayer: null, annotation: { layer: { ...decorationLayer, id: 'annotation' } } }}
+          sceneLayers={{ layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] }}
           decorationLayer={decorationLayer}
           tools={tools}
           debug={{ layers: true }}

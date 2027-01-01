@@ -39,6 +39,7 @@ export function composeOrderedLayers(
 
   for (const [key, value] of Object.entries(layersMap)) {
     if (STANDARD_SLOT_SET.has(key)) {
+      if (key === 'scene' && value != null) throw new Error('layers: pass built scene layers in sceneLayers.');
       validateFixedLayer(key as (typeof STANDARD_SLOTS)[number], value);
       continue;
     }

@@ -15,7 +15,7 @@ import type { CanvasBackend } from '../backend/canvasBackend';
 import type { ChromeColors } from 'core/selection/chromeColors';
 import type { RungId } from 'core/scene/nodeState/nodeLod';
 import type { GestureSource } from '../frame/gestureBounds';
-import type { CanvasLayers } from '../layers/layerSlots';
+import type { CanvasLayers, SceneSlotLayers } from '../layers/layerSlots';
 import type { CanvasViewState } from '../viewWiring/useCanvasView';
 import type { SurfaceSizeProps } from './useSurfaceSize';
 import type { CanvasHelpers, ViewPoseAdapter } from '../viewWiring/useViewHelpers';
@@ -109,6 +109,8 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
 
   /** Layer map. Slot semantics are in `Canvas.tsx`'s module docstring. */
   layers: CanvasLayers;
+  /** The built scene passes, in document order. */
+  sceneLayers?: SceneSlotLayers | null | undefined;
 
   /**
    * Current selection state; Canvas owns none of its own and never writes it. When absent,

@@ -131,10 +131,10 @@ export interface SceneSlotLayers {
 export type CanvasLayers = {
   grid?: FixedLayerEntry | null;
   cellHighlight?: FixedLayerEntry | null;
-  scene?: SceneSlotLayers | null;
+  scene?: never;
   selectionOverlay?: FixedLayerEntry | null;
 } & {
-  [customKey: string]: CustomLayerEntry | SceneSlotLayers | null | undefined;
+  [customKey: string]: CustomLayerEntry | null | undefined;
 };
 
 /** The layers of `map` that are already built, in its key order: each
