@@ -38,12 +38,12 @@ export interface WritableKitSettingsStore<T = KitSettings> extends KitSettingsSt
   set(overrides: KitSettingsOverrides<T>): void;
 }
 
-function flatten(tree: unknown, prefix: string, out: Map<string, unknown>): Map<string, unknown> {
+function flatten(tree: unknown, prefix: string | undefined, out: Map<string, unknown>): Map<string, unknown> {
   if (tree === null || typeof tree !== 'object') return out;
   for (const [key, value] of Object.entries(tree)) {
     // A key holding a dot has no path; joined, it would read as another leaf's.
     if (value === undefined || key.includes('.')) continue;
-    const path = prefix === '' ? key : `${prefix}.${key}`;
+    const path = prefix === undefined ? key : `${prefix}.${key}`;
     if (value !== null && typeof value === 'object') flatten(value, path, out);
     else out.set(path, value);
   }
@@ -58,7 +58,7 @@ export function mergeKitSettings(
   overrides: KitSettingsOverrides,
   previous: Map<string, unknown>,
 ): Map<string, unknown> {
-  const next = flatten(overrides, '', new Map(parent));
+  const next = flatten(overrides, undefined, new Map(parent));
   return sameLeaves(previous, next) ? previous : next;
 }
 
@@ -90,7 +90,7 @@ export function createStagedKitSettingsStore<T = KitSettings>(
 ): StagedKitSettingsStore<T> {
   // The overrides as they were installed, flattened: the only reading, so `get` and every notice agree, and a caller
   // mutating the object it passed changes nothing until it passes it again.
-  let leaves = flatten(overrides, '', new Map());
+  let leaves = flatten(overrides, undefined, new Map());
   // The leaves listeners last heard of: a staged write that comes back to them before the flush tells no one.
   let published = leaves;
   let pending = false;
@@ -99,7 +99,7 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   let unhookParent: (() => void) | null = null;
 
   const stage = (next: KitSettingsOverrides<T>): void => {
-    const nextLeaves = flatten(next, '', new Map());
+    const nextLeaves = flatten(next, undefined, new Map());
     if (sameLeaves(leaves, nextLeaves)) return;
     leaves = nextLeaves;
     pending = true;
