@@ -129,7 +129,7 @@ function assertBareMimes(entry: ContentHandlerEntry): void {
   if (carrying === undefined) return;
   throw new Error(
     `weasel ingest: content handler "${entry.id}" names "${carrying}", whose parameters no item can be matched on: `
-    + 'items are matched by MIME essence. Name the bare type, and check parameters in a predicate `match`.',
+    + 'MIME parameters are stripped on arrival. Name the bare type, and distinguish variants by their contents or by a distinct MIME type.',
   );
 }
 
@@ -154,7 +154,7 @@ export function admitHandlerMimes(entries: readonly ContentHandlerEntry[]): () =
  *  under an `id` a live handler holds throws, unless `options.replace` takes its place, as on hot
  *  reload; the displaced entry's disposers then do nothing. Throws for an entry whose `match` or
  *  `types` names a MIME with parameters (`'text/csv;charset=utf-8'`): items are matched on the bare
- *  type, so check parameters in a predicate `match`. */
+ *  type. Distinguish variants by their contents or by a distinct MIME type. */
 export function registerContentHandler(entry: ContentHandlerEntry, options: { replace?: boolean } = {}): () => void {
   assertBareMimes(entry);
   const live = HANDLERS.get(entry.id);

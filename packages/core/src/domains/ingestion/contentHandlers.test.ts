@@ -268,7 +268,7 @@ describe('a registered handler\'s own MIME', () => {
 describe('a handler naming a MIME with parameters', () => {
   it('is refused at registration, since items are matched on the bare type', () => {
     const entry = { id: 'app:csv', match: 'text/csv;charset=utf-8', handle: () => {} };
-    expect(() => registerContentHandler(entry)).toThrow(/predicate `match`/);
+    expect(() => registerContentHandler(entry)).toThrow(/MIME parameters are stripped on arrival/);
     expect(() => admitHandlerMimes([{ ...entry, match: () => true, types: ['text/csv; header=present'] }])).toThrow(/parameters/);
     expect(getContentHandlers()).toEqual([]);
   });
