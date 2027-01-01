@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useInsertionEffect, useRef, useState } from 'react';
 import type { Band, RangeEdge } from '@weasel-js/quantity';
 import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
@@ -75,6 +75,8 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
   // Which callbacks the open edit reports to: an edge's go to `onRangeInput` and `onRangeChange`. Getters, since each
   // pair may or may not have a preview, and which is asked is not known until the edit is.
   const ofRange = useRef(false);
+  const rangeAvailable = useRef(false);
+  useInsertionEffect(() => { rangeAvailable.current = inputs.onRangeChange !== undefined; });
   const { onInput, onChange, onCancel, onRangeInput, onRangeChange } = inputs;
   const callbacks: EditCallbacks<BandState<T>> = {
     get onInput() {
@@ -143,7 +145,7 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
       if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: edge === 'min' ? min : max }, axis: [min, max] });
       drawn = true;
       return next;
-    });
+    }, { live: () => rangeAvailable.current });
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
 
