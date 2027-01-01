@@ -99,8 +99,9 @@ describe('target.axisIndexes: names its type carries', () => {
       axes: { count: 2, names: ['x', 'y'], to: (v) => v.slice(), from: (a) => Array.from(a) },
     });
     expect(point.axisIndexes(['y'])).toEqual([1]);
+    let pose = { a: 0, b: 0 };
     const joint = createTarget({
-      get: () => ({ a: 0, b: 0 }), set: () => {},
+      get: () => pose, set: (v) => { pose = v; },
       axes: { count: 2, names: ['arm.x', 'arm.y'], to: (v: { a: number; b: number }) => [v.a, v.b], from: (n) => ({ a: n[0]!, b: n[1]! }) },
     });
     expect(joint.axisIndexes(['arm'])).toEqual([0, 1]);
