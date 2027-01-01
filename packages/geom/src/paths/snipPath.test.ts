@@ -136,3 +136,20 @@ it('snips a quadratic as a quadratic even when another contour has corners', () 
   expect(cmds(result.removed)).toEqual([PATH_M, PATH_Q]);
   expect(cmds(result.path).slice(0, 2)).toEqual([PATH_M, PATH_Q]);
 });
+
+it('selects a drawable dot before a farther stroke and requires contact with that dot', () => {
+  for (const dot of ['M5 5 L5 5', 'M5 5 Z']) {
+    const path = pathFromD(`${dot} M0 8 L10 8`);
+    const probe = { x: 5, y: 5 };
+    expect(snipPathAt(path, [pathFromD('M6 6 V10')], probe)).toBeNull();
+    const result = snipPathAt(path, [pathFromD('M5 0 V10')], probe)!;
+    expect(coords(result.removed)).toEqual([5, 5, 5, 5]);
+    expect(coords(result.path)).toEqual([0, 8, 10, 8]);
+  }
+});
+
+it('prefers a stroke with length when a dot lies on it', () => {
+  const path = pathFromD('M5 5 L5 5 M0 5 H10');
+  const result = snipPathAt(path, [pathFromD('M5 0 V10')], { x: 5, y: 5 })!;
+  expect(coords(result.removed)).toEqual([5, 5, 10, 5]);
+});

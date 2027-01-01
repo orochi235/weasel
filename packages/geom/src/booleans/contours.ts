@@ -36,13 +36,15 @@ export interface ParsedSubpath extends Subpath {
  * only a subpath closed by `Z` does, as a stroke sees them. With `sourceOf`, each segment holds the `source` it
  * answers for the two anchors it runs between, numbered on `path` with its corners cut.
  */
-export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegSourceReader): ParsedSubpath[] {
+export function parseSubpaths(
+  given: Path, implicitClose = true, sourceOf?: SegSourceReader, keepDots = false,
+): ParsedSubpath[] {
   const path = resolveCorners(given);
   if (path.kind === 'rect') return rectSubpaths(path, sourceOf);
   const out: ParsedSubpath[] = [];
   let cur: Contour = [];
   let index = -1;
-  let open = false;
+  let open = false, drew = false;
   // A subpath that opens without an `M` starts at the origin, as it is drawn.
   let start: Point = { ...originOf(path) };
   let pen: Point = start;
@@ -52,7 +54,9 @@ export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegS
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {
       add(closingEdge(pen, start), startAt);
     }
+    if (keepDots && open && cur.length === 0 && (drew || closed)) cur.push([start, start]);
     if (cur.length > 0) out.push({ segs: cur, closed, index });
+    drew = false;
     cur = [];
     pen = start;
     penAt = startAt;
@@ -71,6 +75,7 @@ export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegS
       startAt = count;
       k += 2;
     } else if (cmd === PATH_L) {
+      drew = true;
       const e = { x: c[k], y: c[k + 1] };
       if (e.x !== pen.x || e.y !== pen.y) add([pen, e], count);
       pen = e;

@@ -12825,3 +12825,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Spiro joins between straight sides
 
 - 2027-01-01 (scour fix 2658): Where both sides are straight, the point keeps their authored angle for every kind. Continuity constrains a curved side.
+
+## Snipping dot strokes
+
+- 2027-01-01 (scour fix 2658): A drawable dot competes by distance with other strokes. A stroke with length wins an exact tie. Snip removes the dot whole only when another outline touches it.
