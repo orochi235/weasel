@@ -70,9 +70,13 @@ it('passes an absent path to an ordinary custom outline clip and an empty result
   expect(pick(scene, regionPick(rectRegion({ x: 16, y: 16, width: 2, height: 2 }), 'intersect', AUTO_POSE_DESCRIPTOR))).not.toContain(child);
   expect(new Set(seen)).toEqual(new Set([undefined]));
 
-  scene.update(A, { dependsOn: 'children', derivePath: () => null });
-  expect(scenePickSource(scene).derivedPathOf?.(scene.get(A)! as never)).toBeNull();
-  clip(scene.get(A)!, group.pose);
+  const derivedId = scene.add({
+    kind: 'group', layer: 'main', pose: group.pose, clip: 'outline',
+    dependsOn: [child], derivePath: () => null, data: { custom: true },
+  });
+  const derived = scene.get(derivedId)!;
+  expect(scenePickSource(scene).derivedPathOf?.(derived as never)).toBeNull();
+  clip(derived, derived.pose);
   expect(seen.at(-1)).toBeNull();
 });
 

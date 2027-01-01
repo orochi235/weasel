@@ -1,3 +1,4 @@
+import { INHERIT } from '@weasel-js/paint';
 import { pathFromParts } from 'core/scene/derived/derivedParts';
 /**
  * A derived node's pose is a placeholder; marquee and lasso test the path it
@@ -90,11 +91,22 @@ describe('hitTestRect — a derived node', () => {
 });
 
 it.each([false, true])('tests the painted contours of a mixed derived path (parts: %s)', (parts) => {
-  const path = { ...pathFromD('M20 495 H40 V505 H20 Z M90 500 L120 500 L120 505'), openFill: 'none' as const };
+  const closed = pathFromD('M20 495 H40 V505 H20 Z M90 500 L120 500 L120 505');
   const fill = { paint: { color: '#026' } };
-  const scene = edgeScene(() => parts ? pathFromParts([{ path, fill }])! : path, 'box' as NodeId);
-  scene.update('edge' as NodeId, { data: { fill } });
-  expect(hitTestLassoPolygon(scene, around(101, 495), 'intersect')).not.toContain('edge');
-  const enclosure = [{ x: 19, y: 494 }, { x: 41, y: 494 }, { x: 41, y: 506 }, { x: 19, y: 506 }];
+  const sceneWith = (openFill: 'none' | 'close') => {
+    const path = { ...closed, openFill };
+    const scene = edgeScene(() => parts ? pathFromParts([{ path, fill, stroke: INHERIT }])! : path, 'box' as NodeId);
+    scene.update('edge' as NodeId, { data: { fill } });
+    return scene;
+  };
+  const scene = sceneWith('none');
+  const openRun = around(101, 495);
+  const enclosure = [{ x: 18, y: 493 }, { x: 42, y: 493 }, { x: 42, y: 507 }, { x: 18, y: 507 }];
+  expect(hitTestLassoPolygon(scene, openRun, 'intersect')).not.toContain('edge');
   expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).toContain('edge');
+
+  scene.update('edge' as NodeId, { data: { fill, stroke: { paint: { color: '#026' }, width: 2 } } });
+  expect(hitTestLassoPolygon(scene, openRun, 'intersect')).toContain('edge');
+  expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).not.toContain('edge');
+  expect(hitTestLassoPolygon(sceneWith('close'), openRun, 'intersect')).toContain('edge');
 });
