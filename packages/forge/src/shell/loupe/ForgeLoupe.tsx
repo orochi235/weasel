@@ -8,6 +8,7 @@ import {
   LensOverlay,
   type LensSources,
   lensClient,
+  lensesOf,
   settingsOf,
   useFrameSchedule,
   useLabBody,
@@ -109,7 +110,8 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // A Follow reticle moves through the scene's overrides, which bump no version; the lenses re-read it on a render.
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration);
-  useLensRemeasure(remeasured, body, rerender, labValues);
+  const visible = useSyncExternalStore(scene.subscribe, () => lensesOf(scene).length > 0, () => false);
+  useLensRemeasure(remeasured, body, rerender, labValues, visible);
 
   const opposite = useCallback(() => OPPOSITE, []);
 

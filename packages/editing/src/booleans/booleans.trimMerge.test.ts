@@ -110,6 +110,17 @@ describe('applyBooleanOp: trim and merge', () => {
     ]);
   });
 
+  it('crop: keeps the separate paint on a counted marker head', () => {
+    const h = harness([
+      { id: 'line', path: pathFromD('M0 0 L40 0'), paint: { fill: null, stroke: {
+        paint: BLUE, width: 2, markerEnd: { key: 'triangle', size: 4, drawing: { d: 'M0 0 L-2 -1 L-2 1 Z', fill: RED } },
+      } } },
+      { id: 'mask', path: rect(-10, -10, 60, 20), paint: { fill: { paint: BLUE } } },
+    ]);
+    expect(applyBooleanOp(h.adapter, 'crop', { strokes: 'unfilled' }).kind).toBe('applied');
+    expect(h.made.map(({ paint }) => paint?.fill?.paint)).toEqual([BLUE, RED]);
+  });
+
   it('reports when the adapter refuses the batch', () => {
     const h = harness([
       { id: 'a', path: rect(0, 0, 10, 10) },

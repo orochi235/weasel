@@ -94,6 +94,26 @@ describe.each(['batch', 'applyBatch'] as const)('undo over a boolean op (%s comm
     expect(scene.get(asNodeId('b'))).toBeDefined();
   });
 
+  it('keeps the result below an untouched sibling when deletion cascades', () => {
+    const { scene, adapter, select } = setup(commit);
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const data = { path: { kind: 'rect', ...pose } as Path };
+    const a = asNodeId('a');
+    scene.add({ id: a, kind: 'mark', layer: 'default', pose, data });
+    scene.add({ id: asNodeId('dependent'), kind: 'mark', layer: 'default', pose, data, dependsOn: [a], index: 0 });
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose, data });
+    scene.add({ id: asNodeId('untouched'), kind: 'mark', layer: 'default', pose, data });
+    const order = () => adapter.getChildren(null);
+    expect(order()).toEqual(['dependent', 'a', 'b', 'untouched']);
+    select(['a', 'b']);
+    expect(applyBooleanOp(adapter, 'union').kind).toBe('applied');
+    expect(order()).toEqual(['b-0', 'untouched']);
+    scene.undo();
+    expect(order()).toEqual(['dependent', 'a', 'b', 'untouched']);
+    scene.redo();
+    expect(order()).toEqual(['b-0', 'untouched']);
+  });
+
   it('restores the selection that produced it', () => {
     const { scene, adapter, sel, select } = setup(commit);
     scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 60, height: 60 }, data: { path: { kind: 'rect', x: 0, y: 0, width: 60, height: 60 } as Path } });
