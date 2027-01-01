@@ -9,7 +9,7 @@
  */
 
 import { createPart } from '@weasel-js/registry';
-import type { PaintedCursorState } from './paintedCursorState';
+import type { PaintedCursorState, PaintedOverride } from './paintedCursorState';
 
 import type { ResolvedCursor } from './resolve';
 
@@ -43,6 +43,8 @@ interface Attachment {
   base: boolean;
   /** The override the sink wrote there, or null for none. */
   override: ResolvedCursor | null;
+  effective: PaintedOverride | null;
+  off: () => void;
 }
 
 /** What a sink wants a painted state to show. */
@@ -58,11 +60,41 @@ interface PaintedWant {
  * write, so the nested call finishes the whole job from them, and this one stops as soon as one has run. Answers
  * whether none did.
  */
-function paintedWriter(): (painted: PaintedCursorState | undefined, want: PaintedWant) => boolean {
+function paintedWriter(onChange: () => void) {
   const attachments = new Map<PaintedCursorState, Attachment>();
   /** The sink's name for its own entry in each state's overrides. */
   const owner = {};
   let writes = 0;
+  let publishing = 0;
+
+  const withdrew = (store: PaintedCursorState | undefined): ResolvedCursor | null => {
+    const at = store && attachments.get(store);
+    if (!at?.override || store!.getOverride(owner) !== null) return null;
+    const withdrawn = at.override;
+    at.override = null;
+    return withdrawn;
+  };
+
+  const attach = (store: PaintedCursorState): Attachment => {
+    const at: Attachment = {
+      base: false, override: null, effective: store.getOverride(),
+      off: store.subscribe(() => {
+        if (publishing) return;
+        const effective = store.getOverride();
+        if (at.effective !== effective || (at.override && store.getOverride(owner) === null)) {
+          at.effective = effective;
+          onChange();
+        }
+      }),
+    };
+    attachments.set(store, at);
+    return at;
+  };
+
+  const detach = (store: PaintedCursorState, at: Attachment): void => {
+    at.off();
+    attachments.delete(store);
+  };
 
   const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
     const owned = at.override;
@@ -84,7 +116,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     store.setOverride(cursor.kind === 'painted' ? cursor : 'none', owner);
   };
 
-  return (painted, want) => {
+  const publish = (painted: PaintedCursorState | undefined, want: PaintedWant): boolean => {
     const write = ++writes;
     const superseded = (): boolean => write !== writes;
     for (const [store, at] of attachments) {
@@ -93,11 +125,11 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
       if (superseded()) return false;
       clearBase(store, at);
       if (superseded()) return false;
-      attachments.delete(store);
+      detach(store, at);
     }
     if (!painted) return true;
-    const at = attachments.get(painted) ?? { base: false, override: null };
-    attachments.set(painted, at);
+    const at = attachments.get(painted) ?? (want.ownsBase || want.override ? attach(painted) : undefined);
+    if (!at) return true;
     if (want.ownsBase) {
       at.base = true;
       painted.setBase(want.base?.kind === 'painted' ? want.base : null);
@@ -107,8 +139,20 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     else clearOverride(painted, at);
     if (superseded()) return false;
     // Holding neither slot, the sink has nothing there to give back, and must not keep the state alive.
-    if (!at.base && !at.override && attachments.get(painted) === at) attachments.delete(painted);
+    at.effective = painted.getOverride();
+    if (!at.base && !at.override) detach(painted, at);
     return true;
+  };
+  return {
+    withdrew,
+    write(painted: PaintedCursorState | undefined, want: PaintedWant): boolean {
+      publishing++;
+      try {
+        return publish(painted, want);
+      } finally {
+        publishing--;
+      }
+    },
   };
 }
 
@@ -298,7 +342,7 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
   let rest = '';
   let override: ResolvedCursor | null = null;
   let ownsBase = false;
-  const writePainted = paintedWriter();
+  const writer = paintedWriter(() => write());
   const elements = elementWriter();
 
   const write = (): void => {
@@ -310,6 +354,8 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     const answerer = style && askedOf(style, targetElement?.ownerDocument);
     // A resolver is host code too, and one that wrote the sink may have answered for the old surface.
     if (stale()) return;
+    const withdrawn = writer.withdrew(painted);
+    if (withdrawn && withdrawn === override) override = null;
     const layer = painted !== undefined;
     // A cursor the element refuses is no cursor, as an empty one is: a refused override falls through to the base, a
     // refused base to `rest`. Decided before either tier is written, so both follow it.
@@ -324,8 +370,20 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     const under = taken(base);
     if (under === undefined) return;
     const want = { ownsBase, base: under && under.cursor, override: over && over.cursor };
-    if (!writePainted(painted, want) || stale()) return;
+    if (!writer.write(painted, want) || stale()) return;
+    const removed = writer.withdrew(painted);
+    if (removed && removed === override) {
+      override = null;
+      write();
+      return;
+    }
+    const effective = painted?.getOverride();
     let show: Taken | null = over ?? (ownsBase ? under : null);
+    if (effective && effective !== 'none' && show?.css !== 'none') {
+      const wrote = elements.ask(answerer, 'none', stale);
+      if (wrote === undefined) return;
+      show = wrote ? { css: 'none', wrote } : show;
+    }
     if (!show && ownsBase) {
       // Asked only when it would show. Refused, it is none, and '' clears what the sink showed before.
       const wrote = rest === '' ? null : elements.ask(answerer, rest, stale);

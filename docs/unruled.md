@@ -3870,6 +3870,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   only its own entry when clearing its override or detaching from the state, even when it owns the base. Since scour fix 2044 (2026-12-26) it writes its entry only
   for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
+  Since scour fix 2643 (2027-01-01), a sink attached to the state hides the native cursor when another writer's
+  painted override wins. A cleared entry is no longer the sink's override, including on its next base update.
 - 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
   as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
   `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
