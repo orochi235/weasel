@@ -225,7 +225,9 @@ export function pairAnchors(set: AnchorSet, m: Affine, tol: number): { partners:
     if (onto.size === 0) return null;
     ways.push(onto);
   }
-  const reciprocal = involution(m) ? reciprocalWays(m, subpaths, ways, tol) : null;
+  const reciprocalRequired = involution(m);
+  const reciprocal = reciprocalRequired ? reciprocalWays(m, subpaths, ways, tol) : null;
+  if (reciprocalRequired && !reciprocal) return null;
   const targets = reciprocal?.targets ?? assignDistinct(ways.map((onto) => [...onto.keys()]));
   if (!targets) return null;
   const partners: number[] = [];

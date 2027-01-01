@@ -20,3 +20,8 @@ it('chooses a reciprocal alignment for a half turn of a triply traced square', (
   expect(anchorSymmetry(set, [-1, 0, 0, -1, 10, 10])?.partners)
     .toEqual([6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5]);
 });
+
+it('rejects a half turn when the only assignments cycle among three strokes', () => {
+  const set = pathToAnchors(pathFromD('M0.65 0 H0.75 M-0.05 0.7 H0.05 M-0.75 -0.7 H-0.65'));
+  expect(anchorSymmetry(set, [-1, 0, 0, -1, 0, 0], 1)).toBeNull();
+});
