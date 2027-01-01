@@ -254,10 +254,10 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
   /** Whether `scope`, what is left of a split, holds nothing, where its option would read the default rather than follow
    *  again, or hold what the schema gives it. */
   const isLeftEmpty = (scope: PrefScope, from: unknown, path: readonly Step[], target: string): boolean => {
-    if (layer) return path.length > 0 && !layer.holds(scope);
+    if (layer) return path.length > 0 && !hasStoredMember(scope);
     if (isBelowOne(path)) return isHollow(scope);
     if (from !== PREF_NO_MEMBER) return false;
-    const isEmpty = !Object.keys(scope.$in).some((option) => canHold(scope.$by, option)) && !Object.hasOwn(scope, PREF_ELSE);
+    const isEmpty = !hasStoredMember(scope);
     return isEmpty && isOwn(path.at(-1)) && target === PREF_ELSE && [...path, { by: scope.$by }].some(({ by }) => named.has(by))
       && !unmet(path).some((by) => by !== scope.$by && isApart(by));
   };
@@ -265,9 +265,17 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
   /** Whether `node` holds nothing, and no list proposes a value for the options out of reach. */
   const isHollow = (node: unknown): boolean =>
     node === PREF_NO_MEMBER || (isPrefScope(node) && !(isApart(node.$by) && proposalsOf(overridesOf, node.$by).length > 0)
-      && [...Object.keys(node.$in).filter((option) => canHold(node.$by, option)), PREF_ELSE].every((option) => isHollow(ownMemberOf(node, node.$by, option))));
+      && [...Object.keys(node.$in), PREF_ELSE].every((option) => isHollow(ownMemberOf(node, node.$by, option))));
 
   return walk(held, given, []);
+}
+
+/** A saved option can outlive its schema and become readable again later. */
+export function hasStoredMember(held: unknown): boolean {
+  if (held === PREF_NO_MEMBER) return false;
+  if (!isPrefScope(held)) return true;
+  return (Object.hasOwn(held, PREF_ELSE) && hasStoredMember(held[PREF_ELSE]))
+    || Object.values(held.$in).some(hasStoredMember);
 }
 
 /** `held` with each scope that no option splits, and no list proposes a value for, read as what it shares: two values

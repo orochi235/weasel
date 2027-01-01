@@ -14,7 +14,7 @@ import { ownHeldOf, type OwnHeld, ownWrites, type OwnWritesSource } from './ownW
 import { readValue } from './readAt';
 import { originOf, scopeGivenBy } from './scopeQueries';
 import { sameHeld } from './sameLeafValue';
-import { resetScope, sameScope, type ScopeReach } from './scopeReset';
+import { hasStoredMember, resetScope, sameScope, type ScopeReach } from './scopeReset';
 import { readStored, resolveSelection, type ScopeCascade, scopeReachOf, type Snapshot, type SnapshotSource, unsetHeldOf } from './snapshot';
 import { autoRecord, recordValue, stampRecord } from './stamp';
 import { editKey, type LeafWrite, type prefWrites, recordWrite, type RecordWrite } from './storeWrites';
@@ -190,7 +190,7 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
     if (!reach || is === 'auto' || !layer.holds(held)) return undefined;
     const left = resetScope(held, PREF_NO_MEMBER, { ...reach, layer });
     if (left === held) return undefined;
-    if (!layer.holds(left)) return { left: PREF_NO_MEMBER };
+    if (!hasStoredMember(left)) return { left: PREF_NO_MEMBER };
     return { left: is === 'empty' ? mapScopeValues(left, () => emptyMemberOf(leaf)) : left };
   };
   const reachAt = (at: PrefSelection, cascade?: ScopeCascade): ResetReach => {
