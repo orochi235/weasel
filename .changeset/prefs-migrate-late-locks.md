@@ -5,4 +5,4 @@
 
 Preference lock changes made during startup apply to the migrated lock list and preserve storage when migration fails.
 
-<!-- entry: fix -->
+<!-- entry: fix data -->
