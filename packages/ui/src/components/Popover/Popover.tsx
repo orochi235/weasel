@@ -53,8 +53,9 @@ export const LayeredPopover = forwardRef<HTMLElement, PopoverProps & { layer?: P
   const { frame, hold } = useOverlayFrame(container, boundaryElement);
   const targetRect = useCallback(
     (target: Element) => {
-      const rect = getTargetRect?.(target) ?? target.getBoundingClientRect();
-      return frame ? targetInFrame(rect, target, frame) : targetInBlockUnits(rect, own.current);
+      const supplied = getTargetRect?.(target);
+      const rect = supplied ?? target.getBoundingClientRect();
+      return frame ? targetInFrame(rect, target, frame, supplied == null) : targetInBlockUnits(rect, own.current);
     },
     [getTargetRect, frame],
   );
