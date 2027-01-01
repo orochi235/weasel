@@ -232,7 +232,7 @@ function segmentAffordance(
       const back = planeToPlane(plane, null);
       shape = {
         kind: 'outline',
-        path: back ? transformPath(drawn, planeMatrix(back), { expandCorners: true }) : drawn,
+        path: back ? (transformPath(drawn, planeMatrix(back), { expandCorners: true }) as PolygonPath) : drawn,
         hitRadiusPx: segmentHitRadius,
       };
     }
