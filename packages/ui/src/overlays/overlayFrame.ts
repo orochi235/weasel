@@ -125,17 +125,17 @@ export function frameBoundary(frame: HTMLElement): HTMLElement {
 
 /**
  * The frame an overlay portaled into `container` should be placed in, or null when the overlay's containing block
- * would be the viewport and React Aria's own measurement is right. Made on first use and the same after; it is in
- * the DOM only while {@link holdOverlayFrame} holds it.
+ * would be the viewport and React Aria's own measurement is right. It is in the DOM while {@link holdOverlayFrame}
+ * holds it. An independently positioned overlay needs its own frame when clipping depends on its trigger.
  */
-export function overlayFrameFor(container: Element | null | undefined): HTMLElement | null {
+export function overlayFrameFor(container: Element | null | undefined, independent = false): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
   // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
   // zoom above an overlay laid out against the viewport still zooms its offsets.
   const root = container.ownerDocument.documentElement;
   if (blockForChildOf(container, container.ownerDocument) === root && !isContainingBlock(root, 'absolute') && zoomOf(container) === 1) return null;
-  return FRAMES(container);
+  return independent ? createFrame(container.ownerDocument) : FRAMES(container);
 }
 
 const HOLDS = createHolds<HTMLElement>((child) => () => child.remove());

@@ -39,3 +39,20 @@ it('releases a shared boundary when the last overlay using it closes', () => {
   second();
   expect(standIn.parentElement).toBeNull();
 });
+
+it('gives independently positioned overlays separate frames under the same host', () => {
+  document.body.style.position = 'relative';
+  const first = overlayFrameFor(document.body, true)!;
+  const second = overlayFrameFor(document.body, true)!;
+  const releaseFirst = holdOverlayFrame(document.body, first);
+  const releaseSecond = holdOverlayFrame(document.body, second);
+  try {
+    expect(first).not.toBe(second);
+    releaseFirst();
+    expect(first.parentElement).toBeNull();
+    expect(second.parentElement).toBe(document.body);
+  } finally {
+    releaseFirst();
+    releaseSecond();
+  }
+});

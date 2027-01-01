@@ -11,7 +11,7 @@ export function useOverlayFrame(container: Element | null | undefined, boundary?
   frame: HTMLElement | null;
   hold: (el: Element | null) => void;
 } {
-  const frame = useMemo(() => overlayFrameFor(container), [container]);
+  const frame = useMemo(() => overlayFrameFor(container, true), [container]);
   const release = useRef<(() => void) | null>(null);
   const hold = useCallback(
     (el: Element | null) => {
