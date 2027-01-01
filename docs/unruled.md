@@ -9,6 +9,21 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## A paint kind's own shader programs (2026-12-31)
+
+- 2026-12-31 (my call): nothing outside a paint kind reaches the programs it declares, so `getProgramSource`, `<Canvas shaders>`, and a
+  `shader` command naming one find nothing. Falling back to a kind's program for an id nothing registered was the alternative; which
+  kind answers would depend on the order they were registered in.
+- 2026-12-31 (my call): a renderer keeps a kind's compiled program under the kind's id and the program's, so an override with other source
+  replaces it as a re-registered program is replaced: on WebGPU the old one draws until the GPU accepts the new one. Two kinds declaring
+  the same source compile it twice.
+- 2026-12-31 (my call): `renderer.registerPaintKindPrograms(kind)` is new, since `renderer.registerProgram({ id })` was the way to compile a
+  kind's program ahead of its first draw. It compiles the listed `registeredPrograms` too. `<Canvas shaders>` has no counterpart.
+- 2026-12-31 (my call): a kind registered beneath an override has its programs read at once, so one with no source throws from its own
+  registration. It used to throw from disposing the override.
+- 2026-12-31 (my call): `OwnedExtensionRegistry` and `hasOtherHolders` are gone from the registry package. They were never released, and only
+  the program conflict check used them.
+
 ## WGSL read by a parser (2026-12-31)
 
 - 2026-12-31 (my call): where a vertex stage's parameter and a member of its struct parameter share a name, the name and its `a_` form
@@ -6532,13 +6547,6 @@ Calls the lanes made without a ruling:
 - 2026-12-02 (the fixer's call): the loupe model's `pick` answers `null` and reports nothing while the lens is hidden,
   with or without a point, as `resample` ignores a hidden lens. Sampling `p` itself, as `sourceAt` answers for a
   hidden lens, was the alternative.
-## Audit round seventy-nine (2026-11-23): renderer, part two
-
-- 2026-11-23 (the fixer's call): a paint kind declaring a program id that a kind of another id, registered and not yet
-  disposed, declares with other source throws `ExtensionConflictError`, as `registerProgram` does; an override under
-  the same kind id still replaces it. Letting the later kind take the program, or restoring the earlier holder's when
-  it is disposed, were the alternatives.
-
 ## Audit round eighty (2026-11-23): forge's vite plugin, part two
 
 - 2026-11-23 (the fixer's call): forge's API panel gives no definition to a type name that a component's props and ref

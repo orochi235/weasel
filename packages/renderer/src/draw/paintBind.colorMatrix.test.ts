@@ -16,11 +16,11 @@ out vec4 fragColor;
 void main() { fragColor = vec4(1.0); }
 `;
 
-function kind(id: string, frag: string): () => void {
+function kind(id: string, frag: string, program = id): () => void {
   return registerPaintDrawKind({
     id,
-    programs: { [id]: { glsl: { vert: VERT_SRC, frag }, wgsl: { frag: OWN_DRAW_WGSL } } },
-    bind: () => ({ program: id }),
+    programs: { [program]: { glsl: { vert: VERT_SRC, frag }, wgsl: { frag: OWN_DRAW_WGSL } } },
+    bind: () => ({ program }),
   });
 }
 
@@ -80,5 +80,15 @@ describe('a registered paint kind under a group color matrix', () => {
     const about = warn.mock.calls.filter((c) => String(c[0]).includes('u_colorMatrix'));
     expect(about).toHaveLength(1);
     expect(about[0]![0]).toContain('"test/unmapped-kind"');
+  });
+  it('warns for each kind whose program declares none, where they share a program id', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const id of ['test/unmapped-one', 'test/unmapped-two']) {
+      const drop = kind(id, UNMAPPED_FRAG, 'test/unmapped-shared');
+      renderUnderLift(id, []);
+      drop();
+    }
+    const about = warn.mock.calls.map((c) => String(c[0])).filter((said) => said.includes('u_colorMatrix'));
+    expect(about).toEqual([expect.stringContaining('"test/unmapped-one"'), expect.stringContaining('"test/unmapped-two"')]);
   });
 });

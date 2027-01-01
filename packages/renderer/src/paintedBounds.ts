@@ -1,7 +1,7 @@
 import { faceGeneration } from '@weasel-js/font';
 import { textEngineGeneration } from '@weasel-js/text';
 import { refreshTextForLayout } from './textLayout';
-import { createPart, getOwn } from '@weasel-js/registry';
+import { createPart } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
@@ -16,6 +16,8 @@ import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { fragmentReadsPosition } from './gpu/webgpu/wgslEntries';
 import { stripWgslComments } from './gpu/webgpu/wgslLexical';
+import { declaredPrograms } from './shaders/kindPrograms';
+import { programSourceOf, type ProgramSourceLookup } from './shaders/programSources';
 import { authoredPaintWgsl, getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
 import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
 import { paintDrawKindRegistry } from './paintKinds';
@@ -184,20 +186,21 @@ function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 
  * by the program actually drawn. A listed id with no source reads raw.
  */
 export function paintReadsRawPosition(
-  paint: Paint | undefined, language?: 'glsl' | 'wgsl', lookup: ProgramLookup = getProgramSource, anyPosition = false,
+  paint: Paint | undefined, language?: 'glsl' | 'wgsl', lookup: ProgramSourceLookup = programSourceOf, anyPosition = false,
 ): boolean {
   if (!paint?.kind) return false;
   const kind = paintDrawKindRegistry.get(paint.kind);
   if (!kind) return false;
-  const inline = kind.programs ?? {};
-  return Object.keys(inline).some((id) => programReadsRawPosition(lookup(id) ?? getOwn(inline, id) ?? null, language, anyPosition))
-    || (kind.registeredPrograms ?? []).some((id) => {
-      const src = lookup(id);
-      return !src || programReadsRawPosition(src, language, anyPosition);
-    });
+  for (const { key, source } of declaredPrograms(kind).values()) {
+    if (programReadsRawPosition(lookup(key) ?? source, language, anyPosition)) return true;
+  }
+  return (kind.registeredPrograms ?? []).some((id) => {
+    const src = lookup(id);
+    return !src || programReadsRawPosition(src, language, anyPosition);
+  });
 }
 
-function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: ProgramLookup, anyPosition: boolean): boolean {
+function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: ProgramSourceLookup, anyPosition: boolean): boolean {
   const raw = (paint: Paint | string | undefined): boolean =>
     typeof paint !== 'string' && paintReadsRawPosition(paint, undefined, lookup, anyPosition);
   return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].some((ref) => {
@@ -206,7 +209,7 @@ function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: Progr
   });
 }
 
-function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, anyPosition: boolean): boolean {
+function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramSourceLookup, anyPosition: boolean): boolean {
   const raw = (paint: Paint | undefined) => paintReadsRawPosition(paint, undefined, lookup, anyPosition);
   switch (cmd.kind) {
     case 'path':
@@ -230,7 +233,7 @@ interface FragmentMemo {
 type FragmentMemos = WeakMap<readonly DrawCommand[], FragmentMemo>;
 
 /** A lookup's verdicts, kept apart by which reads of the position count. */
-const fragMemosOf = createPart((_lookup: ProgramLookup): { raw: FragmentMemos; any: FragmentMemos } =>
+const fragMemosOf = createPart((_lookup: ProgramSourceLookup): { raw: FragmentMemos; any: FragmentMemos } =>
   ({ raw: new WeakMap(), any: new WeakMap() }));
 
 /**
@@ -239,7 +242,7 @@ const fragMemosOf = createPart((_lookup: ProgramLookup): { raw: FragmentMemos; a
  * drawing buffer's corner and holds it whole.
  */
 export function holdsRawFragShader(
-  cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0, anyPosition = false,
+  cmds: readonly DrawCommand[], lookup: ProgramSourceLookup = programSourceOf, epoch = 0, anyPosition = false,
 ): boolean {
   const memo = fragMemosOf(lookup)[anyPosition ? 'any' : 'raw'];
   const version = programSourceRegistry.getVersion();

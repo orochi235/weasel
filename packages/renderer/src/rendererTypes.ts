@@ -15,8 +15,9 @@ export interface RenderSpan {
 /** Per-frame options for {@link WeaselRenderer.render}. */
 export interface RenderOptions {
   spans?: readonly RenderSpan[];
-  /** Called for each requested program that the renderer cannot supply. */
-  onProgramUnavailable?: (id: string) => void;
+  /** Called for each requested program that the renderer cannot supply, `paintKind` naming the paint kind whose own
+   *  `programs` declares it. */
+  onProgramUnavailable?: (id: string, paintKind?: string) => void;
   /**
    * The frame's screen space → CSS pixels of the drawing surface. `'screen'`-unit
    * paint is measured in screen space, and so is `'world'`-unit paint without a

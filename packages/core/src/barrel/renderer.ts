@@ -233,7 +233,7 @@ export type {
 export type { InterpolatorFactory } from '@weasel-js/animator';
 export type { Platform } from '@weasel-js/gestures';
 export type { EnterModeArgs, ModeMachine } from '@weasel-js/modes';
-export type { OwnedExtensionRegistry, PushOptions, ReflectableOptions } from '@weasel-js/registry';
+export type { PushOptions, ReflectableOptions } from '@weasel-js/registry';
 export type { DeviceScale, ProgramLookup } from '@weasel-js/renderer';
 export type { CaptureThresholds, ContributionRoles } from '@weasel-js/routing';
 

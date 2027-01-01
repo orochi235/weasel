@@ -3,7 +3,6 @@ import {
   _resetPaintDrawKindsForTests, getPaintDrawKind, isPaintKindKnown, registerPaintDrawKind, registerPaintDrawKindLoader,
   warmPaintKinds, type PaintDrawKind,
 } from './paintKinds';
-import { _resetProgramRegistryForTests } from './shaders/registerProgram';
 
 afterEach(() => _resetPaintDrawKindsForTests());
 
@@ -177,14 +176,6 @@ describe('registerPaintDrawKindLoader, edge cases', () => {
     await warmPaintKinds(['over']);
     expect(older).toHaveBeenCalledTimes(2);
     expect(getPaintDrawKind('over')).toBe(first);
-  });
-
-  it('releases the programs of every registered kind on a test reset', () => {
-    onTestFinished(() => _resetProgramRegistryForTests());
-    registerPaintDrawKind({ id: 'x', programs: { p: { glsl: { frag: 'void main() { /* a */ }' } } } });
-    _resetPaintDrawKindsForTests();
-    expect(() => registerPaintDrawKind({ id: 'x', programs: { p: { glsl: { frag: 'void main() { /* b */ }' } } } }))
-      .not.toThrow();
   });
 });
 

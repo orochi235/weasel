@@ -150,24 +150,6 @@ function earlier(a: number | undefined, b: number | undefined): number | undefin
   return a === undefined ? b : b === undefined ? a : Math.min(a, b);
 }
 
-function createReleases(end: (id: string, holding: Holding) => void) {
-  const holdings = new WeakMap<() => void, Holding>();
-  return {
-    create(id: string, holding: Holding): () => void {
-      const release = () => {
-        if (!holdings.delete(release)) return;
-        end(id, holding);
-      };
-      holdings.set(release, holding);
-      return release;
-    },
-    hasOther(holding: Holding, owners: readonly (() => void)[]): boolean {
-      const owned = new Set(owners.filter((release) => holdings.get(release) === holding));
-      return holding.count > owned.size;
-    },
-  };
-}
-
 /** What a registry answers for an id: its hold through the parent first, then its own, then the parent's. */
 function createAnswers<V>(
   own: Own<V>, parent: Reflection<V> | null, leans: Leans<V> | null, parentOrder: Pick<Internals, 'orderOf'> | undefined,
@@ -196,15 +178,9 @@ function createAnswers<V>(
   return { get, holdingOf, orderOf };
 }
 
-/** The registry {@link createExtensionRegistry} makes, which also tells its owner who else holds an id. */
-export interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
-  /** Whether a local registration has a live hold outside the supplied disposers. */
-  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
-}
-
 /** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
  *  shared by hosts that should not. */
-export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): OwnedExtensionRegistry<V> {
+export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): ExtensionRegistry<V> {
   const { kind } = options;
   const parent = options.parent ?? null;
   const same = options.same ?? Object.is;
@@ -239,7 +215,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   };
 
   const entries = createEntryReader({ store, parent, leans, getVersion, refreshOrder, orderOf: parentOrder ? orderOf : undefined });
-  const releases = createReleases((id, holding) => {
+  const end = (id: string, holding: Holding): void => {
     const leaning = leans?.get(id)?.holding === holding;
     const owning = own.holding(id) === holding;
     if ((!leaning && !owning) || --holding.count > 0) return;
@@ -253,9 +229,17 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       if (owning) own.release(id);
       wrote(id);
     });
-  });
+  };
+  const releaseOf = (id: string, holding: Holding) => {
+    let done = false;
+    return (): void => {
+      if (done) return;
+      done = true;
+      end(id, holding);
+    };
+  };
 
-  const registry: OwnedExtensionRegistry<V> = {
+  const registry: ExtensionRegistry<V> = {
     name: kind,
     parent,
     own: parent && leans
@@ -266,11 +250,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     entries,
     subscribe,
     getVersion,
-    hasOtherHolders(id, owners) {
-      const holding = holdingOf(id);
-      if (!holding) return get(id) !== undefined;
-      return releases.hasOther(holding, owners);
-    },
     register(id, value, opts = {}) {
       if (value === undefined) throw new TypeError(`${kind} "${id}" cannot be registered as undefined, which reads as no registration`);
       const have = get(id);
@@ -278,7 +257,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
         const holding = holdingOf(id);
         if (holding) {
           holding.count++;
-          return releases.create(id, holding);
+          return releaseOf(id, holding);
         }
         refreshOrder();
         const lean: Lean<V> = { holding: { count: 1 }, value: have, source: opts.source, order: earlier(leans!.get(id) ? undefined : own.placeOf(id), orderOf(id)) ?? nextOrder++ };
@@ -286,7 +265,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
           leans!.settle(id);
           leans!.add(id, lean);
         });
-        return releases.create(id, lean.holding);
+        return releaseOf(id, lean.holding);
       }
       if (have !== undefined && !opts.replace) throw new ExtensionConflictError(kind, id);
       refreshOrder();
@@ -299,7 +278,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
         own.put(id, next, value, opts.source, place);
         wrote(id);
       });
-      return releases.create(id, next);
+      return releaseOf(id, next);
     },
     clear() {
       const version = store.getVersion();

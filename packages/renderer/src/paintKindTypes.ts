@@ -18,7 +18,7 @@ export type PaintUniform = ShaderUniform | PaintTexture;
  *  uniforms to draw it under, by name. The renderer binds them on whichever
  *  backend it runs, and sends `u_proj`, `u_model` and `u_origin` itself. */
 export interface PaintBinding {
-  /** A program the kind declares: a key of its `programs`, or an id its
+  /** A program the kind declares: a key of its `programs`, else an id its
    *  `registeredPrograms` lists. The renderer declines a binding naming any
    *  other, and development warns once. */
   readonly program: string;
@@ -137,11 +137,11 @@ export interface PaintDrawSlots {
    */
   bind?(ctx: PaintBindContext, fill: Paint): PaintBinding | null;
   /**
-   * Shader programs `bind` names, keyed by program id; registering the kind
-   * registers them. One already holding other source, from a kind of another
-   * id or from `registerProgram`, throws `ExtensionConflictError`. Declaring them here rather than
-   * calling `registerProgram` at import keeps a kind loaded by
-   * {@link registerPaintDrawKindLoader} free of the shader registry.
+   * Shader programs `bind` names, keyed by program id. They belong to this
+   * registration, as they stood when it was made: another kind, an override
+   * of this one, and `registerProgram` may each hold other source under the
+   * same id, and `bind` names the one declared here first. Nothing outside
+   * the kind reaches them: not `getProgramSource`, nor a `shader` command.
    *
    * GLSL supplies both stages; its vertex stage reads `a_position` and the
    * `u_proj`, `u_model`, `u_origin` and `u_worldInv` the renderer and `bind`
