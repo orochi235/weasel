@@ -117,6 +117,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/labkit/src/state/trialRestarts.ts', 'the emit reads it without making it'],
   ['packages/labkit/src/trial/trialEditOp.ts', 'set by captureEdit to the hooks and codec an edit was captured under, and read without being made'],
   ['packages/labkit/src/trial/watch3d.ts', ['set from what a wrapped WebGPU call returns, and read in another wrapper without being made', 2]],
+  ['packages/prefs/src/appPlugins.ts', 'set from each client instance Vite makes of a plugin to that plugin, and read without being made'],
   ['packages/prefs/src/usePrefsStore.ts', 'read without being made'],
   ['packages/prefs-kernel/src/judge.ts', ['set by prefReader to the reader over its second schema and to the reader taking stored forms, from its own closures, and read without being made', 2]],
   ['packages/react/src/testing/leak/records.ts', 'set from the registration\'s target, and read without being made'],
