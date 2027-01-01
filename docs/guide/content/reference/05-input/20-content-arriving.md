@@ -129,7 +129,7 @@ A `ContentHandlerEntry`:
 | Field | Type | Default | Rule |
 |---|---|---|---|
 | `id` | `string` | required | Unique among registered handlers. The kit's start `kit:`. |
-| `match` | `string | string[] | ((item: IngestItem, ctx?: IngestCtx) => boolean)` | required | MIME globs without parameters, or a predicate, handed the arrival's `ctx`, or none when `couldClaim` asks. A predicate that throws counts as no match, with a `console.warn`. |
+| `match` | `string | string[] | ((item: IngestItem, ctx?: IngestCtx) => boolean)` | required | MIME globs without parameters, or a predicate, handed the arrival's `ctx` during landing and materialized preflight when available. A predicate that throws counts as no match, with a `console.warn`. |
 | `types` | `readonly string[]` | none | For a predicate `match`: the globs it could say yes to, asked of a drag in flight. |
 | `priority` | `number` | `0` | Higher runs first. |
 | `handle` | `(items: IngestItem[], ctx: IngestCtx) => void | Promise<void>` | required | Inserts what it claimed. |
