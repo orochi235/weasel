@@ -3,7 +3,7 @@
  * kit resolves from it, and the commit that replaces them with the pieces the
  * caller cut from those operands, as one undo step.
  */
-import type { Path } from '@weasel-js/geom';
+import type { Affine, Path, Rect } from '@weasel-js/geom';
 import { NodeOutlineError, type PathPaint, type NodeId } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
 import { resolveEntries, type BooleanEntry, type BooleanPreviewPiece, type BooleanOpResult, type BooleansAdapter, type BooleansReads } from './booleans';
@@ -22,8 +22,8 @@ export interface BooleanSource {
   paint?: PathPaint;
   /** The source's painted regions, back to front, when it draws more than one paint. */
   parts?: readonly BooleanPaintPart[];
-  paintBox?: BooleanOperand['paintBox'];
-  paintMap?: BooleanOperand['paintMap'];
+  paintBox?: Rect;
+  paintMap?: Affine;
 }
 
 /** What {@link resolveBooleanOperands} answers. */
