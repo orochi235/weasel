@@ -1,14 +1,15 @@
 /** Which of a canvas's layers reach the screen, and in what order. */
 import { getOwn } from '@weasel-js/registry';
 import type { RenderLayer } from './render';
+import type { LayerDrawFailure } from './layerFailure';
 
 export function passesLayerGate<TData>(
-  layer: RenderLayer<TData>, onError?: (layerId: string, error: unknown) => void,
+  layer: RenderLayer<TData>, onError?: (failure: LayerDrawFailure) => void,
 ): boolean {
   try {
     return layer.visible?.() ?? true;
   } catch (error) {
-    onError?.(layer.id, error);
+    onError?.({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
     return false;
   }
 }
@@ -21,7 +22,7 @@ export function isLayerVisible<TData>(
   layer: RenderLayer<TData>,
   visibility: Record<string, boolean>,
   inherited?: ReadonlySet<RenderLayer<TData>>,
-  onGateError?: (layerId: string, error: unknown) => void,
+  onGateError?: (failure: LayerDrawFailure) => void,
 ): boolean {
   return shownInStack(layer, visibility, inherited) && passesLayerGate(layer, onGateError);
 }
@@ -58,7 +59,7 @@ export function paintedLayers<TData>(
   visibility: Record<string, boolean>,
   order: readonly string[] | undefined,
   inherited?: ReadonlySet<RenderLayer<TData>>,
-  onGateError?: (layerId: string, error: unknown) => void,
+  onGateError?: (failure: LayerDrawFailure) => void,
 ): RenderLayer<TData>[] {
   if (!order) return layers.filter((l) => isLayerVisible(l, visibility, inherited, onGateError));
   const byId = new Map(layers.map((l) => [l.id, l]));

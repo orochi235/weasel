@@ -1,6 +1,6 @@
-import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
+import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
-import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
+import { readEffects, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';
 import type { RenderLayer } from './renderLayer';
@@ -124,7 +124,7 @@ function walkLayers<TData>(
     run = null;
   };
 
-  for (const layer of paintedLayers(layers, visibility, order, undefined, (layerId, error) => onLayerError({ layerId, error, stage: 'draw', owner: 'layer' }))) {
+  for (const layer of paintedLayers(layers, visibility, order, undefined, onLayerError)) {
     const group = groupOf?.get(layer.id);
     const composite = group?.composite;
     const requireCoverage = !!composite && isOwnComposite(composite) && !leavesUncovered(composite);
@@ -215,7 +215,7 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
-  if (!passesLayerGate(layer, (layerId, error) => onLayerError({ layerId, error, stage: 'draw', owner: 'layer' }))) return [];
+  if (!passesLayerGate(layer, onLayerError)) return [];
   return drawTiledOrLive(layer, data, view, dims, cache, onLayerError, false, tiles) ?? [];
 }
 
@@ -247,10 +247,13 @@ function drawTiledOrLive<TData>(
     warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
   }
   let effectsFailed = false;
-  const effects = effectsFor(layer, view, childDims, (error) => {
+  let effects: readonly Effect[] | undefined;
+  try {
+    effects = readEffects(layer, view, childDims);
+  } catch (error) {
     effectsFailed = true;
     onLayerError({ layerId: layer.id, error, stage: 'effects', owner: 'layer' });
-  });
+  }
 
   const tileOptions = space === 'screen' ? undefined : options;
   let cmds: DrawCommand[];

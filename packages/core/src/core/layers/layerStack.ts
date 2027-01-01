@@ -32,7 +32,7 @@ export function layerStackCommands<TData>(stack: LayerStack<TData>, dpr: number)
     : [];
   const layers = stack.layersArePainted ? stack.layers : paintedLayers(
     stack.layers, stack.layerVisibility ?? {}, stack.layerOrder, undefined,
-    (layerId, error) => reportLayerFailure({ layerId, error, stage: 'draw', owner: 'layer' }),
+    reportLayerFailure,
   );
   for (const layer of layers) {
     for (const c of drawOneLayer(layer, stack.data, stack.view, dims)) out.push(c);
