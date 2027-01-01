@@ -13,7 +13,6 @@ import {
 } from 'react';
 import { CameraContext, type CameraContextValue, CameraScope } from '../../canvas/cameraScope';
 import { LoupeSwitchContext } from '../../trial/loupeSwitch';
-import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
 import { hostCornerRadius } from './cornerRadius';
@@ -29,8 +28,6 @@ import { useLensDamage } from './useLensDamage';
 import { clientPointIn, type LitePlacement, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
 import { type LoupeState, useLoupe } from './useLoupe';
-
-const UNSCALED: LoupePoint = { x: 1, y: 1 };
 
 /** Props for `<LiteLoupe>`. */
 export interface LiteLoupeProps extends LoupeOptions {
@@ -198,9 +195,8 @@ export function LiteLoupe({
 
   useReadByLab(host, loupe.read);
   useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
-  const { center, width, height, factor, shape } = loupe.lens;
   const [refused, setRefused] = useState(false);
-  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows, refused);
+  const placement = useLitePlacement(host, loupe.visible, loupe.lens, refused);
   const topLayer = placement?.topLayer ?? false;
   const attachLens = useCallback(
     (el: HTMLDivElement | null) => {
@@ -212,20 +208,16 @@ export function LiteLoupe({
   useLayoutEffect(() => {
     drawnRef.current = slot && placement && { bubble: slot, placement };
   }, [slot, placement]);
-  const reticle = placement?.reticle ?? loupe.lens.shows;
-  const dpr = placement?.dpr ?? 1;
-  const slotScale = placement?.slotScale ?? UNSCALED;
-  // The lens's box in the portal's px, the size the host shows it at.
-  const drawn = {
-    width: width * (placement?.scale.x ?? 1),
-    height: height * (placement?.scale.y ?? 1),
+  const drawn = placement && {
+    width: placement.lens.width * placement.scale.x,
+    height: placement.lens.height * placement.scale.y,
   };
-  useLiteSlot(slot, options.hollow ? null : shows, {
+  useLiteSlot(slot, options.hollow ? null : shows, placement && drawn && {
     lensId,
-    reticle,
-    factor,
-    slotScale,
-    dpr,
+    reticle: placement.reticle,
+    factor: placement.lens.factor,
+    slotScale: placement.slotScale,
+    dpr: placement.dpr,
     ...drawn,
   });
   useCarriedTheme(slot, placement?.carried);
@@ -241,11 +233,11 @@ export function LiteLoupe({
       />
     </CameraScope>
   );
-  const lens = placement ? (
+  const lens = placement && drawn ? (
     <LoupeBubble
       aim={placement.aim}
       diameter={drawn}
-      shape={shape}
+      shape={placement.lens.shape}
       hollow={options.hollow}
       into={placement.into}
       fixed={placement.fixed}

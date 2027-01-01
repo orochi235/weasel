@@ -6,10 +6,12 @@ import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
 import { lensMirror } from '../sources/lensAim';
 import { type CarriedTheme, isCarried, liteSeatOf } from './liteSeat';
+import type { LoupeLens } from './types';
 import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
 export interface LitePlacement {
+  lens: LoupeLens;
   /** The element the bubble renders into: the lab body around the host, else the nearest portal host. */
   into: HTMLElement;
   /** Whether the bubble is fixed to the viewport, as it is outside a lab. */
@@ -53,13 +55,12 @@ function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
  *  it. Null while a transform flattens what it would be drawn in. */
 function placementOf(
   host: HTMLElement,
-  center: LoupePoint,
-  shows: LoupePoint,
+  lens: LoupeLens,
   density: number | null,
   refused: boolean,
 ): LitePlacement | null {
-  const client = clientPointIn(host, center);
-  const reticle = clientPointIn(host, shows);
+  const client = clientPointIn(host, lens.center);
+  const reticle = clientPointIn(host, lens.shows);
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
   const hostScale = layoutBoxOf(host).scale;
   const body = labBodyOf(host);
@@ -73,6 +74,7 @@ function placementOf(
       y: at[1] - body.clientTop + body.scrollTop,
     };
     return {
+      lens,
       into: body,
       fixed: false,
       topLayer: false,
@@ -90,7 +92,7 @@ function placementOf(
   const scale = ratioOf(hostScale, seat.scale);
   const { host: into, scale: slotScale, topLayer, carried } = seat;
   const mirrored = lensMirror(hostScale, slotScale);
-  return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
+  return { lens, into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
@@ -99,16 +101,14 @@ function placementOf(
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
-  center: LoupePoint,
-  shows: LoupePoint,
+  lens: LoupeLens,
   refused: boolean,
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
   const [moves, moved] = useReducer((n: number) => n + 1, 0);
   useHostMoves(host, visible, moved);
-  const { x: cx, y: cy } = center;
-  const { x: sx, y: sy } = shows;
+  const { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape } = lens;
   useEffect(() => {
     if (!visible) return;
     const view = host.current?.ownerDocument.defaultView;
@@ -136,9 +136,9 @@ export function useLitePlacement(
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
-      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused) : null;
+      visible && el ? placementOf(el, { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape }, density, refused) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, density, refused, moves]);
+  }, [host, visible, cx, cy, sx, sy, width, height, factor, shape, density, refused, moves]);
   return placement;
 }
