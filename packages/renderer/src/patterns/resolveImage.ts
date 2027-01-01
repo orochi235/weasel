@@ -10,7 +10,7 @@
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import {
-  getImageBitmap, heldImageBitmapFor, imageNaturalSize, type ImageRasterSize,
+  getImageBitmap, heldDrawableBitmapFor, imageNaturalSize, type ImageRasterSize,
 } from '../images/imageCache';
 import { subscribeBeforeImageReady } from '../images/imageReady';
 import {
@@ -52,7 +52,7 @@ function place(id: string, src: string, bitmap: ImageBitmap | undefined): void {
 function syncImageTextures(): void {
   for (const id of trackedImagePatterns) {
     const src = id.slice(ID_PREFIX.length);
-    place(id, src, heldImageBitmapFor(src));
+    place(id, src, heldDrawableBitmapFor(src));
   }
 }
 

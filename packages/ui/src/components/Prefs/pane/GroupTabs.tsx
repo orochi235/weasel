@@ -12,8 +12,8 @@ export interface GroupTab {
   disabled?: boolean;
   /** Extra attributes for the tab, and for the panel while this tab is open. An `id` among them is ignored: the
    *  tab's own `id` is what the strip opens it by. */
-  attrs?: Record<string, string | undefined>;
-  panelAttrs?: Record<string, string | undefined>;
+  attrs?: Record<string, string | boolean | undefined> & { inert?: boolean };
+  panelAttrs?: Record<string, string | boolean | undefined> & { inert?: boolean };
 }
 
 /** Props for `<GroupTabs>`. */

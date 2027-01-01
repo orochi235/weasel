@@ -15,7 +15,7 @@ export interface LabeledRowProps extends DisableableProps {
   /** The row carries its own hidden mark, drawn as a badge after the label. */
   marked: boolean;
   /** The selection and hidden attributes the row's element carries. */
-  attrs: Record<string, string | undefined>;
+  attrs: Record<string, string | boolean | undefined>;
   /** Whether disabling the row disables the controls inside it. Default `true`; `false` dims the label alone. */
   holds?: boolean;
   children: ReactNode;

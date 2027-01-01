@@ -44,6 +44,17 @@ describe('PrefsForm list leaf', () => {
     expect(screen.getByRole('button', { name: 'Remove Flag 1' })).toBeDisabled();
   });
 
+  it('replaces a mixed bounded list with a valid default', () => {
+    const bounded: PrefGroup = {
+      name: 'Root',
+      children: { flags: { kind: 'list', name: 'Flags', description: '', default: [true], item: flag, minItems: 1 } },
+    };
+    const onChange = vi.fn();
+    renderWithIcons(<PrefsForm schema={bounded} mixed={new Set(['flags'])} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Replace all' }));
+    expect(onChange).toHaveBeenCalledWith('flags', [true]);
+  });
+
   it('keeps text fields for a list of strings', () => {
     const strings: PrefGroup = {
       name: 'Root',

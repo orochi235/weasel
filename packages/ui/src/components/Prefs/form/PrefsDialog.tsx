@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Dialog } from '../../Dialog';
-import { PrefsForm, type PrefsFormProps } from './PrefsForm';
+import { PrefsForm, usesPrefsRail, type PrefsFormProps } from './PrefsForm';
 import s from '../Prefs.module.css';
 
 /**
@@ -40,20 +40,21 @@ export interface PrefsDialogProps extends PrefsFormProps {
  */
 export function PrefsDialog(props: PrefsDialogProps) {
   const { open, onOpenChange, inline, title, headerExtra, footer, dialogClassName, ...form } = props;
-  const rail = form.layout === 'rail';
+  const titleId = useId();
+  const rail = usesPrefsRail(form.schema, form.layout);
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       inline={inline}
-      aria-label={typeof title === 'string' ? title : form.schema.name}
+      aria-labelledby={headerExtra === undefined ? undefined : titleId}
       className={rail && !inline ? [s.railModal, dialogClassName].filter(Boolean).join(' ') : dialogClassName}
       footer={footer}
       bodyClassName={rail ? s.railBody : undefined}
       title={
         headerExtra !== undefined ? (
           <span className={s.titleRow}>
-            <span>{title ?? form.schema.name}</span>
+            <span id={titleId}>{title ?? form.schema.name}</span>
             {headerExtra}
           </span>
         ) : (

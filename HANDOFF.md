@@ -14,6 +14,10 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 **Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
 (`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`. Still being written, by their own sessions: `todo/prefs-declared-kinds`.
 
+**Batch 31j landed 2027-01-01 at 51c25f979e**, its full run green on that commit: `blits-three` (clock D42, animator.timeline D45, labkit.clock.transport D51), with blits
+raised to 3.3.0. A checkout that takes it in needs `npm install --ignore-scripts`; without the flag, and with `alpo bump`, npm's `prepare` builds every package on
+this machine.
+
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
   `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-1231i/` is a template: it also waits for the batch under it.

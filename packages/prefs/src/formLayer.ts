@@ -16,10 +16,10 @@ export interface PrefLayerRow {
   /** The label of the layer that supplies the value, this one where it does at an option the form's follows. Absent where
    *  the schema does, or the row is `own`; but a row the scope says is held by a selector may be `own` for a value hidden
    *  there, so its supplier is always named, this layer included. */
-  from?: string;
+  from?: { layer: string; label: string };
   /** What the form reads after a reset, and the label of the layer that supplies it, absent for the schema. Absent where a
    *  reset would change nothing, or is not offered. */
-  afterReset?: { value: unknown; from?: string };
+  afterReset?: { value: unknown; from?: PrefLayerRow['from'] };
   /** A nearer layer whose value is in force in place of the one shown, and that value. */
   over?: { layer: string; label: string; value: unknown };
   /** Why the layer takes no write to the leaf, as `PrefsStore.blocked` says; `label` names the layer that locks it, and `nearer`
@@ -42,7 +42,10 @@ export interface PrefsFormLayer {
 export function layerRowsOf(store: PrefsStore<PrefGroup>, { layers, layer, asked }: FormPlaces, leaves: ReadonlyMap<string, FormLeaf>): ReadonlyMap<string, PrefLayerRow> {
   const rows = new Map<string, PrefLayerRow>();
   if (!layer) return rows;
-  const labelOf = (name: string | undefined): string | undefined => layers.find((each) => each.name === name)?.label;
+  const layerOf = (name: string | undefined): PrefLayerRow['from'] => {
+    const found = layers.find((each) => each.name === name);
+    return found && { layer: found.name, label: found.label };
+  };
   const nearer = layers.slice(0, layers.indexOf(layer));
 
   const overOf = (path: string, { place, value }: FormLeaf): PrefLayerRow['over'] => {
@@ -58,16 +61,16 @@ export function layerRowsOf(store: PrefsStore<PrefGroup>, { layers, layer, asked
   for (const [path, leaf] of leaves) {
     const { place, origin, isAtReset, afterReset: then } = leaf;
     const own = (origin.layer === layer.name && (!place.split || leaf.from === asked)) || !isAtReset;
-    const from = own && leaf.held?.why !== 'selector' ? undefined : labelOf(origin.layer);
+    const from = own && leaf.held?.why !== 'selector' ? undefined : layerOf(origin.layer);
     const over = overOf(path, leaf);
     const block = store.blocked(path as never, { layer: layer.name });
-    const thenFrom = labelOf(then?.origin.layer);
+    const thenFrom = layerOf(then?.origin.layer);
     rows.set(path, {
       own,
       ...(from === undefined ? {} : { from }),
       ...(then ? { afterReset: { value: then.value, ...(thenFrom === undefined ? {} : { from: thenFrom }) } } : {}),
       ...(over ? { over } : {}),
-      ...(block ? { held: block.why === 'locked' ? { ...block, label: labelOf(block.by), ...(nearer.some(({ name }) => name === block.by) ? { nearer: true as const } : {}) } : block } : {}),
+      ...(block ? { held: block.why === 'locked' ? { ...block, label: layerOf(block.by)?.label, ...(nearer.some(({ name }) => name === block.by) ? { nearer: true as const } : {}) } : block } : {}),
     });
   }
   return rows;

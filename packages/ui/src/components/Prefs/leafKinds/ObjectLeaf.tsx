@@ -13,6 +13,7 @@ import { objectRows, type ObjectLeafParts } from '../schemaReads/objectRows';
 import { offAttrs, offTitle } from '../pane/offTitle';
 import type { LeafContext } from '../row/PrefsRow';
 import { objectChildren } from '../schemaReads/tabRun';
+import { leafRowHolds, leafRowStyle } from '../row/leafRowChrome';
 import s from '../Prefs.module.css';
 
 /**
@@ -52,6 +53,10 @@ export function ObjectLeaf({
       const stacked = width !== 'column';
       // The leaf's own mark covers its fields; a field hidden on its own carries one.
       const marked = field.hidden === true && ctx.hidden !== true;
+      const custom = ownRenderer(child, field.path);
+      if (leafRowStyle(child, custom) !== 'labeled') {
+        return [<div key={key} {...hiddenAttrs(marked)}>{marked && <HiddenBadge lead />}{control}</div>];
+      }
       const row = (
         <PropertyRow
           key={key}
@@ -60,11 +65,12 @@ export function ObjectLeaf({
           layout={stacked ? 'block' : 'inline'}
           group={isGroup(field, held)}
           disabled={field.disabled}
+          holds={leafRowHolds(child, custom)}
           disabledReason={child.disabledReason}
           hint={marked ? <HiddenBadge /> : undefined}
           className={stacked ? undefined : s.objectRow}
         >
-          <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl} data-field={fieldWidthOf(child, ownRenderer(child, field.path))}>
+          <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl} data-field={fieldWidthOf(child, custom)}>
             {control}
           </span>
         </PropertyRow>
@@ -82,6 +88,7 @@ export function ObjectLeaf({
     },
     // A resettable section resets its fields in each target's own object, as one edit.
     reset: (section) => {
+      if (ctx.offersReset === false) return undefined;
       const due = objectSectionResets(ctx, section, prefValueOrDefault);
       return <ResetControl key="reset" name={section.name || 'all'} disabled={due.length === 0} onReset={() => resetObjectSection(ctx, due)} />;
     },

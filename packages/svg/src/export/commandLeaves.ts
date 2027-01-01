@@ -12,6 +12,8 @@ import {
   clampedPieces, type SampledQuad, bitmapSrc, laidOutText, SPRITE_STRIDE, type ImageDrawCommand, type LaidOutText,
   type SpritesDrawCommand, type TextDrawCommand,
 } from '@weasel-js/renderer';
+import { clampedRasterPlan, normalizeSampledQuad } from '@weasel-js/renderer/internal';
+import { clampedHref } from './clampedHref';
 import { fadeRun } from '../paint/fadePaint';
 import { measuredLate } from '../text/lateBox';
 import type { SvgImageNode, SvgTextNode } from '../types';
@@ -109,12 +111,12 @@ function styledRuns(run: ResolvedRun, size: number, inked?: readonly boolean[]):
 export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha: number): SvgImageNode[] {
   const href = bitmapSrc(cmd.image);
   const { width: bw, height: bh } = cmd.image;
-  const leaf = ({ x, y, width, height, flipX, flipY }: Omit<SampledQuad, 'source'>, opacity: number, source?: Rect): SvgImageNode => {
+  const leaf = ({ x, y, width, height, flipX, flipY }: Omit<SampledQuad, 'source'>, opacity: number, source?: Rect, uri = href, w = bw, h = bh): SvgImageNode => {
     const k = opacity * alpha;
     return {
-      kind: 'image', href, x, y, width, height,
-      ...(source && bw > 0 && bh > 0
-        ? { source: { x: source.x / bw, y: source.y / bh, width: source.width / bw, height: source.height / bh } }
+      kind: 'image', href: uri, x, y, width, height,
+      ...(source && w > 0 && h > 0
+        ? { source: { x: source.x / w, y: source.y / h, width: source.width / w, height: source.height / h } }
         : {}),
       ...(flipX ? { flipX } : {}),
       ...(flipY ? { flipY } : {}),
@@ -122,8 +124,13 @@ export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha:
       ...(k !== 1 ? { opacity: k } : {}),
     };
   };
-  const sampled = (quad: SampledQuad, opacity: number): SvgImageNode[] =>
-    clampedPieces(quad, bw, bh).map((piece) => leaf(piece, opacity, piece.source));
+  const sampled = (quad: SampledQuad, opacity: number): SvgImageNode[] => {
+    const normal = normalizeSampledQuad(quad);
+    const plan = clampedRasterPlan(normal, bw, bh);
+    const padded = plan && clampedHref(cmd.image, plan);
+    if (padded && plan) return [leaf(plan.quad, opacity, plan.quad.source, padded, plan.width, plan.height)];
+    return clampedPieces(normal, bw, bh).map((piece) => leaf(piece, opacity, piece.source));
+  };
   if (cmd.kind === 'image') {
     const opacity = cmd.opacity ?? 1;
     const { source } = cmd;
@@ -133,9 +140,8 @@ export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha:
   const s = cmd.sprites;
   for (let i = 0; i + SPRITE_STRIDE <= s.length; i += SPRITE_STRIDE) {
     const [dx, dy, dw, dh, sx, sy, sw, sh, opacity] = s.subarray(i, i + SPRITE_STRIDE) as unknown as number[];
-    // A negative source extent mirrors that axis within the source rect.
-    const source = { x: sw! < 0 ? sx! + sw! : sx!, y: sh! < 0 ? sy! + sh! : sy!, width: Math.abs(sw!), height: Math.abs(sh!) };
-    out.push(...sampled({ x: dx!, y: dy!, width: dw!, height: dh!, source, flipX: sw! < 0, flipY: sh! < 0 }, opacity!));
+    const source = { x: sx!, y: sy!, width: sw!, height: sh! };
+    out.push(...sampled({ x: dx!, y: dy!, width: dw!, height: dh!, source }, opacity!));
   }
   return out;
 }

@@ -76,7 +76,7 @@ export function PropertyPanel(props: PropertyPanelProps) {
   return (
     <MotifFrame
       kind="panel"
-      title={title == null ? undefined : foldTitle(title, fold)}
+      title={title == null ? undefined : foldTitle(title, fold, twistyShown)}
       motif={motif}
       actions={actions}
       twistyAt={trailing ? 'end' : 'start'}

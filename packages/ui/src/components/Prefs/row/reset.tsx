@@ -11,14 +11,18 @@ export function autoTracked(ctx: WalkCtx, path: string): boolean {
   return ctx.source.autoAt(path) !== undefined;
 }
 
+export function offersReset(ctx: WalkCtx): boolean {
+  return ctx.notes?.offersReset !== false;
+}
+
 /** A row's reset, where its leaf is not already as a reset leaves it. */
 export function rowReset(ctx: WalkCtx, path: string, leaf: PrefLeaf): (() => void) | undefined {
-  return ctx.notes?.offersReset === false || sourceLeafIsAtReset(ctx.source, path, leaf) ? undefined : () => ctx.source.reset([{ path, leaf }]);
+  return !offersReset(ctx) || sourceLeafIsAtReset(ctx.source, path, leaf) ? undefined : () => ctx.source.reset([{ path, leaf }]);
 }
 
 /** The reset in a `resettable` group's heading, disabled while every leaf it reaches is as a reset leaves it. */
 export function groupReset(ctx: WalkCtx, group: PrefGroup, path: string): ReactNode {
-  if (group.resettable !== true || ctx.leaves) return null;
+  if (group.resettable !== true || ctx.leaves || !offersReset(ctx)) return null;
   return (
     <ResetControl
       name={group.name || 'all'}

@@ -18,6 +18,8 @@ export interface PrefControlProps {
   values?: unknown;
   /** Every edit, with the leaf's whole value. */
   onChange: (value: unknown) => void;
+  /** Receives action writes addressed to another setting. */
+  onChangeAt?: (path: string, value: unknown) => void;
   /** Controls for app-defined kinds, wherever in the value they turn up. */
   renderers?: Record<string, LeafRenderer>;
   /** The fields a `field` leaf may name. */
@@ -37,12 +39,12 @@ export interface PrefControlProps {
  * surface that lays out its own rows and has a leaf whose value is made of
  * others' (an `object`, a `list`, a `map`, a `union`) to put in one.
  */
-export function PrefControl({ pref: leaf, path = '', value, values, onChange, renderers, fields, disabled, disabledAt, entryAt }: PrefControlProps) {
+export function PrefControl({ pref: leaf, path = '', value, values, onChange, onChangeAt, renderers, fields, disabled, disabledAt, entryAt }: PrefControlProps) {
   const { settles, textWaitMs } = useParamsPolicy('form');
   const pref = values === undefined ? leaf : leafAtValues(leaf, values);
   return renderPrefControl(
     {
-      ...loneLeafContext(path, pref, prefValueOrDefault(pref, value), onChange),
+      ...loneLeafContext(path, pref, prefValueOrDefault(pref, value), onChange, { values, onChangeAt }),
       values,
       ...(fields ? { fields } : {}),
       disabled,

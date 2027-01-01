@@ -264,6 +264,11 @@ export class WeaselRenderer {
     this.paintScratch.release();
   }
 
+  /** Build and render a frame in one callback so its image reads belong to this renderer's frame. */
+  withImageReads<T>(buildAndRender: () => T): T {
+    return this.res.imageCache.withImageReads(buildAndRender);
+  }
+
   /**
    * Draw one frame.
    *

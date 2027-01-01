@@ -433,6 +433,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
   limit: a failure read for a live renderer's latest frame or read outside a frame since the previous failure is kept
   (`renderer.images` D56, D73, D82).
+- 2027-01-01 (the ruling's direction, scour fix 2643): a renderer owns the failed image reads of its latest
+  frame, including the command build inside its read scope. An unscoped read belongs to no frame.
+
 - 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
   itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
   twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
@@ -975,6 +978,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   kept for a raster source too, where the direction named only SVGs (D40).
 - 2026-12-25 (the ruling's direction, scour fix 1879): releasing a source closes its SVG raster at once, though a
   sharper one is still being made (D45).
+- 2026-12-31 (the ruling's direction, scour fix 2643): sized and unsized vector image reads, patterns, and
+  stand-ins share the texture side limit. The raster pixel budget governs replacement requests. A held raster
+  can paint while a smaller replacement loads if it fits the texture side limit.
+
+- 2026-12-31 (the ruling's direction, scour fix 2643): the page serves sized worker SVG requests at their
+  exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
+
 ## Audit scour fix 1881 (2026-12-25): ui's Tree
 
 - 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` row's tooltip follows whichever of the pointer and keyboard focus
@@ -3857,12 +3867,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   Every style assignment, the question's included, can run host code that writes the sink again: the outer write
   then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
   the value it was trying is never taken for the element's own. Since scour fix 2044 (2026-12-26) that covers a
-  target's `element()` and `painted()` too. An element with a document is asked through a detached element of that
+  target's `element()` and `painted()` too. A platform style with a document is asked through a detached element of its current
   document, so its own style is never touched to ask, and what it reads back for a string is remembered with the
   verdict: anything else found there later is another writer's and is left alone, an observer's own value set during
-  the sink's assignment included. A target that is only `{ style }` is still asked itself, and a nested write asking
-  the same string takes the question over. The limit: such an adapter whose observer replaces the value during the
-  question cannot be told from one that serializes it that way.
+  the sink's assignment included. A style adapter is asked itself even if it carries a document. A nested write asking
+  the same string of the same style object takes the question over. An adapter needs to return a stable style object. The limit: such an adapter whose observer replaces the value during the
+  trial assignment cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
   is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all.
@@ -3870,9 +3880,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   only its own entry when clearing its override or detaching from the state, even when it owns the base. Since scour fix 2044 (2026-12-26) it writes its entry only
   for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
+  Since scour fix 2643 (2027-01-01), a sink attached to the state hides the native cursor when another writer's
+  painted override wins. A cleared entry is no longer the sink's override, including on its next base update.
 - 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
   as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
   `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
+- 2026-12-31 (the ruling's direction, scour fix 2643): changes made by a lazy painted cursor pointer reader
+  notify subscribers together after the current frame. A replacement reader runs on the subsequent draw.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -12224,6 +12238,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
   entry as their own (core.canvas.nodeShapes.painters D30).
 
+- 2026-12-31 (the ruling's direction, scour fix 2643): a default node shape registration hides a built-in with
+  the same id only for registries that inherit the default. Disposing of the replacement restores the built-in.
+
 ## Resized path corners
 
 - 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
@@ -12392,6 +12409,12 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   onto the page by the amount needed to keep part of its own bounds on the page. Every pose in its subtree
   moves by the same amount, including poses outside a copied frame. Separate roots may land against the
   same page edge, as when pasting directly onto a page (core.canvas.viewHooks D113).
+
+- 2027-01-01 (the ruling's direction, scour fix 2643): a clamped export crop uses one padded raster and one
+  clip when the writer can hold the raster. Crops that exceed the padding budget use separate pieces.
+
+- 2027-01-01 (the ruling's direction, scour fix 2643): paste and insert choose a page in camera world.
+  Pasted poses are stored in their destination plane, and fitting to the page is measured in that plane.
 
 ## Shader failures during raster export
 
@@ -12575,3 +12598,29 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Pointer targets for narrow bands
 
 - 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.
+## Writes from read-only preference forms
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A read-only preferences form refuses edits at the form
+  boundary. A local action may still run to copy or export values, but its context cannot write preferences.
+
+## Pending local preference actions
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A local action can specify an identity to distinguish it
+  from other actions at the same path. With no explicit identity on either action, a matching callback or name
+  continues to identify the action across renders.
+
+## Standalone preference control writes
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A standalone preference control writes its own value
+  through its value callback. Actions can read the supplied values and write another setting only through the
+  explicit path callback.
+
+## Preference layer origins
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A layer's name identifies it in preference origins and
+  reset previews. Display labels can be shared by distinct layers.
+
+## Commit policy for text list entries
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): Plain text list entries follow their surface's text
+  commit policy and delay. Token controls continue to commit whole tokens.

@@ -38,6 +38,7 @@ export class DeferredCloses {
       this.ticketOf.delete(bitmap);
       taken.push(bitmap);
     }
+    this.sweepAt = Math.min(this.sweepAt, Math.max(64, this.tickets.size * 2));
     return taken;
   }
 }

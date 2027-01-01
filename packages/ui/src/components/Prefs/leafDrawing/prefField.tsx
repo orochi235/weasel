@@ -223,7 +223,7 @@ function booleanFieldProps(leaf: PrefBoolean, state: PrefFieldState): PropertyCo
     control: leaf.control,
     value: coded ? coded.value : typeof value === 'boolean' ? value : undefined,
     mixed: coded ? coded.mixed : mixed,
-    unset,
+    unset: coded ? unset && coded.value === undefined : unset,
     glyph: resolveIcon(leaf.icon),
     short: leaf.short,
     onChange: coded ? coded.write : setValue,

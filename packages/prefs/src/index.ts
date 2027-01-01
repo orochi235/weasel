@@ -203,6 +203,7 @@ export {
   prefResets,
   prefStartsAuto,
   prefStoredReset,
+  prefStoredIsAtReset,
   type PrefReset,
   type PrefResetEntry,
   AUTO,

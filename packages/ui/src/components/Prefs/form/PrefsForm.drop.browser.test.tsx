@@ -100,6 +100,7 @@ describe.each([1, 2] as const)('a drop drawn at %i across', (across) => {
     expect(gap.left).toBeCloseTo(before.r.left, 0);
     expect(gap.top).toBeCloseTo(before.r.top, 0);
     expect(placeholder(h.box)!.textContent).toContain('Dropped');
+    expect(placeholder(h.box)).toHaveAttribute('inert');
     const after = rowAt(h.box, 'canvas.b').getBoundingClientRect();
     // The row it displaced is the next one along: beside the gap, or at the start of the line below.
     expect(after.left > before.r.left + 16 || after.top > before.r.top).toBe(true);

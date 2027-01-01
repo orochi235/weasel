@@ -22,6 +22,7 @@ import { rungsNow } from '../lod/rungsNow';
 import { drawnAsIn } from 'core/scene/nodeFields/drawnAs';
 import { resolveDpr } from '../backend/canvasRenderer';
 import type { WorkerLod } from './useSceneWorkerSurface';
+import { createLayerPlaneLookup } from '../picking/scenePickSource';
 import type { PickingView } from 'core/adapters/types';
 
 type PickingProps<TData, TLayer extends string, TPose> = Pick<
@@ -76,11 +77,13 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   const depRegistry = useOptionalDepRegistry();
   const pasteInto = useCallback(() => depRegistry?.get('insertInto')?.get() ?? null, [depRegistry]);
   const canDropInto = useCallback(() => depRegistry?.get('canDropInto'), [depRegistry]);
+  const planeOf = useCallback(() => createLayerPlaneLookup(scene.layers, viewRef.current), [scene, viewRef]);
   const adapter = useSceneAdapter(scene, {
     selection: selection.adapterMethods,
     poseDescriptor: descriptor,
     pasteInto,
     canDropInto,
+    planeOf,
   });
 
   // What this canvas drew each node as last frame: its scene layers write it, its picking reads it.

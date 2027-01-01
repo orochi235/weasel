@@ -1,3 +1,4 @@
+import { withoutImageReads } from '@weasel-js/renderer/internal';
 /**
  * `renderSceneToPixels` — headless rasterization of a scene-space rect to raw RGBA pixels at an
  * explicit, per-axis scale. It drives the same WebGL2 pipeline (`WeaselRenderer` +
@@ -79,9 +80,9 @@ export function planPixelRender<TData, TLayer extends string, TPose>(
   // The walk sees CSS pixels, so a `{ px }` length is `pixelRatio` output pixels, as on a canvas at that density.
   const ratio = pixelRatioOf(args);
   const css: View = ratio === 1 ? view : { ...view, scale: { x: view.scale.x / ratio, y: view.scale.y / ratio } };
-  const scene = buildSceneViewCommands(
+  const scene = withoutImageReads(() => buildSceneViewCommands(
     args.scene, css, drawOne, undefined, args.alphaFor, drawnLayers(args), args, regionCull(args, width, height, ratio), ratio, args.camera ?? null,
-  );
+  ));
   commands.push(...cutToRect(
     ratio === 1 ? scene : [{ kind: 'group' as const, transform: mat3.scaled(mat3.identity(), ratio, ratio), children: scene }],
     sourceRect, scale, width, height,

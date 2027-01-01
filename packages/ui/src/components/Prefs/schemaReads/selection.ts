@@ -55,9 +55,9 @@ export interface PrefSelectHow {
 }
 
 /** The attributes of the element a form draws for the leaf (`leaf`) or the group at `path`. */
-export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): DataAttrs {
+export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): DataAttrs & { inert?: boolean } {
   // A placeholder is not in the schema, so there is nothing to select or to drop beside.
-  if (isDropPath(path)) return { 'data-drop-placeholder': dropSlot(path) };
+  if (isDropPath(path)) return { 'data-drop-placeholder': dropSlot(path), inert: true };
   return {
     [PATH_ATTR]: path === '' ? undefined : path,
     [ROOT_ATTR]: path === '' ? '' : undefined,
@@ -68,7 +68,7 @@ export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): Da
 }
 
 /** The attributes of the tab a form draws for the group at `path`. The open tab's mark is its panel's, so a selection is drawn once. */
-export function tabAttrs(path: string, marks: PrefMarks, open: boolean): DataAttrs {
+export function tabAttrs(path: string, marks: PrefMarks, open: boolean): DataAttrs & { inert?: boolean } {
   const { 'data-selected': picked, ...rest } = selectionAttrs(path, marks);
   return { ...rest, 'data-pref-picked': open ? undefined : picked };
 }

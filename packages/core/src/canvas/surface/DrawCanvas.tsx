@@ -76,10 +76,12 @@ export function DrawCanvas(props: DrawCanvasProps) {
   const paint = (lease: CanvasRendererLease): boolean => {
     const el = canvasElRef.current;
     if (!el || width === 0 || height === 0) return false;
-    const content = typeof draw === 'function' ? draw({ width, height }) : draw;
-    const commands: DrawCommand[] = background ? backgroundFillCommands(background, { width, height }) : [];
-    commands.push({ kind: 'group', transform: viewToMat3(view), children: [...content] });
-    return lease.paint(el, commands, view, { width, height, dpr });
+    return lease.paint(el, () => {
+      const content = typeof draw === 'function' ? draw({ width, height }) : draw;
+      const commands: DrawCommand[] = background ? backgroundFillCommands(background, { width, height }) : [];
+      commands.push({ kind: 'group', transform: viewToMat3(view), children: [...content] });
+      return commands;
+    }, view, { width, height, dpr });
   };
   useCanvasSurface(paint, { target: canvasElRef, dpr, redrawOn, onCommit: 'paint', size: { width, height }, backend });
 

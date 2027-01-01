@@ -12,3 +12,9 @@ describe('clipboardFault', () => {
     expect(clipboardFault(items, new Set(['l']), poseBounds)).toMatch(/^item "[bc]" is its own ancestor$/);
   });
 });
+
+it('accepts a numeric pose placed by the scene descriptor', () => {
+  expect(clipboardFault([{ ...item('a'), pose: 10 }], new Set(['l']), (pose) => ({
+    x: Number(pose), y: 0, width: 1, height: 1,
+  }))).toBeNull();
+});

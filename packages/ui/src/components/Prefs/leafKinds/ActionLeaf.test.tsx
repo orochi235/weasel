@@ -237,6 +237,28 @@ describe('ActionLeaf', () => {
     expect(recover).not.toBeDisabled();
   });
 
+  it('keeps each pending action at a shared path disabled by its own identity', async () => {
+    let finishFirst!: () => void;
+    let finishSecond!: () => void;
+    const first = new Promise<void>((resolve) => { finishFirst = resolve; });
+    const second = new Promise<void>((resolve) => { finishSecond = resolve; });
+    const draw = (identity: string, promise: Promise<void>) => (
+      <ActionLeaf leaf={{ kind: 'action', name: 'Save', description: '', default: undefined, identity, run: () => promise }} path="save" />
+    );
+    const { rerender } = renderWithIcons(draw('first', first));
+    const button = () => screen.getByRole('button', { name: 'Save' });
+    fireEvent.click(button());
+    rerender(draw('second', second));
+    expect(button()).not.toBeDisabled();
+    fireEvent.click(button());
+    rerender(draw('first', first));
+    expect(button()).toBeDisabled();
+    await act(async () => finishSecond());
+    expect(button()).toBeDisabled();
+    await act(async () => finishFirst());
+    expect(button()).not.toBeDisabled();
+  });
+
   it('clears its pending state when the promise `run` returned rejects, raising nothing of its own', async () => {
     const failed = Promise.reject(new Error('export failed'));
     failed.catch(() => {});

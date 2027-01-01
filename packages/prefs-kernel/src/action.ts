@@ -65,6 +65,8 @@ export type PrefAction = PrefActionBase & (
   }
   | {
     action?: never;
+    /** Distinguishes local actions that can replace each other at the same path while a run is pending. */
+    identity?: string;
     /** What a form, panel, or bar calls when no `action` is named. */
     run: (ctx: PrefActionContext) => void | Promise<void>;
   }

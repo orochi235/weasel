@@ -65,7 +65,7 @@ describe('CustomPrograms on a restored context', () => {
 });
 
 describe('programs of several paint kinds under one id', () => {
-  const kind = (id: string, frag: string) => registerPaintDrawKind({ id, programs: { p: { glsl: { frag } } }, bind: () => null });
+  const kind = (id: string, frag: string) => registerPaintDrawKind({ id, programs: { p: { glsl: { vert: "void main() {}", frag } } }, bind: () => null });
   beforeEach(() => { _resetPaintDrawKindsForTests(); _resetProgramRegistryForTests(); });
 
   it('compile apart, and each from its own source again on a restored context', () => {

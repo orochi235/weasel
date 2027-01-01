@@ -38,7 +38,7 @@ const dep = (p: RectPose | undefined): DerivedDep<RectPose> | undefined => {
   return { node: node as never, pose: p, path: null };
 };
 
-type Data = { label?: string };
+type Data = { label?: string; stroke?: { paint: { color: string }; width: number } };
 type GradientData = { fill: Fill };
 
 function makeNode(derivePath: DerivePath): Node<Data, 'main', RectPose> {
@@ -70,7 +70,7 @@ function makeEdgeScene() {
     kind: 'mark',
     layer: 'main',
     pose: pose(0),
-    data: {},
+    data: { stroke: { paint: { color: '#000' }, width: 1 } },
     dependsOn: [a, b],
     derivePath,
   });

@@ -8,8 +8,8 @@
  * back; two writers sharing that one inline property cannot.
  */
 
-import { createPart } from '@weasel-js/registry';
-import type { PaintedCursorState } from './paintedCursorState';
+import { NONE, answererOf, elementWriter, type Taken } from './cursorStyle';
+import type { PaintedCursorState, PaintedOverride } from './paintedCursorState';
 
 import type { ResolvedCursor } from './resolve';
 
@@ -27,7 +27,8 @@ export interface CursorSink {
 
 /** What a {@link CursorSink} writes to: an element's `cursor` style and the painted-cursor state. */
 export interface CursorSinkTarget {
-  /** The element whose `cursor` style is written, read at each write. Styles that expose priority must also set it. */
+  /** The element whose `cursor` style is written, read at each write. Keep the same style object for the same
+   *  target. Styles that expose priority must also set it. */
   element: () => { style: { cursor: string } & (
     | { getPropertyPriority(name: string): string; setProperty(name: string, value: string, priority: string): void }
     | { getPropertyPriority?: undefined; setProperty?: undefined }
@@ -42,6 +43,8 @@ interface Attachment {
   base: boolean;
   /** The override the sink wrote there, or null for none. */
   override: ResolvedCursor | null;
+  effective: PaintedOverride | null;
+  off: () => void;
 }
 
 /** What a sink wants a painted state to show. */
@@ -57,11 +60,41 @@ interface PaintedWant {
  * write, so the nested call finishes the whole job from them, and this one stops as soon as one has run. Answers
  * whether none did.
  */
-function paintedWriter(): (painted: PaintedCursorState | undefined, want: PaintedWant) => boolean {
+function paintedWriter(onChange: () => void) {
   const attachments = new Map<PaintedCursorState, Attachment>();
   /** The sink's name for its own entry in each state's overrides. */
   const owner = {};
   let writes = 0;
+  let publishing = 0;
+
+  const withdrew = (store: PaintedCursorState | undefined): ResolvedCursor | null => {
+    const at = store && attachments.get(store);
+    if (!at?.override || store!.getOverride(owner) !== null) return null;
+    const withdrawn = at.override;
+    at.override = null;
+    return withdrawn;
+  };
+
+  const attach = (store: PaintedCursorState): Attachment => {
+    const at: Attachment = {
+      base: false, override: null, effective: store.getOverride(),
+      off: store.subscribe(() => {
+        if (publishing) return;
+        const effective = store.getOverride();
+        if (at.effective !== effective || (at.override && store.getOverride(owner) === null)) {
+          at.effective = effective;
+          onChange();
+        }
+      }),
+    };
+    attachments.set(store, at);
+    return at;
+  };
+
+  const detach = (store: PaintedCursorState, at: Attachment): void => {
+    at.off();
+    attachments.delete(store);
+  };
 
   const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
     const owned = at.override;
@@ -83,7 +116,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     store.setOverride(cursor.kind === 'painted' ? cursor : 'none', owner);
   };
 
-  return (painted, want) => {
+  const publish = (painted: PaintedCursorState | undefined, want: PaintedWant): boolean => {
     const write = ++writes;
     const superseded = (): boolean => write !== writes;
     for (const [store, at] of attachments) {
@@ -92,11 +125,11 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
       if (superseded()) return false;
       clearBase(store, at);
       if (superseded()) return false;
-      attachments.delete(store);
+      detach(store, at);
     }
     if (!painted) return true;
-    const at = attachments.get(painted) ?? { base: false, override: null };
-    attachments.set(painted, at);
+    const at = attachments.get(painted) ?? (want.ownsBase || want.override ? attach(painted) : undefined);
+    if (!at) return true;
     if (want.ownsBase) {
       at.base = true;
       painted.setBase(want.base?.kind === 'painted' ? want.base : null);
@@ -106,8 +139,20 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     else clearOverride(painted, at);
     if (superseded()) return false;
     // Holding neither slot, the sink has nothing there to give back, and must not keep the state alive.
-    if (!at.base && !at.override && attachments.get(painted) === at) attachments.delete(painted);
+    at.effective = painted.getOverride();
+    if (!at.base && !at.override) detach(painted, at);
     return true;
+  };
+  return {
+    withdrew,
+    write(painted: PaintedCursorState | undefined, want: PaintedWant): boolean {
+      publishing++;
+      try {
+        return publish(painted, want);
+      } finally {
+        publishing--;
+      }
+    },
   };
 }
 
@@ -119,154 +164,6 @@ const cssOf = (cursor: ResolvedCursor, layer = true): string =>
 /** The sink's own copy of a cursor to show, or null for none. */
 const shown = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
   (cursor !== null && cssOf(cursor) !== '' ? { ...cursor } : null);
-
-/** How many CSS strings a sink remembers an element's verdict on. The hover pump writes on every move, mostly the
- *  same few strings; a brush resized continuously bakes a new one each step. */
-const VERDICTS = 64;
-
-type StyleTarget = NonNullable<ReturnType<CursorSinkTarget['element']>>;
-type Declaration = { readonly css: string; readonly priority: string };
-/** A `cursor` value to assign, and the declaration an element reads back for it. */
-type Taken = { readonly css: string; readonly wrote: Declaration };
-
-/** The value that clears a cursor. */
-const NONE: Taken = { css: '', wrote: { css: '', priority: '' } };
-
-/** Whether a later write has started since this one did. */
-type Stale = () => boolean;
-
-/** The part of a `Document` the probe needs, by shape: the package typechecks without the DOM's types. */
-interface ProbeDocument {
-  createElementNS(namespace: 'http://www.w3.org/1999/xhtml', name: 'div'): StyleTarget;
-}
-
-/** A detached element of each document, which answers what that document's elements take where no observer sees it. */
-const probeOf = createPart((doc: ProbeDocument): StyleTarget =>
-  doc.createElementNS('http://www.w3.org/1999/xhtml', 'div'));
-
-/** Where to ask what `el` takes: its document's probe, or `el` itself for an adapter that has no document. */
-const askedOf = (el: StyleTarget & { readonly ownerDocument?: ProbeDocument | null }): StyleTarget =>
-  (el.ownerDocument ? probeOf(el.ownerDocument) : el);
-
-const read = (el: StyleTarget): Declaration => ({
-  css: el.style.cursor,
-  priority: el.style.getPropertyPriority?.('cursor') ?? '',
-});
-const matches = (a: Declaration, b: Declaration): boolean => a.css === b.css && a.priority === b.priority;
-const restore = (el: StyleTarget, to: Declaration): void => {
-  if (to.priority && el.style.setProperty) el.style.setProperty('cursor', to.css, to.priority);
-  else el.style.cursor = to.css;
-};
-
-/**
- * What elements read back for a CSS string, or null for one they refuse. An adapter is asked by trying the string on
- * it, which can run host code that writes the sink again, so a question can be left open partway. A write that asks the
- * same one takes it over, and any other puts back what the element held first.
- */
-function cursorQuestions() {
-  const answersOf = createPart<StyleTarget, Map<string, Declaration | null>>(() => new Map());
-  /** The open question, what the element held before it, and how often the string has been assigned. */
-  let open: { readonly el: StyleTarget; readonly css: string; readonly before: Declaration; tries: number } | null = null;
-
-  const close = (): void => {
-    if (!open) return;
-    const { el, before } = open;
-    open = null;
-    restore(el, before);
-  };
-
-  return {
-    /** Puts back what an open question tried, so what the element holds can be read. */
-    close,
-    /** What `el` reads back for `css`, null when it refuses it, or undefined when a later write began while it was
-     *  asked. A refused assignment and an unchanged value look alike, so the value is cleared first. Each element's
-     *  answers are its own; with no element, every value is taken. */
-    ask(el: StyleTarget | null | undefined, css: string, stale: Stale): Declaration | null | undefined {
-      if (!el) return { css, priority: '' };
-      const answers = answersOf(el);
-      const known = answers.get(css);
-      if (known !== undefined) return known;
-      const on = askedOf(el);
-      let question = open;
-      const takenOver = question?.el === on && question.css === css;
-      if (!question || !takenOver) {
-        close();
-        if (stale()) return undefined;
-        question = open = { el: on, css, before: read(on), tries: 0 };
-        on.style.cursor = '';
-        if (stale()) return undefined;
-      }
-      // Taken over from inside an assignment, a value means it was taken. An empty one is tried once more, in case the
-      // host cleared it, and then stands: an adapter that reports a refused assignment too would ask without end.
-      if (question.tries === 0 || (takenOver && question.tries === 1 && on.style.cursor === '')) {
-        question.tries++;
-        on.style.cursor = css;
-        if (stale()) return undefined;
-      }
-      const wrote = read(on);
-      const answer = wrote.css === '' ? null : wrote;
-      if (answers.size >= VERDICTS) answers.delete(answers.keys().next().value!);
-      answers.set(css, answer);
-      close();
-      return stale() ? undefined : answer;
-    },
-  };
-}
-
-/**
- * The one code that touches an element's `cursor` style. Any assignment there can run host code at once (a custom
- * element observing its `style` attribute, an adapter's setter) that writes the sink again, so each write runs under
- * a generation: `begin` starts one, and every step after an assignment stops once a later one has begun.
- */
-function elementWriter() {
-  let writes = 0;
-  /** The element the sink last wrote, what it showed before, and the declaration the sink wrote there. `running` while
-   *  that assignment is, so host code it runs can tell. */
-  let written: { el: StyleTarget; prior: Declaration; wrote: Declaration; running: boolean } | null = null;
-  const questions = cursorQuestions();
-
-  const giveBack = (): void => {
-    if (!written) return;
-    const { el, prior, wrote } = written;
-    written = null;
-    if (matches(read(el), wrote)) restore(el, prior);
-  };
-
-  return {
-    /** Starts a write, and answers whether a later one has started since. */
-    begin(): Stale {
-      const write = ++writes;
-      return () => write !== writes;
-    },
-    ask: questions.ask,
-    /** Shows `taken` on `el`, or gives the element back what it showed before the sink wrote there for null. An element
-     *  the sink wrote before and no longer answers is given back too. */
-    show(el: StyleTarget | null | undefined, taken: Taken | null, stale: Stale): void {
-      questions.close();
-      if (stale()) return;
-      if (written && written.el !== el) {
-        giveBack();
-        if (stale()) return;
-      }
-      if (!el) return;
-      if (!taken) {
-        giveBack();
-        return;
-      }
-      const { css, wrote } = taken;
-      const current = read(el);
-      const ours = written !== null && matches(current, written.wrote);
-      // The assignment this one is nested in already shows it; an observer told of every assignment would nest forever.
-      if (ours && written!.running && matches(wrote, current)) return;
-      // Other code wrote over the sink's cursor since: that is what to put back now. `wrote` is what the element was
-      // seen to read back, not what it reads after this assignment, which host code may have replaced by then.
-      const writing = { el, prior: ours ? written!.prior : current, wrote, running: true };
-      written = writing;
-      el.style.cursor = css;
-      writing.running = false;
-    },
-  };
-}
 
 /**
  * A sink over `target`. Until `setBase` is called it owns only what it wrote:
@@ -283,22 +180,26 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
   let rest = '';
   let override: ResolvedCursor | null = null;
   let ownsBase = false;
-  const writePainted = paintedWriter();
+  const writer = paintedWriter(() => write());
   const elements = elementWriter();
 
   const write = (): void => {
     const stale = elements.begin();
     const painted = target.painted();
-    const el = target.element();
+    const targetElement = target.element();
+    const style = targetElement?.style;
+    const answerer = style && answererOf(style, targetElement);
     // A resolver is host code too, and one that wrote the sink may have answered for the old surface.
     if (stale()) return;
+    const withdrawn = writer.withdrew(painted);
+    if (withdrawn && withdrawn === override) override = null;
     const layer = painted !== undefined;
     // A cursor the element refuses is no cursor, as an empty one is: a refused override falls through to the base, a
     // refused base to `rest`. Decided before either tier is written, so both follow it.
     const taken = (cursor: ResolvedCursor | null): (Taken & { cursor: ResolvedCursor }) | null | undefined => {
       if (!cursor) return null;
       const css = cssOf(cursor, layer);
-      const wrote = elements.ask(el, css, stale);
+      const wrote = elements.ask(answerer, css, stale);
       return wrote && { cursor, css, wrote };
     };
     const over = taken(override);
@@ -306,15 +207,27 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     const under = taken(base);
     if (under === undefined) return;
     const want = { ownsBase, base: under && under.cursor, override: over && over.cursor };
-    if (!writePainted(painted, want) || stale()) return;
+    if (!writer.write(painted, want) || stale()) return;
+    const removed = writer.withdrew(painted);
+    if (removed && removed === override) {
+      override = null;
+      write();
+      return;
+    }
+    const effective = painted?.getOverride();
     let show: Taken | null = over ?? (ownsBase ? under : null);
+    if (effective && effective !== 'none' && show?.css !== 'none') {
+      const wrote = elements.ask(answerer, 'none', stale);
+      if (wrote === undefined) return;
+      show = wrote ? { css: 'none', wrote } : show;
+    }
     if (!show && ownsBase) {
       // Asked only when it would show. Refused, it is none, and '' clears what the sink showed before.
-      const wrote = rest === '' ? null : elements.ask(el, rest, stale);
+      const wrote = rest === '' ? null : elements.ask(answerer, rest, stale);
       if (wrote === undefined) return;
       show = wrote ? { css: rest, wrote } : NONE;
     }
-    elements.show(el, show, stale);
+    elements.show(style, show, stale);
   };
 
   return {
@@ -325,6 +238,7 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
       write();
     },
     setOverride(cursor) {
+      if (cursor?.kind === 'css' && override?.kind === 'css' && cursor.css === override.css && elements.beforeStore()) return;
       override = shown(cursor);
       write();
     },

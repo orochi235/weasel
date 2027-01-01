@@ -28,7 +28,7 @@ export interface HeadingParts {
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** `data-*` attributes a caller puts on the frame's root, for its own stylesheet to read. */
-export type FrameAttrs = { readonly [attr: `data-${string}`]: string | undefined };
+export type FrameAttrs = { readonly inert?: boolean; readonly [attr: `data-${string}`]: string | undefined };
 
 /** The attributes a motif spreads on the element it renders as the frame's root. */
 export interface RootProps extends FrameAttrs {

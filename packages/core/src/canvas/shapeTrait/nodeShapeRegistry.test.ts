@@ -117,3 +117,20 @@ describe('scene-scoped node shapes', () => {
     expect(findNodeShape(node)?.id).toBe('kit:rect-fallback');
   });
 });
+
+it('keeps shared built-ins while the default registry replaces one', () => {
+  const independent = createNodeShapes({ parent: null });
+  const builtIn = defaultNodeShapes.entries().find((entry) => entry.id === 'kit:image');
+  const replacement = { ...gem, id: 'kit:image' };
+  const release = registerNodeShape(replacement, { replace: true });
+  try {
+    expect(defaultNodeShapes.entries()).toContain(replacement);
+    expect(defaultNodeShapes.entries()).not.toContain(builtIn);
+    expect(independent.entries()).toContain(builtIn);
+    expect(independent.entries()).not.toContain(replacement);
+  } finally {
+    release();
+  }
+  expect(defaultNodeShapes.entries()).toContain(builtIn);
+  expect(independent.entries()).toContain(builtIn);
+});

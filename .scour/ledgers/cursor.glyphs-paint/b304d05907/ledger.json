@@ -109,6 +109,42 @@
    "at": "2026-12-27T06:54:24.222Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.398356,
+   "minutes": 1.9495,
+   "at": "2026-12-31T04:16:03.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4094334,
+   "minutes": 2.2012666666666667,
+   "at": "2026-12-31T04:18:37.453Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.456852,
+   "minutes": 13.531716666666666,
+   "at": "2026-12-31T04:32:23.062Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -904,6 +940,46 @@
      8
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "Calling setPointerFrom while a lazy pointer reader is being measured can start another measurement in the same frame",
+   "where": "packages/cursor/src/paintedCursorState.ts:141 (setPointerFrom), packages/cursor/src/paintedCursorState.ts:154 (current)",
+   "severity": "medium",
+   "scenario": "A custom surface subscribes with a synchronous draw that calls current(). Its lazy reader measures the current point and installs the reader for the next frame before returning. setPointerFrom emits immediately while the first read is still running, so that draw runs the replacement reader on the same stack. If each reader installs its successor, the draws recurse until the stack overflows. The store documents that a replacement reader runs on the next frame.",
+   "size": "function",
+   "cause": "synchronous notifications during pointer measurement",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A lazy pointer reader that triggers a newer draw while current() is measuring lets the outer draw then return its old pointer position, after the newer one",
+   "where": "packages/cursor/src/paintedCursorState.ts:161 (current)",
+   "severity": "low",
+   "scenario": "A custom surface subscribes with a synchronous redraw that reads current(). Its lazy pointer reader discovers that the pointer has moved to a replacement surface, calls setPointerFrom with the new surface's reader, and returns the old surface's last point. The setter immediately notifies, so the nested redraw consumes the new reader and draws at the new point. The outer current() then returns the old point, letting the outer draw overwrite the new one. No notification remains pending to put the cursor back. The replacement reader is documented to run on the next frame, so the newer position should survive.",
+   "size": "function",
+   "cause": "the reader can publish a synchronous notification while its old measurement is still in flight",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1274,12 +1350,18 @@
   "after": 33,
   "lines": 1346
  },
- "reviewAt": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+ "reviewAt": "846b193797efc3d6025a80de5983f3fe7969c4cc",
  "drifts": [
   {
    "after": 0,
    "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
    "to": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "3e8c60004b80f960c914f945d88e9c5c10519786",
+   "to": "846b193797efc3d6025a80de5983f3fe7969c4cc",
    "kept": 1
   }
  ],
@@ -1301,6 +1383,13 @@
    "after": 5,
    "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
    "to": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "changed": true
+  },
+  {
+   "run": 2590,
+   "after": 8,
+   "from": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "to": "3e8c60004b80f960c914f945d88e9c5c10519786",
    "changed": true
   }
  ],

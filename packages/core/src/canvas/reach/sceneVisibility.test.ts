@@ -14,7 +14,7 @@ import { createLodState } from '../lod/lodState';
 import { registerNodeShape } from '../shapeTrait/NodeShape';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
-type Data = { shape?: 'rect'; stroke?: unknown; background?: unknown };
+type Data = { shape?: 'rect'; fill?: unknown; stroke?: unknown; background?: unknown };
 type Layer = 'a' | 'b';
 type S = Scene<Data, Layer, Pose>;
 
@@ -29,6 +29,8 @@ function seeded(seed: number): () => number {
   };
 }
 
+/** On every mark, so each command the walks are compared by paints something. */
+const FILL = { paint: { color: '#00ff00' } };
 const STROKE = { paint: { color: '#000000' }, width: { px: 3 } };
 
 /** Commands as JSON, with every group that holds nothing painted left out: the walk drops those for a pruned subtree. */
@@ -80,7 +82,7 @@ function randomScene(rand: () => number, variant: Variant = {}): { scene: S; ids
       groups.push(g);
       ids.push(g);
     } else {
-      ids.push(scene.add({ kind: 'mark', layer: layer(), pose: pose(), data: { shape: 'rect', ...(rand() < 0.3 ? { stroke: STROKE } : {}) }, ...(parent ? { parent } : {}) }));
+      ids.push(scene.add({ kind: 'mark', layer: layer(), pose: pose(), data: { shape: 'rect', fill: FILL, ...(rand() < 0.3 ? { stroke: STROKE } : {}) }, ...(parent ? { parent } : {}) }));
     }
   }
   return { scene, ids, groups };
@@ -107,7 +109,7 @@ function edit(scene: S, ids: NodeId[], groups: NodeId[], rand: () => number): vo
     scene.remove(pick());
   } else if (r < 0.8) {
     const parent = groups.find((g) => scene.get(g) !== undefined);
-    ids.push(scene.add({ kind: 'mark', layer: 'a', pose: { x: rand() * 400, y: rand() * 300, width: 10, height: 10 }, data: { shape: 'rect' }, ...(parent && rand() < 0.5 ? { parent } : {}) }));
+    ids.push(scene.add({ kind: 'mark', layer: 'a', pose: { x: rand() * 400, y: rand() * 300, width: 10, height: 10 }, data: { shape: 'rect', fill: FILL }, ...(parent && rand() < 0.5 ? { parent } : {}) }));
   } else if (r < 0.9) {
     const id = pick();
     const to = groups.find((g) => scene.get(g) !== undefined && g !== id && !scene.ancestorsOf(g).includes(id));
