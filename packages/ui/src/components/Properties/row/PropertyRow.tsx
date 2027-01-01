@@ -6,6 +6,7 @@ import { RowPropertyHelp } from '../rowParts/PropertyHelp';
 import { drawn } from '../../MotifFrame/root';
 import { buttonKeys, ResetControl } from '../rowParts/ResetControl';
 import { useRowError } from '../rowParts/rowError';
+import { useNativeRowError } from '../rowParts/useNativeRowError';
 import { ROW_READOUT_ATTR } from '../rowParts/rowHelp';
 import { NOT_THE_CONTROL } from '../rowParts/resetFocus';
 import { InsideRow, useRowState } from '../rowParts/rowScope';
@@ -90,15 +91,9 @@ export function PropertyRow(props: PropertyRowProps) {
     readout,
     description,
     variant = 'default',
-    layout,
-    span,
-    hug,
     children,
     htmlFor,
     group,
-    className,
-    spacing,
-    align,
     hint,
     mixed = false, holds = true,
   } = props;
@@ -106,28 +101,9 @@ export function PropertyRow(props: PropertyRowProps) {
   const { auto, onAutoChange, onReset, changed = false, autoValue, error, note } = state;
   // A disabled row disables its control, and its help reads the reason.
   const { disabled, reason: why } = useDisabled(props);
-  const variantClass = variant === 'color' ? s.rowColor : variant === 'checkbox' ? s.rowCheckbox : '';
-  // Each variant already lays out one way; a class is only needed for the
-  // other one. The default variant stacks, so it needs `.rowInline`; color and
-  // checkbox read as a row, so they need `.rowBlock`.
   const intrinsic: PropertyRowLayout = variant === 'default' ? 'block' : 'inline';
-  const resolved = layout ?? intrinsic;
-  const layoutClass =
-    resolved === intrinsic ? '' : resolved === 'inline' ? s.rowInline : s.rowBlock;
-  const cls = propertyMetricClass(
-    [
-      s.row,
-      variantClass,
-      layoutClass,
-      span && s.span,
-      hug && !span && s.hug,
-      auto && s.rowAuto,
-    ]
-      .filter(Boolean)
-      .join(' '),
-    { spacing, align },
-    className,
-  );
+  const resolved = props.layout ?? intrinsic;
+  const cls = rowClass(props, variant, resolved === intrinsic ? undefined : resolved, auto);
   // A stacked row reads label, readout, control down the column, so its readout
   // belongs on the label line. An inline row would put a value of changing width
   // in front of the control, which then moves under the pointer as it changes.
@@ -159,6 +135,21 @@ export function PropertyRow(props: PropertyRowProps) {
   const hold = (node: ReactNode) => (
     <ReasonTold reason={why} by={helpId}>{holdScope(holds ? props : { ...props, disabled: false }, node)}</ReasonTold>
   );
+  const { invalid, describedBy, message } = useRowError(error);
+  const told = joined(note ? helpId : undefined, describedBy);
+  useNativeRowError(rowEl, labelEl, `[${ROW_ATTR}]`, labelId, group ? undefined : describedBy);
+  const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
+  const { target, claim, arrived } = useRowLabelTarget(rowEl, group ? undefined : htmlFor);
+  const field = useMemo(
+    // The help finds the row's control for itself; a value with no control to find, a readout's, takes it from here.
+    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy: told, invalid, claim, arrived }),
+    [group, htmlFor, labelId, label, told, invalid, claim, arrived],
+  );
+  const scope = useMemo(() => ({ ...state, label }), [state, label]);
+  const readoutField = useMemo(() => ({ labelId, label, describedBy: told, invalid }), [labelId, label, told, invalid]);
+  const secondary = (
+    <InsideRow scope={scope}><FieldScope value={readoutField}>{hold(readout)}</FieldScope></InsideRow>
+  );
   const head = (
     <span className={s.rowLabel} ref={labelRef}>
       {description || why || drawn(autoValue) || note !== undefined ? (
@@ -169,26 +160,16 @@ export function PropertyRow(props: PropertyRowProps) {
         name
       )}
       {onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} onReset={onReset} disabled={disabled} />}
-      {drawn(readout) && !trailing && <em className={s.readout} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em>}
+      {drawn(readout) && !trailing && <em className={s.readout} {...{ [ROW_READOUT_ATTR]: '' }}>{secondary}</em>}
     </span>
   );
-  const scope = useMemo(() => ({ ...state, label }), [state, label]);
-  const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em> : null;
-  const { invalid, describedBy, message } = useRowError(error);
-  const told = joined(note ? helpId : undefined, describedBy);
-  const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
-  const { target, claim, arrived } = useRowLabelTarget(rowEl, group ? undefined : htmlFor);
-  const field = useMemo(
-    // The help finds the row's control for itself; a value with no control to find, a readout's, takes it from here.
-    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy: told, invalid, claim, arrived }),
-    [group, htmlFor, labelId, label, told, invalid, claim, arrived],
-  );
-  // The readout in the head is the row's too: a slider's names itself after the label as its track does.
+  const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{secondary}</em> : null;
   const control = <InsideRow scope={scope}>{hold(children)}</InsideRow>;
+  const paired = resolved === 'inline' && variant !== 'color' && props.pairReadout;
   const body = (
     <FieldScope value={field}>
       {head}
-      {tail && props.pairReadout ? <span className={s.readoutPair}>{control}{tail}</span> : <>{control}{tail}</>}
+      {paired ? <span className={s.readoutPair}>{control}{tail}</span> : <>{control}{tail}</>}
       {message}
     </FieldScope>
   );
@@ -208,6 +189,31 @@ export function PropertyRow(props: PropertyRowProps) {
   );
 }
 
+function rowClass(
+  { span, hug, spacing, align, className }: PropertyRowProps,
+  variant: PropertyRowVariant,
+  layoutOverride: PropertyRowLayout | undefined,
+  auto: boolean | undefined,
+): string {
+  const variantClass = variant === 'color' ? s.rowColor : variant === 'checkbox' ? s.rowCheckbox : '';
+  const layoutClass =
+    layoutOverride === undefined ? '' : layoutOverride === 'inline' ? s.rowInline : s.rowBlock;
+  return propertyMetricClass(
+    [
+      s.row,
+      variantClass,
+      layoutClass,
+      span && s.span,
+      hug && !span && s.hug,
+      auto && s.rowAuto,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    { spacing, align },
+    className,
+  );
+}
+
 /**
  * What a row's `<label>` points at. A control that names itself keeps its own id and claims it, and the label
  * follows, or points at nothing when it carries no id, so the wrapping label activates the control inside it. While
@@ -219,26 +225,27 @@ function useRowLabelTarget(
   htmlFor: string | undefined,
 ): { target: string | null | undefined; claim?: (id: string | null) => () => void; arrived?: () => void } {
   const { target, claim, arrived, labelRef } = useLabelTarget(htmlFor ?? '');
-  const holds = (): boolean => {
-    if (!row || htmlFor === undefined || !row.isConnected) return false;
-    const el = targetOf(row, htmlFor);
-    return !!el && row.contains(el);
-  };
+  const holds = rowHoldsId(row, htmlFor);
   // Read from the tree as last committed, which a claim re-renders the row after. A control taking or dropping the row's
   // id with no claim to tell of it re-renders the row through the watch.
   const [, setSeen] = useState(false);
   useLayoutEffect(() => {
     if (!row || htmlFor === undefined) return undefined;
-    const watch = new MutationObserver(() => {
-      const el = targetOf(row, htmlFor);
-      setSeen(!!el && row.contains(el));
-    });
+    const read = () => setSeen(rowHoldsId(row, htmlFor));
+    read();
+    const watch = new MutationObserver(read);
     watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
     return () => watch.disconnect();
   }, [row, htmlFor]);
   useLayoutEffect(() => labelRef(row), [labelRef, row]);
   if (htmlFor === undefined) return { target: undefined };
-  return { target: holds() ? htmlFor : target, claim, arrived };
+  return { target: holds ? htmlFor : target, claim, arrived };
+}
+
+function rowHoldsId(row: HTMLElement | null, id: string | undefined): boolean {
+  if (!row || id === undefined || !row.isConnected) return false;
+  const el = targetOf(row, id);
+  return el !== null && row.contains(el);
 }
 
 /**

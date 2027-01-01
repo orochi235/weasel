@@ -7,6 +7,14 @@ import { isHtmlElement } from '../../../isHtmlElement';
 import type {} from '../../../kitSettings';
 
 const CONTROLS = `${TABBABLE}, output[data-readout]`;
+export function findRowControl(row: Element, serves: (node: HTMLElement) => boolean): HTMLElement | undefined {
+  const controls = [...row.querySelectorAll(CONTROLS)].filter(isHtmlElement).filter(serves);
+  const readout = controls.find((el) => el.matches('output[data-readout]'));
+  const fields = controls.filter((el) => !el.matches('output[data-readout]')
+    && !el.closest('[hidden], [inert]') && !el.matches('input[type="hidden"]'));
+  return fields.find(isTabbable) ?? fields[0] ?? readout;
+}
+
 /** On a part beside the label that is the row's control, not the row's own: a slider's editable readout. */
 export const ROW_READOUT_ATTR = 'data-row-readout';
 
@@ -72,11 +80,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     // One of this row's controls: what the help describes, what focus opens it on, and what keeps it open.
     const serves = (node: Node): boolean => !own(node) && inRow(node);
     const describe = (): void => {
-      const controls = [...row.querySelectorAll(CONTROLS)].filter(isHtmlElement).filter(serves);
-      const readout = controls.find((el) => el.matches('output[data-readout]'));
-      const fields = controls.filter((el) => !el.matches('output[data-readout]')
-        && !el.closest('[hidden], [inert]') && !el.matches('input[type="hidden"]'));
-      const first = fields.find(isTabbable) ?? fields[0] ?? readout;
+      const first = findRowControl(row, serves);
       if (first !== described) release();
       described = first;
       if (first && !first.getAttribute('aria-describedby')?.split(/\s+/).includes(id)) {

@@ -12,10 +12,13 @@
   "packages/ui/src/measureContext.ts",
   "packages/ui/src/nativeProps.ts",
   "packages/ui/src/nodeText.ts",
+  "packages/ui/src/onScrollAround.ts",
   "packages/ui/src/optionKey.ts",
   "packages/ui/src/overlays/blockFrame.ts",
   "packages/ui/src/overlays/overlayAnimation.ts",
-  "packages/ui/src/overlays/overlayFrame.module.css"
+  "packages/ui/src/overlays/overlayFrame.module.css",
+  "packages/ui/src/overlays/overlayFrame.ts",
+  "packages/ui/src/overlays/overlayOwner.tsx"
  ],
  "occasions": [
   {
@@ -127,6 +130,66 @@
    "at": "2026-12-20T04:36:01.952Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5245671000000001,
+   "minutes": 2.960916666666667,
+   "at": "2026-12-27T21:10:38.694Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.39329939999999997,
+   "minutes": 2.3678166666666667,
+   "at": "2026-12-27T21:13:10.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4206723,
+   "minutes": 2.59105,
+   "at": "2026-12-27T21:15:50.137Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41349099999999994,
+   "minutes": 2.4025166666666666,
+   "at": "2026-12-27T21:18:16.634Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4404412,
+   "minutes": 2.5622,
+   "at": "2026-12-27T21:21:02.734Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
   }
  ],
  "defects": [
@@ -1104,19 +1167,950 @@
      10
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "A closed popover can leave a scrollport wider than its content",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:133 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Open and close a popover inside an overflow-auto panel drawn with transform: scale(1.5), then shrink the panel from 400 to 200 CSS px. The absolutely positioned frame created for the popover keeps its old 400 px width in the DOM and creates horizontal overflow after the popover has gone.",
+   "fix": [
+    "packages/ui/src/components/Popover/Popover.tsx",
+    "packages/ui/src/components/Tooltip/Tooltip.tsx"
+   ],
+   "size": "design",
+   "cause": "cached frame stays mounted with stale geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D8",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A static zoomed portal host skips coordinate conversion",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:133 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Put a Popover in a static themed host with zoom: 2 and no positioned ancestors. The frame is skipped because the containing block is the root, and targetInBlockUnits also returns the original client coordinates because the root frame has scale 1. The popover's CSS offsets are still zoomed, placing it too far from the viewport origin.",
+   "fix": [
+    "packages/ui/src/overlays/blockFrame.ts"
+   ],
+   "size": "design",
+   "cause": "scale is inferred only from the containing block",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D9",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Positioned body hosts bypass the viewport placement correction.",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:131 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "A page sets body { position: relative; margin: 24px } and uses portalContainer={null} for a popover. Body is the browser's containing block for the absolute overlay, yet the frame code skips it and the unscaled target fallback leaves its rect unchanged. React Aria still gets the positioned-container geometry that the frame exists to correct.",
+   "size": "function",
+   "cause": "unconditional body exemption",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D13",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Overlay frames remain in the portal host after teardown.",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:135 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Mount a Tooltip in a positioned host and unmount the Tooltip while the host stays mounted. Frame creation appends a div and its boundary during render, and the callers never release them. The orphan stays in the host's DOM and can keep changing selectors such as `:last-child` after all overlay users are gone.",
+   "fix": [
+    "packages/ui/src/components/Popover/Popover.tsx",
+    "packages/ui/src/components/Tooltip/Tooltip.tsx"
+   ],
+   "size": "design",
+   "cause": "render-time DOM insertion without lifecycle ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D17",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A nested overlay provider loses to an outer React Aria portal target",
+   "where": "packages/ui/src/overlays/portalHost.tsx:92 (useOverlayTarget)",
+   "severity": "medium",
+   "scenario": "Inside an overlay rendered through useOverlayPortal().provide, mount a second OverlayPortalProvider for another themed container and render a bare Popover. The Popover uses the outer React Aria container before consulting the inner assignment, while overlays using useOverlayPortal directly use the inner container.",
+   "size": "function",
+   "cause": "precedence ignores the inner Weasel provider",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "ui.overlays-reorder",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "ui.overlays",
+       "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+       "id": "D5",
+       "sightings": [
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "ui.overlays-reorder",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Theme host lookup stays stale when the same ancestor changes its host attributes",
+   "where": "packages/ui/src/overlays/portalHost.tsx:126 (useOverlayPortal)",
+   "severity": "medium",
+   "scenario": "Mount a closed tooltip with its anchor under an ordinary element, apply a scoped theme to that same element after mount, and then open the tooltip. The anchor and choosing flag are stable, so the tooltip retains the old portal target and inherits the wrong theme.",
+   "size": "function",
+   "cause": "memo keys omit changes to DOM ancestry and host attributes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "ui.overlays-reorder",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "ui.overlays",
+       "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+       "id": "D6",
+       "sightings": [
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "ui.overlays-reorder",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Explicit body portals can mount outside the trigger's iframe.",
+   "where": "packages/ui/src/overlays/portalHost.tsx:101 (theBody)",
+   "severity": "medium",
+   "scenario": "Mount a Tooltip through a React portal into a same-origin iframe and give it `portalContainer={null}`. The provider targets the outer document's body. The tooltip is therefore absent from the iframe and its placement uses a trigger rect measured in a different viewport.",
+   "size": "function",
+   "cause": "body fallback uses the ambient document instead of the anchor's owner document",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "ui.overlays-reorder",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "ui.overlays",
+       "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+       "id": "D21",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "ui.overlays-reorder",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A hidden roving root admits explicitly hidden controls",
+   "where": "packages/ui/src/isRendered.ts:37 (drawnBelow)",
+   "severity": "medium",
+   "scenario": "A roving toolbar has visibility:hidden while closed and contains a button with its own inline visibility:hidden. The computed values match all the way to the toolbar, so the button is admitted as if it inherited visibility. When the toolbar opens, that button remains hidden and cannot serve as its entry tab stop.",
+   "size": "function",
+   "cause": "equal computed values treated as proof of inheritance",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Button measurement applies bold even when inline style says to inherit the weight",
+   "where": "packages/ui/src/nodeText.ts:57 (fontIn)",
+   "severity": "low",
+   "scenario": "Measure a Button label containing <strong style={{fontWeight: 'inherit'}}>Save</strong>. The browser takes the surrounding button's weight, but fontIn leaves the tag's bolder step in place and the layout measures Save as bold.",
+   "size": "line",
+   "cause": "CSS inherit falls through to the tag's default weight",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Custom popover boundaries accumulate under a persistent portal host",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:198 (createStandIn)",
+   "severity": "medium",
+   "scenario": "Show popovers in a positioned portal host from successive mounted views, each supplying its own boundary element. Each boundary adds a stand-in to the cached frame. Closing the popover removes at most the frame from the document, leaving all the stand-ins as its children. Their callbacks retain the old boundary elements, so a persistent host accumulates detached view DOM even when no popovers are open.",
+   "fix": [
+    "packages/ui/src/components/Popover/Popover.tsx"
+   ],
+   "size": "design",
+   "cause": "persistent frame children with no per-boundary release",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Overlay placement treats an SVG foreignObject containing block as the viewport",
+   "where": "packages/ui/src/overlays/blockFrame.ts:53 (blockFrame)",
+   "severity": "medium",
+   "scenario": "Portal a Menu into an HTML wrapper directly inside an SVG foreignObject at x=100 in a 2× viewBox, with no intervening positioned HTML ancestor. The foreignObject qualifies as the containing block, but blockFrame supplies a zero origin and unit scale. Menu placement writes client coordinates as local offsets, adding the foreignObject's offset and scaling them again.",
+   "size": "function",
+   "cause": "viewport fallback for non-HTML containing blocks",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "Rotated foreignObject content loses the SVG viewBox scale",
+   "where": "packages/ui/src/overlays/blockFrame.ts:75 (drawnFrame)",
+   "severity": "low",
+   "scenario": "Extend the browser test's 2× viewBox example to give the positioned HTML host rotate:90deg in place of scaleX(-1). The CSS matrix contains rotation alone. The non-upright branch bypasses the rect-based scale correction, so a local point at (40,30) maps back with incorrect offsets and a Menu using this frame misses its trigger.",
+   "size": "design",
+   "cause": "viewBox scale inferred only for upright matrices",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A rotated trigger's bounding box grows when converted back to frame coordinates",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:181 (rectInFrame)",
+   "severity": "medium",
+   "scenario": "Put a rectangular trigger and its portaled Popover under the same 45-degree rotation. The trigger's client bounding box encloses the rotated rectangle. Mapping the entire client box back and boxing it again makes a 100×30 local trigger into a 130×130 target. Top or bottom placement uses a padded edge and leaves the popover away from the trigger.",
+   "size": "design",
+   "cause": "client bounding rectangle used in place of transformed trigger corners",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Popover/Popover.tsx",
+    "packages/ui/src/components/Tooltip/Tooltip.tsx",
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "Framed popovers use layout viewport bounds during pinch zoom",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:46 (visibleRegion)",
+   "severity": "medium",
+   "scenario": "Pinch zoom and pan a mobile page, then open a Popover portaled into a positioned themed container. The frame bounds begin at layout viewport (0,0) and span its full width and height. React Aria sees a custom frame boundary and uses those bounds for flipping and shifting, allowing a popover to extend outside the visible viewport even when it would fit on the other side of the trigger.",
+   "size": "function",
+   "cause": "visual viewport offset and dimensions omitted",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Exit animation detection misses an existing animation activated by exit styles",
+   "where": "packages/ui/src/overlays/overlayAnimation.ts:58 (useAnimationEnd)",
+   "severity": "low",
+   "scenario": "A Tooltip has a finite fade-out CSS animation set to animation-play-state:paused while open and running under [data-exiting]. Closing it resumes the existing CSSAnimation. The pre-exit WeakSet includes that object, so useAnimationEnd removes the tooltip immediately instead of letting the exit fade run.",
+   "size": "function",
+   "cause": "animation identity used as proof that exit styles did not start playback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A scaled-down popover frame can get a zero maximum height with room below its trigger",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:82 (measureAsFrame)",
+   "severity": "medium",
+   "scenario": "With an 800px-high viewport, a full-viewport portal host at scale(.5) gives the frame a local height of 1600px. A bottom Popover whose trigger ends at client y=500 has room for a short panel, and the target rect reports its local bottom at 1000. React Aria's getMaxHeight still caps the frame boundary's bottom with the raw visualViewport.height of 800, yielding zero available height below the trigger.",
+   "size": "design",
+   "cause": "React Aria combines frame-local geometry with the unconverted visual viewport",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A clipping body is skipped even when it contains the overlay",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:47 (visibleRegion)",
+   "severity": "medium",
+   "scenario": "Give html overflow:hidden and a 300px-high body transform:translateZ(0) and overflow:hidden. Open a bottom Popover from a trigger near the body's bottom with its portal in the body. The transformed body contains and clips the frame, but visibleRegion stops before testing it, offering the full viewport as placement space. The popover can open below the trigger and be clipped instead of flipping into the body.",
+   "size": "function",
+   "cause": "unconditional body exclusion from clip walk",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Overlay ownership is lost across a shadow root inside an overlay",
+   "where": "packages/ui/src/overlays/overlayOwner.tsx:46 (isOwnedOverlay)",
+   "severity": "medium",
+   "scenario": "An OverlayOwner marks a Popover that contains a web component. Call isOwnedOverlay on an input inside that component's open shadow root, for example after reading the deepest active element. Element.closest stops at the shadow root, so the helper reports false for focus inside the owned overlay.",
+   "size": "function",
+   "cause": "DOM ancestor walk stops at the shadow boundary",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "ui.overlays-reorder",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A light-DOM tree misses scrolls in a closed shadow slot's scroller",
+   "where": "packages/ui/src/onScrollAround.ts:7 (onScrollAround)",
+   "severity": "low",
+   "scenario": "Put a Tree with an external drag marker in a custom element's light DOM, assigned to a slot inside a scrolling div in its closed shadow root. Scrolling that div with the pointer still moves the rows under the marker. The closed slot is unavailable via assignedSlot, so the helper listens in the document only, and the non-composed scroll event never reaches it. The marker stays stale until a move or render.",
+   "size": "design",
+   "cause": "scroll roots discovered only through exposed slot ancestry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Tree/useOutsideDrop.ts",
+    "packages/ui/src/components/Tree/useTreeDrag.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Ancestor clipping is lost when a rotated frame converts its visible bounds",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:160 (targetInFrame)",
+   "severity": "medium",
+   "scenario": "A popover is hosted by an overflow-hidden panel rotated 45 degrees. visibleRegion uses the padding box's client bounding rectangle, then targetInFrame inverse-maps that bounding rectangle again. For a square whose client bounding rectangle is entirely on screen, the resulting local box is twice as wide and tall as the scrollport. The placement engine can put the popover in the extra area, where it is clipped.",
+   "size": "design",
+   "cause": "axis-aligned bounding boxes used as invertible geometry",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "CSS zoom between the frame and its containing block is dropped in browsers without currentCSSZoom",
+   "where": "packages/ui/src/overlays/blockFrame.ts:54 (blockFrame)",
+   "severity": "medium",
+   "scenario": "Open a Popover in a static 2× CSS zoom wrapper in a browser that supports zoom but does not expose currentCSSZoom. overlayFrameFor detects the wrapper's scale from its drawn width and creates a frame. blockFrame then reads a zoom ratio of one for the frame and its viewport containing block. The frame's CSS width is written in client pixels and zoomed again, so it offers too much room and places the popover off its trigger.",
+   "size": "function",
+   "cause": "zoom detection and offset conversion use different fallbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Font resets inside formatted labels are measured with the enclosing font",
+   "where": "packages/ui/src/nodeText.ts:50 (fontIn)",
+   "severity": "medium",
+   "scenario": "Measure a Button with `domButton.measure` using `<strong><span style={{ fontWeight: 'initial' }}>Save</span></strong>` as its label. CSS draws the span at normal weight, but measurement uses the inherited bolder step and can reserve too much width. An inline `fontStyle: 'initial'` inside an italic label has the same problem. An explicit `inherit` on a formatting tag also fails to override that tag's default.",
+   "size": "design",
+   "cause": "CSS initial values fall through to the inherited run",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui-logic/src/button.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "An ignored inline rotation still rotates the overlay coordinate frame",
+   "where": "packages/ui/src/overlays/blockFrame.ts:96 (drawnTransform)",
+   "severity": "low",
+   "scenario": "Use a `position: relative` portal host inside a non-replaced inline span styled with `rotate: 15deg`. The browser ignores the span's rotation because the inline box is not transformable. The overlay frame still composes that rotation, mapping ordinary horizontal and vertical offsets onto slanted axes.",
+   "size": "function",
+   "cause": "transform composition does not check whether the box is transformable",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A fixed caller boundary gets an extra page scroll offset",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:193 (createStandIn)",
+   "severity": "medium",
+   "scenario": "On a vertically scrolled page, pass a fixed sidebar as `Popover.boundaryElement` and portal into a positioned container. The stand-in's rect leaves out the page-scroll compensation because the source boundary is fixed. React Aria reads the stand-in as absolute and adds the page scroll, so the fixed sidebar's boundary is shifted by the scroll distance and flipping or clipping uses the wrong edge.",
+   "size": "function",
+   "cause": "rect encoding uses the represented element's position instead of the stand-in's position",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A boxless roving item becomes the tab stop while its root is hidden",
+   "where": "packages/ui/src/isRendered.ts:26 (drawnBelow)",
+   "severity": "medium",
+   "scenario": "Set the first item in a roving toolbar to `display: contents` and mount the toolbar in a hidden section. The fallback accepts the boxless item and can give it the sole tab stop. Revealing an ancestor outside the watched toolbar does not recalculate the stop, and Chromium cannot focus the boxless item, so Tab skips the toolbar.",
+   "size": "line",
+   "cause": "style fallback accepts an element with no principal box",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A tooltip can remain mounted indefinitely when its exit animation pauses",
+   "where": "packages/ui/src/overlays/overlayAnimation.ts:64 (useAnimationEnd)",
+   "severity": "low",
+   "scenario": "Style a tooltip with a finite exit keyframe animation and let an application motion toggle apply `animation-play-state: paused` after the tooltip starts closing. The animation passed the initial running check, and pausing neither fulfills nor rejects its finished promise. The closed tooltip stays mounted, along with its portal frame, until motion resumes. An entry animation paused in flight similarly keeps its entering state.",
+   "size": "function",
+   "cause": "animation completion is inferred from a one-time play-state check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Image-map focusability accepts a map identified solely by ID",
+   "where": "packages/ui/src/isRendered.ts:42 (areaIsRendered)",
+   "severity": "low",
+   "scenario": "In a scoped dialog, render an image with `usemap=\"#regions\"` and a `<map id=\"regions\">` with a linked area. The image-map association requires the map's name. The ID fallback counts the area as rendered anyway, so the DOM focus scope can pick an area the browser did not attach to the image.",
+   "size": "line",
+   "cause": "ID fallback for name-based image-map association",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A rotated clipping container lets the placement boundary extend past its edges",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:54 (visibleRegion)",
+   "severity": "medium",
+   "scenario": "Place a Callout near the edge of a 200px square portal host with `transform: rotate(45deg); overflow: hidden`. Its padding box becomes a roughly 283px client-axis bounding square. Converting that square back to local bounds gives a roughly 400px square, so the callout can be placed in an area the host clips instead of flipping to fit inside its actual 200px padding box.",
+   "size": "design",
+   "cause": "clipping rect expanded by bounding it in both coordinate spaces",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A roving control cannot be selected while its root skips its contents",
+   "where": "packages/ui/src/isRendered.ts:16 (isRendered)",
+   "severity": "medium",
+   "scenario": "A roving bar uses content-visibility: hidden while staging. In a browser with checkVisibility, its button returns false and the root returns true because the root itself still has a box. The early return skips the below-root walk, so the staged bar loses a keyboard entry candidate that will be visible when the root shows its contents.",
+   "size": "function",
+   "cause": "box visibility used as descendant visibility",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A perspective-transformed host uses an affine overlay map, so overlays are misplaced",
+   "where": "packages/ui/src/overlays/blockFrame.ts:71 (drawnFrame)",
+   "severity": "low",
+   "scenario": "A Popover is opened inside a card tilted with perspective(500px) rotateY(30deg). A client offset near the left edge and the same client offset near the right edge convert using one matrix scale even though the card's perspective changes scale across its surface. The overlay acquires a visible offset from the trigger.",
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ],
+   "size": "design",
+   "cause": "projective transforms reduced to a linear two-axis mapping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "An unrelated mount animation holds Tooltip's entering styles",
+   "where": "packages/ui/src/overlays/overlayAnimation.ts:58 (useAnimationEnd)",
+   "severity": "medium",
+   "scenario": "A Tooltip class runs a finite highlight animation on mount, independently of data-entering. Even if the entry marker only sets opacity to zero and no animation of its own, the hook waits for the highlight. The default opacity transition starts only once the highlight finishes, leaving the tooltip invisible in the meantime.",
+   "size": "function",
+   "cause": "entry waits for every running finite animation on the element",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A transformed document root is treated as an untransformed viewport",
+   "where": "packages/ui/src/overlays/blockFrame.ts:53 (blockFrame)",
+   "severity": "medium",
+   "scenario": "A page applies transform: scale(0.8) to html and opens a fixed context menu at the pointer without another transformed ancestor. The transformed root is the menu's containing block, but the returned frame has unit scale and zero origin. Writing client coordinates as CSS offsets places the menu away from the pointer.",
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ],
+   "size": "design",
+   "cause": "the document element stands for both an actual containing box and the viewport",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Server rendering a placed toolbar throws",
+   "where": "packages/ui/src/components/ToolbarDock/barHosts.ts:27 (useBarHosts)",
+   "severity": "medium",
+   "scenario": "Render a ToolbarDock with a top dock and one assigned toolbar using ReactDOMServer → the render calls document.createElement and throws before the workspace can render. The dock needs a server-safe rendering path.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+   ],
+   "size": "design",
+   "cause": "DOM host creation during render",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.ToolbarDock",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Overlay ownership is lost across a shadow root inside an overlay",
+   "where": "packages/ui/src/overlays/overlayOwner.tsx:46 (isOwnedOverlay)",
+   "severity": "medium",
+   "scenario": "An OverlayOwner marks a Popover that contains a web component. Call isOwnedOverlay on an input inside that component's open shadow root, for example after reading the deepest active element. Element.closest stops at the shadow root, so the helper reports false for focus inside the owned overlay.",
+   "size": "function",
+   "cause": "DOM ancestor walk stops at the shadow boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D58",
+     "sightings": [
+      11,
+      12,
+      13,
+      14,
+      15
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.overlays-reorder",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Overlay ownership is lost across a shadow root inside an overlay",
+   "where": "packages/ui/src/overlays/overlayOwner.tsx:46 (isOwnedOverlay)",
+   "severity": "medium",
+   "scenario": "An OverlayOwner marks a Popover that contains a web component. Call isOwnedOverlay on an input inside that component's open shadow root, for example after reading the deepest active element. Element.closest stops at the shadow root, so the helper reports false for focus inside the owned overlay.",
+   "size": "function",
+   "cause": "DOM ancestor walk stops at the shadow boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.overlays-reorder",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "ui.overlays",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D74",
+     "sightings": [],
+     "from": {
+      "area": "ui.overlays-reorder",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "ui.overlays",
+       "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+       "id": "D58",
+       "sightings": [
+        11,
+        12,
+        13,
+        14,
+        15
+       ]
+      }
+     }
+    }
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.part1",
  "lines": 850,
  "firstArea": "ui.part1_3",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "db0b02a2864ae2b8b3434b1c9885d81f14c10d21",
  "fixMoves": [
   {
    "run": 331,
    "after": 5,
    "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
    "to": "6e019c44bd0f2a041765fc3c445a5c880f6eb9f3",
+   "changed": true
+  },
+  {
+   "run": 811,
+   "after": 10,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "111a57b98cc57cb0b6d982810b0d0e2fcdc512c2",
    "changed": true
   }
  ],
@@ -1129,6 +2123,24 @@
    "from": "6e019c44bd0f2a041765fc3c445a5c880f6eb9f3",
    "to": "74c267747c182e4080eb8fbfbee024b945811c2a",
    "changed": false
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "111a57b98cc57cb0b6d982810b0d0e2fcdc512c2",
+   "to": "111a57b98cc57cb0b6d982810b0d0e2fcdc512c2",
+   "changed": false
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "111a57b98cc57cb0b6d982810b0d0e2fcdc512c2",
+   "to": "111a57b98cc57cb0b6d982810b0d0e2fcdc512c2",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1139,6 +2151,13 @@
    "kept": 0.912,
    "gained": 3,
    "lost": 2
+  },
+  {
+   "after": 10,
+   "from": "111a57b98cc57cb0b6d982810b0d0e2fcdc512c2",
+   "to": "db0b02a2864ae2b8b3434b1c9885d81f14c10d21",
+   "kept": 0.868,
+   "gained": 3
   }
  ]
 }
