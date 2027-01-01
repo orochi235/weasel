@@ -265,10 +265,13 @@ it('a file and the stores over it agree, whatever a person and the app do to it'
         if (wasIn && isOwing(owed)) seen.count('waited');
         if (isOwing(owed)) {
           seen.count('landed');
-          // A reset makes no file.
+          // An already-satisfied lock request can leave the file text and version alone.
+          const changedLocks = [...due.locks].some((path) => !hand.means.locks.has(path)) || due.locks.size !== hand.means.locks.size;
           if (existsSync(file.path)) {
             const held = file.json();
-            expect([held.$version, Object.hasOwn(held, 'max'), held.mine]).toEqual([NOW, false, hand.mine === undefined ? undefined : { n: hand.mine }]);
+            if (owed.values.size > 0 || changedLocks || file.read() !== hand.left) {
+              expect([held.$version, Object.hasOwn(held, 'max'), held.mine]).toEqual([NOW, false, hand.mine === undefined ? undefined : { n: hand.mine }]);
+            }
             for (const [path, value] of owed.values) expect(held[path]).toBe(value);
           }
           hand.left = undefined;

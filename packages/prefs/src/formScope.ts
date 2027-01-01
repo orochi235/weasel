@@ -2,7 +2,8 @@
 // at the option, and where it comes from. Pure.
 
 import { getOwn } from '@weasel-js/registry';
-import { isPrefScope, type PrefGroup, type PrefSelection, PREF_ELSE, prefOverrideOptions, prefOverridesOf, prefScopeSupplier } from '@weasel-js/prefs-schema';
+import { isPrefScope, type PrefGroup, type PrefSelection, PREF_ELSE, prefOverrideOptions, prefOverridesOf } from '@weasel-js/prefs-schema';
+import { prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { type FormLeaf, formLeaves, optionLabel, type PrefScopeHeld, suppliedHere } from './formLeaf';
 import { type FormPlaces, formPlaces } from './formPlace';
 import type { PrefsStore } from './store';

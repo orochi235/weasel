@@ -16,7 +16,7 @@ it('reports member edits blocked in an unscoped read-only form', () => {
 
 it('preserves the other options when a scoped form receives an entire scope', () => {
   const kept = testStorage({ n: where({ ui: 7, core: 8 }) });
-  const store = openPrefsSync(schema, { storage: kept.storage });
+  const store = openPrefsSync(schema, { storage: kept.storage, prefix: '' });
   const reader = createFormReader(store, { selector: 'where', option: 'ui' });
   using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   expect(reader.canEditAt('n', { where: 'ui' })).toBe(true);
