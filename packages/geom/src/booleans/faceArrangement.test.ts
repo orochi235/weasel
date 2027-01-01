@@ -3,6 +3,7 @@ import polygonClipping from 'polygon-clipping';
 import { pathToMultiPolygon, type MultiPolygon, type Ring } from './adapter';
 import { pathDividePieces, pathFaceArrangement, pathFacePieces } from './ops';
 import { pathFromD } from '../paths/pathFromD';
+import { transformPath } from '../paths/transformPath';
 import type { Path, PolygonPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
 
@@ -165,6 +166,9 @@ it('preserves thin faces translated along their long axes', () => {
   expect(pathDividePieces(vertical)).toHaveLength(1);
   expect(pathDividePieces(horizontal)).toHaveLength(1);
   expect(pathFaceArrangement([vertical, horizontal]).faces).toHaveLength(2);
+  const c = Math.cos(0.1), s = Math.sin(0.1);
+  const rotated = transformPath({ ...vertical, y: 0 }, [c, s, -s, c, 0, 1e9]);
+  expect(pathDividePieces(rotated)).toHaveLength(1);
 });
 
 it('cuts a shallow but resolved crossing in a face arrangement', () => {

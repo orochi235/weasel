@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PolygonPath } from '../path';
+import { PathBuilder } from './builder';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { pathFromD } from './pathFromD';
 import { snipPathAt } from './snipPath';
@@ -152,4 +153,14 @@ it('prefers a stroke with length when a dot lies on it', () => {
   const path = pathFromD('M5 5 L5 5 M0 5 H10');
   const result = snipPathAt(path, [pathFromD('M5 0 V10')], { x: 5, y: 5 })!;
   expect(coords(result.removed)).toEqual([5, 5, 10, 5]);
+});
+
+it('keeps the source frame while folding a retained snip corner', () => {
+  const path: PolygonPath = {
+    ...new PathBuilder().setOrigin(0, 0).moveTo(0, 0).lineTo(100, 0).lineTo(100, 60).lineTo(1e6, 60).build(),
+    corners: [null, { shape: 'bevel', radius: 8 }],
+  };
+  const result = snipPathAt(path, [pathFromD('M0.01 -5 V5 M10 -5 V5')], { x: 5, y: 0 })!;
+  expect(coords(result.path).slice(0, 4)).toEqual([0, 0, Math.fround(0.01), 0]);
+  expect(result.path.corners).toContainEqual({ shape: 'bevel', radius: 8 });
 });
