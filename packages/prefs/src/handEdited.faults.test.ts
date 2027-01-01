@@ -231,3 +231,24 @@ it('keeps defaults when a newer file replaces an empty first read', async () => 
   await until(() => !store.writable, 'the fault');
   expect(store.get('gates.max')).toBe(10);
 });
+
+it.each([false, true])('applies requested locks to the file it lands on (watch %s)', async (watch) => {
+  const file = fileOf({ $version: 2, $locks: ['gates.max'] });
+  const store = storeOver(file.open({ watch }));
+  file.write(text({ $version: 2, $locks: ['gates.max', 'gates.limit'] }));
+  store.unlock(['gates.max', 'gates.limit'], { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(file.json()).not.toHaveProperty('$locks');
+
+  store.lock('gates.max', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  file.write(text({ $version: 2 }));
+  store.lock('gates.max', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(store.layers()[0]?.locks).toEqual(['gates.max']);
+
+  file.write(text({ $version: 2, $locks: ['gates.max', 'gates.limit'] }));
+  store.unlock('gates.limit', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(store.layers()[0]?.locks).toEqual(['gates.max']);
+});

@@ -12707,3 +12707,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2650): A change to a live selector's parents invalidates
   member editability for forms that use the selector, including queries for options the form never lists.
+
+## Lock requests against hand-edited preference files
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): Explicit lock and unlock requests apply to the
+  paths named by the caller against the file as it exists when the write lands.

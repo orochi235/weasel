@@ -174,9 +174,7 @@ function run(store: PrefsStore<PrefGroup>, each: typeof write extends fc.Arbitra
     else (owed.emptied ??= new Set()).add(each.path);
     store.reset(each.path, { layer: 'machine' });
   } else {
-    const { locks, writable } = store.layers()[1]!;
     const isLock = each.does === 'lock';
-    if (locks.includes(each.path) === isLock && (isLock || writable)) return;
     owed.locks.set(each.path, isLock);
     store[each.does](each.path, { layer: 'machine' });
   }
