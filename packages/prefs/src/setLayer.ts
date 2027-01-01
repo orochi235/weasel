@@ -2,7 +2,7 @@
 // the layers a store has: reading them, and sending what was written to them,
 // those it has left behind included.
 
-import { createKeyedEmitter } from '@weasel-js/registry';
+import { createEmitter, createKeyedEmitter } from '@weasel-js/registry';
 import { emptyLayer, isFixedSource, type LayerCache, type LayerState, type PrefCacheLayers, type PrefLayerSource, type StoreCache } from './layers';
 import type { OpenedLayers } from './layeredSource';
 import type { Snapshot, Snapshots } from './snapshot';
@@ -36,7 +36,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   /** What waits on layers that may be replaced before it is done. */
   const askedAgain = createKeyedEmitter<undefined>();
   const replacing = createKeyedEmitter<undefined>();
-  const waiting = new Set<(detached: StoreCache) => void>();
+  const ended = createEmitter<[detached: StoreCache]>();
   let replaced = 0;
 
   const leave = ({ cache, stop }: LayerState): void => {
@@ -53,28 +53,29 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
 
   /** What `ask` answers of the layers there are by the time it does: it is asked again whenever one is replaced. */
   const ofLayersNow = <T>(ask: (cache: StoreCache) => Promise<T>): Promise<T> => new Promise((resolve, reject) => {
+    let isDone = false;
     const finish = (): void => {
+      isDone = true;
       stop();
-      waiting.delete(onClose);
-    };
-    const onClose = (detached: StoreCache): void => {
-      finish();
-      resolve(ask(detached));
+      stopEnded();
     };
     const again = (): void => {
       const at = replaced;
       ask(opened.storedNow()).then((answer) => {
-        if (at !== replaced || !waiting.has(onClose)) return;
+        if (at !== replaced || isDone) return;
         finish();
         resolve(answer);
       }, (error: unknown) => {
-        if (at !== replaced || !waiting.has(onClose)) return;
+        if (at !== replaced || isDone) return;
         finish();
         reject(error);
       });
     };
     const stop = open ? askedAgain.subscribe(undefined, again) : () => {};
-    waiting.add(onClose);
+    const stopEnded = ended.subscribe((detached) => {
+      finish();
+      resolve(ask(detached));
+    });
     again();
   });
 
@@ -90,7 +91,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
     beforeSetLayer: (heard) => isClosed() ? () => {} : replacing.subscribe(undefined, heard),
     endReads: (detached) => {
       replacing.clear(undefined);
-      for (const end of waiting) end(detached);
+      ended.emit(detached);
     },
     setLayer: (name, source) => {
       const refusal = refusalOf(name);
