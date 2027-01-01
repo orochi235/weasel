@@ -171,7 +171,9 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
       const [sx, sy] = worldToScreen(worldX, worldY, t);
       const hits = hitsAt(hud, sx, sy);
       if (!hits) return null;
-      const cursor = cursorOf(hits.top, sx, sy);
+      const pointer = hits.claimants.pointer;
+      const cursor = cursorOf(hits.top, sx, sy)
+        ?? (pointer && pointer !== hits.top ? cursorOf(pointer, sx, sy) : undefined);
       // Report which widget each gesture goes to. `<SceneCanvas>` folds this
       // into its `affordanceAt` thunk, so the hit reaches actions as an
       // `AffordanceHit` of kind `layer:weasel-hud` carrying this payload.

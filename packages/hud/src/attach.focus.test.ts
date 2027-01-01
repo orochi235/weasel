@@ -510,3 +510,9 @@ it('does not let a disposed widget claim the press above a live widget', () => {
   press(el, 5, 5);
   expect(hud.focused).toBe(a.w);
 });
+
+it('uses the pointer claimant cursor beneath a wheel-only widget', () => {
+  hud.add(box('pointer', 0, [], { cursorAt: () => 'pointer' }).w);
+  hud.add(box('wheel', 0, [], { claims: ['wheel'] }).w);
+  expect(api.hitTestExtras(5, 5)?.hit.cursor).toBe('pointer');
+});
