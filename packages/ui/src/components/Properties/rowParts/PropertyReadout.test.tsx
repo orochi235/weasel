@@ -107,3 +107,14 @@ it('accepts typed enum fields and can display an enum without an edit handler', 
   expect(shown('Align')).toBe('Right');
   expect(shown('Snap')).toBe('On');
 });
+
+it('shows the font picker’s fallback label for an unavailable family', () => {
+  render(
+    <>
+      <PropertyControl kind="font-family" value="Unavailable Test Family" onChange={noop} />
+      <PropertyReadout kind="font-family" name="Family" value="Unavailable Test Family" />
+    </>,
+  );
+  expect(shown('Family')).toMatch(/^Unavailable Test Family — not loaded/);
+  expect(screen.getByRole('button').textContent).toContain(shown('Family'));
+});

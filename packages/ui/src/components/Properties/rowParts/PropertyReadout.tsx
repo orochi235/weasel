@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { paintKindOf } from '@weasel-js/paint-kinds';
 import { qty } from '@weasel-js/quantity';
 import { solidColorOf, INHERIT, withAlpha01 } from '@weasel-js/paint';
-import { fontWeightLabel } from '../../FontOptions/fontOptions';
+import { fontWeightLabel, useSelectedFontFamilyLabel } from '../../FontOptions/fontOptions';
 import { useFieldLocale } from '../../../useFieldLocale';
 import { defaultDisplay } from '../number/NumberControls';
 import type { PropertyControlProps, PropertyNumberFieldProps } from '../controls/fieldTypes';
@@ -61,8 +61,9 @@ function readoutBody(p: ReadoutProps<PropertyControlProps>): ReactNode {
       return paintKindOf(p.value)?.label ?? p.value.kind;
     }
     case 'string':
-    case 'font-family':
       return p.value ? p.value : none();
+    case 'font-family':
+      return p.value ? <FontFamilyText value={p.value} weight={p.weight} style={p.fontStyle} /> : none();
     case 'font-weight':
       return p.value === undefined ? none() : fontWeightLabel(p.value);
     default: {
@@ -70,6 +71,10 @@ function readoutBody(p: ReadoutProps<PropertyControlProps>): ReactNode {
       return String((_exhaustive as { value?: unknown }).value ?? '');
     }
   }
+}
+
+function FontFamilyText({ value, weight, style }: { value: string; weight?: number; style?: 'normal' | 'italic' }) {
+  return useSelectedFontFamilyLabel(value, weight, style);
 }
 
 function none(): ReactNode {
