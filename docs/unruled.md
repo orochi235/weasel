@@ -12676,3 +12676,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Preference file version keys
 
 - 2027-01-01 (the ruling’s direction, scour fix 2649): A version key is either the root `$version`, separated from its prefix by a non-identifier character, or belongs to a prefix explicitly opened by that adapter. Ordinary preference names can end in `$version`. Use a separator so other readers recognize the layer.
+
+## Overlapping preference reset targets
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): When multiple leaves in a reset name one storage path, the first leaf in walk order defines its reset value. Repeating the reset leaves that value in place.

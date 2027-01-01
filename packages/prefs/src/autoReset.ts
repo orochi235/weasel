@@ -145,7 +145,15 @@ export function resetPlan(
   isAtReset?: (path: string, leaf: PrefLeaf) => boolean,
   alias?: (leaf: PrefLeaf, path: string) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
-  return prefResets(node, path, alias).flatMap((r) => {
+  return resetEntries(prefResets(node, path, alias), read, isAtReset);
+}
+
+export function resetEntries(
+  entries: readonly PrefResetEntry[],
+  read: (path: string, leaf: PrefLeaf) => LeafReading | undefined,
+  isAtReset?: (path: string, leaf: PrefLeaf) => boolean,
+): ResetWrite[] {
+  return entries.flatMap((r) => {
     const reading = read(r.path, r.leaf);
     if (reading === undefined || (isAtReset ? isAtReset(r.path, r.leaf) : readingIsAtReset(r.leaf, reading))) return [];
     return [{ path: r.path, leaf: r.leaf, value: r.auto && reading.auto !== undefined ? AUTO : prefStoredReset(r.leaf) }];
