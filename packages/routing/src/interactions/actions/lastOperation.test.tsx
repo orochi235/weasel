@@ -398,6 +398,32 @@ describe('the last operation', () => {
     expect(doc.width).toBe(16);
   });
 
+  it('continues keeping values after a tuning throws and declines a reentrant adjustment', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { registry, store, history, doc } = setup();
+    const kept = vi.fn();
+    const nested = vi.fn();
+    let saving = false;
+    act(() => {
+      registry.tune('widen', { bindKeep: () => () => { throw new Error('bound writer'); } });
+      registry.tune('widen', { keep: () => { throw new Error('writer'); } });
+      registry.tune('widen', { keep(params) {
+        kept(params);
+        if (saving) return;
+        saving = true;
+        nested(store.adjust({ by: 6 }));
+      } });
+      registry.trigger(dynamicActionId('widen'), { by: 3 });
+      expect(store.adjust({ by: 4 })).toBe(true);
+    });
+    expect(kept).toHaveBeenCalledExactlyOnceWith({ by: 4 });
+    expect(nested).toHaveBeenCalledExactlyOnceWith(false);
+    expect(history.undoDepth()).toBe(1);
+    expect(doc.width).toBe(14);
+    expect(store.get()?.values).toEqual({ by: 4 });
+    error.mockRestore();
+  });
+
   it('draws a tuning’s form beside the action’s own, and hands its values back to the tuning', () => {
     const { doc, registry, store } = setup();
     const kept: Readonly<Record<string, unknown>>[] = [];

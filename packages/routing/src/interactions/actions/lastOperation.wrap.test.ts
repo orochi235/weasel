@@ -1,5 +1,5 @@
 /** `LastOperationKeeper.wrap` on its own, under a host with one history and no selection. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHistory, type Op } from '@weasel-js/history';
 import { pref } from '@weasel-js/prefs-schema';
 import type { Action } from './action';
@@ -23,6 +23,62 @@ function hostFor(run: (params: Record<string, unknown>) => void, history = creat
 }
 
 describe('LastOperationKeeper.wrap', () => {
+  it('releases the entry watcher if resolving control tunings throws', () => {
+    const history = createHistory({});
+    const off = vi.fn();
+    vi.spyOn(history, 'observe').mockReturnValue(off);
+    const action: Action = {
+      id: 'a', label: 'A', params: pref.group('A', { n: pref.number('N', 1) }),
+      invoker: { timing: 'ongoing', replays: true, start: () => ({}) },
+    };
+    const tuned = tuneAction(action, [{ params: () => { throw new Error('settings'); } }]);
+    const wrapped = new LastOperationKeeper(() => {}).wrap(tuned, hostFor(() => {}, history)).invoker as OngoingInvoker;
+    const ctx: InvocationCtx = {
+      deps: {}, world: { x: 0, y: 0 }, params: {},
+      modifiers: { shift: false, ctrl: false, alt: false, meta: false },
+    };
+    expect(() => wrapped.start(ctx)).toThrow('settings');
+    expect(off).toHaveBeenCalledOnce();
+  });
+
+  it('runs the action when a tuning cannot bind its writer', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const history = createHistory({});
+    const keeper = new LastOperationKeeper(() => {});
+    const host = hostFor(() => {}, history);
+    host.bindKeep = () => { throw new Error('writer'); };
+    const action: Action = {
+      id: 'a', label: 'A', params: pref.group('A', { n: pref.number('N', 1) }),
+      invoker: { timing: 'immediate', run() { history.applyOps([noop], 'Edit'); } },
+    };
+    const wrapped = keeper.wrap(action, host).invoker as ImmediateInvoker;
+    wrapped.run({});
+    expect(history.canUndo()).toBe(true);
+    expect(keeper.get()).toBeNull();
+    error.mockRestore();
+  });
+
+  it('redoes the original entry when restoring selection for the replay throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const history = createHistory({});
+    const keeper = new LastOperationKeeper(() => {});
+    const rerun = vi.fn();
+    const host = hostFor(rerun, history);
+    host.takeSelection = vi.fn().mockReturnValueOnce(() => { throw new Error('selection'); }).mockReturnValue(null);
+    const action: Action = {
+      id: 'a', label: 'A', params: pref.group('A', { n: pref.number('N', 1) }),
+      invoker: { timing: 'immediate', run() { history.applyOps([noop], 'Edit'); } },
+    };
+    const wrapped = keeper.wrap(action, host).invoker as ImmediateInvoker;
+    wrapped.run({});
+    const entry = history.entries().undo.at(-1);
+    expect(keeper.adjust({ n: 2 })).toBe(false);
+    expect(rerun).not.toHaveBeenCalled();
+    expect(history.entries().undo.at(-1)).toEqual(entry);
+    expect(keeper.get()).toBeNull();
+    error.mockRestore();
+  });
+
   it('keeps an unrelated branch at the branch limit during repeated adjustments', () => {
     const history = createHistory({}, { branching: true, historyLimit: 1 });
     history.applyOps([noop], 'Alternate');
