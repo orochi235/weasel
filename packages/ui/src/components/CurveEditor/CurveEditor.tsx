@@ -57,6 +57,8 @@ export interface CurveEditorProps extends HoldProps {
   endpoints?: EndpointMode;
   xRange?: readonly [number, number];
   yRange?: readonly [number, number];
+  /** Vertical arrow step in model units, counted from the lower bound. Default: one hundredth of the range. */
+  yKeyStep?: number;
   width: number;
   height: number;
   grid?: GridSettings | false | null;
@@ -114,7 +116,7 @@ export function CurveEditor(props: CurveEditorProps) {
     value,
     domain, endpoints, interpolation, constrain, addPointMode,
     minPoints, maxPoints, curve, fill, hideNonInteractive, renderAnchor,
-    width, height, xRange, yRange, grid, axes, xTicks, yTicks, history,
+    width, height, xRange, yRange, yKeyStep, grid, axes, xTicks, yTicks, history,
     className, style, children,
   } = props;
 
@@ -206,6 +208,7 @@ export function CurveEditor(props: CurveEditorProps) {
         onCancel={handleLayerCancel}
         domain={domain} endpoints={endpoints} interpolation={interpolation} constrain={constrain}
         addPointMode={addPointMode} minPoints={minPoints} maxPoints={maxPoints} curve={curve} fill={fill}
+        yKeyStep={yKeyStep}
         hideNonInteractive={hideNonInteractive} renderAnchor={renderAnchor}
       />
     </LayeredCurveEditor>

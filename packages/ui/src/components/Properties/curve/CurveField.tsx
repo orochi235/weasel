@@ -171,6 +171,7 @@ export function CurveField({
           constrain="function"
           xRange={[0, 1]}
           yRange={[min, max]}
+          yKeyStep={step}
           width={plotWidth}
           height={height}
           endpoints="pinned-x"

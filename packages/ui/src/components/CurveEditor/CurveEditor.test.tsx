@@ -863,6 +863,25 @@ describe('CurveEditor — keyboard and accessibility', () => {
     expect(onChange.mock.calls[1][0][1].x).toBeCloseTo(0.4);
   });
 
+  it.each([
+    { start: 0.5, step: 0.1, key: 'ArrowUp', shift: false, end: 0.6 },
+    { start: 0.5, step: 0.001, key: 'ArrowUp', shift: false, end: 0.501 },
+    { start: 0.5, step: 0.001, key: 'ArrowUp', shift: true, end: 0.51 },
+    { start: 0.55, step: 0.1, key: 'ArrowDown', shift: false, end: 0.5 },
+    { start: 1, step: 0.3, key: 'ArrowDown', shift: false, end: 0.9 },
+    { start: 0.9, step: 0.3, key: 'ArrowUp', shift: false, end: 1 },
+    { start: 0.1, step: 0.1, key: 'ArrowDown', shift: true, end: 0 },
+  ])('nudges height $start toward $end on its configured grid', ({ start, step, key, shift, end }) => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <CurveEditor value={[{ x: 0, y: 0 }, { x: 0.5, y: start }, { x: 1, y: 1 }]}
+        onChange={onChange} yRange={[0, 1]} yKeyStep={step} width={200} height={100} />,
+    );
+    fireEvent.keyDown(container.querySelectorAll('[data-anchor-index]')[1], { key, shiftKey: shift });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0][1].y).toBe(end);
+  });
+
   it('holds a keyboard nudge to the same constraints as a drag', () => {
     const onChange = vi.fn();
     const { container } = render(

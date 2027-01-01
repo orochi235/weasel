@@ -1,3 +1,4 @@
+import { snapToStep } from '@weasel-js/quantity';
 import type { ModelRange } from '../Plot2D/geometry';
 import { steppedWithin } from './keyframeEdits';
 import { canAnchorMove, isPinnedEndpointAt } from './anchorRules';
@@ -244,12 +245,23 @@ export function withEmptyInsert(
 /** An arrow-key nudge, as a fraction of the range; shift takes ten. */
 const KEY_STEP_FRACTION = 0.01;
 
+function nudgedY(y: number, dy: number, range: ModelRange, step: number | undefined): number | undefined {
+  if (dy === 0) return undefined;
+  const span = range.yMax - range.yMin;
+  if (step === undefined || !(step > 0)) return y - dy * span * KEY_STEP_FRACTION;
+  const direction = -Math.sign(dy) * Math.sign(span);
+  const min = Math.min(range.yMin, range.yMax);
+  const nearest = snapToStep(y, step, min);
+  const count = Math.abs(dy) - (direction * (nearest - y) > 0 ? 1 : 0);
+  return snapToStep(nearest + direction * count * step, step, min);
+}
+
 /**
- * The state with anchor `index` nudged by an arrow key's `move`, a hundredth of the range a step; null where it is
+ * The state with anchor `index` nudged by an arrow key's `move`, a hundredth of the range per step by default; null where it is
  * missing or locked, or where the rules hold it still.
  */
 export function withAnchorNudged(
-  state: FunctionLayerState, index: number, move: { dx: number; dy: number }, range: ModelRange, rules: AnchorRules,
+  state: FunctionLayerState, index: number, move: { dx: number; dy: number }, range: ModelRange, rules: AnchorRules, yStep?: number,
 ): FunctionLayerState | null {
   const p = state.points[index];
   if (!p || p.locked) return null;
@@ -257,7 +269,7 @@ export function withAnchorNudged(
   const next = withAnchorMoved(state, index, {
     // A step follows the screen: an inverted axis runs its model value the other way.
     x: move.dx === 0 ? undefined : p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
-    y: move.dy === 0 ? undefined : p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
+    y: nudgedY(p.y, move.dy, range, yStep),
   }, range, rules, true);
   return next === state ? null : { ...next, activeIndex: null };
 }
