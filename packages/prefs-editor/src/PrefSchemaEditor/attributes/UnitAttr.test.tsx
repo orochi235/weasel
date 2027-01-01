@@ -15,8 +15,8 @@ interface Seen { unit?: PrefLinearUnit }
 function Unit({ seen, start }: { seen: Seen; start?: PrefLinearUnit }) {
   const [value, setValue] = useState<PrefLinearUnit | undefined>(start);
   seen.unit = value;
-  return <>{ATTR_RENDERERS.unit(
-    loneLeafContext('unit', { kind: 'unit', name: 'Unit', description: '', default: undefined }, value, (v) => setValue(v as PrefLinearUnit | undefined)),
+  return <>{ATTR_RENDERERS['schema-unit'](
+    loneLeafContext('unit', { kind: 'schema-unit', name: 'Unit', description: '', default: undefined }, value, (v) => setValue(v as PrefLinearUnit | undefined)),
   )}</>;
 }
 
@@ -30,7 +30,7 @@ const enter = (name: string, text: string) => {
 
 describe('the unit attribute', () => {
   it('is several controls, which a label may not wrap', () => {
-    expect(ATTR_RENDERERS.unit.group).toBe(true);
+    expect(ATTR_RENDERERS['schema-unit'].group).toBe(true);
   });
 
   it('makes a unit of a suffix typed where there was none, at a scale of 1', () => {

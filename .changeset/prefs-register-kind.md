@@ -14,6 +14,6 @@ registerPrefKind('date', {
 });
 ```
 
-A kind nothing registered still reads as stored. To type one, add its leaf to `PrefHostKinds` with `declare module '@weasel-js/prefs-kernel'`.
+The kind is declared first, by adding its leaf to `PrefHostKinds` with `declare module '@weasel-js/prefs-kernel'`. One nothing registered still reads as stored.
 
 <!-- entry: new api -->

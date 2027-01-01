@@ -5,7 +5,7 @@ import type { PrefObject } from './schema';
 const stroke: PrefObject = {
   kind: 'object', name: 'Stroke', description: '', default: { paint: '#000', width: 1 },
   children: {
-    paint: { kind: 'color', name: 'Paint', description: '', default: '#000' },
+    paint: { kind: 'string', name: 'Paint', description: '', default: '#000' },
     width: { kind: 'number', name: 'Width', description: '', default: 1 },
   },
 };

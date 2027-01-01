@@ -149,7 +149,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   const drawn = { ...renderers, ...ATTR_RENDERERS };
   const identity: Record<string, LeafRenderer> = {
     // It holds a suffix not yet named, which belongs to the nodes it was typed for.
-    unit: Object.assign((ctx: LeafContext) => <Fragment key={compositeKey([...targets, ctx.path])}>{ATTR_RENDERERS.unit(ctx)}</Fragment>, { ...ATTR_RENDERERS.unit }),
+    'schema-unit': Object.assign((ctx: LeafContext) => <Fragment key={compositeKey([...targets, ctx.path])}>{ATTR_RENDERERS['schema-unit'](ctx)}</Fragment>, { ...ATTR_RENDERERS['schema-unit'] }),
     ...enumMemberRenderers((ctx) => (ctx.path.startsWith(`${ENTRY}.`) ? item : held) as EnumMembers),
     [AUTO_VALUE_KIND]: autoValueRenderer(noAutoValue, (on) => (on ? startAutoValues() : writeAuto('value', undefined)),
       // Only a renderer is told: a built-in control is dimmed by the fieldset around it, and would dim twice.

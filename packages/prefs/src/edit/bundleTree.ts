@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import type { PresetDescription } from '@weasel-js/prefs-schema';
-import { isPrefLeaf, isPrefSection, type PrefAction, type PrefAlias, type PrefGroup, type PrefLeaf } from '../index';
+import { isPrefLeaf, isPrefSection, type PrefAction, type PrefAlias, type PrefBase, type PrefGroup, type PrefLeaf } from '../index';
 import { actionLeafKey } from './actionLeaves';
 import type { CustomKinds } from './kindSchemas';
 import { childrenOf, joinPath, keyOf, keysOf, nodeAt, pathOf, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
@@ -20,14 +20,26 @@ export interface Bundle {
 }
 
 /** A leaf naming a tool a bundle registers. */
-export type PrefTool = PrefLeaf & { kind: 'tool'; tool: string };
+export interface PrefTool extends PrefBase<'tool', undefined> { tool: string }
 
 /** A leaf naming an atom: what it holds rides along, to be shown, and nothing in the tree edits it. */
-export type PrefAtom = PrefLeaf & { kind: 'atom'; atom: string; actions: readonly string[]; tools: readonly string[]; includes: readonly string[] };
+export interface PrefAtom extends PrefBase<'atom', undefined> {
+  atom: string;
+  actions: readonly string[];
+  tools: readonly string[];
+  includes: readonly string[];
+}
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    tool: PrefTool;
+    atom: PrefAtom;
+  }
+}
 
 /** The leaf kinds a bundle tree adds to the editor's. An atom offers no attribute of its own to edit. */
 export const BUNDLE_KINDS: CustomKinds = {
-  tool: { tool: { kind: 'symbol', name: 'Tool', description: 'The id of the tool it registers.', default: '' } as PrefLeaf },
+  tool: { tool: { kind: 'schema-symbol', name: 'Tool', description: 'The id of the tool it registers.', default: '' } as PrefLeaf },
   atom: {},
 };
 
@@ -82,9 +94,9 @@ export function isBundleAt(root: SchemaRoot, path: string): boolean {
 export const isAtomLeaf = (node: SchemaNode | undefined): node is PrefAtom => !!node && isPrefLeaf(node) && node.kind === 'atom';
 
 const actionNode = (id: string): PrefLeaf => ({ kind: 'action', name: id, description: '', default: undefined, action: id } satisfies PrefAction);
-const toolNode = (id: string): PrefLeaf => ({ kind: 'tool', name: id, description: '', default: undefined, tool: id } as PrefTool);
+const toolNode = (id: string): PrefLeaf => ({ kind: 'tool', name: id, description: '', default: undefined, tool: id });
 const atomNode = (d: PresetDescription): PrefLeaf =>
-  ({ kind: 'atom', name: d.label, description: '', default: undefined, atom: d.id, actions: d.actions, tools: d.tools, includes: d.includes } as PrefAtom);
+  ({ kind: 'atom', name: d.label, description: '', default: undefined, atom: d.id, actions: d.actions, tools: d.tools, includes: d.includes });
 
 /** A link to the bundle group at `path`: an alias naming its value path, which a move or a rename of the group carries along. */
 const linkTo = (root: SchemaRoot, path: string): PrefAlias => ({ kind: 'alias', name: '', description: '', default: undefined, of: valuePathOf(root, path) });

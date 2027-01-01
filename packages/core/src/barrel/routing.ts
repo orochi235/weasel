@@ -261,7 +261,7 @@ export type {
 export type {
   PrefAction, PrefActionBase, PrefActionContext, PrefActionControl, PrefActions, PrefAlias, PrefAuto, PrefBarLead,
   PrefBarOverflow, PrefBase, PrefBoolean, PrefBooleanControl, PrefBooleanEncoding, PrefBoundAt, PrefBoundReader,
-  PrefCondition, PrefConditionFrom, PrefConditionValue, PrefCoreLeaf, PrefCustom, PrefDisplay, PrefDottedHead,
+  PrefCondition, PrefConditionFrom, PrefConditionValue, PrefCoreLeaf, PrefDisplay, PrefDottedHead,
   PrefEnum, PrefEnumBase, PrefEnumControl, PrefEnumEncoding, PrefEnumOption, PrefField, PrefFieldsOf,
   PrefFlatFieldsOf, PrefGroup, PrefGroupAs, PrefHeldValueOf, PrefHostKinds, PrefHostTypes, PrefIcon,
   PrefInfinityText, PrefLabel, PrefLeaf, PrefList, PrefListControl, PrefMap, PrefNestedFields, PrefNumber,

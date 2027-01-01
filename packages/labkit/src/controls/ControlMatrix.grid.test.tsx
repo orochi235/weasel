@@ -6,12 +6,11 @@ import { ControlMatrix, type ControlMatrixColumn } from './ControlMatrix';
 
 afterEach(cleanup);
 
-type Ease = { steps: number } | string;
 const column = () => ({
   delay: f.number(0).label('Delay'),
-  ease: f.custom<Ease>('ease', 'linear').label('Ease'),
+  ease: f.custom('ease', 'linear').label('Ease'),
   curve: f
-    .custom<Ease>('ease', 'linear')
+    .custom('ease', 'linear')
     .label('Curve')
     .dialog(() => null, { summary: (v) => `curve: ${typeof v === 'string' ? v : 'steps'}` }),
 });

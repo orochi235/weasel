@@ -15,6 +15,8 @@ declare module '@weasel-js/prefs-kernel' {
   }
   interface PrefHostKinds {
     color: PrefColor;
+    'font-family': PrefFontFamily;
+    'font-weight': PrefFontWeight;
     paint: PrefPaint;
     quantity: PrefQuantity;
   }
@@ -45,6 +47,13 @@ export interface PrefPaint extends PrefValueBase<'paint', Paint | null> {
   alpha?: boolean;
 }
 
+/** A font family by name, for a renderer that draws a font picker. Not one of {@link PREF_KINDS}. */
+export type PrefFontFamily = PrefValueBase<'font-family', string | undefined>;
+
+/** A font weight, as a number or a CSS keyword, for a renderer that offers the weights its family has. Not one of
+ *  {@link PREF_KINDS}. */
+export type PrefFontWeight = PrefValueBase<'font-weight', number | string | undefined>;
+
 /** The value types a built-in pref leaf can hold. */
 export type PrefKind = PrefCoreKind | 'color' | 'paint' | 'quantity';
 
@@ -57,8 +66,7 @@ export const PREF_KINDS: Record<PrefKind, true> = { ...PREF_CORE_KINDS, color: t
 
 /**
  * Narrows a leaf to the built-in union, so a renderer's switch discriminates
- * on {@link PrefKind} instead of the open `string` that an app-defined leaf
- * widens `kind` to. An app-defined kind answers false, one it registered
+ * on {@link PrefKind} alone. An app-defined kind answers false, one it registered
  * with `registerPrefKind` too, and belongs to the renderer's
  * custom-renderer path.
  */

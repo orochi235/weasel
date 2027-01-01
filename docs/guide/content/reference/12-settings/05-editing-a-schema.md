@@ -122,7 +122,7 @@ menu.
 |---|---|
 | `BUILTIN_KINDS` | Every kind `@weasel-js/prefs` defines, in its order. |
 | `CustomKinds`, `KindAttrs`, `KindAttr` | A custom kind's attributes by kind; one kind's by name; one attribute as the leaf that edits it, `required` keeping it when emptied. An attribute named `default` gives the kind a Default row. |
-| `CONDITION_KIND` | `'condition'`: the attribute kind a `showIf` or `enableIf` is edited as. |
+| `CONDITION_KIND` | `'schema-condition'`: the attribute kind a `showIf` or `enableIf` is edited as. |
 | `attributeSchema(node, custom = {}, actions?)` | `AttributeSchema`: `shared`, `own` (the default and kind-only attributes), `auto`, `entry` (a list's or a map's), and `readOnly` (code, and what the kind's schema does not describe). |
 | `normalizeAttr(key, value, attr?)` | The value to store: an emptied optional attribute is removed, unless its control's default is not empty. |
 | `blankLeaf(kind, custom = {})`, `blankGroup()`, `blankSection()` | New nodes holding the plainest defaults. |

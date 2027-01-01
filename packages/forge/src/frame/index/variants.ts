@@ -1,6 +1,6 @@
 import { type ConfigAsker, type ConfigSchema, type ConfigShape, isConfigBranch, isConfigNodeShown, resolveConfigSchema, schemaNodeAt } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
-import type { PrefEnum } from '@weasel-js/prefs-schema';
+import { isPrefLeaf } from '@weasel-js/prefs-schema';
 import { getOwn } from '@weasel-js/registry';
 
 export interface VariantValue {
@@ -43,12 +43,12 @@ export function variantRows(schema: ConfigSchema<unknown>, asker?: ConfigAsker):
       }
       // As the controls panel draws it: a kind, a name, or options the entry leaves out are settled by the config rules.
       const leaf = schemaNodeAt(group, path);
-      if (!leaf || !('kind' in leaf) || leaf.hidden || entry.options.render) continue;
+      if (!leaf || !isPrefLeaf(leaf) || leaf.hidden || entry.options.render) continue;
       const label = leaf.name;
       if (leaf.kind === 'boolean') {
         rows.push({ path, label, values: [false, true].map((value) => ({ value, label: String(value) })) });
       } else if (leaf.kind === 'enum') {
-        const { options } = leaf as PrefEnum;
+        const { options } = leaf;
         if (options.length < 2 || options.length > MAX_ENUM_OPTIONS) continue;
         rows.push({ path, label, values: options.map((o) => ({ value: o.value, label: o.label })) });
       }

@@ -15,7 +15,7 @@ import { prefTagLeafOf, type PrefUnion } from './union';
 export const UNSEEN = Symbol('unseen');
 
 /** What describes a union's field under a variant that reaches it only through a value the schema says nothing about. */
-export const UNSEEN_LEAF: PrefLeaf = { kind: 'unseen', name: '', description: '', default: undefined };
+export const UNSEEN_LEAF: PrefLeaf = { kind: 'unseen', name: '', description: '', default: undefined } as unknown as PrefLeaf;
 
 /** A union on the way to a value, and the variant the value is read under. */
 export interface PrefHeldVariant {

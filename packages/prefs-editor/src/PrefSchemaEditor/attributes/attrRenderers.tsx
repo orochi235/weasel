@@ -51,17 +51,19 @@ function PairEditor({ ctx }: { ctx: LeafContext }) {
   );
 }
 
-export const ATTR_RENDERERS: Record<'optional-number' | 'enum-options' | 'enum-groups' | 'pair' | 'symbol' | 'unit' | 'icon', LeafRenderer> = {
+export const ATTR_RENDERERS: Record<
+  'schema-optional-number' | 'schema-enum-options' | 'schema-enum-groups' | 'schema-pair' | 'schema-symbol' | 'schema-unit' | 'schema-icon', LeafRenderer
+> = {
   // Four fields across, which the control column has no room for.
-  unit: Object.assign<LeafRenderer, { group: boolean; wide: boolean }>((ctx) => <UnitEditor ctx={ctx} />, { group: true, wide: true }),
+  'schema-unit': Object.assign<LeafRenderer, { group: boolean; wide: boolean }>((ctx) => <UnitEditor ctx={ctx} />, { group: true, wide: true }),
   // A search box and a grid of glyphs, which the control column has no room for.
-  icon: Object.assign<LeafRenderer, { group: boolean; wide: boolean }>((ctx) => (
+  'schema-icon': Object.assign<LeafRenderer, { group: boolean; wide: boolean }>((ctx) => (
     <IconAttrField value={ctx.value} mixed={ctx.mixed} onChange={ctx.setValue} />
   ), { group: true, wide: true }),
-  pair: Object.assign<LeafRenderer, { group: boolean }>((ctx) => <PairEditor ctx={ctx} />, { group: true }),
-  'optional-number': (ctx) => <OptionalNumber ctx={ctx} />,
+  'schema-pair': Object.assign<LeafRenderer, { group: boolean }>((ctx) => <PairEditor ctx={ctx} />, { group: true }),
+  'schema-optional-number': (ctx) => <OptionalNumber ctx={ctx} />,
   ...enumMemberRenderers(() => ({})),
-  symbol: (ctx) => (
+  'schema-symbol': (ctx) => (
     <Input className={s.symbol} aria-label={ctx.pref.name} mixed={ctx.mixed}
       value={typeof ctx.value === 'string' ? ctx.value : ''} onChange={ctx.setValue} />
   ),

@@ -1,9 +1,13 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefValueBase } from '@weasel-js/prefs';
 import { PrefsForm, type LeafContext } from './PrefsForm';
 import { renderWithIcons } from '../../../testing/withIcons';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { tag: PrefValueBase<'tag', string> }
+}
 
 afterEach(cleanup);
 

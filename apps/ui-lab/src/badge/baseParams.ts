@@ -1,6 +1,7 @@
 import { type ConfigShape, f } from '@weasel-js/labkit';
 import type { BadgeBase, BadgePowerlineBaseParams } from '@weasel-js/ui/components/Badge';
 import { OCTANT_SPLINE_DEFAULTS } from '@weasel-js/ui/components/Badge/geometry';
+import type { PrefValueBase } from '@weasel-js/prefs';
 import { head, num } from './params';
 
 /** Every quatrefoil param, for the `quatrefoil` base and shape alike. */
@@ -27,6 +28,13 @@ export const QUATREFOIL_PARAMS = {
 
 /** The anchor slots a spline base reads, `count` and `s0`…`w11`, at the base's own defaults. */
 export type SplineCurve = Record<string, number>;
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'badge-spline': PrefValueBase<'badge-spline', SplineCurve>;
+    'badge-vertices': PrefValueBase<'badge-vertices', readonly (readonly number[])[] | null>;
+  }
+}
 
 export const SPLINE_CURVE_DEFAULTS: SplineCurve = Object.fromEntries(
   Object.entries(OCTANT_SPLINE_DEFAULTS).filter(([key]) => key === 'count' || /^[srw]\d+$/.test(key)),
@@ -58,7 +66,7 @@ export function baseParams(spline: ConfigShape[string]): Record<BadgeBase, Confi
     },
     'chamfered-rect': { chamfer: num(6, 0, 25, 0.5) },
     // A preset's outline, which no control edits; unset, the base draws its own.
-    polygon: { vertices: f.custom<readonly (readonly number[])[] | null>('badge-vertices', null).hidden() },
+    polygon: { vertices: f.custom('badge-vertices', null).hidden() },
     puzzle: {
       top: f.enum('out', TAB),
       right: f.enum('in', TAB),

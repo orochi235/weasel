@@ -70,8 +70,8 @@ export type PrefNestedFields<F> = {
 /** The first segment of each dotted key among `K`. */
 export type PrefDottedHead<K> = K extends `${infer H}.${string}` ? H : never;
 
-/** What a leaf holds: its kind's value type for a plain kind and for one declared in `PrefHostKinds`, the type of
- *  its `default` for any other. A list holds an array of what its
+/** What a leaf holds: its kind's value type for a plain kind and for one declared in `PrefHostKinds`, or the type of
+ *  its own `default` where its kind's is declared `unknown`. A list holds an array of what its
  *  `item` holds, a map a record of it, an object its fields (or a scalar its
  *  `fromScalar` takes), and a union one variant's fields
  *  under that variant's tag — where the schema keeps `tag` a literal
@@ -99,7 +99,8 @@ export type PrefHeldValueOf<L> =
   : L extends { kind: 'number' } ? number
   : L extends { kind: 'boolean' } ? boolean
   : L extends { kind: 'string' | 'field' } ? string
-  : L extends { kind: infer K extends keyof PrefHostKinds } ? (PrefHostKinds[K] extends { default: infer D } ? D : unknown)
+  : L extends { kind: infer K extends keyof PrefHostKinds }
+    ? PrefHostKinds[K] extends { default: infer D } ? (unknown extends D ? (L extends { default: infer O } ? O : D) : D) : unknown
   : L extends { kind: 'enum'; options: readonly { value: infer T }[] } ? T
   : L extends { kind: 'list'; item: infer I } ? PrefValueOf<I>[]
   : L extends { kind: 'map'; item: infer I } ? Record<string, PrefValueOf<I>>

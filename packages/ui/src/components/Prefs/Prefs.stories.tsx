@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { expect } from '@weasel-js/forge/play';
-import { type PrefGroup } from '@weasel-js/prefs';
+import { type PrefGroup, type PrefValueBase } from '@weasel-js/prefs';
 import { usePrefsState, usePrefsStore } from '@weasel-js/prefs/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { PrefsForm, type LeafContext, PrefsDialog } from '@weasel-js/ui/components/Prefs';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Select } from '@weasel-js/ui/components/Select';
 import st from './Prefs.stories.module.css';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'test-registry': PrefValueBase<'test-registry', string> }
+}
 
 const meta: Meta<typeof PrefsForm> = {
   title: 'ui/Prefs',
@@ -66,7 +70,7 @@ const SCHEMA: PrefGroup = {
           ],
         },
         // App-defined kind: rendered via the `renderers` prop below.
-        favoriteTool: { kind: 'registry-enum', name: 'Favorite tool', description: 'Options come from a runtime registry.', default: 'pen' },
+        favoriteTool: { kind: 'test-registry', name: 'Favorite tool', description: 'Options come from a runtime registry.', default: 'pen' },
         debugManifest: { kind: 'boolean', name: 'Debug manifest', description: 'Dev-only: embed the debug manifest.', default: false, hidden: true },
       },
     },
@@ -172,7 +176,7 @@ function useStoryValues(schema: PrefGroup) {
 }
 
 const STORY_RENDERERS = {
-  'registry-enum': (ctx: LeafContext) => (
+  'test-registry': (ctx: LeafContext) => (
     <Select<string>
       options={TOOL_REGISTRY.map((t) => ({ value: t, label: t }))}
       selectedKey={String(ctx.value)}

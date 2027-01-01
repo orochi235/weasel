@@ -1102,15 +1102,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   write one. Closes when a Girth drag between two anchors of a stroke with `markerMid` draws the same markers as
   before, on the canvas and in SVG and PDF.
 
-- **(P2) [agent] A preference leaf of an undeclared kind does not typecheck (scour prefs-kernel_4 D22, D26).**
-  `PrefLeaf` includes `PrefCustom`, whose `kind` is any string, so a malformed built-in leaf typechecks as a custom
-  one and `isPrefCoreLeaf` narrows it to a complete one. Drop `PrefCustom` from `PrefLeaf`; an app declares each kind
-  of its own in `PrefHostKinds`, as prefs-schema does for color, paint, and quantity. Breaking for an app that writes
-  an undeclared kind, and it reaches prefs, ui, labkit, routing, prefs-editor, and the guide's "Custom kinds";
-  `prefLeafLacks` stays for schemas read from data. Rewrite the 2026-12-23 line in docs/unruled.md. Closes when a
-  clearable enum with a default and a union with no `variants` are both type errors as a `PrefLeaf`, and every custom
-  kind in the repo is declared.
-
 - **(P3) [agent] [scour] WebGPU: a missing vertex attribute takes a vertex-buffer slot, so a geometry at the device's
   limit is refused (scour renderer.gpu.webgpu.device D47).** Now that `parseWgsl` (wgslModule.ts) reads a
   module's declarations, compile a variant whose missing inputs are module constants, and drop the default attribute

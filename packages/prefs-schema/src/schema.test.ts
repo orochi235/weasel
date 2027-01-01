@@ -1,7 +1,12 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { PREF_KINDS, isBuiltinPref, prefPairRows } from './index';
-import type { BuiltinPref, PrefKind, PrefColor, PrefCustom, PrefEnum, PrefLeaf, PrefNumber, PrefPair } from './index';
+import type { BuiltinPref, PrefKind, PrefColor, PrefEnum, PrefLeaf, PrefNumber, PrefPair, PrefValueBase } from './index';
 import type { PrefSection } from './index';
+
+type TestKind = PrefValueBase<'test-schema-kind', null>;
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'test-schema-kind': TestKind }
+}
 
 describe('BuiltinPref schema additions', () => {
   it('accepts color, custom, pair, and unit fields', () => {
@@ -30,8 +35,8 @@ describe('BuiltinPref schema additions', () => {
         suffix: '°',
       },
     };
-    const custom: PrefCustom = {
-      kind: 'my-app-kind',
+    const custom: TestKind = {
+      kind: 'test-schema-kind',
       name: 'Special',
       description: 'App-defined leaf.',
       default: null,
@@ -67,8 +72,8 @@ describe('built-in kind table', () => {
   });
 
   it('narrows a built-in leaf and rejects an app-defined one', () => {
-    const custom: PrefCustom = {
-      kind: 'registry-enum', name: 'Shape', description: '', default: null,
+    const custom: TestKind = {
+      kind: 'test-schema-kind', name: 'Shape', description: '', default: null,
     };
     const color: PrefColor = {
       kind: 'color', name: 'Fill', description: '', default: '#000000',
@@ -77,7 +82,7 @@ describe('built-in kind table', () => {
     expect(isBuiltinPref(color)).toBe(true);
     // A leaf whose kind collides with an Object.prototype key is app-defined
     // like any other — `in` would answer true here.
-    expect(isBuiltinPref({ ...custom, kind: 'toString' })).toBe(false);
+    expect(isBuiltinPref({ ...custom, kind: 'toString' } as never)).toBe(false);
   });
 });
 

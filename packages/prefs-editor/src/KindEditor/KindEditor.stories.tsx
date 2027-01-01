@@ -34,7 +34,7 @@ const rating: LeafRenderer = ({ value, pref, setValue, disabled }) => {
   );
 };
 
-const GAP = namedPrefType('Gap', { kind: 'number', name: 'Gap', description: 'Space between items.', default: 8, min: 0, max: 64, step: 2, unit: { suffix: 'px' } });
+const GAP = namedPrefType('Gap', { kind: 'number', name: 'Gap', description: 'Space between items.', default: 8, min: 0, max: 64, step: 2, unit: { scale: 1, suffix: 'px' } });
 
 const render: Story['render'] = (args) => <div className={s.frame}><KindEditor {...args} /></div>;
 

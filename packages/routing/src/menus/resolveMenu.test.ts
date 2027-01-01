@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MenuEntry } from '@weasel-js/menu';
-import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { pref, type PrefGroup, type PrefLeaf, type PrefValueBase } from '@weasel-js/prefs-schema';
 import { resolveMenu, resolveSchemaMenu, type MenuSources } from './resolveMenu';
 import { toIconRef } from '@weasel-js/icons';
 import { ActionDisabledReason, type Action } from '../interactions/actions/action';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { mine: PrefValueBase<'mine', number> }
+}
 
 const immediate = { timing: 'immediate' as const, run: () => {} };
 const actions: Action[] = [

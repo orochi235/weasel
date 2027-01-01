@@ -241,6 +241,7 @@ export {
   ValuelessNode,
   ValueNode,
 } from './config/builder';
+export type { PrefCurve } from './config/curveNode';
 export { type FieldSweepOptions, fieldSweep } from './config/fieldSweep';
 export type { LabOver, OverAccess } from './config/over';
 export {

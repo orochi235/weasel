@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { repairPrefValue, type PrefEnum, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
+import { repairPrefValue, type PrefEnum, type PrefGroup, type PrefLeaf, type PrefValueBase } from '@weasel-js/prefs';
 import { BUILTIN_KINDS, CONDITION_KIND, attributeSchema, blankLeaf, changeKind, convertLeaf, leafOf, normalizeAttr, type CustomKinds } from './kindSchemas';
 import { nodeAt } from './schemaEdit';
 import { STUB } from './schemaExport';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'test-registry': PrefValueBase<'test-registry', string>;
+    'test-swatch': PrefValueBase<'test-swatch', string>;
+  }
+}
 
 const num: PrefLeaf = { kind: 'number', name: 'N', description: '', default: 3, min: 0, max: 10, unit: { toDisplay: (v: number) => v } as never } as PrefLeaf;
 
@@ -101,8 +108,8 @@ describe('kindSchemas', () => {
   });
 
   it('uses a custom kind\'s attributes, and treats unknown attributes as read-only', () => {
-    const leaf = { kind: 'registry-enum', name: 'R', description: '', default: 'a', source: 'tools', extra: 1 } as PrefLeaf;
-    const { own, readOnly } = attributeSchema(leaf, { 'registry-enum': { source: { kind: 'string', name: 'Source', description: '', default: '' } } });
+    const leaf = { kind: 'test-registry', name: 'R', description: '', default: 'a', source: 'tools', extra: 1 } as PrefLeaf;
+    const { own, readOnly } = attributeSchema(leaf, { 'test-registry': { source: { kind: 'string', name: 'Source', description: '', default: '' } } });
     expect(own.source).toBeDefined();
     expect(readOnly).toEqual([['default', 'a'], ['extra', 1]]);
   });
@@ -188,7 +195,7 @@ describe('kindSchemas', () => {
 
   describe('a custom kind\'s required attributes', () => {
     const custom: CustomKinds = {
-      'registry-enum': {
+      'test-registry': {
         default: { kind: 'string', name: 'Default', description: '', default: 'none' },
         source: { kind: 'string', name: 'Source', description: '', default: 'tools', required: true },
         control: { kind: 'string', name: 'Control', description: '', default: '' },
@@ -196,21 +203,21 @@ describe('kindSchemas', () => {
     };
 
     it('keeps one that is emptied, and still removes an optional one', () => {
-      expect(normalizeAttr('source', '', custom['registry-enum']!.source)).toBe('');
-      expect(normalizeAttr('control', '', custom['registry-enum']!.control)).toBeUndefined();
+      expect(normalizeAttr('source', '', custom['test-registry']!.source)).toBe('');
+      expect(normalizeAttr('control', '', custom['test-registry']!.control)).toBeUndefined();
     });
 
     it('seeds them, and a default the kind declares, in a new leaf', () => {
-      expect(blankLeaf('registry-enum', custom)).toEqual({ kind: 'registry-enum', name: 'New pref', description: '', default: 'none', source: 'tools' });
-      expect(leafOf('registry-enum', undefined, custom)).toMatchObject({ source: 'tools' });
+      expect(blankLeaf('test-registry', custom)).toEqual({ kind: 'test-registry', name: 'New pref', description: '', default: 'none', source: 'tools' });
+      expect(leafOf('test-registry', undefined, custom)).toMatchObject({ source: 'tools' });
       expect(blankLeaf('data', custom)).toEqual({ kind: 'data', name: 'New pref', description: '', default: undefined });
     });
 
     it('seeds them in a leaf switched to the kind, and offers its default a row', () => {
-      const made = convertLeaf({ kind: 'boolean', name: 'B', description: '', default: true }, 'registry-enum', custom);
-      expect(made.leaf).toMatchObject({ kind: 'registry-enum', name: 'B', default: 'none', source: 'tools' });
+      const made = convertLeaf({ kind: 'boolean', name: 'B', description: '', default: true }, 'test-registry', custom);
+      expect(made.leaf).toMatchObject({ kind: 'test-registry', name: 'B', default: 'none', source: 'tools' });
       expect(Object.keys(attributeSchema(made.leaf, custom).own)).toEqual(['default', 'source', 'control']);
-      const kept = convertLeaf({ kind: 'string', name: 'S', description: '', default: 'pen' } as PrefLeaf, 'registry-enum', custom);
+      const kept = convertLeaf({ kind: 'string', name: 'S', description: '', default: 'pen' } as PrefLeaf, 'test-registry', custom);
       expect(kept.leaf).toMatchObject({ default: 'pen', source: 'tools' });
     });
   });
@@ -235,8 +242,8 @@ describe('the conditions a node is shown and enabled by', () => {
 
   it('gives a leaf both, each a condition attribute, and no read-only row for one it holds', () => {
     const { shared, readOnly } = attributeSchema({ ...num, unit: undefined, showIf: when, enableIf: when } as PrefLeaf);
-    expect(shared.showIf).toMatchObject({ kind: 'condition', name: 'Shown if' });
-    expect(shared.enableIf).toMatchObject({ kind: 'condition', name: 'Enabled if' });
+    expect(shared.showIf).toMatchObject({ kind: 'schema-condition', name: 'Shown if' });
+    expect(shared.enableIf).toMatchObject({ kind: 'schema-condition', name: 'Enabled if' });
     expect(readOnly.map(([key]) => key)).not.toEqual(expect.arrayContaining(['showIf', 'enableIf']));
   });
 
@@ -244,7 +251,7 @@ describe('the conditions a node is shown and enabled by', () => {
     const typed = { ...num, unit: undefined, type: 'Size', showIf: when, enableIf: when } as PrefLeaf;
     const { shared, own } = attributeSchema(typed);
     expect(Object.keys(shared)).toEqual(expect.arrayContaining(['showIf', 'enableIf']));
-    const custom = attributeSchema({ kind: 'swatch', name: 'S', description: '', default: 'x', type: 'Swatch', showIf: when, enableIf: when } as PrefLeaf);
+    const custom = attributeSchema({ kind: 'test-swatch', name: 'S', description: '', default: 'x', type: 'Swatch', showIf: when, enableIf: when } as PrefLeaf);
     expect(custom.own.default).toBeDefined();
     expect(custom.own.default).not.toHaveProperty('showIf');
     expect(custom.own.default).not.toHaveProperty('enableIf');

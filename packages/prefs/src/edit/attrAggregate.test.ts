@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefValueBase } from '@weasel-js/prefs';
 import { aggregateAttributes, setObjectField } from './attrAggregate';
 import { nodeAt } from './schemaEdit';
 import { attributeSchema } from './kindSchemas';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    boxed: PrefValueBase<'boxed', string> & { frame: object };
+    nibbed: PrefValueBase<'nibbed', string> & { pen: unknown };
+  }
+}
 
 const num = (over: Record<string, unknown> = {}): PrefLeaf =>
   ({ kind: 'number', name: 'N', description: 'd', default: 1, min: 0, ...over }) as PrefLeaf;

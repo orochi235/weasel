@@ -8,7 +8,7 @@ import { resolveConfigSchema } from './resolve';
 describe('fillConfigDefaults by schema', () => {
   const resolved = resolveConfigSchema(
     f.schema({
-      weights: f.custom('map', { a: 1, b: 2 }),
+      weights: f.custom('weights', { a: 1, b: 2 }),
       view: f.group({ grid: f.boolean(true), zoom: f.number(1) }),
     }),
   );

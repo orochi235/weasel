@@ -7,6 +7,7 @@ import {
   withConfigValueAt,
 } from '@weasel-js/labkit/config';
 import { ControlMatrix, type ControlMatrixColumn, ControlPanel } from '@weasel-js/labkit/controls';
+import type { PrefValueBase } from '@weasel-js/prefs';
 import { PropertyRow } from '@weasel-js/ui/components/Properties';
 import { Select } from '@weasel-js/ui/components/Select';
 import { useMemo, useState } from 'react';
@@ -149,6 +150,12 @@ export const BesideControlPanel: Story = {
 };
 
 type Ease = { steps: number } | string;
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    ease: PrefValueBase<'ease', Ease>;
+  }
+}
 const eases = [
   { value: 'linear', label: 'linear' },
   { value: 'easeIn', label: 'easeIn' },
@@ -162,7 +169,7 @@ const easeOf = (key: string): Ease =>
 
 const channel = () => ({
   delay: f.number(0).range(0, 1000).step(10).input().suffix('ms'),
-  ease: f.custom<Ease>('ease', 'linear').render((ctx) => (
+  ease: f.custom('ease', 'linear').render((ctx) => (
     <PropertyRow label="Ease">
       <Select
         aria-label="Ease"

@@ -1,3 +1,4 @@
+import type { PrefLeaf } from '@weasel-js/prefs';
 import { setOwn } from './path';
 import type { ConfigRule, ConfigRuleContext, LeafPatch } from './types';
 
@@ -34,7 +35,7 @@ const ITEM_DEFAULT = { string: '', number: 0, boolean: false };
 const listItemFromDefault: ConfigRule = (ctx) => {
   if (ctx.leaf.kind !== 'list' || ctx.leaf.item || !Array.isArray(ctx.default)) return null;
   const kind = entryKind(ctx.default) ?? 'string';
-  return { item: { kind, name: '', description: '', default: ITEM_DEFAULT[kind] } };
+  return { item: { kind, name: '', description: '', default: ITEM_DEFAULT[kind] } as PrefLeaf };
 };
 
 const labelFromKey: ConfigRule = (ctx) => ({ name: titleCase(ctx.key) });

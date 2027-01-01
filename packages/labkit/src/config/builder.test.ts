@@ -102,7 +102,7 @@ describe('builder', () => {
   });
 
   it('keeps a custom node kind across a chain', () => {
-    const n = f.custom('vector2', { x: 0 }).label('Offset');
+    const n = f.custom('vector2', { x: 0, y: 0 }).label('Offset');
     expect(n.kind).toBe('vector2');
     expect(n.annotations.name).toBe('Offset');
   });
@@ -284,7 +284,7 @@ describe('builder / node option collisions', () => {
       f.color('#fff'),
       f.enum('a', ['a', 'b']),
       f.value(1),
-      f.custom('vector2', 0),
+      f.custom('vector2', { x: 0, y: 0 }),
     ];
     for (const node of nodes) {
       expect(typeof node.options).toBe('object');

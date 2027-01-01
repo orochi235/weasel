@@ -69,7 +69,7 @@ describe('lab-wide config seams', () => {
   it('supplies a lab-wide control for a kind labkit does not ship', async () => {
     const inst = defineInstrument({
       name: 'Custom',
-      config: f.schema({ offset: f.custom('vector2', { x: 3 }) }),
+      config: f.schema({ offset: f.custom('vector2', { x: 3, y: 0 }) }),
       initialState: () => ({}),
       render: () => null,
     });
@@ -85,7 +85,7 @@ describe('lab-wide config seams', () => {
   it('shows the placeholder when no control is supplied for that kind', async () => {
     const inst = defineInstrument({
       name: 'Unwired',
-      config: f.schema({ offset: f.custom('vector2', { x: 3 }) }),
+      config: f.schema({ offset: f.custom('vector2', { x: 3, y: 0 }) }),
       initialState: () => ({}),
       render: () => null,
     });

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type PrefSelection, PREF_ELSE, registerPrefKind } from '@weasel-js/prefs-schema';
+import { type PrefSelection, type PrefValueBase, PREF_ELSE, registerPrefKind } from '@weasel-js/prefs-schema';
 import { emptyRecord, recordValue } from './stamp';
 import { at, gates, LOOK, make, nested, numberOf, SHARED, usual } from './store.origin.fixture';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'scope-reset-gauge': PrefValueBase<'scope-reset-gauge', number> }
+}
 
 describe('reset at an option', () => {
   it('follows the parent again', () => {
