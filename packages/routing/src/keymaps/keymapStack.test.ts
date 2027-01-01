@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createKeymapStack, type KeymapStack } from './keymapStack';
+import { createFollowingKeymapStack, createKeymapStack, type InstalledKeymaps, type KeymapStack } from './keymapStack';
 
 const ids = (s: ReturnType<typeof createKeymapStack>) => s.open().map((k) => k.id);
 
@@ -225,5 +225,34 @@ describe('createKeymapStack', () => {
     s.push('toolbar', 'Toolbar');
     expect(s.holdOpened('key:KeyG')).toBe(false);
     expect(s.innermost()?.heldBy).toBeUndefined();
+  });
+});
+
+
+describe('createFollowingKeymapStack', () => {
+  it('closes an uninstalled level and its descendants at the end of the current input', () => {
+    const stack = createFollowingKeymapStack();
+    const installed: InstalledKeymaps = new Map([['parent', { eligibility: { keymap: true } }]]);
+    stack.follow(installed);
+    stack.push('local', 'Local');
+    stack.push('parent', 'Parent');
+    stack.push('child', 'Child');
+    const changed = vi.fn();
+    stack.subscribe(changed);
+    stack.batch(() => {
+      stack.follow(new Map());
+      expect(ids(stack)).toEqual(['local', 'parent', 'child']);
+    });
+    expect(ids(stack)).toEqual(['local']);
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an open level when an entry is replaced under the same id', () => {
+    const stack = createFollowingKeymapStack();
+    const entry = { eligibility: { keymap: true as const } };
+    stack.follow(new Map([['parent', entry]]));
+    stack.push('parent', 'Parent');
+    stack.follow(new Map([['parent', { ...entry, presentation: { label: 'Updated' } }]]));
+    expect(stack.innermost()).toMatchObject({ id: 'parent', label: 'Updated' });
   });
 });

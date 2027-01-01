@@ -133,8 +133,8 @@ export type InstalledKeymaps = ReadonlyMap<string, Pick<Contribution<unknown>, '
 /** A {@link KeymapStack} whose open levels show what their installed keymap entries say now. */
 export interface FollowingKeymapStack extends KeymapStack {
   /** The installed entries changed: each open level, and each one opened from here on, whose id names an installed
-   *  keymap entry takes that entry's bindings and label, notifying only if one differs. Neither closes nor restarts a
-   *  level. A level with no installed entry keeps what it was opened with. */
+   *  keymap entry takes that entry's bindings and label. Uninstalling an entry closes its level and any above it.
+   *  A level whose entry was never installed keeps what it was opened with. */
   follow(entries: InstalledKeymaps): void;
 }
 
@@ -278,17 +278,26 @@ export function createFollowingKeymapStack(): FollowingKeymapStack {
       notify();
     },
     follow: (entries) => {
+      const previous = installed;
       installed = entries;
-      let differs = false;
-      levels = levels.map((l) => {
-        const now = installedOf(entries, l.id);
-        if (!now) return l;
-        const label = now.label ?? l.label;
-        if (label === l.label && sameBindings(now.bindings, l.bindings)) return l;
-        differs = true;
-        return { ...l, label, bindings: now.bindings };
+      const removed = levels.find((l) => installedOf(previous, l.id) && !installedOf(entries, l.id));
+      input.later({
+        ...(removed ? { closes: removed.opening } : {}),
+        run: () => {
+          const index = removed ? levels.findIndex((l) => l.opening === removed.opening) : -1;
+          let differs = index >= 0;
+          if (differs) levels = levels.slice(0, index);
+          levels = levels.map((l) => {
+            const now = installedOf(installed, l.id);
+            if (!now) return l;
+            const label = now.label ?? l.label;
+            if (label === l.label && sameBindings(now.bindings, l.bindings)) return l;
+            differs = true;
+            return { ...l, label, bindings: now.bindings };
+          });
+          if (differs) notify();
+        },
       });
-      if (differs) notify();
     },
     batch: (fn) => input.batch(fn, { start: () => { serial++; verdict = null; }, end: () => { verdict = null; } }),
     subscribe: changed.subscribe,

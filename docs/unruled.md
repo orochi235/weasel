@@ -1022,8 +1022,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1847): an open keymap level shows its installed entry's current
   bindings and label: `useGestureDispatcher` hands the stack its `entriesById` as they change, and a level whose id
   names an installed keymap entry takes that entry's `bindings` and `presentation.label`, neither closing nor
-  restarting. What `push` was given stays the fallback for a stack with no installed entry. Keeping the bindings the
-  leader pushed until the keymap reopens was the alternative (routing.keymaps D49).
+  restarting. What `push` was given stays the fallback for a level whose entry was never installed (routing.keymaps D49).
+- 2027-01-01 (scour fix 2662): uninstalling an entry closes its open level and the levels above it. Replacing the
+  installed entry under the same id keeps its level open.
 - 2026-12-25 (the ruling's direction, scour fix 1847): a pointer press whose dispatch opens a keymap level (a
   `pointerDown` leader, by definition, override, or nested in an open keymap) is spent, as one that opens a gesture
   is: the recognizer makes no click, drag, or long-press of it, and the keymap stays open, tapped, for the next
