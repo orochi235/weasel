@@ -90,7 +90,7 @@ export function watchReplayJournals(history: History, stack: EditStack) {
           active.cancel();
         }
         if (editStackOf(history) !== stack) return false;
-        for (const journal of [...opened].reverse()) {
+        for (const journal of opened) {
           if (!_journalOpenedSinceInternal(journal, marker)) continue;
           if (!journal.isActive()) history.resumeJournal(journal);
           journal.cancel();
