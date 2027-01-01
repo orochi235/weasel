@@ -92,11 +92,11 @@ async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin
     },
   }, 'serve');
   // Put in once the config is resolved: passed to `resolveConfig`, each would be configured a second time.
-  const app = await clientPlugins(config, own);
+  const app = clientPlugins(config, own);
   const inline = resolved.environments.inline as { plugins: readonly Plugin[] };
   inline.plugins = inline.plugins.flatMap((plugin) =>
     slots.includes(plugin) ? app.filter(({ enforce }) => enforce === plugin.enforce).map((each) => each.plugin) : [plugin]);
-  return createRunnableDevEnvironment('inline', resolved, { runnerOptions: { evaluator, hmr: { logger: false } }, hot: false });
+  return createRunnableDevEnvironment('inline', resolved, { runnerOptions: { evaluator, hmr: false }, hot: false });
 }
 
 /** The mark of an error Vite threw loading a module, kept by the copy of it the runner throws. */

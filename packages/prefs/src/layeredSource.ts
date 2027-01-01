@@ -3,7 +3,7 @@
 
 import { createEmitter, createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
-import { isPrefScope, LOCKS_RECORD, PREF_ELSE, type PrefLeaf, type PrefScope } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefScope } from '@weasel-js/prefs-schema';
 import { mapScopeValues, prefStoredDefault, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
@@ -14,6 +14,7 @@ import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
 import { readSelectorsOf } from './selectors';
 import { recordValue } from './stamp';
+import { ignoredLocksWarning } from './storeWarnings';
 import { autoHeldOf, type LeavesHeld, pinnedUnsetHeld, resolveHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
 
 /** A store's layers as it reads and writes them. */
@@ -202,13 +203,10 @@ interface Reading extends LayersReading {
 function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): (records: readonly NamedRecords[], last: Holdings | undefined) => Holdings {
   const { leaves } = source;
   const indexes = new Map([...leaves].map(([path, leaf]) => [path, layers.flatMap(({ name }, i) => (mayHold(leaf, name) ? [i] : []))]));
-  const warned = new Set<string>();
-  const locksOf = ({ name, canLock }: StoreLayer, records: NamedRecords): readonly string[] => {
-    if (canLock) return locksIn(records);
-    if (records.has(LOCKS_RECORD) && !warned.has(name)) {
-      warned.add(name);
-      console.warn(`[prefs] the layer "${name}" holds locks and was not opened with \`canLock\`; ignoring them`);
-    }
+  const warn = ignoredLocksWarning();
+  const locksOf = (layer: StoreLayer, records: NamedRecords): readonly string[] => {
+    if (layer.canLock) return locksIn(records);
+    warn(layer, records);
     return [];
   };
 

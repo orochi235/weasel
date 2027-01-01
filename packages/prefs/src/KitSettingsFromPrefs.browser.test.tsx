@@ -54,6 +54,31 @@ describe('KitSettingsFromPrefs css', () => {
     expect(read()).toBe('');
   });
 
+  it('keeps the newest bridge’s attribute and computed property when the older store changes', async () => {
+    const { store: first } = mount((p) => p);
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const secondRoot = createRoot(target);
+    const second = openPrefsSync(SCHEMA, { storage: createMemoryAdapter(), prefix: 'p.' });
+    const host = document.documentElement;
+    const read = () => getComputedStyle(host).getPropertyValue(PROPERTY).trim();
+    try {
+      second.set('kit.tree.typeaheadMs', 700);
+      flushSync(() => secondRoot.render(createElement(KitSettingsFromPrefs, { store: second, at: 'kit', css: true })));
+      first.set('kit.tree.typeaheadMs', 900, { at: { 'kit.look.mode': 'light' } });
+      first.set('kit.look.mode', 'light');
+      expect(host.getAttribute('data-wzl-kit-look-mode')).toBe('dark');
+      expect(read()).toBe('700');
+      flushSync(() => secondRoot.render(null));
+      expect(host.getAttribute('data-wzl-kit-look-mode')).toBe('light');
+      expect(read()).toBe('900');
+    } finally {
+      secondRoot.unmount();
+      target.remove();
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
   it('writes into a shadow root, on its host', () => {
     const { store } = mount((p) => {
       const shadow = p.attachShadow({ mode: 'open' });

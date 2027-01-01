@@ -19,10 +19,10 @@ export const PREF_ELSE = '$else';
  */
 export interface PrefScope {
   /** The full path of the selector whose options key `$in`. */
-  $by: string;
-  $in: Record<string, unknown>;
+  readonly $by: string;
+  readonly $in: Readonly<Record<string, unknown>>;
   /** The value shared by every option that keeps none of its own, nor has an ancestor that does. */
-  [PREF_ELSE]?: unknown;
+  readonly [PREF_ELSE]?: unknown;
 }
 
 /**

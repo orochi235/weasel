@@ -11,11 +11,11 @@ import { answerHeldIn } from './layerHeld';
 import { layerQueries } from './layerQueries';
 import type { LayerCache, PrefBlock, PrefCacheLayers, PrefLayerInfo, PrefLayerSource, StoreCache } from './layers';
 import { layerWrites } from './layerWrites';
-import { layerReplacing } from './setLayer';
+import { layerReplacing, type LayerReplacing } from './setLayer';
 import { storeLocks } from './locks';
 import type { PrefOrigin } from './scopeQueries';
 import { storedRecords } from './storedRecords';
-import { closedWarning, warnOfSchema } from './storeWarnings';
+import { closedWarning, ignoredLocksWarning, warnOfSchema } from './storeWarnings';
 import { prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { createStoreTelling, type PrefChange } from './storeTelling';
@@ -190,8 +190,8 @@ export interface PrefsStore<S extends PrefGroup> {
   unset(): ReadonlySet<string>;
   /** Every stored record as a nested tree, unrepaired, including records no
    *  leaf describes. A mark that a leaf is auto holds no value and is left
-   *  out, as is one that a leaf is pinned empty; `auto` names the first. Of several layers, the nearest's record of each
-   *  name. The same object until something changes. */
+   *  out, as are pinned-empty marks, locks, and other internal records. For each name, the nearest eligible layer
+   *  supplies the record. A known leaf can only take records from layers it admits. The same object until something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
    *  selector changing is a change to every leaf split by it. Also called, with the leaves whose current value that
@@ -250,6 +250,31 @@ export interface PrefsStore<S extends PrefGroup> {
   hold(values: Readonly<Record<string, unknown>>): () => void;
 }
 
+function storeLifetime(
+  sources: LayerReplacing, detach: () => StoreCache, stopParents: () => void, onClose: (() => void) | undefined,
+): Pick<StoreCache, 'close' | 'flush'> {
+  let closing: Promise<boolean> | undefined;
+  let own: StoreCache | undefined;
+  return {
+    flush: async () => closing ? (await closing) && own!.flush() : sources.flush(),
+    close: () => {
+      if (closing) return closing;
+      // Install the promise before teardown can call back into the store.
+      let finish = (_sent: Promise<boolean>): void => {};
+      closing = new Promise((resolve) => { finish = resolve; });
+      own = detach();
+      sources.endReads(own);
+      try {
+        stopParents();
+      } finally {
+        finish(sources.close());
+      }
+      onClose?.();
+      return closing;
+    },
+  };
+}
+
 /** A store over an open cache, or over several as layers. `openPrefs` / `openPrefsSync` are the usual
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
@@ -270,7 +295,7 @@ export function createPrefsStore<S extends PrefGroup>(
   let own: StoreCache | undefined;
   const cacheNow = (): StoreCache => own ?? opened.cacheNow();
   // Both snapshot reads and writes follow the store's caches after it closes.
-  const following = <C extends StoreCache>(cacheNow: () => C): C => new Proxy(cacheNow(), { get: (_, key) => Reflect.get(cacheNow(), key) });
+  const following = <C extends StoreCache>(cacheNow: () => C): C => new Proxy({} as C, { get: (_, key) => Reflect.get(cacheNow(), key) });
   const records = following(cacheNow);
   const layersNow = () => opened.layersOf(cacheNow());
   warnOfSchema(schema, leaves);
@@ -281,7 +306,13 @@ export function createPrefsStore<S extends PrefGroup>(
     groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
   };
   const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;
-  const snapshots = several ?? createSnapshots(source);
+  const warnLocks = ignoredLocksWarning();
+  const warnSingleLayer = (): void => {
+    const layer = opened.layers[0]!;
+    warnLocks(layer, layer.cache);
+  };
+  if (!several) warnSingleLayer();
+  const snapshots = several ?? createSnapshots(source, warnSingleLayer);
   const { current } = snapshots;
   const layered = layerQueries(source, snapshots, layersNow);
   const seenBy = (read: { layer?: string } | undefined) => (read?.layer === undefined ? current() : layered.from(read.layer));
@@ -301,13 +332,18 @@ export function createPrefsStore<S extends PrefGroup>(
     }),
   });
   const caches = layersNow().map((_, index) => cacheOf(index));
-  const editsOf = (cache: LayerCache, index: number): LeafEdits => (several ? layerEdits({ source, cache, current, version, migrations, index, snapshots: several, layered }) : editsOfOne(cache));
+  const editsOf = (cache: LayerCache, index: number): LeafEdits => (several ? layerEdits({ source, cache, current, version, migrations, index, layersNow, snapshots: several, layered }) : editsOfOne(cache));
   const edits = caches.map(editsOf);
   const written = layerWrites({ source, layered, opened, layersNow, edits, caches, batch: telling.batch, warnIfClosed, isClosed: () => closed });
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
   const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
   const holds = storeHolds({ source, opened, snapshots, write: written.hold, batch: telling.batch, tell: telling.tellReplaced, isClosed: () => closed });
-  let closing: Promise<boolean> | undefined;
+  const lifetime = storeLifetime(sources, () => {
+    closed = true;
+    telling.close();
+    holds.drop();
+    return (own = opened.cacheNow().detached());
+  }, telling.stopParents, onClose);
   const store: PrefsStore<S> = {
     schema,
     set: written.set,
@@ -353,21 +389,8 @@ export function createPrefsStore<S extends PrefGroup>(
     },
     read: () => (own ? own.read() : sources.read()),
     whenRead: () => (own ? own.whenRead() : sources.whenRead()),
-    flush: async () => (closing ? (await closing) && own!.flush() : sources.flush()),
+    ...lifetime,
     hold: holds.hold,
-    close: () => {
-      if (closing) return closing;
-      // Set before anything reaches a storage adapter, which may close the store again.
-      let finish = (_sent: Promise<boolean>): void => {};
-      closing = new Promise((resolve) => { finish = resolve; });
-      closed = true;
-      telling.close();
-      holds.drop();
-      own = opened.cacheNow().detached();
-      finish(sources.close());
-      onClose?.();
-      return closing;
-    },
   };
   answerHeldIn(store, { source, caches, layersNow, from: layered.from, several, editsOf });
   return store;

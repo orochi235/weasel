@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type PrefGroup, PREF_ELSE, VERSION_RECORD } from '@weasel-js/prefs-schema';
 import type { PrefsMigration } from './migrate';
 import { openPrefsSync } from './open';
-import { recordValue } from './stamp';
+import { autoRecord, recordValue } from './stamp';
 
 const SCHEMA = {
   name: 'Test',
@@ -95,5 +95,28 @@ describe('one option of a scoped pref written before a late first read', () => {
     store.set('gap', 20);
     expect(await land()).toEqual(newer);
     expect(store.writable).toBe(false);
+  });
+});
+
+describe('Auto requests before the first storage read', () => {
+  beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each([
+    { startsAuto: true, stored: 20, requests: [true], auto: true, value: 40, saved: undefined },
+    { startsAuto: false, stored: autoRecord(0), requests: [false], auto: false, value: 4, saved: 4 },
+    { startsAuto: false, stored: 20, requests: [false], auto: false, value: 20, saved: 20 },
+    { startsAuto: true, stored: autoRecord(0), requests: [true, false], auto: false, value: 40, saved: 40 },
+  ])('replays $requests over storage when Auto starts $startsAuto', async ({ startsAuto, stored, requests, auto, value, saved }) => {
+    const gap = { ...SCHEMA.children.gap, auto: { on: startsAuto, value: 40 } };
+    const { store, land } = openUnread([['gap', stored]], undefined, { ...SCHEMA, children: { ...SCHEMA.children, gap } });
+    try {
+      for (const next of requests) store.setAuto('gap', next);
+      expect(await land()).toEqual(saved);
+      expect(store.isAuto('gap')).toBe(auto);
+      expect(store.get('gap')).toBe(value);
+    } finally {
+      await store.close();
+    }
   });
 });

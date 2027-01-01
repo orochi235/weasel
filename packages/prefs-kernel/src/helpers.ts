@@ -209,8 +209,8 @@ export function setOwnPrefValue(tree: Record<string, unknown>, key: string, valu
 }
 
 /** Set `value` at the dotted `path` in `root` itself, creating missing branches and replacing a branch that holds no object. */
-export function assignPrefValueAt(root: Record<string, unknown>, path: string, value: unknown): void {
-  writeAt(root, path, value);
+export function assignPrefValueAt(root: Record<string, unknown>, path: string, value: unknown, made?: Set<object>): void {
+  writeAt(root, path, value, made);
 }
 
 /** {@link assignPrefValueAt}, but where `made` is given, a branch not in it is copied, and the copy added, before

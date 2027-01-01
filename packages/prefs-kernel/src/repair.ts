@@ -15,6 +15,21 @@ import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefStrin
  *  read, or `undefined` for "invalid, read the default". */
 export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 
+const unwrappedNumbers = new WeakSet<object>();
+
+function storedNumber(stored: unknown): unknown {
+  if (!isPlainObject(stored) || !Object.hasOwn(stored, '$infinity') || unwrappedNumbers.has(stored)) return stored;
+  const keys = Object.keys(stored).length;
+  if (keys === 1 && stored.$infinity === 1) return Infinity;
+  if (keys === 1 && stored.$infinity === -1) return -Infinity;
+  if (keys === 2 && stored.$infinity === 0 && isPlainObject(stored.value)) {
+    // An unwrapped value may itself look like a marker, including on a second repair.
+    unwrappedNumbers.add(stored.value);
+    return stored.value;
+  }
+  return stored;
+}
+
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
  *  rolled back finds the original still in storage. A clearable leaf holding
  *  nothing, `null` included, reads as cleared: `undefined`. One with an `encoding` is read in its stored form, holding
@@ -27,7 +42,8 @@ export function repairPrefValue(
   validators?: Readonly<Record<string, PrefValidator>>,
 ): unknown {
   if (leaf.kind === 'number') {
-    if (stored === 'Infinity') stored = Infinity;
+    if ((leaf as PrefNumber).encoding) stored = storedNumber(stored);
+    else if (stored === 'Infinity') stored = Infinity;
     else if (stored === '-Infinity') stored = -Infinity;
   }
   if (prefIsClearable(leaf) && prefValueAbsent(leaf, stored)) return undefined;

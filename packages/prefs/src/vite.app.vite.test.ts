@@ -1,10 +1,12 @@
 // @vitest-environment node
 /** `weaselPrefsCss` loading a schema as the app does: through its plugins, and its packages. */
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, type Plugin, type Rolldown } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CommonJsGraph, isCommonJs } from './commonJs';
 import { weaselPrefsCss } from './vite';
 
 const BUILD = join(import.meta.dirname, '../../prefs-kernel/src/build.ts');
@@ -105,6 +107,73 @@ describe('weaselPrefsCss in an app', () => {
       applyToEnvironment: (environment) => ({ name: 'made', transform: (code, id) => (id === '\0gap' ? code.replace('7', environment.name === 'client' ? '8' : '9') : undefined) }),
     };
     expect(await built(appWith(`import { GAP } from 'virtual:gap';`, 'GAP', [only('ssr', 5), only('client', 7), perClient]))).toContain('--gap:8');
+  });
+
+  it('uses the client plugin instance and keeps refresh guards inert in a TSX schema', async () => {
+    const calls: string[] = [];
+    const plugin: Plugin = {
+      name: 'client-defaults',
+      applyToEnvironment(environment) {
+        if (environment.name !== 'client') return false;
+        calls.push('client');
+        return {
+          name: 'resolved-client-defaults',
+          buildStart: () => { calls.push('start'); },
+          buildEnd: () => { calls.push('end'); },
+          resolveId: {
+            filter: { id: /^virtual:client-gap$/ },
+            handler(_id, _importer, options) {
+              expect(this.environment.name).toBe('client');
+              expect(options.ssr).toBe(false);
+              return '\0client-gap';
+            },
+          },
+          load(id, options) {
+            if (id !== '\0client-gap') return undefined;
+            expect(this.environment.config.consumer).toBe('client');
+            expect(options.ssr).toBe(false);
+            return 'export const GAP = 17;';
+          },
+          transform: {
+            filter: { id: /refresh-schema\.tsx$/ },
+            handler(code) {
+              return `${code}\nif (import.meta.hot) throw new Error('the schema runner must not start refresh');`;
+            },
+          },
+        };
+      },
+    };
+    write({ 'refresh-schema.tsx': `/** @jsxRuntime classic */
+      import { GAP } from 'virtual:client-gap';
+      import { pref } from ${JSON.stringify(BUILD)};
+      export const SCHEMA = pref.group('Prefs', { gap: pref.number('Gap', GAP) });
+      export const Preview = () => <span />;` });
+    const app = {
+      root, configFile: false as const, logLevel: 'silent' as const,
+      plugins: [plugin, weaselPrefsCss({ schemas: { './refresh-schema.tsx': 'SCHEMA' } })],
+    };
+    await inDev(app, async (load) => { expect(await load()).toContain('--gap: 17;'); });
+    expect(calls).toEqual(['client', 'start', 'end']);
+  });
+
+  it.each(['for await (const item of []) {}', 'await using resource = null;'])(
+    'recognizes module syntax in an untyped dependency: %s', async (code) => {
+      const file = 'node_modules/async-pref/index.js';
+      write({ 'node_modules/async-pref/package.json': '{}', [file]: code });
+      expect(await isCommonJs(join(root, file))).toBe(false);
+    },
+  );
+
+  it('restores the CommonJS extension table even when schema evaluation throws', () => {
+    const file = join(root, 'register-loader.cjs');
+    write({ 'register-loader.cjs': "require.extensions['.prefs-test'] = () => {}; throw new Error('broken schema');" });
+    const { extensions } = createRequire(file);
+    try {
+      expect(() => new CommonJsGraph(new Set()).evaluate(file)).toThrow('broken schema');
+      expect(Object.hasOwn(extensions, '.prefs-test')).toBe(false);
+    } finally {
+      Reflect.deleteProperty(extensions, '.prefs-test');
+    }
   });
 
   it('evaluates CommonJS afresh for each sheet, a file it requires and one that threw included', async () => {

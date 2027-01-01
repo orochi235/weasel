@@ -696,9 +696,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
 - 2026-12-26 (the ruling's direction, scour fix 2059): `weaselPrefsCss` loads schemas through the app's own Vite plugins,
   those that apply to its client, where it ran none. Only their `resolveId`, `load`, and `transform` run, on the app's
-  own instances, so nothing is configured, started, or ended twice; a plugin still sees an environment named `inline`
-  with a `server` consumer there (the fixer's call), since the schema is evaluated in Node. Documenting that a schema
-  cannot import what a plugin serves was the alternative (`prefs.store` D114).
+  client instances, so nothing is configured, started, or ended twice. The hooks see the client name, configuration,
+  and SSR flag, while their resolution and watch operations use the schema runner. The inline server identity was the
+  alternative (updated in scour fix 2647, prefs.css-defaults D15 and D23).
 
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 
@@ -12673,3 +12673,27 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the fixer's call, scour fix 2646): a zero SVG `pathLength` with an endless initial gap keeps
   a round or square zero-length dash at the start of each subpath. A butt cap draws no line, and markers
   are kept. Treating every endless gap as an invisible stroke was the alternative (`svg.properties` D67).
+
+## Scoped preference CSS fallback
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): When a scoped preference has no CSS value, its rule writes
+  `initial` if a broader matching rule supplies the property. This lets `var()` use its fallback. The same rule
+  applies to a formatter that returns `null` (prefs.css-defaults D11).
+
+## Preference snapshot ownership
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): Scope and tree containers returned by a preference store
+  are frozen, so assignments in strict mode throw. Values owned by the app stay as supplied. Returning a fresh
+  copy on every call would break the stable identity required by external-store subscribers (prefs.store-core D23).
+
+## Stored infinity in encoded preferences
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): An encoded number stores numeric infinities using
+  an object marker that escapes encoded values of the same shape, leaving the strings `'Infinity'` and `'-Infinity'` available to encodings. Old
+  ambiguous strings on an encoded leaf are read as strings (prefs.css-defaults D19).
+
+## Multiple kit settings bridges
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): Bridge attributes follow stylesheet mount order. Updating an
+  older bridge leaves a newer bridge's claim in effect, including for a name the older bridge starts setting after
+  mount. Writes taking precedence was the alternative (prefs.css-defaults D13).
