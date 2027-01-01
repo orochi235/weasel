@@ -62,6 +62,7 @@ export function MatrixEditor({
     : null;
   if (field?.kind === 'enum' && !drawsOwnCell(schema, path, open.cell)) {
     return (
+      // biome-ignore lint/a11y/noStaticElementInteractions: Observe activation from the controls inside this editor.
       <div
         onClick={(event) => {
           if (!(event.target instanceof Element)) return;
