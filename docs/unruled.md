@@ -12718,3 +12718,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2650): A scope recognizes the empty marker only for a leaf
   that uses that marker. Escaped values use `{ $empty: false, value }` for values shaped like the marker
   or the escape itself. A bare `{ $empty: true }` outside a scope is an ordinary value.
+
+## Preference option counts across outer selections
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A preference contributes once to an option's
+  count if it holds its own value there under any outer selection. The form's rows still describe the
+  options they currently read.

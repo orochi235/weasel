@@ -359,3 +359,10 @@ it('reports an empty option ID as the source of its stored value', () => {
   const { row } = bind({ store }, '', { selector: 'mode' });
   expect(row()?.from).toBe('');
 });
+
+it('counts a stored option even when an outer selector reads a different branch', () => {
+  const { store } = make(outer(), [['mode', 'light'], ['max', mode({ dark: where({ weasel: 8 }) })]]);
+  expect(prefScopeCounts(store, { selector: 'where' }).get('weasel')).toBe(1);
+  store.set('mode', 'dark');
+  expect(prefScopeCounts(store, { selector: 'where' }).get('weasel')).toBe(1);
+});
