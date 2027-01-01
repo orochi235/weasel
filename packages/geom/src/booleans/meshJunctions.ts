@@ -114,7 +114,10 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
     }
   }
   const used = [...neighbors.keys()];
-  const f32 = heldAsFloat32(vertices);
+  const f32 = vertices instanceof Float32Array || used.every((i) => {
+    const x = vertices[2 * i], y = vertices[2 * i + 1];
+    return Math.fround(x) === x && Math.fround(y) === y;
+  });
   const root = vertexTree(vertices, used);
 
   /** The vertices other than `r` lying on the edge from `p` to `q`, in order along it. */
