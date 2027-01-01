@@ -132,8 +132,8 @@ export function stepPresentation(
   const view = fitViewToPage(page, dims, navigationView(camera), options.fit);
   if (view === null) return null;
   const { animate = true } = options;
-  camera.show(view, animate === false ? null : animate === true ? {} : animate);
   arrivedAt.set(ownerOf(camera), page.id);
+  camera.show(view, animate === false ? null : animate === true ? {} : animate);
   return page;
 }
 
