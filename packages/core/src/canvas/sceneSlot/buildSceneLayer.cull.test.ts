@@ -140,7 +140,7 @@ describe('buildSceneLayer — cull', () => {
     const blurred: DrawCommand = {
       kind: 'group',
       effects: blur({ radius: 3 }),
-      children: [{ kind: 'path', path: { kind: 'rect', x: 405, y: 50, width: 20, height: 20 } }],
+      children: [{ kind: 'path', path: { kind: 'rect', x: 405, y: 50, width: 20, height: 20 }, fill: { paint: { color: '#000' } } }],
     };
     const layer = buildSceneLayer<TestNode, Pose>(
       { cull: true, drawOne: () => [], postProcess: (cmds) => [...cmds, blurred] },

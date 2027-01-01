@@ -59,7 +59,7 @@ vi.mock('@weasel-js/renderer', async (importOriginal) => {
 // Types + helpers
 // ---------------------------------------------------------------------------
 
-type D = { color: string };
+type D = { color: string; fill?: { paint: { color: string } } };
 type L = 'main';
 type P = { x: number; y: number; width: number; height: number; rotation?: number };
 
@@ -396,6 +396,7 @@ describe('renderSceneToCanvas', () => {
 
   it('culls to its own size, bounding defaultDrawOne without being told how', () => {
     const scene = makeScene();
+    for (const id of scene.roots) scene.update(id, { data: { color: '#f00', fill: { paint: { color: '#f00' } } } });
     const canvas = makeCanvas();
     const painter = nodeShapeEntries().find((e) => e.id === 'kit:rect-fallback')!;
     const paint = vi.spyOn(painter, 'paint');
