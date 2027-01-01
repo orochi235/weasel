@@ -104,7 +104,7 @@ export class CustomPrograms {
       throw new Error(`WeaselRenderer.registerProgram: program ${programName(key)} not found in source registry. `
         + 'Call the module-level registerProgram() first.');
     }
-    if (!(this.gpu.language === 'wgsl' ? src.wgsl : src.glsl)) throw new MissingSourceError(key, this.gpu.language);
+    this.requireBackendSource(key, src);
     if (this.isLost()) {
       this.deferCompile(key, src);
       return;
@@ -228,6 +228,16 @@ export class CustomPrograms {
     this.epoch++;
   }
 
+  private requireBackendSource(key: ProgramKey, src: ProgramSource): void {
+    if (!(this.gpu.language === 'wgsl' ? src.wgsl : src.glsl)) throw new MissingSourceError(key, this.gpu.language);
+  }
+
+  private declineMissingSource(key: ProgramKey, src: ProgramSource, error: MissingSourceError): void {
+    this.drop(key);
+    this.declined.set(key, src);
+    console.error(error.message);
+  }
+
   /** Recompile every program whose module-level source was re-registered
    *  since it was compiled, and drop every one whose source was released. A
    *  source that fails keeps the old program drawing. */
@@ -253,8 +263,13 @@ export class CustomPrograms {
         continue;
       }
       try {
+        this.requireBackendSource(key, src);
         this.compileAndInstall(key, src);
       } catch (e) {
+        if (e instanceof MissingSourceError) {
+          this.declineMissingSource(key, src, e);
+          continue;
+        }
         this.declined.set(key, src);
         console.error(`weasel: failed to recompile re-registered program ${programName(key)}; still drawing the previous one:`, e);
       }
@@ -329,12 +344,15 @@ export class CustomPrograms {
     const wait = deferred && sameProgramSource(deferred.src, src) ? deferred.wait : undefined;
     if (deferred && !wait) deferred.wait?.resolve();
     try {
+      this.requireBackendSource(key, src);
       const program = this.compileLive(key, src);
       if (!program) return;
       this.place(key, src, program);
       wait?.resolve();
     } catch (error) {
-      if (drawn && !sameProgramSource(drawn, src) && this.restoreDrawn(key, drawn)) {
+      if (error instanceof MissingSourceError) {
+        this.declineMissingSource(key, src, error);
+      } else if (drawn && !sameProgramSource(drawn, src) && this.restoreDrawn(key, drawn)) {
         this.declined.set(key, src);
         console.error(`weasel: failed to recompile re-registered program ${programName(key)} after context restore; `
           + 'still drawing the previous one:', error);
