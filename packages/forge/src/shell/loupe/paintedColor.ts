@@ -188,7 +188,9 @@ type Painted =
   | { kind: 'text'; property: 'color' | '-webkit-text-fill-color'; value: string; rgba: Rgba | null }
   | { kind: 'background'; value: string; rgba: Rgba | null }
   /** Something no color decides: an image, a gradient, a replaced or SVG element, or a clipped background. */
-  | { kind: 'undetermined' };
+  | { kind: 'undetermined' }
+  | { kind: 'backdrop' }
+  | { kind: 'native-text' };
 
 /** One thing painted at a point, by which element, inside which groups. */
 export type Paint = Painted & { element: Element; groups: readonly Element[] };
@@ -227,6 +229,23 @@ function textPaint(el: Element, style: CSSStyleDeclaration, client: LoupePoint):
   return { kind: 'text', property, value, rgba };
 }
 
+const TEXT_INPUTS = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number']);
+
+function nativeTextAt(element: Element, style: CSSStyleDeclaration, point: LoupePoint): boolean {
+  if (element.localName !== 'textarea'
+    && !(element.localName === 'input' && TEXT_INPUTS.has((element as HTMLInputElement).type))) return false;
+  const field = element as HTMLInputElement | HTMLTextAreaElement;
+  if (!(field.value || field.placeholder)) return false;
+  const rect = field.getBoundingClientRect();
+  const x = rect.width / (field.offsetWidth || rect.width || 1);
+  const y = rect.height / (field.offsetHeight || rect.height || 1);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  return point.x >= rect.left + x * (px(style.borderLeftWidth) + px(style.paddingLeft))
+    && point.x <= rect.right - x * (px(style.borderRightWidth) + px(style.paddingRight))
+    && point.y >= rect.top + y * (px(style.borderTopWidth) + px(style.paddingTop))
+    && point.y <= rect.bottom - y * (px(style.borderBottomWidth) + px(style.paddingBottom));
+}
+
 /** What `el`'s own box paints at a point it is hit at, or null for nothing a color shows. A border or an outline does not count. */
 function boxPaint(el: Element, style: CSSStyleDeclaration): Painted | null {
   // The outer `<svg>` is a box like any other; a shape inside it is drawn in a fill or stroke no CSS color names.
@@ -250,15 +269,25 @@ function boxPaint(el: Element, style: CSSStyleDeclaration): Painted | null {
 export function paintsAt(within: Element, client: LoupePoint): readonly Paint[] {
   const contextOf = contextsIn(within);
   const out: Paint[] = [];
-  for (const element of stackIn(within, client)) {
+  const hits = stackIn(within, client);
+  const hitSet = new Set(hits);
+  const add = (element: Element, boxHit: boolean): void => {
     const { faded: gone, groups } = contextOf(element);
-    if (gone) continue;
+    if (gone) return;
     const style = getComputedStyle(element);
-    const text = isShown(style) ? textPaint(element, style, client) : null;
-    if (text) out.push({ ...text, element, groups });
+    for (const child of element.children) {
+      if (!hitSet.has(child) && getComputedStyle(child).display === 'contents') add(child, false);
+    }
+    if (isShown(style)) {
+      const text = nativeTextAt(element, style, client) ? { kind: 'native-text' } as const : textPaint(element, style, client);
+      if (text) out.push({ ...text, element, groups });
+    }
+    if (!boxHit) return;
     const box = boxPaint(element, style);
     if (box) out.push({ ...box, element, groups });
-  }
+    if (paintsBox(style) && !isUnset(style, 'backdrop-filter', 'none')) out.push({ kind: 'backdrop', element, groups });
+  };
+  for (const element of hits) add(element, true);
   return out;
 }
 
@@ -272,7 +301,7 @@ export function paintsAt(within: Element, client: LoupePoint): readonly Paint[] 
 export function colorAt(client: LoupePoint, within: HTMLElement): ColorAt | Undetermined | null {
   const top = paintsAt(within, client)[0];
   if (!top) return null;
-  if (top.kind === 'undetermined') return { element: top.element, undetermined: true };
+  if (top.kind !== 'text' && top.kind !== 'background') return { element: top.element, undetermined: true };
   return { element: top.element, property: top.kind === 'text' ? top.property : 'background-color', value: top.value };
 }
 
@@ -289,7 +318,8 @@ function lay(top: Composite, under: Composite): Composite {
 }
 
 function shownBy(paint: Paint): Composite {
-  if (paint.kind === 'undetermined') return UNKNOWN;
+  if (paint.kind === 'backdrop') return { rgba: CLEAR };
+  if (paint.kind !== 'text' && paint.kind !== 'background') return UNKNOWN;
   return paint.rgba ? { rgba: paint.rgba } : { unreadable: paint.value };
 }
 
@@ -345,13 +375,14 @@ export type PaintedText =
  * nothing opaque lies behind the text.
  */
 export function paintedText(paints: readonly Paint[]): PaintedText | null {
-  const at = paints.findIndex((p) => p.kind === 'text');
+  const at = paints.findIndex((p) => p.kind === 'text' || p.kind === 'native-text');
   const text = paints[at];
-  if (!text || text.kind !== 'text') return null;
-  if (!text.rgba) return { unreadable: text.value };
+  if (!text || (text.kind !== 'text' && text.kind !== 'native-text')) return null;
   const cover = composite(paints, text.groups, at);
   if (!('rgba' in cover)) return cover;
   if (cover.rgba[3] === 1) return null;
+  if (text.kind === 'native-text') return UNKNOWN;
+  if (!text.rgba) return { unreadable: text.value };
   const drawn = composite(paints);
   const background = composite(paints.filter((p) => p !== text));
   if (!('rgba' in drawn)) return drawn;

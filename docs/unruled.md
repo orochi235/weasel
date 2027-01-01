@@ -8825,6 +8825,10 @@ Calls the lanes made without a ruling:
   onto both the text and its background, as the eye sees them through it, rather than reading only what lies beneath
   the text. Where what lies over the text is opaque, it reports no text.
 
+- 2027-01-01 (scour fix 2671): Color readouts include backdrop filters and text owned by boxless elements. When the
+  browser draws native input text and exposes no glyph bounds, the control's content box reads as undetermined.
+  Reading the background through unmeasurable text was the alternative (forge.shell.loupe.lenses D52, D56, D62).
+
 ## The loupe's comparisons
 
 - 2026-12-25 (the ruling's direction, scour fix 1904): a comparison's arg applies only where the story under the lens
