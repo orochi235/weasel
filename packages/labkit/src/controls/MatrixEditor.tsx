@@ -1,9 +1,8 @@
 import { isBuiltinPref, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import { enumControlAt, prefFieldProps } from '@weasel-js/ui/components/Prefs';
-import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { ResolvedConfig } from '../config/types';
 import type { ControlMatrixColumn } from './ControlMatrix';
-import { ControlRow } from './ControlRow';
+import { ControlRow, FieldRow } from './ControlRow';
 import { useFieldChoices } from './fieldChoices';
 import { leafValueAt, siblingsAt } from './fields';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
@@ -63,14 +62,23 @@ export function MatrixEditor({
     : null;
   if (field?.kind === 'enum' && !drawsOwnCell(schema, path, open.cell)) {
     return (
-      <PropertyField
-        {...field}
-        label={shown.name}
-        description={shown.description}
-        control={enumControlAt(field.control, 'popover')}
-        onChange={(next: Parameters<typeof field.onChange>[0]) => {
-          field.onChange(next);
-          close();
+      <FieldRow
+        block={shown.block === true}
+        pack="one-up"
+        row={{
+          label: shown.name,
+          description: shown.description,
+          layout: undefined,
+          readout: undefined,
+        }}
+        state={{}}
+        field={{
+          ...field,
+          control: enumControlAt(field.control, 'popover'),
+          onChange: (next) => {
+            field.onChange(next);
+            close();
+          },
         }}
       />
     );

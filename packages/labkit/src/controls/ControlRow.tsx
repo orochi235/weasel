@@ -378,7 +378,7 @@ function LeafRow<TC extends Record<string, unknown>>({
 
 /** A built-in leaf's row: its field under its label, or for a `block` leaf its control alone across the row, named
  *  by the leaf. */
-function FieldRow({
+export function FieldRow({
   field,
   block,
   pack,
