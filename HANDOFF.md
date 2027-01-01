@@ -172,21 +172,12 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
   Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way. `todo/wgsl-parser` is merged and can be deleted.
-- **Ready on `todo/2026-12-31`, not yet sent for a batch:** the theme editor's Inspect reading lost shorthands from the sheet's source (496edb9d80) and letting `unset`
-  inherit (05589f8644), and the loupe's Token chain (fe0f42e8d1). Their tests, the root typecheck, forge's own typecheck, and its `check:unnameable` passed on the fleet.
-  Not run on them: `check:engine-boundary` and `check:part-caches` (the chain moved a `createPart`, and `cssWritten.ts` adds a module-level WeakMap). Run both, then send the tip.
-- **Do first, found and not filed:** the Token chain misses a rule like `background: var(--wzl-bg); background-size: cover`, because Chromium gives no text for the
-  longhands of a `var()` shorthand that a later longhand partly overrides (`declaredIn` in `tokenChain.ts` reads an empty value and drops the rule). By reading the code;
-  no test shows it yet. Inspect's fix, `writtenIn` in `apps/theme-editor/src/theme/cssWritten.ts`, reads the sheet's source; it has to move somewhere both forge and the
-  app can import, which was not chosen.
-- **Paint kind programs, finished by an agent and not reviewed:** `todo/paint-kind-programs` (worktree `.worktrees/todo-agent`), b1a7f28218 (2026-12-31), three commits
-  on the WGSL branch. Read `git diff main...todo/paint-kind-programs` against its judgment calls in `docs/unruled.md`, then send it. It reports every check passing on 67a871db12,
-  and its browser tests on the commit before that was amended with type exports; `check:engine-boundary` and `check:part-caches` are not in its report. It is a `major` changeset. One
-  call to weigh: a frame costs about 0.5 us more with 50 kinds compiled (about 5% of a one-fill frame; runs in `tests/perf/recorded/paint-kind-programs-2026-12-31/`), from one map read per
-  compiled program each frame. Also left by it: `WeaselRenderer.ts` grew from 487 to 508 lines, over the size limit. Left and not filed: during a WebGPU trial compile, a new `bind`
-  supplies uniforms to the old program, so a type mismatch throws in development, as it did before.
-- **Next after those:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing else is started. CSF `useArgs` counts looked self-contained, and so did the
-  preference leaf of an undeclared kind. Clock D42 waits on a blits release.
+- **Sent for a batch on 2026-12-31, about 21:25, from `todo/2026-12-31`:** the theme editor's two Inspect fixes, the loupe's Token chain with its lost-shorthand fix
+  (f52b96077c: the source reader is now `writtenBlock` in `@weasel-js/svg`, which the theme editor uses too), and the paint-kind programs branch, reviewed and merged in
+  946ffa7375. Root typecheck, eslint, their unit and browser tests, `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed. `WeaselRenderer.ts` is at 508
+  lines, over the size limit, which is advisory. When it lands, push the landed sha and delete `todo/paint-kind-programs` with `.worktrees/todo-agent`.
+- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). CSF `useArgs` counts (scour forge.csf_2 D20, D22) is being worked on here;
+  the preference leaf of an undeclared kind looked self-contained. Clock D42 waits on a blits release.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
