@@ -1030,6 +1030,7 @@
     "PaintDrawSlots": "type",
     "PaintOverrides": "type",
     "PaintParams": "type",
+    "PaintProgramSource": "type",
     "PaintResources": "type",
     "PaintStandIn": "type",
     "PaintTexture": "type",
