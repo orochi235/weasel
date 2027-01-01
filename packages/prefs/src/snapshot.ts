@@ -94,7 +94,7 @@ export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'sel
 /** The option the selector at `path` itself reads in `now` with the selectors at `selection`, or weighing `weights`. It is the one `selection`
  *  settled on, never folded again, so that what it reads and what it splits agree where selectors split each other;
  *  except with nearer layers left out, where it is what the layers read hold. */
-export function selectorOption(source: SnapshotSource, now: Pick<Snapshot, 'held' | 'selectorsHeld'>, path: string, selection: PrefSelection, weights: PrefWeights = selectionWeights(selection)): string | undefined {
+export function selectorOption(source: Omit<SnapshotSource, 'cache'>, now: Pick<Snapshot, 'held' | 'selectorsHeld'>, path: string, selection: PrefSelection, weights: PrefWeights = selectionWeights(selection)): string | undefined {
   if (now.selectorsHeld === now.held) return getOwn(selection, path);
   const leaf = source.leaves.get(path)!;
   const read = resolveHeld(source, leaf, now.held.get(path), weights);
@@ -161,7 +161,7 @@ export type LeavesHeld = Pick<Snapshot, 'held' | 'unset' | 'auto'>;
 
 /** The snapshot of `leaves`. Given `whole`, the snapshot of every layer, it is one of fewer, read under the options
  *  `whole` is. */
-export function snapshotOf(source: SnapshotSource, { held, unset, auto }: LeavesHeld, whole?: Snapshot): Snapshot {
+export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset, auto }: LeavesHeld, whole?: Snapshot): Snapshot {
   const selectorsHeld = whole ? whole.held : held;
   const selection = whole ? whole.selection : resolveSelection(source, held);
   const weights = selectionWeights(selection);
@@ -264,7 +264,7 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
 /** The option each selector reads: the one `at` names, else what it holds, a legacy scoped one folded under `weights`
  *  and its dependencies' options, resolved first. A selector `weights` names settles what is split by it whatever
  *  option it reads, so nothing waits for it. */
-export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<string, unknown>, at: PrefSelection = {}, weights: PrefWeights = {}): PrefSelection {
+export function resolveSelection(source: Omit<SnapshotSource, 'cache'>, held: ReadonlyMap<string, unknown>, at: PrefSelection = {}, weights: PrefWeights = {}): PrefSelection {
   const selectors = readSelectorsOf(source);
   const selection: Record<string, string> = { ...selectionAt(selectors, {}, at, source.admitted, source.groups) };
   const visiting = new Set<string>();

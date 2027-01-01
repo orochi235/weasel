@@ -8,12 +8,12 @@ import { readSelectorsOf } from './selectors';
 import { resolveHeld, resolveSelection, selectionAt, selectorOption, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 
 /** The weights a read of `source` under `selection` is made with, `weights` being those the caller gave. */
-const weightsOf = (source: SnapshotSource, selection: PrefSelection, weights: PrefWeights): PrefWeights =>
+const weightsOf = (source: Omit<SnapshotSource, 'cache'>, selection: PrefSelection, weights: PrefWeights): PrefWeights =>
   weightsUnder(readSelectorsOf(source), selection, weights, source.admitted);
 
 /** The option the enum selector at `path` itself reads under `at` and `weights`, which resolve to `selection`: where `at`
  *  names it at a group or the shared value, which it is never set to, the one it is at under the rest of `at`. */
-function optionUnder(source: SnapshotSource, now: Snapshot, at: PrefSelection, selection: PrefSelection, path: string, weights: PrefWeights = {}): string | undefined {
+function optionUnder(source: Omit<SnapshotSource, 'cache'>, now: Snapshot, at: PrefSelection, selection: PrefSelection, path: string, weights: PrefWeights = {}): string | undefined {
   const named = getOwn(at, path);
   if (named === undefined) return selectorOption(source, now, path, selection, weightsOf(source, selection, weights));
   if (readSelectorsOf(source).get(path)!.includes(named)) return getOwn(selection, path);
@@ -24,7 +24,7 @@ function optionUnder(source: SnapshotSource, now: Snapshot, at: PrefSelection, s
 
 /** The value of the leaf at `path`: its current one, or the one `read` names. */
 export function readValue(
-  source: SnapshotSource,
+  source: Omit<SnapshotSource, 'cache'>,
   now: Snapshot,
   path: string,
   read?: { at?: PrefSelection; weights?: PrefWeights },
@@ -41,7 +41,7 @@ export function readValue(
 
 /** The tree as `now` reads with each selector `at` names set to the option it gives: one object for the snapshot and
  *  the options named. */
-export function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
+export function valuesAt(source: Omit<SnapshotSource, 'cache'>, now: Snapshot, at: PrefSelection): Record<string, unknown> {
   const named = Object.entries(selectionAt(readSelectorsOf(source), {}, at, source.admitted, source.groups));
   if (named.length === 0) return now.tree;
   const key = compositeKey(named.sort(([a], [b]) => (a < b ? -1 : 1)).flat());
