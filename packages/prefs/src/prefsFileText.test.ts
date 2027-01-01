@@ -44,9 +44,9 @@ it('keeps whitespace and duplicate entries until the duplicated key is deleted',
   expect(changed(text, { a: undefined })).toBe('{ "b":3 }\n');
 });
 
-it('preserves every untouched duplicate with its whitespace', () => {
+it('preserves every untouched duplicate with its whitespace', async () => {
   const whitespace = fc.array(fc.constantFrom(' ', '\t', '\r', '\n'), { maxLength: 8 }).map((chars) => chars.join(''));
-  fc.assert(fc.property(whitespace, whitespace, whitespace, fc.jsonValue(), fc.jsonValue(), (lead, between, after, first, last) => {
+  await fc.assert(fc.property(whitespace, whitespace, whitespace, fc.jsonValue(), fc.jsonValue(), (lead, between, after, first, last) => {
     const entries = `${lead}"a":${JSON.stringify(first)}${between}, "a":${JSON.stringify(last)}${after}`;
     expect(changed(`{${entries}, "b":0 }`, { b: 1 })).toBe(`{${entries}, "b":1 }\n`);
   }));
