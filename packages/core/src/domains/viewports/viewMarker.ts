@@ -161,8 +161,8 @@ export function grabViewMarker(
   const frame = visibleFrame ?? frameOutline({ x: 0, y: 0, width: fw, height: fh });
   const available = polygonArea(frame);
   if (available === 0) return null;
-  const interior = polygonArea(clipAimOutline(outline, frame)) <= INTERIOR_MAX_COVER * available;
-  if (!outlineHolds(outline, at, VIEW_MARKER_HIT_SLOP_PX, interior)) return null;
+  const clipped = clipAimOutline(outline, frame);
+  if (!outlineHolds(outline, clipped, frame, at, INTERIOR_MAX_COVER * available)) return null;
   let ended = false;
   return {
     markerId: id,
@@ -248,12 +248,31 @@ function polygonArea(outline: AimOutline): number {
   return Math.abs(twice) / 2;
 }
 
-function outlineHolds(outline: AimOutline, p: { x: number; y: number }, slop: number, interior: boolean): boolean {
-  if (interior && polygonContainsPoint(outline.flatMap((q) => [q.x, q.y]), p.x, p.y)) return true;
-  for (let i = 0; i < outline.length; i++) {
-    const a = outline[i]!;
-    const b = outline[(i + 1) % outline.length]!;
-    if (pointSegmentDistance2(p.x, p.y, a.x, a.y, b.x, b.y) <= slop * slop) return true;
+type OutlinePoint = AimOutline[number];
+
+function outlineHolds(
+  outline: AimOutline, clipped: AimOutline, frame: AimOutline, p: OutlinePoint, maxInterior: number,
+): boolean {
+  if (clipped.length === 0) return false;
+  if (polygonArea(clipped) <= maxInterior && polygonContainsPoint(clipped.flatMap((q) => [q.x, q.y]), p.x, p.y)) return true;
+  return outline.some((a, i) => visibleEdgeHolds(a, outline[(i + 1) % outline.length]!, frame, p));
+}
+
+function visibleEdgeHolds(a: OutlinePoint, b: OutlinePoint, frame: AimOutline, p: OutlinePoint): boolean {
+  let start = 0;
+  let end = 1;
+  for (let i = 0; i < frame.length; i++) {
+    const from = frame[i]!;
+    const to = frame[(i + 1) % frame.length]!;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const da = dx * (a.y - from.y) - dy * (a.x - from.x);
+    const db = dx * (b.y - from.y) - dy * (b.x - from.x);
+    if (da < 0 && db < 0) return false;
+    if (da < 0) start = Math.max(start, da / (da - db));
+    else if (db < 0) end = Math.min(end, da / (da - db));
+    if (start > end) return false;
   }
-  return false;
+  return pointSegmentDistance2(p.x, p.y, lerp(a.x, b.x, start), lerp(a.y, b.y, start),
+    lerp(a.x, b.x, end), lerp(a.y, b.y, end)) <= VIEW_MARKER_HIT_SLOP_PX ** 2;
 }
