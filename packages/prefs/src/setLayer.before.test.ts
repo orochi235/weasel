@@ -39,3 +39,11 @@ it('leaves a store closed on hearing it as it was', () => {
   expect(store.get('name')).toBe('kept');
   expect(first.has('name')).toBe(true);
 });
+
+it('lets a replacement listener empty the old layer without reentering itself', () => {
+  const { store, replace } = open();
+  const heard = vi.fn(() => store.setLayer('project', undefined));
+  store.beforeSetLayer(heard);
+  replace();
+  expect(heard).toHaveBeenCalledTimes(1);
+});

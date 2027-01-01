@@ -119,7 +119,7 @@ export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Pl
   const environment = await clientLikeEnvironment(config, own, trackFiles(read), captureCommonJs(commonJs), evaluator);
   const loadRequired = async (id: string): Promise<string | undefined> => {
     const loaded = await environment.pluginContainer.load(id);
-    const code = loaded?.code ?? await readFile(id, 'utf8');
+    const code = (typeof loaded === 'string' ? loaded : loaded?.code) ?? await readFile(id, 'utf8');
     const transformed = await environment.pluginContainer.transform(code, id);
     return commonJs.get(id) ?? (await isCommonJs(id, transformed.code) ? transformed.code : undefined);
   };

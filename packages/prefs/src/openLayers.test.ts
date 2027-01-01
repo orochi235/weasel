@@ -271,3 +271,18 @@ it('two layers over one storage and prefix hear each other', () => {
   expect([store.get('n'), store.get('n', { layer: 'user' })]).toEqual([2, 2]);
   expect(heard.flat().filter(({ path }) => path === 'n').map(({ value }) => value)).toEqual([2]);
 });
+
+it.each([false, true])('keeps a shared reader live after a writer stops (newer at open: %s)', async (newerAtOpen) => {
+  const file = testStorage({ $version: newerAtOpen ? 2 : 1, n: stampRecord(4, 1) });
+  const store = openPrefsSync(SCHEMA, {
+    layers: [{ name: 'file', storage: file.storage, readOnly: true }, { name: 'user', storage: file.storage }],
+    migrations: [() => {}],
+  });
+  if (!newerAtOpen) await file.peer.set('$version', 2);
+  expect(store.writable).toBe(false);
+  await file.peer.set('n', stampRecord(7, 2));
+  await settle();
+  expect(store.get('n', { layer: 'file' })).toBe(7);
+  await store.close();
+  expect(file.seen.live).toBe(0);
+});
