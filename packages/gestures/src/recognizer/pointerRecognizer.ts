@@ -203,7 +203,7 @@ function takeHolds(
 }
 
 /** Each threshold as its option says at the moment of reading, else its constant. */
-function thresholdsOf(opts: PointerRecognizerOptions) {
+function thresholdsOf<Place>(opts: PointerRecognizerOptions<Place>) {
   return {
     longPressMs: (): number => opts.longPressMs?.() ?? LONG_PRESS_MS,
     tapPx: (): number => opts.tapPx?.() ?? TAP_THRESHOLD_PX,

@@ -236,7 +236,7 @@ it('shows a binding only on the first matching variant', () => {
       { key: 'horizontal', label: 'Horizontal', params: { axis: 'x' } },
       { key: 'right', label: 'Right', params: { axis: 'x', direction: 1 } },
     ],
-    defaultBinding: { spec: { kind: 'key', key: 'ArrowRight' }, opts: { params: { axis: 'x', direction: 1 } } },
+    defaultBinding: [{ spec: { kind: 'key', key: 'ArrowRight' }, opts: { params: { axis: 'x', direction: 1 } } }],
   };
   expect(actionShortcuts(action, { axis: 'x' })).toHaveLength(1);
   expect(actionShortcuts(action, { axis: 'x', direction: 1 })).toEqual([]);
@@ -251,7 +251,7 @@ it('matches separately allocated cyclic parameter groups after applying tuning',
   const variant = { key: 'loop', label: 'Loop', params: { group: cycle() } };
   const action: Action = {
     id: 'test.loop', label: 'Loop', variants: [variant],
-    defaultBinding: { spec: { kind: 'key', key: 'L' }, opts: { params: { group: cycle({ size: 1 }) } } },
+    defaultBinding: [{ spec: { kind: 'key', key: 'L' }, opts: { params: { group: cycle({ size: 1 }) } } }],
   };
   expect(actionShortcuts(action, variant.params)).toHaveLength(1);
   expect(actionShortcuts(tuneAction(action, [{ params: { group: cycle({ color: 'red' }) } }]), variant.params))

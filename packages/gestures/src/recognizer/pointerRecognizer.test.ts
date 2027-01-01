@@ -817,7 +817,7 @@ describe('an inferred release', () => {
 
   it('does not open a context menu for an unseen secondary release', () => {
     const h = harness({ handles: ['contextmenu'] });
-    h.down(1, 0, { button: 'secondary' });
+    h.down(1, 0, { pointerButton: 'secondary' });
     h.recognizer.release({ ...h.at(1, 0), unseen: true });
     expect(h.kinds()).not.toContain('contextmenu');
   });
