@@ -84,11 +84,23 @@ type Reset = NonNullable<ReturnType<ReturnType<LeafEdits['resets']>>>;
  *  begin or end a hold, before the next. A closed store's go to its own copy. */
 function storesIn(layers: readonly StoreLayer[], caches: readonly LayerCache[], index: number, isClosed: () => boolean): (path: string, reset: Reset) => void {
   const began = layers[index]!.cache;
-  return (path, { record, edit }) => {
+  return (path, reset) => {
     const cache = isClosed() ? caches[index]! : began;
-    if (edit) cache.edit(path, record, edit);
-    else if (record === undefined) cache.delete(path);
-    else cache.set(path, record);
+    if (reset.edit === undefined) {
+      cache.delete(path);
+      return;
+    }
+    const current = cache.get(path);
+    let { record } = reset;
+    if (!Object.is(current, reset.was)) {
+      try {
+        record = reset.made(current);
+      } catch (error) {
+        console.error(`[prefs] could not reset "${path}" after its record changed`, error);
+        return;
+      }
+    }
+    cache.edit(path, record, reset.edit);
   };
 }
 

@@ -26,6 +26,8 @@ export interface LeafWrite {
 /** A change to one record, and how it is made again on what a late first read finds there. */
 export interface RecordWrite {
   record: unknown;
+  was: unknown;
+  made(record: unknown): unknown;
   edit: RecordEdit;
 }
 
@@ -47,7 +49,7 @@ export function recordWrite(
     const read = migratedRecords(records, migrations);
     return read ? made(read.get(path)) : record;
   };
-  return { record, edit: { key, onto } };
+  return { record, was, made, edit: { key, onto } };
 }
 
 /** Whether `value`, a scope given for the leaf at `path`, is split in a way no store can read, warning if so. */

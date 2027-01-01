@@ -36,7 +36,7 @@ export interface LeafEdits {
   /** The record a reset leaves a leaf, whole or, with `at`, at the options it names: none for `undefined`. One at options
    *  comes with how to make it again, since a record not read yet may hold what it takes away. Nothing for a leaf it
    *  does not reach. */
-  resets(at: PrefSelection | undefined, cascade?: ScopeCascade): (path: string, leaf: PrefLeaf) => { record: unknown; edit?: RecordWrite['edit'] } | undefined;
+  resets(at: PrefSelection | undefined, cascade?: ScopeCascade): (path: string, leaf: PrefLeaf) => RecordWrite | { record: undefined; edit?: undefined } | undefined;
   /** Whether that reset would change nothing. */
   areAtReset(at: PrefSelection | undefined, cascade?: ScopeCascade): (path: string, leaf: PrefLeaf) => boolean;
   /** What a read answers after a reset at what it names. */
@@ -209,7 +209,7 @@ export function layerEdits({ index, layersNow, snapshots, layered, ...own }: Lay
   /** The record a reset leaves a leaf, none for `undefined`; nothing where it leaves the one there. */
   const recordAfter = (at: PrefSelection | undefined, cascade?: ScopeCascade) => {
     const reached = at && reachAt(at, cascade);
-    return (path: string, leaf: PrefLeaf): { record: unknown; edit?: RecordWrite['edit'] } | undefined => {
+    return (path: string, leaf: PrefLeaf): RecordWrite | { record: undefined; edit?: undefined } | undefined => {
       if (!reached) return { record: undefined };
       const reach = reached.of(leaf);
       return reach && recordWrite(path, cache.get(path), editKey('reset', reached.under, reached.now, reach), migrations, (was) => {
