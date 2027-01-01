@@ -1,3 +1,4 @@
+import { splitCubicPoints } from '@weasel-js/geom';
 import { describe, it, expect } from 'vitest';
 import { bakeMesh, meshBounds, MESH_BAKE_SIZE } from './bake';
 import { oklabToSrgbU8, srgbFloatToOklab, type ColorSpace } from '@weasel-js/paint';
@@ -33,6 +34,62 @@ function texel(baked: NonNullable<ReturnType<typeof bakeMesh>>, fx: number, fy: 
   const k = (y * baked.size + x) * 4;
   return Array.from(baked.pixels.slice(k, k + 4));
 }
+
+type Edge = [MeshPoint, MeshPoint, MeshPoint, MeshPoint];
+
+function seamPatch(edge: Edge, onLeft: boolean, color: string, reverse: boolean): MeshPatch {
+  const [from, , , to] = edge;
+  const points = [...squarePatch({
+    x: onLeft ? 0 : from.x,
+    width: onLeft ? from.x : 1 - from.x,
+    y: from.y,
+    height: to.y - from.y,
+  }).points];
+  // The horizontal ends follow the seam endpoints, which may have different x coordinates.
+  const outer = onLeft ? 0 : 1;
+  const topLeft = onLeft ? outer : to.x;
+  const topRight = onLeft ? to.x : outer;
+  points[6] = { x: topRight, y: to.y };
+  points[7] = { x: (2 * topRight + topLeft) / 3, y: to.y };
+  points[8] = { x: (topRight + 2 * topLeft) / 3, y: to.y };
+  points[9] = { x: topLeft, y: to.y };
+  if (onLeft) points.splice(3, 4, ...edge);
+  else points.splice(9, 3, edge[3], edge[2], edge[1]);
+  const walk = reverse ? [points[0], ...points.slice(1).reverse()] : points;
+  return { points: patchPoints(walk), colors: [color, color, color, color] };
+}
+
+describe('a curved mesh junction', () => {
+  it.each([
+    [33, 0.5, false],
+    [65, 0.37, true],
+    [97, 0.72, false],
+  ] as const)('joins split edges in a %s texel bake at %s', (size, split, reverse) => {
+    const y = 1 / (size - 1);
+    const grid = 24;
+    const chord = (step: number) => {
+      const a = Math.floor(y / step) * step;
+      const b = a + step;
+      return 0.4 * (a * (1 - a) + (y - a) / step * (b * (1 - b) - a * (1 - a)));
+    };
+    // Put a texel center strictly between the chords of the unsplit and split edges.
+    const x = 0.5 - (chord(1 / grid) + chord(split / grid)) / 2;
+    const whole: Edge = [
+      { x, y: 0 }, { x: x + 0.4 / 3, y: 1 / 3 },
+      { x: x + 0.4 / 3, y: 2 / 3 }, { x, y: 1 },
+    ];
+    const { left, right } = splitCubicPoints(...whole, split);
+    for (const [color, alpha] of [['#f00', 255], ['#ff000080', 128]] as const) {
+      const baked = bakeMesh([
+        seamPatch(whole, true, color, reverse),
+        seamPatch(left, false, color, !reverse),
+        seamPatch(right, false, color, reverse),
+      ], 'oklab', size)!;
+      expect(Array.from(baked.pixels.filter((_, i) => i % 4 === 3).slice(size, -size)))
+        .toEqual(Array.from({ length: (size - 2) * size }, () => alpha));
+    }
+  });
+});
 
 describe('meshBounds', () => {
   it('unions the patches', () => {
