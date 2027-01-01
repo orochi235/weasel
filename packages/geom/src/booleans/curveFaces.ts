@@ -16,6 +16,7 @@ import { arrangePlanar } from './planarArrangement';
 import { type Cycles, type Linked, cycleBounds, cyclesOf, cycleWindings, leftmost } from './faceCycles';
 import { type Polish, type PolishStats, polishCrossings } from './crossingPolish';
 import { lerp } from '../scalar';
+import { sharedChordStops } from './sharedChords';
 
 /** Two faces whose boundaries share `length` of edge; `a` is -1 for the uncovered side, else `a < b`. */
 export interface FaceNeighbor {
@@ -72,61 +73,65 @@ function chords(s: Seg, tol: number): number {
   return n;
 }
 
-/** The same for `s` and `s` reversed. */
-function curveKey(s: Seg): string {
-  const at = s.map((p) => `${p.x},${p.y}`);
-  const there = at.join(' '), back = at.reverse().join(' ');
-  return there < back ? there : back;
-}
-
-/**
- * How finely to flatten each segment of `operands`: within `tol`, or finer on
- * a contour that would lose its shape at that. A curve two contours share gets
- * the finer of theirs in both, so its chords still coincide.
- */
-function tolerancesOf(operands: readonly Contour[][], tol: number): Float64Array {
-  const contours = operands.flat();
-  const each = contours.map((c) => flatteningFor(c, tol, ALONE));
-  const shared = new Map<string, number>();
-  contours.forEach((c, i) => {
-    if (each[i] === tol) return;
-    for (const s of c) if (s.length > 2) shared.set(curveKey(s), Math.min(each[i], shared.get(curveKey(s)) ?? tol));
-  });
-  return Float64Array.from(contours.flatMap((c, i) =>
-    c.map((s) => (shared.size > 0 && s.length > 2 ? shared.get(curveKey(s)) ?? each[i] : each[i]))));
-}
-
 function flatten(operands: readonly Contour[][], frames: readonly Point[], tol: number): Flat {
   const lines: LineSeg[] = [], segs: Seg[] = [], operand: number[] = [], outline: number[] = [], rounding: Rounding[] = [];
-  const seg: number[] = [], t0: number[] = [], t1: number[] = [];
-  const tolerance = tolerancesOf(operands, tol);
+  const seg: number[] = [], t0: number[] = [], t1: number[] = [], tolerance: number[] = [];
+  const counts: number[] = [];
   let contour = -1;
   operands.forEach((contours, k) => contours.forEach((c) => {
     contour++;
+    const fine = flatteningFor(c, tol, ALONE);
     for (const s of c) {
-      const id = segs.length;
       segs.push(s);
       operand.push(k);
       outline.push(contour);
-      const r = roundingOf(s, frames[k]);
-      rounding.push(r);
-      const noise = r.computed;
-      const n = chords(s, tolerance[id]);
-      let p = s[0];
-      for (let i = 1; i <= n; i++) {
-        const q = i === n ? s[s.length - 1] : evalSeg(s, i / n);
-        lines.push({ ax: p.x, ay: p.y, bx: q.x, by: q.y, noise });
-        seg.push(id);
-        t0.push((i - 1) / n);
-        t1.push(i / n);
-        p = q;
-      }
+      rounding.push(roundingOf(s, frames[k]));
+      tolerance.push(fine);
+      counts.push(chords(s, fine));
     }
   }));
+  const shared = sharedChordStops(segs.map((s, i) => ({ seg: s, outline: outline[i], rounding: rounding[i], count: counts[i] })));
+  const endpoints = sharedEndpoints(segs, outline, shared);
+  segs.forEach((s, id) => {
+    const noise = rounding[id].computed;
+    const stops = shared.get(id);
+    const n = stops ? stops.length - 1 : counts[id];
+    const moved = endpoints.get(outline[id]);
+    const endpoint = (p: Point) => moved?.get(`${p.x},${p.y}`) ?? p;
+    let p = endpoint(s[0]), t = 0;
+    for (let i = 1; i <= n; i++) {
+      const stop = stops?.[i];
+      const next = i === n ? 1 : stop?.t ?? i / n;
+      const q = i === n ? endpoint(s[s.length - 1]) : stop?.point ?? evalSeg(s, next);
+      lines.push({ ax: p.x, ay: p.y, bx: q.x, by: q.y, noise });
+      seg.push(id);
+      t0.push(t);
+      t1.push(next);
+      p = q;
+      t = next;
+    }
+  });
   return {
-    lines, segs, operand, outline, rounding, tolerance,
+    lines, segs, operand, outline, rounding, tolerance: Float64Array.from(tolerance),
     seg: Int32Array.from(seg), t0: Float64Array.from(t0), t1: Float64Array.from(t1),
   };
+}
+
+/** Edges attached to a shared stretch follow its canonical endpoint, too. */
+function sharedEndpoints(
+  segs: readonly Seg[], outlines: readonly number[], shared: ReturnType<typeof sharedChordStops>,
+): Map<number, Map<string, Point>> {
+  const out = new Map<number, Map<string, Point>>();
+  for (const [id, stops] of shared) {
+    const seg = segs[id], outline = outlines[id];
+    for (const [source, target] of [[seg[0], stops[0].point], [seg[seg.length - 1], stops[stops.length - 1].point]]) {
+      if (source.x === target.x && source.y === target.y) continue;
+      let points = out.get(outline);
+      if (!points) { points = new Map(); out.set(outline, points); }
+      points.set(`${source.x},${source.y}`, target);
+    }
+  }
+  return out;
 }
 
 /** Per edge, `[input, count]` pairs: how many times each input's outline runs along it, start to end. */

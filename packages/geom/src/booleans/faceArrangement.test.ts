@@ -173,3 +173,13 @@ it('cuts a shallow but resolved crossing in a face arrangement', () => {
   const b = pathFromD(`M0 ${-delta} L10000 ${delta} V20 H0 Z`);
   expect(pathFaceArrangement([a, b]).faces).toHaveLength(4);
 });
+
+it('shares Divide chords across inserted anchors and reversed contours', () => {
+  const quad = pathFromD('M0 0 Q500 100 1000 0 Z');
+  const splitQuad = pathFromD('M0 0 Q250 50 500 50 Q750 50 1000 0 Z');
+  expect(pathDividePieces(quad, splitQuad).map(({ sources }) => sources)).toEqual([[0, 1]]);
+  const cubic = pathFromD('M0 0 C0 80 80 80 80 0 Z');
+  const half = pathFromD('M0 0 C0 40 20 60 40 60 C60 60 80 40 80 0 Z');
+  const reversed = pathFromD('M80 0 C80 40 60 60 40 60 C20 60 0 40 0 0 Z');
+  expect(pathDividePieces(cubic, half, reversed).map(({ sources }) => sources)).toEqual([[0, 1, 2]]);
+});
