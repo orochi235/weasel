@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '../paths/builder';
+import { pathFromD } from '../paths/pathFromD';
+import { reversePath } from '../paths/winding';
 import { pathToAnchors } from '../paths/anchors';
 import type { Path, PolygonPath } from '../path';
 import { snipPathsAtCrossings } from './snipAtCrossings';
@@ -102,4 +104,18 @@ describe('snipPathsAtCrossings at a closed cutter\'s first point', () => {
     const [cutLine] = snipPathsAtCrossings([line(-1, -1, 1, 1), { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }]);
     expect(cutLine!.map(ends)).toEqual([[[-1, -1], [0, 0]], [[0, 0], [1, 1]]]);
   });
+});
+
+it.each([
+  ['a transverse branch at a tangent branch’s contact', 'M-8 0L8 0', 'M36 -9C-28 19 -28 -33 36 27', [2, 2]],
+  ['a corner touch', 'M99990 -1L100010 1', 'M99990 0L100000 0L99995 10', [null, null]],
+  ['a turnaround touch', 'M0 -10L0 10', 'M3 0C-1 0 -1 0 3 0', [null, null]],
+] as const)('classifies %s at the contact in either direction', (_name, first, second, lengths) => {
+  const a = pathFromD(first), b = pathFromD(second);
+  for (const x of [a, reversePath(a)]) {
+    for (const y of [b, reversePath(b)]) {
+      expect(snipPathsAtCrossings([x, y]).map((pieces) => pieces?.length ?? null)).toEqual(lengths);
+      expect(snipPathsAtCrossings([y, x]).map((pieces) => pieces?.length ?? null)).toEqual([...lengths].reverse());
+    }
+  }
 });
