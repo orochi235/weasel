@@ -62,14 +62,14 @@
 }
 
 /* Outranks the keycap's own width rules, (0,2,0): a key given a width takes the slot's. */
-.slot[data-sized] > kbd.heldText {
-  composes: legendText from './Keycaps.module.css';
-}
-
-.cap {
+.slot[data-sized] > kbd.cap {
   width: 100%;
   min-width: 0;
   padding: 0 min(var(--wzl-space-1), calc(var(--wzl-key-diagram-resolved-unit) / 11));
+}
+
+.heldText {
+  composes: legendText from './Keycaps.module.css';
 }
 
 .slot > kbd.cap {
