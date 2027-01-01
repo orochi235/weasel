@@ -66,6 +66,25 @@ describe('createDispatcher', () => {
         return { dispatcher: createDispatcher(), ctx };
       }
 
+      it('publishes synchronous handle changes once per input', () => {
+        let signal = () => {};
+        const action = ongoingAction('drag-action', { kind: 'drag' }, () => ({
+          subscribe(changed) { signal = changed; changed(); return () => {}; },
+          onMove() { signal(); },
+        }));
+        const ctx = makeCtx({ actions: makeRegistry([action]) });
+        const dispatcher = createDispatcher();
+        const listener = vi.fn();
+        dispatcher.subscribe(listener);
+
+        dispatcher.handleInput(pointer('pointerdown'), ctx);
+        expect(listener).toHaveBeenCalledTimes(1);
+        dispatcher.handleInput(pointer('pointermove'), ctx);
+        expect(listener).toHaveBeenCalledTimes(2);
+        signal();
+        expect(listener).toHaveBeenCalledTimes(3);
+      });
+
       it('starts at version 0 and holds steady while nothing pumps', () => {
         const dispatcher = createDispatcher();
         expect(dispatcher.getVersion()).toBe(0);

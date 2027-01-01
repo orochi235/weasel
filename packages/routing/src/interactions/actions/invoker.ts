@@ -318,7 +318,8 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * Hear that what the handle shows changed with no input to carry it, as a
    * behavior's dwell elapsing with the pointer held still does. The
    * dispatcher listens while the handle is in flight and notifies its own
-   * subscribers, so the host redraws. Returns the unsubscribe.
+   * subscribers, so the host redraws. Changes during nested input or UI steps
+   * are delivered when the outermost step finishes. Returns the unsubscribe.
    */
   subscribe?(changed: () => void): () => void;
 

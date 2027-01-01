@@ -223,12 +223,8 @@ describe("an action's drag threshold", () => {
 
   it('feeds no move to a started handle a listener canceled while it subscribed', () => {
     const { handle, send, dispatcher } = setup(8);
-    Object.assign(handle, { subscribe: (changed: () => void) => { changed(); return () => {}; } });
+    Object.assign(handle, { subscribe: () => { dispatcher.cancelAll('cancel'); return () => {}; } });
     send(at('pointerdown', 100));
-    const unsubscribe = dispatcher.subscribe(() => {
-      unsubscribe();
-      dispatcher.cancelAll('cancel');
-    });
     send(at('pointermove', 120));
     expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
     expect(handle.onMove).not.toHaveBeenCalled();

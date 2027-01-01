@@ -37,6 +37,7 @@ function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDe
 export function createUiOngoing(
   inFlight: InFlightGestures,
   notify: () => void,
+  boundary: <T>(step: () => T) => T,
   getAction: ((id: string) => Action | undefined) | undefined,
 ): UiOngoing {
   let seq = 0;
@@ -72,14 +73,14 @@ export function createUiOngoing(
     return {
       gestureId,
       get active() { return live(); },
-      update(nextParams) {
+      update: (nextParams) => boundary(() => {
         if (!live()) return;
         if (!handle.onMove) return;
         try { handle.onMove(uiInvocationCtx(deps, nextParams)); }
         catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onMove`, e); }
         notify();
-      },
-      end(reason) {
+      }),
+      end: (reason) => boundary(() => {
         if (!live()) { ended = true; return; }
         ended = true;
         release(actionId, gestureId);
@@ -89,13 +90,13 @@ export function createUiOngoing(
           catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
         }
         notify();
-      },
+      }),
       onEnded(listener) { if (live()) endedListeners.subscribe(gestureId, listener); },
     };
   }
 
   return {
-    begin(actionId, givenDeps, params, given, admit) {
+    begin: (actionId, givenDeps, params, given, admit) => boundary(() => {
       if (!given && !getAction) {
         console.warn('weasel dispatcher: beginUiOngoing called but no getAction was provided to createDispatcher');
         return null;
@@ -140,7 +141,7 @@ export function createUiOngoing(
       if (!open) return null;
       notify();
       return inFlight.handles.get(gestureId) === handle ? control(actionId, gestureId, handle, deps) : null;
-    },
+    }),
     clear: () => { byAction.clear(); },
   };
 }
