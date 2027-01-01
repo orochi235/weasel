@@ -6,9 +6,12 @@ import type { PoseDescriptor } from '../../geometry/poseDescriptor';
 import type { AnyScene } from '../anyScene';
 import { documentScene } from '../sessions/editingSession';
 import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource, type LayoutPassSource, type ResolvedLayoutFrame } from '../layout/layoutPass';
+import { slotIndex } from '../hierarchy/treeOrder';
+import { SceneArrivalRefused } from '../layout/arrivals';
+import { stagedArrivalWindow } from '../layout/stagedArrivalWindow';
 import { projectLayoutSource } from '../layout/projectLayoutSource';
 import { sameValue } from '../posing/sameValue';
-import type { Node, NodeId, Scene } from '../types';
+import { asNodeId, type Node, type NodeId, type Scene } from '../types';
 
 /** The children leaving each container, by the container. */
 export type Leaving = ReadonlyMap<NodeId, readonly NodeId[]>;
@@ -152,13 +155,14 @@ export function previewLayoutEdit(scene: AnyScene, edit: LayoutPreviewEdit): Rea
   const source = sceneLayoutSource(scene);
   const frame = ownLayoutFrame(scene) ?? resolveLayoutFrame(undefined);
   const staged = new Map<NodeId, Node<unknown, string, unknown>>();
-  const removed = new Set(edit.removes);
+  const removed = new Set<NodeId>();
   const children = new Map<NodeId, NodeId[]>();
-  const arrivals = new Map<NodeId, NodeId[]>();
-  const departures = new Map<NodeId, NodeId[]>();
-  const changed = new Set<NodeId>();
   const before = new Map<NodeId, unknown>();
   const get = (id: NodeId) => removed.has(id) ? undefined : staged.get(id) ?? source.node?.(id);
+  const childrenOf = (id: NodeId) => children.get(id) ?? source.childrenOf(id);
+  const projected = { ...source, get, node: get, childrenOf };
+  const notes = stagedArrivalWindow(get, (arrivals, changed, departures) =>
+    runLayoutPass(projected, (id) => get(id)?.layout ?? null, arrivals, changed, frame, departures, before));
   const mutableChildren = (id: NodeId): NodeId[] => {
     let ids = children.get(id);
     if (ids === undefined) children.set(id, ids = [...source.childrenOf(id)]);
@@ -169,40 +173,53 @@ export function previewLayoutEdit(scene: AnyScene, edit: LayoutPreviewEdit): Rea
     const ids = mutableChildren(parent);
     const at = ids.indexOf(id);
     if (at >= 0) ids.splice(at, 1);
-    departures.set(parent, [...departures.get(parent) ?? [], id]);
-    changed.add(parent);
   };
   const join = (id: NodeId, parent: NodeId | null, index?: number) => {
     if (parent === null) return;
     const ids = mutableChildren(parent);
-    ids.splice(index ?? ids.length, 0, id);
-    arrivals.set(parent, [...arrivals.get(parent) ?? [], id]);
-    changed.add(parent);
+    ids.splice(slotIndex(index ?? Infinity, ids.length), 0, id);
   };
   for (const node of edit.inserts ?? []) {
     staged.set(node.id, node);
     join(node.id, node.parent, node.index);
+    notes.noteArrival(node.id, node.parent, null);
   }
   for (const { id, parent, index } of edit.moves ?? []) {
     const node = get(id);
-    if (node === undefined || node.parent === parent) continue;
+    if (node === undefined) continue;
+    if (node.parent === parent && parent !== null) {
+      const siblings = childrenOf(parent);
+      if (siblings.indexOf(id) === slotIndex(index ?? Infinity, siblings.length - 1)) continue;
+    }
     leave(id, node.parent);
     join(id, parent, index);
     staged.set(id, { ...node, parent });
+    notes.noteArrival(id, parent, node.parent);
+    notes.noteDeparture(id, node.parent, parent);
+    notes.noteChange(node.parent);
   }
-  for (const id of removed) leave(id, source.get(id)?.parent ?? null);
+  for (const id of edit.removes ?? []) {
+    const parent = get(id)?.parent ?? null;
+    leave(id, parent);
+    notes.noteDeparture(id, parent, null);
+    removed.add(id);
+  }
   for (const [id, pose] of edit.poses ?? []) {
     const node = get(id);
     if (node === undefined || sameValue(node.pose, pose)) continue;
     before.set(id, node.pose);
-    if (node.layout !== undefined && resized(frame, id, node.pose, pose)) changed.add(id);
-    if (node.parent !== null && get(node.parent)?.layout !== undefined) changed.add(node.parent);
+    if (node.layout !== undefined && resized(frame, id, node.pose, pose)) notes.noteChange(id);
+    if (node.parent !== null && get(node.parent)?.layout !== undefined) notes.noteChange(node.parent);
     staged.set(id, { ...node, pose });
   }
   for (const [id, ids] of children) {
     const node = get(id);
     if (node !== undefined) staged.set(id, { ...node, children: ids });
   }
-  const projected = { ...source, get, node: get, childrenOf: (id: NodeId) => children.get(id) ?? source.childrenOf(id) };
-  return runLayoutPass(projected, (id) => get(id)?.layout ?? null, arrivals, changed, frame, departures, before);
+  try {
+    return new Map(notes.settle().map(({ id, to }) => [asNodeId(id), to]));
+  } catch (error) {
+    if (error instanceof SceneArrivalRefused) return null;
+    throw error;
+  }
 }
