@@ -1,0 +1,514 @@
+{
+ "area": "prefs.layer-writes",
+ "commit": "f5613ea321f659439984c101dba2447cb6f88e43",
+ "files": [
+  "packages/prefs/src/layerWrites.ts",
+  "packages/prefs/src/layeredSource.ts",
+  "packages/prefs/src/layers.ts",
+  "packages/prefs/src/leafRecord.ts",
+  "packages/prefs/src/lineageSource.ts",
+  "packages/prefs/src/lockChanges.ts",
+  "packages/prefs/src/locks.ts",
+  "packages/prefs/src/merge.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5249841000000001,
+   "minutes": 2.6207833333333332,
+   "at": "2026-12-31T02:38:52.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6103026,
+   "minutes": 3.0961499999999997,
+   "at": "2026-12-31T02:42:03.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6650891000000001,
+   "minutes": 3.6760333333333337,
+   "at": "2026-12-31T03:30:49.999Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6704465,
+   "minutes": 3.95255,
+   "at": "2026-12-31T03:35:25.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5775346,
+   "minutes": 3.9800666666666666,
+   "at": "2026-12-31T03:39:40.286Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Merging groups that share a section key throws a TypeError because sections use members, not children, and the recursion calls Object.entries(undefined)",
+   "where": "packages/prefs/src/merge.ts:15",
+   "severity": "medium",
+   "scenario": "Merge two valid groups whose children at the same key are sections with different member leaves; throws instead of preserving both sets of members",
+   "size": "line",
+   "cause": "section treated as group (members vs children)",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.defaults",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "prefs",
+     "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A hold can put a locked leaf's preview behind its locking layer",
+   "where": "packages/prefs/src/layerWrites.ts:151 (layerWrites.hold)",
+   "severity": "low",
+   "scenario": "Open layers user, project, and workspace in that order, with workspace as the default write target. Lock a leaf in project without giving project a value for it, then hold a preview for the leaf. readsFrom accepts workspace because the lock only excludes nearer layers. The preview lands in workspace, although hold documents that it puts a locked leaf's preview in the locking layer. Reading project alone with isSet(path, { layer: 'project' }) still reports false during the hold.",
+   "fix": [
+    "packages/prefs/src/layerQueries.ts"
+   ],
+   "size": "function",
+   "cause": "hold routing treats a lock as a lower bound instead of a destination",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A long-lived store retains a chain for every admitted option it has ever read",
+   "where": "packages/prefs/src/lineageSource.ts:42 (lineageSource)",
+   "severity": "medium",
+   "scenario": "Use the README's admitted path selector and static parentOf function in a workspace that previews different path IDs. Each distinct ID passed to a scoped read adds an option string and its entire ancestor array to the store. Closing documents or clearing their preferences does not remove those entries. A store that stays open retains all past IDs and chains, with no bound.",
+   "size": "function",
+   "cause": "unbounded per-selector memoization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Scoped clearable encodings lose a stored null",
+   "where": "packages/prefs/src/leafRecord.ts:31 (nullIsEmpty)",
+   "severity": "medium",
+   "scenario": "Define a clearable scoped enum with default undefined and an encoding whose write returns null for a real option and whose read maps null back to that option. A scoped set of the encoded null is interpreted as pinned empty because prefValueAbsent checks the kind's nullable flag, regardless of the encoding. The option should read the encoded null and clearing it should use a distinct marker.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs-kernel/src/repair.ts",
+    "packages/prefs/src/encodeStored.ts"
+   ],
+   "size": "design",
+   "cause": "empty detection ignores the encoding's stored-value domain",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The pinned-empty marker collides with an encoded value",
+   "where": "packages/prefs/src/leafRecord.ts:23 (isEmptyMark)",
+   "severity": "medium",
+   "scenario": "A scoped encoded boolean can store an existing application's object flag as { \"$empty\": true }, since its encoding's write can return an object. encodeMember leaves that object unchanged, but repairMember treats it as empty because encoded leaves have no stored default. Reading the selected option returns undefined instead of the flag. The marker and ordinary encoded values need distinct representations.",
+   "fix": [
+    "packages/prefs/src/encodeStored.ts",
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/storeResets.ts",
+    "packages/prefs/src/layeredSource.ts",
+    "packages/prefs/src/layers.ts"
+   ],
+   "size": "design",
+   "cause": "reserved object shape in an unrestricted value domain",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A file-backed unlock drops requested paths missing from the cache",
+   "where": "packages/prefs/src/locks.ts:69 (storeLocks.unlock)",
+   "severity": "medium",
+   "scenario": "Open a writable lock layer using prefsFile with watch disabled. The store initially reads a lock on a. A person adds a lock on b in the file. The app calls unlock(['a', 'b'], { layer: 'project' }) and flushes. The write rereads the file, but only removes a. The writable branch discards the explicit unlock list, so lockChanges.made derives a removal for a alone and preserves b even though the app explicitly unlocked it.",
+   "fix": [
+    "packages/prefs/src/lockChanges.ts",
+    "packages/prefs/src/lateLocks.ts",
+    "packages/prefs/src/handEdited.ts"
+   ],
+   "size": "design",
+   "cause": "lock edits infer intent from cached membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Layer source types accept incompatible storage and fixed-value options",
+   "where": "packages/prefs/src/layers.ts:15 (PrefLayerSource)",
+   "severity": "medium",
+   "scenario": "A layer literal with name, storage, canLock and locks typechecks because locks belongs to one arm of the union and storage to the other. Opening it takes the storage arm and the supplied locks have no effect. Supplying both storage and values also typechecks, then checkSource throws at open. The type should reject these combinations at the call site.",
+   "size": "design",
+   "cause": "source union does not make branch-specific fields exclusive",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A lone layer silently ignores a lock record when it has no canLock",
+   "where": "packages/prefs/src/layeredSource.ts:206 (holdingsReader)",
+   "severity": "low",
+   "scenario": "Open a single fixed layer with values and locks, omitting canLock. The PrefLayer contract promises a warning for ignored locks, but createPrefsStore only constructs holdingsReader for multiple layers. The ignored record produces no warning.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/prefs/src/storeTelling.ts"
+   ],
+   "size": "function",
+   "cause": "lock diagnostics run only during multilayer snapshot reads",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Unlock warns that a layer locks a leaf that the layer cannot hold",
+   "where": "packages/prefs/src/locks.ts:72 (storeLocks)",
+   "severity": "low",
+   "scenario": "A project layer locks the look group. The group has look.grid, which the project layer may hold, and look.theme, which only the user layer may hold. Calling unlock('look.theme', { layer: 'project' }) warns that the leaf stays locked by the project layer, even though lockerOf excludes that layer for the leaf and the user can still write it.",
+   "size": "function",
+   "cause": "the unlock diagnostic matches the path without checking layer eligibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Replacing storage during a hold changes the store's default write destination before release",
+   "where": "packages/prefs/src/layeredSource.ts:75 (openLayers)",
+   "severity": "low",
+   "scenario": "Open a layered store whose sources are all fixed. Start a hold and replace one fixed source with writable storage. The hold still reads the original fixed sources, but store.writes now names the replacement layer and blocked(path) switches from no writable destination to refusing that specific fixed layer. The active write destination should reflect the held layers until release, when the replacement takes effect.",
+   "size": "function",
+   "cause": "active and stored layers share one write index",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Refused writes to missing layer names leave an unbounded warning cache",
+   "where": "packages/prefs/src/layerWrites.ts:109 (layerWrites)",
+   "severity": "low",
+   "scenario": "An app uses document IDs as layer names and passes each imported document's saved layer name to set for a valid leaf. When that layer is missing from the store, each distinct rejected ID leaves a composite key in warned for the lifetime of the open store. The cache should bound retention of caller-supplied names.",
+   "size": "function",
+   "cause": "permanent deduplication keyed by caller-supplied layer names",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Scoped map values can collide with the empty-member marker",
+   "where": "packages/prefs/src/leafRecord.ts:28 (isEmptyMember)",
+   "severity": "low",
+   "scenario": "Use a clearable scoped map of boolean flags and import a scope whose document-specific map contains just the flag \"$empty\" set to true. The map's keys are arbitrary strings, and set accepts this scope. The stored member is read as a cleared value instead of the boolean flag map.",
+   "fix": [
+    "packages/prefs/src/encodeStored.ts",
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/ownWrites.ts"
+   ],
+   "size": "design",
+   "cause": "empty marker shares the value namespace",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A scoped group reset overwrites edits to other options made by a cache subscriber",
+   "where": "packages/prefs/src/layerWrites.ts:88 (storesIn)",
+   "severity": "medium",
+   "scenario": "Use the layered cache subscription pattern exercised by setLayer.partway.test.ts. Two leaves n and m have values under the admitted selector where. Reset the group at where=ui. On the cache notice for n, have the listener set m at where=core. The reset then writes the precomputed m record and restores its old core value. A reset at ui should preserve the new core value because core is outside the reset.",
+   "fix": [
+    "packages/prefs/src/storeResets.ts"
+   ],
+   "size": "design",
+   "cause": "scoped reset commits a stale whole-record preview",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Merging groups can silently disable a selector that one input admits",
+   "where": "packages/prefs/src/merge.ts:33 (mergePrefGroups)",
+   "severity": "medium",
+   "scenario": "One group admits where and scopes a numeric preference by it, as in the README's Gates example. Another independently valid group defines a free-text preference at where. The merge succeeds and lists where in admits, but opening the combined schema removes it from admittedSelectors, and a string preference cannot serve as a selector. The formerly valid scoped settings stop answering at where. The merge should surface the incompatibility when composing the schemas.",
+   "size": "function",
+   "cause": "admissions are unioned without checking merged leaf paths",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "prefs.part2",
+ "carried": {
+  "area": "prefs.defaults",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.2087008,
+    "minutes": 2.748166666666667,
+    "at": "2026-12-03T05:02:27.559Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.7589333999999999,
+    "minutes": 2.2897833333333333,
+    "at": "2026-12-03T05:04:46.382Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8028442,
+    "minutes": 2.9635666666666665,
+    "at": "2026-12-03T05:07:52.706Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1023024,
+    "minutes": 2.30105,
+    "at": "2026-12-03T05:10:13.547Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6962266,
+    "minutes": 2.1399333333333335,
+    "at": "2026-12-03T05:12:23.186Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.2727336,
+    "minutes": 2.3760833333333333,
+    "at": "2026-12-03T21:22:41.566Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3230094000000001,
+    "minutes": 4.318016666666667,
+    "at": "2026-12-03T21:27:01.268Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ],
+  "after": 7,
+  "lines": 1552
+ },
+ "reviewAt": "6c3fa4e38035030ae34a6e66357db1e73198f737",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "to": "6c3fa4e38035030ae34a6e66357db1e73198f737",
+   "kept": 1
+  }
+ ],
+ "lines": 1098,
+ "firstArea": "prefs.part2_1"
+}

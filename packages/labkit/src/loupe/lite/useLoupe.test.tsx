@@ -13,7 +13,7 @@ import { type LoupeState, type UseLoupeOptions, useLoupe } from './useLoupe';
 interface HarnessProps {
   enabled?: boolean;
   peekKey?: string | null;
-  sample?: (p: { x: number; y: number }) => string | null;
+  sample?: UseLoupeOptions['sample'];
   subscribeResample?: (fn: () => void) => () => void;
   minFactor?: number;
   maxFactor?: number;
@@ -663,6 +663,36 @@ describe('useLoupe: the eyedropper', () => {
     move(40, 25);
     act(() => loupe.input.pickAtPointer());
     expect(onPick).toHaveBeenCalledExactlyOnceWith('#000028');
+  });
+
+  it('samples the aim when an onPick callback resamples synchronously', () => {
+    let loupe!: LoupeState;
+    const sample = vi.fn<NonNullable<UseLoupeOptions['sample']>>((_point, through) =>
+      through ? '#aa0000' : '#0000aa',
+    );
+    const onPick = vi.fn(() => loupe.resample());
+    render(
+      <Harness
+        sample={sample}
+        onPick={onPick}
+        place={() => ({
+          center: { x: 80, y: 80 },
+          shows: { x: 120, y: 120 },
+          width: 40,
+          height: 40,
+        })}
+        seen={(value) => {
+          loupe = value;
+        }}
+      />,
+    );
+    move(40, 25);
+    sample.mockClear();
+    act(() => {
+      loupe.pick({ x: 80, y: 80 });
+    });
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('#aa0000');
+    expect(sample).toHaveBeenLastCalledWith({ x: 40, y: 25 }, undefined);
   });
 
   it('picks what a lens shows at a click inside it', () => {

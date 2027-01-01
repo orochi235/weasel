@@ -3,7 +3,7 @@
 
 import { deepEqual } from '@weasel-js/registry';
 import type { PrefGroup, PrefSelection } from '@weasel-js/prefs-schema';
-import { type FormLeaf, formLeaves } from './formLeaf';
+import { type FormLeaf, formLeaves, suppliedHere } from './formLeaf';
 import { type FormPlaces, formPlaces } from './formPlace';
 import type { PrefsScopeOptions } from './formScope';
 import type { PrefBlock } from './layers';
@@ -39,7 +39,8 @@ export interface PrefsFormLayer {
 }
 
 /** The layer rows of what a form reads; none for a store with one layer. */
-export function layerRowsOf(store: PrefsStore<PrefGroup>, { layers, layer, asked }: FormPlaces, leaves: ReadonlyMap<string, FormLeaf>): ReadonlyMap<string, PrefLayerRow> {
+export function layerRowsOf(store: PrefsStore<PrefGroup>, places: FormPlaces, leaves: ReadonlyMap<string, FormLeaf>): ReadonlyMap<string, PrefLayerRow> {
+  const { layers, layer, asked } = places;
   const rows = new Map<string, PrefLayerRow>();
   if (!layer) return rows;
   const layerOf = (name: string | undefined): PrefLayerRow['from'] => {
@@ -60,7 +61,7 @@ export function layerRowsOf(store: PrefsStore<PrefGroup>, { layers, layer, asked
 
   for (const [path, leaf] of leaves) {
     const { place, origin, isAtReset, afterReset: then } = leaf;
-    const own = (origin.layer === layer.name && (!place.split || leaf.from === asked)) || !isAtReset;
+    const own = (suppliedHere(store, places, path, origin) && (!place.split || leaf.from === asked)) || !isAtReset;
     const from = own && leaf.held?.why !== 'selector' ? undefined : layerOf(origin.layer);
     const over = overOf(path, leaf);
     const block = store.blocked(path as never, { layer: layer.name });

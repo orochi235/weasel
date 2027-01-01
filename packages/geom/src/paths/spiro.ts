@@ -15,6 +15,8 @@
  * | `left` | the segment arriving is straight, and the curve leaving continues the line |
  * | `right` | the segment leaving is straight, and the curve arriving runs into the line |
  *
+ * Two straight sides meet at their authored angle for every point kind.
+ *
  * The ends of an open curve meet their points with zero curvature, as a
  * corner's sides do.
  *
@@ -66,7 +68,9 @@ export function isSpiroKind(kind: unknown): kind is SpiroKind {
 interface Join {
   into: number;
   outOf: number;
-  kind: SpiroKind;
+  kind: 'corner' | 'g4' | 'smooth';
+  straightIn: boolean;
+  straightOut: boolean;
 }
 
 interface System {
@@ -91,16 +95,19 @@ function joinsOf(points: readonly SpiroPoint[], closed: boolean): Join[] {
   const joins: Join[] = new Array(n);
   for (let count = 0, first = start; count < n;) {
     let last = first;
-    let kind = points[first].kind;
-    count++;
-    while (count < n && linked[last]) {
-      last = next(last);
-      const k = points[last].kind;
-      kind = kind === 'corner' || k === 'corner' ? 'corner' : kind === 'g4' && k === 'g4' ? 'g4' : 'smooth';
+    let corner = false, g4 = false, straightIn = false, straightOut = false;
+    for (;;) {
+      const kind = points[last].kind;
+      corner ||= kind === 'corner';
+      g4 ||= kind === 'g4';
+      straightIn ||= kind === 'left';
+      straightOut ||= kind === 'right';
       count++;
+      if (count === n || !linked[last]) break;
+      last = next(last);
     }
     const into = first > 0 ? first - 1 : closed ? n - 1 : -1;
-    const join = { into, outOf: last, kind };
+    const join: Join = { into, outOf: last, kind: corner ? 'corner' : g4 ? 'g4' : 'smooth', straightIn, straightOut };
     for (let i = first;; i = next(i)) {
       joins[i] = join;
       if (i === last) break;
@@ -122,8 +129,7 @@ function buildSystem(points: readonly SpiroPoint[], closed: boolean): System {
   for (let i = 0; i < count; i++) {
     const j = (i + 1) % n;
     ends.push(j);
-    const line = points[i].kind === 'right' || points[j].kind === 'left'
-      || distance(points[i], points[j]) < 1e-9;
+    const line = distance(points[i], points[j]) < 1e-9 || joins[i].straightOut || joins[j].straightIn;
     straight.push(line);
     slot.push(line ? -1 : unknowns);
     const higher = !line && (joins[i].kind === 'g4' || joins[j].kind === 'g4');

@@ -4,7 +4,8 @@
  */
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { containsComposed } from '../../elementAt';
-import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
+import { eventTaken, landedNestedIn, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
+import type { RecordInputPoint } from './lastInputPoint';
 import type { InputEvent } from '../routes/matcher';
 import { underPointer } from '../surface/underPointer';
 
@@ -12,7 +13,7 @@ interface PinchSurface {
   element: Element;
   last: PinchSample | null;
   holdsPage: boolean;
-  halted: boolean;
+  haltedAt?: number;
   heardAt: number;
 }
 
@@ -25,6 +26,9 @@ const streams = new WeakMap<Document, PinchStream>();
 
 /** How long after a pinch was last heard it is taken to be still running: its `gestureend` may never come. */
 const STREAM_MS = 250;
+
+const haltPending = (surface: PinchSurface): boolean =>
+  surface.haltedAt !== undefined && performance.now() - surface.haltedAt < STREAM_MS;
 
 const streaming = (surface: PinchSurface): boolean => performance.now() - surface.heardAt < STREAM_MS;
 
@@ -42,11 +46,22 @@ export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
 }
 
 // Events a surface prevented only to keep the page from zooming, which any surface may still take.
-const HELD_FROM_PAGE = new WeakSet<Event>();
+const HELD_FROM_PAGE = new WeakMap<Event, Event['preventDefault']>();
+
+function preventByWidget(this: Event): void {
+  const prevent = HELD_FROM_PAGE.get(this);
+  if (!prevent) return;
+  HELD_FROM_PAGE.delete(this);
+  this.preventDefault = prevent;
+  prevent.call(this);
+}
 
 function holdFromPage(e: Event): void {
-  HELD_FROM_PAGE.add(e);
-  e.preventDefault();
+  if (e.defaultPrevented || !e.cancelable) return;
+  const prevent = e.preventDefault;
+  prevent.call(e);
+  HELD_FROM_PAGE.set(e, prevent);
+  e.preventDefault = preventByWidget;
 }
 
 /** Whether a surface nested inside took `e`, or a widget handling the pinch itself prevented it. */
@@ -57,6 +72,8 @@ const EITHER_WAY = [1.01, 0.99];
 
 interface PinchSample { scale: number; rotation: number }
 
+type PinchStep = Extract<InputEvent, { kind: 'pinch' }> & { screen: { x: number; y: number } };
+
 /** The cumulative scale and rotation `e` carries, or `from`'s for one it leaves off. */
 function sampleOf(e: Event, from: PinchSample | null): PinchSample {
   const { scale, rotation } = e as Event & Partial<PinchSample>;
@@ -66,12 +83,12 @@ function sampleOf(e: Event, from: PinchSample | null): PinchSample {
   };
 }
 
-function pinchTarget(core: DispatchCore) {
+function pinchTarget(core: DispatchCore, halt: () => void) {
   const { canvas, routeAt, toWorld, target } = core;
   // The view under the gesture's first sample stays pinned for every step.
   let pinView: SavedRoute | undefined;
   /** One step of the pinch in the pinned view, or null once that view has closed or where the point maps to nothing. */
-  const eventOf = (e: Event, scale: number, rotation: number): InputEvent | null => {
+  const eventOf = (e: Event, scale: number, rotation: number): PinchStep | null => {
     const g = e as Event & {
       clientX?: number; clientY?: number;
       altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean;
@@ -86,6 +103,7 @@ function pinchTarget(core: DispatchCore) {
       routeAt(null, cx, cy);
       pinView = core.saveRoute();
     } else if (!core.restoreRoute(pinView)) {
+      halt();
       return null;
     }
     const local = core.toViewLocal(cx, cy);
@@ -124,13 +142,18 @@ export interface WebkitPinchInput {
   release(): void;
 }
 
-export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
+export function webkitPinchInput(core: DispatchCore, record: RecordInputPoint): WebkitPinchInput {
   const { canvas, dispatch, dispatcherNow, ctxNow } = core;
-  const target = pinchTarget(core);
   const page = canvas?.ownerDocument ?? document;
 
   const channel = {};
   let released = false;
+
+  const end = (): void => {
+    const surface = streams.get(page)?.surfaces.get(channel);
+    if (surface) surface.haltedAt ??= performance.now();
+  };
+  const target = pinchTarget(core, end);
 
   const hear = (): { stream: PinchStream; surface: PinchSurface } | undefined => {
     if (!canvas || released) return;
@@ -141,16 +164,18 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     }
     let surface = stream.surfaces.get(channel);
     if (!surface) {
-      surface = { element: canvas, last: null, holdsPage: false, halted: false, heardAt: performance.now() };
+      surface = { element: canvas, last: null, holdsPage: false, heardAt: 0 };
       stream.surfaces.set(channel, surface);
     }
-    if (!surface.halted || stream.owner === surface || !stream.owner) surface.heardAt = performance.now();
+    surface.heardAt = performance.now();
     return { stream, surface };
   };
 
   const binds = (e: Event, scale: number): boolean => {
     const probe = target.eventOf(e, scale, 0);
-    return probe !== null && dispatcherNow().resolveOnly(probe, ctxNow()) !== null;
+    if (!probe) return false;
+    if (!landedNestedIn(canvas, e)) record(probe.screen.x, probe.screen.y);
+    return dispatcherNow().resolveOnly(probe, ctxNow()) !== null;
   };
 
   return {
@@ -179,19 +204,27 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       if (takenElsewhere(e)) return;
       const owner = stream.owner;
       if (owner === surface || (!owner && surface.holdsPage)) holdFromPage(e);
-      if (owner && owner !== surface && (!owner.halted || streaming(owner))) return;
-      if (surface.halted) {
-        if (owner === surface) takeEvent(e);
+      if (owner && owner !== surface && (owner.haltedAt === undefined || haltPending(owner))) return;
+      if (surface.haltedAt !== undefined) {
+        if (owner === surface && haltPending(surface)) takeEvent(e);
         return;
       }
       // A blur before the first handled change keeps a suppressed gesture quiet until the halt expires.
-      if (!owner && [...stream.surfaces.values()].some((other) => other.holdsPage && other.halted && streaming(other))) return;
+      if (!owner && [...stream.surfaces.values()].some((other) => other.holdsPage && haltPending(other))) return;
       if (!from) {
         target.pin(e);
         return;
       }
       const ev = target.eventOf(e, sample.scale / from.scale, sample.rotation - from.rotation);
+      if (surface.haltedAt !== undefined) {
+        if (owner === surface) takeEvent(e);
+        return;
+      }
+      const route = ev && core.saveRoute();
+      const nested = landedNestedIn(canvas, e);
+      if (ev && !nested) record(ev.screen.x, ev.screen.y, route ?? undefined);
       const handled = ev !== null && dispatch(ev) === 'handled';
+      if (handled && nested && ev) record(ev.screen.x, ev.screen.y, route ?? undefined);
       if (handled && stream.surfaces.get(channel) === surface && streams.get(page) === stream) {
         if (owner && owner !== surface) owner.holdsPage = false;
         stream.owner = surface;
@@ -208,10 +241,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       streams.delete(page);
       target.reset();
     },
-    end() {
-      const surface = streams.get(page)?.surfaces.get(channel);
-      if (surface) surface.halted = true;
-    },
+    end,
     release() {
       released = true;
       const stream = streams.get(page);

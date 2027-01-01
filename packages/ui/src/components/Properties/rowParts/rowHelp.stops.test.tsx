@@ -141,3 +141,33 @@ describe('useRowHelp closes when focus leaves what the row serves', () => {
     expect(screen.getByRole('note')).toBeInTheDocument();
   });
 });
+
+
+it('describes the visible link and falls back to a readout when the controls leave', async () => {
+  const view = (hidden: boolean) => (
+    <Row>
+      <div hidden={hidden}><input aria-label="Field" /></div>
+      <a href="#target">Jump</a>
+      <output data-readout="">Value</output>
+    </Row>
+  );
+  const { rerender } = render(view(false));
+  expect(describes(screen.getByRole('textbox'))).toBe(true);
+  rerender(view(true));
+  await flush();
+  expect(describes(screen.getByRole('link'))).toBe(true);
+  rerender(<Row><output data-readout="">Value</output></Row>);
+  await flush();
+  expect(describes(screen.getByRole('status'))).toBe(true);
+});
+
+it.each([false, true])('dismisses focus help when its focused control is removed (open: %s)', async (open) => {
+  vi.useFakeTimers();
+  const { rerender } = render(<Row><input /></Row>);
+  act(() => screen.getByRole('textbox').focus());
+  if (open) settle();
+  rerender(<Row />);
+  await flush();
+  settle();
+  expect(screen.queryByRole('note')).toBeNull();
+});

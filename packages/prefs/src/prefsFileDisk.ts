@@ -2,10 +2,10 @@
 // its place.
 
 import {
-  accessSync, chmodSync, closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync,
+  accessSync, chmodSync, closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync,
   statSync, writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { ABANDONED_MS, ownSuffix } from './prefsFileLock';
 import { type FileText, parseFileText } from './prefsFileText';
 
@@ -34,7 +34,15 @@ export function linkedFrom(path: string): string[] {
     } catch {
       return paths;
     }
-    paths.push(resolve(realpathSync(dirname(at)), to));
+    const parent = realpathSync(dirname(at));
+    let target = isAbsolute(to) ? to : parent + sep + to;
+    const traversal = sep === '/' ? /\/\.\.(?=\/|$)/ : /[\\/]\.\.(?=[\\/]|$)/;
+    for (let match = traversal.exec(target); match; match = traversal.exec(target)) {
+      const prefix = target.slice(0, match.index + 1);
+      const physical = realpathSync.native(prefix);
+      target = dirname(physical) + target.slice(match.index + match[0].length);
+    }
+    paths.push(resolve(target));
   }
   throw new Error(`[prefs] ${path} is a link that leads nowhere`);
 }
@@ -82,7 +90,7 @@ export function isMarkedSame({ path, mark, isSettled }: FileRead): boolean {
 export function isUnchanged(read: FileRead): boolean {
   if (read.isSettled) return isMarkedSame(read);
   const now = readFile(read.path);
-  return now.mark === read.mark && now.text === read.text;
+  return now.mark === read.mark && now.text === read.text && isMarkedSame({ ...now, isSettled: true });
 }
 
 /** What `read` holds, `undefined` where there was no file. Throws where that is not a JSON object. */
@@ -110,8 +118,23 @@ export function refuseReadOnly(path: string): void {
   throw new Error(`[prefs] ${path} was not written: it is read-only`, { cause });
 }
 
+/** Flushes the replacement and any directories created to reach it. */
+export function syncDirectory(path: string, firstCreated?: string): void {
+  if (process.platform === 'win32') return;
+  const last = firstCreated === undefined ? path : dirname(firstCreated);
+  for (let directory = path; ; directory = dirname(directory)) {
+    const fd = openSync(directory, 'r');
+    try {
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    if (directory === last) return;
+  }
+}
+
 /** Puts a file holding `text` in place of the one at `path`, at once: whoever reads it reads the old or the new, whole, though
- *  the power fail. Once that is ready `isStill` is asked whether to, and nothing changes where it says not. Answers whether
+ *  the power fail after the directory is flushed where supported. Once that is ready `isStill` is asked whether to, and nothing changes where it says not. Answers whether
  *  it was put there. */
 export function replaceFile(path: string, text: string, isStill: () => boolean): boolean {
   const temporary = `${path}.${ownSuffix()}.tmp`;
@@ -122,8 +145,7 @@ export function replaceFile(path: string, text: string, isStill: () => boolean):
     writeFileSync(temporary, text, { flag: 'wx', mode, flush: true });
     if (mode !== undefined) chmodSync(temporary, mode);
     if (isStill()) {
-      renameSync(temporary, path);
-      isPlaced = true;
+      isPlaced = ifThere(() => { renameSync(temporary, path); return true; }) ?? false;
     }
     return isPlaced;
   } finally {
@@ -138,15 +160,15 @@ const LEFT = /^(?:\.\d+-[0-9a-z]+\.tmp|\.lock(?:\.\d+-\d+)*\.\d+-[0-9a-z]+\.new|
 /** Deletes what writers of the file at `path` left beside it when they died, long enough ago that none is still at it. */
 export function sweepLeft(path: string): void {
   const [directory, name] = [dirname(path), basename(path)];
-  let beside: string[] = [];
-  try {
-    beside = readdirSync(directory);
-  } catch { /* one that can be written to, but not listed */ }
-  for (const each of beside) {
+  for (const each of readdirSync(directory)) {
     if (!each.startsWith(name) || !LEFT.test(each.slice(name.length))) continue;
-    try {
-      const left = join(directory, each);
-      if (Date.now() - lstatSync(left).mtimeMs > ABANDONED_MS) rmSync(left);
-    } catch { /* another swept it, or it can't be deleted, which is no reason not to write */ }
+    const left = join(directory, each);
+    if (each.endsWith('.tmp')) {
+      rmSync(left, { force: true });
+    } else {
+      try {
+        if (Date.now() - lstatSync(left).mtimeMs > ABANDONED_MS) rmSync(left);
+      } catch { /* A claim or lock preparation may have been removed by its owner. */ }
+    }
   }
 }

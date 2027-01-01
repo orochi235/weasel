@@ -9,7 +9,7 @@ const at = (kind: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number) 
 } satisfies InputEvent);
 
 /** A drag action declaring `actionPx`, bound with `bindingOpts`, run through a dispatcher. */
-function setup(actionPx: number | undefined, bindingOpts?: BindingOptions) {
+function setup(actionPx: number | undefined, bindingOpts?: Pick<BindingOptions, 'dragThresholdPx'>) {
   const handle = { kind: 'probe', onMove: vi.fn(), onEnd: vi.fn(), overlay: vi.fn(() => null) };
   const start = vi.fn((_ctx: InvocationCtx) => handle);
   const action = ongoingAction('probe', bindingOpts ? [{ spec: { kind: 'drag' }, opts: bindingOpts }] : { kind: 'drag' }, start);
@@ -223,12 +223,8 @@ describe("an action's drag threshold", () => {
 
   it('feeds no move to a started handle a listener canceled while it subscribed', () => {
     const { handle, send, dispatcher } = setup(8);
-    Object.assign(handle, { subscribe: (changed: () => void) => { changed(); return () => {}; } });
+    Object.assign(handle, { subscribe: () => { dispatcher.cancelAll('cancel'); return () => {}; } });
     send(at('pointerdown', 100));
-    const unsubscribe = dispatcher.subscribe(() => {
-      unsubscribe();
-      dispatcher.cancelAll('cancel');
-    });
     send(at('pointermove', 120));
     expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
     expect(handle.onMove).not.toHaveBeenCalled();

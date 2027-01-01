@@ -7,13 +7,5 @@ const storage = prefsFile(path!);
 // Heard as well, so that a watcher left running would keep the process from ending.
 storage.subscribe!('', () => {});
 for (let i = 0; i < Number(count); i++) {
-  // One refused for the lock is tried again, as a store does.
-  for (;;) {
-    try {
-      await storage.set(`${prefix}${i}`, i);
-      break;
-    } catch (error) {
-      console.error(String(error));
-    }
-  }
+  await storage.set(`${prefix}${i}`, i);
 }

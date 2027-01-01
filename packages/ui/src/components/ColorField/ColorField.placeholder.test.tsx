@@ -63,7 +63,7 @@ describe('a ColorField whose value is omitted', () => {
   });
 
   it('draws a value it cannot read as held, not unset, its clear button live', () => {
-    const { container } = render(<ColorField value="lab(50% 40 59)" alpha onChange={() => {}} onClear={() => {}} aria-label="Fill" />);
+    const { container } = render(<ColorField value="rgb(from red r g b)" alpha onChange={() => {}} onClear={() => {}} aria-label="Fill" />);
     expect(container.firstElementChild).not.toHaveAttribute('data-unset');
     expect(screen.getByRole('button', { name: 'Clear Fill' })).not.toHaveAttribute('aria-disabled');
   });

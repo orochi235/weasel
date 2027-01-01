@@ -21,6 +21,8 @@ export function fitCubicThroughDeletion(
 ): { c1: Point; c2: Point } {
   const first = segmentControls(prev, removed);
   const second = segmentControls(removed, next);
+  if (isPoint(first)) return { c1: second[1], c2: second[2] };
+  if (isPoint(second)) return { c1: first[1], c2: first[2] };
   const samples = [...sampleCubic(first), ...sampleCubic(second).slice(1)];
   // A handle on its anchor names no length to fit: the cubic split from one holding it there keeps
   // it there, so such an end is tried both held on its anchor and fitted along its fallback direction.
@@ -90,6 +92,10 @@ function recoverControl(anchor: Point, splitControl: Point, fraction: number): P
 }
 
 type Cubic = [Point, Point, Point, Point];
+
+function isPoint([start, c1, c2, end]: Cubic): boolean {
+  return c1.x === start.x && c1.y === start.y && c2.x === start.x && c2.y === start.y && end.x === start.x && end.y === start.y;
+}
 
 /** The parameters a cubic may have been split at to give `first` and `second`. Splitting at `s` scales the cubic's k-th
  *  derivative at the join by `s ** k` in one half and `(1 - s) ** k` in the other, so each order where the halves'

@@ -13,7 +13,7 @@
 import type { GesturePreviewSource } from '../../../canvas/frame/gestureBounds';
 import { previewDataAsShown } from '../../../canvas/previews/previewData';
 import { nodeAsShown } from '../../../core/scene/nodeState/nodeAsShown';
-import { previewLookup } from '../../../canvas/previews/previewLookup';
+import { previewedBy, previewLookupFor } from '../../../canvas/previews/previewLookup';
 import type { ProposedNode } from '@weasel-js/routing';
 import type { Node, NodeId, Scene } from '../../../core/scene/types';
 import { asNodeId } from '../../../core/scene/types';
@@ -114,13 +114,13 @@ function buildPreviews<TData, TLayer extends string, TPose>(
     return answer;
   };
   const ids = new Set<string>();
-  for (const source of list) {
-    const previewing = source.previewIds?.();
+  const owners = list.map((source) => [source, previewedBy(source)] as const);
+  for (const [, previewing] of owners) {
     if (!previewing) continue;
     for (const id of previewing) if (!removed(id)) ids.add(id);
   }
   if (ids.size === 0 && adds === null) return [];
-  const previewed = previewLookup(list, shownData?.data);
+  const previewed = previewLookupFor(owners, shownData?.data);
 
   const opaque = new Set<string>();
   for (const source of list) {

@@ -1,13 +1,16 @@
 /** Reading a path into contours, and what a set of contours encloses. */
 
-import { segmentsCross } from '../polyline';
+import { nearlyParallel } from '../scalar';
+import { wrapPositive } from '../angle';
+import { boxPairs } from '../paths/boxPairs';
+import { segmentCrossings, segmentSelfCrossing } from '../intersect/segmentIntersections';
 import type { Path, PathFillRule, RectPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Point } from '../paths/cubicMath';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
 import { originOf, worldCoords } from '../paths/pathOrigin';
-import { type Contour, type Seg, type SegSource, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
+import { type Contour, type Seg, type SegSource, derivSeg, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
 import { castHits, fills, outlineSet, standOn } from './outlineCasts';
 import { COMPUTED, roundingOf, sweptArea } from './rounding';
 
@@ -28,6 +31,8 @@ export interface Subpath {
 export interface ParsedSubpath extends Subpath {
   /** Its index among all the path's subpaths, as `splitSubpaths` counts them. */
   index: number;
+  /** A contour that draws a point when dots are requested. */
+  dot?: true;
 }
 
 /**
@@ -36,23 +41,33 @@ export interface ParsedSubpath extends Subpath {
  * only a subpath closed by `Z` does, as a stroke sees them. With `sourceOf`, each segment holds the `source` it
  * answers for the two anchors it runs between, numbered on `path` with its corners cut.
  */
-export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegSourceReader): ParsedSubpath[] {
+export function parseSubpaths(
+  given: Path, implicitClose = true, sourceOf?: SegSourceReader, keepDots = false,
+): ParsedSubpath[] {
   const path = resolveCorners(given);
-  if (path.kind === 'rect') return rectSubpaths(path, sourceOf);
+  if (path.kind === 'rect') return rectSubpaths(path, sourceOf, keepDots);
   const out: ParsedSubpath[] = [];
   let cur: Contour = [];
   let index = -1;
-  let open = false;
+  let open = false, drew = false, hasLength = false;
   // A subpath that opens without an `M` starts at the origin, as it is drawn.
   let start: Point = { ...originOf(path) };
   let pen: Point = start;
   let count = 0, startAt = -1, penAt = -1;
-  const add = (seg: Seg, to: number) => { cur.push(withSource(seg, sourceOf, penAt, to)); };
+  const add = (seg: Seg, to: number) => {
+    if (keepDots && !hasLength) hasLength = seg.some((p) => p.x !== pen.x || p.y !== pen.y);
+    cur.push(withSource(seg, sourceOf, penAt, to));
+  };
   const finish = (closed: boolean) => {
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {
       add(closingEdge(pen, start), startAt);
     }
-    if (cur.length > 0) out.push({ segs: cur, closed, index });
+    if (keepDots && open && cur.length === 0 && (drew || closed)) cur.push([start, start]);
+    if (cur.length > 0) {
+      if (keepDots && !hasLength) out.push({ segs: cur, closed, index, dot: true });
+      else out.push({ segs: cur, closed, index });
+    }
+    drew = hasLength = false;
     cur = [];
     pen = start;
     penAt = startAt;
@@ -71,6 +86,7 @@ export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegS
       startAt = count;
       k += 2;
     } else if (cmd === PATH_L) {
+      drew = true;
       const e = { x: c[k], y: c[k + 1] };
       if (e.x !== pen.x || e.y !== pen.y) add([pen, e], count);
       pen = e;
@@ -95,11 +111,14 @@ export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegS
 }
 
 /** The outline of a rect as the same path written in commands gives it: no edge where a side has no length. */
-function rectSubpaths({ x, y, width: w, height: h }: RectPath, sourceOf?: SegSourceReader): ParsedSubpath[] {
+function rectSubpaths(
+  { x, y, width: w, height: h }: RectPath, sourceOf: SegSourceReader | undefined, keepDots: boolean,
+): ParsedSubpath[] {
   const p = [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
   const segs = p.map((q, i) => withSource(i === 3 ? closingEdge(q, p[0]) : [q, p[i + 1]], sourceOf, i, (i + 1) % 4))
     .filter(([a, b]) => a.x !== b.x || a.y !== b.y);
-  return segs.length > 0 ? [{ segs, closed: true, index: 0 }] : [];
+  if (segs.length > 0) return [{ segs, closed: true, index: 0 }];
+  return keepDots ? [{ segs: [[p[0], p[0]]], closed: true, index: 0, dot: true }] : [];
 }
 
 /** What the segment between anchors `from` and `to` of a parsed path is of its source. */
@@ -112,37 +131,85 @@ function closingEdge(pen: Point, start: Point) {
   return Object.assign([pen, start], { syntheticClose: true as const });
 }
 
-/** Whether any contour crosses another or itself, judged on a flattening. */
-export function contoursIntersect(contours: Contour[], tol: number): boolean {
-  type Edge = { x0: number; y0: number; x1: number; y1: number; c: number; i: number; n: number };
-  const edges: Edge[] = [];
-  contours.forEach((contour, ci) => {
-    const pts: Point[] = [];
-    for (const s of contour) {
-      let n = 1;
-      if (s.length > 2) {
-        let len = 0;
-        for (let i = 0; i + 1 < s.length; i++) len += Math.hypot(s[i + 1].x - s[i].x, s[i + 1].y - s[i].y);
-        n = Math.min(64, Math.max(2, Math.ceil(Math.sqrt(len / Math.max(tol, 1e-3)))));
-      }
-      for (let i = 0; i < n; i++) pts.push(evalSeg(s, i / n));
+/** Whether any of the authored segments cross each other or themselves. */
+export function contoursIntersect(contours: Contour[]): boolean {
+  const segments = contours.flat();
+  if (segments.some((seg) => {
+    const self = segmentSelfCrossing(seg);
+    return self !== null && (self.ta > 0 || self.tb < 1);
+  })) return true;
+  const before = new Int32Array(segments.length), after = new Int32Array(segments.length);
+  let offset = 0;
+  for (const contour of contours) {
+    const n = contour.length;
+    for (let k = 0; k < n; k++) {
+      before[offset + k] = offset + (k + n - 1) % n;
+      after[offset + k] = offset + (k + 1) % n;
     }
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length];
-      edges.push({ x0: p.x, y0: p.y, x1: q.x, y1: q.y, c: ci, i, n: pts.length });
+    offset += n;
+  }
+  const boxes = segments.map((seg) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of seg) {
+      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
     }
+    return [x0, y0, x1, y1] as const;
   });
-  for (let i = 0; i < edges.length; i++) {
-    const e = edges[i];
-    for (let j = i + 1; j < edges.length; j++) {
-      const f = edges[j];
-      if (e.c === f.c && (j - i === 1 || (e.i === 0 && f.i === f.n - 1))) continue;
-      if (Math.max(e.x0, e.x1) < Math.min(f.x0, f.x1) || Math.max(f.x0, f.x1) < Math.min(e.x0, e.x1)) continue;
-      if (Math.max(e.y0, e.y1) < Math.min(f.y0, f.y1) || Math.max(f.y0, f.y1) < Math.min(e.y0, e.y1)) continue;
-      if (segmentsCross(e.x0, e.y0, e.x1, e.y1, f.x0, f.y0, f.x1, f.y1)) return true;
+  for (const [i, j] of boxPairs(boxes)) {
+    const a = segments[i], b = segments[j];
+    for (const { ta, tb } of segmentCrossings(a, b)) {
+      if (after[i] === j && ta >= 1 - JOINT && tb <= JOINT) continue;
+      if (before[i] === j && ta <= JOINT && tb >= 1 - JOINT) continue;
+      if (crossesAt(segments, before, after, i, j, ta, tb)) return true;
     }
   }
   return false;
+}
+
+const JOINT = 1e-8;
+
+function crossesAt(
+  segs: readonly Seg[], before: Int32Array, after: Int32Array,
+  i: number, j: number, ta: number, tb: number,
+): boolean {
+  if (ta > JOINT && ta < 1 - JOINT && tb > JOINT && tb < 1 - JOINT) {
+    const a = derivSeg(segs[i], ta), b = derivSeg(segs[j], tb);
+    return !nearlyParallel(a.x, a.y, b.x, b.y);
+  }
+  const a = travelRays(segs, before, after, i, ta), b = travelRays(segs, before, after, j, tb);
+  if (!a || !b) return false;
+  const [a0, a1] = a, [b0, b1] = b;
+  const turn = 2 * Math.PI;
+  const extent = wrapPositive(a1 - a0, turn);
+  const bIn = wrapPositive(b0 - a0, turn), bOut = wrapPositive(b1 - a0, turn);
+  const onRay = (angle: number) => angle < JOINT || turn - angle < JOINT || Math.abs(angle - extent) < JOINT;
+  return !onRay(bIn) && !onRay(bOut) && (bIn < extent) !== (bOut < extent);
+}
+
+/** Directions leaving the crossing along both sides of its contour. */
+function travelRays(
+  segs: readonly Seg[], before: Int32Array, after: Int32Array, i: number, t: number,
+): [number, number] | null {
+  if (t > JOINT && t < 1 - JOINT) {
+    const { x, y } = derivSeg(segs[i], t);
+    if (x === 0 && y === 0) return null;
+    const angle = Math.atan2(y, x);
+    return [angle, angle + Math.PI];
+  }
+  const atStart = t <= JOINT;
+  const into = endpointRay(segs[atStart ? before[i] : i], true);
+  const out = endpointRay(segs[atStart ? i : after[i]], false);
+  return into === undefined || out === undefined ? null : [into, out];
+}
+
+function endpointRay(seg: Seg, end: boolean): number | undefined {
+  const p = seg[end ? seg.length - 1 : 0];
+  for (let i = 1; i < seg.length; i++) {
+    const q = seg[end ? seg.length - 1 - i : i];
+    if (q.x !== p.x || q.y !== p.y) return Math.atan2(q.y - p.y, q.x - p.x);
+  }
+  return undefined;
 }
 
 /** Winding number of `q`, by a ray cast in +x against the exact curves. */
@@ -237,15 +304,36 @@ export function orientBoundaries(contours: Contour[], fillRule: PathFillRule): C
       const len = Math.hypot(s[s.length - 1].x - s[0].x, s[s.length - 1].y - s[0].y);
       if (len > best) { best = len; longest = s; }
     }
-    const from = standOn(longest, 0, 1);
-    if (!from) continue;
-    let onLeft = 0, along = 0;
-    for (const h of castHits(from, set, 0)) {
-      if (h.pos > h.noise) onLeft += h.step; else along += h.step;
-    }
-    const left = fills(onLeft, fillRule), right = fills(onLeft + along, fillRule);
-    if (left && !right) out.push(contour);
-    else if (right && !left) out.push(reverseContour(contour));
+    const middle = boundaryProbe(longest, set, 0, 1);
+    const orientation = middle?.clear ? middle.turn : clearProbe(contour, set, longest) ?? middle?.turn;
+    if (orientation === 1) out.push(contour);
+    else if (orientation === -1) out.push(reverseContour(contour));
   }
   return out;
+}
+
+function boundaryProbe(seg: Seg, set: ReturnType<typeof outlineSet>, t0: number, t1: number) {
+  const from = standOn(seg, t0, t1);
+  if (!from) return undefined;
+  let onLeft = 0, along = 0, clear = true;
+  for (const h of castHits(from, set, 0)) {
+    if (h.pos > h.noise) onLeft += h.step;
+    else {
+      along += h.step;
+      if (h.seg !== seg) clear = false;
+    }
+  }
+  const left = fills(onLeft, set.fillRule), right = fills(onLeft + along, set.fillRule);
+  return { clear, turn: Number(left) - Number(right) };
+}
+
+function clearProbe(contour: Contour, set: ReturnType<typeof outlineSet>, longest: Seg): number | undefined {
+  for (const seg of contour) {
+    const ranges = seg === longest ? [[0, 0.5], [0.5, 1]] : [[0, 1], [0, 0.5], [0.5, 1]];
+    for (const [lo, hi] of ranges) {
+      const probe = boundaryProbe(seg, set, lo, hi);
+      if (probe?.clear) return probe.turn;
+    }
+  }
+  return undefined;
 }

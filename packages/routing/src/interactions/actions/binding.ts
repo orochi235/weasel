@@ -10,12 +10,18 @@ import type { ActionParamSchema } from '../../index';
 import type { BindingOptions } from './invoker';
 import { dynamicActionId, type DynamicActionId, type InvokeParams, type KnownActionId, type NoParams } from './actionIds';
 
+/** A gesture made by a key, pressed or held: one whose binding can say how far its key reaches. */
+export type KeyGestureSpec = Extract<GestureSpec, { kind: 'key' | 'keyHeld' }>;
+/** Binding options `Opts` without `over` and `inFields`, which only a {@link KeyGestureSpec} takes. */
+export type WithoutKeyReach<Opts> = Omit<Opts, 'over' | 'inFields'> & { over?: undefined; inFields?: undefined };
+
+/** A gesture with the binding options `Opts` it passes, `over` and `inFields` among them only for a key. */
+export type BoundSpec<Opts> =
+  | { spec: KeyGestureSpec; opts?: Opts }
+  | { spec: GestureSpec; opts?: WithoutKeyReach<Opts> };
+
 /** A binding to the action `Id`, its params typed `P`. */
-export interface BindingOf<Id extends string, P> {
-  spec: GestureSpec;
-  actionId: Id;
-  opts?: BindingOptions<P>;
-}
+export type BindingOf<Id extends string, P> = BoundSpec<BindingOptions<P>> & { actionId: Id };
 
 /**
  * An interaction: a gesture spec composed with the id of the action it
@@ -34,6 +40,16 @@ export type GestureBinding =
  * A binding of `spec` to `actionId`, its params typed as `trigger`'s are: for an id a literal binding cannot name
  * by itself, such as one of several known ids (`` `${kind}.drag` ``) or one a generic function is handed.
  */
+export function bindAction<Id extends string>(
+  spec: KeyGestureSpec,
+  actionId: Id,
+  opts?: BindingOptions<InvokeParams<Id>>,
+): GestureBinding;
+export function bindAction<Id extends string>(
+  spec: GestureSpec,
+  actionId: Id,
+  opts?: WithoutKeyReach<BindingOptions<InvokeParams<Id>>>,
+): GestureBinding;
 export function bindAction<Id extends string>(
   spec: GestureSpec,
   actionId: Id,
@@ -57,7 +73,7 @@ export function bindingOptionsOf(binding: GestureBinding): BindingOptions | unde
  * a runtime parameter — the dispatcher extracts `opts.params` and passes
  * them to `ImmediateInvoker.run` as its second argument.
  */
-export type BoundGesture<P = Record<string, unknown>> = GestureSpec | { spec: GestureSpec; opts?: BindingOptions<P> };
+export type BoundGesture<P = Record<string, unknown>> = GestureSpec | BoundSpec<BindingOptions<P>>;
 
 /**
  * The whole of an action `actionBindings` reads. Routing needs this much and
@@ -84,10 +100,6 @@ export function actionBindings(action: BindingSource): BindingOf<DynamicActionId
   const gs = action.defaultBinding;
   if (!gs) return [];
   const raw: BoundGesture[] = Array.isArray(gs) ? gs : [gs as BoundGesture];
-  return raw.map((entry) => {
-    const isBoundObj = !('kind' in entry);
-    const spec = isBoundObj ? (entry as { spec: GestureSpec }).spec : (entry as GestureSpec);
-    const opts = isBoundObj ? (entry as { opts?: BindingOptions }).opts : undefined;
-    return { spec, actionId: dynamicActionId(action.id), ...(opts !== undefined ? { opts } : {}) };
-  });
+  const actionId = dynamicActionId(action.id);
+  return raw.map((entry) => 'kind' in entry ? { actionId, spec: entry } : { ...entry, actionId });
 }

@@ -1,5 +1,5 @@
-import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { autoRecord, recordValue, stampRecord } from './stamp';
+import { createMemoryAdapter, createRecordCache, type StorageChange } from '@weasel-js/storage';
+import { autoRecord, emptyRecord, recordValue, stampRecord } from './stamp';
 import { describe, expect, it, vi } from 'vitest';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
@@ -57,6 +57,23 @@ describe('runPrefsMigrations', () => {
     runPrefsMigrations(cache, [renameGrid]);
     expect(cache.has('view.gridOn')).toBe(false);
     expect(recordValue(cache.get('view.grid.visible'))).toBe(false);
+  });
+
+  it.each([autoRecord, emptyRecord])('keeps a current mark when a migration renames a value onto its path', (mark) => {
+    const cache = cacheWith([[VERSION_RECORD, 1], ['view.gridOn', stampRecord(true, 0)], ['view.grid.visible', mark(1)]]);
+    runPrefsMigrations(cache, [renameGrid]);
+    expect(cache.has('view.gridOn')).toBe(false);
+    expect(cache.get('view.grid.visible')).toEqual(mark(1));
+  });
+
+  it('hands a newer destination value to its own migration', () => {
+    const cache = cacheWith([[VERSION_RECORD, 1], ['view.gridOn', stampRecord(true, 0)], ['view.grid.visible', stampRecord(false, 1)]]);
+    const next: PrefsMigration = (records) => {
+      records.set('view.grid.visible', records.get('view.grid.visible') === false ? 'hidden' : 'shown');
+    };
+    runPrefsMigrations(cache, [renameGrid, next]);
+    expect(cache.has('view.gridOn')).toBe(false);
+    expect(cache.get('view.grid.visible')).toEqual(stampRecord('hidden', 2));
   });
 
   it('reports a write of a value a migration leaves at an auto-marked path, with the version already current', () => {
@@ -244,6 +261,43 @@ describe('watchPrefsVersion', () => {
     await createMemoryAdapter(backing).set('p.view.density', { $at: 3, value: 7 });
     await vi.waitFor(() => expect(cache.writable).toBe(false));
     warn.mockRestore();
+  });
+
+  it.each([stampRecord(9, 2), autoRecord(2), emptyRecord(2)])('stops on a newer peer record over a queued local write', async (record) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const backing = new Map<string, unknown>([['p.$version', 1]]);
+      const cache = createRecordCache({
+        storage: createMemoryAdapter(backing), prefix: 'p.', initial: [[VERSION_RECORD, 1]], debounceMs: 1000,
+      });
+      watchPrefsVersion(cache, [renameGrid]);
+      cache.set('density', stampRecord(4, 1));
+      await createMemoryAdapter(backing).set('p.density', record);
+      expect(cache.writable).toBe(false);
+      await cache.flush();
+      expect(backing.get('p.density')).toEqual(record);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it.each([stampRecord(9, 2), autoRecord(2), emptyRecord(2)])('stops on a newer peer record arriving with a version deletion', async (record) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      let send = (_changes: StorageChange[]): void => {};
+      const write = vi.fn(async () => {});
+      const cache = createRecordCache({
+        storage: { ...createMemoryAdapter(), set: write, subscribe: (_, listen) => { send = listen; return () => {}; } },
+        prefix: 'p.', initial: [[VERSION_RECORD, 1]],
+      });
+      watchPrefsVersion(cache, [renameGrid]);
+      send([['p.$version', undefined], ['p.density', record]]);
+      expect(cache.writable).toBe(false);
+      await cache.flush();
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('writes its version back, and migrates nothing, when another writer clears the store', async () => {

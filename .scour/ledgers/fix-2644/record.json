@@ -1,0 +1,607 @@
+{
+ "run": 2644,
+ "areas": [
+  {
+   "area": "renderer.shaders.glsl",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslRewrite.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslRewrite.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslRewrite.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/kitColor.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/idFrame.ts",
+        "packages/renderer/src/gpu/webgpu/wgsl/idOut.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/kitColor.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/idOutput.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/idOutput.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/customShader.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Macro aliases, scour | fixed 337bcae098",
+       "sha": "337bcae098"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Multiline macro argument locations, scour | fixed 337bcae098",
+       "sha": "337bcae098"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Multiline comments in directives, scour | fixed 337bcae098",
+       "sha": "337bcae098"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Macros used by `#line`, scour | fixed 337bcae098. A shader that also shadows an injected layout keyword may still be left unwrapped.",
+       "sha": "337bcae098"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Invalid conditional directives, scour | fixed 337bcae098",
+       "sha": "337bcae098"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Conflicting macro definitions, scour | fixed 337bcae098",
+       "sha": "337bcae098"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Empty preprocessor directives, scour | fixed cf2b224716",
+       "sha": "cf2b224716"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Shadowed GLSL built-ins, scour | fixed e03ac7063c",
+       "sha": "e03ac7063c"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Isolated-group picking at the alpha threshold, scour | fixed e03ac7063c",
+       "sha": "e03ac7063c"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Custom shader picking at the alpha threshold, scour | fixed e03ac7063c",
+       "sha": "e03ac7063c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] One-element fragment output arrays, scour | fixed 1b7cb1116f",
+       "sha": "1b7cb1116f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Vertex conditionals blocking fragment wrapping, scour | fixed 109232420c",
+       "sha": "109232420c"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Writable types for frozen shader sources, scour | fixed ab0e955d0b",
+       "sha": "ab0e955d0b"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] WebGPU replacement documentation, scour | fixed b0c37219a3",
+       "sha": "b0c37219a3"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Incompatible typed uniform arrays, scour | fixed 167a0bff9b",
+       "sha": "167a0bff9b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Replacements missing the active backend source, scour | fixed b25d7c4fe7",
+       "sha": "b25d7c4fe7"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2644-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.507881657142857,
+     "minutes": 22.45306666666667
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.paint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/vertexColors.ts",
+        "packages/renderer/src/draw/clippedTrim.ts",
+        "packages/paint/src/paint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Missing vertex colors on non-solid paints, scour | question (implementation open). The fallback still uses white. The shared paint mix and its stencil and tile handling remain open.",
+       "sha": null
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2644-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/triangleCut.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Seams along aligned-stroke cuts, scour | question (implementation open). The cutters still round shared intersections independently. The watertight construction and pixel verification remain open.",
+       "sha": null
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2644-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "renderer.effects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/effects/builtins.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/glyphOutlineMesh.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/text.ts",
+        "packages/renderer/src/draw/pathPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Built-in effects after a registry clear, scour | fixed 459e9235cf. The fix also covers dither.",
+       "sha": "459e9235cf"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Rotated glyph nib direction, scour | fixed 10dff39096",
+       "sha": "10dff39096"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Overlapping translucent glyph strokes, scour | fixed a6403261f7. Translucent outlines retain one merged ribbon per live paint group, and overlapping groups add a stencil draw. No before-and-after benchmark was run.",
+       "sha": "a6403261f7"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2644-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.2827278107142857,
+     "minutes": 4.20995
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/samplerIndex.ts",
+        "packages/renderer/src/gpu/webgl/GlProgram.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts",
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Noncanonical sampler indices, scour | fixed 31695a8314",
+       "sha": "31695a8314"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Bulk writes exceeding lookup authorization, scour | fixed 4d8ebc58c1. Indexed writes with individual lookups check each slot and can issue additional uploads as the number of authorized slots grows.",
+       "sha": "4d8ebc58c1"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Sampler type reflection, scour | fixed 1112e40f4f",
+       "sha": "1112e40f4f"
+      },
+      {
+       "id": "D75",
+       "verdict": "question",
+       "line": "[D75] Density-selected image uploads, scour | question (browser measurement pending). Both backends still use density-corrected dimensions. The required WebGPU readback to establish whether the copy crops or scales was unavailable.",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Boolean uniform write documentation, scour | fixed 4a8d701bed",
+       "sha": "4a8d701bed"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2644-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.37697041428571426,
+     "minutes": 5.613266666666667
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.device",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuBindings.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Retrying pipeline allocation, scour | fixed a6bf24925e",
+       "sha": "a6bf24925e"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Sampler reflection before lookup, scour | fixed 1112e40f4f",
+       "sha": "1112e40f4f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Sampler reflection for nonexistent slots, scour | fixed 1112e40f4f",
+       "sha": "1112e40f4f"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Anisotropy changes and cached bind groups, scour | fixed f563212ae7",
+       "sha": "f563212ae7"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Retired attachments in a resumed pass, scour | fixed 313cab37fc",
+       "sha": "313cab37fc"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2644-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.47121301785714287,
+     "minutes": 7.016583333333334
+    }
+   ]
+  }
+ ],
+ "commit": "ce4dd6eeda4e20fa47056aed21bbb786f35bd7ec",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T05:38:28.945Z"
+}

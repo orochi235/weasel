@@ -57,7 +57,7 @@ what a host rebinds it by. The keymap carries only the holds; the actions come f
 | `'divide'` | `pathfinderDivideAction` | `pathfinder.divide` | Divide | `Divide` | D | One piece per set of operands covering some region (`pathDividePieces`); pieces with fewer sources first. | The topmost operand covering it. |
 | `'crop'` | `pathfinderCropAction` | `pathfinder.crop` | Crop | `Crop` | C | Each operand below the topmost, clipped to it. The topmost is the mask and is deleted; an operand wholly outside it is dropped. | Its own operand. |
 | `'trim'` | `pathfinderTrimAction` | `pathfinder.trim` | Trim | `Trim` | T | Each operand less what the operands in front of it cover; one wholly hidden is dropped. | Its own operand. |
-| `'merge'` | `pathfinderMergeAction` | `pathfinder.merge` | Merge | `Merge` | R | Trim, then the pieces whose operands wear the same fill united into one path, of several contours where they do not touch. | The topmost operand in it. |
+| `'merge'` | `pathfinderMergeAction` | `pathfinder.merge` | Merge | `Merge` | R | Trim, then the pieces whose operands wear the same fill and stroke united into one path, of several contours where they do not touch. | The topmost operand in it. |
 
 Every Pathfinder action has `group: 'pathfinder'`, `eligible: { capability: 'shape.create' }`, an immediate
 invoker, a `preview`, and `requires: ['operands', 'scene', 'booleansAdapter', 'view', 'previewPaths', 'notices']`.
@@ -68,8 +68,7 @@ None takes params.
 - **Strokes count as `PATHFINDER_STROKES`, `'unfilled'`**: an unfilled stroked operand, a line say, gives the
   region its stroke covers ([Operands](#operands)). The view's scale goes with it, so a stroke sized in screen
   pixels is outlined at the width it shows.
-- **Merge compares resolved fills**: two operands unite when `resolveFill` of their paint serializes alike. A
-  bounds-relative fill also requires the same bounds and transform. An operand whose paint the adapter cannot read
+- **Merge compares resolved fill and stroke**. A bounds-relative paint also requires the same bounds and transform. An operand whose paint the adapter cannot read
   unites with nothing.
 - **Empty pieces are dropped**, and an operation that leaves none makes nothing.
 - **`enabled`** answers `SelectionRequired` with no adapter or fewer than two selected; `NotApplicable` when the
@@ -86,15 +85,10 @@ None takes params.
 `applyBooleanOp` commits one batch through the adapter's `applyOps`, else `applyOpsTo` (`dispatchApplyBatch`),
 labeled with the undo label above:
 
-1. **Every operand is deleted**, each delete capturing the whole node from `getNode` so undo restores every field.
-   The deletes run from the highest sibling index down, so undo re-inserts each at the right index.
-2. **Each piece is inserted**, minted by `createPathNode(path, producedBy, sourceId, paint?)` from the operand it
-   stands in for.
-3. **The pieces take their sources' slots.** Pieces are grouped by their source's parent, and each group lands as
-   one block, in piece order, in the slot of the topmost source in that parent (`ops.moveToIndex`). A piece whose
-   source its parent does not list stays where the insert put it.
-4. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the selection just before the
-   commit.
+1. **Each piece is inserted** immediately below its source, in piece order. A piece whose source has no listed slot
+   stays where the insert places it.
+2. **Every operand is deleted.** Each delete captures the node and its slot so undo can restore the original order.
+3. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the selection just before the commit.
 
 ## The adapter and the pure core
 
@@ -112,7 +106,7 @@ registers after the presets' components. `useBooleansAdapter` does nothing outsi
 | `getStrokeFrame?(id)` | The matrix taking the frame the node's stroke is drawn in to world, or null for one drawn straight. A counted world-width stroke is skewed and stretched with it; absent, every stroke is outlined in world. |
 | `getLocalPath?(id)` | The node's path before that frame turns it. With it, a counted aligned stroke on a turned rect is outlined as the canvas draws it. |
 | `compareZ(a, b)` | Paint order: negative when `a` is behind `b`. |
-| `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent, or the reorder cannot find it. When `paint` is passed the source's stroke is part of `path` now, and the node wears `paint` as given; without it, the source's paint. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
+| `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent. It wears `paint` as given, or the source's paint when the argument is omitted. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
 | `getNode(id)` | The full object, which a delete captures. |
 | `getParent(id)`, `getChildren(parentId)`, `setChildOrder(parentId, ids)` | The tree. `defaultCommitAdapter` supplies these and `getNode`. |
 | `applyOps(ops, label?)` | The commit. An adapter without it has the next row instead. |
@@ -160,16 +154,16 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 | `'unfilled'` | The region its stroke covers when it has no fill; its path when it is filled. |
 | `'include'` | What it paints: fill and stroke united, or the stroke alone when it has no fill. |
 
-- **A stroke with no paint draws nothing** and counts as no stroke.
+- **A stroke with no ribbon paint** can still contribute independently painted marker heads.
 - **An operand that paints nothing**, with no fill and no stroke that covers anything, is no operand under
   `'include'`. Under `'unfilled'` it keeps its path, since only a stroke that inks something stands in for one.
-- **A stroke that went into the geometry moves into the fill.** The piece wears `{ fill }`, the operand's fill or
-  else its stroke's paint, so the stroke is not drawn a second time.
+- **Counted stroke parts become filled regions.** Trim, Crop, Divide, Merge, and custom pieces can retain
+  ribbon and marker paints on separate paths. Union, Intersect, Exclude, and Subtract wear the topmost source's main
+  paint.
 - **The defaults differ.** The pure functions and `useBooleans` default to `'ignore'`; the Pathfinder actions and
   the Shape Builder use `'unfilled'`.
-- **A text operand** gives its outline: the whole of it under `'ignore'`, else the ink of each of its parts, united. An outline that
-  inks nothing is no operand. One that cannot be built throws `NodeOutlineError` inside the resolve, which the
-  functions below answer as `failed`.
+- **A text operand** gives the united region of its outline parts. Pieces retain each part's paint. An outline that
+  inks nothing is no operand. If an outline cannot be built, the functions below answer as `failed`.
 
 ### The functions
 
@@ -178,7 +172,7 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 | `applyBooleanOp(adapter, op, opts?)` | Runs `op` over `getSelection()` and commits ([The commit](#the-commit)): a `BooleanOpResult`. |
 | `previewBooleanOp(adapter, op, opts?)` | What `applyBooleanOp` would make, minting and committing nothing: `{ kind: 'pieces', pieces }` of `BooleanPreviewPiece` (`path`, `sourceId`, `paint?`), or the `noop` or `failed` result. |
 | `resolveBooleanOperands(adapter, opts?, ids?)` | The operands among `ids` (default the selection), back to front: `BooleanOperands` (`selection`, `options` it resolved with, `sources` of `BooleanSource`: `id`, `path` in world, `paint?`), or why there are fewer than two. |
-| `commitBooleanPieces(adapter, operands, pieces, label)` | Replaces `operands`' sources with `pieces` (`BooleanCommitPiece`: `path`, `source` index, `producedBy`) as the Pathfinder commits, labeled `label`: `{ kind: 'applied', resultIds }`. An empty `pieces` deletes every source. Each source is resolved again first: when one is gone, no longer an operand, or gives another path or paint, nothing changes and it answers `operands-changed`. A rename or a restack still commits. |
+| `commitBooleanPieces(adapter, operands, pieces, label)` | Replaces `operands`' sources with `pieces` (`BooleanCommitPiece`: `path`, `sourceId` node ID, `producedBy`) as the Pathfinder commits, labeled `label`: `{ kind: 'applied', resultIds }`. An empty `pieces` deletes every source. Each source is resolved again first: when one is gone, no longer an operand, or gives another path or paint, nothing changes and it answers `operands-changed`. A rename or a restack still commits. |
 
 `resolveBooleanOperands` and `commitBooleanPieces` are the seam for an operation of your own: resolve, cut the
 sources' paths as you like, and commit. The Shape Builder is built on them.
@@ -343,8 +337,8 @@ the topmost of inputs given back to front.
   it and left out where not. Every result's `fillRule` is `'nonzero'`.
 - **Divide and the faces are traced on a fine flattening.** `pathFaceArrangement(paths, { flattenTolerance })`
   defaults to a hundred-thousandth of the inputs' extent, finer for a small contour, and throws a `RangeError` for
-  anything but a positive finite number, or one so fine a segment would need more than 1024 chords. Curves within
-  that tolerance of each other may part into slivers.
+  anything but a positive finite number, or one so fine a segment would need more than 1024 chords. Coincident curves share chord stops across inserted anchors. Distinct curves closer than
+  that tolerance may produce slivers.
 
 ## Read from
 

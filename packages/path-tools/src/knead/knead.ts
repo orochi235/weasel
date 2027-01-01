@@ -204,6 +204,7 @@ export const kneadAction = defineAction({
   params: KNEAD_PARAMS,
   invoker: {
     timing: 'ongoing',
+    replays: true,
     start(ctx, opts): OngoingHandle<KneadParams> {
       const { deps } = ctx;
       const start = { x: ctx.drag?.start.x ?? ctx.world.x, y: ctx.drag?.start.y ?? ctx.world.y };

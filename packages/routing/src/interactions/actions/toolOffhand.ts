@@ -68,7 +68,7 @@ export function heldKeySpec(key: string | string[]): KeyHeldSpec {
   return { kind: 'keyHeld', key, mods: { ...(modifiers > 0 ? ANY_MODS : SHIFT_OR_ALT) } };
 }
 
-const MODIFIER_KEYS: ReadonlySet<string> = new Set(['alt', 'control', 'meta', 'shift']);
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['alt', 'altgraph', 'control', 'meta', 'shift']);
 
 // A modifier's own keydown reports its flag set, and which other modifiers are
 // already down when it lands is an accident of the order they were pressed in.

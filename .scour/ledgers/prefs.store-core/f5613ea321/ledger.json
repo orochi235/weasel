@@ -1,0 +1,1267 @@
+{
+ "area": "prefs.store-core",
+ "commit": "f5613ea321f659439984c101dba2447cb6f88e43",
+ "files": [
+  "packages/prefs/src/store.layers.fixture.ts",
+  "packages/prefs/src/store.lineage.fixture.ts",
+  "packages/prefs/src/store.notices.fixture.ts",
+  "packages/prefs/src/store.origin.fixture.ts",
+  "packages/prefs/src/store.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5829955,
+   "minutes": 3.41025,
+   "at": "2026-12-31T03:55:44.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5090402,
+   "minutes": 2.540983333333333,
+   "at": "2026-12-31T03:59:05.763Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5868887,
+   "minutes": 3.4999333333333333,
+   "at": "2026-12-31T04:04:03.618Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5092214,
+   "minutes": 2.99965,
+   "at": "2026-12-31T04:07:19.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5600759,
+   "minutes": 2.5957833333333333,
+   "at": "2026-12-31T04:10:05.182Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Turning Auto off leaves an auto-starting clearable leaf in Auto",
+   "where": "packages/prefs/src/store.ts:184 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "An enum has `clearable: true`, an undefined default, and `auto: { on: true }` with no auto value. On a fresh store, `setAuto(path, false)` calls `set(path, undefined)`, which deletes the record. No record is precisely the representation for Auto on this leaf, so it stays auto and cannot be pinned empty.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/stamp.ts",
+    "packages/prefs/src/store.ts",
+    "packages/prefs/src/migrate.ts"
+   ],
+   "size": "design",
+   "cause": "an absent record represents both an empty pin and the schema's auto state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Flushing a closed prefs store can persist its session-only writes",
+   "where": "packages/prefs/src/store.ts:221 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Open a store directly, await `close()`, call `set`, then call `flush()`. The closed cache still adds the write to its queue, and queue flush checks the cache's writable flag, which does not include closed. The post-close value reaches storage despite the store's session-only write contract.",
+   "fix": [
+    "packages/storage/src/records.ts",
+    "packages/storage/src/writeQueue.ts"
+   ],
+   "size": "function",
+   "cause": "explicit flush reaches a writable queue after store teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Pinning Auto loses a valid no-paint value",
+   "where": "packages/prefs/src/store.ts:184 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "A paint pref has a red default and auto set to start on with value null, meaning no paint. Turning Auto off writes red instead of pinning no paint.",
+   "size": "line",
+   "cause": "nullish coalescing conflates no paint with no computed value",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "late": [
+    7,
+    8,
+    9
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Writes made after close has started can still be persisted.",
+   "where": "packages/prefs/src/store.ts:254 (createPrefsStore.close)",
+   "severity": "medium",
+   "scenario": "Queue an edit on a store from openPrefs, start close() on a slow adapter, and write a second value before awaiting close. The store already reports closed and warns that the second edit will be local. Its cache still accepts queued writes while the first flush is in flight, and its close loop flushes the second edit as well. Reopening can read the supposedly local edit.",
+   "size": "design",
+   "cause": "store closes before the underlying cache stops accepting persistent writes",
+   "confidence": "sure",
+   "fix": [
+    "packages/storage/src/records.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D38",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An explicit selector override leaves dependent legacy selectors at their live options.",
+   "where": "packages/prefs/src/store.ts:210 (createPrefsStore.get)",
+   "severity": "medium",
+   "scenario": "The current schema no longer declares B split by A, but B still holds a readable old scope with a distinct option for each A option. With A live at x, asking get(B, { at: { A: 'y' } }) still returns the option for x. values({ at: { A: 'y' } }) does the same, and another pref split by B also reads the wrong branch under that hypothetical selection.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "hypothetical selection patches a previously computed selection without refolding its dependent selectors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D39",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Pinning a scoped Auto value can expose overridden defaults in other options.",
+   "where": "packages/prefs/src/store.ts:201 (createPrefsStore.setAuto)",
+   "severity": "medium",
+   "scenario": "A number starts Auto at 10 and has a closed theme scope with a proposed dark value of 20. While Auto, both themes read 10. With the live theme light, setAuto(path, false) makes a scalar write under light and stores 10 as the shared member. Dark now reads 20 through its proposed override even though pinning the Auto value is meant to preserve what the options read.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "a whole-value pin uses the edit path for a single selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D41",
+    "sightings": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Turning Auto off fills a clearable preference that was showing empty",
+   "where": "packages/prefs/src/store.ts:232 (createPrefsStore.setAuto)",
+   "severity": "medium",
+   "scenario": "A clearable number has a pinned default of 8 and starts Auto with no auto.value. It reads empty while Auto. Turning Auto off pins 8, although setAuto promises to pin a clearable leaf that reads nothing empty. The existing clear test uses an undefined default, where the two outcomes coincide.",
+   "size": "line",
+   "cause": "fallback to default ignores clearability",
+   "confidence": "sure",
+   "recurs": "D12",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D57",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A hypothetical read ignores weights when reading a legacy scoped selector",
+   "where": "packages/prefs/src/store.ts:243 (get)",
+   "severity": "medium",
+   "scenario": "A stored enum scope for theme still reads by mode after theme's scope declaration is removed. With mode at day, get('theme', { weights: { mode: { night: 1 } } }) reads the night member. Adding at: {} to that same read returns the day member because the selector shortcut skips the supplied weights. An empty selection override should preserve the weighted result.",
+   "size": "function",
+   "cause": "selector shortcut bypasses weight folding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D61",
+    "sightings": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Closing a store retains its subscribers",
+   "where": "packages/prefs/src/store.ts:151 (createTeller)",
+   "severity": "medium",
+   "scenario": "An app closes a prefs store while retaining the reference for session-only reads and writes, which the closed-store API supports. Subscribers registered for its open lifetime remain in the emitter and keep their captured state alive even though the store can never notify them again. Closing only flips a flag, and subscribing after close also retains a callback that cannot fire.",
+   "size": "function",
+   "cause": "closed emitter keeps listener table",
+   "confidence": "sure",
+   "fix": [
+    "packages/registry/src/emitter.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D62",
+    "sightings": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Closing a store hides pending persistence from a subsequent flush",
+   "where": "packages/prefs/src/store.ts:279 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Queue a preference edit through an asynchronous adapter, call close, then await flush while the closing write is still in flight → flush uses the new empty memory cache and can report true before the original write completes or even when it fails.",
+   "size": "function",
+   "cause": "flush switches to the detached cache during close",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D70",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Shared stores can return stale reads inside a local change subscriber",
+   "where": "packages/prefs/src/store.ts:196 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Mount two different schemas over one usePrefsStore prefix, with both describing density. Mount A first, read density from B to cache its snapshot, and read B again inside A's change subscriber after writing density through A. A's cache callback immediately calls its subscribers while B's cache callback has yet to invalidate B's snapshot. The read sees the old density even though the shared record has changed.",
+   "fix": [
+    "packages/prefs/src/usePrefsStore.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot invalidation and user notification occur in the same per-store callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D83",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The store treats the root path as an empty subtree",
+   "where": "packages/prefs/src/store.ts:350 (leavesUnder)",
+   "severity": "medium",
+   "scenario": "Change view.grid and call store.isAtReset('') and store.reset(''), using the schema's empty string root path. The check answers true and the reset warns and leaves the edit intact. The same path means the whole schema to the shared source reset planner.",
+   "size": "line",
+   "cause": "subtree matching handles only an omitted root path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D86",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A closed store reports a still-pending initial storage read as complete",
+   "where": "packages/prefs/src/store.ts:263 (createPrefsStore)",
+   "severity": "low",
+   "scenario": "Open a store while its adapter cannot read and confirm read() returns false. Close it before the adapter recovers, then call read() or whenRead(). Both use the detached memory cache, whose initial records are only a copy of whatever the unread store held. The calls report successful initialization even though the preference records were never loaded from storage.",
+   "size": "function",
+   "cause": "read readiness follows the detached value cache",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D90",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Weighting a legacy selector's dependency changes the selector's read but leaves its dependents on the old option",
+   "where": "packages/prefs/src/store.ts:308 (readValue)",
+   "severity": "medium",
+   "scenario": "Use the supported legacy scope in store.scopeRead.test.ts, where mode=dark gives style=bold and pad=2, while mode=light gives style=plain and pad=1. With weights={mode:{light:1}}, get('style', {weights}) returns plain, but get('pad', {weights}) still returns 2. The one-hot read should follow plain to pad=1, as reading both with at={mode:'light'} does.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "design",
+   "cause": "weighted selector reads and dependent weights use separate resolutions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D100",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Empty weights can make a legacy cyclic selector disagree with the selection it controls",
+   "where": "packages/prefs/src/store.ts:305 (readValue)",
+   "severity": "low",
+   "scenario": "Use the two legacy scoped selectors from store.scopeRead.test.ts, with a defaulting to light, a reading dark for both of b's options, and b reading dark when a is light. Snapshot cycle resolution settles a on light and b on dark, so get('a') returns light and the leaves split by a use light. get('a', { weights: {} }) folds a again under b's resolved dark option and returns dark, even though no selector weights were overridden.",
+   "size": "function",
+   "cause": "weighted fast path refolds a selector without checking for a weight override of its dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D107",
+    "sightings": [
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A synchronous storage callback can reenter store close and run teardown twice",
+   "where": "packages/prefs/src/store.ts:285 (createPrefsStore)",
+   "severity": "low",
+   "scenario": "A host closes a store with a queued edit. Its storage adapter synchronously publishes a change to a host listener during set, and the listener also calls store.close. The outer call has marked closed but has not assigned closing. The inner call detaches again and invokes onClose, then the outer call invokes onClose a second time. The cache's own close guard handles this call order, but the store returns two close promises and repeats the owner cleanup.",
+   "size": "function",
+   "cause": "close promise assigned after calling adapter-facing teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D109",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Flushing during a hold bypasses pending persistent writes",
+   "where": "packages/prefs/src/store.ts:280 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Set a preference with a debounced storage adapter, take hold({}) before the write sends, then await flush(). The detached cache has no queued writes and returns true while the persistent adapter still holds the old value. Flush should send and await the write queued before the hold. If the hold has its own edits, the same call can report false from the detached cache even when every persistent write succeeds.",
+   "size": "function",
+   "cause": "persistence operation follows the active read cache",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D115",
+    "sightings": [
+     26,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A held scoped value depends on where its selector appears in the input object",
+   "where": "packages/prefs/src/store.ts:287 (createPrefsStore, hold)",
+   "severity": "medium",
+   "scenario": "A store starts in dark mode and gap is split by mode. Calling hold({ gap: 10, mode: 'light' }) writes the gap under dark and then switches to light, where gap still reads its old value. Calling hold({ mode: 'light', gap: 10 }) makes both held values visible. A map of held leaf values should show the supplied gap under the supplied mode regardless of property order.",
+   "size": "function",
+   "cause": "scoped writes read the selector before all held selector values are applied",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D119",
+    "sightings": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A write from a batch subscriber can deliver a stale value to later subscribers",
+   "where": "packages/prefs/src/store.ts:159 (createTeller)",
+   "severity": "medium",
+   "scenario": "Subscribe A and then B. Batch a write of density 100. When A hears 100, it normalizes the preference by writing 96. The nested notification reaches B with 96, then the outer notification reaches B with 100. Consumers applying change payloads end at 100 while get returns 96. The storage emitter orders reentrant writes, but the store's batch announcement starts outside that emitter.",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "function",
+   "cause": "reentrant store notification delivery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D122",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Store reads can return encoded leaves' defaults outside their declared value type",
+   "where": "packages/prefs/src/store.ts:243 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Use the encoded weight enum from prefBindings.test.tsx, whose default is 'regular' and whose writer returns 400 or 700. On an empty store, store.get('weight').toFixed() typechecks because the get result is inferred from the numeric encoding, but the snapshot supplies the string 'regular' and the call throws. The read contract must account for the schema fallback as well as the encoding's stored form.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/prefs-kernel/src/paths.ts"
+   ],
+   "size": "design",
+   "cause": "read type models stored writes but excludes fallback values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D130",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The remote notice fixture keeps delivering notices after unsubscription",
+   "where": "packages/prefs/src/store.notices.fixture.ts:23 (layerOf)",
+   "severity": "low",
+   "scenario": "Create a writable remote layer and stop its cache's storage subscription by closing it or stopping writes. The mock unsubscribe leaves the storage listener in `send`, so a subsequent fixture `write` still invokes the retired listener and the fixture retains it. A detached remote source should stop delivering to that listener.",
+   "fix": [
+    "packages/prefs/src/store.notices.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "mock unsubscribe is a no-op",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A notice fixture layer marked unwritable still accepts local writes",
+   "where": "packages/prefs/src/store.notices.fixture.ts:25 (layerOf), packages/prefs/src/store.notices.fixture.ts:29 (storeOver)",
+   "severity": "low",
+   "scenario": "Pass `layerOf({ n: 1 }, false, false)` to `storeOver`, as the notice property test does for its read-only reference stores. For this layer `store.blocked('n')` returns `undefined` and `store.set('n', 2)` changes the value in memory. The cache's `writable: false` disables persistence, but the fixture promises a layer that is only read. Calling the fixture's own `write` also changes that cache.",
+   "fix": [
+    "packages/prefs/src/store.notices.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "persistence flag used in place of read-only policy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Editing a scope object returned by the store changes what only some readers see",
+   "where": "packages/prefs/src/store.ts:318 (scope)",
+   "severity": "medium",
+   "scenario": "Read a scoped number via `scope('n')`, then assign a new number to its mutable `$in` entry for the current option. `get('n', { at: ... })` reads the edited member, but `get('n')` and `values()` still return the cached pre-edit value. No write is persisted or reported to subscribers. Both `scope()` and the values inside the map from `scopes()` expose this mutable snapshot data.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "mutable public result aliases cached scope data",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An auto scope reads the pinned default for options it does not cover",
+   "where": "packages/prefs/src/store.ts:169 (PrefsStore.auto), packages/prefs/src/store.ts:317 (get)",
+   "severity": "medium",
+   "scenario": "A number defaults to 99, starts auto, and declares `auto.value` as a scope with 3 for `where: 'ui'` and no shared member. With the store still auto, reading at `where: 'core'` returns 99 because the scope fold uses the pinned default for a missing member. The store promises that an auto leaf reads its auto value and never its default. The layers fixture's `readingOf` also expects the pinned default in this case, masking the discrepancy.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/readAt.ts",
+    "packages/prefs/src/store.layers.fixture.ts"
+   ],
+   "size": "design",
+   "cause": "scope folding uses the pinned fallback for auto readings",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Each distinct admitted selection retains a full value tree, with no bound on how many are kept",
+   "where": "packages/prefs/src/store.ts:336 (values)",
+   "severity": "medium",
+   "scenario": "Keep a store open with a scope on an admitted document selector. As an inspector reads `values({ at: { document: id } })` for successive documents and drops each returned tree, every distinct ID still retains a full tree in the current snapshot's `underAt` map. Opening more documents can grow the map indefinitely even when no preferences change and the IDs have no overrides.",
+   "fix": [
+    "packages/prefs/src/readAt.ts",
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "per-snapshot memoization strongly retains arbitrary selection keys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Closing a store retains its before-set-layer listeners",
+   "where": "packages/prefs/src/store.ts:357 (close)",
+   "severity": "low",
+   "scenario": "Register a `beforeSetLayer` callback that closes over an editor, close the store, and keep the closed store for reads. Close tears down the ordinary notifications, but the replacement emitter keeps the editor callback even though the closed store can never change a layer. Registering another callback on the closed store also retains it.",
+   "fix": [
+    "packages/prefs/src/setLayer.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "function",
+   "cause": "replacement listeners have no close teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A lineage unsubscribe can persist a write after the store is marked closed",
+   "where": "packages/prefs/src/store.ts:363 (createPrefsStore, close)",
+   "severity": "medium",
+   "scenario": "An app supplies live lineage and its unsubscribe callback commits a pending preference edit when the editor disconnects. During `store.close()`, `telling.close()` calls that unsubscribe after `closed` becomes true but before `own` is assigned. A reentrant `store.set` warns and still resolves its cache through `opened.cacheNow()`. The live cache queues the edit and the subsequent storage close sends it. The closed-store contract calls for this write to change only the detached copy.",
+   "size": "function",
+   "cause": "cache detachment follows application teardown callbacks",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Property-test stores accumulate page lifecycle listeners",
+   "where": "packages/prefs/src/store.layers.fixture.ts:186 (storeOf), packages/prefs/src/store.lineage.fixture.ts:136 (storeOf)",
+   "severity": "medium",
+   "scenario": "The layered and lineage property tests repeatedly construct stores in jsdom and discard them without closing them. Each writable record cache installs pagehide and visibilitychange handlers that retain its write queue until close. The lineage runner even constructs a second store solely to read the default scope. Hundreds of generated worlds leave their handlers attached through the end of the suite, including across property shrinking.",
+   "fix": [
+    "packages/prefs/src/store.layers.pbt.test.ts",
+    "packages/prefs/src/store.lineage.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "property runners omit cache teardown",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The stored tree documentation promises records that it omits",
+   "where": "packages/prefs/src/store.ts:190 (PrefsStore.stored)",
+   "severity": "low",
+   "scenario": "A preference admits only the shipped and project layers. User storage still contains 3 from an older schema and shipped contains 4. As the layer test shows, `stored().n` is 4 even though the user layer is nearer. Document that known preferences skip layers they cannot be held in and that internal records such as lock metadata are excluded.",
+   "size": "line",
+   "cause": "stored record filtering omitted from documentation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A pending read can succeed after its store closes unread",
+   "where": "packages/prefs/src/store.ts:353 (read and whenRead)",
+   "severity": "medium",
+   "scenario": "Mount usePrefsStore with two different schemas over the same storage and prefix. Both share the cache. Let the initial listSync fail, then call read() and whenRead() on the first store while a recovery list is pending. Close the first store and let the list finish while the second stays mounted. The pending read resolves true and whenRead resolves even though the first store closed unread. Fresh calls on the first store report false or stay pending, respectively.",
+   "fix": [
+    "packages/prefs/src/setLayer.ts"
+   ],
+   "size": "function",
+   "cause": "pending readiness calls remain attached to the shared live cache after close",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Replacing a layer retains its original cache for the store's lifetime",
+   "where": "packages/prefs/src/store.ts:272 (createPrefsStore)",
+   "severity": "low",
+   "scenario": "Open a store over a document cache containing a large preference tree, then switch to another document with setLayer and let the old source finish draining. The forwarding proxy still has the original cache as its target, so a live store keeps the old records and cache closures reachable. The old cache should become collectible once its pending writes drain and callers release it.",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "line",
+   "cause": "forwarding proxy targets the initial cache",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "isAtReset reports a change for a scoped reset that skips the leaf",
+   "where": "packages/prefs/src/store.ts:110 (PrefsStore.isAtReset)",
+   "severity": "medium",
+   "scenario": "In a single-layer store that admits where, set an unscoped numeric preference from 0 to 3. isAtReset on that leaf with at set to { where: 'project' } returns false, but reset with those same options leaves 3 in place. The scoped reset has no reach, so its predicate should return true.",
+   "fix": [
+    "packages/prefs/src/storeResets.ts"
+   ],
+   "size": "function",
+   "cause": "scoped no-reach falls through to the whole-leaf check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A single layer silently ignores locks stored without canLock",
+   "where": "packages/prefs/src/store.ts:282 (createPrefsStore)",
+   "severity": "low",
+   "scenario": "Reopen a store whose only layer holds a persisted lock on a preference, with canLock omitted. The lock is ignored silently. Reopen with a second empty layer and the same lock produces the configured warning. The warning should also identify the unsupported lock in the single-layer configuration.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/prefs/src/layeredSource.ts"
+   ],
+   "size": "function",
+   "cause": "only layered snapshot construction checks unexpected lock records",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "prefs.part3",
+ "carried": {
+  "area": "prefs.store",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "30fe97ac75299e273663fe0d0d0f5d101264a75e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008520799999999999,
+    "minutes": 0.15181666666666666,
+    "at": "2026-12-05T23:09:37.109Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3590816,
+    "minutes": 2.8269,
+    "at": "2026-12-05T23:12:27.786Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4452708,
+    "minutes": 3.1635833333333334,
+    "at": "2026-12-05T23:15:37.911Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4080712,
+    "minutes": 2.8935333333333335,
+    "at": "2026-12-05T23:18:31.832Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.41339640000000005,
+    "minutes": 2.5993333333333335,
+    "at": "2026-12-05T23:21:08.202Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4117056,
+    "minutes": 3.1458166666666667,
+    "at": "2026-12-05T23:24:17.295Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7316794,
+    "minutes": 3.3324333333333334,
+    "at": "2026-12-07T02:02:53.529Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.745649,
+    "minutes": 3.84055,
+    "at": "2026-12-07T02:06:45.114Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 14
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.664203,
+    "minutes": 2.5425666666666666,
+    "at": "2026-12-07T02:09:18.820Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3794839,
+    "minutes": 1.4231833333333332,
+    "at": "2026-12-22T16:23:38.254Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4056208,
+    "minutes": 1.40765,
+    "at": "2026-12-22T16:25:05.642Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4583699,
+    "minutes": 1.9416666666666667,
+    "at": "2026-12-22T16:27:07.855Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.43932530000000003,
+    "minutes": 1.7100833333333334,
+    "at": "2026-12-22T16:28:52.693Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.4702616,
+    "minutes": 1.90645,
+    "at": "2026-12-22T16:30:49.285Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.5202367,
+    "minutes": 2.36535,
+    "at": "2026-12-23T04:29:38.987Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.522003,
+    "minutes": 2.71415,
+    "at": "2026-12-23T04:32:45.297Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.5286003,
+    "minutes": 2.254966666666667,
+    "at": "2026-12-23T04:35:05.691Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.4505825,
+    "minutes": 1.6942666666666666,
+    "at": "2026-12-23T04:36:51.508Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.564127,
+    "minutes": 2.269566666666667,
+    "at": "2026-12-23T04:39:10.415Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.4304197,
+    "minutes": 1.7272166666666666,
+    "at": "2026-12-23T04:41:03.066Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.7616745,
+    "minutes": 4.37975,
+    "at": "2026-12-26T02:37:05.319Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.8674560000000001,
+    "minutes": 5.310383333333333,
+    "at": "2026-12-26T02:42:40.379Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.7327187,
+    "minutes": 4.668983333333333,
+    "at": "2026-12-26T02:47:42.148Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.6414835000000001,
+    "minutes": 3.4663833333333334,
+    "at": "2026-12-26T02:51:40.706Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.7255894,
+    "minutes": 4.612116666666666,
+    "at": "2026-12-26T02:57:03.914Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.7531756,
+    "minutes": 3.9295833333333334,
+    "at": "2026-12-26T16:57:31.947Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.7170661,
+    "minutes": 3.3164833333333332,
+    "at": "2026-12-26T17:00:55.915Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/28-codex.md",
+    "costUsd": 1.0155072,
+    "minutes": 11.21535,
+    "at": "2026-12-26T17:12:26.463Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 29,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/29-codex.md",
+    "costUsd": 0.8431428000000001,
+    "minutes": 4.700283333333333,
+    "at": "2026-12-27T06:57:55.099Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 30,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/30-codex.md",
+    "costUsd": 0.7551759,
+    "minutes": 4.172783333333333,
+    "at": "2026-12-27T07:02:17.249Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.7199627,
+    "minutes": 3.7169499999999998,
+    "at": "2026-12-27T07:06:22.527Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 32,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/32-codex.md",
+    "costUsd": 0.6154617,
+    "minutes": 2.9809666666666663,
+    "at": "2026-12-27T07:09:28.831Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 33,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/33-codex.md",
+    "costUsd": 0.7376795,
+    "minutes": 3.5285833333333336,
+    "at": "2026-12-27T07:13:05.559Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 28,
+  "lines": 1614,
+  "kept": 0.104
+ },
+ "reviewAt": "01f573658ef4d27f3b34092e06963eb07c9af042",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "to": "01f573658ef4d27f3b34092e06963eb07c9af042",
+   "kept": 1
+  }
+ ],
+ "lines": 1074,
+ "firstArea": "prefs.part3_3"
+}

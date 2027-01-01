@@ -297,7 +297,7 @@ function drawnMarkerFrom(
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca, box: () => writtenBoxOf(child, tag) });
+        if (path) drawn.push({ element: child, path: asPolygonPath(path), style: cs, m: cm, alpha: ca, box: () => writtenBoxOf(child, tag) });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }

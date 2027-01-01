@@ -2,6 +2,7 @@ import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@
 import { expect, it, vi } from 'vitest';
 import type { PrefGroup, PrefLiveParents } from '@weasel-js/prefs-schema';
 import { createPrefsStore } from './store';
+import { lineageSource } from './lineageSource';
 
 const SCHEMA = {
   name: 'Gates',
@@ -83,4 +84,14 @@ it('closes in full where ending a subscription to parents throws, and reports it
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"where"'), stuck);
   error.mockRestore();
+});
+
+it('recomputes an evicted option chain without changing its answer', () => {
+  const parentOf = vi.fn((option: string) => option === 'root' ? undefined : 'root');
+  const { chainOf } = lineageSource(new Map(), new Set(['where']), { where: parentOf });
+  const first = chainOf!('where', 'first');
+  for (let i = 0; i < 256; i++) chainOf!('where', String(i));
+  parentOf.mockClear();
+  expect(chainOf!('where', 'first')).toEqual(first);
+  expect(parentOf).toHaveBeenCalledWith('first');
 });

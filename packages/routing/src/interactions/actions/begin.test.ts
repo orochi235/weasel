@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ActionsNode } from './ActionsProvider';
 import { dynamicActionId } from './actionIds';
 import { ActionDisabledReason, type Action } from './action';
+import { resolveParams } from './bindingOpts';
 import { createDepRegistry } from './depNode';
 import type { DepName } from '../../index';
 import { createDispatcher } from '../dispatcher/dispatcher';
@@ -66,6 +67,7 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     node.registry.setDispatcher(createDispatcher());
     let committed = (): void => {};
     const started: unknown[] = [];
+    const ended: unknown[] = [];
     const editing = (label: string, dep: DepName): Action => ({
       id, label, requires: [dep],
       invoker: {
@@ -74,7 +76,12 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
           started.push([label, ctx.deps[dep]]);
           return {
             onMove: () => { started.push([`${label} moved`, ctx.deps[dep]]); },
-            onEnd: (_end, reason) => { if (reason === 'commit') committed(); },
+            onEnd: (end, reason) => {
+              if (reason === 'commit') {
+                ended.push(end.deps[dep]);
+                committed();
+              }
+            },
           };
         },
       },
@@ -83,7 +90,7 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     deps.register(one, () => 1 as never);
     node.registry.register(editing('First', one));
     const onCommit = (fn: () => void) => { committed = () => { committed = () => {}; fn(); }; };
-    return { deps, registry: node.registry, started, editing, one, onCommit };
+    return { deps, registry: node.registry, started, ended, editing, one, onCommit };
   };
 
   it('starts nothing once the commit mutes the action', () => {
@@ -110,6 +117,8 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     r.onCommit(() => { r.deps.register(r.one, () => 10 as never); });
     r.registry.begin(id);
     expect(r.started).toEqual([['First', 1], ['First', 10]]);
+    r.registry.begin(id);
+    expect(r.ended).toEqual([1, 10]);
   });
 
   it('starts on the scope the commit made active, through its dispatcher', () => {
@@ -130,4 +139,65 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     expect(a.dispatcher.inFlight().size).toBe(0);
     expect(b.dispatcher.getActiveAction().kind).toBe('b');
   });
+});
+
+it('shares one tuning read between admission and an imperative invocation', () => {
+  const node = new ActionsNode(null, true, () => createDepRegistry());
+  node.registry.setDispatcher(createDispatcher());
+  const id = dynamicActionId('test.snapshot');
+  let value = 0;
+  const tune = () => ({ value: ++value });
+  const seen: unknown[] = [];
+  const enabled: Action['enabled'] = (_deps, _point, _carried, params) => {
+    seen.push(params?.value);
+    return true;
+  };
+  node.registry.register({
+    id, label: 'Snapshot', enabled,
+    preview: (_deps, params) => { seen.push(params?.value); },
+    invoker: { timing: 'immediate', run: (_deps, params) => { seen.push(params?.value); } },
+  });
+  node.registry.tune(id, { params: tune });
+  expect(node.registry.trigger(id)).toBe(true);
+  node.registry.preview(id)();
+  node.registry.register({
+    id, label: 'Snapshot', enabled,
+    invoker: { timing: 'ongoing', start: (ctx, opts) => {
+      seen.push(ctx.params?.value, resolveParams(opts?.params)?.value);
+      return { onMove() { seen.push(resolveParams(opts?.params)?.value); } };
+    } },
+  });
+  const control = node.registry.begin(id);
+  expect(control).not.toBeNull();
+  expect(seen).toEqual([1, 1, 2, 2, 3, 3, 3]);
+  control?.update();
+  expect(seen.at(-1)).toBeGreaterThan(3);
+});
+
+it('diagnoses undeclared deps for standalone trigger, preview, and begin', () => {
+  const node = new ActionsNode(null, true, () => null);
+  node.registry.setDispatcher(createDispatcher());
+  const id = dynamicActionId('test.deps');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const read: NonNullable<Action['preview']> = (deps) => { void deps.activeTool; };
+  try {
+    const off = node.registry.register({
+      id, label: 'Deps', preview: read,
+      invoker: { timing: 'immediate', run: (deps) => { read(deps); } },
+    });
+    expect(node.registry.trigger(id)).toBe(false);
+    node.registry.preview(id)();
+    off();
+    node.registry.register({
+      id, label: 'Deps',
+      invoker: { timing: 'ongoing', start: (ctx) => { read(ctx.deps); return {}; } },
+    });
+    expect(node.registry.begin(id)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('did not declare it'));
+  } finally {
+    warn.mockRestore();
+    error.mockRestore();
+  }
 });

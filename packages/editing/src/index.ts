@@ -150,10 +150,10 @@ export {
 export { booleanGroupOps, makeBooleanGroup, makeBooleanGroupAction } from './actions/pathfinder/booleanGroupAction';
 export { PATHFINDER_KEYMAP, PATHFINDER_KEYMAP_ID, PATHFINDER_LEADER } from './actions/pathfinder/keymap';
 export {
-  useBooleans, useBooleansAdapter, applyBooleanOp, previewBooleanOp, resolveBooleanOperands, commitBooleanPieces,
+  useBooleans, useBooleansAdapter, applyBooleanOp, previewBooleanOp, resolveBooleanOperands, commitBooleanPieces, previewBooleanPiece,
   type BooleanOp, type BooleansAdapter, type BooleansReads, type NodeReplaceCommit,
   type BooleanOpPreview, type BooleanOpResult, type BooleanPreviewPiece,
-  type BooleanOpOptions, type BooleanStrokes, type BooleanSource, type BooleanOperands, type BooleanCommitPiece,
+  type BooleanOpOptions, type BooleanStrokes, type BooleanPaintPart, type BooleanSource, type BooleanOperands, type BooleanCommitPiece,
   type UseBooleansOptions, type UseBooleansReturn,
 } from './booleans';
 export { dataMovedUnder } from './actions/edit/keepInheritedPaint';
@@ -167,3 +167,5 @@ export {
   type ClipboardFlavors, type PastedItems, type UseClipboardOptions, type UseClipboardOpsOptions,
   type UseClipboardOpsReturn,
 } from './clipboard';
+
+export { paintOnBox } from './booleans/piecePaint';

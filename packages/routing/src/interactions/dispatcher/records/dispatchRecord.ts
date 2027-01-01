@@ -122,7 +122,8 @@ export type WalkStep =
   | { kind: 'wrong-stage' }
   /** An ongoing action bound to a hover, which has no press to own. A hover walks on past it. */
   | { kind: 'misbound' }
-  /** Its action was already tried higher up with the same params; each variant is tried at most once. */
+  /** A binding with the same action and params already settled the variant or tried the same invocation
+   *  options. After an empty handle, a binding with different invocation options can still run. */
   | { kind: 'duplicate' }
   | { kind: 'no-such-action' }
   /** Below the winner; never asked. */

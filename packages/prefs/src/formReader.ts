@@ -1,7 +1,7 @@
 // What `usePrefsState` binds a form to: everything the form shows of one scope
 // of one layer, kept the same object until it changes, and the writes to it.
 
-import { createPart, deepEqual, setOwn } from '@weasel-js/registry';
+import { createPart, createWarnOnce, deepEqual, setOwn } from '@weasel-js/registry';
 import { isPrefScope, type PrefGroup, type PrefScope, PREF_ELSE, type PrefSelection } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt } from '@weasel-js/prefs-schema/internal';
 import { type FormLeaf, formLeaves } from './formLeaf';
@@ -41,7 +41,7 @@ export interface FormReader {
   canEditAt: (path: string, at: PrefSelection) => boolean;
 }
 
-const lackingOf = createPart((_store: PrefsStore<PrefGroup>) => new Set<string>());
+const lackingOf = createPart((_store: PrefsStore<PrefGroup>) => createWarnOnce());
 
 /** `next`, or `was` where the two hold the same. */
 const keptValue = <T>(was: T | undefined, next: T): T => (was !== undefined && deepEqual(was, next) ? was : next);
@@ -101,9 +101,8 @@ function shownOf(store: PrefsStore<PrefGroup>, places: ReturnType<typeof formPla
 export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoice): FormReader {
   const { layer } = choice;
   const names = store.layers().map(({ name }) => name);
-  if (layer !== undefined && names.length > 1 && !names.includes(layer) && !lackingOf(store).has(layer)) {
-    lackingOf(store).add(layer);
-    console.warn(`[prefs] a form names the layer "${layer}", which the store does not have (${names.join(', ')}); showing the one it writes to`);
+  if (layer !== undefined && names.length > 1 && !names.includes(layer)) {
+    lackingOf(store)(`[prefs] a form names the layer "${layer}", which the store does not have (${names.join(', ')}); showing the one it writes to`, layer);
   }
   let heard = 0;
   let made: { by: readonly unknown[]; leaves: ReadonlyMap<string, FormLeaf>; places: ReturnType<typeof formPlaces>; shown: FormShown; canEdit: Map<string, boolean> } | undefined;
@@ -120,9 +119,13 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
   /** Writes an edit. One layer of several stores no more than the option written, so a leaf that is auto there is pinned first,
    *  and each option with an auto value of its own keeps it. */
   const write = (path: string, value: unknown, edit: LayerRead | undefined): void => {
+    if (edit?.at && Object.keys(edit.at).length > 0 && isPrefScope(value)) {
+      console.warn(`[prefs] ignoring a scope value in the form edit at "${path}"; use store.set to replace the whole value`);
+      return;
+    }
     const set = (): void => store.set(path as never, value as never, edit);
     const layer = edit?.layer;
-    if (layer === undefined || !store.isAuto(path as never, { layer })) return set();
+    if (names.length === 1 || layer === undefined || !store.isAuto(path as never, { layer })) return set();
     store.batch(() => {
       store.setAuto(path as never, false, { layer });
       set();
@@ -135,7 +138,11 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
     if (!leaf) return false;
     const key = JSON.stringify([path, ...Object.entries(at).sort(([a], [b]) => (a < b ? -1 : 1))]);
     let answer = canEdit.get(key);
-    if (answer === undefined) canEdit.set(key, (answer = canEditMember(store, places, path, leaf, at)));
+    if (answer === undefined) {
+      answer = canEditMember(store, places, path, leaf, at);
+      if (canEdit.size === 256) canEdit.delete(canEdit.keys().next().value!);
+      canEdit.set(key, answer);
+    }
     return answer;
   };
 

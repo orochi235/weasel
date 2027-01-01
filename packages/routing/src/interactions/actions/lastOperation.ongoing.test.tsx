@@ -7,6 +7,7 @@ import { ActionsProvider, actionsNodeOf, useActionsRegistry } from './ActionsPro
 import { DepRegistryProvider, useDepRegistry, type DepName, type DepRegistry } from './depRegistry';
 import { resolveParams, type InvocationCtx, type OngoingHandle } from './invoker';
 import type { ActionsRegistry } from './registry';
+import { withOrigin } from './pressScope';
 import { lastOperationOf } from './useLastOperation';
 
 interface Doc { width: number; selected: string[]; ranOn: string[][] }
@@ -49,6 +50,7 @@ function stretch(doc: Doc, history: History, opts: StretchOptions): Action {
     params: STRETCH_PARAMS,
     invoker: {
       timing: 'ongoing',
+      ...(opts.replays ? { replays: true as const } : {}),
       start(ctx, bindingOpts) {
         const from = ctx.world.x;
         const base = doc.width;
@@ -112,11 +114,14 @@ function setup(opts: StretchOptions) {
     }));
     registry!.register(stretch(doc, history, opts));
   });
-  const drag = (to: number, params?: Record<string, unknown>) => {
+  const drag = (to: number, params?: Record<string, unknown>, dispatcher?: object) => {
     const invoker = registry!.list().find((a) => a.id === 'stretch')!.invoker;
     if (invoker?.timing !== 'ongoing') throw new Error('timing');
     act(() => {
-      const handle = invoker.start(ctxAt(0), params ? { params } : undefined);
+      const ctx = dispatcher ? withOrigin(ctxAt(0), {
+        at: undefined, carried: undefined, viewId: undefined, scope: undefined, ownerId: 'stretch-tool', dispatcher,
+      }) : ctxAt(0);
+      const handle = invoker.start(ctx, params ? { params } : undefined);
       handle.onMove?.(ctxAt(to / 2));
       handle.onMove?.(ctxAt(to));
       handle.onEnd?.(ctxAt(to), 'commit');
@@ -126,6 +131,44 @@ function setup(opts: StretchOptions) {
 }
 
 describe('a gesture as the last operation', () => {
+  it('preserves coalescing for a form-backed invoker that does not replay', () => {
+    const { history, drag, store } = setup({ replays: false });
+    drag(4);
+    drag(5);
+    expect(history.undoDepth()).toBe(1);
+    expect(store.get()).toBeNull();
+  });
+
+  it('records tuned params read by a drag before its defaults change', () => {
+    const { history, doc, registry, store } = setup({ replays: true });
+    let factor = 2;
+    act(() => {
+      registry.register({
+        id: 'stretch', label: 'Stretch', params: STRETCH_PARAMS,
+        invoker: {
+          timing: 'ongoing', replays: true,
+          start(_ctx, opts) {
+            const value = Number(resolveParams(opts?.params)?.factor);
+            return {
+              onEnd() { push(history, [setWidth(doc, value)]); },
+              replay() {},
+            };
+          },
+        },
+      });
+      registry.tune('stretch', { params: () => ({ factor }) });
+    });
+    const invoker = registry.list().find((action) => action.id === 'stretch')?.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      factor = 4;
+      handle.onEnd?.(ctxAt(0), 'commit');
+    });
+    expect(doc.width).toBe(2);
+    expect(store.get()?.values).toEqual({ factor: 2 });
+  });
+
   it('holds a drag whose handle replays, at the params it ended with', () => {
     const { store, drag } = setup({ replays: true });
     drag(4, { factor: 2 });
@@ -215,7 +258,7 @@ describe('a gesture as the last operation', () => {
     registry.register({
       id: 'preview-width', label: 'Preview width', params: STRETCH_PARAMS,
       invoker: {
-        timing: 'ongoing',
+        timing: 'ongoing', replays: true,
         start: (ctx) => {
           let preview = ctx.params?.factor as number;
           return {
@@ -271,7 +314,7 @@ describe('a gesture as the last operation', () => {
       handle.onMove?.({ ...ctxAt(4), params: { factor: 3 } });
       handle.onEnd?.(ctxAt(4), 'commit');
     });
-    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft(); });
+    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft('stretch-tool', [{}]); });
     expect(store.get()?.values).toEqual({ factor: 3 });
   });
 
@@ -282,7 +325,7 @@ describe('a gesture as the last operation', () => {
       registry.register({
         id: 'brush', label: 'Brush', params: form,
         invoker: {
-          timing: 'ongoing',
+          timing: 'ongoing', replays: true,
           start: () => ({
             onEnd: () => { push(history, [setWidth(doc, doc.width + 1)]); },
             replay: () => {},
@@ -338,8 +381,12 @@ describe('a gesture as the last operation', () => {
 
   it('ends when the active tool changes, leaving what the drag did', () => {
     const { doc, history, registry, store, drag } = setup({ replays: true });
-    drag(4, { factor: 2 });
-    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft(); });
+    const dispatcher = {};
+    drag(4, { factor: 2 }, dispatcher);
+    const keeper = actionsNodeOf(registry)!.lastOperation;
+    act(() => { keeper.toolLeft('stretch-tool', [{}]); });
+    expect(store.get()?.id).toBe('stretch');
+    act(() => { keeper.toolLeft('stretch-tool', [dispatcher]); });
     expect(store.get()).toBeNull();
     expect(doc.width).toBe(18);
     expect(history.undoDepth()).toBe(1);
@@ -372,7 +419,7 @@ describe('a gesture as the last operation', () => {
     act(() => {
       registry.register({
         id: 'idle', label: 'Idle', params: STRETCH_PARAMS,
-        invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {}, replay: () => {} }) },
+        invoker: { timing: 'ongoing', replays: true, start: () => ({ onMove: () => {}, onEnd: () => {}, replay: () => {} }) },
       });
     });
     const invoker = registry.list().find((a) => a.id === 'idle')!.invoker;
@@ -408,6 +455,36 @@ describe('a gesture as the last operation', () => {
 });
 
 describe('the last operation inside a journal', () => {
+  it.each([false, true])('holds a gesture committed from an observer, in a journal: %s', (inJournal) => {
+    const { history, doc, drag, store } = setup({ replays: true });
+    const stack = inJournal ? history.beginJournal({ label: 'Journal' }) : history;
+    act(() => {
+      const off = stack.observe(() => {
+        off();
+        drag(4, { factor: 2 });
+      });
+      stack.applyOps([setWidth(doc, 20)], 'Previous edit');
+    });
+    expect(store.get()?.values).toEqual({ factor: 2 });
+    expect(doc.width).toBe(28);
+  });
+
+  it.each([false, true])('skips publication while a newer journal covers the run, in a journal: %s', (inJournal) => {
+    const { registry, history, store } = setup({ replays: true, live: true });
+    const parent = inJournal ? history.beginJournal({ label: 'Parent' }) : history;
+    const invoker = registry.list().find((action) => action.id === 'stretch')?.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      handle.onMove?.(ctxAt(4));
+      const covering = parent.beginJournal({ label: 'Covering journal' });
+      handle.onEnd?.(ctxAt(4), 'commit');
+      expect(store.get()).toBeNull();
+      covering.cancel();
+      expect(store.get()).toBeNull();
+    });
+  });
+
   it('holds a run made in the open journal, adjusts it there, and ends when the journal commits', () => {
     const { doc, history, store, drag } = setup({ replays: true });
     const journal = history.beginJournal({ label: 'Edit' });
@@ -448,7 +525,7 @@ describe('a gesture that edits from its start', () => {
       registry.register({
         id: 'grow', label: 'Grow', params: STRETCH_PARAMS,
         invoker: {
-          timing: 'ongoing',
+          timing: 'ongoing', replays: true,
           start: () => {
             push(history, [setWidth(doc, doc.width + 1)]);
             return {

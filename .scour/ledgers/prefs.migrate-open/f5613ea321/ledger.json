@@ -1,0 +1,1292 @@
+{
+ "area": "prefs.migrate-open",
+ "commit": "f5613ea321f659439984c101dba2447cb6f88e43",
+ "files": [
+  "packages/prefs/src/migrate.ts",
+  "packages/prefs/src/migrated.ts",
+  "packages/prefs/src/node.ts",
+  "packages/prefs/src/open.ts",
+  "packages/prefs/src/openCaches.ts",
+  "packages/prefs/src/openLayers.fixture.ts",
+  "packages/prefs/src/openLayers.ts",
+  "packages/prefs/src/order.ts",
+  "packages/prefs/src/ownWrites.ts",
+  "packages/prefs/src/pair.ts",
+  "packages/prefs/src/prefBindings.ts",
+  "packages/prefs/src/prefsFile.exits.fixture.ts",
+  "packages/prefs/src/prefsFile.fixture.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6235563,
+   "minutes": 2.87805,
+   "at": "2026-12-31T02:43:03.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A failed prefs open can leave the record cache subscribed",
+   "where": "packages/prefs/src/open.ts:36 (openPrefs), packages/prefs/src/open.ts:57 (openPrefsCacheSync)",
+   "severity": "medium",
+   "scenario": "A custom storage adapter returns an older record that cannot be structured-cloned, such as a custom pref value containing a function. Migration throws while cloning it, before its migration callback's catch block. Both open paths have already installed the version watch and neither releases it or closes the cache when the open fails.",
+   "size": "function",
+   "cause": "cache ownership is abandoned on an exception during open",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/usePrefsStore.ts",
+    "packages/prefs/src/open.ts",
+    "packages/prefs/src/migrate.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Reordering numeric group keys leaves them in numeric order",
+   "where": "packages/prefs/src/order.ts:48 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A group has child keys `'1'` and `'2'`, and its stored order is `['2', '1']`. The function inserts them in the requested order, but consumers enumerating the returned children still get `['1', '2']` because ordinary object enumeration sorts integer keys.",
+   "size": "design",
+   "cause": "requested ordering is represented by object property insertion order",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/order.ts",
+    "apps/draw/src/surfaces/SchemaSurfaces.tsx",
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Toggle and choice bindings bypass leaf encodings",
+   "where": "packages/prefs/src/prefBindings.ts:23 (useLeaf), packages/prefs/src/prefBindings.ts:34 (usePrefToggle), packages/prefs/src/prefBindings.ts:48 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "Bind a boolean with an encoding that reads `'italic'` as on and writes `'italic'` when turned on. The hook returns the stored string as `isSelected` and writes the literal boolean back. The store deliberately passes encoded data through, so a schema-driven reader using the encoding subsequently shows the wrong state. Encoded choices likewise pass stored data to the control instead of an option key, then persist the key instead of its encoded value.",
+   "size": "design",
+   "cause": "bindings equate stored data with control values",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Auto toggles can pass undefined to a controlled checkbox",
+   "where": "packages/prefs/src/prefBindings.ts:33 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Bind a boolean leaf with `auto: { on: true }` and no `auto.value`. The store starts the leaf auto and returns undefined, which the type assertion leaves unchanged. The advertised boolean `isSelected` prop becomes undefined until the first write. The same issue affects choice props for an auto choice without an auto value.",
+   "size": "function",
+   "cause": "control bindings assume all store reads have the declared pinned value type",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The toggle binding's Checkbox example is incomplete JSX.",
+   "where": "packages/prefs/src/prefBindings.ts:28 (usePrefToggle)",
+   "severity": "low",
+   "scenario": "Paste the documented Checkbox expression into a component → the opening tag has neither a matching closing tag nor a self-closing slash, so JSX fails to parse.",
+   "size": "line",
+   "cause": "incomplete example tag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Adjacent partners can form a paired row without their declaring leaf.",
+   "where": "packages/prefs/src/pair.ts:27 (pairRuns)",
+   "severity": "low",
+   "scenario": "A declares a pair with B and C, and the rendered order is A, a separator, B, C → B and C draw together under A's label even though neither is in A's run. The documented adjacency rule leaves both on their own rows in this arrangement.",
+   "size": "function",
+   "cause": "grouping tests the shared pair key without requiring its declaring leaf in the run",
+   "confidence": "sure",
+   "late": [
+    7
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Opening prefs with a rejected schema can still migrate stored records.",
+   "where": "packages/prefs/src/open.ts:35 (openPrefs), packages/prefs/src/open.ts:47 (openPrefsSync)",
+   "severity": "medium",
+   "scenario": "Open a prefs schema with an accidental literal key \"view.grid\" and a new migration. The cache opens, attaches its storage and lifecycle listeners, and runs the migration before createPrefsStore rejects the dotted key. The caller gets no store to close, and the rejected open can already have persisted changes.",
+   "fix": [
+    "packages/prefs/src/open.ts"
+   ],
+   "size": "function",
+   "cause": "schema validation follows resource acquisition and migration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A choice binding becomes uncontrolled when an Auto preference has no auto value.",
+   "where": "packages/prefs/src/prefBindings.ts:45 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "A boolean pref declares default true and starts auto with no auto value. The hook supplies undefined to a Checkbox's `isSelected` despite promising a boolean. The control starts uncontrolled and sees a defined selection only after the first write pins it. The binding needs a defined control value for the unset auto state.",
+   "size": "function",
+   "cause": "auto state can return undefined despite the leaf's static value type",
+   "confidence": "sure",
+   "late": [
+    7
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D35",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A choice binding passes a stored value that cannot be decoded through as undefined.",
+   "where": "packages/prefs/src/prefBindings.ts:29 (useShown)",
+   "severity": "medium",
+   "scenario": "Bind a non-clearable encoded enum to a choice control and reopen with a stored representation that no longer matches an option. Enum repair passes encoded values through and the encoding API explicitly permits read() to return undefined for an unmatched value. The hook returns that undefined with a string type and can switch the choice control into uncontrolled mode.",
+   "size": "function",
+   "cause": "the fallback runs before decoding and never sees a missing decoded option",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D46",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A pair run accepts partners that appear in the wrong order.",
+   "where": "packages/prefs/src/pair.ts:28 (pairRuns)",
+   "severity": "medium",
+   "scenario": "A declares its partners as [B, C], and a saved order puts the fields in A, C, B order → all three still form one paired row even though PrefPair requires each named partner to follow the preceding one in declaration order.",
+   "size": "function",
+   "cause": "the run compares row keys without checking partner order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D50",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Encoded boolean prefs cannot use the toggle binding",
+   "where": "packages/prefs/src/prefBindings.ts:43 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Declare an Italic boolean with pref.boolean and an encoding that writes \"italic\" or \"normal\". The inferred stored value is a string, so the hook rejects the path even though its implementation decodes and encodes this exact toggle. The encoded Italic binding test casts its arguments to never to get around the signature.",
+   "size": "design",
+   "cause": "hook selects paths by stored type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D54",
+    "sightings": [
+     10,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Choice bindings declare the stored type for a decoded value",
+   "where": "packages/prefs/src/prefBindings.ts:61 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "An enum stores numeric font weights 400 and 700 and displays \"regular\" and \"bold\", as in prefBindings.test.tsx. With a typed schema whose encoder returns numbers, the hook declares value as a number while actually returning the option string, so a consumer using the declared type can pass the returned value to a numeric formatter and throw.",
+   "size": "design",
+   "cause": "return type follows the encoder output",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D55",
+    "sightings": [
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Choice bindings replace an encoding's no-selection result with a selection",
+   "where": "packages/prefs/src/prefBindings.ts:31 (useShown)",
+   "severity": "medium",
+   "scenario": "An encoded enum has \"solid\" as its default and reads a custom stored dash pattern as undefined. The encoding contract says that result leaves the control with no selection. The hook selects \"solid\" even while the store still holds the custom pattern.",
+   "size": "line",
+   "cause": "fallback runs after decoding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D56",
+    "sightings": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Reordering numeric child keys leaves them in numeric order",
+   "where": "packages/prefs/src/order.ts:32 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A preferences group for numbered presets has children keyed \"1\", \"2\" and \"3\". Persist the order [\"3\", \"1\", \"2\"]. The helper inserts keys in that order but the result is an ordinary object, so Object.keys still yields [\"1\", \"2\", \"3\"] and surfaces enumerating the group keep its original order.",
+   "size": "design",
+   "cause": "object enumeration sorts integer index keys",
+   "confidence": "sure",
+   "recurs": "D3",
+   "fix": [
+    "packages/prefs-schema/src/groups.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D59",
+    "sightings": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A hidden first partner prevents pairing with a visible adjacent partner",
+   "where": "packages/prefs/src/pair.ts:30 (pairRuns)",
+   "severity": "medium",
+   "scenario": "A width control declares partners height and depth in that order. A surface omits height because its showIf is false and passes the neighboring width and depth controls to pairRuns. Both visible controls map to the same row, but depth is rejected because the matcher expects the absent height first. A visible declared partner next to the declaring control should share its row.",
+   "size": "function",
+   "cause": "matcher includes absent partners in the required sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D60",
+    "sightings": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The toggle binding rejects boolean prefs that start in Auto, though it supports them",
+   "where": "packages/prefs/src/prefBindings.ts:43 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Open the schema from prefBindings.test.tsx while preserving its literal types. The italic leaf stores strings and the initially Auto snap leaf can read undefined. Neither stored type extends boolean, so the hook rejects both paths at compile time. Its implementation handles both, and the existing test bypasses the signature with casts.",
+   "size": "design",
+   "cause": "toggle eligibility uses the stored type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D66",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The choice binding excludes clearable and Auto enum prefs that its read path handles",
+   "where": "packages/prefs/src/prefBindings.ts:58 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "Bind a choice control to the initially Auto order leaf from prefBindings.test.tsx while preserving its literal types. Its value type includes undefined until pinned, so the path fails the string-or-number constraint. The hook already supplies the displayed default in this state. A clearable enum's path fails the same constraint when a control needs to display its empty selection.",
+   "size": "design",
+   "cause": "choice eligibility excludes unset values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D67",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Breaking one link in a pair chain also breaks the intact pair after it",
+   "where": "packages/prefs/src/pair.ts:27 (pairRuns)",
+   "severity": "medium",
+   "scenario": "A pairs with B, B pairs with C, and a user reorders the rows to A, an unrelated row, B, C. The run starting at A correctly ends at the unrelated row, but the precomputed row key for B still points to A. B therefore cannot start a row with C even though B declares the pair and C immediately follows it.",
+   "size": "function",
+   "cause": "row membership is assigned before adjacency splits runs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D75",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A clearable enum encoding can turn a stored empty pin back into a visible selection",
+   "where": "packages/prefs/src/prefBindings.ts:53 (useShown)",
+   "severity": "medium",
+   "scenario": "A clearable enum uses an encoding whose read maps an absent stored value to its regular option, for example to support an omitted field in the object's stored shape. Bind the same leaf to a choice control and deselect. The hook writes undefined and the store correctly pins the leaf empty, but the hook sends that undefined through the decoder and immediately displays the regular option again instead of null.",
+   "size": "function",
+   "cause": "empty pins are decoded as ordinary stored values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D76",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Stored order cannot move numeric group keys",
+   "where": "packages/prefs/src/order.ts:30 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A schema uses child keys \"1\" and \"2\" for numbered entries and the stored order is [\"2\", \"1\"]. The function inserts the children in that order, but enumerating the returned children still yields \"1\", \"2\" because object enumeration sorts integer keys.",
+   "size": "design",
+   "cause": "object enumeration cannot represent the requested order",
+   "confidence": "sure",
+   "recurs": "D3",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D80",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A repeated partner can cut off the rest of a paired row",
+   "where": "packages/prefs/src/pair.ts:32 (pairRuns)",
+   "severity": "low",
+   "scenario": "Four adjacent controls are ordered a, b, c, d. The first declares b and c as partners, and b also declares c and d. All four resolve to a's row, but expanding b queues c a second time. After consuming c once the walk expects c again and puts d on its own row.",
+   "size": "function",
+   "cause": "repeated partners remain in the pending order",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/pair.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D81",
+    "sightings": [
+     16,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An encoded toggle can discard a change that encodes to an absent field",
+   "where": "packages/prefs/src/prefBindings.ts:69 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Bind a boolean that defaults to true and uses the documented encoding convention where write(false) returns undefined. Have its decoder treat true as on and undefined as off. Turning it off passes undefined to store.set, which removes the non-clearable leaf's record. The store reads the default true immediately and after reopening, so the control cannot stay off.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/prefBindings.ts",
+    "packages/prefs/src/leafRecord.ts"
+   ],
+   "size": "design",
+   "cause": "encoded absence and resetting to default share one storage representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D87",
+    "sightings": [
+     17,
+     22,
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Overlapping pair declarations leave the last adjacent partner out of the paired row",
+   "where": "packages/prefs/src/pair.ts:30 (pairRuns)",
+   "severity": "low",
+   "scenario": "Render adjacent controls A, B, C, D. A declares partners B and C, and B declares partners C and D. Both lists follow the sibling order and prefPairRows assigns all four controls to A's row. pairRuns appends C and D after the original B and C, so after consuming C it expects C a second time and leaves D on its own row.",
+   "size": "function",
+   "cause": "partner expansion queues an existing member twice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D91",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Reordering a group cannot move a numeric child key",
+   "where": "packages/prefs/src/order.ts:25 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A group has children keyed `'1'` and `'2'` and its stored order is `['2', '1']`. The function computes that order, but consumers enumerating the returned children still see `['1', '2']`, because ordinary objects enumerate integer index keys in numeric order.",
+   "size": "design",
+   "cause": "requested order represented by object insertion order",
+   "confidence": "sure",
+   "recurs": "D59",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D92",
+    "sightings": [
+     21,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Clearing a scoped choice through its binding can select the fallback instead of deselecting",
+   "where": "packages/prefs/src/prefBindings.ts:90 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "Bind a clearable number with choices 4 and 8 and a light/dark scope shared at 4, with light overridden to 8. Deselect 8 in light mode. The binding writes undefined, which removes the light member, and the control comes back selected at 4. The binding promises a null value and no selection after clearing a clearable choice.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "deselection mapped to removal of a scope override",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D104",
+    "sightings": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The choice binding promises option-local deselection for a shared member",
+   "where": "packages/prefs/src/prefBindings.ts:96 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "A clearable size choice is scoped by mode, with a closed override list naming only light. Dark and system share size 8. In dark, deselect size. Both become empty, as the closed-list write policy requires. The binding's documented promise to clear the selected option alone is wrong for this supported schema and can lead a caller to offer a per-option destructive action where the edit affects the shared member.",
+   "fix": [
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "size": "line",
+   "cause": "documentation omits closed-list sharing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D123",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The choice binding can type a nullable encoded selection as a string",
+   "where": "packages/prefs/src/prefBindings.ts:25 (PrefChoiceValue)",
+   "severity": "low",
+   "scenario": "Declare a reusable leaf as PrefEnum & { default: 'regular' }, with an encoding whose read returns undefined for the default's stored representation. Put it in a concretely keyed schema and open an empty store. The required default excludes undefined, and the optional encoding fails the conditional requiring that property, so a caller can call value.toUpperCase() on the inferred string. The hook returns null, as the existing encoded weight test expects for that runtime behavior.",
+   "fix": [
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "size": "design",
+   "cause": "optional encoding omitted from nullability check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D124",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "One pending partner can block a different neighboring pair",
+   "where": "packages/prefs/src/pair.ts:45 (runEnd)",
+   "severity": "low",
+   "scenario": "Render siblings A, B, D, C. A names B then C as partners, and B names D. A and B join, but the next expected entry is C, so D starts a separate row and B's own neighboring pair with D is lost. Even if C cannot join because of its position, the adjacent A-to-B-to-D chain should still form one row.",
+   "fix": [
+    "packages/prefs/src/pair.ts"
+   ],
+   "size": "function",
+   "cause": "pending partner order masks another leaf's immediate neighbor",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D127",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Ordering a preference group cannot move its numeric keys",
+   "where": "packages/prefs/src/order.ts:22 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A group has children keyed by `1` and `2`, both supported preference path keys. Passing `{ '': ['2', '1'] }` computes that order and inserts the children in it, but ordinary object enumeration still yields `1` then `2`, so consumers walking the group's children draw the original order.",
+   "fix": [
+    "packages/prefs-kernel/src/groups.ts",
+    "packages/prefs-kernel/src/helpers.ts"
+   ],
+   "size": "design",
+   "cause": "child order represented by ordinary object property order",
+   "confidence": "sure",
+   "recurs": "D92",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D143",
+    "sightings": [
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Migrating an older alias overwrites a newer current preference because the final value write ignores the set of current records",
+   "where": "packages/prefs/src/migrate.ts:111",
+   "severity": "medium",
+   "scenario": "Target version 1; old key stamped 0 and its replacement key stamped 1; a migration renames old to replacement; the stale old value replaces the current one",
+   "size": "function",
+   "cause": "final write skips current-record check",
+   "confidence": "sure",
+   "late": [
+    7
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.defaults",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     6
+    ],
+    "from": {
+     "area": "prefs",
+     "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+     "id": "D1",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "runPrefsMigrations can write records yet return false, so watchPrefsVersion never flushes them",
+   "where": "packages/prefs/src/migrate.ts:131 (runPrefsMigrations, final records loop)",
+   "severity": "low",
+   "scenario": "the store's version record is already at target, and an older writer left an auto mark stamped below target with no held record behind it. The migration for that version writes a value into `due` for that path and keeps the path in `auto`. The value lands in `records`. The autoAt loop skips the path, since `records.has` is true, and the records loop `cache.set`s it without setting `wrote`. `stored === target`, so the function returns false. In `watchPrefsVersion`'s `migrate`, a false return leaves before `cache.flush()`, so the write is not persisted promptly. Expected: `wrote = true` for every `cache.set`/`cache.delete` in the records loop.",
+   "size": "line",
+   "cause": "`wrote` not set in the records loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.defaults",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A migrated value can overwrite a current Auto or empty pin",
+   "where": "packages/prefs/src/migrated.ts:94 (migrateFound)",
+   "severity": "medium",
+   "scenario": "Version 1 opens with a version-0 value at oldName and an Auto or empty mark stamped at version 1 at newName. A rename migration moves oldName to newName. The migrated value overwrites the user's current choice because the destination mark is missing from the current-path set. A current mark should win just as a current value does.",
+   "fix": [
+    "packages/prefs/src/migrated.ts"
+   ],
+   "size": "function",
+   "cause": "current-path protection excludes marks",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Renaming onto an intermediate-version value destroys the newer value before its migration",
+   "where": "packages/prefs/src/migrated.ts:111 (migrateFound)",
+   "severity": "medium",
+   "scenario": "A version-2 build reads oldName stamped 0 and newName stamped 1 after a version-1 writer saved a replacement. Migration 0 renames oldName to newName. The merge replaces the version-1 value with the obsolete version-0 value, and migration 1 transforms that obsolete value. The destination's newer value should survive and be the one migration 1 sees.",
+   "fix": [
+    "packages/prefs/src/migrated.ts"
+   ],
+   "size": "function",
+   "cause": "migration output overwrites records that are not yet due",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A queued local edit can hide a newer peer record from the migration watcher",
+   "where": "packages/prefs/src/migrate.ts:113 (watchPrefsVersion)",
+   "severity": "medium",
+   "scenario": "A version-1 tab has a debounced edit queued. A version-2 tab sends a stamp-2 update for that same setting before its version record arrives. Storage's remote handler reports that setting only to onOverruled because the older tab owns the key. The watcher ignores its stamp, so the older tab can flush over the newer shape before it hears the version bump. It should stop persisting as soon as the newer record is observed, as it does when there is no queued edit.",
+   "fix": [
+    "packages/prefs/src/migrate.ts"
+   ],
+   "size": "function",
+   "cause": "newer stamps on overruled preference records are ignored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A null version is treated as version zero only in the read-only storage view",
+   "where": "packages/prefs/src/migrated.ts:182 (migrated)",
+   "severity": "low",
+   "scenario": "Storage holds a null version record and an unstamped old setting. A writable layer diagnoses the malformed version and keeps its records as stored. A read-only layer over the same data runs the version-zero migration and displays the transformed settings without warning. Explicit JSON null should follow the unreadable-version path in both cases.",
+   "fix": [
+    "packages/prefs/src/migrated.ts"
+   ],
+   "size": "line",
+   "cause": "nullish fallback conflates a stored null with absence",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A version deletion bypasses stamp checks for records in the same storage notification",
+   "where": "packages/prefs/src/migrate.ts:83 (watchPrefsVersion)",
+   "severity": "medium",
+   "scenario": "A version-1 store is open over an adapter that batches changes, such as the URL hash adapter. Navigating to a hash that omits the version key and contains a stamp-2 setting reports the version deletion and the setting together. The watcher takes the cleared-store branch, writes version 1 back, and stays writable even though it now holds a stamp-2 record. The same batch should stop writes as a newer record arriving on its own does.",
+   "fix": [
+    "packages/prefs/src/migrate.ts"
+   ],
+   "size": "function",
+   "cause": "clear handling skips inspection of remaining records",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A writer stopping persistence also disconnects a read-only layer sharing its cache",
+   "where": "packages/prefs/src/openCaches.ts:126 (createOpenCaches)",
+   "severity": "medium",
+   "scenario": "Open a read-only layer and a writable layer over the same storage and prefix, as in openLayers.test.ts. A peer announces a version newer than the writable layer supports. The writer calls stopWriting on the shared underlying cache, which detaches its storage subscription. Further peer edits never reach the read-only layer, although a read-only layer opened alone still follows those edits and reads the records as stored. Sharing the cache changes its read-only behavior.",
+   "fix": [
+    "packages/prefs/src/openCaches.ts",
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "a writer's persistence decision also governs the shared read subscription",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "prefs.part2",
+ "carried": {
+  "area": "prefs.store",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "30fe97ac75299e273663fe0d0d0f5d101264a75e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008520799999999999,
+    "minutes": 0.15181666666666666,
+    "at": "2026-12-05T23:09:37.109Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3590816,
+    "minutes": 2.8269,
+    "at": "2026-12-05T23:12:27.786Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4452708,
+    "minutes": 3.1635833333333334,
+    "at": "2026-12-05T23:15:37.911Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4080712,
+    "minutes": 2.8935333333333335,
+    "at": "2026-12-05T23:18:31.832Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.41339640000000005,
+    "minutes": 2.5993333333333335,
+    "at": "2026-12-05T23:21:08.202Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4117056,
+    "minutes": 3.1458166666666667,
+    "at": "2026-12-05T23:24:17.295Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7316794,
+    "minutes": 3.3324333333333334,
+    "at": "2026-12-07T02:02:53.529Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.745649,
+    "minutes": 3.84055,
+    "at": "2026-12-07T02:06:45.114Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 14
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.664203,
+    "minutes": 2.5425666666666666,
+    "at": "2026-12-07T02:09:18.820Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3794839,
+    "minutes": 1.4231833333333332,
+    "at": "2026-12-22T16:23:38.254Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4056208,
+    "minutes": 1.40765,
+    "at": "2026-12-22T16:25:05.642Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4583699,
+    "minutes": 1.9416666666666667,
+    "at": "2026-12-22T16:27:07.855Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.43932530000000003,
+    "minutes": 1.7100833333333334,
+    "at": "2026-12-22T16:28:52.693Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.4702616,
+    "minutes": 1.90645,
+    "at": "2026-12-22T16:30:49.285Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.5202367,
+    "minutes": 2.36535,
+    "at": "2026-12-23T04:29:38.987Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.522003,
+    "minutes": 2.71415,
+    "at": "2026-12-23T04:32:45.297Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.5286003,
+    "minutes": 2.254966666666667,
+    "at": "2026-12-23T04:35:05.691Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.4505825,
+    "minutes": 1.6942666666666666,
+    "at": "2026-12-23T04:36:51.508Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.564127,
+    "minutes": 2.269566666666667,
+    "at": "2026-12-23T04:39:10.415Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.4304197,
+    "minutes": 1.7272166666666666,
+    "at": "2026-12-23T04:41:03.066Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.7616745,
+    "minutes": 4.37975,
+    "at": "2026-12-26T02:37:05.319Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.8674560000000001,
+    "minutes": 5.310383333333333,
+    "at": "2026-12-26T02:42:40.379Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.7327187,
+    "minutes": 4.668983333333333,
+    "at": "2026-12-26T02:47:42.148Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.6414835000000001,
+    "minutes": 3.4663833333333334,
+    "at": "2026-12-26T02:51:40.706Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.7255894,
+    "minutes": 4.612116666666666,
+    "at": "2026-12-26T02:57:03.914Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.7531756,
+    "minutes": 3.9295833333333334,
+    "at": "2026-12-26T16:57:31.947Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.7170661,
+    "minutes": 3.3164833333333332,
+    "at": "2026-12-26T17:00:55.915Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/28-codex.md",
+    "costUsd": 1.0155072,
+    "minutes": 11.21535,
+    "at": "2026-12-26T17:12:26.463Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 29,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/29-codex.md",
+    "costUsd": 0.8431428000000001,
+    "minutes": 4.700283333333333,
+    "at": "2026-12-27T06:57:55.099Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 30,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/30-codex.md",
+    "costUsd": 0.7551759,
+    "minutes": 4.172783333333333,
+    "at": "2026-12-27T07:02:17.249Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.7199627,
+    "minutes": 3.7169499999999998,
+    "at": "2026-12-27T07:06:22.527Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 32,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/32-codex.md",
+    "costUsd": 0.6154617,
+    "minutes": 2.9809666666666663,
+    "at": "2026-12-27T07:09:28.831Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 33,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/33-codex.md",
+    "costUsd": 0.7376795,
+    "minutes": 3.5285833333333336,
+    "at": "2026-12-27T07:13:05.559Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 28,
+  "lines": 1614,
+  "kept": 0.259
+ },
+ "reviewAt": "d7992d3cb00fbb2dd657b19caef04e0329715d97",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "to": "d7992d3cb00fbb2dd657b19caef04e0329715d97",
+   "kept": 1
+  }
+ ],
+ "lines": 1209,
+ "firstArea": "prefs.part2_2"
+}

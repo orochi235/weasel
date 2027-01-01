@@ -10,7 +10,7 @@ export interface ToolLifecycleOptions {
   hotkeyStack: readonly string[];
   /** The active tool changed away from a tool in `entriesById`, or the tool holding the slot left it.
    *  Not called when an empty slot is first filled, nor when the slot moves between tools this canvas does not hold. */
-  onSwitch?: () => void;
+  onSwitch?: (outgoing: string) => void;
 }
 
 /**
@@ -44,7 +44,8 @@ export function useToolLifecycle(opts: ToolLifecycleOptions): void {
     const prevActive = prevActiveRef.current;
     const switched = prevActive !== null && prevActive !== active && prevActive !== droppedRef.current && prev.has(prevActive);
     const dropped = active !== null && prev.has(active) && !next.has(active);
-    if (switched || dropped) onSwitchRef.current?.();
+    if (switched) onSwitchRef.current?.(prevActive);
+    else if (dropped) onSwitchRef.current?.(active);
     const stillGone = active !== null && active === droppedRef.current && !next.has(active);
     droppedRef.current = dropped || stillGone ? active : null;
     prevActiveRef.current = active;

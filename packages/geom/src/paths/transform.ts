@@ -60,7 +60,11 @@ function translatePolygonCopy(path: PolygonPath, dx: number, dy: number): Polygo
  */
 export function fitPathToRect(path: Path, target: RectPath): Path {
   if (path.kind === 'rect') {
-    return { kind: 'rect', x: target.x, y: target.y, width: target.width, height: target.height };
+    return {
+      kind: 'rect', x: target.x, y: target.y,
+      width: path.width === 0 ? 0 : target.width,
+      height: path.height === 0 ? 0 : target.height,
+    };
   }
   return scalePolygon(path, target);
 }

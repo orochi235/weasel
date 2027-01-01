@@ -6,6 +6,7 @@
 
 import { getOwn } from '@weasel-js/registry';
 
+import { viewportUnitPx } from '../stylesheets/viewportUnits';
 import { absolutePx } from './absoluteUnits';
 
 /** CSS's `medium`, the size in effect where nothing sets one. */
@@ -14,11 +15,23 @@ export const DEFAULT_FONT_SIZE = 16;
 // No font metrics are at hand here, so `ex` takes CSS's fallback of half an em.
 const EMS: Readonly<Record<string, number>> = { em: 1, ex: 0.5 };
 
-/** How many px one of `unit` is where that does not hang on the element: an absolute unit, or `rem`,
- *  taken against `medium` since the import reads no root font size; `undefined` for any other. */
-export function fixedPx(unit: string): number | undefined {
+type Viewport = { readonly width: number; readonly height: number };
+
+/** How many px one of an absolute unit or a root em is. */
+export function fixedPx(unit: string, rootSize = DEFAULT_FONT_SIZE): number | undefined {
   const u = unit.toLowerCase();
-  return u === 'rem' ? DEFAULT_FONT_SIZE : absolutePx(u);
+  return u === 'rem' ? rootSize : absolutePx(u);
+}
+
+/** The user units in one CSS length unit in its drawing context. */
+export function lengthScale(
+  unit: string, fontSize: number, rootSize?: number, media?: Viewport, percentOf?: number,
+): number | undefined {
+  if (unit === '') return 1;
+  if (unit === '%') return percentOf === undefined ? undefined : percentOf / 100;
+  const ems = emsPer(unit);
+  if (ems !== undefined) return ems * fontSize;
+  return fixedPx(unit, rootSize) ?? (media && viewportUnitPx(unit, media));
 }
 
 /** How many ems one of `unit` is; `undefined` for a unit that is not font-relative. */
@@ -50,23 +63,19 @@ const FONT_RELATIVE = new RegExp(`(?<![\\w.])(${NUMBER})(em|ex)(?![\\w%])`, 'gi'
 /** Property names whose values are lengths, and so may be written in `em` or `ex`. */
 const LENGTH_PROPERTIES = ['stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'letter-spacing'] as const;
 
-type FontRelativeStyle = { [K in 'font-size' | (typeof LENGTH_PROPERTIES)[number]]?: string };
+type FontRelativeStyle = { [K in 'font-size' | 'line-height' | (typeof LENGTH_PROPERTIES)[number]]?: string };
 
 /** A `font-size` value in user units, a relative one taken against
  *  `parentSize`; `undefined` for a unit that is not converted. */
-export function computedFontSize(raw: string, parentSize: number): number | undefined {
+export function computedFontSize(raw: string, parentSize: number, rootSize?: number, media?: Viewport): number | undefined {
   const word = fontSizeKeyword(raw);
   if (word) return 'size' in word ? word.size : word.scale * parentSize;
   const m = DIMENSION.exec(raw);
   if (!m) return undefined;
   const n = Number(m[1]);
   const unit = m[2].toLowerCase();
-  if (unit === '') return n;
-  if (unit === '%') return (n / 100) * parentSize;
-  const ems = emsPer(unit);
-  if (ems != null) return n * ems * parentSize;
-  const scale = fixedPx(unit);
-  return scale == null ? undefined : n * scale;
+  const scale = lengthScale(unit, parentSize, rootSize, media, parentSize);
+  return scale === undefined ? undefined : n * scale;
 }
 
 /** The font size in effect at `style`, in user units. */
@@ -87,13 +96,22 @@ export const fontRelativeComputed = (value: string, size: number, unit: '' | 'px
  * against that size. A child then inherits the computed length, as CSS has it,
  * and not a multiple of its own font size.
  */
-export function computeFontRelative(style: FontRelativeStyle, parentSize: number): void {
+export function computeFontRelative(style: FontRelativeStyle, parentSize: number, rootSize?: number, media?: Viewport): void {
   const raw = style['font-size'];
-  if (raw != null && (/(?:%|em|ex)\s*$/i.test(raw) || fontSizeKeyword(raw))) {
-    const size = computedFontSize(raw, parentSize);
+  if (raw != null && (/(?:%|em|ex|vw|vh|vmin|vmax)\s*$/i.test(raw) || fontSizeKeyword(raw))) {
+    const size = computedFontSize(raw, parentSize, rootSize, media);
     if (size != null) style['font-size'] = String(size);
   }
   const size = fontSizeOf(style);
+  const lineHeight = style['line-height'];
+  if (lineHeight !== undefined) {
+    const m = DIMENSION.exec(lineHeight);
+    const unit = m?.[2].toLowerCase();
+    if (m && unit) {
+      const scale = lengthScale(unit, size, rootSize, media, size);
+      if (scale !== undefined) style['line-height'] = `${Number(m[1]) * scale}px`;
+    }
+  }
   for (const prop of LENGTH_PROPERTIES) {
     const value = style[prop];
     if (value == null) continue;

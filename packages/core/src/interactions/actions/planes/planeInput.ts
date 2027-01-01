@@ -19,8 +19,7 @@
  * The map is read afresh on every call: a camera panning under a held drag, or
  * a plane whose factors are being animated, moves the node with the pointer.
  * A point the dispatcher recorded earlier, the press or a trail sample, is
- * carried with the camera it was measured by, which the wrapper's `watch`
- * keeps as each arrives.
+ * carried with the camera and layer factors in force when it arrived.
  */
 import type {
   Action, ActionDeps, AffordanceHit, BindingOptions, DragSample, DragWatch, InvocationCtx, OngoingHandle,
@@ -38,6 +37,7 @@ import type { NodeAtPointDep, SnapDep, ViewApi } from '../depTypes/depSchema';
 import { finiteThroughout } from '../transforms/finiteFrame';
 import type { SnapBegin } from '../depTypes/snapDep';
 import type { Point } from '@weasel-js/geom';
+import { PlaneWatch } from './planeWatch';
 import { overlayFromPlane } from './planeOverlay';
 import type { ImmediateParams } from '@weasel-js/routing';
 
@@ -87,6 +87,14 @@ export function carryPose<P>(d: PoseDescriptor<P>, pose: P, m: PlaneMap | null):
   return d.remapBounds(pose, b, rectToPlane(m, b));
 }
 
+function invocationLayer(
+  layerOf: EditedLayerOf, deps: ActionDeps, params: Readonly<Record<string, unknown>> | undefined, at?: WorldPoint,
+): string | undefined {
+  const press = params?.['press'] as WorldPoint | undefined;
+  const world = params?.['world'] as WorldPoint | undefined;
+  return layerOf(deps, affordanceIn(params), press ?? world ?? at);
+}
+
 /** `action`, with its input carried into the plane of the layer `layerOf`
  *  names. An action editing a layer with no `parallax`, or invoked with no
  *  scene or view to read a plane from, sees its input as it would unwrapped.
@@ -100,7 +108,7 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
   const requires = [...new Set([...declared, 'scene', 'operands', 'view'])];
   const gate = action.enabled;
   const enabled: Action['enabled'] = gate && ((deps, at, carried, params, ...rest) => {
-    const plane = deps ? livePlane(deps, layerOf(deps, affordanceIn(params), at), declared, null) : null;
+    const plane = deps ? livePlane(deps, invocationLayer(layerOf, deps, params, at), declared, null) : null;
     if (plane === null) return gate(deps, at, carried, params, ...rest);
     return gate(plane.deps, at && toPlane(plane.map(), at), carried, params, ...rest);
   });
@@ -114,7 +122,7 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
         run(deps: ActionDeps, params?: Readonly<Pick<ImmediateParams, 'world' | 'press'>> & Record<string, unknown>): void | 'pass' {
           const { world, press } = params ?? {};
           // The grabbed affordance names the layer as it does for an ongoing invocation; the press picks the page.
-          const plane = livePlane(deps, layerOf(deps, affordanceIn(params), press ?? world), declared, null);
+          const plane = livePlane(deps, invocationLayer(layerOf, deps, params), declared, null);
           if (plane === null) return inner.run(deps, params);
           if (!world && !press) return inner.run(plane.deps, params);
           const m = plane.map();
@@ -138,12 +146,12 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
         const own = ongoing.watch?.(ctx);
         const viewApi = ctx.deps.view as ViewApi | undefined;
         if (!viewApi) return own;
-        return new CameraWatch(() => viewApi.get(), own, ctx.drag?.watch);
+        return new PlaneWatch(() => viewApi.get(), ctx.deps.scene as Scene<unknown, string, unknown> | undefined, own, ctx.drag?.watch);
       },
       start(ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle {
         // A press that is no finite number lands nowhere: nothing is under it to drag.
         if (!finiteThroughout(ctx.world) || !finiteThroughout(ctx.drag?.start)) return {};
-        const watch = ctx.drag?.watch instanceof CameraWatch ? ctx.drag.watch : undefined;
+        const watch = ctx.drag?.watch instanceof PlaneWatch ? ctx.drag.watch : undefined;
         const plane = livePlane(
           ctx.deps, layerOf(ctx.deps, ctx.drag?.affordance, ctx.drag?.start ?? ctx.world), declared,
           ctx.drag ? { at: ctx.drag.start, watch } : null,
@@ -155,35 +163,10 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
   } as A;
 }
 
-/** The camera each sample of a drag's trail was measured by, kept as the dispatcher records it: what `inPlane`
- *  watches a drag with. The wrapped action's own watch, when it has one, is told the same and handed to it. */
-class CameraWatch implements DragWatch {
-  /** By sample: the camera in force as it arrived. The press's is the first; a trail a hand-off went on from takes
-   *  what the passing watch kept, else the camera at the hand-off. */
-  readonly cameras: View[] = [];
-
-  constructor(
-    private readonly camera: () => View,
-    readonly inner: DragWatch | undefined,
-    passed: DragWatch | undefined,
-  ) {
-    if (passed instanceof CameraWatch) for (const c of passed.cameras) this.cameras.push(c);
-  }
-
-  sampled(trail: readonly DragSample[]): void {
-    if (trail.length < this.cameras.length) this.cameras.length = trail.length;
-    if (this.cameras.length < trail.length) {
-      const now = this.camera();
-      while (this.cameras.length < trail.length) this.cameras.push(now);
-    }
-    this.inner?.sampled(trail);
-  }
-}
-
 /** `c` as the wrapped action sees it: its own watch, not the wrapper's. */
 function rewatch(c: InvocationCtx): InvocationCtx {
   const watch = c.drag?.watch;
-  if (!(watch instanceof CameraWatch)) return c;
+  if (!(watch instanceof PlaneWatch)) return c;
   const drag = { ...c.drag! };
   if (watch.inner) drag.watch = watch.inner;
   else delete drag.watch;
@@ -290,7 +273,7 @@ function livePlane(
   declared: readonly string[],
   /** The drag's press point in the camera's world, and the watch keeping the camera of each of its samples, when
    *  there is a drag. */
-  press: { at: WorldPoint; watch: CameraWatch | undefined } | null,
+  press: { at: WorldPoint; watch: PlaneWatch | undefined } | null,
 ): LivePlane | null {
   const scene = bag.scene as Scene<unknown, string, unknown> | undefined;
   const viewApi = bag.view as ViewApi | undefined;
@@ -298,48 +281,31 @@ function livePlane(
   const parallaxOf = (id: string): ParallaxOptions | undefined => scene.layers.find((l) => l.id === id)?.parallax;
   const parallax = (): ParallaxOptions | undefined => parallaxOf(layer);
 
-  const mapAt = (camera: View): PlaneMap => {
-    const p = parallax();
-    return p ? planeMap(camera, p) : IDENTITY;
-  };
-  const map = (): PlaneMap => mapAt(viewApi.get());
-
+  const mapAt = (camera: View, p: ParallaxOptions | undefined): PlaneMap => p ? planeMap(camera, p) : IDENTITY;
+  const map = (): PlaneMap => mapAt(viewApi.get(), parallax());
   const deps = planeDeps(bag, declared, planeViewOf(viewApi, parallaxOf, layer), map);
 
   const watch = press?.watch;
-  // The camera sample `i` of the trail was measured by: the watch's, else the one in force now.
-  const cameraOf = (i: number): View => watch?.cameras[i] ?? viewApi.get();
-  // Whether anything has been carried into a plane yet; once it has, the run stays in it.
+  const pressSample = watch?.samples[0];
+  const pressMap = pressSample ? mapAt(pressSample.camera, pressSample.layers.get(layer)) : press ? map() : IDENTITY;
+  const start0 = press && toPlane(pressMap, press.at);
   let entered = false;
-  const active = (): boolean => entered || parallax() !== undefined;
-  // The drag's origin, and a handle's fixed point, are fixed in the plane under the camera the press was measured by,
-  // whatever the camera does after; fixed when the run first enters the plane.
-  let pressMap: PlaneMap | null = null;
-  let start0: WorldPoint | null = null;
-  const enter = (): void => {
-    if (entered) return;
-    entered = true;
-    if (press === null) return;
-    pressMap = mapAt(cameraOf(0));
-    start0 = toPlane(pressMap, press.at);
-  };
-  if (active()) enter();
+  const active = (): boolean => entered || parallax() !== undefined || watch?.parallaxLayers.has(layer) === true;
 
-  // The trail in the plane: each sample carried once, by the camera it was measured by.
   const trailOut: DragSample[] = [];
-  let lastCamera: View | null = null;
+  let lastSample: PlaneWatch['samples'][number] | undefined;
   let lastMap = IDENTITY;
   const trail = (points: DragSample[], ending: boolean): DragSample[] => {
     // The dispatcher may hand over a fresh array (its release and cancel pass a copy), so the trail is told by
     // length, never by array identity; one shorter than what was carried starts over.
-    if (points.length < trailOut.length) trailOut.length = 0;
+    if (points.length < trailOut.length) { trailOut.length = 0; lastSample = undefined; }
     for (let i = trailOut.length; i < points.length; i++) {
-      const camera = cameraOf(i);
-      if (camera !== lastCamera) {
-        lastCamera = camera;
-        lastMap = mapAt(camera);
+      const sample = watch?.samples[i];
+      if (sample !== lastSample) {
+        lastSample = sample;
+        if (sample) lastMap = mapAt(sample.camera, sample.layers.get(layer));
       }
-      trailOut.push({ ...points[i]!, ...toPlane(lastMap, points[i]!) });
+      trailOut.push({ ...points[i]!, ...toPlane(sample ? lastMap : map(), points[i]!) });
     }
     // `onMove` reads the live trail, as the dispatcher hands it; an `onEnd` keeps its own copy.
     return ending ? trailOut.slice() : trailOut;
@@ -355,7 +321,7 @@ function livePlane(
         // The dispatcher hands `onMove` and `onEnd` an empty bag; only `start`'s is carried.
         return c.deps === bag ? { ...out, deps } : out;
       }
-      enter();
+      entered = true;
       const m = map();
       const out: InvocationCtx = { ...rewatch(c), world: toPlane(m, c.world) };
       if (c.gatePoint) out.gatePoint = toPlane(m, c.gatePoint);
@@ -370,7 +336,7 @@ function livePlane(
           current,
           delta: { x: current.x - start.x, y: current.y - start.y },
           ...(d.points ? { points: trail(d.points, ending) } : {}),
-          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap ?? m, aff.fixedPoint) } } : {}),
+          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap, aff.fixedPoint) } } : {}),
         };
       }
       if (c.deps === bag) out.deps = deps;

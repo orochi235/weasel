@@ -5,8 +5,9 @@ import { catalogUnit } from '@weasel-js/quantity';
 import { trimNumber } from '@weasel-js/geom';
 import { type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefValueAt, isPrefScope, type PrefChainOf, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER, prefScopeMember } from '@weasel-js/prefs-schema/internal';
-import { repairedOverridesOf } from './repairedOverrides';
-import { admittedSelectors, prefSelectors } from './splitCheck';
+import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
+import { admittedSelectors, prefReadSelectors, prefSelectorGroups, prefSelectors } from './splitCheck';
+import type { SelectorSource } from './selectors';
 import { unsetHeldOf } from './snapshot';
 import { compositeKey, createWarnOnce, isFiniteNumber } from '@weasel-js/registry';
 
@@ -20,7 +21,7 @@ export interface PrefsCssOptions {
   property?: (path: string, leaf: PrefLeaf) => string | null;
   /** The attribute a selector's option is read from. Default: `data-`, then the path as a property spells it. */
   attribute?: (selector: string) => string;
-  /** The CSS text of a value, `null` to leave it out, or `undefined` for what its kind writes by itself. */
+  /** The CSS text of a value, `null` to supply no value under these options, or `undefined` for the kind’s CSS form. */
   value?: (value: unknown, leaf: PrefLeaf, path: string) => string | null | undefined;
 }
 
@@ -29,7 +30,7 @@ export interface PrefsCssSource {
   schema: PrefGroup;
   values(read?: { at?: PrefSelection }): Record<string, unknown>;
   scope(path: string): PrefScope | undefined;
-  get(path: string): unknown;
+  get(path: string, read?: { at?: PrefSelection }): unknown;
   /** The options each option of a selector follows; absent where none follows another. */
   chainOf?: PrefChainOf;
 }
@@ -102,30 +103,23 @@ function claimNames(paths: Iterable<string>, name: (path: string) => string | nu
   return out;
 }
 
-/** One choice of options, a selector's path and its option per step, and the value read under it. */
-type Told = { under: [selector: string, option: string][]; value: unknown };
+type Choices = [selector: string, option: string][];
 
 /** Every choice of options a held value tells apart, outermost selector first. */
-function toldApart(held: unknown, optionsOf: (selector: string) => readonly string[], absent: unknown, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined): Told[] {
-  const out: Told[] = [];
-  const walk = (value: unknown, under: Told['under']): void => {
+function toldApart(held: unknown, selectors: ReadonlyMap<string, readonly string[]>, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined): Choices[] {
+  const out: Choices[] = [];
+  const walk = (value: unknown, under: Choices): void => {
     if (!isPrefScope(value)) {
-      // The root block already holds what no choice of options tells apart.
-      if (under.length > 0) out.push({ under, value });
+      if (under.length > 0) out.push(under);
       return;
     }
-    const options = optionsOf(value.$by);
-    const scope = value;
-    // What a scope holds nothing for reads `absent` as it is, never resolved again, though it be a scope.
-    const step = (option: string | undefined, at: Told['under']): void => {
-      const member = prefScopeMember(scope, option, overridesOf, chainOf);
-      if (member !== PREF_NO_MEMBER) walk(member, at);
-      else if (at.length > 0) out.push({ under: at, value: absent });
+    const options = selectors.get(value.$by) ?? [];
+    const overrides = overridesOf(value.$by);
+    const proposes = overrides !== undefined && !Array.isArray(overrides) && Object.keys(overrides).length > 0;
+    const step = (option: string | undefined, at: Choices): void => {
+      const member = prefScopeMember(value, option, overridesOf, chainOf);
+      walk(member === PREF_NO_MEMBER ? undefined : member, at);
     };
-    const overrides = overridesOf(value.$by) ?? [];
-    const proposes = !Array.isArray(overrides) && Object.keys(overrides).length > 0;
-    // An admitted selector has no attribute to match, and a scope with no value of an option's own, held or proposed,
-    // tells none apart: what no option is named for stands for all of them.
     if (options.length === 0 || (Object.keys(value.$in).length === 0 && !proposes)) {
       step(undefined, under);
       return;
@@ -134,6 +128,18 @@ function toldApart(held: unknown, optionsOf: (selector: string) => readonly stri
   };
   walk(held, []);
   return out;
+}
+
+const cssSource = (schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>) => ({
+  selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), groups: prefSelectorGroups(leaves),
+}) satisfies SelectorSource;
+
+function cssSelectors(store: Pick<PrefsCssSource, 'scope'>, leaves: ReadonlyMap<string, PrefLeaf>, source: ReturnType<typeof cssSource>): Map<string, readonly string[]> {
+  const split = new Set(source.selectors.keys());
+  for (const [path, leaf] of leaves) {
+    for (const selector of selectorsReadBy(store.scope(path), repairedOverridesOf(leaf, source))) split.add(selector);
+  }
+  return new Map([...source.readSelectors].filter(([path]) => split.has(path)));
 }
 
 /**
@@ -160,37 +166,42 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
   const property = options.property ?? ((path: string): string => `--${kebab(path)}`);
   const attribute = options.attribute ?? ((selector: string): string => `data-${kebab(selector)}`);
   const leaves = new Map([...prefLeaves(store.schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
-  const selectors = prefSelectors(leaves);
-  const admitted = admittedSelectors(store.schema);
+  const source = cssSource(store.schema, leaves);
+  const selectors = cssSelectors(store, leaves, source);
   const defaults = Object.fromEntries([...selectors.keys()].map((path) => {
     const leaf = leaves.get(path)!;
-    const held = unsetHeldOf({ selectors, admitted }, leaf);
+    const held = unsetHeldOf(source, leaf);
     return [path, typeof held === 'string' ? held : leaf.default as string];
   }));
   const base = store.values({ at: defaults });
   const properties = claimNames(leaves.keys(), (path) => property(path, leaves.get(path)!));
   const attributes = claimNames(selectors.keys(), attribute);
 
-  const blocks = new Map<string, { under: Told['under']; lines: string[] }>();
-  const declare = (under: Told['under'], path: string, leaf: PrefLeaf, value: unknown): void => {
+  const blocks = new Map<string, { under: Choices; lines: string[] }>();
+  const declare = (under: Choices, path: string, leaf: PrefLeaf, value: unknown, supplied: Choices[]): void => {
     const name = properties.get(path);
     if (name == null || under.some(([selector]) => attributes.get(selector) == null)) return;
     const given = options.value?.(value, leaf, path);
     const text = given === undefined ? cssValue(leaf, value) : given;
-    if (text === null) return;
+    if (text === null && !supplied.some((broader) => broader.length < under.length &&
+      broader.every(([selector, option]) => under.some(([at, selected]) => at === selector && selected === option)))) return;
+    if (text !== null) supplied.push(under);
     const key = compositeKey(under.flat());
     if (!blocks.has(key)) blocks.set(key, { under, lines: [] });
-    blocks.get(key)!.lines.push(`  ${name}: ${text};`);
+    blocks.get(key)!.lines.push(`  ${name}: ${text ?? 'initial'};`);
   };
 
   for (const [path, leaf] of leaves) {
-    declare([], path, leaf, prefValueAt(base, path));
+    const supplied: Choices[] = [];
+    declare([], path, leaf, prefValueAt(base, path), supplied);
     const own = selectors.get(path);
-    if (own) for (const option of own) declare([[path, option]], path, leaf, option);
+    if (own) for (const option of own) declare([[path, option]], path, leaf, option, supplied);
     const held = store.scope(path);
     if (!held) continue;
-    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, repairedOverridesOf(leaf), store.chainOf)) {
-      declare(under, path, leaf, value);
+    const choices = toldApart(held, selectors, repairedOverridesOf(leaf, source), store.chainOf);
+    for (const under of choices.sort((a, b) => a.length - b.length)) {
+      const at = { ...defaults, ...Object.fromEntries(under) };
+      declare(under, path, leaf, store.get(path, { at }), supplied);
     }
   }
 
@@ -199,7 +210,9 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     .sort((a, b) => a.under.length - b.under.length || a.i - b.i)
     .map(({ under, lines }) => {
       const matched = under.map(([selector, option]) => `[${attributes.get(selector)!}=${quoted(option)}]`).join('');
-      const at = root === ':host' && matched !== '' ? `:host(${matched})` : `${root}${matched}`;
+      const at = matched === '' ? root
+        : root === ':host' ? `:host(${matched})`
+        : root.includes(',') ? `:is(${root})${matched}` : `${root}${matched}`;
       return `:where(${at}) {\n${lines.join('\n')}\n}`;
     })
     .join('\n\n');
@@ -211,8 +224,9 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
  * store's own choice. A selector whose attribute an earlier one already
  * has is left out, as {@link prefsCss} leaves it out.
  */
-export function prefsCssAttributes(store: Pick<PrefsCssSource, 'schema' | 'get'>, options: Pick<PrefsCssOptions, 'attribute'> = {}): Record<string, string> {
+export function prefsCssAttributes(store: Pick<PrefsCssSource, 'schema' | 'get' | 'scope'>, options: Pick<PrefsCssOptions, 'attribute'> = {}): Record<string, string> {
   const attribute = options.attribute ?? ((selector: string): string => `data-${kebab(selector)}`);
-  const attributes = claimNames(prefSelectors(prefLeaves(store.schema)).keys(), attribute);
+  const leaves = prefLeaves(store.schema);
+  const attributes = claimNames(cssSelectors(store, leaves, cssSource(store.schema, leaves)).keys(), attribute);
   return Object.fromEntries([...attributes].flatMap(([path, name]) => (name === null ? [] : [[name, store.get(path) as string]])));
 }

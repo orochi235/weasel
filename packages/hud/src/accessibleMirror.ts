@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import type { Hud } from './hud';
 import { treeRootOf } from './treeRoot';
 import type { HudAccessibleNode, Widget } from './widget';
@@ -18,12 +19,48 @@ const withoutActive = (n: HudAccessibleNode): unknown =>
 // By position rather than key: keys may hold the `-` ids are joined with, and two paths of keys can join alike.
 const childIdOf = (id: string, i: number) => `${id}-${i}`;
 
-/** Roles that only hold the items of the widget around them, so an active node inside one is that widget's. */
-const HOLDERS: ReadonlySet<string> = new Set(['row', 'gridcell', 'listitem']);
+const CONTENT_NAME = 1;
+const ACTIVE_OWNER = 2;
+const roleFlags: Readonly<Record<string, number>> = {
+  application: ACTIVE_OWNER,
+  button: CONTENT_NAME,
+  cell: CONTENT_NAME,
+  checkbox: CONTENT_NAME,
+  columnheader: CONTENT_NAME,
+  combobox: ACTIVE_OWNER,
+  grid: ACTIVE_OWNER,
+  gridcell: CONTENT_NAME,
+  heading: CONTENT_NAME,
+  link: CONTENT_NAME,
+  listbox: ACTIVE_OWNER,
+  listitem: CONTENT_NAME,
+  menu: ACTIVE_OWNER,
+  menubar: ACTIVE_OWNER,
+  menuitem: CONTENT_NAME,
+  menuitemcheckbox: CONTENT_NAME,
+  menuitemradio: CONTENT_NAME,
+  option: CONTENT_NAME,
+  radio: CONTENT_NAME,
+  radiogroup: ACTIVE_OWNER,
+  row: CONTENT_NAME,
+  rowheader: CONTENT_NAME,
+  searchbox: ACTIVE_OWNER,
+  switch: CONTENT_NAME,
+  tab: CONTENT_NAME,
+  tablist: ACTIVE_OWNER,
+  textbox: ACTIVE_OWNER,
+  toolbar: ACTIVE_OWNER,
+  tooltip: CONTENT_NAME,
+  tree: ACTIVE_OWNER,
+  treegrid: ACTIVE_OWNER,
+  treeitem: CONTENT_NAME,
+};
+
+const hasRoleFlag = (role: string, flag: number): boolean => ((getOwn(roleFlags, role) ?? 0) & flag) !== 0;
 
 /** The active node's id and the id of the widget holding it, with ids built under `id` as `build` builds them. */
 function activeIn(node: HudAccessibleNode, id: string, within = id): { id: string; container: string } | null {
-  const container = HOLDERS.has(node.role) ? within : id;
+  const container = hasRoleFlag(node.role, ACTIVE_OWNER) ? id : within;
   for (const [i, child] of (node.children ?? []).entries()) {
     const childId = childIdOf(id, i);
     if (child.active) return { id: childId, container };
@@ -32,13 +69,6 @@ function activeIn(node: HudAccessibleNode, id: string, within = id): { id: strin
   }
   return null;
 }
-
-/** Roles that take their name only from the author, so text inside one does not name it. */
-const AUTHOR_NAMED: ReadonlySet<string> = new Set([
-  'combobox', 'dialog', 'grid', 'group', 'img', 'list', 'listbox', 'menu', 'menubar', 'meter', 'progressbar',
-  'radiogroup', 'region', 'scrollbar', 'searchbox', 'separator', 'slider', 'spinbutton', 'tablist', 'textbox',
-  'toolbar', 'tree', 'treegrid',
-]);
 
 /** `node` and its children as elements, with ids under `id`. */
 function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement {
@@ -63,7 +93,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
     el.setAttribute('aria-expanded', String(node.expanded));
   }
   if (node.label) {
-    if (node.children?.length || AUTHOR_NAMED.has(node.role)) el.setAttribute('aria-label', node.label);
+    if (node.children?.length || !hasRoleFlag(node.role, CONTENT_NAME)) el.setAttribute('aria-label', node.label);
     else el.textContent = node.label;
   }
   for (const [i, child] of (node.children ?? []).entries()) el.appendChild(build(doc, child, childIdOf(id, i)));
@@ -75,8 +105,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
  * holds DOM focus, whose references by id reach no further, which owns the mirror (`aria-owns`) and points at its active node
  * (`aria-activedescendant`) for as long as the widget keeps focus. Returns a detach.
  */
-export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
-  const doc = element.ownerDocument;
+export function mirrorFocusedTree(element: HTMLElement, hud: Hud): (() => void) & { place(): void } {
   const prefix = `weasel-hud-a11y-${++mirrors}`;
   let root: HTMLElement | null = null;
   let shape = '';
@@ -113,6 +142,13 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
     unpointActive();
   };
 
+  const place = () => {
+    if (!root) return;
+    const tree = treeRootOf(element);
+    const parent = 'body' in tree ? tree.body : tree;
+    if (root.parentNode !== parent) parent.appendChild(root);
+  };
+
   // A change of highlight alone moves the active descendant and leaves the elements in place, so
   // assistive tech keeps its place in them.
   const render = (w: Widget) => {
@@ -121,14 +157,13 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
     const next = JSON.stringify(withoutActive(node));
     if (!root || next !== shape) {
       clear();
-      root = build(doc, node, prefix);
+      root = build(element.ownerDocument, node, prefix);
       shape = next;
       hideVisually(root);
-      const tree = treeRootOf(element);
-      ('body' in tree ? tree.body : tree).appendChild(root);
       const owns = element.getAttribute('aria-owns');
       element.setAttribute('aria-owns', owns ? `${owns} ${root.id}` : root.id);
     }
+    place();
     const mirrored = [root, ...root.querySelectorAll('[id]')];
     for (const el of mirrored) el.removeAttribute('aria-activedescendant');
     const active = node.active ? { id: prefix, container: null } : activeIn(node, prefix);
@@ -150,10 +185,10 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
   };
 
   const unfocus = hud.subscribeFocus(follow);
-  follow(hud.focused);
-  return () => {
+  const detach = () => {
     unfocus();
-    unsubscribe?.();
-    clear();
+    try { unsubscribe?.(); } finally { clear(); }
   };
+  try { follow(hud.focused); } catch (err) { detach(); throw err; }
+  return Object.assign(detach, { place });
 }

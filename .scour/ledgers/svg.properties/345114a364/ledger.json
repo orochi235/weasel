@@ -1,0 +1,1939 @@
+{
+ "area": "svg.properties",
+ "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+ "files": [
+  "packages/svg/src/properties/absoluteUnits.ts",
+  "packages/svg/src/properties/color.ts",
+  "packages/svg/src/properties/cssWide.ts",
+  "packages/svg/src/properties/fontSize.ts",
+  "packages/svg/src/properties/geometryProperties.ts",
+  "packages/svg/src/properties/lengthUnits.ts",
+  "packages/svg/src/properties/lengths.ts",
+  "packages/svg/src/properties/properties.ts",
+  "packages/svg/src/properties/propertyLengths.ts",
+  "packages/svg/src/properties/propertyPaint.ts",
+  "packages/svg/src/properties/propertyText.ts",
+  "packages/svg/src/properties/statedLength.ts",
+  "packages/svg/src/properties/textDecoration.ts",
+  "packages/svg/src/properties/unreadProperties.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0553724,
+   "minutes": 0.79635,
+   "at": "2026-12-08T00:42:26.238Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.0419916,
+   "minutes": 0.5461166666666667,
+   "at": "2026-12-08T00:43:08.872Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.0423156,
+   "minutes": 0.9124166666666667,
+   "at": "2026-12-08T00:44:05.855Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4301525,
+   "minutes": 2.4897833333333335,
+   "at": "2026-12-31T04:07:25.720Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6254884,
+   "minutes": 3.59845,
+   "at": "2026-12-31T04:11:11.675Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.615857,
+   "minutes": 3.6966666666666668,
+   "at": "2026-12-31T04:15:16.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4407894,
+   "minutes": 2.4479,
+   "at": "2026-12-31T04:17:53.286Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4789499,
+   "minutes": 2.4931,
+   "at": "2026-12-31T04:20:49.058Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Geometry lengths in vw/vh/vmin/vmax are read as bare user-unit numbers rather than resolved against the viewport, unlike media queries",
+   "where": "packages/svg/src/lengths.ts:139 (lengthOf)",
+   "severity": "low",
+   "scenario": "`<svg width=\"400\" height=\"200\"><rect width=\"50vw\" height=\"10\"/></svg>` → `lengthOf` finds no fixed or em scale for `vw`, warns `unit \"vw\" is not converted; read as 50`, and the rect is 50 wide. A browser draws it 200 wide (50% of the 400px viewport). The same document's `@media (min-width: 50vw)` goes through `media.ts` `lengthPx`, which does resolve `vw` against the environment's width, so the parser gives two answers for what one `vw` is. The root's own `width=\"100vw\"` passes `outerSide`'s `SIDE` test and is silently read as 100 (its `onWarn` is a no-op), which then sizes the media environment as well.",
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/media.ts"
+   ],
+   "size": "function",
+   "cause": "viewport units missing from the geometry length reader; media's unit table is a second definition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Percentages inside a <symbol> or <marker> with a viewBox resolve against the outer <svg> viewport instead of the symbol's own",
+   "where": "packages/svg/src/lengths.ts:22 (viewportOf)",
+   "severity": "low",
+   "scenario": "`<symbol id=\"i\" viewBox=\"0 0 24 24\"><rect width=\"100%\" height=\"50%\"/></symbol><use href=\"#i\"/>` inside a 300×150 document: `viewportOf` walks `parentElement` looking only for `svg` tags, so the rect reads 300×75 instead of 24×12. SVG has a `symbol` (instanced through `<use>`) and a `marker` establish a viewport whose percentages are of their `viewBox`. `readMarkers.ts` lowers marker content through the same `lowerLeaf` → `readLength` path.",
+   "size": "function",
+   "cause": "viewport search knows only `<svg>`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "font-size in rem, vw or vh reads as that bare number of user units",
+   "where": "packages/svg/src/fontSize.ts:71 (fontSizeOf), packages/svg/src/fontSize.ts:53 (computedFontSize)",
+   "severity": "medium",
+   "scenario": "`font-size: 1.5rem` on web-authored SVG. `computedFontSize` returns undefined for `rem`, because neither `emsPer` nor `absolutePx` knows it. `fontSizeOf` then falls back to `parseFloat('1.5rem')`, which is 1.5, so the text is set at 1.5 user units and not 24. Every em length below it is computed against 1.5 as well. Taking the root size (16, or the root's computed font-size) would be right; `DEFAULT_FONT_SIZE` would at least be close. This holds unless the cascade rejects `rem` before it reaches here, which I did not trace.",
+   "size": "function",
+   "cause": "`parseFloat` fallback on an unconverted unit",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/fontSize.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D9",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Percentage geometry cannot be resolved when the root viewport is sized by CSS",
+   "where": "packages/svg/src/lengths.ts:95 (outerSide)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with style=\"width:200px;height:100px\", no viewBox, and a child rect with width=\"50%\" and height=\"50%\". Root sizing reads only XML attributes, so percentage geometry falls back to 50 by 50 user units instead of resolving to 100 by 50.",
+   "size": "design",
+   "cause": "Root viewport lookup bypasses geometry declarations",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/media.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Percent geometry and media queries use different default viewport sizes",
+   "where": "packages/svg/src/lengths.ts:43 (viewportFrom)",
+   "severity": "medium",
+   "scenario": "Parse a standalone SVG with no size or viewBox, a rect width=\"50%\", and a stylesheet rule gated by (min-width: 300px). The rule matches the default 300px width, but the rectangle's percentage cannot resolve and falls back to zero, dropping the rectangle instead of drawing it 150 units wide.",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "size": "function",
+   "cause": "replaced-element defaults are applied only to the media environment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D31",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Inline auto width or height on the SVG root fails to override its presentation dimensions",
+   "where": "packages/svg/src/lengths.ts:105 (outerSide)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with width=\"600\", height=\"100\", viewBox=\"0 0 200 100\", and style=\"width:auto\". The inline declaration should leave the width to the 2:1 intrinsic ratio and the specified height, but the importer reuses 600 for the media viewport, so a min-width rule at 400px applies.",
+   "fix": [
+    "packages/svg/src/lengths.ts"
+   ],
+   "size": "line",
+   "cause": "winning CSS auto treated as an absent declaration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D60",
+    "sightings": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Root media queries and percentage lengths use different viewport widths",
+   "where": "packages/svg/src/lengths.ts:44 (viewportFrom)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with width=\"20em\", no viewBox, and a stylesheet setting the root font size to 20px. The media environment calculates a 320px viewport before reading the stylesheet. Percentage geometry later recomputes the viewport against the cascade and resolves 50% to 200 units. The fixed viewport described by the media environment should be used consistently.",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "size": "design",
+   "cause": "viewport recomputed using a different font-size source",
+   "confidence": "sure",
+   "recurs": "D31",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D66",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An empty pathLength removes otherwise valid dashes",
+   "where": "packages/svg/src/statedLength.ts:10 (withStatedLength)",
+   "severity": "low",
+   "scenario": "Import a path with `stroke-dasharray=\"5 5\"` and `pathLength=\"\"` (or whitespace only). The empty attribute supplies no SVG number and should leave the dash pattern in user units. Number converts the blank to zero and the importer drops the dash pattern.",
+   "size": "line",
+   "cause": "JavaScript numeric coercion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D70",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Export loses the option that disables the varying-width bevel fallback",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:249 (withOutlinedStroke)",
+   "severity": "medium",
+   "scenario": "Round-trip a path with unequal vertex widths and `varyingWidthJoinThreshold: Infinity`, the setting exercised in packages/stroke/src/tessellate/stroke.test.ts. Export writes Infinity, but import discards it and restores the default threshold, so a join that stayed mitered can become beveled.",
+   "size": "line",
+   "cause": "finite-only read of a supported sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D71",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "CSS dash animation loses the pathLength conversion when it starts",
+   "where": "packages/svg/src/statedLength.ts:12 (withStatedLength)",
+   "severity": "medium",
+   "scenario": "Import a 100-unit path with `pathLength=\"10\"`, a base dash of `1 2`, and CSS keyframes animating the dash from `1 2` to `2 4`. Its static model starts with `10 20`, but the CSS clip supplies `1 2` to `2 4`, since the check only watches SMIL and the CSS value reader does not apply the same conversion. Playback should use `10 20` to `20 40`.",
+   "fix": [
+    "packages/svg/src/attributeValue.ts",
+    "packages/svg/src/cssAnimation.ts",
+    "packages/svg/src/parseLeaf.ts",
+    "packages/svg/src/statedLength.ts",
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/smilBinder.ts",
+    "packages/svg/src/smilPaints.ts"
+   ],
+   "size": "design",
+   "cause": "path length normalization limited to static style",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D74",
+    "sightings": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Unwrapping an outlined stroke also removes the wrapper's clip",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:205 (unwrapStrokeGroup)",
+   "severity": "medium",
+   "scenario": "Export a translucent variable-width path, then set `clip-path=\"url(#crop)\"` on its generated group in an SVG editor. The group renders the clipped fill and outline in SVG. Import resolves the clip into the group, then returns only the child and multiplied opacity, so the path renders outside the clip.",
+   "size": "function",
+   "cause": "group unwrapped despite remaining group semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D75",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An outlined marker callback sees a different opacity from the kit renderer",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:142 (kitStroke)",
+   "severity": "medium",
+   "scenario": "Register a marker whose path callback varies its geometry with `stroke.paint?.opacity`, using the same callback interface exercised in strokeOutlineSvg.roundTrip.test.ts. Export a variable-width path with opaque red paint and `stroke.opacity: 0.4`. The shaft uses 0.4 and kit lowering supplies 0.4 to the callback, but outline export passes the paint without the override, so its marker geometry differs.",
+   "size": "function",
+   "cause": "stroke opacity override omitted from marker input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D76",
+    "sightings": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An escaped of keyword loses its selector specificity",
+   "where": "packages/svg/src/specificity.ts:89 (specificityFor)",
+   "severity": "low",
+   "scenario": "Apply a blue fill to rect.active and a red fill to :nth-child(1 \\6f f #r) on the first matching rect with id r and class active in a browser that accepts nth-child selector lists. The CSS identifier escape spells of, so the second selector has ID specificity and should win. The regex only sees literal of and gives the selector one pseudo-class, leaving it blue.",
+   "size": "function",
+   "cause": "matching keyword before CSS escape decoding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D79",
+    "sightings": [
+     4,
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stylesheets",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A group with a non-finite dash reads back as a different stroke",
+   "where": "packages/svg/src/strokeAttrs.ts:140 (dashAttrs)",
+   "severity": "low",
+   "scenario": "Serialize the group stroke from the inherited-text case in packages/svg/src/dashes.test.ts, with `dash: [4, NaN]`. The leaf is correctly suppressed, but the group itself is written with `stroke-dasharray=\"4 0\"` because trimNumber maps NaN to zero. The parsed group stroke now has a finite dash and draws a line if applied to a new child, whereas the authored stroke suppresses the shaft.",
+   "fix": [
+    "packages/svg/src/groupPaintXml.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "size": "design",
+   "cause": "native dash export coerces non-finite group entries to zero",
+   "confidence": "sure",
+   "recurs": "D34",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D81",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "svg.write",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An em-sized viewport in a use instance takes the definition's font size",
+   "where": "packages/svg/src/styleAt.ts:6 (styleAt)",
+   "severity": "medium",
+   "scenario": "Define a nested SVG with width and height of 10em under a 10px font in defs. Give it a rect of width 50% and instantiate the nested SVG with a use element setting font-size to 20px. The rect should be 100 units wide. Viewport lookup finds the instance's SVG, but its em lengths call styleAt, which walks the definition's parents and yields a 50-unit rect.",
+   "size": "line",
+   "cause": "DOM ancestors used in place of instance ancestors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D82",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "svg.cascade",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A dropped pseudo-element branch can still win the cascade specificity",
+   "where": "packages/svg/src/specificity.ts:38 (maxSpecificity)",
+   "severity": "medium",
+   "scenario": "With an element matching .item.hot, a rule for :is(.item, #unused::before) can override the .item.hot rule. The DOM accepts #unused::before as a standalone selector without throwing, so the branch passes isValid and contributes an ID. Inside :is() the pseudo-element branch is invalid and the rule should have only .item's specificity.",
+   "size": "function",
+   "cause": "standalone selector validation inside forgiving lists",
+   "confidence": "sure",
+   "recurs": "D52",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D86",
+    "sightings": [
+     6,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stylesheets",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A text stroke with a no-line dash exports a solid line",
+   "where": "packages/svg/src/strokeAttrs.ts:90 (coreStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "A text node with a painted stroke and dash [Infinity, 4] writes the dash as a regular SVG attribute. A viewer ignores the invalid list and draws a solid stroke. This dash pattern denotes no line, as the path exporter already handles by moving the list to private metadata.",
+   "fix": [
+    "packages/svg/src/strokeOutlineSvg.ts"
+   ],
+   "size": "function",
+   "cause": "text export emits a non-finite dash as native SVG",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D87",
+    "sightings": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "svg.write",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An outlined stroke at zero width can still paint a solid marker",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:190 (ownPaintHeads)",
+   "severity": "medium",
+   "scenario": "Serialize a path with a nib, width 0, and a registered end marker with an explicit positive size and its own solid fill. strokeToPath and the renderer gate drawing on positive stroke width, but ownPaintHeads calls markerHeads with zero width and the explicit-size head still appears in the SVG.",
+   "size": "line",
+   "cause": "independent marker pass omits stroke visibility gate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D89",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An outlined marker with its own paint loses even-odd holes",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:171 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Register a marker whose polygon is a pair of concentric, same-winding closed contours with `fillRule: 'evenodd'` and whose fill is red. Export a nib stroke carrying that marker. The separate red head is serialized as a path without its fill rule, so the default nonzero rule fills the hole.",
+   "size": "line",
+   "cause": "outline element emission omits the geometry's fill rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D90",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A path loses its calibrated dash lengths when it inherits stroke from a group",
+   "where": "packages/svg/src/statedLength.ts:20 (withStatedLength)",
+   "severity": "medium",
+   "scenario": "Import `<g stroke=\"red\" stroke-dasharray=\"2 2\"><path d=\"M0 0H100\" pathLength=\"10\"/></g>`. The leaf's stroke is calibrated to 20-unit dashes, but the helper only returns a changed stroke value. The leaf is still tagged as inheriting the entire group stroke, so export suppresses its calibrated attributes and drops pathLength, leaving 2-unit dashes.",
+   "fix": [
+    "packages/svg/src/parseLeaf.ts",
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "function",
+   "cause": "leaf-specific dash calibration does not invalidate whole-stroke inheritance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D91",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Outlined marker gradients stay aligned to the document instead of turning with the marker",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:190 (ownPaintHeads)",
+   "severity": "medium",
+   "scenario": "Give an auto-oriented arrow its own left-to-right object-box gradient and use it on a vertical nib stroke. The exporter gives the positioned head's path a gradient resolved against its final axis-aligned box. Red to blue still runs horizontally. The renderer resolves the gradient against the unplaced head and then turns it with the arrow.",
+   "size": "function",
+   "cause": "own marker paint is serialized after flattening the marker placement into its geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D92",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A marker's own fill covers the inner half of its line-painted outline",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:175 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Export a blue nib stroke with an arrow that has an opaque red fill and a blue outline whose paint is `'line'`. The blue outline is unioned into the shaft and emitted before the red fill, which covers the inner half of the ring. The renderer draws the red fill first and then the full blue ring.",
+   "size": "function",
+   "cause": "grouping marker parts by paint changes their draw order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D93",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A zero-width text stroke disappears on SVG round-trip",
+   "where": "packages/svg/src/strokeAttrs.ts:78 (coreStrokeAttrs)",
+   "severity": "low",
+   "scenario": "Serialize a text node that has a red stroke with width 0, then parse the result and increase that text's stroke width. The serialized text carries no stroke attributes, so the red stroke and its width are lost. Keeping the zero-width stroke attributes would retain the editable paint while drawing no stroke.",
+   "size": "line",
+   "cause": "invisible width causes omission of the stroke record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D94",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.write",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A marker outline's gradient uses the ring's expanded box instead of the head's box",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:193 (ownPaintHeads)",
+   "severity": "low",
+   "scenario": "Export a horizontal nib stroke with an arrow whose thick outline uses its own object-box gradient. The gradient is attached to the expanded ring path and its stops are distributed over the ring's larger box. The renderer resolves that same gradient against the head before its outline is expanded, so the colors reach different positions even without a rotation.",
+   "size": "function",
+   "cause": "outlining the marker changes the paint's reference geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D96",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "svg.stroke",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Zero kerning loses its effect on import without an import warning.",
+   "where": "packages/svg/src/unreadProperties.ts:54 (UNREAD_INHERITED)",
+   "severity": "low",
+   "scenario": "SVG text with kerning=\"0\" and a font that kerns the pair AV explicitly asks for zero extra kerning adjustment in place of automatic font kerning. The SVG import uses its ordinary text spacing and the isZero exception suppresses the unsupported-property warning.",
+   "size": "line",
+   "cause": "zero kerning treated as automatic kerning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D34",
+    "sightings": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Paint-order is reported as an import loss even when the stroke is invisible and the order has no effect.",
+   "where": "packages/svg/src/unreadProperties.ts:27 (paintsInOrder)",
+   "severity": "low",
+   "scenario": "Import a filled rect with `stroke=\"blue\" stroke-width=\"0\" paint-order=\"stroke\"` → the predicate counts the stroke as painted and warns that reordering was lost even though zero width gives no stroke to reorder.",
+   "fix": [
+    "packages/svg/src/unreadProperties.ts"
+   ],
+   "size": "function",
+   "cause": "paint presence inferred solely from the stroke color",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D38",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Paint-order is reported as an import loss for a straight line, whose fill cannot draw, so the order has no effect.",
+   "where": "packages/svg/src/unreadProperties.ts:28 (paintsInOrder)",
+   "severity": "low",
+   "scenario": "A line with stroke=\"black\" and paint-order=\"stroke\", with default fill and no markers, produces a warning that the browser's paint order was lost. A line has no fill area, so putting the stroke before its fill makes no visual difference.",
+   "fix": [
+    "packages/svg/src/dropped.ts"
+   ],
+   "size": "function",
+   "cause": "paint-order equivalence treats all shapes as fillable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D40",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Supports check rejects currentColor on stops that the gradient importer resolves",
+   "where": "packages/svg/src/properties.ts:101 (readSolidColor)",
+   "severity": "medium",
+   "scenario": "A stop inherits color=\"red\" and sets stop-color: currentColor. The gradient stop reader resolves the value to red before calling the property reader, with no warning. Yet @supports (stop-color: currentColor) fails because its probe passes the raw keyword and receives the black-fallback warning. The supports test currently expects this rejection despite the stylesheet declaration being honored.",
+   "fix": [
+    "packages/svg/src/gradientStops.ts",
+    "packages/svg/src/supports.test.ts"
+   ],
+   "size": "function",
+   "cause": "supports does not take the currentColor resolution path used during import",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D12",
+     "sightings": [
+      2,
+      3,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An absolute baseline shift under zero-size text divides by zero",
+   "where": "packages/svg/src/properties.ts:262 (shiftInEms)",
+   "severity": "medium",
+   "scenario": "A text element with font-size=\"0\" contains a visible tspan with font-size=\"16\" and baseline-shift=\"4px\". Conversion divides 4 by the inherited size 0 and places Infinity in the run. The explicit 4px shift should stay finite even though the parent's text has zero size.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/text/src/runs/resolveRuns.ts",
+    "packages/text/src/runs.ts",
+    "packages/svg/src/readText.ts",
+    "packages/svg/src/properties.ts"
+   ],
+   "size": "design",
+   "cause": "absolute shift is represented only as a multiple of a potentially zero inherited size",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [
+      2,
+      3,
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Supports check accepts baseline alignment values that the text importer discards",
+   "where": "packages/svg/src/properties.ts:322 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A stylesheet uses @supports (dominant-baseline: mathematical) to select a mathematical alignment instead of a fallback. The keyword reader answers true, but parseTextElement treats mathematical as its generic alphabetic fallback. The condition should answer false until the importer carries out the requested alignment.",
+   "fix": [
+    "packages/svg/src/readText.ts",
+    "packages/svg/src/properties.ts"
+   ],
+   "size": "function",
+   "cause": "validation keywords double as the list of implemented alignments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D21",
+     "sightings": [
+      3,
+      4,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A nested tspan cannot reset an enclosing baseline shift back to baseline",
+   "where": "packages/svg/src/properties.ts:252 (readBaselineShift)",
+   "severity": "medium",
+   "scenario": "In `<text><tspan baseline-shift=\"super\">a<tspan baseline-shift=\"baseline\">b</tspan></tspan></text>`, the inner reset produces no run fields, so overlay retains the outer superscript on b. The parser needs an explicit reset to distinguish an authored baseline or zero from an absent declaration.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "explicit reset and no override have the same run representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D24",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Support queries reject CSS-wide keywords (inherit, initial, unset) that the parser applies",
+   "where": "packages/svg/src/properties.ts:171 (isDeclarationHonored)",
+   "severity": "medium",
+   "scenario": "An element under a red-fill group uses fill: initial → the inheritance fold clears the red fill and the element gets the initial black. Put the same declaration inside @supports (fill: initial) and the parser skips the rule.",
+   "size": "function",
+   "cause": "support checker bypasses cascade handling for reset keywords",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D29",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An invalid font-variant shorthand overrides a valid lower-ranked small-caps declaration",
+   "where": "packages/svg/src/properties.ts:105 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A text element has font-variant=\"small-caps\" and style=\"font-variant: small-caps normal\" → the style wins and lowers to normal because the reader takes the last recognized token. CSS rejects the entire shorthand because normal must stand alone, leaving the presentation attribute in effect.",
+   "fix": [
+    "packages/svg/src/propertyText.ts",
+    "packages/svg/src/properties.ts"
+   ],
+   "size": "function",
+   "cause": "missing shorthand validation before cascade selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D30",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Support queries reject vector-effect inheritance that the stroke reader implements",
+   "where": "packages/svg/src/properties.ts:170 (isDeclarationHonored)",
+   "severity": "medium",
+   "scenario": "A group has vector-effect=\"non-scaling-stroke\" and a child rect sets vector-effect: inherit → the stroke reader follows the explicit inherit and produces a screen-pinned stroke width. The same child rule inside @supports (vector-effect: inherit) is skipped.",
+   "size": "line",
+   "cause": "support checker uses natural inheritance as a proxy for explicit inherit support",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D37",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An invalid text-decoration declaration overrides and erases a valid lower-ranked underline",
+   "where": "packages/svg/src/properties.ts:102 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "Set `text-decoration=\"underline\"` on text and add `style=\"text-decoration: underlin\"`. The validator accepts the typo because it checks only combinations of recognized line keywords. The reader returns an empty decoration and the valid lower-priority underline disappears. CSS drops the misspelled declaration and keeps the underline.",
+   "fix": [
+    "packages/svg/src/propertyText.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete decoration grammar validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D42",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Valid CSS math declarations for opacity and miter limit lose their cascade position",
+   "where": "packages/svg/src/properties.ts:303 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "With a presentation attribute fill-opacity=\"0.2\" and a winning stylesheet declaration fill-opacity: calc(0.5), the 'unread' policy removes the stylesheet declaration and lets 0.2 win. The same validator policy affects opacity, stroke-opacity, stop-opacity, stroke-miterlimit and font-weight. The declaration is valid CSS and should keep its cascade position even if the reader cannot evaluate it.",
+   "size": "function",
+   "cause": "partial numeric readers are marked as complete grammars",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D127",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A malformed dash list overrides a valid lower-ranked dash list",
+   "where": "packages/svg/src/properties.ts:133 (readDashArray)",
+   "severity": "medium",
+   "scenario": "With stroke-dasharray=\"4 2\" and an inline stroke-dasharray: 8,,3, splitting on runs of commas and whitespace returns [8, 3]. CSS rejects the repeated separator and leaves the original pattern. Leading or trailing commas also disappear, and @supports accepts the malformed values.",
+   "size": "function",
+   "cause": "list tokenization discards empty comma-separated entries",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/propertyLengths.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D4",
+     "sightings": [
+      2,
+      3,
+      4,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An invalid font-style value masks lower-ranked valid styles",
+   "where": "packages/svg/src/properties.ts:320 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A text element with font-style=\"italic\" and style=\"font-style:itallic\" loses the italic declaration when the inline value wins and then returns undefined from the reader. CSS discards the invalid keyword and retains italic.",
+   "size": "function",
+   "cause": "no invalid-value predicate for the font-style entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D5",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An invalid paint-server fallback is reported as honored",
+   "where": "packages/svg/src/properties.ts:87 (readPaint)",
+   "severity": "medium",
+   "scenario": "@supports (fill: url(#missing) bogus) passes because parsePaintAttr returns a reference and silently drops the unrecognized fallback. The declaration's invalid tail should prevent it from being honored, and an invalid inline value of this form should not override a valid fill.",
+   "fix": [
+    "packages/svg/src/color.ts"
+   ],
+   "size": "function",
+   "cause": "paint-server parsing accepts the reference even when the fallback fails grammar validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D130",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D6",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The invalid text-decoration value 'none underline' applies an underline",
+   "where": "packages/svg/src/properties.ts:212 (readDecoration)",
+   "severity": "low",
+   "scenario": "Inline text-decoration: none underline supersedes a valid text-decoration=\"line-through\", yielding an underlined run and making @supports return true. CSS requires none to stand alone, so the inline declaration should be discarded and the line-through retained.",
+   "size": "function",
+   "cause": "decoration tokens are accepted independently without validating the line combination",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D134",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An invalid display value overrides a valid hidden display, making hidden elements visible",
+   "where": "packages/svg/src/properties.ts:338 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A rectangle has display=\"none\" and style=\"display:bogus\". The inline value wins because display has no invalid-value check. ownValue then reads undefined and the rectangle is drawn. CSS discards bogus and the rectangle stays hidden.",
+   "size": "function",
+   "cause": "partial display reader has no companion syntax validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D137",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An invalid text-transform declaration overrides a valid lower-ranked capitalization",
+   "where": "packages/svg/src/properties.ts:329 (PROPERTIES)",
+   "severity": "low",
+   "scenario": "A text element has text-transform=\"uppercase\" and style=\"text-transform:upper-case\". The winning typo reads as undefined and the text stays lowercase. CSS ignores the typo and applies uppercase.",
+   "size": "function",
+   "cause": "missing validation for a partially modeled property",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A length with an unknown unit suffix is accepted and overrides a valid lower-ranked length",
+   "where": "packages/svg/src/properties.ts:63 (length)",
+   "severity": "medium",
+   "scenario": "A stroked path with `stroke-width=\"4\"` and inline `stroke-width: 20xp` gets a 20-unit stroke after a unit warning. CSS rejects the typo and uses 4. This also affects the font and dash length readers that treat unknown suffixes as unconverted units.",
+   "size": "function",
+   "cause": "the unconverted-unit fallback accepts typos as if they were genuine CSS units",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D141",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D23",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A nested small-caps override survives a font-variant reset.",
+   "where": "packages/svg/src/propertyText.ts:130 (readFontVariant)",
+   "severity": "medium",
+   "scenario": "A small-caps text contains a tspan with style=\"font-variant:none\". CSS resets the caps variant to normal, but the reader returns undefined and the run keeps the surrounding small caps.",
+   "size": "function",
+   "cause": "font-variant none yields no caps reset",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/propertyText.ts",
+    "packages/svg/src/shorthands.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D231",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Explicit opacity inheritance is applied by parsing but rejected by @supports.",
+   "where": "packages/svg/src/properties.ts:203 (isDeclarationHonored)",
+   "severity": "medium",
+   "scenario": "A child with opacity:inherit under a group with opacity:0.5 takes the group's opacity through ownOf. A stylesheet rule that uses the same declaration in its @supports condition fails that condition, so the identical declaration never runs.",
+   "size": "line",
+   "cause": "explicit inheritance support list omits opacity",
+   "confidence": "sure",
+   "recurs": "D91",
+   "fix": [
+    "packages/svg/src/properties.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D233",
+    "sightings": [
+     7,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Invalid font-variant keywords can erase an inherited caps variant.",
+   "where": "packages/svg/src/propertyText.ts:121 (badFontVariant)",
+   "severity": "low",
+   "scenario": "A group sets font-variant:small-caps and a text inside it has font-variant:small-cap from a typo. CSS rejects the typo and preserves inherited small caps. This validator accepts the unknown word, so the cascade selects it and the reader produces no caps variant.",
+   "size": "function",
+   "cause": "shorthand validator checks conflicts without validating its keywords",
+   "confidence": "sure",
+   "recurs": "D92",
+   "fix": [
+    "packages/svg/src/propertyText.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D236",
+    "sightings": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A blank dash attribute cancels inherited dashes",
+   "where": "packages/svg/src/propertyLengths.ts:60 (readDashArray)",
+   "severity": "low",
+   "scenario": "Import a stroked path inside a group with stroke-dasharray=\"8 3\", where the path has stroke-dasharray=\"\". The empty presentation attribute is accepted as none, so the child renders solid instead of inheriting the valid pattern.",
+   "size": "line",
+   "cause": "empty value conflated with none",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D251",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Geometry lengths in rem resolve against a fixed 16 even when the root element sets its own font size",
+   "where": "packages/svg/src/properties/lengths.ts:233 (lengthOf)",
+   "severity": "medium",
+   "scenario": "Import an SVG with root font-size=\"24\" and a rect width=\"2rem\". The geometry reader returns 32 user units instead of 48, even though the cascade computes the root font size.",
+   "fix": [
+    "packages/svg/src/properties/fontSize.ts",
+    "packages/svg/src/properties/lengths.ts",
+    "packages/svg/src/properties/propertyLengths.ts",
+    "packages/svg/src/cascade/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "rem uses a fixed medium font size",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Same-document paint URLs keep CSS escape sequences in the lookup key, so the reference is not found",
+   "where": "packages/svg/src/properties/color.ts:29 (parseUrlRef)",
+   "severity": "medium",
+   "scenario": "A stylesheet uses fill: url(\"#my\\2d gradient\") to refer to a gradient whose ID is my-gradient. The local URL parser returns the raw escaped spelling as the ID and lookup misses the gradient.",
+   "size": "function",
+   "cause": "raw CSS URL capture",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A viewport-unit font size gives text and em-based geometry different font sizes",
+   "where": "packages/svg/src/properties/fontSize.ts:73 (fontSizeOf)",
+   "severity": "medium",
+   "scenario": "In a 400-unit-wide SVG, put font-size=\"5vw\" on a group containing text and a rect with width=\"1em\". The text reader approximates the font size as 5, while geometry uses the fallback size of 16. Both should use the same computed font size of 20. The geometry length reader already converts viewport units against the media environment.",
+   "fix": [
+    "packages/svg/src/properties/propertyLengths.ts",
+    "packages/svg/src/cascade/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "separate font-size conversion paths",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Transform feature queries accept length units that the transform reader rejects",
+   "where": "packages/svg/src/properties/properties.ts:189 (anyLength)",
+   "severity": "medium",
+   "scenario": "A rule in @supports (transform: translateX(2ch)) applies because anyLength pretends ch is px. The same transform on an element makes cssLength return null and leaves the element unmoved.",
+   "size": "function",
+   "cause": "feature query treats every recognized unit as convertible",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/svg/src/properties/lengths.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "An invalid color function overrides a valid lower-ranked paint",
+   "where": "packages/svg/src/properties/propertyPaint.ts:28 (badPaint)",
+   "severity": "medium",
+   "scenario": "A rect has fill=\"red\" and style=\"fill: rgb(bogus)\". The presence of a parenthesis exempts the broken rgb() from cascade validation, so the inline declaration displaces red before the paint reader rejects it. CSS should drop the inline declaration and keep red.",
+   "fix": [
+    "packages/svg/src/properties/properties.ts",
+    "packages/svg/src/properties/color.ts",
+    "packages/paint/src/color.ts"
+   ],
+   "size": "design",
+   "cause": "malformed known functions treated as unsupported functions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Tab size accepts a zero with invalid units",
+   "where": "packages/svg/src/properties/propertyText.ts:84 (readTabSize)",
+   "severity": "low",
+   "scenario": "A text with white-space:pre and tab-size:4 gets an overriding rule with tab-size:0%. The percentage is invalid, but the zero shortcut accepts it and removes tab expansion instead of keeping four-space tabs.",
+   "size": "line",
+   "cause": "zero accepted before unit validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An out-of-range oblique angle is accepted and overrides a valid lower-ranked font style",
+   "where": "packages/svg/src/properties/propertyText.ts:30 (readFontStyle)",
+   "severity": "low",
+   "scenario": "A text has font-style=\"normal\" and style=\"font-style: oblique 120deg\". The angle is outside the allowed -90deg to 90deg range, but the reader accepts it as italic and the invalid declaration overrides normal.",
+   "size": "function",
+   "cause": "angle syntax checked without range validation",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A negative decoration thickness is accepted, so an invalid text-decoration shorthand changes the line",
+   "where": "packages/svg/src/properties/textDecoration.ts:21 (isThickness)",
+   "severity": "medium",
+   "scenario": "With text-decoration:underline followed by text-decoration:line-through -2px, the negative thickness is accepted and the line changes to strikeout. The invalid shorthand should leave the underline in place.",
+   "size": "line",
+   "cause": "thickness unit checked without its nonnegative range",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Paint-order import warnings count an unresolved paint reference with a none fallback as ink, though it draws nothing",
+   "where": "packages/svg/src/properties/unreadProperties.ts:32 (inks)",
+   "severity": "low",
+   "scenario": "Import a rect with fill=\"url(#missing) none\", stroke=\"black\", and paint-order=\"stroke fill\". Only the stroke renders, so reordering the fill cannot affect the result, but inks counts the reference as a fill and the importer warns that paint-order was lost.",
+   "fix": [
+    "packages/svg/src/paint/readPaint.ts",
+    "packages/svg/src/cascade/dropped.ts"
+   ],
+   "size": "design",
+   "cause": "diagnostic predicts ink from unresolved paint",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Percent-encoded local paint URLs are not decoded, so they miss existing ids",
+   "where": "packages/svg/src/properties/color.ts:29 (parseUrlRef)",
+   "severity": "low",
+   "scenario": "A gradient with id \"café\" and a fill of url(#caf%C3%A9) red → the parser looks up the literal string \"caf%C3%A9\" and renders the red fallback instead of the referenced gradient.",
+   "size": "function",
+   "cause": "URL fragment passed through without decoding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "An invalid function as a paint URL's fallback keeps the paint declaration alive instead of invalidating it",
+   "where": "packages/svg/src/properties/color.ts:60 (parsePaintAttr)",
+   "severity": "low",
+   "scenario": "A shape with fill=\"blue\" and style=\"fill: url(#g) blur(2px)\" → the paint parser accepts the latter as a reference with no fallback, even though blur() is a filter function and the entire declaration should be invalid.",
+   "size": "function",
+   "cause": "opening parenthesis treated as evidence of a color function",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Nested viewport dimensions can resolve to negative sizes",
+   "where": "packages/svg/src/properties/lengths.ts:130 (viewportSide)",
+   "severity": "medium",
+   "scenario": "Inside an SVG with a 200-unit-wide viewport, a nested svg with width=\"-50%\" and an inner rect with x=\"50%\" gives that rect x=-50. The invalid negative width should be discarded and the nested width should default to 100%, placing the rect at x=100.",
+   "size": "function",
+   "cause": "viewport sides accept a negative resolved dimension",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "CSS geometry declarations that work directly are rejected by the same declaration in @supports",
+   "where": "packages/svg/src/properties/properties.ts:198 (isDeclarationHonored)",
+   "severity": "medium",
+   "scenario": "A rule rect { width: 20px } sizes a rect, but putting that rule in @supports (width: 20px) skips it. The declaration test rejects width before a geometry reader is consulted.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssPlacementSyntax.ts"
+   ],
+   "size": "function",
+   "cause": "support predicate omits CSS geometry readers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A nested viewport's unconverted CSS width is dropped without a diagnostic",
+   "where": "packages/svg/src/properties/lengths.ts:130 (viewportSide)",
+   "severity": "medium",
+   "scenario": "In a 400-by-200 SVG, a nested svg styled with width: calc(100% - 20px) and height: 100px contains a rect with width=\"50%\". The nested width becomes NaN through a quiet length reader, and the rect is drawn 50 units wide instead of 190. The child warns that it has no viewport, but nothing names the valid viewport declaration that was dropped.",
+   "fix": [
+    "packages/svg/src/references/viewport.ts"
+   ],
+   "size": "function",
+   "cause": "viewport length conversion discards its diagnostic",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "External marker references are silently dropped",
+   "where": "packages/svg/src/properties/propertyPaint.ts:42 (readMarkerRef)",
+   "severity": "low",
+   "scenario": "A stroked path with marker-end=\"url(other.svg#arrow)\" loses the arrow. The value is retained in the cascade, but readMarkerRef returns undefined without using the warning callback, leaving the import with no diagnostic for the missing marker.",
+   "size": "function",
+   "cause": "external URL collapsed into absent marker without a warning",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An invalid function in text-decoration is accepted and can replace the previous valid decoration",
+   "where": "packages/svg/src/properties/textDecoration.ts:28 (longhandOfWord)",
+   "severity": "low",
+   "scenario": "Text styled with text-decoration: overline; text-decoration: underline blur(2px) draws an underline. blur() is accepted as a color token by the shorthand classifier, but the second declaration is invalid and the overline should survive.",
+   "size": "function",
+   "cause": "unrecognized functions classified as decoration colors",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Percentage baseline shifts ignore an explicit line height",
+   "where": "packages/svg/src/properties/propertyLengths.ts:124 (readBaselineShift)",
+   "severity": "medium",
+   "scenario": "A text element with font-size=\"20\" and style=\"line-height: 40px\" contains a tspan with baseline-shift=\"50%\". The importer shifts the span by 10 units, using the 20-unit font size. SVG's percentage baseline shift uses line height, so this span should shift by 20 units.",
+   "fix": [
+    "packages/svg/src/properties/unreadProperties.ts",
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/textRead/readText.ts"
+   ],
+   "size": "design",
+   "cause": "percentage stored in ems before the line height is known",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "An invalid inline root size discards a valid presentation size",
+   "where": "packages/svg/src/properties/lengths.ts:116 (outerSide)",
+   "severity": "medium",
+   "scenario": "Import an SVG with width=\"640\", height=\"200\", and style=\"width: 640xp\" → the root width falls back to 300 and a child width=\"50%\" becomes 150. The invalid inline dimension should leave the attribute in effect, producing 320 for the child.",
+   "fix": [
+    "packages/svg/src/cascade/shorthands.ts"
+   ],
+   "size": "function",
+   "cause": "CSS dimension syntax checked after the winning declaration is chosen",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Font-variant none reports full support while keeping ordinary ligatures",
+   "where": "packages/svg/src/properties/propertyText.ts:125 (readFontVariant)",
+   "severity": "medium",
+   "scenario": "A stylesheet guards a rule with @supports (font-variant: none) and applies font-variant: none to text with ligatures → the guard succeeds because the reader silently returns normal caps. It does not disable ligatures, so the guard should be false and a direct declaration should report what was dropped.",
+   "size": "line",
+   "cause": "none conflated with normal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A zero pathLength turns a gap-first dash pattern into a solid stroke",
+   "where": "packages/svg/src/properties/statedLength.ts:7 (statedDashScale)",
+   "severity": "low",
+   "scenario": "A straight path has pathLength=\"0\", stroke-dasharray=\"0 4\", and the default butt cap → the importer drops the dash pattern and paints the whole line. SVG scales the positive gap to infinity and keeps the zero-length dash at zero, so the line's stroke has no ink.",
+   "fix": [
+    "packages/svg/src/read/parseLeaf.ts",
+    "packages/svg/src/binder/smilBinder.paints.test.ts"
+   ],
+   "size": "design",
+   "cause": "infinite dash scaling collapsed to solid before inspecting the pattern",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Percentage stroke dimensions use the percentage number as a length instead of resolving it against the viewport",
+   "where": "packages/svg/src/properties/propertyLengths.ts:38 (length)",
+   "severity": "medium",
+   "scenario": "In an SVG with viewBox=\"0 0 400 400\", stroke-width=\"2%\" draws a 2-unit stroke instead of an 8-unit stroke. A stroke-dasharray of \"2% 1%\" similarly becomes [2, 1] instead of [8, 4]. SVG resolves these percentages against the normalized viewport diagonal.",
+   "fix": [
+    "packages/svg/src/paint/readPaint.ts"
+   ],
+   "size": "design",
+   "cause": "stroke length reader has no viewport context",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Mixed visible and hidden overflow leaves one marker axis unclipped",
+   "where": "packages/svg/src/properties/propertyText.ts:207 (readOverflow)",
+   "severity": "medium",
+   "scenario": "Import a marker with overflow=\"visible hidden\" and a filled shape extending beyond both viewport dimensions. CSS computes visible to auto when the other axis is hidden, so the marker viewport clips horizontally as well. The reader returns x as visible and preserves the horizontal overhang.",
+   "size": "function",
+   "cause": "independent keyword mapping skips cross-axis overflow computation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "An empty font-variant function is accepted and can clear small caps",
+   "where": "packages/svg/src/properties/propertyText.ts:105 (variantWords)",
+   "severity": "low",
+   "scenario": "With `style=\"font-variant: small-caps; font-variant: styleset()\"` on SVG text, the empty function passes validation and resets the rendered caps to normal. A styleset requires at least one feature name, so the invalid shorthand should leave small caps in effect.",
+   "size": "function",
+   "cause": "variant tokenization discards function arguments before validating them",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Zero word spacing written in scientific notation is not recognized as zero and raises a false import-loss warning",
+   "where": "packages/svg/src/properties/unreadProperties.ts:53 (isZero)",
+   "severity": "low",
+   "scenario": "Import text with `word-spacing=\"0e0px\"`. The value adds exactly zero spacing, but the loss audit reports that word spacing was dropped. The same value spelled `0px` passes silently.",
+   "size": "line",
+   "cause": "zero predicate uses a narrower numeric grammar than the length reader",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "svg.part2",
+ "lines": 0,
+ "reviewAt": "846b193797efc3d6025a80de5983f3fe7969c4cc",
+ "fixMoves": [
+  {
+   "run": 1722,
+   "after": 3,
+   "from": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+   "to": "846b193797efc3d6025a80de5983f3fe7969c4cc",
+   "changed": true
+  }
+ ],
+ "firstArea": "svg.properties"
+}

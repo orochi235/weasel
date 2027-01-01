@@ -27,7 +27,7 @@ describe('lerpPaint', () => {
       kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: [{ offset: 0, color: '#000' }, { offset: 1, color }],
     });
-    const p = ramp('lab(50% 40 20)'), q = ramp('#fff');
+    const p = ramp('rgb(from red r g b)'), q = ramp('#fff');
     expect(lerpPaint(p, q, 0.3)).toBe(p);
     expect(lerpPaint(p, q, 0.7)).toBe(q);
   });

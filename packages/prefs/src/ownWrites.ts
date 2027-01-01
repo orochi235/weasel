@@ -4,11 +4,11 @@
 import { getOwn } from '@weasel-js/registry';
 import { prefOverrideOptions, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { mapScopeValues, PREF_NO_MEMBER, prefScopeSupplier, prefStoredDefault, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
-import { dropCleared, emptyOf, encodeInfinity, encodeMember } from './encodeStored';
+import { dropCleared, emptyOf, encodeValue, encodeMember } from './encodeStored';
 import { holdsValue, keptOf, withoutEmptied } from './layeredSource';
 import { askLayers } from './layerQueries';
 import { fitsPrefLeaf, type LayerCache } from './layers';
-import { canPinEmpty, isEmptyMember, type LeafRecord, leafRecordOf, readableScope } from './leafRecord';
+import { canPinEmpty, isEmptyMember, type LeafRecord, leafRecordOf, readableScope, storedAsMember } from './leafRecord';
 import type { PrefsMigration } from './migrated';
 import { repairedOverridesOf } from './repairedOverrides';
 import { scopeGivenBy } from './scopeQueries';
@@ -33,8 +33,12 @@ export interface OwnHeld {
 
 /** What one layer's `record` holds for the leaf. */
 export function ownHeldOf(source: SnapshotSource, leaf: PrefLeaf, record: unknown): OwnHeld {
-  const fitting = (value: unknown): unknown => (value === PINNED_EMPTY || fitsPrefLeaf(leaf, value, source.validators) ? value : PREF_NO_MEMBER);
-  const kept = (held: unknown): unknown => (held === PREF_NO_MEMBER ? held : keptOf(source, leaf, held, fitting));
+  const kept = (held: unknown): unknown => {
+    if (held === PREF_NO_MEMBER) return held;
+    const scoped = isPrefScope(held);
+    return keptOf(source, leaf, held, (value) =>
+      value === PINNED_EMPTY || fitsPrefLeaf(leaf, value, source.validators, scoped) ? value : PREF_NO_MEMBER);
+  };
   const layer: LayerReach = { schema: scopeGivenBy(source, leaf), kept, holds: (held) => holdsValue(kept(held)) };
   const { is } = leafRecordOf(source, leaf, record);
   // The whole of it, with the options no read reaches: a reset of another leaves them there.
@@ -47,11 +51,11 @@ export function ownHeldOf(source: SnapshotSource, leaf: PrefLeaf, record: unknow
  *  option its record would otherwise leave to a layer behind it. `PREF_NO_MEMBER` where `held` is nothing at every one. */
 export function pinnedOf(source: SnapshotSource, leaf: PrefLeaf, held: unknown): unknown {
   const { chainOf } = source;
-  const lists = repairedOverridesOf(leaf, source.validators);
+  const lists = repairedOverridesOf(leaf, source);
   const filled = (value: unknown, schema: unknown): unknown => {
     if (value === PREF_NO_MEMBER) return encodeMember(leaf, prefStoredDefault(leaf));
-    if (value === undefined) return emptyOf(leaf);
-    if (!isPrefScope(value)) return encodeInfinity(leaf, value);
+    if (value === undefined) return canPinEmpty(leaf) ? emptyOf(leaf) : encodeMember(leaf, prefStoredDefault(leaf));
+    if (!isPrefScope(value)) return encodeValue(leaf, value);
     const by = value.$by;
     return [...new Set([...Object.keys(value.$in), ...stopsOf(schema, by, lists), PREF_ELSE])].reduce<PrefScope>((out, option) =>
       withMember(out, option, filled(prefScopeSupplier(value, option, lists, chainOf).value, schemaAt(schema, by, option, lists, chainOf))), { $by: by, $in: {} });
@@ -77,7 +81,7 @@ export interface OwnWritesSource {
 export function ownWrites({ source, cache, current, version, migrations }: OwnWritesSource): {
   set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
   /** Pins the leaf at `held`, what it reads as while auto. */
-  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+  pinRecord: (leaf: PrefLeaf, held: unknown) => unknown;
 } {
   const { chainOf } = source;
   /** The record of `stored`: none for `PREF_NO_MEMBER`. */
@@ -95,7 +99,7 @@ export function ownWrites({ source, cache, current, version, migrations }: OwnWr
    * read that value. Clearing an option that held nothing answers `stored` itself, unchanged.
    */
   const written = (leaf: PrefLeaf, own: Pick<OwnHeld, 'stored' | 'kept' | 'layer'>, under: PrefSelection, now: PrefSelection, next: unknown): unknown => {
-    const lists = repairedOverridesOf(leaf, source.validators);
+    const lists = repairedOverridesOf(leaf, source);
     /** The option a write at `option` lands on: its nearest that a closed list names, else the shared value. */
     const landing = (by: string, option: string | undefined): string => {
       if (option === undefined || option === PREF_ELSE) return PREF_ELSE;
@@ -142,7 +146,7 @@ export function ownWrites({ source, cache, current, version, migrations }: OwnWr
     if (own.is === 'empty' && next !== PREF_NO_MEMBER && isEmptyMember(leaf, next)) return undefined;
     // Marked empty, it holds that for every option, and keeps it at each but the one written.
     const unsplit = own.is === 'empty' ? emptyOf(leaf) : PREF_NO_MEMBER;
-    const base = own.is === 'value' ? { ...own, stored: reached(leaf, own.stored) } : { ...own, stored: unsplit, kept: unsplit };
+    const base = own.is === 'value' ? { ...own, stored: storedAsMember(leaf, reached(leaf, own.stored)), kept: storedAsMember(leaf, own.kept) } : { ...own, stored: unsplit, kept: unsplit };
     const wrote = written(leaf, base, under, now, next);
     const left = reach?.cascade.size ? resetScope(wrote, PREF_NO_MEMBER, { ...reach, belowOnly: true, layer: own.layer }) : wrote;
     if (next !== PREF_NO_MEMBER) return { record: recordOf(left) };
@@ -158,7 +162,7 @@ export function ownWrites({ source, cache, current, version, migrations }: OwnWr
         else store(path, holdsValue(whole) ? whole : PREF_NO_MEMBER);
         return;
       }
-      const encoded = encodeInfinity(leaf, value);
+      const encoded = encodeValue(leaf, value);
       if (writtenSelectorsOf(source, leaf).length === 0) {
         if (encoded === undefined) storeEmpty(path, leaf);
         else store(path, encoded);
@@ -171,11 +175,10 @@ export function ownWrites({ source, cache, current, version, migrations }: OwnWr
       const { record, edit } = recordWrite(path, cache.get(path), editKey('set', under, now, reach), migrations, (was) => edited(leaf, was, next, under, now, reach));
       cache.edit(path, record, edit);
     },
-    pin: (path, leaf, held) => {
+    pinRecord: (leaf, held) => {
       const whole = pinnedOf(source, leaf, held);
-      if (whole !== PREF_NO_MEMBER) store(path, whole);
-      else if (canPinEmpty(leaf)) storeEmpty(path, leaf);
-      else store(path, encodeInfinity(leaf, prefStoredDefault(leaf)));
+      if (whole !== PREF_NO_MEMBER) return recordOf(whole);
+      return canPinEmpty(leaf) ? emptyRecord(version) : recordOf(encodeValue(leaf, prefStoredDefault(leaf)));
     },
   };
 }

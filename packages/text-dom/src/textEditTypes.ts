@@ -325,8 +325,8 @@ export interface UseTextEditReturn {
    * {@link UseTextEditReturn.pendingStyle} instead of restyling a range.
    *
    * Follows the DOM selection, which browsers report from a task
-   * rather than synchronously; anything this hook writes itself updates it
-   * synchronously. A DOM selection that leaves the overlay does **not** clear
+   * rather than synchronously. The hook queues its own selection writes immediately
+   * for React to publish on a subsequent render. A DOM selection that leaves the overlay does **not** clear
    * it: that is what happens when the user clicks a styling control, and
    * reporting `null` there would read as "collapsed caret" and send the
    * control's patch to the node instead of to the range. It stays while
@@ -374,7 +374,7 @@ export interface UseTextEditReturn {
    * written over the range.
    *
    * The caret survives, so a second style can be applied without
-   * re-selecting, and `rangeStyle` reflects the write before this returns.
+   * re-selecting. React publishes the updated `rangeStyle` in a subsequent render.
    */
   applyStyleToSelection: (patch: RunStylePatch) => void;
   /** Toggle one styling over `selection` — set it if the range doesn't

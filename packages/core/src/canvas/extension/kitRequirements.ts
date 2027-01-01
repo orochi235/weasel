@@ -39,14 +39,16 @@ type Triple = readonly [number, number, number];
 interface Version { triple: Triple; pre: readonly (string | number)[] }
 interface Comparator { op: '>=' | '<' | '>' | '<='; v: Version }
 
-const UNKNOWN_SUFFIX = '-unknown';
+const UNKNOWN_VERSION = '0.0.0-unknown';
 // semver's tail, for versions and ranges alike: dot-separated identifiers, none empty, and a numeric prerelease
 // identifier without a leading zero.
 const PRE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
 const BUILD_ID = '[0-9A-Za-z-]+';
 const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+${BUILD_ID}(?:\\.${BUILD_ID})*)?$`;
-const VERSION_RE = new RegExp(`^v?(\\d+)\\.(\\d+)\\.(\\d+)${TAIL}`);
-const PARTIAL_RE = new RegExp(`^v?(\\d+|[xX*])(?:\\.(\\d+|[xX*]))?(?:\\.(\\d+|[xX*]))?${TAIL}`);
+const NUMERIC = '(?:0|[1-9]\\d*)';
+const VERSION_RE = new RegExp(`^v?(${NUMERIC})\\.(${NUMERIC})\\.(${NUMERIC})${TAIL}`);
+const COMPONENT = `(${NUMERIC}|[xX*])`;
+const PARTIAL_RE = new RegExp(`^v?${COMPONENT}(?:\\.${COMPONENT})?(?:\\.${COMPONENT})?${TAIL}`);
 
 function preOf(s: string | undefined): (string | number)[] {
   return s ? s.split('.').map((id) => (/^\d+$/.test(id) ? Number(id) : id)) : [];
@@ -176,7 +178,7 @@ export function checkRequirements(
       out.push({ package: pkg, range, running: undefined, reason: 'unknown-package' });
       continue;
     }
-    if (have.endsWith(UNKNOWN_SUFFIX)) continue;
+    if (have === UNKNOWN_VERSION) continue;
     const ok = satisfiesRange(have, range);
     if (ok === null) out.push({ package: pkg, range, running: have, reason: 'invalid-range' });
     else if (!ok) out.push({ package: pkg, range, running: have, reason: 'unsatisfied' });

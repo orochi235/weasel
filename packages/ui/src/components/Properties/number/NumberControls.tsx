@@ -8,7 +8,6 @@ import { imeKey } from '@weasel-js/ui-input';
 import { decimal, decimalPlaces, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
 import { usableStops } from '@weasel-js/ui-input';
 import { dlog } from '../../../dlog';
-import { nodeText } from '../../../nodeText';
 import { useFieldLocale } from '../../../useFieldLocale';
 import { inlineDirection } from '../../../useRovingTabIndex';
 import { UnitField } from '../../NumberField';
@@ -228,7 +227,7 @@ interface EditableReadoutProps {
   /** Where a key step crossing one stops: the stops the track draws. */
   stops?: readonly number[];
   display: Display;
-  format?: (value: number) => ReactNode;
+  format?: (value: number) => string;
   /** Reads what `format` shows back into a value. */
   parse?: (text: string) => number;
   unit?: ReactNode;
@@ -260,7 +259,7 @@ function EditableReadout({ named, value, values, keys, samples, stops = [], disp
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
   const { onChange, onCancel, onClear, onOffset } = hold.callbacks(reports);
   const locale = { locale: useFieldLocale() };
-  const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
+  const text = (n: number) => (format ? format(n) : qty(n, display, locale).text);
   // The box writes a typed minus as `−`, which `parse` takes as the `-` it was typed as.
   const read = parse ? (typed: string) => parse(typed.replace(/−/g, '-')) : reader(accepts, display, locale.locale);
   const readOffset = offsetReader(accepts, display, locale.locale);

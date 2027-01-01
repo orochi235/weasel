@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type {
   Action, BindingOptions, DepRegistry, DragSample, DragWatch, InvocationCtx, OngoingHandle, OngoingInvoker, OngoingOverlay,
 } from '@weasel-js/routing';
-import { createActionDeps } from '@weasel-js/routing';
+import { createActionDeps, createDepRegistry, createDispatcher } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import { asNodeId, type NodeId, type RectPose, type Scene, inPlane, selectionLayer, planeMap, toPlane, recordTransform } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
@@ -444,6 +444,44 @@ describe('inPlane', () => {
  * an `onMove`. Each is measured by the camera then in force, which the wrapper's watch keeps. These drive the
  * dispatcher's side by hand: open the watch at the press, tell it of each sample, and call the handle.
  */
+describe('admission to a wrapped plane action', () => {
+  const mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+  function dispatcherContext(action: Action, scene: S) {
+    const depRegistry = createDepRegistry();
+    depRegistry.register('scene', () => scene);
+    depRegistry.register('view', viewDep);
+    return { actions: { list: () => [action] }, depRegistry, activeToolId: null, hotkeyStack: [], entriesById: new Map(), apple: false };
+  }
+
+  it('checks a click in the page selected by its press', () => {
+    const run = vi.fn();
+    const action = inPlane({
+      id: 'place', label: 'Place', defaultBinding: { kind: 'click' },
+      enabled: (_deps, at) => at?.x === 122 || 'wrong plane',
+      invoker: { timing: 'immediate', run },
+    } satisfies Action, (_deps, _affordance, press) => press && press.x < 110.5 ? 'sky' : 'main');
+    const dispatcher = createDispatcher();
+    const ctx = dispatcherContext(action, makeScene());
+    expect(dispatcher.handleInput({ kind: 'click', x: 111, y: 60, pressX: 110, pressY: 60, ...mods }, ctx)).toBe('handled');
+    expect(run).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ press: { x: 120, y: 120 }, world: { x: 122, y: 120 } }));
+  });
+
+  it('checks a drag on the affordance target plane', () => {
+    const start = vi.fn((_ctx: InvocationCtx) => ({ onEnd() {} }));
+    const action = inPlane({
+      id: 'pull', label: 'Pull', defaultBinding: { kind: 'drag' },
+      enabled: (_deps, at) => at?.x === 120 || 'wrong plane',
+      invoker: { timing: 'ongoing', start },
+    } satisfies Action, selectionLayer);
+    const dispatcher = createDispatcher();
+    const ctx = dispatcherContext(action, makeScene());
+    expect(dispatcher.handleInput({
+      kind: 'pointerdown', x: 110, y: 60, affordance: { kind: 'handle', targetIds: [asNodeId('sun')] }, ...mods,
+    }, ctx)).toBe('handled');
+    expect(start.mock.calls[0]?.[0].world).toEqual({ x: 120, y: 120 });
+  });
+});
+
 describe('a parallax drag under a moving camera', () => {
   // A sky that pans at half the camera's rate and does not zoom.
   const DRIFT = { pan: 0.5, zoom: 0 };
@@ -564,6 +602,32 @@ describe('a parallax drag under a moving camera', () => {
     expect(b).toHaveLength(3);
   });
 
+  it('keeps the parallax in force for samples before and after the drag starts', () => {
+    const { seen, invoker } = recording(true);
+    const scene = sky();
+    const press = { x: 110, y: 60 };
+    const before = { x: 115, y: 60 };
+    const after = { x: 120, y: 60 };
+    const later = { x: 130, y: 60 };
+    const changed = { pan: 1, zoom: 0 };
+    const d = driven(scene, invoker, { now: CAMERA }, press);
+    scene.setLayerParallax('sky', changed);
+    d.sample(before);
+    d.start();
+    d.sample(after);
+    d.move(after);
+    scene.setLayerParallax('sky', undefined);
+    d.sample(later);
+    d.move(later);
+    expect(seen[2]!.ctx.drag!.start).toEqual(inSky(CAMERA, press));
+    expect(seen[2]!.ctx.drag!.points).toEqual([
+      inSky(CAMERA, press),
+      toPlane(planeMap(CAMERA, changed), before),
+      toPlane(planeMap(CAMERA, changed), after),
+      later,
+    ]);
+  });
+
   it('goes on from the cameras a passing watch kept when it takes a drag over', () => {
     const passer = recording(true);
     const camera = { now: CAMERA };
@@ -630,8 +694,8 @@ describe('a layer that gains parallax under a held drag', () => {
     expect(seen[1]!.drag!.delta).toEqual({ x: 5, y: 0 });
     scene.setLayerParallax('sky', SKY);
     handle.onMove!(ctxOf(scene, { x: 110, y: 60 }, { x: 120, y: 60 }));
-    // 10 camera units right of the press is 20 in the 2x sky.
-    expect(seen[2]!.drag!.delta).toEqual({ x: 20, y: 0 });
+    expect(seen[2]!.drag!.start).toEqual({ x: 110, y: 60 });
+    expect(seen[2]!.drag!.delta).toEqual({ x: 30, y: 60 });
   });
 });
 

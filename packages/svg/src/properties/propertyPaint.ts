@@ -1,6 +1,7 @@
 /** The paint, reference, and stroke-keyword readers {@link PROPERTIES} reads presentation properties through. */
 
-import { parsePaintAttr, parseUrlRef, type ParsedColor } from './color';
+import { acceptsColor, parsePaintAttr, parseUrlRef, type ParsedColor } from './color';
+import { hasSubstitution } from '../stylesheets/cssTokens';
 import { keyword } from './propertyText';
 import type { Warn } from './propertyLengths';
 
@@ -23,12 +24,17 @@ export function readPaint(v: string, warn: Warn, prop: string): PaintValue | und
   return parsed ?? undefined;
 }
 
-/** Whether CSS rejects `v` as a paint: what the reader cannot read, but for a color function it may not know,
- *  alone or as a reference's fallback. */
+/** Whether CSS rejects the paint, even if the importer cannot convert a valid color. */
 export function badPaint(v: string): boolean {
-  const tail = parseUrlRef(v)?.rest ?? v;
-  const unknownFunction = tail.includes('(') && !parseUrlRef(tail);
-  return !unknownFunction && readPaint(v, () => {}, '') === undefined;
+  const url = parseUrlRef(v);
+  const tail = url?.rest ?? v;
+  if (tail === '' && url) return false;
+  const word = tail.toLowerCase();
+  return word !== 'none' && (url !== null || (word !== 'context-fill' && word !== 'context-stroke')) && !acceptsColor(tail);
+}
+
+export function badMarkerRef(v: string): boolean {
+  return v.toLowerCase() !== 'none' && parseUrlRef(v)?.rest !== '' && !hasSubstitution(v);
 }
 
 export function readSolidColor(v: string, warn: Warn, prop: string): { color: string; alpha: number } | undefined {
@@ -39,10 +45,12 @@ export function readSolidColor(v: string, warn: Warn, prop: string): { color: st
 }
 
 /** `null` is `none`. */
-export function readMarkerRef(v: string): string | null | undefined {
+export function readMarkerRef(v: string, warn: Warn, prop: string): string | null | undefined {
   if (v.toLowerCase() === 'none') return null;
   const url = parseUrlRef(v);
-  return url?.rest === '' ? url.id ?? undefined : undefined;
+  if (url?.rest !== '') return undefined;
+  if (url.id === null) warn(`${prop} "${v}": a marker outside this document is not read`);
+  return url.id ?? undefined;
 }
 
 export function readLinecap(v: string, warn: Warn): 'butt' | 'round' | 'square' | undefined {

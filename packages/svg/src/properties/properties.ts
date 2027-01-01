@@ -1,3 +1,5 @@
+import { hasSubstitution } from '../stylesheets/cssTokens';
+import { acceptsColor } from './color';
 /**
  * The presentation properties this parser reads through the cascade: whether
  * each inherits, and the one reader that turns its value into what the parser
@@ -15,18 +17,18 @@ import { CSS_WIDE_KEYWORDS } from './cssWide';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 import {
   readBaselineShift, readDashArray, readFontSize, readLetterSpacing, readMiterLimit, readRatio, readStrokeWidth,
-  worldLength, type Warn,
+  worldLength, type UnitScale, type Warn,
 } from './propertyLengths';
 import {
-  badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
+  badMarkerRef, badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
   badDisplay, badFontVariant, keyword, readDominantBaseline, readFontStyle, readFontVariant,
   readFontWeight, readOverflow, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
 import { badDecorationLine, readDecorationLine } from './textDecoration';
-import { pxLength, transformListOf } from '../cssAnimation/cssTransformList';
-import { isLengthUnit } from './lengthUnits';
+import { isViewportUnit } from '../stylesheets/viewportUnits';
+import { isPlacementRead } from '../cssAnimation/cssPlacementSyntax';
 import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
 export type { Warn } from './propertyLengths';
@@ -39,7 +41,7 @@ interface PropertyDef<T> {
   readonly inherits: boolean;
   /** `value` arrives trimmed and never `inherit`. Keywords compare case-sensitively unless a reader folds case.
    *  `fontSize` is what an `em` or `ex` in it is of. */
-  readonly read: (value: string, warn: Warn, prop: string, fontSize: number) => T | undefined;
+  readonly read: (value: string, warn: Warn, prop: string, fontSize: number, scaleOf?: UnitScale) => T | undefined;
   /** Whether CSS itself rejects a value, so the cascade drops the declaration as if it were never
    *  written. Absent where `read` covers only part of the property's grammar. */
   readonly invalid?: (value: string) => boolean;
@@ -47,10 +49,12 @@ interface PropertyDef<T> {
 
 /** A read `baseline-shift` as the run keys it sets, a length put in ems of `inheritedSize`. */
 export function shiftInEms(
-  shift: PropertyValue<'baseline-shift'>, inheritedSize: number,
+  shift: PropertyValue<'baseline-shift'>, runSize: number, inheritedSize = runSize, lineHeight = inheritedSize,
 ): { script?: 'super' | 'sub'; baselineShift?: number } {
-  const { px, ...rest } = shift;
-  return px == null ? rest : { ...rest, baselineShift: px / inheritedSize };
+  const { px, fraction, baselineShift, ...rest } = shift;
+  const distance = px ?? (fraction === undefined ? undefined : fraction * lineHeight);
+  if (distance !== undefined) return { ...rest, baselineShift: distance / runSize };
+  return baselineShift === undefined ? rest : { ...rest, baselineShift: baselineShift * inheritedSize / runSize };
 }
 
 /** `'unread'` says the reader is the property's whole grammar: what it cannot read, CSS cannot either.
@@ -59,7 +63,13 @@ type Invalid = 'unread' | 'plain' | ((v: string) => boolean);
 
 const unreadBy = <T>(read: PropertyDef<T>['read']) => (v: string): boolean =>
   read(v.toLowerCase(), () => {}, '', DEFAULT_FONT_SIZE) === undefined;
-const plainUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean => !v.includes('(') && unreadBy(read)(v);
+const isMathValue = (v: string): boolean =>
+  /^(?:oblique\s+)?(?:calc|min|max|clamp|round|mod|rem|sin|cos|tan|asin|acos|atan|atan2|pow|sqrt|hypot|log|exp|abs|sign)\(/i.test(v);
+
+const plainUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean => !isMathValue(v) && !hasSubstitution(v) && unreadBy(read)(v);
+
+const syntaxUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean =>
+  !hasSubstitution(v) && unreadBy(read)(v);
 
 const invalidOf = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): { invalid?: (v: string) => boolean } => {
   if (invalid === 'unread') return { invalid: unreadBy(read) };
@@ -76,10 +86,6 @@ const inherited = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): Property
 const own = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): PropertyDef<T> & { inherits: false } =>
   ({ inherits: false, read, ...invalidOf(read, invalid) });
 
-/** A color the reader cannot read is invalid unless it is a function, some of which it does not know. */
-const unreadColor = (read: (v: string) => unknown) => (v: string): boolean =>
-  !v.includes('(') && read(v) === undefined;
-
 /** The properties this parser reads. */
 export const READ_PROPERTIES = {
   'fill': inherited(readPaint, badPaint),
@@ -93,14 +99,14 @@ export const READ_PROPERTIES = {
   'stroke-dasharray': inherited(readDashArray, 'plain'),
   'stroke-dashoffset': inherited(worldLength, 'plain'),
   'stroke-miterlimit': inherited(readMiterLimit, 'plain'),
-  'marker-start': inherited(readMarkerRef, 'plain'),
-  'marker-mid': inherited(readMarkerRef, 'plain'),
-  'marker-end': inherited(readMarkerRef, 'plain'),
-  'color': inherited(readColor, unreadColor(readColor)),
+  'marker-start': inherited(readMarkerRef, badMarkerRef),
+  'marker-mid': inherited(readMarkerRef, badMarkerRef),
+  'marker-end': inherited(readMarkerRef, badMarkerRef),
+  'color': inherited(readColor, (v) => !acceptsColor(v)),
   'font-size': inherited(readFontSize, 'plain'),
   'font-family': inherited((v) => (v.length > 0 ? v : undefined)),
   'font-weight': inherited(readFontWeight, 'plain'),
-  'font-style': inherited(readFontStyle, 'plain'),
+  'font-style': inherited(readFontStyle, syntaxUnread(readFontStyle)),
   'text-anchor': inherited(keyword('start', 'middle', 'end'), 'unread'),
   'dominant-baseline': inherited(readDominantBaseline, 'unread'),
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
@@ -109,7 +115,7 @@ export const READ_PROPERTIES = {
   'text-transform': inherited(readTextTransform, 'unread'),
   'font-variant': inherited(readFontVariant, badFontVariant),
   'opacity': own(readRatio, 'plain'),
-  'stop-color': own(readSolidColor, unreadColor((v) => readSolidColor(v, () => {}, ''))),
+  'stop-color': own(readSolidColor, (v) => !acceptsColor(v)),
   'stop-opacity': own(readRatio, 'plain'),
   'baseline-shift': own(readBaselineShift, (v) => !/^(?:top|center|bottom)$/i.test(v) && plainUnread(readBaselineShift)(v)),
   'vector-effect': own(keyword('none', 'non-scaling-stroke'), 'unread'),
@@ -119,7 +125,7 @@ export const READ_PROPERTIES = {
   'display': own(keyword('none', 'inline'), badDisplay),
   'visibility': inherited(keyword('visible', 'hidden', 'collapse'), 'unread'),
   'white-space': inherited(readWhiteSpace, 'unread'),
-  'tab-size': inherited(readTabSize, 'plain'),
+  'tab-size': inherited(readTabSize, syntaxUnread(readTabSize)),
 } as const satisfies Record<string, PropertyDef<unknown>>;
 
 const named = <K extends string, I extends boolean>(names: readonly K[], inherits: I) =>
@@ -144,7 +150,7 @@ export type PropertyValue<K extends ReadPropertyName> =
 
 /** The inherited properties something is done with where they land, read or reported. */
 export const CARRIED_PROPERTIES: ReadonlySet<string> = new Set(Object.keys(PROPERTIES)
-  .filter((p) => PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined));
+  .filter((p) => p === 'line-height' || (PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined)));
 
 /** The properties CSS alone sets: an attribute of the name is none. */
 const CSS_ALONE: ReadonlySet<string> = new Set<PropertyName>([...UNREAD_CSS, 'text-decoration-line']);
@@ -159,12 +165,12 @@ const silent: Warn = () => {};
 /** Read a raw cascaded value of `prop`; `undefined` when absent or unreadable.
  *  `fontSize` is the size an `em` or `ex` in it is of. */
 export function readProperty<K extends ReadPropertyName>(
-  prop: K, raw: string | null | undefined, warn: Warn = silent, fontSize = DEFAULT_FONT_SIZE,
+  prop: K, raw: string | null | undefined, warn: Warn = silent, fontSize = DEFAULT_FONT_SIZE, scaleOf?: UnitScale,
 ): PropertyValue<K> | undefined {
   if (raw == null) return undefined;
   const v = raw.trim();
   if (CSS_WIDE_KEYWORDS.has(v.toLowerCase())) return undefined;
-  return READ_PROPERTIES[prop].read(v, warn, prop, fontSize) as PropertyValue<K> | undefined;
+  return READ_PROPERTIES[prop].read(v, warn, prop, fontSize, scaleOf) as PropertyValue<K> | undefined;
 }
 
 export { CSS_WIDE_KEYWORDS };
@@ -182,11 +188,12 @@ export function isDeclarationInvalid(prop: string, value: string): boolean {
   return invalid ? invalid(v) : false;
 }
 
+const STROKE_LENGTHS: ReadonlySet<string> = new Set(['stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
+const strokeFeatureScale: UnitScale = (unit) => unit === '%' || isViewportUnit(unit) ? 1 : undefined;
+const fontFeatureScale: UnitScale = (unit) => isViewportUnit(unit) ? 1 : undefined;
+
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
 const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
-
-/** Whether a transform's length is one CSS takes, whatever it comes to on the element. */
-const anyLength = (raw: string): number | null => pxLength(raw.replace(/[a-z]+$/i, (unit) => (isLengthUnit(unit) ? 'px' : unit)));
 
 /**
  * Whether a declaration of `prop: value` would change what this parser
@@ -198,11 +205,11 @@ const anyLength = (raw: string): number | null => pxLength(raw.replace(/[a-z]+$/
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
   const v = value.trim();
-  if (name === 'transform') return CSS_WIDE_KEYWORDS.has(v.toLowerCase()) || transformListOf(v, { width: 1, height: 1 }, anyLength) !== null;
-  if (!hasOwnKey(READ_PROPERTIES, name)) return false;
+  if (!hasOwnKey(READ_PROPERTIES, name)) return isPlacementRead(name, v);
   const word = v.toLowerCase();
   if (CSS_WIDE_KEYWORDS.has(word)) return true;
   if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;
-  return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
+  const scale = STROKE_LENGTHS.has(name) ? strokeFeatureScale : name === 'font-size' ? fontFeatureScale : undefined;
+  return readProperty(name, v, () => { warned = true; }, DEFAULT_FONT_SIZE, scale) !== undefined && !warned;
 }

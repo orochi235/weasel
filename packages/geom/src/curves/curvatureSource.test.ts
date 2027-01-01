@@ -5,7 +5,7 @@ import { bezierQuadratic } from './bezierQuadratic';
 import { spiro } from './spiro';
 import * as solver from '../paths/spiro';
 import { eulerAngleAt } from '../paths/eulerSpiral';
-import { smoothInHandle, smoothOutHandle } from './anchorHandles';
+import { segmentAt, smoothInHandle, smoothOutHandle } from './anchorHandles';
 import { curvatureSourceOf } from './curvatureSource';
 import { nurbs } from './nurbs';
 import type { SharedAnchor } from './types';
@@ -77,4 +77,12 @@ it('reads positions and handles as they were when the source was prepared', () =
   anchors[0].outHandle!.y = 100;
   anchors.pop();
   expect(source.pointAt(0.5)).toEqual(point);
+});
+
+it('starts the outgoing segment at every represented uniform join', () => {
+  for (let segments = 2; segments <= 64; segments++) {
+    for (let join = 1; join < segments; join++) {
+      expect(segmentAt(segments, join / segments)).toEqual({ segIdx: join, localT: 0 });
+    }
+  }
 });

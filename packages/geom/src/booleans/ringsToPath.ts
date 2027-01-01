@@ -6,7 +6,9 @@
 import { clipper } from './clipper';
 import { multiPolygonToPath, ringsAsDrawn, type Pair } from './adapter';
 import { bridge, type MeshEdge } from './meshOutline';
-import { coverageBoundary, mergeNear, samePointWithin } from './coverageBoundary';
+import { coverageBoundary, mergeNear } from './coverageBoundary';
+import { componentReach, coverageVertices } from './coverageReach';
+import { crossingsOf } from './edgeCrossings';
 import { heldAsFloat32, onEdgeWithin, vertexTree, verticesNear } from './meshJunctions';
 import type { PolygonPath } from '../path';
 
@@ -24,7 +26,7 @@ export function ringsToPath(rings: readonly ArrayLike<number>[]): PolygonPath {
   // So do the sides of a shape too thin to tell apart, until its points are welded and they cancel.
   const loops = coverageBoundary(edges);
   if (loops !== null) return ringsAsDrawn(loops);
-  const joined = touching(welded(rings));
+  const joined = touching(welded(rings, edges));
   const again = coverageBoundary(ringEdges(joined));
   if (again !== null) return ringsAsDrawn(again);
   const closed = joined.filter((ring) => ring.length >= 6).map(pairsOf);
@@ -32,10 +34,18 @@ export function ringsToPath(rings: readonly ArrayLike<number>[]): PolygonPath {
 }
 
 /** `rings` with the points `coverageBoundary` would take for one made one. */
-function welded(rings: readonly ArrayLike<number>[]): number[][] {
+function welded(rings: readonly ArrayLike<number>[], edges: readonly MeshEdge[]): number[][] {
   const xs: number[] = [], ys: number[] = [];
   for (const ring of rings) for (let k = 0; k + 1 < ring.length; k += 2) { xs.push(ring[k]!); ys.push(ring[k + 1]!); }
-  const to = mergeNear(xs.map((_, i) => i), (i): Pair => [xs[i]!, ys[i]!], samePointWithin(xs, ys));
+  const vertices = coverageVertices(edges);
+  const reach = componentReach(vertices, crossingsOf(edges));
+  const to = mergeNear(xs.map((_, i) => i), (i): Pair => [xs[i]!, ys[i]!], {
+    widest: reach.widest,
+    at: (i) => {
+      const id = vertices.get(xs[i]!, ys[i]!);
+      return id === undefined ? 0 : reach.at(id);
+    },
+  });
   let next = 0;
   return rings.map((ring) => {
     const out: number[] = [];

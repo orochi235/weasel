@@ -128,3 +128,17 @@ describe('a <tspan> with a non-scaling stroke', () => {
     expect(runs[1]?.stroke).toBeUndefined();
   });
 });
+
+it('takes the held paint transform from a retained paint', () => {
+  const stops = '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>';
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzl="urn:weasel-js:svg">
+    <defs>
+      <linearGradient id="hidden" gradientUnits="userSpaceOnUse" wzl:held="true" gradientTransform="translate(10 0)">${stops}</linearGradient>
+      <radialGradient id="visible" gradientUnits="userSpaceOnUse" wzl:held="true" gradientTransform="scale(2 3)">${stops}</radialGradient>
+    </defs>
+    <text><tspan visibility="hidden" fill="url(#hidden)">A</tspan><tspan fill="url(#visible)">B</tspan></text>
+  </svg>`;
+  const { nodes, warnings } = parseSvg(body);
+  expect(warnings).toEqual([]);
+  expect(nodes[0]).toMatchObject({ held: [2, 0, 0, 3, 0, 0] });
+});

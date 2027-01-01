@@ -42,6 +42,10 @@ export function arrangePlanar(lines: readonly LineSeg[]): { arr: Arrangement; cy
     arr.along.forEach((along, e) => {
       if (bad.has(cycles.piece[cycles.cycleOf[2 * e]])) for (const { seg } of along) again.add(seg);
     });
-    at = at.map((l, i) => (again.has(i) ? { ...l, noise: noiseOf(l) * WIDEN } : l));
+    at = at.map((l, i) => {
+      if (!again.has(i)) return l;
+      const { x, y } = noiseOf(l);
+      return { ...l, noise: { x: x * WIDEN, y: y * WIDEN } };
+    });
   }
 }

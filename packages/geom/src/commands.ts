@@ -91,9 +91,10 @@ export function forEachSegment(
     const opens = !open && cmd !== PATH_M && cmd !== PATH_Z;
     if (opens) { startX = px; startY = py; }
     open = cmd !== PATH_Z;
-    if (visit(cmd, ci, px, py, i, opens) === false) return;
+    const keepGoing = visit(cmd, ci, px, py, i, opens);
     const len = pathCommandCoordCount(cmd);
     if (len === undefined) throw new Error(`forEachSegment: unknown command code ${cmd}`);
+    if (keepGoing === false) return;
     if (len > 0) {
       px = coords[ci + len - 2];
       py = coords[ci + len - 1];

@@ -206,129 +206,137 @@ function reachesNoOther({ w, before: found, after, grid, index }: Step, op: Extr
 }
 
 function check(w: World, ops: readonly Op[], weights: Record<string, Record<string, number>>): void {
-  const { store, caches } = storeOf(w);
-  const grid = gridOf(w);
-  const failures: unknown[] = [];
-  const heard: PrefChange[][] = [];
-  store.subscribe((changes) => {
-    heard.push(changes);
-    try {
-      for (const { path, value } of changes) expect(value).toBe(store.get(path));
-    } catch (error) {
-      failures.push(error);
-    }
-  });
-  let before = nowIn(caches);
-  readsAsAsked(w, store, before, grid);
-  for (const op of ops) {
-    const { layer } = op;
-    const say = JSON.stringify({ op, before });
-    const reads = PATHS.filter((path) => path !== 'mode' || w.selectors.some(({ by }) => by === 'mode')).map((path) => [path, store.get(path)] as const);
-    const target = (path: string) => targetOf(w, before, path, layer);
-    for (const [path] of reads) {
-      const { why, by } = target(path);
-      expect(store.blocked(path, { layer }), `${path} ${say}`).toEqual(why && { why, ...(by ? { by } : {}) });
-    }
-    heard.length = 0;
-    const read = { ...('at' in op && op.at ? { at: op.at } : {}), ...(layer ? { layer } : {}) };
-    const under = 'path' in op && op.path !== undefined && op.path !== 'g' ? [op.path] : op.do === 'reset' ? reads.map(([path]) => path).filter((path) => op.path === undefined || path.startsWith('g.')) : ['g.n'];
+  const { store, caches, close } = storeOf(w);
+  try {
+    const grid = gridOf(w);
+    const failures: unknown[] = [];
+    const heard: PrefChange[][] = [];
+    store.subscribe((changes) => {
+      heard.push(changes);
+      try {
+        for (const { path, value } of changes) expect(value).toBe(store.get(path));
+      } catch (error) {
+        failures.push(error);
+      }
+    });
+    let before = nowIn(caches);
+    readsAsAsked(w, store, before, grid);
+    for (const op of ops) {
+      const { layer } = op;
+      const say = JSON.stringify({ op, before });
+      const reads = PATHS.filter((path) => path !== 'mode' || w.selectors.some(({ by }) => by === 'mode')).map((path) => [path, store.get(path)] as const);
+      const target = (path: string) => targetOf(w, before, path, layer);
+      for (const [path] of reads) {
+        const { why, by } = target(path);
+        expect(store.blocked(path, { layer }), `${path} ${say}`).toEqual(why && { why, ...(by ? { by } : {}) });
+      }
+      heard.length = 0;
+      const read = { ...('at' in op && op.at ? { at: op.at } : {}), ...(layer ? { layer } : {}) };
+      const under = 'path' in op && op.path !== undefined && op.path !== 'g' ? [op.path] : op.do === 'reset' ? reads.map(([path]) => path).filter((path) => op.path === undefined || path.startsWith('g.')) : ['g.n'];
 
-    if (op.do === 'set') store.set(op.path, op.value, { ...read, cascade: op.cascade });
-    else if (op.do === 'auto') store.setAuto('g.n', op.next, { layer });
-    else if (op.do === 'reset') {
-      const expected = op.path !== undefined && op.path !== 'g' ? store.resetReading(op.path, read) : undefined;
-      const wasAtReset = store.isAtReset(op.path, read);
-      store.reset(op.path, { ...read, cascade: op.cascade });
+      if (op.do === 'set') store.set(op.path, op.value, { ...read, cascade: op.cascade });
+      else if (op.do === 'auto') store.setAuto('g.n', op.next, { layer });
+      else if (op.do === 'reset') {
+        const expected = op.path !== undefined && op.path !== 'g' ? store.resetReading(op.path, read) : undefined;
+        const wasAtReset = store.isAtReset(op.path, read);
+        store.reset(op.path, { ...read, cascade: op.cascade });
+        const after = nowIn(caches);
+        if (expected && (!op.cascade || !op.at)) expect({ value: store.get(op.path!, read), origin: store.origin(op.path!, read) }, say).toEqual(expected);
+        // What a reset takes away is what fits: of the pref that is split, what the layer is read as holding.
+        const isKept = under.every((path) => target(path).why !== undefined || (path === 'g.n'
+          ? same(heldBy(w, before[target(path).index]![path]), heldBy(w, after[target(path).index]![path])) && typeof heldBy(w, before[target(path).index]![path]) === typeof heldBy(w, after[target(path).index]![path])
+          : same(before[target(path).index]![path], after[target(path).index]![path]) || before[target(path).index]![path] === 'gone'));
+        if (!op.cascade || !op.at) expect(wasAtReset, say).toBe(isKept);
+        t.count(isKept ? 'reset of nothing' : 'reset');
+      } else if (layer !== undefined) store[op.do](op.paths, { layer });
+
       const after = nowIn(caches);
-      if (expected && (!op.cascade || !op.at)) expect({ value: store.get(op.path!, read), origin: store.origin(op.path!, read) }, say).toEqual(expected);
-      // What a reset takes away is what fits: of the pref that is split, what the layer is read as holding.
-      const isKept = under.every((path) => target(path).why !== undefined || (path === 'g.n'
-        ? same(heldBy(w, before[target(path).index]![path]), heldBy(w, after[target(path).index]![path])) && typeof heldBy(w, before[target(path).index]![path]) === typeof heldBy(w, after[target(path).index]![path])
-        : same(before[target(path).index]![path], after[target(path).index]![path]) || before[target(path).index]![path] === 'gone'));
-      if (!op.cascade || !op.at) expect(wasAtReset, say).toBe(isKept);
-      t.count(isKept ? 'reset of nothing' : 'reset');
-    } else if (layer !== undefined) store[op.do](op.paths, { layer });
-
-    const after = nowIn(caches);
-    if (op.do === 'lock' || op.do === 'unlock') {
-      const index = w.layers.findIndex(({ name }) => name === layer);
-      const { canLock, readOnly } = w.layers[index] ?? { canLock: false, readOnly: true };
-      if (canLock && !readOnly) {
-        const had = locksOf(w, before, index);
-        const reaching = op.paths.filter((path) => reads.some(([leaf]) => (path === '' || leaf === path || leaf.startsWith(`${path}.`)) && mayHold(w, leaf, layer!)));
-        expect(new Set(locksOf(w, after, index)), say).toEqual(new Set(op.do === 'lock' ? [...had, ...reaching] : had.filter((path) => !op.paths.includes(path))));
-        t.count(op.do);
-      } else expect(after, say).toEqual(before);
+      if (op.do === 'lock' || op.do === 'unlock') {
+        const index = w.layers.findIndex(({ name }) => name === layer);
+        const { canLock, readOnly } = w.layers[index] ?? { canLock: false, readOnly: true };
+        if (canLock && !readOnly) {
+          const had = locksOf(w, before, index);
+          const reaching = op.paths.filter((path) => reads.some(([leaf]) => (path === '' || leaf === path || leaf.startsWith(`${path}.`)) && mayHold(w, leaf, layer!)));
+          expect(new Set(locksOf(w, after, index)), say).toEqual(new Set(op.do === 'lock' ? [...had, ...reaching] : had.filter((path) => !op.paths.includes(path))));
+          t.count(op.do);
+        } else expect(after, say).toEqual(before);
+      }
+      const written = new Set(op.do === 'lock' || op.do === 'unlock' ? [`${w.layers.findIndex(({ name }) => name === layer)} ${LOCKS_RECORD}`]
+        : under.filter((path) => target(path).why === undefined).map((path) => `${target(path).index} ${path}`));
+      // A write changes the one record it goes to, and a refused one none.
+      before.forEach((records, i) => [...new Set([...Object.keys(records), ...Object.keys(after[i]!)])].forEach((name) => {
+        if (!written.has(`${i} ${name}`) && records[name] !== after[i]![name]) expect.fail(`${name} of l${i} changed: ${say}`);
+      }));
+      if (op.do === 'set' || op.do === 'auto') t.count(target(op.do === 'set' ? op.path : 'g.n').why ?? 'written');
+      if (op.do === 'set' && target(op.path).why === undefined) {
+        const { index } = target(op.path);
+        const from = w.layers[index]!.name;
+        if (op.path === 'g.n' && after[index]!['g.n'] !== before[index]!['g.n']) expect(holdsUnlisted(w, unstamped(after[index]!['g.n'])), say).toBe(false);
+        if (isScope(op.value)) {
+          // It replaces the record whole. One holding nothing leaves no record, or a mark that the leaf is empty.
+          const [is, given] = [after[index]!['g.n'], heldBy(w, op.value)].map((record) => (isScope(record) ? heldBy(w, record) : record));
+          if (given !== NONE) expect(heldBy(w, is), say).toEqual(given);
+          else expect(['empty', NONE], say).toContain(heldBy(w, is));
+        } else if (op.value !== undefined) expect(after[index]![op.path], say).not.toBe(before[index]![op.path]);
+        if (!isScope(op.value) && (op.value !== undefined || canBeEmpty(w))) expect(store.get(op.path, { ...read, layer: from }), say).toBe(op.value);
+        if (op.path === 'g.n') reachesNoOther({ w, before, after, grid, index }, op);
+      }
+      if (op.do === 'reset' && under.includes('g.n') && target('g.n').why === undefined) {
+        reachesNoOther({ w, before, after, grid, index: target('g.n').index }, op);
+        const { index } = target('g.n');
+        if (!op.at) expect(after[index]).not.toHaveProperty(['g.n']);
+        // An option's own split goes once it holds nothing more.
+        const [emptyBefore, emptyAfter] = [before, after].map((now) => emptySplitsIn(w, unstamped(now[index]!['g.n'])));
+        expect(emptyAfter!.filter((path) => !emptyBefore!.includes(path)), say).toEqual([]);
+      }
+      if (op.do === 'auto' && w.auto && target('g.n').why === undefined) {
+        const { index } = target('g.n');
+        const [then, now] = [viewOf(w, before, grid, index), viewOf(w, after, grid, index)];
+        expect(now[0]!.isAuto, say).toBe(op.next);
+        // One that can't be empty is pinned at its default where auto read nothing.
+        if (!op.next) then.forEach(({ value }, i) => expect(now[i]!.value, say).toBe(value === undefined && !canBeEmpty(w) ? defaultOf(w) : value));
+        t.count(op.next ? 'turned auto' : 'pinned');
+      }
+      readsAsAsked(w, store, after, grid);
+      if (failures.length > 0) throw failures[0];
+      expect(heard.length, say).toBeLessThanOrEqual(1);
+      const told = new Set(heard.flat().map(({ path }) => path));
+      for (const [path, value] of reads) if (!Object.is(store.get(path), value)) expect([...told], say).toContain(path);
+      before = after;
     }
-    const written = new Set(op.do === 'lock' || op.do === 'unlock' ? [`${w.layers.findIndex(({ name }) => name === layer)} ${LOCKS_RECORD}`]
-      : under.filter((path) => target(path).why === undefined).map((path) => `${target(path).index} ${path}`));
-    // A write changes the one record it goes to, and a refused one none.
-    before.forEach((records, i) => [...new Set([...Object.keys(records), ...Object.keys(after[i]!)])].forEach((name) => {
-      if (!written.has(`${i} ${name}`) && records[name] !== after[i]![name]) expect.fail(`${name} of l${i} changed: ${say}`);
-    }));
-    if (op.do === 'set' || op.do === 'auto') t.count(target(op.do === 'set' ? op.path : 'g.n').why ?? 'written');
-    if (op.do === 'set' && target(op.path).why === undefined) {
-      const { index } = target(op.path);
-      const from = w.layers[index]!.name;
-      if (op.path === 'g.n' && after[index]!['g.n'] !== before[index]!['g.n']) expect(holdsUnlisted(w, unstamped(after[index]!['g.n'])), say).toBe(false);
-      if (isScope(op.value)) {
-        // It replaces the record whole. One holding nothing leaves no record, or a mark that the leaf is empty.
-        const [is, given] = [after[index]!['g.n'], heldBy(w, op.value)].map((record) => (isScope(record) ? heldBy(w, record) : record));
-        if (given !== NONE) expect(heldBy(w, is), say).toEqual(given);
-        else expect(['empty', NONE], say).toContain(heldBy(w, is));
-      } else if (op.value !== undefined) expect(after[index]![op.path], say).not.toBe(before[index]![op.path]);
-      if (!isScope(op.value) && (op.value !== undefined || canBeEmpty(w))) expect(store.get(op.path, { ...read, layer: from }), say).toBe(op.value);
-      if (op.path === 'g.n') reachesNoOther({ w, before, after, grid, index }, op);
-    }
-    if (op.do === 'reset' && under.includes('g.n') && target('g.n').why === undefined) {
-      reachesNoOther({ w, before, after, grid, index: target('g.n').index }, op);
-      const { index } = target('g.n');
-      if (!op.at) expect(after[index]).not.toHaveProperty(['g.n']);
-      // An option's own split goes once it holds nothing more.
-      const [emptyBefore, emptyAfter] = [before, after].map((now) => emptySplitsIn(w, unstamped(now[index]!['g.n'])));
-      expect(emptyAfter!.filter((path) => !emptyBefore!.includes(path)), say).toEqual([]);
-    }
-    if (op.do === 'auto' && w.auto && target('g.n').why === undefined) {
-      const { index } = target('g.n');
-      const [then, now] = [viewOf(w, before, grid, index), viewOf(w, after, grid, index)];
-      expect(now[0]!.isAuto, say).toBe(op.next);
-      // One that can't be empty is pinned at its default where auto read nothing.
-      if (!op.next) then.forEach(({ value }, i) => expect(now[i]!.value, say).toBe(value === undefined && !canBeEmpty(w) ? defaultOf(w) : value));
-      t.count(op.next ? 'turned auto' : 'pinned');
-    }
-    readsAsAsked(w, store, after, grid);
-    if (failures.length > 0) throw failures[0];
-    expect(heard.length, say).toBeLessThanOrEqual(1);
-    const told = new Set(heard.flat().map(({ path }) => path));
-    for (const [path, value] of reads) if (!Object.is(store.get(path), value)) expect([...told], say).toContain(path);
-    before = after;
+    agrees(w, store, before, grid);
+    weighs(w, store, before, weights);
+  } finally {
+    close();
   }
-  agrees(w, store, before, grid);
-  weighs(w, store, before, weights);
 }
 
 /** A list of one layer, against a bare cache: the same records, readings, and notices. */
 function isAsBare(w: World, ops: readonly Op[]): void {
   const cacheOf = () => createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: Object.entries(w.layers[0]!.records) });
   const sides = [storeOf(w), storeOf(w, cacheOf())];
-  const heard: PrefChange[][][] = [[], []];
-  sides.forEach(({ store }, i) => store.subscribe((changes) => { if (changes.length > 0) heard[i]!.push(changes); }));
-  const grid = gridOf(w);
-  for (const op of ops) {
-    if (op.do === 'lock' || op.do === 'unlock' || op.layer === 'nope') continue;
-    const said = sides.map(({ store }, i) => {
-      // Naming the only layer is the same as naming none.
-      const write = { ...('at' in op && op.at ? { at: op.at } : {}), ...('cascade' in op ? { cascade: op.cascade } : {}), ...(i === 0 && op.layer ? { layer: op.layer } : {}) };
-      const before = op.do === 'reset' ? [store.isAtReset(op.path, write), op.path !== undefined && op.path !== 'g' && store.resetReading(op.path, write)] : [];
-      if (op.do === 'set') store.set(op.path, op.value, write);
-      else if (op.do === 'auto') store.setAuto('g.n', op.next, write);
-      else if (op.do === 'reset') store.reset(op.path, write);
-      return JSON.stringify([before, store.values(), store.scope('g.n'), grid.map((at) => [store.get('g.n', { at }), store.origin('g.n', { at })])]);
-    });
-    expect(said[0]).toBe(said[1]);
-    expect(JSON.stringify(sides[0]!.caches[0]!.entries())).toBe(JSON.stringify(sides[1]!.caches[0]!.entries()));
-    expect(heard[0]).toEqual(heard[1]);
-    t.count('as a bare cache');
+  try {
+    const heard: PrefChange[][][] = [[], []];
+    sides.forEach(({ store }, i) => store.subscribe((changes) => { if (changes.length > 0) heard[i]!.push(changes); }));
+    const grid = gridOf(w);
+    for (const op of ops) {
+      if (op.do === 'lock' || op.do === 'unlock' || op.layer === 'nope') continue;
+      const said = sides.map(({ store }, i) => {
+        // Naming the only layer is the same as naming none.
+        const write = { ...('at' in op && op.at ? { at: op.at } : {}), ...('cascade' in op ? { cascade: op.cascade } : {}), ...(i === 0 && op.layer ? { layer: op.layer } : {}) };
+        const before = op.do === 'reset' ? [store.isAtReset(op.path, write), op.path !== undefined && op.path !== 'g' && store.resetReading(op.path, write)] : [];
+        if (op.do === 'set') store.set(op.path, op.value, write);
+        else if (op.do === 'auto') store.setAuto('g.n', op.next, write);
+        else if (op.do === 'reset') store.reset(op.path, write);
+        return JSON.stringify([before, store.values(), store.scope('g.n'), grid.map((at) => [store.get('g.n', { at }), store.origin('g.n', { at })])]);
+      });
+      expect(said[0]).toBe(said[1]);
+      expect(JSON.stringify(sides[0]!.caches[0]!.entries())).toBe(JSON.stringify(sides[1]!.caches[0]!.entries()));
+      expect(heard[0]).toEqual(heard[1]);
+      t.count('as a bare cache');
+    }
+  } finally {
+    for (const side of sides) side.close();
   }
 }
 

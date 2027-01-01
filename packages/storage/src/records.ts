@@ -1,11 +1,10 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, inOrder } from '@weasel-js/registry';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead, type FirstRead } from './firstRead';
 import { heldValues, HeldRecords } from './heldRecords';
 import { createLocalWrites, type RecordEdit } from './localWrites';
 import { onLeave } from './onLeave';
-import { inOrder } from './recordChanges';
-import { createRemote, stillHeld } from './remote';
+import { createRemote } from './remote';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 import { createWriteQueue } from './writeQueue';
 
@@ -80,6 +79,8 @@ export interface RecordCache {
 
 /** The parts of a cache only its opener uses. */
 export interface OwnedRecordCache extends RecordCache {
+  /** Whether the first read has yet to land, independently of write permissions. */
+  unread?(): boolean;
   /** Changes whenever a record held here does, by any writer or `seed`, and before any listener hears of it. No two
    *  caches holding records share one, so what was read from a cache is current while this is the same. */
   readonly revision: number;
@@ -166,11 +167,7 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
-      const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
-      // Skips every name with a write queued while unread, so those win.
-      remote.apply(records);
-      const changed = stillHeld(landed, values);
-      if (changed.length > 0) emitChanges(changed);
+      acceptFirstRead(records, prefix, local, remote);
       if (queue.size > 0) queue.schedule();
     },
     readBack: (keys) => remote.readBack(keys),
@@ -230,6 +227,7 @@ function buildCache(
 
   const cache: OwnedRecordCache = {
     prefix,
+    unread: firstRead.unread,
     get revision() {
       return values.revision;
     },
@@ -257,6 +255,15 @@ function buildCache(
     detached: () => detachedCopy(options, held.entries(), firstRead.unread()),
   };
   return { cache, readNow: firstRead.readNow };
+}
+
+function acceptFirstRead(
+  records: StorageChange[], prefix: string, local: Pick<ReturnType<typeof createLocalWrites>, 'land'>,
+  remote: Pick<ReturnType<typeof createRemote>, 'apply'>,
+): void {
+  const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
+  // Remote application skips the names whose replays just queued writes.
+  remote.apply(records, landed);
 }
 
 /** The records a cache holds, starting with `initial`, and those who hear of changes to them. */

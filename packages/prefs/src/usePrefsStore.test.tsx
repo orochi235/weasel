@@ -415,6 +415,33 @@ describe('usePrefsStore', () => {
     warn.mockRestore();
   });
 
+  it('ends pending readiness calls when another store still holds the cache', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { storage } = counted(new Map([['p.density', 20]]));
+    const other = { ...SCHEMA, name: 'Other' };
+    storage.listSync = () => { throw new Error('offline'); };
+    let land!: (records: [string, unknown][]) => void;
+    storage.list = () => new Promise((resolve) => { land = resolve; });
+    const first = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const second = renderHook(() => usePrefsStore(other, { storage, prefix: 'p.' }));
+    try {
+      const pending = first.result.current.read();
+      let ready = false;
+      void first.result.current.whenRead().then(() => { ready = true; });
+      await first.result.current.close();
+      expect(await pending).toBe(false);
+      await act(async () => {
+        land([['p.density', 20]]);
+        expect(await second.result.current.read()).toBe(true);
+      });
+      expect(ready).toBe(false);
+    } finally {
+      second.unmount();
+      first.unmount();
+      warn.mockRestore();
+    }
+  });
+
   it('resolves close as flush does, with whether every queued write landed', async () => {
     const { storage } = counted();
     const { result, unmount } = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));

@@ -7,9 +7,9 @@ import { isPrefScope, type PrefSelection, type PrefOverridesLookup, type PrefLea
 import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, prefStoredDefault, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import type { RecordEdit } from '@weasel-js/storage';
 import { prefStartsAuto } from './autoReset';
-import { dropCleared, encodeInfinity, encodeMember } from './encodeStored';
+import { dropCleared, encodeValue, encodeMember } from './encodeStored';
 import type { LayerCache } from './layers';
-import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
+import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, storedAsMember, type LeafRecord } from './leafRecord';
 import { migratedRecords, type PrefsMigration } from './migrated';
 import { mapProposed } from './repairedOverrides';
 import { resetScope, type ScopeReach } from './scopeReset';
@@ -26,6 +26,8 @@ export interface LeafWrite {
 /** A change to one record, and how it is made again on what a late first read finds there. */
 export interface RecordWrite {
   record: unknown;
+  was: unknown;
+  made(record: unknown): unknown;
   edit: RecordEdit;
 }
 
@@ -47,7 +49,7 @@ export function recordWrite(
     const read = migratedRecords(records, migrations);
     return read ? made(read.get(path)) : record;
   };
-  return { record, edit: { key, onto } };
+  return { record, was, made, edit: { key, onto } };
 }
 
 /** Whether `value`, a scope given for the leaf at `path`, is split in a way no store can read, warning if so. */
@@ -74,13 +76,14 @@ export interface PrefWritesSource {
 /** The `set` of a store with one layer. */
 export function prefWrites({ source, cache, version, migrations, selection }: PrefWritesSource): {
   set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
-  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+  pinRecord: (leaf: PrefLeaf, held: unknown) => unknown;
   /** The record of `stored`, already as a record holds it: none, `undefined`, for nothing. */
   recordOf: (stored: unknown) => unknown;
   /** The leaf's split default as a record holds it, where it has one it can hold. */
   unsetScope: (leaf: PrefLeaf) => unknown;
   /** What an option of the leaf reads where nothing is shared, as a record holds it. */
   unsharedOf: (leaf: PrefLeaf) => unknown;
+  storedOverridesOf: (leaf: PrefLeaf) => PrefOverridesLookup;
 } {
   /** The leaf's split default as stored, where it has one it can hold. */
   const unsetScope = (leaf: PrefLeaf): unknown => {
@@ -91,7 +94,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
   const unsharedOf = (leaf: PrefLeaf): unknown => encodeMember(leaf, prefStoredDefault(leaf));
   /** The leaf's override lists, each value one proposes as a record holds it: a write into one stores its others. */
   const storedOverridesOf = (leaf: PrefLeaf): PrefOverridesLookup => {
-    return (selector) => mapProposed(leaf, selector, prefOverridesOf(leaf, selector), (value) => encodeMember(leaf, value), (value) => readableScope(source, leaf, value) !== undefined);
+    return (selector) => mapProposed(source, leaf, selector, prefOverridesOf(leaf, selector), (value) => encodeMember(leaf, value));
   };
   // Nothing held is no record, which a stamp would turn into one.
   const recordOf = (held: unknown): unknown => (held === undefined ? undefined : stampRecord(held, version));
@@ -110,12 +113,12 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
   /** What a write to one option of a split leaf stored as `record` is made on top of, as stored; `undefined` for
    *  nothing held. */
   const baseOf = (leaf: PrefLeaf, record: LeafRecord): unknown => {
-    if (record.is === 'value') return record.value;
+    if (record.is === 'value') return storedAsMember(leaf, record.value);
     if (record.is === 'empty') return emptyMemberOf(leaf);
     if (record.is === 'unset' && !prefStartsAuto(leaf)) return unsetScope(leaf);
     const held = autoHeldOf(source, leaf);
     if (held === undefined && !canPinEmpty(leaf)) return unsetScope(leaf);
-    return mapScopeValues(held, (member) => encodeMember(leaf, member));
+    return mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member));
   };
   /** The record of a split leaf stored as `record` once the value `under` names is `value`, already encoded, and the options
    *  below it that `reach` cascades to are put back. */
@@ -138,7 +141,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
         cache.set(path, clearedRecordOf(leaf, dropUnlisted(mapScopeValues(value, (member) => encodeMember(leaf, member)), prefOverridesLookup(leaf))));
         return;
       }
-      const stored = encodeInfinity(leaf, value);
+      const stored = encodeValue(leaf, value);
       if (writtenSelectorsOf(source, leaf).length === 0) {
         // Holding nothing would read as the leaf's default or Auto.
         cache.set(path, stored === undefined && canPinEmpty(leaf) ? emptyRecord(version) : recordOf(stored));
@@ -154,9 +157,13 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     recordOf,
     unsetScope,
     unsharedOf,
-    pin: (path, leaf, held) => {
-      if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
-      else cache.set(path, recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member))));
+    storedOverridesOf,
+    pinRecord: (leaf, held) => {
+      if (held === undefined && canPinEmpty(leaf)) return emptyRecord(version);
+      const pinned = mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member));
+      // A split with no value at any option reads the default, which is then what is pinned.
+      const isBare = prefStoredDefault(leaf) !== undefined && dropCleared(pinned, prefOverridesLookup(leaf)) === undefined;
+      return recordOf(isBare ? unsharedOf(leaf) : pinned);
     },
   };
 }

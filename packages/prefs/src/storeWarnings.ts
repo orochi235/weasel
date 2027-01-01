@@ -1,6 +1,6 @@
 // What a store warns of as it opens, and once it is closed.
 
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
+import { LOCKS_RECORD, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { checkPrefConditions } from './conditionCheck';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes } from './splitCheck';
@@ -27,5 +27,15 @@ export function closedWarning(isClosed: () => boolean): (path: string | undefine
     if (!isClosed() || warned) return;
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
+  };
+}
+
+/** Warn once per layer about lock records that it cannot enforce. */
+export function ignoredLocksWarning(): (layer: { name: string; canLock: boolean }, records: { has(path: string): boolean }) => void {
+  const warned = new Set<string>();
+  return ({ name, canLock }, records) => {
+    if (canLock || warned.has(name) || !records.has(LOCKS_RECORD)) return;
+    warned.add(name);
+    console.warn(`[prefs] the layer "${name}" holds locks and was not opened with \`canLock\`; ignoring them`);
   };
 }

@@ -225,9 +225,11 @@ describe('createDispatcher', () => {
         invoker: { timing: 'immediate', run },
       };
       const ctx = makeCtx({ actions: makeRegistry([action]) });
-      expect(createDispatcher().resolveOnly(keyAEvent, ctx)?.params).toEqual(gated.at(-1));
+      expect(createDispatcher().resolveOnly(keyAEvent, ctx)?.params).toEqual({ at: 1 });
+      expect(gated[0]).toEqual({ at: 1, mods: NO_MODS });
       createDispatcher().handleInput(keyAEvent, ctx);
-      expect(run.mock.calls[0][1]).toEqual({ ...(gated.at(-1) as object), mods: NO_MODS });
+      expect(run.mock.calls[0][1]).toBe(gated.at(-1));
+      expect(tick).toBe(2);
     });
   });
 });

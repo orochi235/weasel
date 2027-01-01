@@ -150,3 +150,49 @@ describe('holding values in a store of several layers', () => {
     expect([store.get('n'), store.get('m')]).toEqual([0, 0]);
   });
 });
+
+it('keeps the default write destination held until release', () => {
+  const store = openPrefsSync(SCHEMA, { layers: [{ name: 'project', values: {} }, { name: 'user', values: {} }] });
+  const release = store.hold({ n: 50 });
+  store.setLayer('project', { storage: testStorage().storage });
+  expect(store.writes).toBeUndefined();
+  release();
+  expect(store.writes).toBe('project');
+});
+
+it('uses the replacement write destination when a new hold starts', () => {
+  const store = openPrefsSync(SCHEMA, { layers: [{ name: 'project', values: {} }, { name: 'user', values: {} }] });
+  const first = store.hold({ n: 50 });
+  store.setLayer('user', { storage: testStorage().storage });
+  const second = store.hold({ n: 60 });
+  expect(store.writes).toBe('user');
+  first();
+  expect(store.get('n')).toBe(60);
+  second();
+});
+
+it('holds a locked leaf in the layer that locks it even when the write layer is farther away', () => {
+  const store = openPrefsSync(SCHEMA, {
+    layers: [
+      { name: 'near', values: {} },
+      { name: 'project', values: {}, canLock: true, locks: ['n'] },
+      { name: 'user', storage: testStorage().storage },
+    ],
+  });
+  const release = store.hold({ n: 50 });
+  expect(store.isSet('n', { layer: 'project' })).toBe(true);
+  release();
+  expect(store.isSet('n', { layer: 'project' })).toBe(false);
+});
+
+it('holds dependent values under the selector that the store can read', () => {
+  const store = openPrefsSync(group({
+    mode: { ...MODE, layers: ['project'] },
+    gap: number({ scopes: [{ selector: 'mode' }] }),
+  }), { layers: [{ name: 'user', storage: testStorage().storage }] });
+  const before = store.get('mode');
+  const release = store.hold({ mode: before === 'dark' ? 'light' : 'dark', gap: 10 });
+  expect(store.get('mode')).toBe(before);
+  expect(store.get('gap')).toBe(10);
+  release();
+});

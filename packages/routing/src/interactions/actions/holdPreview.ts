@@ -8,10 +8,11 @@ import { checkEnabled } from './actionEnabled';
 import { resolveParams, type ActionDeps, type BindingOptions, type InvocationCtx, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { dynamicActionId, type DynamicActionId } from './actionIds';
 import { showPreview } from './showPreview';
+import { uiSourceParams } from '../dispatcher/running/invocationCtx';
 import { inView, isEligible } from '../dispatcher/routes/ranking';
 import { originOf, withImmediateOrigin, pressScopeOf, type PressScope } from './pressScope';
 import { pointOf, viewOf } from './runParams';
-import { runsInvoker, withInvocationSnapshot } from './tuning';
+import { runsInvoker, tunedParams, withInvocationSnapshot } from './tuning';
 
 /** The id {@link holdPreview} gives the hold of action `id`. Its params are the action's, which the schema does
  *  not name under this id, so it is a dynamic one. */
@@ -74,15 +75,21 @@ function holding(
 
 function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx, opts: BindingOptions | undefined): OngoingHandle {
   const scope = pressScopeOf(ctx) ?? from?.scopeFor() ?? { depsOf: () => ctx.deps, ruleCtx: () => undefined };
-  let uiParams = ctx.params;
+  const source = uiSourceParams(ctx);
+  let uiParams = source;
   const input = {
     ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}),
     mods: ctx.modifiers,
     ...(ctx.roles !== undefined ? { roles: ctx.roles } : {}),
     ...(ctx.gatePoint !== undefined ? { world: ctx.gatePoint } : {}),
   };
-  const withRun = <T>(live: Action, invoke: (deps: ActionDeps, params: Record<string, unknown>) => T) =>
-    withInvocationSnapshot(live, uiParams ?? { ...input, ...resolveParams(opts?.params) }, (params) => {
+  // Until an update replaces them, a control's params are read again under the hold's own tunings.
+  const givenNow = (): Record<string, unknown> => {
+    if (uiParams === undefined) return { ...input, ...resolveParams(opts?.params) };
+    return uiParams === source ? tunedParams([{ params: opts?.params }], source) : uiParams;
+  };
+  const withRun = <T>(live: Action, invoke: (deps: ActionDeps, params: Record<string, unknown>) => T, given = givenNow()) =>
+    withInvocationSnapshot(live, given, (params) => {
       const view = viewOf(params);
       const rule = inView(scope.ruleCtx(), view);
       if (rule !== undefined && !isEligible(live, rule)) return undefined;
@@ -90,9 +97,9 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       if (checkEnabled(live, deps, pointOf(params), params, view).enabled) return invoke(deps, params);
       return undefined;
     });
-  const preview = (live: Action | undefined) =>
-    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params))) ?? (() => {});
-  let hide = preview(action);
+  const preview = (live: Action | undefined, given?: Record<string, unknown>) =>
+    (live?.preview && withRun(live, (deps, params) => showPreview(live, (show) => show(deps, params)), given)) ?? (() => {});
+  let hide = preview(action, ctx.params);
   const current = () => from ? from.resolve() : action;
   return {
     onMove: (move) => {
@@ -107,7 +114,8 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       const live = current();
       const invoker = live?.invoker;
       if (live && invoker?.timing === 'immediate') withRun(live, (deps, params) => {
-        const origin = originOf(ctx) && { at: pointOf(params), viewId: viewOf(params), carried: undefined, scope };
+        const press = originOf(ctx);
+        const origin = press && { ...press, at: pointOf(params), viewId: viewOf(params), carried: undefined, scope };
         return withImmediateOrigin(deps, origin, () => invoker.run(deps, params));
       });
     },

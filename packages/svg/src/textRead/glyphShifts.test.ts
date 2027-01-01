@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
+import { registerFont, FIXTURE_FONT, setFontFallbackPolicy } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { bidi } from '@weasel-js/bidi';
 import { registerBidi } from '@weasel-js/text';
@@ -144,6 +144,19 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
   const set = (attrs: string, body = 'ABA') =>
     text(`<text font-family="inter" font-size="32" y="40"><tspan ${attrs}>${body}</tspan></text>`);
 
+  it('fits positions using the zero size of inherited runs', () => {
+    const { node, warnings } = text('<text font-family="inter" font-size="0" x="0 50">A<tspan font-size="32">B</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(perGlyph(node)?.[0]).toBe(50);
+  });
+
+  it('warns when only some glyph positions can be measured', () => {
+    setFontFallbackPolicy('none');
+    const parsed = text('<text font-family="inter" x="0 40 80">A中B</text>');
+    expect(parsed.warnings).toEqual([expect.stringMatching(/no loaded face measures its glyphs/)]);
+    expect(parsed.node.runs).toBeUndefined();
+  });
+
   it('reads each position as the spacing that puts the glyph there', () => {
     const { node, warnings } = set('x="0 30 50"');
     expect(warnings).toEqual([]);
@@ -237,7 +250,7 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     const line = (attrs: string) => text('<text font-family="inter" font-size="32" x="20" y="40" text-anchor="middle">'
       + `BAB<tspan x="200" ${attrs}>A</tspan></text>`);
     const flat = line('dy="0" data-weasel-lines="1"');
-    expect(flat.warnings).toEqual([]);
+    expect(flat.warnings).toEqual([expect.stringMatching(/starts at the box edge/)]);
     expect(flat.node.text).toBe('BAB\nA');
     expect(flat.node.x).toBeCloseTo(line('dy="40"').node.x);
     expect(perGlyph(flat.node)?.every((v) => v === undefined) ?? true).toBe(true);
@@ -482,4 +495,18 @@ describe('glyph lists in right-to-left text', () => {
     expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 2"> is not read: .* every glyph reads right to left/)]);
     expect(node.runs).toBeUndefined();
   });
+});
+
+it('takes the first glyph’s x after an empty line marker', () => {
+  expect(text('<text x="10"><tspan x="100" data-weasel-lines="1"/><tspan x="20">A</tspan></text>').node.x).toBe(20);
+});
+
+it.each(['', ' xml:space="preserve"'])('keeps an explicit trailing line with whitespace attributes %s', (space) => {
+  expect(text(`<text${space}>A<tspan x="0" dy="19" data-weasel-lines="1"/></text>`).node.text).toBe('A\n');
+});
+
+it('warns when a later line starts at an x different from the first line', () => {
+  const parsed = text('<text x="10" y="20">A<tspan x="40" y="40">B</tspan></text>');
+  expect(parsed.node.text).toBe('A\nB');
+  expect(parsed.warnings).toEqual([expect.stringMatching(/starts at the box edge/)]);
 });

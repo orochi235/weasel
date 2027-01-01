@@ -1,7 +1,7 @@
 // Which layer of a store a write goes to, and when it is refused. What it then
 // does to that layer's record is `storeWrites` and `storeResets`.
 
-import { compositeKey, deepEqual } from '@weasel-js/registry';
+import { compositeKey, createWarnOnce, deepEqual } from '@weasel-js/registry';
 import type { PrefLeaf, PrefSelection } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import type { LayerQueries, PrefReading } from './layerQueries';
@@ -84,11 +84,23 @@ type Reset = NonNullable<ReturnType<ReturnType<LeafEdits['resets']>>>;
  *  begin or end a hold, before the next. A closed store's go to its own copy. */
 function storesIn(layers: readonly StoreLayer[], caches: readonly LayerCache[], index: number, isClosed: () => boolean): (path: string, reset: Reset) => void {
   const began = layers[index]!.cache;
-  return (path, { record, edit }) => {
+  return (path, reset) => {
     const cache = isClosed() ? caches[index]! : began;
-    if (edit) cache.edit(path, record, edit);
-    else if (record === undefined) cache.delete(path);
-    else cache.set(path, record);
+    if (reset.edit === undefined) {
+      cache.delete(path);
+      return;
+    }
+    const current = cache.get(path);
+    let { record } = reset;
+    if (!Object.is(current, reset.was)) {
+      try {
+        record = reset.made(current);
+      } catch (error) {
+        console.error(`[prefs] could not reset "${path}" after its record changed`, error);
+        return;
+      }
+    }
+    cache.edit(path, record, reset.edit);
   };
 }
 
@@ -105,9 +117,10 @@ export function layerWrites({ source, layered, opened, layersNow, edits, caches,
     warned.add(known);
     console.warn(`[prefs] ${text}`);
   };
+  const warnMissing = createWarnOnce();
   const isLacking = (layer: string | undefined): boolean => layer !== undefined && indexOf(layer) < 0;
   const warnOfLacking = (path: string, layer: string): void =>
-    warnOnce(['refused', path, layer, 'layer'], `a write at "${path}" names the layer "${layer}", which the store does not have (${layers.map(({ name }) => name).join(', ')}); ignoring it`);
+    warnMissing(`[prefs] a write at "${path}" names the layer "${layer}", which the store does not have (${layers.map(({ name }) => name).join(', ')}); ignoring it`, compositeKey([path, layer]));
   /** Whether a write to the leaf is refused, warning if so. */
   const refuses = (path: string, leaf: PrefLeaf, layer: string | undefined): boolean => {
     const block = blockOf(path, leaf, layer);

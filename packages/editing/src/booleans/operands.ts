@@ -2,11 +2,11 @@
  * What each selected node gives a Boolean operation: its path, its outline
  * (a text node's glyphs), or the region its ink covers once a stroke is counted.
  */
-import type { Affine, Path, Scale2 } from '@weasel-js/geom';
+import { boundsOfPath, invert, transformPath, type Affine, type Path, type Rect, type Scale2 } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { PathPaint, NodeId, PaintedPath } from '@weasel-js/core';
-import { strokeRegion, strokeRegionOfLocal } from '@weasel-js/core';
+import { strokePartsOfLocal } from '@weasel-js/core';
 import type { BooleansReads } from './booleans';
 
 /**
@@ -41,6 +41,24 @@ export interface BooleanOperand {
   /** Set when a stroke went into `path`: what a result standing in for this
    *  operand wears, the stroke being part of its shape now. */
   paint?: PathPaint;
+  paintBox?: Rect;
+  paintMap?: Affine;
+  parts?: readonly BooleanPaintPart[];
+}
+
+/** An operand's painted region, with its original bounds-relative paint placement. */
+export interface BooleanPaintPart extends PaintedPath {
+  paintBox?: Rect;
+  paintMap?: Affine;
+}
+
+function localPath(path: Path, frame: Affine | null | undefined): Path {
+  const back = frame && invert(frame);
+  return back ? transformPath(path, back, { expandCorners: true }) : path;
+}
+
+function paintedParts({ path, paint, parts, paintBox }: BooleanOperand): readonly BooleanPaintPart[] {
+  return parts ?? (paint ? [{ path, ...paint, paintBox }] : []);
 }
 
 /** What `source` gives under `strokes`, or `undefined` when `'include'` finds it paints nothing. `local` is its path
@@ -56,13 +74,24 @@ function inkOf(
   const fill = resolveFill(source.fill);
   const stroke = resolveStroke(source.stroke);
   const unstroked = (): BooleanOperand | undefined => (strokes === 'include' && fill === null ? undefined : { path });
-  // A stroke with no paint draws no line, whatever heads it carries.
-  if (!stroke?.paint) return unstroked();
-  if (strokes === 'ignore' || (strokes === 'unfilled' && fill !== null)) return { path };
-  const opts = scale === undefined ? {} : { scale };
-  const ribbon = local ? strokeRegionOfLocal(local, stroke, frame, opts) : strokeRegion(path, stroke, frame, opts);
-  if (ribbon.commands.length === 0) return unstroked();
-  return { path: fill !== null ? pathUnion(path, ribbon) : ribbon, paint: { fill: fill ?? { paint: stroke.paint } } };
+  if (!stroke || strokes === 'ignore' || (strokes === 'unfilled' && fill !== null)) return unstroked();
+  const drawn = local ?? localPath(path, frame);
+  const box = boundsOfPath(drawn);
+  const strokesAsParts = strokePartsOfLocal(drawn, stroke, frame, { scale });
+  if (!strokesAsParts.length) return unstroked();
+  const parts: BooleanPaintPart[] = fill ? [{ path, fill, paintBox: box }] : [];
+  for (const part of strokesAsParts) {
+    if (part.paint === 'line') parts.push({ path: part.path, fill: { paint: stroke.paint }, paintBox: box });
+    else parts.push({ path: part.path, fill: { paint: part.paint }, paintBox: part.box, paintMap: part.map });
+  }
+  const main = parts[0]!;
+  return {
+    path: parts.length === 1 ? main.path : pathUnion(...parts.map((part) => part.path)),
+    paint: { fill: main.fill },
+    paintBox: main.paintBox,
+    paintMap: main.paintMap,
+    ...(parts.length > 1 && { parts }),
+  };
 }
 
 /**
@@ -82,16 +111,29 @@ export function resolveOperand(
   }
   const outline = adapter.getOutline?.(id);
   if (!outline) return undefined;
-  if (strokes === 'ignore') {
-    const whole = outline.path();
-    return inksAnything(whole) ? { path: whole } : undefined;
+  const frame = adapter.getStrokeFrame?.(id);
+  const parts = outline.parts().flatMap((source): readonly BooleanPaintPart[] => {
+    const ink = inkOf(source, strokes, frame, scale);
+    if (!ink) return [];
+    const box = outline.paintBox ?? boundsOfPath(localPath(source.path, frame));
+    return ink.paint ? paintedParts(ink).map((part) => part.paintMap ? part : { ...part, paintBox: box })
+      : [{ ...source, paintBox: box }];
+  });
+  if (parts.length === 0) {
+    if (strokes !== 'ignore') return undefined;
+    const path = outline.path();
+    return inksAnything(path) ? { path } : undefined;
   }
-  const inks = outline.parts().flatMap((p) => inkOf(p, strokes, adapter.getStrokeFrame?.(id), scale) ?? []);
-  if (inks.length === 0) return undefined;
-  const paint = inks.find((ink) => ink.paint)?.paint;
-  const whole = inks.length === 1 ? inks[0]!.path : pathUnion(...inks.map((ink) => ink.path));
+  const first = parts[0]!;
+  const whole = parts.length === 1 ? first.path : pathUnion(...parts.map(({ path }) => path));
   if (!inksAnything(whole)) return undefined;
-  return paint ? { path: whole, paint } : { path: whole };
+  return {
+    path: whole,
+    paint: { fill: first.fill, ...(first.stroke && { stroke: first.stroke }) },
+    paintBox: first.paintBox,
+    paintMap: first.paintMap,
+    ...(parts.length > 1 && { parts }),
+  };
 }
 
 const inksAnything = (path: Path): boolean => path.kind === 'rect' || path.commands.length > 0;

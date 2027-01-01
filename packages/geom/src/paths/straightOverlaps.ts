@@ -1,7 +1,8 @@
 /** Where edges run along one another, as cuts on each. */
-import type { Seg } from '../booleans/contourSegments';
-import { sharedStretch } from '../booleans/curveOverlap';
+import { derivSeg, type Seg } from '../booleans/contourSegments';
+import { crossingsOutsideStretch, sharedStretch } from '../booleans/curveOverlap';
 import { boxPairs } from './boxPairs';
+import { nearlyParallel } from '../scalar';
 import type { Point } from './cubicMath';
 import { straightRun, type StraightRun } from './straightCubic';
 import type { CubicSegment } from './cubicContours';
@@ -17,9 +18,8 @@ export interface Cut {
 /**
  * Cuts where two edges run along each other: each is cut where the other's
  * ends fall inside it, at that end's own point, so the shared stretch becomes
- * the same piece on both and `mergeRegion` keeps one of it. Answers whether
- * two given segments share a stretch with a curve among them, a pair whose
- * crossings along it are no crossings at all.
+ * the same piece on both and `mergeRegion` keeps one of it. Crossings outside
+ * a shared stretch are cut here, too, so the ordinary search can skip the pair.
  */
 export function overlapCuts(
   segs: readonly CubicSegment[], cuts: Cut[][], snap: number, frame?: Point,
@@ -44,12 +44,20 @@ function curvedOverlapCuts(segs: readonly CubicSegment[], runs: readonly (Straig
   for (const [i, j] of boxPairs(boxes, snap)) {
     const a = segs[i]!, b = segs[j]!;
     if (runs[i] && runs[j]) continue;
-    const stretch = sharedStretch(asSeg(a), asSeg(b), { x: snap, y: snap });
+    const sa = asSeg(a), sb = asSeg(b);
+    const stretch = sharedStretch(sa, sb, { x: snap, y: snap });
     if (!stretch) continue;
     for (const end of stretch) {
       const p: Pt = [end.p.x, end.p.y];
       cuts[i]!.push({ t: end.ta, p });
       cuts[j]!.push({ t: end.tb, p });
+    }
+    for (const { ta, tb, x, y } of crossingsOutsideStretch(sa, sb, stretch)) {
+      const da = derivSeg(sa, ta), db = derivSeg(sb, tb);
+      if (nearlyParallel(da.x, da.y, db.x, db.y)) continue;
+      const p: Pt = [x, y];
+      cuts[i].push({ t: ta, p });
+      cuts[j].push({ t: tb, p });
     }
     shared.add(pairKey(i, j, n));
   }

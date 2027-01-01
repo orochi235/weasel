@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
-import { ActionsProvider, DepRegistryProvider, InputScope, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
-import type { Action, ActionsRegistry, SelectionApi } from '@weasel-js/routing';
+import { ActionsProvider, DepRegistryProvider, InputScope, useActionsRegistry, useDepRegistry, useDepSource, type DepRegistry } from '@weasel-js/routing/react';
+import type { Action, ActionsRegistry, DepSchema, SelectionApi } from '@weasel-js/routing';
 import { createScene } from 'core/scene/scene';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
@@ -210,7 +210,8 @@ describe('useActionSet', () => {
   it('leaves clipboard.pasteEvent out while another call has ingest registered, and back in once it goes', () => {
     const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
     const ingest = [make('ingest')];
-    const paste = [make('clipboard.pasteEvent'), make('other')];
+    const custom = make('clipboard.pasteEvent');
+    const paste = [make('clipboard.pasteEvent'), custom, make('other')];
     let reg!: ActionsRegistry;
     function Probe({ withIngest, ingestFirst }: { withIngest: boolean; ingestFirst: boolean }) {
       reg = useActionsRegistry()!;
@@ -235,6 +236,7 @@ describe('useActionSet', () => {
       expect(ids()).toEqual(['ingest', 'other']);
       utils.rerender(view(false));
       expect(ids()).toEqual(['clipboard.pasteEvent', 'other']);
+      expect(reg.list().find((action) => action.id === custom.id)).toBe(custom);
       utils.rerender(view(true));
       expect(ids()).toEqual(['ingest', 'other']);
       utils.unmount();
@@ -289,3 +291,39 @@ describe('useActionSet yielding by scope', () => {
   });
 });
 
+
+it('tracks the list published by a child until that source is released', () => {
+  const fallback = createOperandList();
+  const first = createOperandList();
+  const second = createOperandList();
+  let registry!: DepRegistry;
+  function Published({ list }: { list: OperandsDep }) {
+    useDepSource('operands', () => list);
+    return null;
+  }
+  function Parent({ list }: { list?: OperandsDep }) {
+    registry = useDepRegistry();
+    useStandardDeps({ selection: fallback as unknown as DepSchema['selection'] });
+    return list && <Published list={list} />;
+  }
+  const view = (list?: OperandsDep) => <DepRegistryProvider><Parent {...(list ? { list } : {})} /></DepRegistryProvider>;
+  const screen = render(view());
+  screen.rerender(view(first));
+  const changed = vi.fn();
+  const stop = registry.subscribe!(changed);
+  act(() => { first.set(['first' as NodeId]); });
+  expect(changed).toHaveBeenCalledOnce();
+  screen.rerender(view(second));
+  changed.mockClear();
+  act(() => { first.set(['old' as NodeId]); });
+  expect(changed).not.toHaveBeenCalled();
+  act(() => { second.set(['second' as NodeId]); });
+  expect(changed).toHaveBeenCalledOnce();
+  screen.rerender(view());
+  changed.mockClear();
+  act(() => { second.set(['old' as NodeId]); });
+  expect(changed).not.toHaveBeenCalled();
+  act(() => { fallback.set(['fallback' as NodeId]); });
+  expect(changed).toHaveBeenCalledOnce();
+  stop();
+});

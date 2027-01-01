@@ -155,13 +155,16 @@ export type { ActionUnavailable } from './interactions/actions/action';
 export { reportRefusal, subscribeRefusals } from './interactions/actions/refusal';
 export type { Refusal } from './interactions/actions/refusal';
 export { actionBindings, bindAction, bindingOptionsOf } from './interactions/actions/binding';
-export type { GestureBinding, BindingOf, BoundGesture, BindingSource } from './interactions/actions/binding';
+export type { GestureBinding, BindingOf, BoundGesture, BoundSpec, BindingSource, KeyGestureSpec, WithoutKeyReach } from './interactions/actions/binding';
 export { dynamicActionId } from './interactions/actions/actionIds';
 export type {
-  ActionParamsOf, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
+  ActionParamsOf, DescriptorParams, DescriptorSettingsParams, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
 } from './interactions/actions/actionIds';
 export { defineAction } from './interactions/actions/defineAction';
-export type { ActionMembersOf, ActionOf, ActionSettingsOf, ActionVariantOf, PreviewParamsOf, StatedParamsMatch } from './interactions/actions/defineAction';
+export type {
+  ActionMembersOf, ActionOf, ActionSettingsOf, ActionVariantOf, PreviewParamsOf, SettingsActionOf, SettingsPatch, SettingsPatchValue,
+  StatedParamsMatch, VariantActionOf,
+} from './interactions/actions/defineAction';
 export { checkActive, checkEnabled } from './interactions/actions/actionEnabled';
 export type { ActionEnabledResult } from './interactions/actions/actionEnabled';
 export { createActionDeps } from './interactions/actions/buildDeps';

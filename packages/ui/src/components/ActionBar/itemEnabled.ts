@@ -9,7 +9,7 @@ import type { ActionScope } from '@weasel-js/routing/react';
  *  scope, when it has one, else from `depReg`, and empty with neither. */
 export function itemDepsFor(item: ActionItem, scope: ActionScope | null, depReg: DepRegistry | null): ActionDeps {
   if (scope) return scope.depsOf(item.action);
-  return depReg ? createActionDeps(item.action, depReg) : {};
+  return createActionDeps(item.action, depReg);
 }
 
 /** Hears everything that can change what {@link itemDepsFor} reads: the active scope's deps, following it as another

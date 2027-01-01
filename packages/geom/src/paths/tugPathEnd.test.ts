@@ -311,6 +311,7 @@ describe('lengthToward', () => {
     expect(lengthToward(set, end, 'curvature', around(Math.PI / 2))).toBeCloseTo((Math.PI / 2) * r, 3);
     // Past half a turn, a fresh measurement wraps back to negative; one continuing a
     // drag that was already most of the way round keeps going.
+    expect(lengthToward(set, end, 'curvature', around(Math.PI / 2), -1.4 * Math.PI * r)).toBeCloseTo(Math.PI * r / 2, 3);
     const far = around(1.5 * Math.PI);
     expect(lengthToward(set, end, 'curvature', far)).toBeLessThan(0);
     expect(lengthToward(set, end, 'curvature', far, 1.2 * Math.PI * r)).toBeCloseTo(1.5 * Math.PI * r, 3);
@@ -325,4 +326,27 @@ describe('lengthToward', () => {
     const { tangent } = pathEndFrame(set, { sub: 0, end: 'last' })!;
     expect(tangent.x * d.y - tangent.y * d.x).toBeCloseTo(0, 6);
   });
+});
+
+it('trims measured length on the drawn bevel from either end', () => {
+  for (const end of ['first', 'last'] as const) {
+    const set = pathToAnchors(new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build());
+    const corner = set.anchors[0][1];
+    corner.corner = { shape: 'bevel', radius: 30 };
+    expect(tugPathEnd(set, { sub: 0, end }, -90, 'tangent')).toBe(true);
+    const sub = set.anchors[0], tip = end === 'last' ? sub[sub.length - 1] : sub[0];
+    const run = 20 / Math.sqrt(2);
+    expect(tip.x).toBeCloseTo(end === 'last' ? 100 - run : 70 + run, 6);
+    expect(tip.y).toBeCloseTo(end === 'last' ? 30 - run : run, 6);
+    expect(sub).toContain(corner);
+    expect(corner.corner).toBeUndefined();
+  }
+});
+
+it('holds a clamped bevel when growing its short edge', () => {
+  const set = pathToAnchors(new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 20).build());
+  const corner = set.anchors[0][1];
+  corner.corner = { shape: 'bevel', radius: 30 };
+  expect(tugPathEnd(set, { sub: 0, end: 'last' }, 40, 'tangent')).toBe(true);
+  expect(corner.corner?.radius).toBeCloseTo(20);
 });

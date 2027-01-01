@@ -40,6 +40,7 @@ export interface FormPlaces {
   asked: string;
   option: string;
   layers: readonly PrefLayerInfo[];
+  layered: boolean;
   /** The layer the form is on, in a store of several or where the choice `namesOnly`. */
   layer: PrefLayerInfo | undefined;
   placeOf(path: string, leaf: PrefLeaf): LeafPlace;
@@ -74,7 +75,8 @@ export function formPlaces(store: Pick<PrefsStore<PrefGroup>, 'schema' | 'layers
   const { selector, option: asked = PREF_ELSE } = choice;
   const layers = store.layers();
   const named = (name: string | undefined): PrefLayerInfo | undefined => layers.find((layer) => layer.name === name);
-  const layer = layers.length > 1 || choice.namesOnly ? named(choice.layer) ?? named(store.writes) ?? layers[0] : undefined;
+  const layered = layers.length > 1;
+  const layer = layered || choice.namesOnly ? named(choice.layer) ?? named(store.writes) ?? layers[0] : undefined;
   const isOption = selector === undefined || admitted.has(selector) || !!options.get(selector)?.includes(asked) || !!groups.get(selector)?.includes(asked);
   const option = isOption ? asked : PREF_ELSE;
 
@@ -84,13 +86,13 @@ export function formPlaces(store: Pick<PrefsStore<PrefGroup>, 'schema' | 'layers
     return locker >= 0 && layers[locker] !== layer;
   };
   return {
-    leaves, selector, asked, option, layers, layer,
+    leaves, selector, asked, option, layers, layered, layer,
     placeOf: (path, leaf) => {
       const own = layer ? { layer: layer.name } : {};
       const from = isLockedOut(path, leaf) ? {} : own;
       const declared = (declaredSelectorsOf(leaf) ?? []).filter((by) => options.has(by) || admitted.has(by));
       const index = selector === undefined ? -1 : declared.indexOf(selector);
-      if (index < 0) return { leaf, read: from, edit: own, reset: selector === undefined || option === PREF_ELSE ? own : undefined };
+      if (index < 0) return { leaf, read: from, edit: own, reset: selector === undefined || asked === PREF_ELSE ? own : undefined };
       const [outer, inner] = [declared.slice(0, index), declared.slice(index + 1)];
       // A value stored before the leaf's scopes changed is still split by a selector it has dropped.
       const dropped = [...options.keys(), ...admitted].filter((by) => !declared.includes(by) && by !== path);

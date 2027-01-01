@@ -9,7 +9,7 @@ import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 /** Every record of `cache` but the version's and the locks', as a nested tree of unrepaired values. */
 export function storedRecords(cache: StoreCache): Record<string, unknown> {
   const tree: Record<string, unknown> = {};
-  const branches = new WeakSet<object>([tree]);
+  const branches = new Set<object>([tree]);
   for (const [name, record] of cache.entries()) {
     if (name === VERSION_RECORD || name === LOCKS_RECORD || isAutoRecord(record) || isEmptyRecord(record)) continue;
     const value = recordValue(record);
@@ -31,5 +31,6 @@ export function storedRecords(cache: StoreCache): Record<string, unknown> {
     const last = parts[parts.length - 1]!;
     if (!branches.has(getOwn(cursor, last) as object)) setOwnPrefValue(cursor, last, value);
   }
+  for (const branch of branches) Object.freeze(branch);
   return tree;
 }

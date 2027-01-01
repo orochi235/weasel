@@ -1,5 +1,6 @@
 import type { Action, ActionVariant } from './action';
 import type { ActionSettings } from './actionSettings';
+import { bindAction } from './binding';
 import { defineAction } from './defineAction';
 import type { CommandOptions, CommandSettings } from './useCommand';
 
@@ -21,6 +22,7 @@ declare module '../../index' {
   interface ActionParamSchema {
     'test.flip': { axis: 'x' | 'y' };
     'test.mirror': { axis: 'x' | 'y' };
+    'test.stroke': { stroke: { color: string; width: number }; stops: { at: number }[]; date: Date };
   }
 }
 
@@ -35,3 +37,31 @@ defineAction<'test.flip' | 'test.mirror', FlipParams>({ id: 'test.flip', label: 
 defineAction<'test.unknown', { axis: number }>({ id: 'test.unknown', label: 'Unknown' });
 declare const runtimeId: string;
 defineAction<string, { axis: number }>({ id: runtimeId, label: 'Runtime' });
+
+// @ts-expect-error a drag cannot request keyboard-only reach
+bindAction({ kind: 'drag' }, 'test.flip', { over: true });
+// @ts-expect-error a click cannot request access to text fields
+defineAction({ id: 'test.flip', label: 'Flip', defaultBinding: [{ spec: { kind: 'click' }, opts: { inFields: true } }] });
+
+defineAction({
+  id: 'test.stroke', label: 'Stroke',
+  settings: { ...settings, params: () => ({ stroke: { width: 1 } }) },
+  invoker: { timing: 'immediate', run: (_deps, params) => {
+    // @ts-expect-error a settings patch can contain stroke without its color
+    params?.stroke?.color.toUpperCase();
+    params?.stops?.[0]?.at.toFixed();
+    params?.date?.toISOString();
+  } },
+});
+
+defineAction<'test.flip' | 'test.stroke'>({
+  id: 'test.flip', label: 'Flip',
+  // @ts-expect-error the supplied parameters must work for both IDs
+  variants: [{ key: 'wide', label: 'Wide', params: { stroke: { color: 'red', width: 3 }, stops: [], date: new Date() } }],
+});
+
+defineAction<'test.flip' | 'test.stroke'>({
+  id: 'test.flip', label: 'Flip',
+  // @ts-expect-error stroke is not a settings field common to both IDs
+  settings: { ...settings, params: () => ({ stroke: { width: 1 } }) },
+});

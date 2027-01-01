@@ -23,6 +23,7 @@ function pressInput(
   const core = {
     canvas: surface,
     routeAt: () => {}, routeDown: () => {}, routeRelease, routedView: () => null, setRoutedView: () => {},
+    saveRoute: () => ({ id: viewId }), restoreRoute: () => true,
     toWorld: (x: number, y: number) => ({ x, y }), toViewLocal: (x: number, y: number) => ({ x, y }),
     toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: viewId }),
     dispatch: (ev: InputEvent) => { onDispatch?.(ev); return 'unhandled'; }, dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
@@ -32,7 +33,7 @@ function pressInput(
   const input = pointerInput(core, {
     longPress: () => undefined, kitSettings: () => ({ get: () => undefined }) as unknown as KitSettingsStore,
     onClick: () => onClick, onDoubleClick: () => onDoubleClick, clicks: { last: null },
-    hover: { moved: () => {}, released, canceled: () => {}, onLeave: () => {} },
+    hover: { pressed: () => {}, moved: () => {}, released, canceled: () => {}, onLeave: () => {} },
     controls: () => 'leave', presses: () => 'all', secondaryDrags: false,
   });
   const down = new PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true });

@@ -119,3 +119,18 @@ describe('raiseRuns', () => {
     expect(line).toEqual([{ text: 'ab' }, { text: 'c', baselineShift: 0.5 }]);
   });
 });
+
+it('opens a line for a return to the start inside a tspan’s own list', () => {
+  const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><text><tspan x="20 20" y="30 60">AB</tspan></text></svg>');
+  expect(nodes[0]).toMatchObject({ text: 'A\nB' });
+});
+
+it('keeps a vertical shift on its line when x is empty', () => {
+  const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><text y="20">A<tspan x="" dy="5">B</tspan></text></svg>');
+  expect(nodes[0]).toMatchObject({ text: 'AB' });
+});
+
+it('keeps an upward move at an absolute x on its original line', () => {
+  const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><text x="20" y="40">A<tspan x="80" dy="-5">B</tspan></text></svg>');
+  expect(nodes[0]).toMatchObject({ text: 'AB' });
+});

@@ -62,6 +62,12 @@ describe('locking', () => {
     expect([warnings().length, store.layers()[1]!.locks]).toEqual([1, ['gates']]);
   });
 
+  it('does not warn that a group lock covers a leaf the layer cannot hold', () => {
+    const { store } = make(schema, { project: { [LOCKS_RECORD]: ['gates'] } });
+    store.unlock('gates.min', { layer: 'project' });
+    expect(warnings()).toEqual([]);
+  });
+
   it('of a closed store, or a write to it, changes what it reads and no cache, and warns once', async () => {
     const { store, entries } = make(schema, { project: { n: 9 }, user: { n: 5 } });
     await store.close();

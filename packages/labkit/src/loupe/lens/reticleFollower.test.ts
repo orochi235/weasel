@@ -24,6 +24,20 @@ describe('reticleFollower', () => {
     ]);
   });
 
+  it('keeps the reticle in successive previews at the same resized body size', () => {
+    const follower = reticleFollower(scene);
+    const poses = new Map([['a:body', wider]]);
+    const preview = follower.preview(poses, new Map());
+    const reticle = requireValue(preview.at(0));
+    const hold = scene.overrides.hold();
+    hold.set([[reticle.id as never, reticle.pose as typeof wider]]);
+    try {
+      expect(follower.preview(poses, new Map())).toEqual(preview);
+    } finally {
+      hold.drop();
+    }
+  });
+
   it('adds nothing for a body that only moved', () => {
     const moved = { ...poseOf('a:body'), x: 0 };
     expect(reticleFollower(scene).preview(new Map([['a:body', moved]]), new Map())).toEqual([]);

@@ -2,7 +2,7 @@
  * The two halves of `useStandardActions`, apart from the action list it
  * defaults to, so a canvas that names its own set never loads the kit's.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { useActionsRegistry, useOptionalActiveToolContext, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
@@ -68,11 +68,30 @@ export function useStandardDeps(deps: StandardDeps): void {
     return () => { for (const u of unregisters) u(); };
   }, [depReg, depsRef, activeToolCtxRef]);
 
-  const { scene, history, operands } = deps;
+  const { scene, history } = deps;
   useEffect(() => scene?.subscribe(() => depReg?.changed?.()), [scene, depReg]);
   useEffect(() => history?.subscribe(() => depReg?.changed?.()), [history, depReg]);
-  // A provider that says when its ids change is heard between renders; one that does not is keyed below.
-  useEffect(() => operands?.subscribe?.(() => depReg?.changed?.()), [operands, depReg]);
+  const followOperands = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    if (!depReg) return;
+    let current: DepSchema['operands'] | undefined;
+    let stop: (() => void) | undefined;
+    const follow = () => {
+      const next = depReg.get('operands');
+      if (next === current) return;
+      stop?.();
+      current = next;
+      stop = next?.subscribe?.(() => depReg.changed?.());
+    };
+    const unsubscribe = depReg.subscribe?.(follow);
+    followOperands.current = follow;
+    return () => {
+      followOperands.current = undefined;
+      unsubscribe?.();
+      stop?.();
+    };
+  }, [depReg]);
+  useEffect(() => { followOperands.current?.(); });
   const selected = deps.selection?.current;
   // Operands key on the ids they answer, not the provider: a host may build one inline each render.
   const operandsKey = deps.operands === undefined ? NO_OPERANDS : compositeKey(deps.operands.get());
@@ -120,12 +139,13 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
     if (!reg || !depReg) return;
     const out = new Set(excludedRef.current);
     const live = actionsRef.current.filter((a) => !out.has(a.id));
-    const yielding = live.filter((a) => getOwn(YIELDS_TO, a.id) !== undefined);
+    const yielding = new Map<string, Action>();
+    for (const a of live) if (getOwn(YIELDS_TO, a.id) !== undefined) yielding.set(a.id, a);
     const unregisters: Array<() => void> = [];
     let stopYielding = () => {};
     try {
-      for (const a of live) if (!yielding.includes(a)) unregisters.push(reg.register(a));
-      if (yielding.length > 0) stopYielding = yieldWhileRegistered(reg, yielding);
+      for (const a of live) if (!yielding.has(a.id)) unregisters.push(reg.register(a));
+      if (yielding.size > 0) stopYielding = yieldWhileRegistered(reg, [...yielding.values()]);
     } catch (error) {
       // A rejected action throws before React has a cleanup to call: release what went in ahead of it.
       for (const u of unregisters) u();

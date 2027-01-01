@@ -1,3 +1,4 @@
+import { parseBoxShadow } from '@weasel-js/theme';
 import type { Path } from '@weasel-js/geom';
 import { pathContainsPoint } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +13,31 @@ function ring(spread: number): Path {
   const child = (group as { children: { path: Path }[] }).children[0]!;
   return child.path;
 }
+
+it.each([0, 6])('keeps the outer shadow outside the rounded border box with blur %s', (blur) => {
+  const [outer] = boxShadowCommands(box, 2, [{ ...shadow(4), inset: false, blur }], 'black').under;
+  expect(outer?.kind).toBe('group');
+  const clip = (outer as { clip?: Path }).clip;
+  expect(clip).toBeDefined();
+  expect(pathContainsPoint(clip!, 5, 5)).toBe(false);
+  expect(pathContainsPoint(clip!, -2, 5)).toBe(true);
+});
+
+it('clips an inset shadow to the separate radii of each padding corner', () => {
+  const border = { x: 0, y: 0, width: 100, height: 50 };
+  const padding = { x: 2, y: 6, width: 94, height: 43 };
+  const [inset] = boxShadowCommands(border, 12, [shadow(1)], 'black', padding).over;
+  const { clip } = inset as { clip: Path };
+  expect(pathContainsPoint(clip, 6, 8)).toBe(true);
+  expect(pathContainsPoint(clip, 4, 7)).toBe(false);
+});
+
+it('draws a blurred shadow in an absolute Display P3 color', () => {
+  const layers = parseBoxShadow('0 4px 8px color(display-p3 1 0 0 / 50%)');
+  const [outer] = boxShadowCommands(box, 2, layers, 'black').under;
+  const stack = outer?.kind === 'group' ? outer.children[0] : undefined;
+  expect(stack?.kind === 'group' && stack.colorMatrix?.[18]).toBe(0.5);
+});
 
 describe('an inset box-shadow', () => {
   it('leaves the box less its spread unshadowed', () => {

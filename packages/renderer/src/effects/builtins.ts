@@ -7,7 +7,8 @@
  *
  *   effects={[...blur({ radius: 4 }), ...vignette({ amount: 0.6 })]}
  */
-import type { Effect } from './types';
+import type { Effect, EffectProgramHandle, EffectProgramSource } from './types';
+import { getProgramSource } from '../shaders/registerProgram';
 import { registerEffect } from './types';
 import { BLUR_EFFECT_WGSL, DILATE_EFFECT_WGSL, VIGNETTE_EFFECT_WGSL } from '../gpu/webgpu/wgsl/effects';
 
@@ -88,9 +89,17 @@ void main() {
 }
 `;
 
-const BLUR = registerEffect('weasel:blur', { glsl: BLUR_FRAG, wgsl: BLUR_EFFECT_WGSL });
-const VIGNETTE = registerEffect('weasel:vignette', { glsl: VIGNETTE_FRAG, wgsl: VIGNETTE_EFFECT_WGSL });
-const DILATE = registerEffect('weasel:dilate', { glsl: DILATE_FRAG, wgsl: DILATE_EFFECT_WGSL });
+function builtinEffect(id: string, source: EffectProgramSource): () => EffectProgramHandle {
+  const handle = { id, effect: true } as const;
+  return () => {
+    if (!getProgramSource(id)) registerEffect(id, source);
+    return handle;
+  };
+}
+
+const blurProgram = builtinEffect('weasel:blur', { glsl: BLUR_FRAG, wgsl: BLUR_EFFECT_WGSL });
+const vignetteProgram = builtinEffect('weasel:vignette', { glsl: VIGNETTE_FRAG, wgsl: VIGNETTE_EFFECT_WGSL });
+const dilateProgram = builtinEffect('weasel:dilate', { glsl: DILATE_FRAG, wgsl: DILATE_EFFECT_WGSL });
 
 /**
  * Gaussian blur, as a horizontal pass followed by a vertical one.
@@ -106,9 +115,10 @@ export function blur({ radius: asked }: { radius: number }): Effect[] {
   const radius = Number.isFinite(asked) ? asked : 0;
   // The outermost tap samples linearly, so it reads the texel past its offset too.
   const reach = Math.ceil(Math.abs(radius));
+  const program = blurProgram();
   return [
-    { program: BLUR, uniforms: { u_direction: [1, 0], u_radius: radius }, reach },
-    { program: BLUR, uniforms: { u_direction: [0, 1], u_radius: radius }, reach },
+    { program, uniforms: { u_direction: [1, 0], u_radius: radius }, reach },
+    { program, uniforms: { u_direction: [0, 1], u_radius: radius }, reach },
   ];
 }
 
@@ -119,7 +129,7 @@ export function blur({ radius: asked }: { radius: number }): Effect[] {
 export function vignette(
   { amount, feather = 0.6 }: { amount: number; feather?: number },
 ): Effect[] {
-  return [{ program: VIGNETTE, reach: 0, fills: true, screenAnchored: true, uniforms: { u_amount: amount, u_feather: Math.max(0, feather) } }];
+  return [{ program: vignetteProgram(), reach: 0, fills: true, screenAnchored: true, uniforms: { u_amount: amount, u_feather: Math.max(0, feather) } }];
 }
 
 /** The most device pixels {@link dilate} grows by; a larger radius draws as this one. */
@@ -135,5 +145,5 @@ export const DILATE_MAX_RADIUS = 32;
  */
 export function dilate({ radius: asked }: { radius: number }): Effect[] {
   const radius = Number.isFinite(asked) ? Math.min(Math.max(asked, 0), DILATE_MAX_RADIUS) : 0;
-  return [{ program: DILATE, uniforms: { u_radius: radius }, reach: Math.ceil(radius + 1) }];
+  return [{ program: dilateProgram(), uniforms: { u_radius: radius }, reach: Math.ceil(radius + 1) }];
 }

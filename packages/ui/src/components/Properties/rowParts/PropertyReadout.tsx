@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { paintKindOf } from '@weasel-js/paint-kinds';
 import { qty } from '@weasel-js/quantity';
 import { solidColorOf, INHERIT, withAlpha01 } from '@weasel-js/paint';
-import { fontWeightLabel } from '../../FontOptions/fontOptions';
+import { fontWeightLabel, useSelectedFontFamilyLabel } from '../../FontOptions/fontOptions';
 import { useFieldLocale } from '../../../useFieldLocale';
 import { defaultDisplay } from '../number/NumberControls';
 import type { PropertyControlProps, PropertyNumberFieldProps } from '../controls/fieldTypes';
@@ -11,6 +11,11 @@ import s from './PropertyReadout.module.css';
 import { attachesUnit, UnitSuffix } from '../controls/unitSuffix';
 import { useFieldControl } from '../../Field/fieldSemantics';
 
+/** Props for {@link PropertyReadout}: a field's own, with the callbacks that report an edit optional. */
+export type PropertyReadoutProps<P = PropertyControlProps> = P extends unknown
+  ? Partial<P> & Omit<P, 'onChange' | 'onInput' | 'onCancel' | 'onClear' | 'onOffset' | 'onUnitChange' | 'onAlphaChange' | 'onAlphaInput'>
+  : never;
+
 /**
  * A field shown as its value and nothing to edit it with: what a `readOnly`
  * field draws in place of its control. The words are the ones the control
@@ -18,7 +23,8 @@ import { useFieldControl } from '../../Field/fieldSemantics';
  * a color as a swatch beside its hex — so it reads as a value, not a control
  * someone switched off.
  */
-export function PropertyReadout(p: PropertyControlProps) {
+export function PropertyReadout<T extends string = string>(props: PropertyReadoutProps<PropertyControlProps<T>>) {
+  const p = props as unknown as PropertyReadoutProps;
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const base = p.kind === 'number' || p.kind === 'quantity' ? `${s.readout} ${s.number}` : s.readout;
   return (
@@ -28,7 +34,7 @@ export function PropertyReadout(p: PropertyControlProps) {
   );
 }
 
-function readoutBody(p: PropertyControlProps): ReactNode {
+function readoutBody(p: PropertyReadoutProps): ReactNode {
   if (p.mixed) return <span className={s.none}>Mixed</span>;
   if (p.unset) return none();
   switch (p.kind) {
@@ -57,8 +63,9 @@ function readoutBody(p: PropertyControlProps): ReactNode {
       return paintKindOf(p.value)?.label ?? p.value.kind;
     }
     case 'string':
-    case 'font-family':
       return p.value ? p.value : none();
+    case 'font-family':
+      return p.value ? <FontFamilyText value={p.value} weight={p.weight} style={p.fontStyle} /> : none();
     case 'font-weight':
       return p.value === undefined ? none() : fontWeightLabel(p.value);
     default: {
@@ -68,12 +75,16 @@ function readoutBody(p: PropertyControlProps): ReactNode {
   }
 }
 
+function FontFamilyText({ value, weight, style }: { value: string; weight?: number; style?: 'normal' | 'italic' }) {
+  return useSelectedFontFamilyLabel(value, weight, style);
+}
+
 function none(): ReactNode {
   return <span className={s.none}>—</span>;
 }
 
 /** A number as its editable field would show it, in the same locale. */
-function NumberText(p: PropertyNumberFieldProps): ReactNode {
+function NumberText(p: PropertyReadoutProps<PropertyNumberFieldProps>): ReactNode {
   const locale = useFieldLocale();
   if (typeof p.value !== 'number' || Number.isNaN(p.value)) return none();
   // `format` is a slider readout's text; a typed field never reads it.

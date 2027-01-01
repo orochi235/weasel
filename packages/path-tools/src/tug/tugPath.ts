@@ -90,6 +90,7 @@ export const tugPathAction = inPlane(defineAction({
   params: TUG_PATH_PARAMS,
   invoker: {
     timing: 'ongoing',
+    replays: true,
     start(ctx, opts): OngoingHandle<TugPathParams> {
       const edited = editedPath(ctx.deps);
       if (!edited) return {};

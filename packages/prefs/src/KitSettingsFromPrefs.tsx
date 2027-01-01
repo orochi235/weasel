@@ -16,8 +16,8 @@ import type { PrefsStore } from './store';
  * the component renders in, and the selectors' attributes are set on that
  * root's element — `<html>`, or the shadow host, matched as `:root` or
  * `:host`. That root is found from a hidden `<span>` rendered ahead of the
- * children. Both are rewritten on every store change and removed on unmount; an attribute another bridge on the
- * same root also sets stays, at that bridge's value, until it unmounts too.
+ * children. Both are rewritten on every store change and removed on unmount. When several bridges on the same root
+ * set an attribute, the most recently mounted of those bridges supplies its value.
  */
 export function KitSettingsFromPrefs<S extends PrefGroup>({
   store,

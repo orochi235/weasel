@@ -1,0 +1,558 @@
+{
+ "run": 2651,
+ "areas": [
+  {
+   "area": "prefs.hooks-notices",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hooks.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hooks.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hooks.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hooks.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrate.ts",
+        "packages/storage/src/records.ts",
+        "packages/prefs/src/lateLocks.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrate.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layerNotices.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layerNotices.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/kinds.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layeredSource.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Hold writes follow the effective selector (scour) | fixed 4bd5cad253",
+       "sha": "4bd5cad253"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Group patches apply selectors before scoped values (scour) | fixed 4bd5cad253",
+       "sha": "4bd5cad253"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Failed holds restore persistent writes (scour) | fixed 661ab4fc13",
+       "sha": "661ab4fc13"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Empty and action-only groups return stable objects (scour) | fixed d8ac4cdb3c",
+       "sha": "d8ac4cdb3c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Object patches preserve fields lifted from scalars (scour) | fixed 4bd5cad253",
+       "sha": "4bd5cad253"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Union replacements require their discriminator (scour) | fixed 4bd5cad253. `PrefGroupPatch` now takes the schema group as its type argument.",
+       "sha": "4bd5cad253"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Late lock edits see values and marks during migration (scour) | fixed 0628384a32",
+       "sha": "0628384a32"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Failed migrations preserve stored locks (scour) | fixed 0628384a32",
+       "sha": "0628384a32"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Proposed scopes report changes under the originating notice (scour) | fixed 3c7c875db8",
+       "sha": "3c7c875db8"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Locks report changes to scoped values and Auto state (scour) | fixed 354e1e0d66",
+       "sha": "354e1e0d66"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Replacing a host kind refreshes its layout traits (scour) | fixed c6d400c01d",
+       "sha": "c6d400c01d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Deleting a shared record announces the leaf once (scour) | fixed a21ec69506. Reconciliation visits each layer sharing the cache and reads its view of the changed records.",
+       "sha": "a21ec69506"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2651-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5398,
+       "total": 5398
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.0706561375000003,
+     "minutes": 20.91265625
+    }
+   ]
+  },
+  {
+   "area": "svg.textRead",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/textRead/flatText.ts",
+        "packages/svg/src/textRead/nestedTspans.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/text/tspanLines.ts",
+        "packages/svg/src/textRead/nestedTspans.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/text/tspanLines.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/text/tspanLines.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/text/tspanLines.ts",
+        "packages/svg/src/textRead/textWhitespace.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/measuredLine.ts",
+        "packages/svg/src/textRead/glyphShifts.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Flattened descendants retain preserved spaces (scour) | fixed 71f435ab31. The whitespace walk retains one reference per preserving element during import.",
+       "sha": "71f435ab31"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Unsupported later-line indents produce a warning (scour) | fixed 04248b27d9",
+       "sha": "04248b27d9"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Retained paints choose the held gradient transform (scour) | fixed a42841e5f3. Text with held gradients scans its retained paints once to select the transform.",
+       "sha": "a42841e5f3"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] A tspan’s own coordinate list can open a line (scour) | fixed f199d58f2c",
+       "sha": "f199d58f2c"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Upward moves at an absolute x stay on the original line (scour) | fixed f199d58f2c. The behavior is recorded in `docs/unruled.md`.",
+       "sha": "f199d58f2c"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] An empty x attribute preserves the baseline shift (scour) | fixed f199d58f2c",
+       "sha": "f199d58f2c"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Position fitting measures inherited zero-size runs at zero (scour) | fixed 0a6a3f6ed6",
+       "sha": "0a6a3f6ed6"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Empty line markers yield x placement to the first glyph (scour) | fixed add76560c3",
+       "sha": "add76560c3"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Descendant whitespace warnings reach the importer (scour) | fixed 6afc262de7",
+       "sha": "6afc262de7"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Explicit final blank lines survive whitespace collapse (scour) | fixed 6fe5700646",
+       "sha": "6fe5700646"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Fallback widths use effective script sizes (scour) | fixed 426ffd2006",
+       "sha": "426ffd2006"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Zero-size text chooses its fallback from retained characters (scour) | fixed f90f970f53",
+       "sha": "f90f970f53"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Absolute positions use the emitted shaping boundaries (scour) | fixed 04c2d39d42. With a registered shaper, fitting builds split runs and retains their cut positions during import.",
+       "sha": "04c2d39d42"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Partially measured position lists produce a warning (scour) | fixed c7d6eb1209. Fitting checks glyph coverage once per measured line and tracks shaped and zero-size slots.",
+       "sha": "c7d6eb1209"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2651-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5398,
+       "total": 5398
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.4157654937500004,
+     "minutes": 24.398098958333332
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.gestures",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Drag and wheel use the same scaled surface pixels (scour) | fixed b6295b9e30. The default mapper reads surface geometry for both ends of each drag delta.",
+       "sha": "b6295b9e30"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Synchronous handle changes redraw once per input (scour) | fixed f3342547c0. Nested notifications now publish when the outermost step finishes.",
+       "sha": "f3342547c0"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Disposal during reconciliation stops dispatch and redraw tracking (scour) | fixed eb4626351f",
+       "sha": "eb4626351f"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Unhandled events respect the first shared-surface key recipient (scour) | fixed c7bb0a49cb",
+       "sha": "c7bb0a49cb"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2651-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5398,
+       "total": 5398
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6902187125000001,
+     "minutes": 6.9708854166666665
+    }
+   ]
+  },
+  {
+   "area": "text-dom.harness",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/textEditTypes.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/selectionStyling.ts",
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Selection styling docs describe React render timing (scour) | fixed e60ae94482",
+       "sha": "e60ae94482"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Styling commands use the current edit’s mounted overlay (scour) | fixed b2de84cb8f. The no-op between sessions is recorded in `docs/unruled.md`.",
+       "sha": "b2de84cb8f"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2651-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 73,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5398,
+       "total": 5398
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.34510935625000005,
+     "minutes": 3.4854427083333333
+    }
+   ]
+  }
+ ],
+ "commit": "14a751a1352108c957c46655f6b66ac6a2314825",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T09:01:42.845Z"
+}

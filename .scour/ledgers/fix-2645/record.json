@@ -1,0 +1,523 @@
+{
+ "run": 2645,
+ "areas": [
+  {
+   "area": "ui.components.Properties.rowParts",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec63adb3f4588abb6090dee20afc1cfb45df1fc6",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/DialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/rowHelp.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/PropertyReadout.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/FontControls.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/NumberControls.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/RowScope.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Close after cancellation, scour | fixed `30b760e5df`",
+       "sha": "4e6d78bf8a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Stale settlement handlers, scour | fixed `30b760e5df`",
+       "sha": "4e6d78bf8a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Close from a previous opening, scour | fixed `30b760e5df`",
+       "sha": "4e6d78bf8a"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Native footer actions stay enabled, scour | fixed `2aa3b8e521`",
+       "sha": "3c723bb998"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Read-only dialog examples accept edits, scour | fixed `53747a68e2`",
+       "sha": "8653308f98"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Row help skips links, scour | fixed `a43310ee21`",
+       "sha": "2b8a44452f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Row help describes hidden controls, scour | fixed `a43310ee21`",
+       "sha": "2b8a44452f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Readouts lack help descriptions, scour | fixed `a43310ee21`",
+       "sha": "2b8a44452f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Help survives removal of its focused control, scour | fixed `d7bef2576f`",
+       "sha": "1c2798579f"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Readouts reject typed enum callbacks, scour | fixed `dfde038ae9`",
+       "sha": "37a08eb184"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Font readouts omit fallback information, scour | fixed `26059f43e4`",
+       "sha": "83864790ac"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Slider formatter output differs by mode, scour | fixed `2277e1aeba`",
+       "sha": "9a88c97442"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Auto gap differs from its help text, scour | fixed `877454bd01`",
+       "sha": "c686dac721"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour2645-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4745,
+       "total": 4745
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.06544035,
+     "minutes": 10.343632812500001
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Keycaps.diagram",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec63adb3f4588abb6090dee20afc1cfb45df1fc6",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyboardLayout.stories.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.stories.tsx",
+        "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx",
+        "packages/ui/src/components/Keycaps/KeyboardLayout.stories.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.tsx",
+        "packages/ui/src/components/Keycaps/KeyDiagram.test.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.test.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+        "packages/ui/src/components/Keycaps/KeyDiagram.browser.test.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.module.css"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyDiagram.module.css"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyBank.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/KeyBank.tsx",
+        "packages/ui/src/components/Keycaps/useLegendFit.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Comparison exposes unused Linger control, scour | fixed `99f39c6afa`",
+       "sha": "51dac78ba5"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Gallery exposes unused Modifier and Name controls, scour | fixed `99f39c6afa`",
+       "sha": "51dac78ba5"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Diagram previews ignore inferred controls, scour | fixed `99f39c6afa`",
+       "sha": "51dac78ba5"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Sequence gallery ignores Inline, scour | fixed `99f39c6afa`",
+       "sha": "51dac78ba5"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] JoinNone promises abutting chips, scour | fixed `2ce2f6a9b7`",
+       "sha": "0c2a1c326b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Gallery shows Mac shortcut names on other platforms, scour | fixed `8b386fb2f2`",
+       "sha": "12a82b2673"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Relative units resolve inconsistently, scour | fixed `400c6f7be4`",
+       "sha": "1c64b47068"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Empty icons suppress captions, scour | fixed `ae932751f6`. Memoized captions use storage proportional to the number of captioned keys drawn.",
+       "sha": "8627161bc0"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Native legends cause hydration mismatches, scour | fixed `3b4a76c5a1`",
+       "sha": "180f98cf99"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Held keys lack accessible state, scour | fixed `151c9a4b71`. Recorded the text-only accessibility ruling in `docs/unruled.md`.",
+       "sha": "82cbe233f8"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Repeated glyph loses its platform name, scour | fixed `09005fc8a1`",
+       "sha": "f2631f098b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] RTL prose reverses keyboard order, scour | fixed `d8dcf822c8`",
+       "sha": "29a4576058"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Explicit widths shrink in narrow rows, scour | fixed `4fc0470680`",
+       "sha": "de5dbf8748"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Fixed padding crowds compact legends, scour | fixed `400c6f7be4`",
+       "sha": "1c64b47068"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] KeyBank overpromises legend fitting, scour | fixed `349a2c7044`",
+       "sha": "c0ebe37382"
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "[D21] Portaled keys miss bank scale, scour | not a defect (no longer applies). `a32a19fb24` publishes the shared scale to portaled members.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] Preview overrides explicit modifier classification, scour | not a defect (no longer applies). `2fd2149833` preserves `modifier: false`, with a regression test.",
+       "sha": null
+      }
+     ],
+     "commits": 30,
+     "branch": "scour2645-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4745,
+       "total": 4745
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.39326815,
+     "minutes": 13.526289062499998
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.ops",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ec63adb3f4588abb6090dee20afc1cfb45df1fc6",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeStore.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/kitOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Child-list edits leave explicit readers stale, scour | fixed `a5ec742031`. Invalidation follows the affected parents and their transitive readers, with one parent invalidation per bulk removal.",
+       "sha": "d460e67892"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Undo invalidates the original parent, scour | fixed `a5ec742031`. Undo now uses the actual parent and incurs the same reader invalidation cost.",
+       "sha": "d460e67892"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour2645-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4745,
+       "total": 4745
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.1639139,
+     "minutes": 1.591328125
+    }
+   ]
+  }
+ ],
+ "commit": "ec63adb3f4588abb6090dee20afc1cfb45df1fc6",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T06:11:42.186Z"
+}

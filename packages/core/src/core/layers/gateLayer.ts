@@ -10,45 +10,48 @@ import type { RenderLayer } from './render';
 
 /** Options for `gateLayer`. */
 export interface GateLayerOptions<TData> {
-  /** The wrapped layer. Everything but `draw`, `hitTest`, `deps`, and `tiles`
-   *  flows through unchanged. */
+  /** The wrapped layer. */
   layer: RenderLayer<TData>;
   /** Returns `true` to render the layer this frame, `false` to skip. */
   visible: () => boolean;
 }
 
 const layerKeys = [
-  'id', 'label', 'draw', 'deps', 'defaultVisible', 'alwaysOn', 'space', 'subscribe', 'effects',
+  'id', 'label', 'draw', 'deps', 'visible', 'defaultVisible', 'alwaysOn', 'space', 'subscribe', 'effects',
   'retain', 'tiles', 'tilesWithin', 'hitTest', 'onUncapturedMove', 'onUncapturedLeave',
 ] as const satisfies readonly (keyof RenderLayer<unknown>)[];
 
 type LayerKey = keyof RenderLayer<unknown>;
 type CompleteKeys = Exclude<LayerKey, typeof layerKeys[number]> extends never ? readonly LayerKey[] : never;
 
+const sources = new WeakMap<object, object>();
+
+/** The source a layer walk can draw after it has checked the gate. */
+export function layerAfterGate<TData>(layer: RenderLayer<TData>): RenderLayer<TData> {
+  return (sources.get(layer) as RenderLayer<TData> | undefined) ?? layer;
+}
+
 /** Wrap a render layer so it only draws, and is only hit, while `visible()`
  *  is true. The predicate is consulted per frame. */
 export function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TData> {
   const { layer, visible } = opts;
+  const open = () => visible() && (layer.visible?.() ?? true);
+  const source = layerAfterGate(layer);
+  const draw: RenderLayer<TData>['draw'] = (...args) => open() ? source.draw(...args) : [];
+  const deps: NonNullable<RenderLayer<TData>['deps']> = (...args) => open() ? source.deps?.(...args) ?? [] : [];
+  const hitTest: NonNullable<RenderLayer<TData>['hitTest']> = (...args) => open() ? source.hitTest?.(...args) ?? null : null;
   const wrapped: RenderLayer<TData> = {
-    draw: (data, view, dims) => (visible() ? layer.draw(data, view, dims) : []),
-    get id() { return layer.id; },
-    get label() { return layer.label; },
-    get tiles() {
-      const tiles = layer.tiles;
-      if (!tiles) return undefined;
-      try {
-        return visible() ? tiles : undefined;
-      } catch {
-        // The live draw reports a failed predicate under the layer's id.
-        return undefined;
-      }
-    },
+    get id() { return source.id; },
+    get label() { return source.label; },
+    visible: open,
+    draw,
+    get deps() { return source.deps ? deps : undefined; },
+    get hitTest() { return source.hitTest ? hitTest : undefined; },
   };
-  if (layer.deps) wrapped.deps = (data, view, dims) => [visible(), ...layer.deps!(data, view, dims)];
-  if (layer.hitTest) wrapped.hitTest = (...args) => (visible() ? layer.hitTest!(...args) : null);
+  sources.set(wrapped, source);
   const bound = new WeakMap<WeakKey, unknown>();
   for (const key of layerKeys satisfies CompleteKeys) {
-    if (Object.hasOwn(wrapped, key) || key === 'deps' || key === 'hitTest') continue;
+    if (Object.hasOwn(wrapped, key)) continue;
     Object.defineProperty(wrapped, key, {
       enumerable: true,
       get() {

@@ -99,6 +99,7 @@ keyed `scene` when the config sets `objects` or the adapter declares no layers, 
 pre-built layer. `after: 'scene'` and `before: 'scene'` bracket the whole run. `layerVisibility` and
 `layerOrder` name these ids, so `{ 'scene:guides': false }` hides one scene layer in this view and stops it
 being picked here; it cannot show a layer the scene itself hides.
+The `scene:` prefix is reserved for generated anchors and can be used in `before` and `after`.
 
 `SceneSlotConfig`, at table depth (per-node drawing is [§4.6](06-painters.md)):
 
@@ -166,7 +167,8 @@ slot config.
 - **A dangling anchor or a cycle** sends the entry to the top with a `console.warn`. Entries anchored to it go
   with it, in their order.
 - **Both `after` and `before` throws**, as does a value under a non-standard key that is neither `{ layer }`,
-  `null`, nor `undefined`. An empty string names no anchor.
+  `null`, nor `undefined`. An empty string names no anchor. The grid, cell highlight, scene, and selection
+  overlay slots have fixed positions and reject anchors.
 
 ### Tool overlays
 
@@ -204,10 +206,10 @@ function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TData>;
 | `layer` | `RenderLayer<TData>` | The wrapped layer. |
 | `visible` | `() => boolean` | Read on every frame and every hit-test. |
 
-The wrapper draws nothing and hits nothing while `visible()` is false. Its `deps` gain `visible()` as a first
-entry, so a cached layer redraws when the gate flips, and a tiled layer stops being tiled while hidden. Every other
-field, `subscribe` and the hover callbacks included, passes through. A rule `chromeVisibility` can express
-belongs there instead.
+A closed gate removes the layer from painting and hit-testing, even if it is marked `alwaysOn`. A hidden
+layer contributes no compositing pass, and hover leave still clears any previous hover. Nested gates must
+all be open. `RenderLayer.visible` declares a live visibility gate for the layer walk.
+A rule `chromeVisibility` can express belongs there instead.
 
 ### Background fill
 

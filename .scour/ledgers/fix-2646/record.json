@@ -1,0 +1,534 @@
+{
+ "run": 2646,
+ "areas": [
+  {
+   "area": "svg.properties",
+   "ledgerCommit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cee21c1de19eefc44221a028d8e5cb4ee81873b3",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/color.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/color.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/properties.ts",
+        "packages/svg/src/properties/color.ts",
+        "packages/paint/src/color.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/textDecoration.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/unreadProperties.ts",
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/propertyText.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/properties/propertyText.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/textDecoration.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/unreadProperties.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/propertyText.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/propertyText.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/propertyPaint.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/parseLeaf.ts",
+        "packages/svg/src/binder/smilBinder.paints.test.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/properties/propertyLengths.ts",
+        "packages/svg/src/cascade/cascade.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/properties/fontSize.ts",
+        "packages/svg/src/properties/lengths.ts",
+        "packages/svg/src/properties/propertyLengths.ts",
+        "packages/svg/src/cascade/cascade.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/readPaint.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/lengths.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/references/viewport.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/properties/lengths.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPlacementSyntax.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/paint/readPaint.ts",
+        "packages/svg/src/cascade/dropped.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Escaped fragment URLs (scour) | fixed `b9e3ef88bc`",
+       "sha": "0c34638f5b"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Invalid paint-server fallback functions (scour) | fixed `5fd4b4daae`",
+       "sha": "9e2e03431f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Invalid color functions overriding valid paint (scour) | fixed `5fd4b4daae`",
+       "sha": "9e2e03431f"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Invalid functions overriding text decoration (scour) | fixed `5fd4b4daae`",
+       "sha": "9e2e03431f"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Percentage baseline shifts ignoring line height (scour) | fixed `e676e293c9`",
+       "sha": "772dcba757"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Out-of-range oblique angles (scour) | fixed `1a8e01a08a`",
+       "sha": "f44cb523dc"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Zero tab sizes with invalid units (scour) | fixed `1a8e01a08a`",
+       "sha": "f44cb523dc"
+      },
+      {
+       "id": "D55",
+       "verdict": "not a defect",
+       "line": "[D55] Negative decoration thickness (scour) | not a defect. The CSS grammar allows signed lengths and percentages, and the rendered thickness has a minimum of one device pixel. [CSS Text Decoration Level 4](https://drafts.csswg.org/css-text-decor-4/#propdef-text-decoration-thickness)",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Exponent-form zero word spacing (scour) | fixed `1a8e01a08a`",
+       "sha": "f44cb523dc"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Empty font-variant functions (scour) | fixed `b4aaf56a94`",
+       "sha": "abd005caab"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Ligature suppression reported as supported (scour) | fixed `dc5cefc617`",
+       "sha": "f60d9e6f54"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] External marker references dropped silently (scour) | fixed `0641c13686`",
+       "sha": "dcc111fb68"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Gap-first dashes at zero path length (scour) | fixed `27142c05a1`. A zero-pathLength dash animation examines its sampled pattern for the first positive entry. The choice to keep round and square starting caps is recorded in `docs/unruled.md`.",
+       "sha": "f3c097d9d0"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Viewport font size inconsistent with em geometry (scour) | fixed `bc4bb2e429`. Stroke import resolves viewport-relative values at the element drawing them, which can walk its viewport ancestors for each percentage dimension.",
+       "sha": "c90080664b"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Geometry rem lengths ignoring root font size (scour) | fixed `bc4bb2e429`. Stroke import resolves viewport-relative values at the element drawing them, which can walk its viewport ancestors for each percentage dimension.",
+       "sha": "c90080664b"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Stroke percentages ignoring the drawing viewport (scour) | fixed `bc4bb2e429`. Stroke import resolves viewport-relative values at the element drawing them, which can walk its viewport ancestors for each percentage dimension.",
+       "sha": "c90080664b"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Negative nested viewport sizes (scour) | fixed `f4926f32d1`. A nested viewport with a calculated dimension parses that expression when its extent is needed for a descendant percentage.",
+       "sha": "23c0a57d83"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Unconverted nested viewport sizes dropped silently (scour) | fixed `f4926f32d1`. A nested viewport with a calculated dimension parses that expression when its extent is needed for a descendant percentage.",
+       "sha": "23c0a57d83"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Transform feature queries accepting unconvertible units (scour) | fixed `43ba930bf3`",
+       "sha": "1e48b98438"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Feature queries rejecting supported geometry (scour) | fixed `43ba930bf3`",
+       "sha": "1e48b98438"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Paint-order warnings counting unresolved paint as ink (scour) | fixed `fc97698835`. Tspans with paint-order can resolve inherited fill and stroke for the diagnostic.",
+       "sha": "ea4cd88ff9"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2646-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 948,
+       "total": 948
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.2071725156250004,
+     "minutes": 26.494048437500005
+    }
+   ]
+  },
+  {
+   "area": "svg.geometry.placement",
+   "ledgerCommit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cee21c1de19eefc44221a028d8e5cb4ee81873b3",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/placeBoxNode.ts",
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/readImage.test.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/parseLeaf.ts",
+        "packages/svg/src/geometry/placeBox.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/readImage.ts",
+        "packages/svg/src/textRead/readText.ts",
+        "packages/svg/src/geometry/bakeTransforms.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/writtenAlike.ts",
+        "packages/svg/src/geometry/framedPath.ts",
+        "packages/svg/src/geometry/farBox.test.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/writtenAlike.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/writtenAlike.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/transform.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Shear lost on overflowing zero-width text (scour) | fixed `717920c40c`",
+       "sha": "68f7bc6a1d"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Tiny rotated images collapsing (scour) | fixed `717920c40c`",
+       "sha": "68f7bc6a1d"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Small translations lost during rotation detection (scour) | fixed `717920c40c`",
+       "sha": "68f7bc6a1d"
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "[D3] Singular transforms leaving full-size text and images (scour) | not a defect (no longer applies). The importer suppresses static text and images under singular transforms and retains the pose needed by animations.",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Distant painted-box edits mistaken for rounding (scour) | not a defect (no longer applies). The existing round-trip test verifies that a half-unit edit at `x=100000` survives.",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "[D2] Matching infinities failing painted-box comparison (scour) | not a defect (no longer applies). The comparison already uses `Object.is` for nonfinite values, and the infinite join-threshold round trip passes.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Shadow rounding masking edits to a text clip (scour) | fixed `18c1acd05e`",
+       "sha": "b0e132eb1d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Matrix serialization losing invertibility (scour) | fixed `d7d7c99aff`. Writing a matrix and comparing a framed part now check its linear coefficients to select precision.",
+       "sha": "750517d11d"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2646-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 948,
+       "total": 948
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8408276250000001,
+     "minutes": 10.092970833333334
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.matching",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cee21c1de19eefc44221a028d8e5cb4ee81873b3",
+     "defects": [
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] Disabled dispatcher retaining pointer tracking (scour) | fixed `80ce9ef323`",
+       "sha": "c2780f64d8"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Double-click memory surviving document adoption (scour) | fixed `93cb09857d`",
+       "sha": "d023676484"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] View subscription losing its receiver (scour) | fixed `322eac707d`",
+       "sha": "8fd8794233"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2646-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 948,
+       "total": 948
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.315310359375,
+     "minutes": 3.7848640625
+    }
+   ]
+  }
+ ],
+ "commit": "cee21c1de19eefc44221a028d8e5cb4ee81873b3",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T07:04:43.388Z"
+}

@@ -7,7 +7,9 @@ import { createLoupeActions, type LoupeInputApi } from '@weasel-js/loupe';
 import { isDev } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import type { ActionsRegistry } from '@weasel-js/routing';
-import { type RefObject, useMemo } from 'react';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import { type RefObject, useCallback, useMemo } from 'react';
+import { CameraScope } from '../../canvas/cameraScope';
 import { HostActions } from '../../canvas/HostActions';
 
 /** Props for `<LoupeGestures>`. */
@@ -22,20 +24,33 @@ export interface LoupeGesturesProps {
 }
 
 /** The loupes registered on each camera's registry. */
-const loupesOn = createPart((_registry: ActionsRegistry) => new Set<object>());
+const loupesOn = createPart((_registry: ActionsRegistry) => ({
+  active: new Set<{ input: LoupeInputApi }>(),
+  warned: false,
+}));
 
-/** Warns when a second loupe joins a camera's registry: their actions share ids, so only the newest takes input. */
-function claimSoleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => void) | undefined {
+function claimSoleLoupe(
+  registry: ActionsRegistry,
+  onCamera: boolean,
+  input: LoupeInputApi,
+): (() => void) | undefined {
   if (!onCamera) return undefined;
-  const token = {};
   const loupes = loupesOn(registry);
-  loupes.add(token);
-  if (loupes.size === 2 && isDev())
+  const previous = [...loupes.active].at(-1);
+  if (previous && !loupes.warned && isDev()) {
+    loupes.warned = true;
     console.warn(
       '[labkit] two loupes in one camera: only the newest aims, peeks and magnifies. Mount one loupe per camera.',
     );
+  }
+  const entry = { input };
+  loupes.active.add(entry);
+  if (previous?.input !== undefined && previous.input !== input) {
+    previous.input.leave();
+    previous.input.setPeeking(false);
+  }
   return () => {
-    loupes.delete(token);
+    loupes.active.delete(entry);
   };
 }
 
@@ -43,13 +58,19 @@ function claimSoleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => vo
  *  own anywhere else, which takes the wheel ahead of a camera nested in the host while the lens is up. */
 export function LoupeGestures({ hostRef, input, peekKey, dropping }: LoupeGesturesProps) {
   const actions = useMemo(() => createLoupeActions(input, peekKey), [input, peekKey]);
-  return (
+  const registry = useActionsRegistry();
+  const claim = useCallback(
+    (scope: ActionsRegistry, onCamera: boolean) => claimSoleLoupe(scope, onCamera, input),
+    [input],
+  );
+  const hostActions = (
     <HostActions
       hostRef={hostRef}
       actions={actions}
       pointer={dropping}
-      onRegistry={claimSoleLoupe}
+      onRegistry={claim}
       wheelFirst={input.shown}
     />
   );
+  return registry ? hostActions : <CameraScope own>{hostActions}</CameraScope>;
 }

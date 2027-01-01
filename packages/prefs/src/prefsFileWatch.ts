@@ -52,6 +52,7 @@ export function watchPaths(pathsNow: () => readonly string[], changed: () => voi
   const follow = (tries = 5): void => {
     let kept: Set<string>;
     try {
+      for (const { names } of open.values()) names.clear();
       kept = openAll();
     } catch (error) {
       // Deleted since it was found: another is the nearest now.

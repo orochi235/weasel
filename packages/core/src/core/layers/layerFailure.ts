@@ -1,18 +1,16 @@
-/**
- * What a layer's `draw` threw, and which layer threw it — or which layer group, when its
- * `effects` thunk threw. A throw that escaped
- * the frame loop would take the whole frame with it, every other layer
- * included.
- */
+/** A failed layer draw or layer/group effects evaluation. */
 export interface LayerDrawFailure {
   layerId: string;
   error: unknown;
+  stage: 'draw' | 'effects';
+  owner: 'layer' | 'group';
 }
 
-/** Log a layer's failed draw to the console: what `drawLayers` does with one when its caller gives no handler. */
-export function reportLayerFailure({ layerId, error }: LayerDrawFailure): void {
-  console.error(
-    `[weasel] layer "${layerId}" threw while drawing; it painted nothing this frame.`,
-    error,
-  );
+/** Log the frame's fallback when the caller provides no error handler. */
+export function reportLayerFailure({ layerId, error, stage, owner }: LayerDrawFailure): void {
+  const label = owner === 'group' ? 'layer group' : 'layer';
+  const detail = stage === 'effects'
+    ? 'threw while resolving effects; it drew without effects this frame.'
+    : 'threw while drawing; it painted nothing this frame.';
+  console.error(`[weasel] ${label} "${layerId}" ${detail}`, error);
 }

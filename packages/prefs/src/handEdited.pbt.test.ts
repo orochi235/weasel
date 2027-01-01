@@ -174,9 +174,7 @@ function run(store: PrefsStore<PrefGroup>, each: typeof write extends fc.Arbitra
     else (owed.emptied ??= new Set()).add(each.path);
     store.reset(each.path, { layer: 'machine' });
   } else {
-    const { locks, writable } = store.layers()[1]!;
     const isLock = each.does === 'lock';
-    if (locks.includes(each.path) === isLock && (isLock || writable)) return;
     owed.locks.set(each.path, isLock);
     store[each.does](each.path, { layer: 'machine' });
   }
@@ -267,10 +265,13 @@ it('a file and the stores over it agree, whatever a person and the app do to it'
         if (wasIn && isOwing(owed)) seen.count('waited');
         if (isOwing(owed)) {
           seen.count('landed');
-          // A reset makes no file.
+          // An already-satisfied lock request can leave the file text and version alone.
+          const changedLocks = [...due.locks].some((path) => !hand.means.locks.has(path)) || due.locks.size !== hand.means.locks.size;
           if (existsSync(file.path)) {
             const held = file.json();
-            expect([held.$version, Object.hasOwn(held, 'max'), held.mine]).toEqual([NOW, false, hand.mine === undefined ? undefined : { n: hand.mine }]);
+            if (owed.values.size > 0 || changedLocks || file.read() !== hand.left) {
+              expect([held.$version, Object.hasOwn(held, 'max'), held.mine]).toEqual([NOW, false, hand.mine === undefined ? undefined : { n: hand.mine }]);
+            }
             for (const [path, value] of owed.values) expect(held[path]).toBe(value);
           }
           hand.left = undefined;

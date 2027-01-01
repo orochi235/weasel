@@ -1,7 +1,7 @@
 /**
  * Property tests of a CSS `box-shadow` list cast by a HUD box: each layer goes under the face or, inset, over it, the
- * first layer topmost, in its own color or the current one; a hard layer of a square box covers exactly the box
- * moved by its offset and grown by its spread, and an inset one exactly the box less its inner box.
+ * first layer topmost, in its own color or the current one; a hard outer layer of a square box covers the offset,
+ * spread-grown box outside the original border box, and an inset one exactly the box less its inner box.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -63,16 +63,18 @@ describe('boxShadowCommands', () => {
     seen.atLeast('shadowed', 50);
   });
 
-  it('casts a hard outer layer of a square box as the box moved by its offset and grown by its spread, square too', async () => {
+  it('casts a square hard outer layer outside the border box', async () => {
     const seen = tally();
     await fc.assert(fc.property(box, layer.map((s) => ({ ...s, inset: false, blur: 0 })), fc.integer({ min: -20, max: 60 }), fc.integer({ min: -20, max: 60 }),
       (b, s, i, j) => {
-        const paths = pathsOf(boxShadowCommands(b, 0, [s], 'black').under[0]);
+        const cmd = boxShadowCommands(b, 0, [s], 'black').under[0] as { clip: Path; children: unknown[] };
+        const paths = pathsOf(cmd.children[0]);
         const px = b.x + i + 0.5, py = b.y + j + 0.5;
         const ox = b.x + s.x - s.spread, oy = b.y + s.y - s.spread, ow = b.width + 2 * s.spread, oh = b.height + 2 * s.spread;
         const inShadow = ow > 0 && oh > 0 && px >= ox && px < ox + ow && py >= oy && py < oy + oh;
-        expect(paths.some((p) => pathContainsPoint(p, px, py))).toBe(inShadow);
-        seen.hit(inShadow ? 'shadowed' : 'clear');
+        const inBox = px >= b.x && px < b.x + b.width && py >= b.y && py < b.y + b.height;
+        expect(pathContainsPoint(cmd.clip, px, py) && paths.some((p) => pathContainsPoint(p, px, py))).toBe(inShadow && !inBox);
+        seen.hit(inShadow && !inBox ? 'shadowed' : 'clear');
       }), runs(RUNS * 3));
     seen.atLeast('clear', 50);
     seen.atLeast('shadowed', 50);

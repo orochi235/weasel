@@ -78,6 +78,66 @@
    "at": "2026-12-06T05:32:14.679Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3781466,
+   "minutes": 1.9313333333333333,
+   "at": "2026-12-27T16:38:20.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.41303410000000007,
+   "minutes": 2.096966666666667,
+   "at": "2026-12-27T16:40:35.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4510406,
+   "minutes": 2.4096333333333337,
+   "at": "2026-12-27T16:43:03.981Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3540301,
+   "minutes": 1.6287,
+   "at": "2026-12-27T16:44:50.899Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3922139,
+   "minutes": 1.9283666666666666,
+   "at": "2026-12-27T16:47:00.611Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -489,6 +549,466 @@
      6
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Ungrouped diagrams reverse the requested key order in RTL prose",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:33 (.row)",
+   "severity": "medium",
+   "scenario": "Render the Ungrouped story's row under an Arabic or Hebrew `dir=\"rtl\"` container → inherited direction lays out the flex items from right to left, placing End at the left and BracketLeft at the right. The same codes in a layout retain their physical left-to-right positions. The row should keep the supplied keyboard order, as shortcut rows already do.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+    "packages/ui/src/components/Keycaps/KeyDiagram.browser.test.tsx"
+   ],
+   "size": "line",
+   "cause": "inherited flex main-axis direction",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Empty optional icons suppress the caption and reserve an empty caption row",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:58 (underOf)",
+   "severity": "medium",
+   "scenario": "Build optional action icons with `selectedIcons.map(...)` and pass the empty result as `{ icon: [], caption: 'Move left' }` → the key loses its fallback text and the whole board gets caption spacing. An empty array draws nothing and should fall back to the caption, just as `null` or `false` do. With no fallback, an empty string caption likewise reserves an empty row.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx",
+    "packages/ui/src/components/Keycaps/KeyDiagram.test.tsx"
+   ],
+   "size": "function",
+   "cause": "renderability check accepts empty React children",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Repeating a platform's printed key label can change its spoken name",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:116 (KeyDiagram)",
+   "severity": "low",
+   "scenario": "On the Linux layout, use `keys={['MetaLeft']}`, then make the printed legend explicit with `keys={[{ code: 'MetaLeft', label: '⊞' }]}` → the chip looks identical but its accessible name changes from Super to Windows. The label override should preserve the platform name when the printed legend stays the same.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "line",
+   "cause": "label overrides unconditionally drop the spoken name",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Banked keys rendered through a portal miss their shared scale",
+   "where": "packages/ui/src/components/Keycaps/KeyBank.tsx:44 (KeyBank)",
+   "severity": "low",
+   "scenario": "Render a fixed-width navigation key with a long legend in a portaled toolbar or popover under a KeyBank, alongside an inline key in the same bank → the portaled key joins the fit stage through React context and can shrink its inline sibling, but its own single-line legend stays at full size and can overflow. The two bank members should print at the same fitted size.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyBank.tsx",
+    "packages/ui/src/components/Keycaps/useLegendFit.ts"
+   ],
+   "size": "design",
+   "cause": "context membership with DOM-only scale propagation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Compact layout diagrams lose usable legend width as they scale down",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:59 (.slot[data-sized] > kbd.cap)",
+   "severity": "low",
+   "scenario": "Use the documented `--key-diagram-unit` to draw a compact board at 10px per key → a one-unit key has only 4px of content width after two fixed 2px side paddings and two 1px borders. Ordinary single-letter legends and icons that fit in a proportionally scaled box now have to shrink further, and a 6px unit leaves no content width. Sized keys should preserve usable legend space as the diagram resizes.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.module.css"
+   ],
+   "size": "line",
+   "cause": "fixed horizontal insets on scaled keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The sequence gallery names Windows and Linux shortcuts as Cmd shortcuts",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:203 (KeySequenceGallery)",
+   "severity": "low",
+   "scenario": "Switch the Gallery platform to Windows or Linux → both chips for the Cmd+K row render Ctrl+K while the row still calls the shortcut Cmd+K. The same mismatch affects each Cmd row. The case column should identify the shortcut shown for the selected platform.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "static Mac case labels beside platform-dependent chips",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The modifier story advertises a Caps Lock substitution it does not perform",
+   "where": "packages/ui/src/components/Keycaps/Keycap.stories.tsx:75 (Modifier)",
+   "severity": "low",
+   "scenario": "Try the listed Caps Lock glyph `⇪` using the story's label input and select Windows with the text legend → the chip still shows `⇪`. The shared relabel helper handles the four other listed modifier glyphs, but does not handle Caps Lock. The story should either convert Caps Lock or describe which listed glyphs the controls actually rewrite.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.stories.tsx",
+    "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+   ],
+   "size": "line",
+   "cause": "advertised glyph missing from the relabel mapping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Diagram stories expose controls that their render functions ignore",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx:28 (Live render)",
+   "severity": "low",
+   "scenario": "Change the inferred Font control in Live or Marked. Forge infers that control from `component: KeyDiagram`, but the render functions destructure only `platform`, `legend`, and `linger`, so the diagram keeps its original font. The same problem affects other inferred props, such as `wrap` on Live and Marked and `platform` on the KeyboardLayout comparison. Controls should be forwarded or hidden where the story fixes their values.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx",
+    "packages/ui/src/components/Keycaps/KeyboardLayout.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "inferred controls outnumber forwarded args",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The sequence gallery leaves its Inline control active though it has no effect",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:190 (Gallery)",
+   "severity": "low",
+   "scenario": "Toggle the inferred Inline control in the KeySequence gallery. Gallery's render takes only platform, legend, and font, so neither column switches to inline chips. Hide Inline for this fixed comparison or apply it in both columns.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "gallery argTypes omit an ignored inferred prop",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The keycap gallery exposes Modifier and Name controls that it ignores",
+   "where": "packages/ui/src/components/Keycaps/Keycap.stories.tsx:126 (Gallery)",
+   "severity": "low",
+   "scenario": "Change the inferred Modifier control in the KeyCap gallery. Its render only receives platform, legend, and font, so setting Modifier leaves the kinds and chips unchanged. The inferred Name control is likewise ignored and does not alter the names announced for any chip. The gallery should hide controls it does not apply.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.stories.tsx",
+    "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "gallery argTypes omit ignored inferred props",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The inverse optional example's docs give the wrong border opacity",
+   "where": "packages/ui/src/components/Keycaps/Keycap.stories.tsx:97 (InverseOptional)",
+   "severity": "low",
+   "scenario": "Read the inverse optional example to reproduce its colors. It describes a 40% border and a 60% legend, but `.key[data-variant='inverse'][data-inverted]` uses the same `color-mix(in srgb, var(--wzl-fg) 60%, transparent)` for both. The example should describe the rendered treatment.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "story description drifted from the stylesheet",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The keyboard-layout comparison story exposes a linger control that has no effect",
+   "where": "packages/ui/src/components/Keycaps/KeyboardLayout.stories.tsx:38 (KeyboardLayouts)",
+   "severity": "low",
+   "scenario": "Set the inferred Linger control to 2 in Forge. All three keyboards stay visible because the render only reads legend, font, and wrap, and never supplies linger or held. The comparison should only offer controls it uses. The inferred Platform control likewise cannot change the comparison's fixed set of platforms.",
+   "size": "line",
+   "cause": "inferred KeyDiagram controls left active for a fixed comparison",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The KeySequence preview's render overwrites an explicit modifier classification",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:74 (meta.render)",
+   "severity": "low",
+   "scenario": "In the Keys control, put `{ label: 'A' }` before `{ label: '⌘', modifier: false }` to show the Command glyph as an ordinary key. KeySequence by itself preserves that order and places the separator before the second chip. The story calls relabelKeys, which spreads the generated modifier flag over the input flag, so the Command glyph moves first instead. The preview should keep explicitly supplied KeyLegend metadata while rewriting the glyph.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+   ],
+   "size": "line",
+   "cause": "relabeling spreads generated metadata over caller metadata",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The live keyboard diagram gives screen readers no indication of which keys are held",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:109 (KeyDiagram slot)",
+   "severity": "medium",
+   "scenario": "In the Live story, hold A while another drawn key keeps the diagram visible, then release A. The chip changes color, but its accessible text and state are identical before, during, and after the press. The visual change is driven entirely by a data attribute. A screen reader reading the visible diagram should be able to distinguish a held key from a released one.",
+   "size": "function",
+   "cause": "held state is only exposed through CSS",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Relative keyboard units resolve to different sizes inside the same diagram",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:66 (.slot > kbd.cap)",
+   "severity": "medium",
+   "scenario": "Set the documented resize property to `--key-diagram-unit: 1em` on a 20px container. The board and slots place keys on a 23px pitch, but the key's font size is based on 0.59em and its height then resolves 1em against that smaller computed font. The keys are shorter than their layout unit, and captions similarly resolve their height against their own smaller type size.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "inherited unresolved font-relative unit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Platform detection changes the diagram during hydration",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:71 (KeyDiagram)",
+   "severity": "medium",
+   "scenario": "Server-render and hydrate `<KeyDiagram keys={['Escape', 'MetaLeft']} />` on Windows. The server's implicit platform prints macOS symbols, while the first browser render prints Esc and the Windows logo. React hydrates mismatched keycap content and regenerates the subtree. The server fallback should survive the first browser render, with native legends applied after hydration.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.test.tsx"
+   ],
+   "size": "function",
+   "cause": "environment-dependent initial render",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Explicit key widths shrink in a narrow ungrouped diagram",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:51 (.slot[data-sized])",
+   "severity": "medium",
+   "scenario": "Put the documented ungrouped wide Space key (`{ code: 'Space', width: 6 }`) and `KeyA` in a 120px-wide panel. The shrink-to-fit inline flex row has negative free space, so its Space slot shrinks below six units and its 100%-wide cap follows. The same size is preserved in an absolutely positioned layout.",
+   "size": "line",
+   "cause": "sized slots retain the default flex-shrink of 1",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "KeyBank overpromises spelling selection for naturally sized keys",
+   "where": "packages/ui/src/components/Keycaps/KeyBank.tsx:28 (KeyBank)",
+   "severity": "low",
+   "scenario": "Render `<KeyBank spellings={{ Delete: ['Del'] }}><KeyCap label=\"Delete\" /></KeyBank>` and narrow its container. The legend stays Delete because a wide key without an explicit width or `fixed` skips measurement in useLegendFit. The bank's description says each key picks a fitting spelling and omits the fixed-width requirement.",
+   "size": "line",
+   "cause": "documented fitting scope includes keys sized by their legends",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "JoinNone says the chips abut even though the sequence keeps its gap",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:164 (JoinNone)",
+   "severity": "low",
+   "scenario": "Open JoinNone. There are no plus signs, but the chips still have the sequence's 3px flex gap. Copying the example does not produce the abutting chips promised by its description.",
+   "size": "line",
+   "cause": "story describes removing separators as removing spacing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The Marked story draws low-contrast legends and captions in the light theme",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:42 (.slot)",
+   "severity": "medium",
+   "scenario": "Open Marked in the light theme, hold W along with A and release A. The A legend settles to sky blue (#36bff2) on a faint sky fill over the light surface, and its small caption uses the same blue on the light surface from the start. That blue is about 2.1:1 even on white, before the fill further reduces legend contrast. The tint can distinguish the group while the text uses a readable foreground.",
+   "size": "function",
+   "cause": "categorical swatches double as foreground text colors in the resting state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -508,7 +1028,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1931
  },
  "lines": 926,
  "spotFixes": [
@@ -522,6 +1043,23 @@
    "changed": true
   }
  ],
- "reviewAt": "b36bc17ca5280e57b13def57695b56559c2187af",
- "firstArea": "ui.components.Keycaps_1"
+ "reviewAt": "f304c8f93c5869769d1ea3c196e054d9d2cc25af",
+ "firstArea": "ui.components.Keycaps_1",
+ "fixMoves": [
+  {
+   "run": 528,
+   "after": 6,
+   "from": "b36bc17ca5280e57b13def57695b56559c2187af",
+   "to": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "to": "f304c8f93c5869769d1ea3c196e054d9d2cc25af",
+   "kept": 0.982
+  }
+ ]
 }

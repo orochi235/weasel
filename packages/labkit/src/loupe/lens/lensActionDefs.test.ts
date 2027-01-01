@@ -319,6 +319,21 @@ describe('lens actions', () => {
     expect(api.scene.history.undoDepth()).toBe(steps);
   });
 
+  it.each(['glass', 'follow'] as const)(
+    'preserves a %s hold on quick carry cancellation',
+    (aim) => {
+      press(LENS_ACTION_IDS.quick)();
+      const lensId = requireValue(api.current());
+      if (aim === 'follow') trigger(LENS_ACTION_IDS.follow);
+      api.follow({ x: 150, y: 160 }, lensId);
+      const release = press(LENS_ACTION_IDS.quick);
+      trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 310 });
+      release('cancel');
+      const id = aim === 'glass' ? `${lensId}:body` : `${lensId}:reticle`;
+      expect(centerOf(id)).toEqual(aim === 'glass' ? { x: 150, y: 160 } : { x: 300, y: 310 });
+    },
+  );
+
   it("commits none of another writer's preview when the quick key is let go", () => {
     press(LENS_ACTION_IDS.quick)();
     const lensId = requireValue(api.current());

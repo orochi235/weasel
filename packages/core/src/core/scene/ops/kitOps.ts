@@ -68,17 +68,17 @@ export interface KitOpsEnv<TData, TLayer extends string, TPose> {
   noteWritten(node: Node<TData, TLayer, TPose>): void;
 }
 
-/** Move a node from under `left` to `joined` at `index`, for `kit:move` either way. */
+/** Move a node under `joined` at `index`, for `kit:move` either way. */
 function movesNode<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>) {
-  const { detach, attach, invalidateChildDerivedFrom, fieldWritten, requireNode } = env.store;
-  return (id: NodeId, left: NodeId | null, joined: NodeId | null, index: number): void => {
+  const { detach, attach, batchLinks, fieldWritten, requireNode } = env.store;
+  return (id: NodeId, joined: NodeId | null, index: number): void => {
     // Checked before anything moves: an op that throws partway is never logged, so nothing would take it back.
     if (joined !== null) requireNode(joined);
-    detach(id);
-    attach(id, joined, index);
-    // Both ends: the container it left no longer hugs it, and the one it
-    // joined now does.
-    invalidateChildDerivedFrom(left);
+    const left = batchLinks(() => {
+      const { parent } = detach(id);
+      attach(id, joined, index);
+      return parent;
+    });
     fieldWritten(id);
     // Moved under a selected node, it is held by that node now.
     if (left !== joined) env.narrowSelection();
@@ -166,8 +166,8 @@ export function registerKitOps<TData, TLayer extends string, TPose>(
     id: NodeId; fromParent: NodeId | null; fromIndex: number;
     toParent: NodeId | null; toIndex: number;
   }>('kit:move', {
-    apply: (p) => relocate(p.id, p.fromParent, p.toParent, p.toIndex),
-    revert: (p) => relocate(p.id, p.toParent, p.fromParent, p.fromIndex),
+    apply: (p) => relocate(p.id, p.toParent, p.toIndex),
+    revert: (p) => relocate(p.id, p.fromParent, p.fromIndex),
   });
 
   registerLayerOps(env);
@@ -186,7 +186,7 @@ function kitOpRegistrar(env: { register(kind: string, handler: RegisteredOp<unkn
 function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>): void {
   const { state, fnFields } = env;
   const {
-    dependents, childDerived, invalidateDependents, invalidateChildDerivedFrom, trackChildDerived,
+    dependents, childDerived, invalidateDependents, trackChildDerived,
     detach, attach, addedFns, requireNode,
   } = env.store;
   kitOpRegistrar(env)<{
@@ -234,7 +234,6 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
       env.narrowSelection(new Set([p.id]));
       dependents.remove(p.id);
       childDerived.delete(p.id);
-      invalidateChildDerivedFrom(p.parent);
       invalidateDependents(p.id);
     },
   });
@@ -246,22 +245,19 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
 function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>): void {
   const { state } = env;
   const {
-    dependents, childDerived, invalidateDependentsOf, invalidateChildDerivedFrom, trackChildDerived, detach, attach,
+    dependents, childDerived, invalidateDependentsOf, trackChildDerived, detach, attach, batchLinks,
     restoreNodeFunctions, requireNode,
   } = env.store;
   kitOpRegistrar(env)<RemoveSnapshot<TData, TLayer, TPose>>('kit:remove', {
     apply: (p) => {
       for (const d of p.detached) requireNode(d.id);
-      for (const d of p.detached) detach(d.id);
+      batchLinks(() => { for (const d of p.detached) detach(d.id); });
       for (const n of p.nodes) {
         env.forgetViewState(n.id, requireNode(n.id));
         state.nodes.delete(n.id);
         dependents.remove(n.id);
         childDerived.delete(n.id);
       }
-      // A `dependsOn: 'children'` container the removal did not take is now
-      // hugging a smaller set.
-      for (const d of p.detached) invalidateChildDerivedFrom(d.parent);
       const gone = new Set(p.nodes.map((n) => n.id));
       invalidateDependentsOf(gone);
       env.narrowSelection(gone);
@@ -281,8 +277,7 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
         dependents.add(n.id, clone.dependsOn === 'children' ? [] : clone.dependsOn ?? []);
         trackChildDerived(n.id, clone.dependsOn);
       }
-      for (const d of p.detached) attach(d.id, d.parent, d.index);
-      for (const d of p.detached) invalidateChildDerivedFrom(d.parent);
+      batchLinks(() => { for (const d of p.detached) attach(d.id, d.parent, d.index); });
       invalidateDependentsOf(p.nodes.map((n) => n.id));
     },
   });

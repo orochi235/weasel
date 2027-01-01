@@ -6,10 +6,10 @@
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqualNow, type OwnedRecordCache, type RecordChange, type RecordEdit, type StorageAdapter } from '@weasel-js/storage';
 import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { createLockChanges, type LockChanges } from './lockChanges';
+import { createLockChanges, EDIT_FILE_LOCKS, type FileLockEdits, type LockChanges } from './lockChanges';
 import { bringUp, type MigrationFault, type PrefsMigration } from './migrated';
 import type { PrefsFileAdapter } from './prefsFile';
-import { readRecord } from './stamp';
+import { readRecord, stampRecord } from './stamp';
 
 /** Storage a person edits. No version record in it means the current version, and the store writes only because the app does.
  *  It gives each record that is not at the current version with a stamp, as its version record alone may change under those
@@ -99,9 +99,11 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
   };
   /** Reads `raw` as it is now, which may have changed ahead of its notice. */
   const upToDate = (): void => {
-    if (raw.revision === seen) return;
-    seen = raw.revision;
-    isRead ||= raw.writable;
+    const revision = raw.revision;
+    const read = isRead || raw.writable;
+    if (revision === seen && read === isRead) return;
+    seen = revision;
+    isRead = read;
     own.forgetLanded();
     const was = held;
     held = own.over(migrate());
@@ -142,6 +144,15 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
       if (record === undefined && !raw.has(name)) raw.seed([[name, null]]);
       if (edit) raw.edit(name, record, { key: edit.key, onto: (records) => edit.onto(atThisVersion(records)) });
       else raw.set(name, record);
+    },
+    editLocks(paths: readonly string[], isLocked: boolean): void {
+      upToDate();
+      own.add(LOCKS_RECORD);
+      locks.request(paths, isLocked);
+      const record = locks.over(held);
+      untold.set(LOCKS_RECORD, { name: LOCKS_RECORD, value: record, origin: 'local' });
+      // Even an empty list must reach the adapter's amendment to remove locks in an unread file.
+      raw.set(LOCKS_RECORD, record ?? stampRecord([], target));
     },
     /** Take note of changes to storage that `raw` left out, as it is still writing those records. */
     overruled(changes: readonly [string, unknown][]): void {
@@ -200,8 +211,15 @@ export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migr
     const { records: now, changes, fault } = broughtUp(found, migrations);
     if (fault) throw new Error(`[prefs] the layer "${layer}" ${fault[0]}`, { cause: fault[1] });
     const amended = new Map(changes.filter(([name]) => !written.has(name)));
+    if (written.has(LOCKS_RECORD)) {
+      const next = locks.sending(now);
+      const before = now.get(LOCKS_RECORD);
+      if (written.size === 1 && changes.length === 0 && isSame(before, next, target)) {
+        return [[LOCKS_RECORD, found.get(LOCKS_RECORD)]];
+      }
+      amended.set(LOCKS_RECORD, next);
+    }
     if (found.get(VERSION_RECORD) !== target) amended.set(VERSION_RECORD, target);
-    if (written.has(LOCKS_RECORD)) amended.set(LOCKS_RECORD, locks.sending(now));
     return amended;
   });
   /** Hears when a write of the locks has landed, before `raw` does. */
@@ -257,8 +275,9 @@ export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migr
     records.done();
     return end();
   };
-  return {
+  const view: OwnedRecordCache & FileLockEdits = {
     ...cache,
+    [EDIT_FILE_LOCKS]: records.editLocks,
     prefix: raw.prefix,
     get revision() {
       records.now();
@@ -288,4 +307,5 @@ export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migr
       return copy;
     },
   };
+  return view;
 }

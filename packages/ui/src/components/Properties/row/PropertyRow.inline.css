@@ -236,7 +236,8 @@
 }
 
 /* DialogRow's body, which goes inert while the row is held: no box of its own in the dialog's layout. */
-.dialogBody {
+.dialogBody,
+.dialogFooterRegion {
   display: contents;
 }
 

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { after, getOwn } from '@weasel-js/registry';
-import { detectPlatform, keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
+import { keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import type { ColorSource } from '@weasel-js/paint';
 import { useTintColorCss } from '../appearance';
 import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
+import { useLegendPlatform } from './useLegendPlatform';
 import { placeKeys, type KeyboardKey, type KeyboardLayout, type PlacedKey } from './keyboardLayout';
 import s from './KeyDiagram.module.css';
 import { inertWhen } from '../../inertWhen';
@@ -53,7 +54,11 @@ export interface KeyDiagramProps {
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 const asKey = (key: KeyboardKey) => (typeof key === 'string' ? { code: key } : key);
-const renders = (node: ReactNode) => node !== undefined && node !== null && typeof node !== 'boolean';
+const renders = (node: ReactNode): boolean => {
+  if (node == null || typeof node === 'boolean' || node === '') return false;
+  if (typeof node !== 'object' || isValidElement(node)) return true;
+  return Children.toArray(node).some((child) => child !== '');
+};
 /** What a mark prints under its key: its icon where the icon draws anything, else its caption. */
 const underOf = (mark: KeyMark | undefined): ReactNode =>
   mark && (renders(mark.icon) ? mark.icon : renders(mark.caption) ? mark.caption : undefined);
@@ -67,9 +72,10 @@ const underOf = (mark: KeyMark | undefined): ReactNode =>
 export function KeyDiagram({
   layout, keys, platform, legend = 'auto', labels, held = NO_KEYS, marks, linger, wrap = true, font, className,
 }: KeyDiagramProps) {
+  const legendPlatform = useLegendPlatform(platform ?? layout?.platform);
   const legendOpts = useMemo(
-    () => ({ platform: platform ?? layout?.platform ?? detectPlatform(), legend, labels }),
-    [platform, layout, legend, labels],
+    () => ({ platform: legendPlatform, legend, labels }),
+    [legendPlatform, legend, labels],
   );
   const placement = useMemo(() => {
     if (!layout) return null;
@@ -83,9 +89,21 @@ export function KeyDiagram({
     return { ...placed, banks: placed.banks.map((bank) => ({ ...bank, keys: bank.keys.map(relabel) })) };
   }, [layout, keys]);
   const tintCss = useTintColorCss();
-  const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
+  const drawn = useMemo(
+    () => placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey),
+    [keys, placement],
+  );
   const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
-  const captioned = marks !== undefined && drawn.some((k) => underOf(getOwn(marks, k.code)) !== undefined);
+  const captions = useMemo(() => {
+    if (!marks) return undefined;
+    const captions = new Map<string, ReactNode>();
+    for (const { code } of drawn) {
+      const under = underOf(getOwn(marks, code));
+      if (under !== undefined) captions.set(code, under);
+    }
+    return captions;
+  }, [drawn, marks]);
+  const captioned = captions !== undefined && captions.size > 0;
 
   const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, id: string, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
@@ -96,7 +114,8 @@ export function KeyDiagram({
       ...(width !== undefined && { '--w': width }),
       ...(tint && { '--tint': tint }),
     } as CSSProperties;
-    const under = underOf(mark);
+    const under = captions?.get(key.code);
+    const isHeld = held.has(key.code);
     const printed = keyLegendFromCode(key.code, legendOpts);
     return (
       <span
@@ -106,18 +125,19 @@ export function KeyDiagram({
         style={vars}
         data-code={key.code}
         data-sized={width !== undefined || undefined}
-        data-held={held.has(key.code) || undefined}
+        data-held={isHeld || undefined}
         data-tinted={tint ? true : undefined}
         data-dimmed={mark?.dimmed || undefined}
       >
         <KeyCap
           className={s.cap}
           label={key.label ?? printed.label}
-          name={key.label === undefined ? printed.name : undefined}
+          name={key.label === undefined || key.label === printed.label ? printed.name : undefined}
           modifier={printed.modifier}
           font={font}
           fixed={width !== undefined}
         />
+        {isHeld && <span className={s.heldText}> held</span>}
         {under === undefined ? null : <span className={s.caption}>{under}</span>}
       </span>
     );

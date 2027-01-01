@@ -26,9 +26,13 @@ export function fixedCache(name: string, { values, locks, version }: Extract<Pre
 
 /** `raw` as `migrations` leave its records, for a layer that never writes to it. It raises a notice for each of
  *  `raw`'s, of the migrated records that changed, which may be none. Closing it stops it hearing `raw`, which stays open. */
-export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]): OwnedRecordCache {
+export interface MigratedView extends OwnedRecordCache {
+  follow(cache: OwnedRecordCache): void;
+}
+
+export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]): MigratedView {
   const held = createRecordCache({ storage: noneAdapter, prefix: raw.prefix, writable: false });
-  const changed = createEmitter<[RecordChange[]]>();
+  const changed = createEmitter<[RecordChange[], writer?: unknown]>();
   /** What changed in `held` since the last notice. */
   const untold = new Map<string, unknown>();
   const warned = new Set<string>();
@@ -51,12 +55,21 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
   };
   upToDate();
   untold.clear();
-  const stop = raw.subscribe(([first]) => {
+  const tell = (origin: RecordChange['origin'], writer?: unknown): void => {
     upToDate();
-    const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin: first!.origin }));
+    const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin }));
     untold.clear();
-    changed.emit(changes);
-  });
+    changed.emit(changes, writer);
+  };
+  const listen = () => raw.subscribe(([first], writer) => tell(first?.origin ?? 'remote', writer));
+  let stop = listen();
+  let offset = 0;
+  let switching = false;
+  const notices = {
+    get raised() { return offset + (raw.notices?.raised ?? 0) + Number(switching); },
+    get told() { return offset + (raw.notices?.told ?? 0); },
+    get relays() { return raw.notices; },
+  };
   return {
     ...held,
     get revision() {
@@ -67,10 +80,24 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
     get: (name) => upToDate().get(name),
     entries: (namePrefix) => upToDate().entries(namePrefix),
     subscribe: changed.subscribe,
-    // Its own are told as `raw`'s are.
-    notices: raw.notices,
-    read: raw.read,
-    whenRead: raw.whenRead,
+    notices,
+    read: () => raw.read(),
+    whenRead: (options) => raw.whenRead(options),
+    follow: (cache) => {
+      const last = notices.raised;
+      stop();
+      raw = cache;
+      seen = undefined;
+      offset = last - (raw.notices?.raised ?? 0);
+      stop = listen();
+      switching = true;
+      try {
+        tell('remote');
+      } finally {
+        switching = false;
+        offset++;
+      }
+    },
     close: async () => {
       stop();
       return true;

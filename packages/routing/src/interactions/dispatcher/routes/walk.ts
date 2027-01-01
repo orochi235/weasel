@@ -16,7 +16,7 @@ import { assembleEntries, scopeBindings } from '../../../contributions/assemble'
 import type { DispatcherContext } from '../contract/dispatcherApi';
 import type { WalkStep } from '../records/dispatchRecord';
 import { createFirstSeen } from '../records/firstSeen';
-import { carriedBy, gatePointOf, isBroadcast, pressIdOf } from '../surface/inputFacts';
+import { carriedBy, gatePointOf, immediateRunParams, isBroadcast, pressAffordanceOf, pressIdOf } from '../surface/inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchOutcome, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred } from './matcher';
@@ -28,7 +28,7 @@ import {
 /** What running a candidate came to: `'fired'` ends the walk, `'empty-handle'`
  *  falls through to the next candidate. */
 export type AttemptResult = 'fired' | 'empty-handle';
-/** `params` are the binding's, as resolved for the gate that passed: an immediate action runs with exactly those. */
+/** Immediate params include the event and binding data seen by the gate. */
 export type Attempt = (
   match: MatchResult, action: Action, deps: ActionDeps, params: Record<string, unknown> | undefined,
 ) => AttemptResult;
@@ -139,11 +139,11 @@ export function rank(
     unclaimed: () => {
       const { claimOwner: _passed, ...rest } = ranking;
       const barred = order((collectBarred ? outcome : match(true)).barred);
-      return { ...rest, ordered: barred, barred: [], matched: [], exclusive: false, deadClaim: false };
+      return { ...rest, ordered: barred, barred: [], matched: [], exclusive: false };
     },
     barred: outcome.barred,
     matched: outcome.matched,
-    deadClaim: outcome.deadClaim,
+    hasBindings: scoped.length > 0,
     ...(outcome.claimOwner !== undefined ? { claimOwner: outcome.claimOwner } : {}),
     actionMap,
     ruleCtx,
@@ -159,12 +159,13 @@ export function rank(
 /** What came of asking a variant of an action: a step that settled it whatever a binding's other options, else the
  *  invocation options of each binding of it that passed the gate, with what its walk did. */
 interface Judged {
+  deps?: ActionDeps;
   settled?: WalkedStep;
   ran: Array<{ invocation: unknown; walked: WalkedStep }>;
 }
 
 /** The variants a walk has asked, shared by every pass one input is walked in, so none is asked twice: `enabled`
- *  answers per variant, so a binding is a duplicate only of one with the same action and params. */
+ *  answers per variant (action and params), and remembers invocation options tried before the variant settled. */
 export interface WalkMemo {
   get(actionId: string, params: unknown): Judged | undefined;
   set(actionId: string, params: unknown, judged: Judged): void;
@@ -189,23 +190,34 @@ function once<T>(read: () => T): () => T {
   return () => (held ??= { value: read() }).value;
 }
 
-export const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
-  resolveParams(bindingOptionsOf(match.binding)?.params);
+const PARAMS_THREW = Symbol('binding params threw');
+type BindingParams = Record<string, unknown> | undefined | typeof PARAMS_THREW;
+
+export function paramsOfMatch(match: MatchResult): BindingParams {
+  try {
+    return resolveParams(bindingOptionsOf(match.binding)?.params);
+  } catch (err) {
+    console.error(`weasel dispatcher: binding params for action "${match.binding.actionId}" threw`, err);
+    return PARAMS_THREW;
+  }
+}
 
 /** Why the walk would not ask `match`'s `enabled` gate at all, or `null` when it would: its action is ineligible or
  *  unregistered, or the active mode bars the variant. `params` resolves the binding's, and is left out while they are
  *  not to be read. */
 export function gateBar(
-  r: Ranking, match: MatchResult, params?: () => Record<string, unknown> | undefined,
+  r: Ranking, match: MatchResult, params?: () => BindingParams,
   passed?: ReadonlySet<string>,
-): 'ineligible' | 'unregistered' | 'mode' | 'already-passed' | null {
+): 'ineligible' | 'unregistered' | 'mode' | 'already-passed' | 'dependency-threw' | null {
   if (!r.eligible(match)) return 'ineligible';
   const { actionId } = match.binding;
   const action = r.actionMap.get(actionId);
   if (!action) return 'unregistered';
   if (passed?.has(actionId)) return 'already-passed';
   if (actionId !== TOOL_OFFHAND_ID || !params) return null;
-  return offhandAllowed(r.ruleCtx?.allowedCapabilities, params()) ? null : 'mode';
+  const resolved = params();
+  if (resolved === PARAMS_THREW) return 'dependency-threw';
+  return offhandAllowed(r.ruleCtx?.allowedCapabilities, resolved) ? null : 'mode';
 }
 
 /** What `match`'s binding hands `action`'s invoker besides params: the options an ongoing action's `start` is handed or
@@ -258,12 +270,17 @@ export function walk(
     // A params thunk is left unread past a winner, since it may read state the winner just changed.
     const unread = shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function';
     const readParams = once(() => paramsOfMatch(match));
-    const bar = gateBar(r, match, shadowed ? undefined : readParams, passed);
-    if (bar === 'ineligible') continue;
-    if (bar === 'mode' || bar === 'already-passed') { push({ kind: 'barred', reason: bar }); continue; }
-    if (unread) { push({ kind: 'not-asked' }); continue; }
     const actionId = match.binding.actionId;
     const action = r.actionMap.get(actionId);
+    const fit = action && invokerFit(event, action);
+    if (!shadowed && fit === 'wrong-stage') {
+      if (r.eligible(match)) push({ kind: fit });
+      continue;
+    }
+    const bar = gateBar(r, match, shadowed ? undefined : readParams, passed);
+    if (bar === 'ineligible') continue;
+    if (bar === 'mode' || bar === 'already-passed' || bar === 'dependency-threw') { push({ kind: 'barred', reason: bar }); continue; }
+    if (unread) { push({ kind: 'not-asked' }); continue; }
     if (!action) {
       if (shadowed) { push({ kind: 'not-asked' }); continue; }
       if (attempt) reportUnregistered(actionId);
@@ -271,6 +288,7 @@ export function walk(
       continue;
     }
     const params = readParams();
+    if (params === PARAMS_THREW) { push({ kind: 'barred', reason: 'dependency-threw' }); continue; }
     const earlier = tried.get(actionId, params);
     const of = repeated(earlier, match, action);
     if (of) { push({ kind: 'duplicate' }, of); continue; }
@@ -282,23 +300,28 @@ export function walk(
     // `ActionsRegistry.trigger`, including the dev undeclared-read guard.
     let deps: ActionDeps;
     try {
-      deps = createActionDeps(action, ctx.depRegistry);
+      deps = judged.deps ??= createActionDeps(action, ctx.depRegistry);
     } catch (err) {
       console.error(`weasel dispatcher: dependencies for action "${action.id}" threw`, err);
       judged.settled = push({ kind: 'barred', reason: 'dependency-threw' });
       continue;
     }
+    const immediate = action.invoker?.timing === 'immediate';
+    const runParams = immediate && (action.enabled || (attempt && stop === 'exhausted'))
+      ? immediateRunParams(event, params, { action, binding: match.binding, viewId: ctx.viewId, apple: ctx.apple })
+      : params;
     const enabled = action.enabled && judged.ran.length === 0
       ? gateEnabled(action, () => {
-        const args = [deps, gatePointOf(event), carriedBy(event), params, ctx.viewId] as const;
+        const affordance = action.invoker?.timing === 'ongoing' ? pressAffordanceOf(event) : undefined;
+        const gateParams = affordance === undefined ? runParams : { ...params, affordance };
+        const args = [deps, gatePointOf(event), carriedBy(event), gateParams, ctx.viewId] as const;
         const pressId = pressIdOf(event);
         return pressId === undefined ? [...args] : [...args, pressId];
       })
       : true;
     if (enabled !== true) { judged.settled = push({ kind: 'declined', reason: String(enabled) }); continue; }
-    const fit = invokerFit(event, action);
-    if (fit !== 'fits') {
-      if (attempt && fit === 'misbound') reportMisbound(actionId);
+    if (fit === 'misbound') {
+      if (attempt) reportMisbound(actionId);
       judged.settled = push({ kind: fit });
       continue;
     }
@@ -306,7 +329,7 @@ export function walk(
     const walked = push({ kind: 'outranked' });
     judged.ran.push({ invocation: invocationOf(match, action), walked });
     if (stop !== 'exhausted') continue;
-    if (attempt && attempt(match, action, deps, params) === 'empty-handle') {
+    if (attempt && attempt(match, action, deps, runParams) === 'empty-handle') {
       walked.step = { kind: 'empty-handle' };
       continue;
     }

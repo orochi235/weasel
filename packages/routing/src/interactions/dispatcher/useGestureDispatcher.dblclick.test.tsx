@@ -8,18 +8,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { useGestureDispatcher } from './useGestureDispatcher';
+import { useGestureDispatcher, type UseGestureDispatcherOptions } from './useGestureDispatcher';
 import { createDispatcher } from './dispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 
-function Mount({ onDoubleClick, dispatcher }: { onDoubleClick?: () => void; dispatcher?: ReturnType<typeof createDispatcher> }): ReactNode {
+function Mount({ onDoubleClick, dispatcher, views }: {
+  onDoubleClick?: () => void; dispatcher?: ReturnType<typeof createDispatcher>; views?: UseGestureDispatcherOptions['views'];
+}): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const actions = useActionsRegistry();
   useGestureDispatcher({
     canvasRef,
     dispatcher,
+    views,
     actions: actions!,
     entriesById: new Map(),
     clientToWorld: (x, y) => ({ x, y }),
@@ -28,12 +31,12 @@ function Mount({ onDoubleClick, dispatcher }: { onDoubleClick?: () => void; disp
   return <canvas ref={canvasRef} data-testid="c" />;
 }
 
-function mount(onDoubleClick?: () => void): Element {
+function mount(onDoubleClick?: () => void, views?: UseGestureDispatcherOptions['views']): Element {
   render(
     <DepRegistryProvider>
       <ActiveToolContextProvider>
         <ActionsProvider>
-          <Mount {...(onDoubleClick ? { onDoubleClick } : {})} />
+          <Mount views={views} {...(onDoubleClick ? { onDoubleClick } : {})} />
         </ActionsProvider>
       </ActiveToolContextProvider>
     </DepRegistryProvider>,
@@ -68,6 +71,31 @@ describe('the native dblclick after a dispatched doubleclick', () => {
   it('is left alone when nothing acted on it', () => {
     expect(doubleClick(mount()).defaultPrevented).toBe(false);
   });
+});
+
+it('starts a new click sequence when the canvas moves to another document', () => {
+  const observer = vi.fn();
+  const canvas = mount(observer);
+  const iframe = document.createElement('iframe');
+  document.body.appendChild(iframe);
+  const parent = canvas.parentNode!;
+  const click = () => {
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5, pointerId: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 5, clientY: 5, pointerId: 1 }));
+  };
+  try {
+    act(() => {
+      click();
+      iframe.contentDocument!.body.appendChild(canvas);
+      click();
+    });
+    expect(observer).not.toHaveBeenCalled();
+    act(click);
+    expect(observer).toHaveBeenCalledOnce();
+  } finally {
+    parent.appendChild(canvas);
+    iframe.remove();
+  }
 });
 
 describe('the native dblclick when the observer comes or goes during the double click', () => {
@@ -124,4 +152,26 @@ it('stops dispatching when the double-click observer unmounts the canvas', () =>
   doubleClick(getByTestId('c'));
   expect(observer).toHaveBeenCalledOnce();
   expect(handleInput.mock.calls.some(([event]) => event.kind === 'doubleclick')).toBe(false);
+});
+
+it.each([false, true])('starts a fresh click sequence across a view change, with ID reused: %s', (replace) => {
+  const observer = vi.fn();
+  const at = (_id: number | null, x: number) => ({ id: x >= 5 || replace ? 'inset' : null });
+  const makeView = () => ({
+    id: 'inset', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined,
+    clientToWorld: (x: number, y: number) => ({ x, y }),
+  });
+  let inset = makeView();
+  const canvas = mount(observer, { targets: () => [inset], resolver: { at, begin: at, end() {} } });
+  const clickAt = (clientX: number): void => act(() => {
+    for (const type of ['pointerdown', 'pointerup']) {
+      canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY: 5, pointerId: 1 }));
+    }
+  });
+  clickAt(4);
+  if (replace) inset = makeView();
+  clickAt(5);
+  expect(observer).not.toHaveBeenCalled();
+  clickAt(5);
+  expect(observer).toHaveBeenCalledOnce();
 });

@@ -44,6 +44,7 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
     id, label, group: 'diagram', requires: ['scene'], ...(params ? { params } : {}),
     invoker: {
       timing: 'ongoing',
+      replays: true,
       start(ctx, binding) {
         const scene = ctx.deps.scene as AnyScene | undefined;
         const start = ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y };

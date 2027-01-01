@@ -1,6 +1,6 @@
 /**
  * The canvas-local point the dispatcher hands the painted cursor, a wheel, a
- * long-press and a drag's `screenDelta`: the element rect alone, or the host's own mapping when it
+ * long-press and a drag's `screenDelta`: the default canvas-local mapping, or the host's own mapping when it
  * supplies one — a canvas under a CSS transform needs the latter.
  */
 import { describe, expect, it, vi } from 'vitest';

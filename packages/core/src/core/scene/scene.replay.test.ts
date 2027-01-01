@@ -365,6 +365,25 @@ describe('Scene.replay', () => {
     expect(scene.history.undoDepth()).toBe(0);
   });
 
+  it.each([1, 2])('reverts a registered write nested %i levels once', (depth) => {
+    const scene = make();
+    let count = 0;
+    scene.registerOp<number>('app:count-0', {
+      apply: (delta) => { count += delta; },
+      revert: (delta) => { count -= delta; },
+    });
+    for (let level = 1; level <= depth; level++) {
+      const kind = `app:count-${level - 1}`;
+      scene.registerOp<number>(`app:count-${level}`, {
+        apply: (payload) => { scene.recordOp({ kind, payload }); },
+        revert: (payload) => { scene.recordOp({ kind, payload: -payload }); },
+      });
+    }
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([{ name: `app:count-${depth}`, args: 1 }, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(count).toBe(0);
+  });
+
   it('records a scene subscriber edit after a refused replay', () => {
     const scene = make();
     const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });

@@ -65,13 +65,29 @@ function basisFunctions(i: number, u: number, p: number, knots: number[]): numbe
   return N;
 }
 
-function weightOf(a: SharedAnchor): number {
+function sliderWeightOf(a: SharedAnchor): number {
   const w = a.weight ?? 1;
   return Math.max(WEIGHT_MIN, Math.min(WEIGHT_MAX, w));
 }
 
+type WeightedAnchor = Pick<SharedAnchor, 'x' | 'y'> & { weight: number };
+
+function validWeight(weight: number | undefined): number {
+  const w = weight ?? 1;
+  return Number.isFinite(w) && w > 0 ? w : 0;
+}
+
+function normalizedAnchors(anchors: readonly SharedAnchor[]): WeightedAnchor[] {
+  let largest = 0;
+  for (const { weight } of anchors) largest = Math.max(largest, validWeight(weight));
+  return anchors.map(({ x, y, weight }) => {
+    const w = validWeight(weight);
+    return { x, y, weight: w ? Math.max(Number.MIN_VALUE, w / largest) : WEIGHT_MIN };
+  });
+}
+
 function evalNurbs(
-  anchors: SharedAnchor[], u: number,
+  anchors: readonly WeightedAnchor[], u: number,
   p = Math.min(DEGREE, anchors.length - 1),
   knots = openUniformKnots(anchors.length, p),
 ): { x: number; y: number } {
@@ -87,12 +103,12 @@ function evalNurbs(
   for (let j = 0; j <= p; j++) {
     const idx = span - p + j;
     const a = anchors[idx];
-    const w = weightOf(a);
+    const w = a.weight;
     wx += N[j] * w * a.x;
     wy += N[j] * w * a.y;
     wTotal += N[j] * w;
   }
-  if (wTotal < 1e-12) return { x: anchors[0].x, y: anchors[0].y };
+  if (wTotal === 0) return { x: anchors[0].x, y: anchors[0].y };
   return { x: wx / wTotal, y: wy / wTotal };
 }
 
@@ -108,12 +124,12 @@ const project = ([x, y, w]: Homogeneous) => ({ x: x / w, y: y / w });
 /** The stretch from `u0` to `u1` of the curve, inside knot span `span`, as the control points of a rational
  *  Bézier, measured from `(ox, oy)`: each is the spline's blossom at a mix of the two ends. */
 function rationalPiece(
-  anchors: readonly SharedAnchor[], knots: readonly number[], p: number, span: number, u0: number, u1: number, ox = 0, oy = 0,
+  anchors: readonly WeightedAnchor[], knots: readonly number[], p: number, span: number, u0: number, u1: number, ox = 0, oy = 0,
 ): Homogeneous[] {
   const out: Homogeneous[] = [];
   for (let k = 0; k <= p; k++) {
     const d = anchors.slice(span - p, span + 1).map((a): Homogeneous => {
-      const w = weightOf(a);
+      const w = a.weight;
       return [w * (a.x - ox), w * (a.y - oy), w];
     });
     for (let r = 1; r <= p; r++) {
@@ -151,7 +167,7 @@ function splitUntilFlat(c: readonly Homogeneous[], out: number[], depth = 0): vo
 
 /** The first and second derivatives of the curve in `t`, by the quotient rule on its weighted form. */
 function derivativesAt(
-  anchors: readonly SharedAnchor[], t: number, p: number, knots: readonly number[],
+  anchors: readonly WeightedAnchor[], t: number, p: number, knots: readonly number[],
 ): Parameters<typeof curvatureFromDerivatives> {
   const u = clamp01(t);
   const span = findSpan(anchors.length, p, u, knots);
@@ -190,7 +206,7 @@ export const nurbs: CurveRepresentation = {
   kind: 'nurbs',
   label: 'NURBS',
   prepare(anchors) {
-    const snapshot = anchors.map(({ x, y, weight }) => ({ x, y, weight }));
+    const snapshot = normalizedAnchors(anchors);
     const p = Math.min(DEGREE, snapshot.length - 1);
     const knots = openUniformKnots(snapshot.length, p);
     return {
@@ -210,6 +226,7 @@ export const nurbs: CurveRepresentation = {
     if (anchors.length < 2) {
       return { kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' };
     }
+    const snapshot = normalizedAnchors(anchors);
     const cmds: number[] = [PATH_M];
     const xs: number[] = [];
     const { degree, spans } = spansOf(anchors.length);
@@ -219,9 +236,9 @@ export const nurbs: CurveRepresentation = {
     for (let s = 0; s <= samples; s++) {
       if (s > 0) {
         const span = degree + Math.floor((s - 1) / perSpan);
-        splitUntilFlat(rationalPiece(anchors, knots, degree, span, (s - 1) / samples, s / samples), xs);
+        splitUntilFlat(rationalPiece(snapshot, knots, degree, span, (s - 1) / samples, s / samples), xs);
       }
-      const p = evalNurbs(anchors, s / samples, degree, knots);
+      const p = evalNurbs(snapshot, s / samples, degree, knots);
       xs.push(p.x, p.y);
     }
     while (cmds.length < xs.length / 2) cmds.push(PATH_L);
@@ -244,7 +261,7 @@ export const nurbs: CurveRepresentation = {
         min: WEIGHT_MIN,
         max: WEIGHT_MAX,
         step: 0.1,
-        value: weightOf(anchors[i]),
+        value: sliderWeightOf(anchors[i]),
       });
     }
     return out;

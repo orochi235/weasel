@@ -37,13 +37,15 @@ const textOf = (thrown: unknown): string => {
  * is told once of each such option.
  */
 export function prefChainOf(parentsOf: (selector: string) => PrefParentOf | undefined, warn?: (text: string) => void): PrefChainOf {
-  const warned = new Map<string, Set<string>>();
+  const warned = new Set<string>();
   const warnOf = (selector: string, options: readonly string[], problem: () => string): void => {
     if (!warn) return;
-    let told = warned.get(selector);
-    if (!told) warned.set(selector, (told = new Set()));
-    if (options.every((option) => told.has(option))) return;
-    for (const option of options) told.add(option);
+    const keys = options.map((option) => JSON.stringify([selector, option]));
+    if (keys.every((key) => warned.has(key))) return;
+    for (const key of keys) {
+      warned.add(key);
+      if (warned.size > 256) warned.delete(warned.values().next().value!);
+    }
     warn(`the parent of "${options[0]}", an option of "${selector}", ${problem()}`);
   };
   const parentIn = (parentOf: PrefParentOf, selector: string, option: string): string | undefined => {

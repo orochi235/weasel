@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { PropertyControl, PropertyField } from '../PropertyField';
 
+import type { PropertyEnumFieldProps } from '../controls/fieldTypes';
+import { PropertyReadout } from './PropertyReadout';
+
 afterEach(cleanup);
 
 const noop = () => {};
@@ -90,4 +93,28 @@ describe('a read-only field', () => {
     render(<PropertyControl kind="font-weight" name="Weight" value={700} readOnly onChange={noop} />);
     expect(shown('Weight')).toBe('700 Bold');
   });
+});
+
+
+it('accepts typed enum fields and can display an enum without an edit handler', () => {
+  const align: PropertyEnumFieldProps<'left' | 'right'> = {
+    kind: 'enum',
+    value: 'right',
+    options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }],
+    onChange: (_next) => {},
+  };
+  render(<><PropertyReadout {...align} name="Align" /><PropertyReadout kind="boolean" value={true} name="Snap" /></>);
+  expect(shown('Align')).toBe('Right');
+  expect(shown('Snap')).toBe('On');
+});
+
+it('shows the font picker’s fallback label for an unavailable family', () => {
+  render(
+    <>
+      <PropertyControl kind="font-family" name="Editable family" value="Unavailable Test Family" onChange={noop} />
+      <PropertyReadout kind="font-family" name="Family" value="Unavailable Test Family" />
+    </>,
+  );
+  expect(shown('Family')).toMatch(/^Unavailable Test Family — not loaded/);
+  expect(screen.getByRole('button').textContent).toContain(shown('Family'));
 });

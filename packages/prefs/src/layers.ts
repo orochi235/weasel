@@ -5,7 +5,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { createRecordCache, noneAdapter, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { LOCKS_RECORD, prefKindOf, prefLeafLacks, type PrefLeaf, type PrefValidator, repairPrefValue } from '@weasel-js/prefs-schema';
-import { isEmptyMember } from './leafRecord';
+import { isEmptyMember, unescapeEmptyMember } from './leafRecord';
 import { recordValue } from './stamp';
 
 export { LOCKS_RECORD };
@@ -14,6 +14,9 @@ export { LOCKS_RECORD };
 export type PrefLayerSource =
   | {
     storage: StorageAdapter;
+    values?: undefined;
+    locks?: undefined;
+    version?: undefined;
     /** Prepended to every record's key. Default `''`. */
     prefix?: string;
     /** The store never writes to it: a record written by an older build is migrated in memory alone. */
@@ -22,6 +25,9 @@ export type PrefLayerSource =
   | {
     /** The value of each leaf that has one here, by its path: copied, and never written to. */
     values: Readonly<Record<string, unknown>>;
+    storage?: undefined;
+    prefix?: undefined;
+    readOnly?: undefined;
     /** The paths of the leaves and groups it locks, obeyed where the layer has `canLock`. */
     locks?: readonly string[];
     /** The schema version `values` and `locks` are in the shape of. Default: the current one. */
@@ -40,7 +46,7 @@ export type PrefLayer = {
 } & PrefLayerSource;
 
 /** Whether the store never writes to a layer kept in `source`. */
-export const isFixedSource = (source: PrefLayerSource): boolean => !('storage' in source) || source.storage === undefined || source.readOnly === true;
+export const isFixedSource = (source: PrefLayerSource): boolean => source.storage === undefined || source.readOnly === true;
 
 /** What a layer is read from and written to. */
 export interface OpenedSource {
@@ -104,7 +110,9 @@ export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writabl
 }
 
 /** One layer's cache, which a store writes to as well. */
-export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete' | 'edit' | 'subscribe' | 'notices'> {
+export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete' | 'edit' | 'subscribe' | 'notices' | 'unread'> {
+  /** `relays` is the notices of the cache this one is a view of, which those of every view of it come from. */
+  readonly notices?: NonNullable<OwnedRecordCache['notices']> & { readonly relays?: object };
   detached(): LayerCache;
 }
 
@@ -194,8 +202,9 @@ const MISFIT = Symbol('misfit');
 
 /** Whether `stored` is a value of the leaf's kind, as it is or once repaired, or holds an option of it empty: one that isn't
  *  reads as the default. */
-export function fitsPrefLeaf(leaf: PrefLeaf, stored: unknown, validators?: Readonly<Record<string, PrefValidator>>): boolean {
-  if (isEmptyMember(leaf, stored)) return true;
+export function fitsPrefLeaf(leaf: PrefLeaf, stored: unknown, validators?: Readonly<Record<string, PrefValidator>>, scoped = false): boolean {
+  if (scoped && isEmptyMember(leaf, stored)) return true;
+  stored = unescapeEmptyMember(leaf, stored);
   const given = validators && getOwn(validators, leaf.kind);
   const check = given ?? (prefLeafLacks(leaf) === undefined ? prefKindOf(leaf.kind)?.check : undefined);
   // An app's check may read the leaf's default, so it is asked with the leaf itself.

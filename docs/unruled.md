@@ -669,7 +669,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
   default (the fixer's call). A kind that counts `null` as a value, a paint, stores one as `{ $empty: true }` instead
   (scour fix 2059, `prefs.store` D116). `null` in an option of an unclearable pref whose default
-  is `undefined` now reads as empty, whatever its kind or `encoding`.
+  is `undefined` reads as empty when its kind treats null as absent and it has no encoding. Encoded leaves
+  preserve stored null and use `{ $empty: true }` for empty members (scour fix 2649).
 - 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
   does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
   reads as nothing stored (`prefs.store` D112).
@@ -696,9 +697,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
 - 2026-12-26 (the ruling's direction, scour fix 2059): `weaselPrefsCss` loads schemas through the app's own Vite plugins,
   those that apply to its client, where it ran none. Only their `resolveId`, `load`, and `transform` run, on the app's
-  own instances, so nothing is configured, started, or ended twice; a plugin still sees an environment named `inline`
-  with a `server` consumer there (the fixer's call), since the schema is evaluated in Node. Documenting that a schema
-  cannot import what a plugin serves was the alternative (`prefs.store` D114).
+  client instances, so nothing is configured, started, or ended twice. The hooks see the client name, configuration,
+  and SSR flag, while their resolution and watch operations use the schema runner. The inline server identity was the
+  alternative (updated in scour fix 2647, prefs.css-defaults D15 and D23).
 
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 
@@ -1021,8 +1022,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1847): an open keymap level shows its installed entry's current
   bindings and label: `useGestureDispatcher` hands the stack its `entriesById` as they change, and a level whose id
   names an installed keymap entry takes that entry's `bindings` and `presentation.label`, neither closing nor
-  restarting. What `push` was given stays the fallback for a stack with no installed entry. Keeping the bindings the
-  leader pushed until the keymap reopens was the alternative (routing.keymaps D49).
+  restarting. What `push` was given stays the fallback for a level whose entry was never installed (routing.keymaps D49).
+- 2027-01-01 (scour fix 2662): uninstalling an entry closes its open level and the levels above it. Replacing the
+  installed entry under the same id keeps its level open.
+- 2027-01-01 (scour fix 2662): only the eager press is reserved for a keymap click or hold. A press emitted at the
+  drag threshold can reach outside drag bindings. A resolved-only surface admits the primary press when its keymap
+  can still take the resulting stroke.
 - 2026-12-25 (the ruling's direction, scour fix 1847): a pointer press whose dispatch opens a keymap level (a
   `pointerDown` leader, by definition, override, or nested in an open keymap) is spent, as one that opens a gesture
   is: the recognizer makes no click, drag, or long-press of it, and the keymap stays open, tapped, for the next
@@ -9417,7 +9422,7 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 1175 (2026-12-23): editing's active paints
 
 - 2026-12-23 (the fixer's call, scour fix 1175): `ActivePaintsProvider` reads `initialFill`, `initialStroke`, and
-  `initialFocus` once, on mount, and reads `defaults` each time a reset or the none toggle uses it; its paints are
+  `initialFocus` once per paints instance, and reads `defaults` each time a reset or the none toggle uses it; its paints are
   new only when `paints` or `values` is. It writes the starting paints into `values` in a layout effect, so a render
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
@@ -11623,6 +11628,30 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction, scour fix 2401): a WebKit pinch can suppress page zoom at gesture start.
   The first surface to handle a change owns the gesture, with nested surfaces offered the change in bubble order.
   An expired halted owner yields to a new owner (D73, D77, D66).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): paste and off-surface keys follow the view where the last
+  coordinate sample routed. Nested input is recorded only when this surface takes it. If the recorded view closed
+  or was replaced, resolve the sample's client point again without a pointer pin (D89, D88, D96, D98, D94).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): both clicks in a double click must route to the same view
+  and dispatcher. Reusing a closed view's ID starts a fresh click sequence (D86).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): only key and key-held specs can declare keyboard reach
+  with `over` or `inFields` (D75).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): imperative action gates and invocation share one tuning
+  snapshot. A UI hold reads the tuning afresh on update and commit (D69).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): settings action readers accept patches through nested
+  plain parameter groups. Arrays and class instances are passed whole (D81).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): a descriptor for a union of known action IDs can
+  supply parameters only where all the declared IDs accept them (D73).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
+  as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
+  An enclosing surface can take over after the halt expires (D87).
+
 ## Keymap held bindings that decline at startup
 
 - 2026-12-28 (the ruling's direction, scour fix 2396): a held binding may reserve the key half of a keystroke
@@ -12123,6 +12152,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Uniform lookup authorization
 
 - 2026-12-30 (renderer.gpu D65, D71, D73): A base name and its slot-zero spelling authorize a whole uniform on both backends. Other indices authorize only their element and its members. Sampler writes authorize the slot they address, regardless of how the caller spells it.
+- 2027-01-01 (scour fix 2644): A bulk uniform write leaves unauthorized elements unchanged and uses each
+  authorized element's original offset in the supplied data.
 
 ## GLSL uniform wrappers
 
@@ -12327,9 +12358,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 ## Fragment wrapper macro expansion
 
-- 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
-  qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
-  declarations while preserving the source line count.
+- 2027-01-01 (scour fix 2644): Fragment wrappers leave directives and ordinary macro calls for the driver.
+  They expand only calls that supply an edited entry point or output qualifier, and leave the shader unwrapped
+  if rewriting that call would change its preprocessing.
 
 ## Straight mesh seam handles
 
@@ -12651,3 +12682,235 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (the ruling's direction, scour fix 2642): editable descendants and descendants with open popups handle
   Escape before the callout. An enclosing React handler can also hear that Escape. Taking it at the anchor instead
   would prevent the inner control from handling Escape (ui.components.callout-checkbox-code D83).
+
+## Uniform array indices
+
+- 2027-01-01 (scour fix 2644): Both backends recognize only canonical decimal indices in uniform names.
+  A write with an invalid index on a looked-up sampler throws the same range error as an out-of-bounds write.
+
+## Outline glyph stroke coverage
+
+- 2027-01-01 (scour fix 2644): Overlapping outline stroke triangles paint a pixel once per text paint group.
+  Aligned glyphs still clip against their own outlines.
+## Audit scour fix 2645 (2027-01-01): key diagrams
+
+- 2027-01-01 (the ruling's direction): a key diagram exposes held state as text in the key slot, without a live
+  announcement for each keystroke or a pressed state for a button (ui.components.Keycaps.diagram D31).
+
+## Audit scour fix 2646 (2027-01-01): SVG path length
+
+- 2027-01-01 (the fixer's call, scour fix 2646): a zero SVG `pathLength` with an endless initial gap keeps
+  a round or square zero-length dash at the start of each subpath. A butt cap draws no line, and markers
+  are kept. Treating every endless gap as an invisible stroke was the alternative (`svg.properties` D67).
+
+## Scoped preference CSS fallback
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): When a scoped preference has no CSS value, its rule writes
+  `initial` if a broader matching rule supplies the property. This lets `var()` use its fallback. The same rule
+  applies to a formatter that returns `null` (prefs.css-defaults D11).
+
+## Preference snapshot ownership
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): Scope and tree containers returned by a preference store
+  are frozen, so assignments in strict mode throw. Values owned by the app stay as supplied. Returning a fresh
+  copy on every call would break the stable identity required by external-store subscribers (prefs.store-core D23).
+
+## Stored infinity in encoded preferences
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): An encoded number stores numeric infinities using
+  an object marker that escapes encoded values of the same shape, leaving the strings `'Infinity'` and `'-Infinity'` available to encodings. Old
+  ambiguous strings on an encoded leaf are read as strings (prefs.css-defaults D19).
+
+## Multiple kit settings bridges
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): Bridge attributes follow stylesheet mount order. Updating an
+  older bridge leaves a newer bridge's claim in effect, including for a name the older bridge starts setting after
+  mount. Writes taking precedence was the alternative (prefs.css-defaults D13).
+## Preference scope resets
+
+- 2027-01-01 (the ruling's direction): A scoped reset can create an absent outer option to restore a nested default.
+  Other options in that branch keep the value they previously followed (prefs.scope-reset D16).
+- 2027-01-01 (the ruling's direction): A cascade reaches descendants through every option of an unnamed outer selector,
+  whichever selector the saved value splits by first (prefs.scope-reset D28).
+- 2027-01-01 (the ruling's direction): A read-only preference layer keeps following storage after a writer sharing
+  its cache stops persisting. It then reads the stored records through its own subscription (prefs.migrate-open D37).
+
+## Whole scopes passed to preference form edits
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A form edit targeting a selection refuses a whole
+  scope value. To replace the whole scope, call the store's `set` directly.
+
+## Live selector parents in preference forms
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A change to a live selector's parents invalidates
+  member editability for forms that use the selector, including queries for options the form never lists.
+
+## Lock requests against hand-edited preference files
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): Explicit lock and unlock requests apply to the
+  paths named by the caller against the file as it exists when the write lands.
+
+## Empty scope members in preference storage
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A scope recognizes the empty marker only for a leaf
+  that uses that marker. Escaped values use `{ $empty: false, value }` for values shaped like the marker
+  or the escape itself. A bare `{ $empty: true }` outside a scope is an ordinary value.
+
+## Preference option counts across outer selections
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A preference contributes once to an option's
+  count if it holds its own value there under any outer selection. The form's rows still describe the
+  options they currently read.
+
+## Portal hosts with shadow roots
+
+- 2027-01-01 (scour fix 2652): An overlay can use a shadow host when an ordinary appended child goes to its default slot. Menus, popovers, drag ghosts, and lite loupes use the next eligible ancestor when the shadow host cannot draw that child. The lite loupe carries the skipped host's theme.
+
+## Lite loupe input handoff
+
+- 2027-01-01 (scour fix 2652): When another lite loupe takes over a camera's input registration, the displaced loupe clears both hover and peek. If its registration becomes active again, the next hover can raise it.
+
+## Coordinates on transformed canvases
+
+- 2027-01-01 (scour fix 2652): Canvas point conversion uses both axes of an affine CSS transform, including rotation, skew, and reflection. Scalar client scale still describes the size of the bounding box.
+## Concurrent preference file edits
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): Preference writes keep atomic replacement and check for edits immediately before renaming. Moving the old file aside to validate it would leave a gap in which readers could see no settings file, including after a crash.
+
+## Preference file version keys
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): A version key is either the root `$version`, separated from its prefix by a non-identifier character, or belongs to a prefix explicitly opened by that adapter. Ordinary preference names can end in `$version`. Use a separator so other readers recognize the layer.
+
+## Overlapping preference reset targets
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): When multiple leaves in a reset name one storage path, the first leaf in walk order defines its reset value. Repeating the reset leaves that value in place.
+
+## Empty notices from read-only preference layers
+
+- 2027-01-01 (scour fix 2649): A migrated view can discover changes from a silent seed when the underlying cache sends an empty notice. The view reports those changes as remote when the notice has no record origin.
+
+## Styling between text edit sessions (2027-01-01)
+
+- 2027-01-01 (the fixer's call, scour fix 2651): selection styling commands have no effect until the current edit has
+  a mounted overlay, including when the same node is reopened in one event (`text-dom.harness` D53).
+
+## Preference group patches (2027-01-01)
+
+- 2027-01-01 (the fixer's call, scour fix 2651): group setters merge only fields of object prefs. A union value
+  must include its discriminator, and other kinds accept their whole values (`prefs.hooks-notices` D7 and D12).
+
+## SVG text line openings (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2651): an absolute x with an upward baseline shift stays on
+  its line even when a tspan supplies the x. The tspan's explicit line count still controls recorded line
+  breaks (`svg.textRead` D67).
+## Audit scour fix 2654: View marker geometry and drags
+
+- 2027-01-01 (the ruling's direction, scour fix 2654): Draw and press pass the same projection space to a marker aim. The visible frame is a separate marker hit-test input.
+- 2027-01-01 (the ruling's direction, scour fix 2654): Every marker move reads the live aim. The aim decides whether it still describes the same view apart from panning. A temporarily missing writer skips the move, and a missing or incompatible aim ends the grab.
+
+## Audit scour fix 2654: Path-edit affordance geometry
+
+- 2027-01-01 (the ruling's direction, scour fix 2654): Anchor state provides the editable and drawn paths in their own plane. The affordance maps presses inward and carries drawn geometry out after resolving corners in that plane.
+## Custom Boolean piece sources
+
+- 2027-01-01 (scour fix 2653): Custom Boolean pieces name a source by node ID because the operand list may be
+  filtered or reordered. An ID outside the operand list refuses the entire commit before any node is minted.
+
+- 2027-01-01 (scour fix 2653): Insert Boolean pieces immediately below their own source before removing any
+  sources. Whole-shape operations still use the topmost source, and unrelated siblings keep their stacking order
+  even when deleting a source also removes its dependents.
+
+## Owed loupe aim samples
+
+- 2027-01-01 (scour fix 2653): A new aim or aim mode supersedes an owed color sample. An ignored aim still
+  settles any sample that is due.
+
+## Boolean Merge paint matching
+
+- 2027-01-01 (scour fix 2653): Merge unites trims only when their surviving fill and stroke match.
+  Bounds-relative paint must also share its placement.
+
+- 2027-01-01 (scour fix 2653): Boolean pieces keep a source's bounds-relative paint where the source drew it.
+  Preview and commit both express the paint on the new path's bounds in the original drawing frame.
+
+## Saved paint during replay
+
+- 2027-01-01 (scour fix 2653): A none toggle belongs to the backing tool option store whose paint it took.
+  Replay can make and discard its own saves. Edits to the underlying user paint still clear that store's save.
+
+## Boolean painted parts
+
+- 2027-01-01 (scour fix 2653): An operand's complete region decides the cut. Trim, Crop, Divide, Merge, and
+  custom pieces retain the painted parts of their source. A whole-shape operation uses the topmost source's main
+  paint because it creates one path. Shape Builder keeps the geometry of a merged face beyond its primary source
+  and gives that area the primary source's main paint.
+## Focus on excluded HUD layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): An excluded HUD layer refuses direct focus and Tab steps at once. An unbound HUD or one on a standalone host can still take focus (hud.host D58).
+
+## Canvas role for HUD keyboard focus
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): A HUD supplies the application role on a canvas with no author role for the lifetime of its attachment. The group role also supports active descendants, but application describes a surface that handles its own keys (hud.host D49).
+
+## Recorded points on animated parallax planes
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): A drag's press, fixed point, and recorded trail use the camera and layer factors from their own sample times. A press on a layer that gains parallax keeps its original coordinates. The live pointer uses the current map (core.interactions.actions.planes D14, D15, and D16).
+
+## Inset shadows under unequal borders
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): HUD inset shadows use the adjacent border widths to derive both axes of each padding corner. Requiring an even border was the alternative (hud.host D46).
+
+## Wide CSS colors in paints and shadows
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): Absolute wide-gamut colors in HUD shadows and other paints use the shared paint reader. It maps them to sRGB by reducing Oklab chroma at fixed lightness and hue, as it does for Oklab colors (hud.host D47).
+## Gated render layers
+
+- 2027-01-01 (the ruling's direction): A closed gate is a hidden layer for painting and input, even on
+  an always-on layer. Nested gates all have to be open. A failed visibility predicate hides the layer and is
+  reported by the layer walk. A hidden layer can still receive hover leave to clear its previous hover.
+
+## Viewport backdrop
+
+- 2027-01-01 (the ruling's direction): A viewport whose layers blend with their backdrop composites its
+  own clipped surface over the canvas, matching a standalone raster of its stack.
+
+## Canvas layer positions
+
+- 2027-01-01 (the ruling's direction): The `scene:` prefix is reserved for generated scene anchors.
+  Custom entries can refer to these anchors but cannot declare keys under that prefix.
+- 2027-01-01 (the ruling's direction): Grid, cell highlight, scene, and selection overlays have fixed
+  positions. A positionable entry may specify one anchor, including entries for path editing and dispatcher
+  overlays.
+
+## Level-of-detail fade retargeting
+
+- 2027-01-01 (the ruling's direction): A request for a third rung waits until the current fade settles.
+  The settled rung starts the next fade at full strength. A request for the rung the current fade came from
+  can still reverse it immediately.
+
+## Incomplete tiled masks
+
+- 2027-01-01 (the ruling's direction): In a group whose composite changes uncovered pixels, tiled layers
+  draw live until their on-screen tiles are ready and finished fading. The same rule applies within a
+  container in the group. Baking continues under the normal frame budget.
+
+## Corner symmetry
+
+- 2027-01-01 (scour fix 2658): Symmetry compares the clamped cuts each corner draws. Stored radii may differ where their drawn cuts agree.
+
+## Spiro joins between straight sides
+
+- 2027-01-01 (scour fix 2658): Where both sides are straight, the point keeps their authored angle for every kind. Continuity constrains a curved side.
+
+## Snipping dot strokes
+
+- 2027-01-01 (scour fix 2658): A drawable dot competes by distance with other strokes. A stroke with length wins an exact tie. Snip removes the dot whole only when another outline touches it.
+
+## Knife crossing detection
+
+- 2027-01-01 (scour fix 2658): Knife resolves crossing authored curves before cutting. The crossing check uses the curves directly, so the Knife flattening option is removed.
+
+## Tug on rounded corners
+
+- 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.

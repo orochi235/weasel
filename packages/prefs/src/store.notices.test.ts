@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PREF_ELSE } from '@weasel-js/prefs-schema';
+import { autoRecord } from './stamp';
 import { LOCKS_RECORD } from './layers';
 import { createPrefsStore, type PrefChange } from './store';
 import { group, layerOf, MODE, number, type Records, storeOver } from './store.notices.fixture';
@@ -71,4 +72,52 @@ it.each([true, false])('two writes to one record, the second from a listener, ar
   store.subscribe((changes) => heard.push(changes));
   layer.write('n', 5);
   expect(heard).toEqual([[{ path: 'n', value: 6, origin: 'local' }], [{ path: 'n', value: 6, origin: 'local' }]]);
+});
+
+it('leaves changes through a proposed scope for the selector’s own notice', () => {
+  const near = layerOf();
+  const far = layerOf({ density: 'light' }, true);
+  const schema = group({
+    mode: MODE, density: MODE, m: number(),
+    n: number({
+      scopes: [{ selector: 'mode', overrides: { dark: by('density')({ dark: 7, light: 9 }) } }, { selector: 'density' }],
+      defaultScope: mode({}, 4),
+    }),
+  });
+  far.cache.subscribe(([change]) => { if (change!.name === 'density') near.write('m', 3); });
+  const store = storeOver(schema, [near, far]);
+  const heard: PrefChange[] = [];
+  store.subscribe((changes) => heard.push(...changes));
+  expect(store.get('n')).toBe(9);
+  far.write('density', 'dark');
+  expect(heard.filter(({ path }) => path === 'n')).toEqual([{ path: 'n', value: 7, origin: 'remote' }]);
+});
+
+it('announces locking and unlocking a scope even while its current value stays put', () => {
+  const near = layerOf({ n: mode({ light: 8 }, 4) });
+  const far = layerOf({ n: 4 });
+  const store = storeOver(schema, [near, far]);
+  const heard: PrefChange[] = [];
+  store.subscribe((changes) => heard.push(...changes));
+  expect(store.get('n', { at: { mode: 'light' } })).toBe(8);
+  far.write(LOCKS_RECORD, ['n']);
+  expect(store.get('n', { at: { mode: 'light' } })).toBe(4);
+  far.write(LOCKS_RECORD, undefined);
+  expect(store.get('n', { at: { mode: 'light' } })).toBe(8);
+  expect(heard).toEqual([
+    { path: 'n', value: 4, origin: 'local' },
+    { path: 'n', value: 4, origin: 'local' },
+  ]);
+});
+
+it.each([false, true])('names a leaf when a lock changes its Auto state (%s)', (auto) => {
+  const near = layerOf({ n: auto ? autoRecord(0) : 4 });
+  const far = layerOf({ n: 4 });
+  const store = storeOver(group({ n: number({ auto: { value: 4 } }) }), [near, far]);
+  const heard: PrefChange[] = [];
+  store.subscribe((changes) => heard.push(...changes));
+  expect(store.isAuto('n')).toBe(auto);
+  far.write(LOCKS_RECORD, ['n']);
+  expect(store.isAuto('n')).toBe(false);
+  expect(heard).toEqual(auto ? [{ path: 'n', value: 4, origin: 'local' }] : []);
 });

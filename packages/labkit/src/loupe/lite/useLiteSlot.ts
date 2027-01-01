@@ -17,19 +17,26 @@ export interface LiteRequest {
 }
 
 /** The request a lite lens sends, the same object until one of its values changes. */
-function useRequest({ lensId, reticle, factor, width, height, slotScale, dpr }: LiteRequest) {
-  const { x, y } = reticle;
-  const { x: kx, y: ky } = slotScale;
-  return useMemo<LensSourceRequest<unknown>>(
-    () => ({
-      lensId,
-      reticle: { x, y },
-      factor,
-      size: { width, height },
-      slotScale: { x: kx, y: ky },
-      conditions: null,
-      dpr,
-    }),
+function useRequest(shown: LiteRequest | null) {
+  const lensId = shown?.lensId;
+  const { factor = 1, width = 0, height = 0, dpr = 1 } = shown ?? {};
+  const x = shown?.reticle.x ?? 0,
+    y = shown?.reticle.y ?? 0;
+  const kx = shown?.slotScale.x ?? 1,
+    ky = shown?.slotScale.y ?? 1;
+  return useMemo<LensSourceRequest<unknown> | null>(
+    () =>
+      lensId === undefined
+        ? null
+        : {
+            lensId,
+            reticle: { x, y },
+            factor,
+            size: { width, height },
+            slotScale: { x: kx, y: ky },
+            conditions: null,
+            dpr,
+          },
     [lensId, x, y, factor, width, height, kx, ky, dpr],
   );
 }
@@ -41,26 +48,28 @@ function useRequest({ lensId, reticle, factor, width, height, slotScale, dpr }: 
 export function useLiteSlot(
   slot: HTMLElement | null,
   source: LensSource<unknown> | null,
-  shown: LiteRequest,
+  shown: LiteRequest | null,
 ): void {
   const request = useRequest(shown);
+  const placed = request !== null;
   const requestRef = useLatest(request);
   const handle = useRef<{ to: LensSourceHandle<unknown>; sent: LensSourceRequest<unknown> } | null>(
     null,
   );
   useEffect(() => {
-    if (!slot || !source) return;
+    if (!slot || !source || !placed) return;
     const sent = requestRef.current;
+    if (!sent) return;
     const to = source.attach(slot, sent);
     handle.current = { to, sent };
     return () => {
       handle.current = null;
       to.detach();
     };
-  }, [slot, source, requestRef]);
+  }, [slot, source, placed, requestRef]);
   useEffect(() => {
     const h = handle.current;
-    if (!h || h.sent === request) return;
+    if (!h || !request || h.sent === request) return;
     h.sent = request;
     h.to.update(request);
   }, [request]);

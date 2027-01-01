@@ -1,6 +1,7 @@
 /** Where an outline command's paints land: a `'bounds'` paint is fractions of the box it was drawn on, and the path it
  *  goes to has another. */
 import { boundsOfPath, invert, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { paintOnBox } from '@weasel-js/editing';
 import type { Paint } from '@weasel-js/paint';
 import { type NodeId, type PaintedPath, paintToBoundsUnits, paintToLocalUnits, placedPaintThrough } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
@@ -10,12 +11,6 @@ export function intoFrameOf(adapter: Pick<CreateOutlinesAdapter, 'getStrokeFrame
   const frame = adapter.getStrokeFrame?.(id);
   const back = frame ? invert(frame) : null;
   return (path) => (back ? transformPath(path, back, { expandCorners: true }) : path);
-}
-
-/** `paint`, drawn on box `from`, as a path with box `to` wears it to look the same. Only a `'bounds'` paint changes. */
-function paintOnBox(paint: Paint, from: Rect, to: Rect): Paint {
-  const placed = paintToLocalUnits(paint, from);
-  return placed === paint ? paint : paintToBoundsUnits(placed, to);
 }
 
 /** `paint`, drawn on box `from` and turned with it by `map`, as a path with box `to` wears it to look the same. */

@@ -25,12 +25,8 @@ interface Drawn {
   at: Box;
 }
 
-/** Whether two boxes are the same, to the half pixel a host's own scroll can leave them apart. */
 const sameBox = (a: Box, b: Box): boolean =>
-  Math.abs(a.left - b.left) < 0.5 &&
-  Math.abs(a.top - b.top) < 0.5 &&
-  Math.abs(a.width - b.width) < 0.5 &&
-  Math.abs(a.height - b.height) < 0.5;
+  a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 
 /** Redraws the tiles under each drawn lens box; false, redrawing nothing, with no damage to report to. A host that has
  *  moved since may have carried the tiles along, as in one scroller, or slid over them, so both the client box the lens
@@ -74,7 +70,7 @@ export function useLensDamage(
   hollow: boolean | undefined,
   onLens: ((lens: LoupeLens | null) => void) | undefined,
   host: RefObject<RefObject<HTMLElement | null>>,
-): (lens: LoupeLens | null) => void {
+) {
   const tiles = useSurfaceOptional();
   // With the host it was drawn over, which may have moved since, been replaced by another, or been detached from its ref
   // by an unmount.
@@ -104,5 +100,13 @@ export function useLensDamage(
       was.current = null;
     };
   }, [damage, host]);
-  return report;
+  const moved = useCallback(() => {
+    if (!damageLatest.current) return;
+    const previous = was.current;
+    if (!previous) return;
+    const now = drawnOf(last.current, host.current.current);
+    if (!now || (previous.host === now.host && sameBox(previous.at, now.at))) return;
+    if (invalidate(damageLatest, [previous, now])) was.current = now;
+  }, [damageLatest, host]);
+  return { report, moved };
 }

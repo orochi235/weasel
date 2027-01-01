@@ -256,20 +256,20 @@ export interface UseGestureDispatcherOptions {
   clientToWorld?: (clientX: number, clientY: number) => WorldPoint | null;
 
   /**
-   * Converts a client point to CSS pixels from the canvas's top-left: where
-   * the painted cursor draws, where a wheel or pinch zoom anchors in a view
-   * with no mapping of its own, and where a
-   * pending long-press is published. Without this, the element's rect is
-   * subtracted — wrong for a canvas under a CSS transform, whose host already
-   * owns the mapping. `<SceneCanvas>` wires it from its own camera, so a
-   * `clientToWorld` override reaches it. Null as for `clientToWorld`.
+   * Converts a client point to canvas-local CSS pixels for the painted cursor,
+   * drag screenDelta, pending long-press, and wheel or pinch anchors in views
+   * without their own mapping. The default, `clientToCanvas`, measures from the
+   * content box, accounts for CSS scale and reflection, and returns null when a
+   * transform flattens the canvas. Supply a mapper for transforms that the
+   * default cannot express or to match a custom `clientToWorld`.
    */
   clientToLocal?: (clientX: number, clientY: number) => { x: number; y: number } | null;
 
   /**
    * Called whenever one of this hook's dispatchers notifies its subscribers:
    * once for each input event, cancel, or UI-driven step that found or left a
-   * gesture in flight. Lets the host canvas schedule a redraw, so
+   * gesture in flight. Nested steps and synchronous handle changes are reported
+   * together when the outermost step finishes. Lets the host canvas schedule a redraw, so
    * dispatcher-only overlays (marquee, lasso, preview-ghost) follow the
    * gesture and clear when it ends, however it ends. `<SceneCanvas>` wires
    * this to the canvas's `requestRedraw`.

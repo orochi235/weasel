@@ -3,6 +3,8 @@ import type { GpuGeometry, GpuProgram } from '../types';
 import { WebGPUDevice } from './WebGPUDevice';
 import type { WgpuProgram } from './wgpuProgram';
 import type { WgpuTarget } from './wgpuTargets';
+import { WgpuGroupBindings } from './wgpuBindings';
+import type { WgpuTexture } from './wgpuResources';
 import { KIT_WGSL } from './wgsl/kitPrograms';
 import { NDC_WGSL } from './wgsl/common';
 import { WeaselRenderer } from '../../WeaselRenderer';
@@ -83,6 +85,32 @@ describe('a WebGPU renderer', () => {
   });
 });
 
+it.each(['linear', 'nearest'] as const)('keys %s texture bindings by their effective anisotropy', (filter) => {
+  const fake = fakeGpuDevice();
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+  const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  const sampler = vi.spyOn(fake.device, 'createSampler');
+  const bind = vi.spyOn(fake.device, 'createBindGroup');
+  const textures = [gpu.createTexture(
+    'rgba8', { min: filter, mag: filter, mipmap: true, wrapS: 'clamp', wrapT: 'clamp', anisotropy: 1 },
+    { width: 2, height: 2, data: null },
+  ) as WgpuTexture];
+  const groups = new WgpuGroupBindings(gpu, [[{ binding: 0, kind: 'sampler', texture: 'tex' }]]);
+  const first = groups.bind(0, textures);
+  gpu.setSampling(textures[0], { anisotropy: 8 });
+  const second = groups.bind(0, textures);
+  if (filter === 'linear') {
+    expect(second).not.toBe(first);
+    expect(sampler).toHaveBeenLastCalledWith(expect.objectContaining({ maxAnisotropy: 8 }));
+    expect(bind).toHaveBeenLastCalledWith(expect.objectContaining({
+      entries: [{ binding: 0, resource: sampler.mock.results.at(-1)?.value }],
+    }));
+  } else {
+    expect(second).toBe(first);
+    expect(sampler).toHaveBeenCalledTimes(1);
+  }
+});
+
 describe('a WebGPU device drawing with a program the GPU refuses', () => {
   function drawOnce(gpu: WebGPUDevice, program: GpuProgram, geometry: GpuGeometry): boolean {
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
@@ -154,7 +182,7 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     error.mockRestore();
   });
 
-  it.each(['out-of-memory', 'internal'] as const)('stops drawing with it after a %s error too, which a validation scope misses', async (filter) => {
+  it.each(['out-of-memory', 'internal'] as const)('handles a pipeline %s error outside the validation scope', async (filter) => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
@@ -167,10 +195,18 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     fake.failPipelines = filter;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     drawOnce(gpu, program, geometry);
+    const first = fake.passCalls.find(([method]) => method === 'setPipeline')?.[1];
     await new Promise((r) => setTimeout(r, 0));
     fake.passCalls.length = 0;
-    drawOnce(gpu, program, geometry);
-    expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
+    fake.failPipelines = false;
+    expect(drawOnce(gpu, program, geometry)).toBe(filter === 'out-of-memory');
+    const replacement = fake.passCalls.find(([method]) => method === 'setPipeline')?.[1];
+    if (filter === 'out-of-memory') {
+      expect(replacement).toBeDefined();
+      expect(replacement).not.toBe(first);
+    } else {
+      expect(replacement).toBeUndefined();
+    }
     error.mockRestore();
   });
 
@@ -856,6 +892,28 @@ describe('a WebGPU resource deleted', () => {
     gpu.endPass();
     gpu.canvasResized();
     expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true]);
+  });
+
+  it.each([0, 4])('keeps a deleted %s-sample target attached across readback', async (samples) => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const viewport = { x: 0, y: 0, width: 2, height: 2 };
+    gpu.beginPass({ target: null, viewport });
+    gpu.endPass();
+    const before = fake.textures.length;
+    const target = gpu.createTarget({ width: 2, height: 2, samples, stencil: true, ids: samples === 0 });
+    const attachments = fake.textures.slice(before);
+    gpu.beginPass({ target, viewport });
+    gpu.deleteTarget(target);
+    await gpu.readCanvas(viewport);
+    expect(attachments.every((texture) => !texture.destroyed)).toBe(true);
+    if (samples === 0) {
+      await gpu.readIds(target, viewport);
+      expect(attachments.every((texture) => !texture.destroyed)).toBe(true);
+    }
+    gpu.endPass();
+    expect(attachments.every((texture) => texture.destroyed)).toBe(true);
   });
 
   it('still waits for the pass to end before freeing what a deletion during it retires', () => {

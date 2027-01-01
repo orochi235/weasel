@@ -10,7 +10,7 @@ import { gestureIdFor } from '../surface/gestureIds';
 import type { GestureRecord, PassedOn } from './gestureRecord';
 import { ctxFor, endCtxFor, endGesture, runOnEnd, type GestureRun } from './gestureRun';
 import { isEmptyOngoingHandle, type OpenedBy } from './inFlightGestures';
-import { carriedBy, gatePointOf, immediateRunParams } from '../surface/inputFacts';
+import { carriedBy, gatePointOf } from '../surface/inputFacts';
 import { deferredStart } from './deferredStart';
 import { inputContinues } from '../routes/invokerFit';
 import { uiInvocationCtx } from './invocationCtx';
@@ -82,7 +82,8 @@ function openWatch(action: OngoingAction, record: GestureRecord, pressCtx: Invoc
   tellWatch(record.facts);
 }
 
-const originFor = (run: GestureRun, event: InputEvent) => ({
+const originFor = (run: GestureRun, event: InputEvent, match: MatchResult) => ({
+  ownerId: match.ownerId, dispatcher: run.inFlight.handles,
   at: gatePointOf(event), carried: carriedBy(event), viewId: run.viewId(), scope: run.scope(),
 });
 
@@ -102,18 +103,23 @@ function startGesture(
     if (!endGesture(run, gestureId, where, 'commit', previous) || spent()) return 'fired';
   }
   const record = recordFor(run, event, match, action, routed, taken);
-  const origin = originFor(run, event);
+  const origin = originFor(run, event, match);
   const pressCtx = withOrigin(withPressScope(ctxFor(run, event, deps, record.facts), origin.scope), origin);
   if (spent()) return 'fired';
   if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
   if (spent()) return 'fired';
   let begun: ReturnType<typeof startHandle>;
+  const continuing = inputContinues(event);
+  const starting = continuing ? { id: gestureId, binding: match.binding, ended: false, previous: run.starting } : undefined;
+  if (starting) run.starting = starting;
   try {
     begun = startHandle(run, event, match, action, record, pressCtx);
   } catch (err) {
     // As an immediate action's throw: the press is spent, and nothing is left in flight.
     logThrow(action, 'start', err);
     return 'fired';
+  } finally {
+    if (starting) run.starting = starting.previous;
   }
   const { handle, ...held } = begun;
   // `start` tore the dispatcher down, or a dispatch from inside it opened another gesture in this slot, which keeps it.
@@ -122,14 +128,14 @@ function startGesture(
   // selection kind, etc.). The widely-used early-return-empty pattern
   // depends on the dispatcher falling through to the next match —
   // otherwise the binding silently swallows the gesture.
-  if (isEmptyOngoingHandle(handle)) return spent() ? 'fired' : 'empty-handle';
-  if (spent()) {
+  if (isEmptyOngoingHandle(handle)) return starting?.ended || spent() ? 'fired' : 'empty-handle';
+  if (starting?.ended || spent()) {
     // Nothing would end what it returned.
     runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
     return 'fired';
   }
   // A one-shot input has no later input to end what it started: it starts and commits at once.
-  if (!inputContinues(event)) {
+  if (!continuing) {
     runOnEnd(gestureId, handle, endCtxFor(run, event, gestureId, record.facts), 'commit');
     return 'fired';
   }
@@ -164,10 +170,7 @@ export function invokeAction(
   const { invoker } = action;
   if (invoker?.timing === 'immediate') {
     try {
-      const runParams = immediateRunParams(event, params, {
-        action, binding: match.binding, viewId: run.viewId(), apple: run.apple(),
-      });
-      if (withImmediateOrigin(deps, originFor(run, event), () => invoker.run(deps, runParams)) === 'pass') return 'empty-handle';
+      if (withImmediateOrigin(deps, originFor(run, event, match), () => invoker.run(deps, params)) === 'pass') return 'empty-handle';
     } catch (err) {
       console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
     }

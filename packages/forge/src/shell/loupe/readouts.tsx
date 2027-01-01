@@ -280,7 +280,7 @@ const isToken = (step: string) => step.startsWith('--wzl-');
  * a class change in the story does not.
  */
 function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc: Document | undefined): (fn: () => void) => () => void {
-  const schedule = useFrameSchedule();
+  const schedule = useFrameSchedule(() => doc?.documentElement ?? null);
   const [{ changed, watch }] = useState(() => {
     const changed = createEmitter();
     const tell = () => changed.emit();

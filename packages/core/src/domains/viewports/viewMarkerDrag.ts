@@ -43,8 +43,7 @@ export function createViewMarkerDragAction(): Action {
         if (!grab) return {};
         let last: { x: number; y: number } | undefined;
         const moveTo = (at: { x: number; y: number }): void => {
-          last = { x: at.x, y: at.y };
-          grab.moveTo(at);
+          if (grab.moveTo(at)) last = { x: at.x, y: at.y };
         };
         return {
           kind: VIEW_MARKER_DRAG,

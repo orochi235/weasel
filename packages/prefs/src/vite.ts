@@ -7,7 +7,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { resolve } from 'node:path';
 import type { Environment, Plugin, ResolvedConfig } from 'vite';
-import { flatPlugins } from './appPlugins';
+import { flatPlugins, trackClientPlugin } from './appPlugins';
 import { prefsCss, type PrefsCssOptions } from './css';
 import { createDefaultsSource } from './defaultsSource';
 import { importSchemaModule } from './schemaModule';
@@ -60,7 +60,11 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
     name: NAME,
     async config({ plugins }) {
       // Only here are they apart from the ones Vite adds, which the schemas' environment has its own of.
-      for (const plugin of await flatPlugins(plugins)) if (plugin.name !== NAME) appPlugins.add(plugin);
+      for (const plugin of await flatPlugins(plugins)) {
+        if (plugin.name === NAME) continue;
+        appPlugins.add(plugin);
+        trackClientPlugin(plugin);
+      }
     },
     resolveId(id) {
       return id === ID ? RESOLVED : undefined;

@@ -42,6 +42,7 @@ export function trackDispatchers(src: TrackedSources, changed: () => void, dispo
         used.delete(previous);
         if (previous.inFlight().size === 0) continue;
         previous.cancelAll('cancel', { keepUi: true });
+        if (disposed()) return false;
         live = src.dispatchers();
       }
       const allowed = d !== undefined && live.includes(d);

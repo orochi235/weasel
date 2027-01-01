@@ -84,17 +84,20 @@ export function createPathOverlay({ id, label = 'Transient paths', roles }: Path
       subscribe: changed.subscribe,
       draw: (data) =>
         current.flatMap(({ path, role = 'chrome', paint }): DrawCommand[] => {
-          const style = getOwn(roles ?? {}, role)
-            ?? (getOwn(ROLES, role) ? undefined : getOwn(roles ?? {}, 'chrome'))
-            ?? pathOverlayRoleStyle(role, data);
-          const outline = style.stroke ? { stroke: { paint: style.stroke, width: { px: 1 } } } : {};
-          if (!paint) return [{ kind: 'path', path, ...(style.fill ? { fill: { paint: style.fill } } : {}), ...outline }];
+          const own = roles && getOwn(roles, role);
+          const builtIn = getOwn(ROLES, role);
+          const defaults = builtIn ?? (own ? undefined : ROLES['chrome']);
+          const override = own ?? (builtIn || !roles ? undefined : getOwn(roles, 'chrome'));
+          const fillPaint = override?.fill ?? (defaults && { color: chromeColorFrom(data, defaults.fill) });
+          const strokePaint = override?.stroke ?? (defaults && { color: chromeColorFrom(data, defaults.stroke) });
+          const outline = strokePaint ? { stroke: { paint: strokePaint, width: { px: 1 } } } : {};
+          if (!paint) return [{ kind: 'path', path, ...(fillPaint ? { fill: { paint: fillPaint } } : {}), ...outline }];
           const box = boundsOfPath(path);
           const fill = paint.fill && commandFill(paint.fill, box);
           const stroke = paint.stroke && commandStroke(paint.stroke, box);
           return [
             { kind: 'path', path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) },
-            ...(style.stroke ? [{ kind: 'path', path, ...outline } as DrawCommand] : []),
+            ...(strokePaint ? [{ kind: 'path', path, ...outline } as DrawCommand] : []),
           ];
         }),
     },

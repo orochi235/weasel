@@ -84,6 +84,7 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
     params: spec.params,
     invoker: {
       timing: 'ongoing',
+      replays: true,
       start(ctx, opts) {
         const nodes = operandPathNodes(ctx.deps);
         if (nodes.length === 0) return {};

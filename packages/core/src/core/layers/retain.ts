@@ -55,7 +55,7 @@ export function retainedId<TData>(
   hasEffects: boolean,
 ): string | undefined {
   const entry = cache.get(layer.id);
-  if (!entry || !layer.deps) return undefined;
+  if (!entry) return undefined;
   const viewHeld = (layer.space ?? 'world') === 'screen' || sameZoom(entry.view, view);
   entry.view = { x: view.x, y: view.y, scale: { x: view.scale.x, y: view.scale.y } };
   if (layer.retain === false || !entry.reused || !viewHeld) return undefined;

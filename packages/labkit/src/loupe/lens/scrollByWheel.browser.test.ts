@@ -50,3 +50,25 @@ it('keeps a small wheel in a snap scroller when it snaps back to its current off
     outer.remove();
   }
 });
+
+it('passes a wheel outward from the last snap point', () => {
+  const outer = document.createElement('div');
+  outer.style.cssText = 'height: 100px; overflow: auto';
+  const inner = document.createElement('div');
+  inner.style.cssText = 'height: 100px; overflow: auto; scroll-snap-type: y mandatory';
+  const snap = document.createElement('div');
+  snap.style.cssText = 'height: 100px; scroll-snap-align: start';
+  inner.append(snap, snap.cloneNode());
+  const filler = document.createElement('div');
+  filler.style.height = '200px';
+  outer.append(inner, filler);
+  document.body.append(outer);
+  try {
+    inner.scrollTop = 100;
+    expect(inner.scrollTop).toBe(100);
+    expect(scrollByWheel(snap, new WheelEvent('wheel', { deltaY: 10 }))).toBe(true);
+    expect(outer.scrollTop).toBe(10);
+  } finally {
+    outer.remove();
+  }
+});

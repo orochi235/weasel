@@ -69,6 +69,13 @@ describe('satisfiesRange', () => {
     expect(satisfiesRange('1.8.0', '1.x.x')).toBe(true);
   });
 
+  it('rejects leading zeros in numeric version components', () => {
+    for (const version of ['01.2.3', '1.02.3', '1.2.03']) {
+      expect(satisfiesRange(version, '*')).toBeNull();
+      expect(satisfiesRange('1.2.3', `^${version}`)).toBeNull();
+    }
+  });
+
   it('reads a prerelease or build tail only as semver writes one', () => {
     for (const range of ['^1.2.3-rc..1', '1.2.3-.rc', '1.2.3-rc.', '1.2.3-', '1.2.3-01', '1.2.3+b..1', '1.2.3+']) {
       expect(satisfiesRange('1.2.3', range), range).toBeNull();
@@ -117,6 +124,12 @@ describe('checkRequirements', () => {
     const requires = { constructor: '^1' } as unknown as { core?: string };
     expect(checkRequirements(requires, { core: '1.8.2' })).toEqual([
       { package: 'constructor', range: '^1', running: undefined, reason: 'unknown-package' },
+    ]);
+  });
+
+  it('checks a real prerelease named unknown', () => {
+    expect(checkRequirements({ core: '^2' }, { core: '1.9.0-unknown' })).toEqual([
+      { package: 'core', range: '^2', running: '1.9.0-unknown', reason: 'unsatisfied' },
     ]);
   });
 

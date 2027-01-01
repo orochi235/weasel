@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeAll } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
+import { gateLayer } from 'core/layers/gateLayer';
 import type { RenderLayer } from 'core/layers/render';
 import { stubCanvasContext } from '../testing/stubCanvasContext';
 
@@ -76,6 +77,32 @@ describe('hover as the painted stack changes', () => {
     id, label: id, space: 'screen', draw: () => [], onUncapturedMove: move, onUncapturedLeave: leave,
   });
   const move = (canvas: Element) => fireEvent.pointerMove(canvas, { clientX: 10, clientY: 20 });
+
+  it('leaves a closed gate and stops delivering moves to it', () => {
+    const moveSpy = vi.fn();
+    const leaveSpy = vi.fn();
+    let open = true;
+    const layer = gateLayer({ layer: hud('hud', moveSpy, leaveSpy), visible: () => open });
+    const { container, unmount } = render(<Canvas width={100} height={100} layers={{ hud: { layer } }} />);
+    const canvas = container.querySelector('canvas')!;
+    move(canvas);
+    open = false;
+    move(canvas);
+    expect(moveSpy).toHaveBeenCalledOnce();
+    expect(leaveSpy).toHaveBeenCalledOnce();
+    unmount();
+    expect(leaveSpy).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a hovered layer on canvas unmount', () => {
+    const leaveSpy = vi.fn();
+    const { container, unmount } = render(
+      <Canvas width={100} height={100} layers={{ hud: { layer: hud('hud', vi.fn(), leaveSpy) } }} />,
+    );
+    move(container.querySelector('canvas')!);
+    unmount();
+    expect(leaveSpy).toHaveBeenCalledOnce();
+  });
 
   it('tells a hovered layer it was left when it is hidden, with the pointer standing still', () => {
     const moveSpy = vi.fn();

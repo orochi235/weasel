@@ -6,7 +6,9 @@
 
 // --- Commands ----------------------------------------------------------------
 export { useCommand } from '@weasel-js/routing/react';
-export type { CommandBaseOptions, CommandOptions, CommandSettings } from '@weasel-js/routing/react';
+export type {
+  CommandBaseOptions, CommandOptions, CommandSettings, SettingsCommandOptions, VariantCommandOptions,
+} from '@weasel-js/routing/react';
 
 // --- Context menu --------------------------------------------------------------
 export { contextMenuAction, openContextMenu } from '../interactions/actions/defaults/contextMenu';
@@ -33,7 +35,7 @@ export { PATH_GESTURE_TAGS, pathOperationTags, type PathGestureFamily } from '..
 export { heldKeySpec } from '@weasel-js/routing';
 export type { ActionItem } from '@weasel-js/routing';
 export type { QueryMatch } from '@weasel-js/registry';
-export type { BoundGesture, BindingSource } from '@weasel-js/routing';
+export type { BoundGesture, BoundSpec, BindingSource, KeyGestureSpec, WithoutKeyReach } from '@weasel-js/routing';
 export type { ActionParams, ActionTuning, TunedBinding } from '@weasel-js/routing';
 export { bindingId, resolveBindingOverrides } from '@weasel-js/routing';
 export type { BindingOverrides, ResolvedBindingOverrides } from '@weasel-js/routing';
@@ -47,8 +49,9 @@ export type {
 } from '../interactions/actions/params/actionParamSchema';
 export { bindAction, defineAction, dynamicActionId, bindingOptionsOf } from '@weasel-js/routing';
 export type {
-  ActionMembersOf, ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
-  KnownActionId, NoParams,
+  ActionMembersOf, ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DescriptorParams,
+  DescriptorSettingsParams, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams, SettingsActionOf, SettingsPatch,
+  SettingsPatchValue, VariantActionOf,
 } from '@weasel-js/routing';
 export { eligibleNow, checkActive, checkEnabled, createActionDeps } from '@weasel-js/routing';
 export type { ActionEnabledResult } from '@weasel-js/routing';
@@ -284,7 +287,7 @@ export type {
 export type {
   AffordanceClaim, Bounds as RoutingBounds, Condition as RoutingCondition, Contribution as RoutingContribution,
   ContributionChrome as RoutingContributionChrome, InvocationOrigin, PressScope, SnapDebugCandidate, SnapDebugWriter,
-  StatedParamsMatch, Tool as RoutingTool, ToolDef, ToolScopes,
+  StatedParamsMatch, Tool as RoutingTool, ToolDef as RoutingToolDef, ToolScopes,
 } from '@weasel-js/routing';
 export type { ScopeTree as RoutingScopeTree, ToolsApi as RoutingToolsApi, UseToolsOptions as RoutingUseToolsOptions } from '@weasel-js/routing/react';
 export type { ToolsApi, UseToolsOptions } from '../tools/overlayBinding';

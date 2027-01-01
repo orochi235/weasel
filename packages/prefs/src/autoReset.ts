@@ -2,7 +2,7 @@
 // lab's controls.
 
 import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefDecodedValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
-import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
+import { prefIsEncoded, prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 import { sameLeafValue } from './sameLeafValue';
 
 /** Whether a leaf can be auto: one holding a value that opts in by declaring `auto`. A leaf without it never is. */
@@ -60,6 +60,7 @@ export function prefIsAtReset(leaf: PrefLeaf, state: { auto: boolean | undefined
 export function prefStoredIsAtReset(
   leaf: PrefLeaf, value: unknown, siblings?: Record<string, unknown>, auto?: boolean,
 ): boolean {
+  if (prefIsEncoded(leaf)) return auto !== undefined && prefStartsAuto(leaf) ? auto : !auto && value === prefStoredReset(leaf);
   return prefIsAtReset(leaf, { auto, value: prefValueOrDefault(leaf, prefDecodedValue(leaf, value, siblings)) });
 }
 
@@ -145,7 +146,15 @@ export function resetPlan(
   isAtReset?: (path: string, leaf: PrefLeaf) => boolean,
   alias?: (leaf: PrefLeaf, path: string) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
-  return prefResets(node, path, alias).flatMap((r) => {
+  return resetEntries(prefResets(node, path, alias), read, isAtReset);
+}
+
+export function resetEntries(
+  entries: readonly PrefResetEntry[],
+  read: (path: string, leaf: PrefLeaf) => LeafReading | undefined,
+  isAtReset?: (path: string, leaf: PrefLeaf) => boolean,
+): ResetWrite[] {
+  return entries.flatMap((r) => {
     const reading = read(r.path, r.leaf);
     if (reading === undefined || (isAtReset ? isAtReset(r.path, r.leaf) : readingIsAtReset(r.leaf, reading))) return [];
     return [{ path: r.path, leaf: r.leaf, value: r.auto && reading.auto !== undefined ? AUTO : prefStoredReset(r.leaf) }];

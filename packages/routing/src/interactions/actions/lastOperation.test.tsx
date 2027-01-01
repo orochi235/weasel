@@ -117,10 +117,31 @@ describe('the last operation', () => {
     expect(store.get()).toMatchObject({ id: 'widen', label: 'Widen', schema: WIDEN_PARAMS, values: { by: 3 } });
   });
 
+  it.each([false, true])('holds a command committed from an observer, in a journal: %s', (inJournal) => {
+    const { doc, history, registry, store } = setup();
+    const stack = inJournal ? history.beginJournal({ label: 'Journal' }) : history;
+    const action = widen(doc, history);
+    act(() => {
+      registry.register({ ...action, invoker: {
+        timing: 'immediate',
+        run(_deps, params) {
+          stack.applyOps([setWidth(doc, Number(params?.by))], 'Observed command');
+        },
+      } });
+      const off = stack.observe(() => {
+        off();
+        registry.trigger(dynamicActionId('widen'), { by: 5 });
+      });
+      stack.applyOps([setWidth(doc, 20)], 'Previous edit');
+    });
+    expect(store.get()?.values).toEqual({ by: 5 });
+    expect(doc.width).toBe(5);
+  });
+
   it('keeps a command\'s run when the active tool changes', () => {
     const { registry, store } = setup();
     act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
-    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft(); });
+    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft('tool', [{}]); });
     expect(store.get()).toMatchObject({ id: 'widen', values: { by: 3 } });
   });
 
@@ -187,6 +208,36 @@ describe('the last operation', () => {
     expect(history.undoDepth()).toBe(1);
     expect(store.get()).toBeNull();
     expect(registry.paramsOf('widen')).toEqual({});
+    error.mockRestore();
+  });
+
+  it.each(['passes', 'throws', 'nested'] as const)('cancels suspended journals when a replay %s', (mode) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { doc, history, registry, store } = setup();
+    let rerun = false;
+    let opened: ReturnType<NonNullable<History['beginJournal']>> | undefined;
+    const action = widen(doc, history);
+    const original = action.invoker;
+    if (original?.timing !== 'immediate') throw new Error('timing');
+    act(() => { registry.register({ ...action, invoker: {
+      timing: 'immediate',
+      run(deps, params) {
+        if (!rerun) return original.run(deps, params);
+        opened = history.beginJournal({ label: 'Tentative' });
+        const target = mode === 'nested' ? opened.beginJournal({ label: 'Nested' }) : opened;
+        target.applyOps([setWidth(doc, 42)], 'Tentative');
+        target.suspend();
+        if (target !== opened) opened.suspend();
+        if (mode === 'throws') throw new Error('refused');
+        return 'pass';
+      },
+    } }); });
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
+    rerun = true;
+    act(() => { expect(store.adjust({ by: 4 })).toBe(false); });
+    expect(doc.width).toBe(13);
+    expect(() => history.resumeJournal(opened!)).toThrow();
+    expect(history.undoDepth()).toBe(1);
     error.mockRestore();
   });
 
@@ -345,6 +396,32 @@ describe('the last operation', () => {
     expect(store.get()).toMatchObject({ id: 'widenBy', schema: WIDEN_PARAMS, values: { by: 2 } });
     act(() => { store.adjust({ by: 4 }); });
     expect(doc.width).toBe(16);
+  });
+
+  it('continues keeping values after a tuning throws and declines a reentrant adjustment', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { registry, store, history, doc } = setup();
+    const kept = vi.fn();
+    const nested = vi.fn();
+    let saving = false;
+    act(() => {
+      registry.tune('widen', { bindKeep: () => () => { throw new Error('bound writer'); } });
+      registry.tune('widen', { keep: () => { throw new Error('writer'); } });
+      registry.tune('widen', { keep(params) {
+        kept(params);
+        if (saving) return;
+        saving = true;
+        nested(store.adjust({ by: 6 }));
+      } });
+      registry.trigger(dynamicActionId('widen'), { by: 3 });
+      expect(store.adjust({ by: 4 })).toBe(true);
+    });
+    expect(kept).toHaveBeenCalledExactlyOnceWith({ by: 4 });
+    expect(nested).toHaveBeenCalledExactlyOnceWith(false);
+    expect(history.undoDepth()).toBe(1);
+    expect(doc.width).toBe(14);
+    expect(store.get()?.values).toEqual({ by: 4 });
+    error.mockRestore();
   });
 
   it('draws a tuning’s form beside the action’s own, and hands its values back to the tuning', () => {

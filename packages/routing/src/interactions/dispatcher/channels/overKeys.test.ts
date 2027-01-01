@@ -101,3 +101,29 @@ it('tries a declined key once per view entered, though a key-owned gesture from 
   expect(presses.mock.calls).toEqual([['b']]);
   expect(held.has('KeyA')).toBe(true);
 });
+
+it.each(['field', 'modal'] as const)('checks current ownership before repeating a held key: %s', (kind) => {
+  const dispatcher = { inFlight: () => new Map() } as unknown as Dispatcher;
+  const dispatch = vi.fn(() => 'unhandled' as const);
+  const canvas = document.createElement('div');
+  const modal = document.createElement('div');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  const control = document.createElement('button');
+  modal.append(control);
+  document.body.append(canvas, modal);
+  try {
+    if (kind === 'modal') control.focus();
+    const core = { canvas, dispatch, routeAt() {}, saveRoute: () => ({ id: null, dispatcher }), restoreRoute: () => true };
+    const down = new Map([['KeyH', { key: 'h', withCmd: false, field: kind === 'field' }]]);
+    const { arrive } = followPointer(core, down, new Map());
+    arrive(new PointerEvent('pointerenter'));
+    expect(dispatch).not.toHaveBeenCalled();
+    control.blur();
+    arrive(new PointerEvent('pointerenter', { ctrlKey: true }));
+    expect(dispatch).toHaveBeenCalledOnce();
+  } finally {
+    canvas.remove();
+    modal.remove();
+  }
+});

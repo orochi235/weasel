@@ -124,3 +124,16 @@ describe('a link inside a <text>, read as its text', () => {
     expect(runWith(runs, 'C')?.fill).toBeUndefined();
   });
 });
+
+it.each([
+  '<a>A<tspan xml:space="preserve">B </tspan></a>',
+  '<tspan><a>A<tspan xml:space="preserve">B </tspan></a></tspan>',
+])('keeps preserved trailing whitespace inside flattened text %s', (body) => {
+  expect(runsOf(`<text>${body}</text>`).text).toBe('AB ');
+});
+
+it('warns when a descendant’s white-space folds line breaks', () => {
+  const { text, warnings } = runsOf('<text><tspan style="white-space:pre-line">A&#10;B</tspan></text>');
+  expect(text).toBe('A B');
+  expect(warnings).toEqual([expect.stringMatching(/line breaks fold to spaces/)]);
+});

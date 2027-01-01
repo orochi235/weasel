@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
+import { TextArea } from '@weasel-js/ui/components/TextArea';
 import { DialogRow, PropertyList } from '@weasel-js/ui/components/Properties';
 
 const meta: Meta<typeof DialogRow> = {
@@ -16,7 +17,7 @@ export const Live: Story = {
     return (
       <PropertyList>
         <DialogRow {...args} label="Globs" summary={text}>
-          {() => <textarea aria-label="Globs" value={text} onChange={(e) => setText(e.target.value)} />}
+          <TextArea aria-label="Globs" value={text} onChange={setText} />
         </DialogRow>
       </PropertyList>
     );
@@ -37,7 +38,7 @@ export const Cancelable: Story = {
           onDone={() => setText(draft)}
           onCancel={() => setDraft(text)}
         >
-          {() => <textarea aria-label="Globs" value={draft} onChange={(e) => setDraft(e.target.value)} />}
+          <TextArea aria-label="Globs" value={draft} onChange={setDraft} />
         </DialogRow>
       </PropertyList>
     );

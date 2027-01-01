@@ -12,8 +12,7 @@ import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
-import { uniformWrappers, writeWrapper } from './uniformWrappers';
-import { setUniformData } from './uniformUpload';
+import { uniformWrappers } from './uniformWrappers';
 import { glUniformTypes } from './glUniformTypes';
 import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
 import { compileStage, linkFailure } from './glStages';
@@ -100,7 +99,7 @@ export class GlProgram implements GpuProgram {
     const injected = new Map([...(color?.uniforms ?? []), ...(rewritten?.uniforms ?? [])]);
     glKitUniforms.set(this, injected);
     // The plain id names too: a shader declaring them itself writes its own ids, and `kitUniform` falls back to them.
-    // The color uniforms have no such fallback: in a program not wrapped, a `weasel_fade` is the shader's own.
+    // The color uniforms have no such fallback: in a program not wrapped, a `weasel_colorAlpha` is the shader's own.
     this.lookupUniforms([...new Set([ID_UNIFORM, ID_MAP_UNIFORM, ...injected.values()])]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();
@@ -299,10 +298,7 @@ export class GlProgram implements GpuProgram {
     const loc = this.at(name);
     if (loc === undefined) return;
     checkUniformType(name, type, this.declaration(name), length);
-    const wrapper = this.locations.wrappers.get(name);
-    const gl = this.host.gl;
-    if (wrapper) writeWrapper(gl, wrapper, type, data, offset ?? 0, length);
-    else setUniformData(gl, loc, type, data, offset, length);
+    this.locations.write(this.host.gl, this.handle, name, loc, type, data, offset, length);
   }
 
   uniformType(name: string): string | undefined {

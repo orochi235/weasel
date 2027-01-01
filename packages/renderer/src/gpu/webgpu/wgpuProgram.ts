@@ -1,4 +1,4 @@
-import { checkUniformType, uniformWriteLength } from '../uniformTypes';
+import { UNIFORM_COMPONENTS, checkUniformType, uniformWriteLength } from '../uniformTypes';
 /**
  * A WGSL program: its module, the layout of its bind groups reflected from
  * the source, and the values set on it by name, held until set again as GL
@@ -11,13 +11,13 @@ import { reflectWgsl } from './wgslReflect';
 import { createUniformBlock, uniformArray } from './wgslUniforms';
 import { isNdcBinding, WgpuGroupBindings, type Binding, type BlockSlot } from './wgpuBindings';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
-import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
+import { KIT_WGSL_ALIASES as ALIASES, WgslSamplers } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
 import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex, pathRoot, uniformLookedUp, samplerSlot } from '../samplerIndex';
+import { checkSamplerIndex, pathRoot, uniformLookedUp, restrictedUniformRun, writeAuthorizedSlots } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
@@ -72,6 +72,7 @@ export class WgpuProgram implements GpuProgram {
    *  longer matter looks again. */
   private interruption = deferred();
   private reportedPipeline = false;
+  private reportedPipelineMemory = false;
   private compiled = false;
   private readonly compilation: Promise<void>;
   private failure: ShaderCompileError | null = null;
@@ -81,7 +82,7 @@ export class WgpuProgram implements GpuProgram {
   private readonly bindings: WgpuGroupBindings;
   /** Each block member by name; WGSL lets two blocks' structs share a member name. */
   private readonly members = new Map<string, Member[]>();
-  private readonly textureArrays = new Map<string, GpuUniformArray>();
+  private readonly samplers: WgslSamplers;
   private readonly textures = new Map<string, WgpuTexture | null>();
   private readonly blocks: BlockSlot[] = [];
 
@@ -124,7 +125,7 @@ export class WgpuProgram implements GpuProgram {
     }
     for (const list of groups) list.sort((a, b) => a.binding - b.binding);
     this.usesNdc = usesNdc;
-    this.collectTextureArrays();
+    this.samplers = new WgslSamplers(this.textures);
     this.bindings = new WgpuGroupBindings(host, groups);
     this.layout = device.createPipelineLayout({
       bindGroupLayouts: usesNdc ? [...this.bindings.layouts, host.ndcLayout] : this.bindings.layouts,
@@ -171,28 +172,29 @@ export class WgpuProgram implements GpuProgram {
     if (at && at.slot.block.set(at.member, height)) at.slot.dirty = true;
   }
 
-  /** `u_samplers_0`… answer to `u_samplers` as GLSL's sampler array does. */
-  private collectTextureArrays(): void {
-    for (const [name, size] of wgslTextureArrays(new Set(this.textures.keys()))) {
-      this.textureArrays.set(name, { type: 'sampler2D', size });
-    }
-  }
-
   /** Stop drawing with the pipeline in `slot` once the GPU's refusal of it
    *  arrives, reporting the program's first refusal. The program's other
    *  pipelines, made for other geometry or state, still draw. */
-  refusePipeline(slot: PipelineSlot, message: string): void {
+  refusePipeline(slot: PipelineSlot, message: string, retry: boolean): boolean {
     slot.pipeline = null;
     if (this.trial) {
       this.failure ??= new ShaderCompileError('link', message);
-      return;
+      return true;
     }
-    if (this.reportedPipeline) return;
-    this.reportedPipeline = true;
-    // A module that failed to compile is refused a pipeline too, and has its own report.
-    void this.compilation.then(() => {
-      if (!this.refused) console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
-    });
+    if (retry) {
+      if (this.reportedPipelineMemory) return false;
+      this.reportedPipelineMemory = true;
+      console.error(`weasel: the GPU ran out of memory creating a WGSL pipeline; a later draw can retry: ${message}`);
+      return true;
+    }
+    if (!this.reportedPipeline) {
+      this.reportedPipeline = true;
+      // A module that failed to compile is refused a pipeline too, and has its own report.
+      void this.compilation.then(() => {
+        if (!this.refused) console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
+      });
+    }
+    return true;
   }
 
   /** The member `name` names: a kit name's member of the prelude's group-0 block, else the program's own
@@ -215,16 +217,6 @@ export class WgpuProgram implements GpuProgram {
     if (!base) return undefined;
     const member = base.member + name.slice(root!.length);
     return base.slot.block.has(member) ? { slot: base.slot, member } : undefined;
-  }
-
-  /** The sampler `base` names, a declared texture or a texture array (either through a kit alias), with its
-   *  element count and each element's binding. Nothing else is a sampler, a numeric uniform array included. */
-  private sampler(base: string): { size: number; binding: (slot: number) => string } | undefined {
-    const single = declaredTextureName(this.textures, base);
-    if (single !== undefined) return { size: 1, binding: () => single };
-    const array = this.textureArrayName(base);
-    if (array === undefined) return undefined;
-    return { size: this.textureArrays.get(array)!.size, binding: (slot) => `${array}_${slot}` };
   }
 
   lookupUniforms(names: readonly string[]): void {
@@ -281,19 +273,11 @@ export class WgpuProgram implements GpuProgram {
     return this.lookedUpName(name) && this.resolve(name) !== undefined;
   }
 
-  /** The sampler element a write of `name` and `index` reaches, the one place `has` and `setTexture` resolve a sampler
-   *  name: `undefined` where the name is no sampler or was not looked up (`uniformLookedUp`). `binding` is the texture
-   *  binding it stores into, absent for an index past the sampler or a hole in a numbered run (`u_a_0`, `u_a_2`). */
-  private samplerElement(name: string, index: number):
-    { element: number | undefined; slot: number; size: number; binding: string | undefined } | undefined {
-    const { base, element } = samplerSlot(name);
-    const sampler = this.sampler(base);
-    if (!sampler) return undefined;
-    const slot = element ?? index;
-    if (!this.lookedUpName(`${base}[${slot}]`)) return undefined;
-    const binding = Number.isInteger(slot) && slot >= 0 && slot < sampler.size ? sampler.binding(slot) : undefined;
-    return { element, slot, size: sampler.size, binding: binding !== undefined && this.textures.has(binding) ? binding : undefined };
+  private samplerElement(name: string, index: number) {
+    return this.samplers.element(name, index, this.authorizedUniform);
   }
+
+  private readonly authorizedUniform = (name: string): boolean => this.lookedUpName(name);
 
   array(name: string): GpuUniformArray | undefined {
     return this.lookedUpName(name) ? this.reflectedArray(name) : undefined;
@@ -304,15 +288,7 @@ export class WgpuProgram implements GpuProgram {
     if (member) return member.array;
     const path = pathRoot(name) === undefined ? undefined : this.resolve(name);
     if (path) return path.slot.block.array(path.member);
-    if (declaredTextureName(this.textures, name)) return undefined;
-    const array = this.textureArrayName(name);
-    return array === undefined ? undefined : this.textureArrays.get(array);
-  }
-
-  private textureArrayName(name: string): string | undefined {
-    if (this.textureArrays.has(name)) return name;
-    const alias = getOwn(ALIASES, name);
-    return alias && this.textureArrays.has(alias) ? alias : undefined;
+    return this.samplers.array(name);
   }
 
   attribute(name: string): number | undefined {
@@ -348,6 +324,17 @@ export class WgpuProgram implements GpuProgram {
     if (!at) return;
     checkUniformType(name, type, at.slot.block.declared(at.member), length);
     const from = offset ?? 0;
+    if (length > getOwn(UNIFORM_COMPONENTS, type)! && name.endsWith(']')) {
+      const authorized = this.authorizedUniform;
+      const run = restrictedUniformRun(name, authorized);
+      const width = run && at.slot.block.indexedWidth(at.member);
+      if (run && width && length > width) {
+        writeAuthorizedSlots(run, from, length, width, authorized, (slot, start, count) => {
+          this.write(slot, Array.prototype.slice.call(data, start, start + count) as number[]);
+        });
+        return;
+      }
+    }
     const values = offset === undefined && count === undefined ? data : Array.prototype.slice.call(data, from, from + length) as number[];
     if (at.slot.block.set(at.member, values)) at.slot.dirty = true;
   }
@@ -355,7 +342,7 @@ export class WgpuProgram implements GpuProgram {
   /** The element type the module declares for uniform `name` (`GpuProgram.uniformType`). */
   uniformType(name: string): string | undefined {
     const at = this.resolve(name);
-    return (at && at.slot.block.declared(at.member)?.type) ?? (this.samplerElement(name, 0) ? 'sampler2D' : undefined);
+    return (at && at.slot.block.declared(at.member)?.type) ?? this.samplers.type(name);
   }
 
   /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no

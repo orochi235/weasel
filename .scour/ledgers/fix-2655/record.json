@@ -1,0 +1,679 @@
+{
+ "run": 2655,
+ "areas": [
+  {
+   "area": "core.core.layers.groups",
+   "ledgerCommit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/layers/render.ts",
+        "packages/core/src/core/layers/layerVisibility.ts",
+        "packages/core/src/core/layers/renderLayer.ts",
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/layerGroup.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/redrawSource.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/redrawSource.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/viewportLayer.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts",
+        "packages/core/src/core/layers/tiles.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Closed gates contribute a mask pass (scour) — fixed `72dfdc6b81`, `ce78f3f9d1`",
+       "sha": "8729701dfa"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Closed gates evaluate dependencies (scour) — fixed `72dfdc6b81`, `ce78f3f9d1`",
+       "sha": "8729701dfa"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Closed gates receive hover moves (scour) — fixed `72dfdc6b81`, `ce78f3f9d1`",
+       "sha": "8729701dfa"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Gates capture optional callback presence (scour) — fixed `72dfdc6b81`, `ce78f3f9d1`",
+       "sha": "8729701dfa"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Effects failures report that the layer disappeared (scour) — fixed `4bfd80df86`",
+       "sha": "ee87c9dc4b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Throwing tile accessors abort the layer walk (scour) — fixed `aa61e353b7`",
+       "sha": "760c0b30b8"
+      },
+      {
+       "id": "D18",
+       "verdict": "not a defect",
+       "line": "[D18] Standalone draws lose nested tile routing (scour) — not a defect (no longer applies). The frozen tree already scopes the tile host for standalone container draws.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Tiled draw failures leave cached commands alive (scour) — fixed `aa61e353b7`",
+       "sha": "760c0b30b8"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "[D25] Nested draws expose tiles to cached layers (scour) — not a defect (no longer applies). The frozen tree already strips tile access from nested layers with dependencies.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Sibling containers share child tile entries (scour) — not a defect (no longer applies). The frozen tree already prefixes child tile IDs at each container boundary.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Empty live layers skip effects evaluation (scour) — fixed `aa61e353b7`",
+       "sha": "760c0b30b8"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Empty layer spans precede pending group output (scour) — fixed `bc8ebf794c`",
+       "sha": "3338cab2fd"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Span-only runs trigger split-group warnings (scour) — fixed `ecd08f21d4`",
+       "sha": "b354711a64"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Throwing error handlers are called twice (scour) — fixed `aa61e353b7`",
+       "sha": "760c0b30b8"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Screen-space tile fallbacks reuse stale commands (scour) — fixed `aa61e353b7`",
+       "sha": "760c0b30b8"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Missing effect programs suppress group isolation (scour) — fixed `085f262fea`. Resource cost: affected groups now inspect member commands through the memoized backdrop walk.",
+       "sha": "49123a9dde"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] New redraw listeners move existing subscriptions (scour) — fixed `8482ad4636`",
+       "sha": "aaa5adf740"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Reentrant redraw teardown leaks subscriptions (scour) — fixed `16ac87d605`",
+       "sha": "b782d699cd"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Viewport erasers reach the surrounding canvas (scour) — fixed `d62d144153`. Resource cost: viewports inspect their command tree, and viewport blends that read the backdrop use a clipped intermediate surface.",
+       "sha": "57066fbaa2"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Incomplete tiles erase the backdrop through a mask (scour) — fixed `4b1759b1e0`. Resource cost: tiled masks check on-screen tile readiness and draw live during incomplete coverage while baking continues within budget.",
+       "sha": "688b1f13b1"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6023108125000003,
+     "minutes": 20.654343750000002
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.backend",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/mountedCanvases.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Iframe canvas lookup misses the click target (scour) — fixed `e1c34ab028`",
+       "sha": "56faf88071"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.08011554062500001,
+     "minutes": 1.0327171875
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.bounds",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/inkBoxes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Ink measurement uses the wrong plane scale (scour) — fixed `a9094e4c6c`, `a44c04b1c1`",
+       "sha": "4eda5692ad"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.08011554062500001,
+     "minutes": 1.0327171875
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.extension",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/kitRequirements.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/kitRequirements.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Version components accept leading zeros (scour) — fixed `24729bfd8e`",
+       "sha": "0df5a7eace"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Real `unknown` prereleases bypass version checks (scour) — fixed `d2c870f8c0`",
+       "sha": "7de8dac685"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.16023108125000002,
+     "minutes": 2.065434375
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.frame",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lateContent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Renderer-only paint kinds leave worker canvases idle (scour) — fixed `7ada4e4523`. The page-side subscription was already present.",
+       "sha": "e84ced6ef8"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.08011554062500001,
+     "minutes": 1.0327171875
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.hud",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerHover.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Hover state survives canvas unmount (scour) — fixed `468ef6c830`",
+       "sha": "d3ec6af2af"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.08011554062500001,
+     "minutes": 1.0327171875
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.layers",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerSlots.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerSlots.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerOrder.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pathOverlay.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Custom keys collide with generated scene anchors (scour) — fixed `854fb0a98a`, `5a79645691`. Composition enforces the reserved prefix while dynamic layer maps remain assignable.",
+       "sha": "4b6411c5bd"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Custom entries accept incompatible anchors (scour) — fixed `5b5f675f22`",
+       "sha": "20ffaf0bc0"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Fixed slots silently ignore anchors (scour) — fixed `5b5f675f22`, `5a79645691`",
+       "sha": "4b6411c5bd"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Partial role styles drop built-in paint (scour) — fixed `1620832320`",
+       "sha": "3d950712d3"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.32046216250000004,
+     "minutes": 4.13086875
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.lod",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts",
+        "packages/core/src/canvas/buildSceneTree.ts",
+        "packages/core/src/canvas/lod/fade.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A third rung interrupts an active fade (scour) — fixed `554889cc29`",
+       "sha": "b7e2b47c8f"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Infinite size bypasses recorded rung transitions (scour) — fixed `1fb61b3c7e`",
+       "sha": "307ee84c38"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2655-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3502,
+       "total": 3502
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.16023108125000002,
+     "minutes": 2.065434375
+    }
+   ]
+  }
+ ],
+ "commit": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T11:49:39.783Z"
+}

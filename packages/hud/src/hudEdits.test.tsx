@@ -1,11 +1,20 @@
 // The HUD's three value drags, each through every ending `docs/conventions.md` ("Edit callbacks") lists.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { stubHudFonts } from './hudCanvas.fixture';
 import { describeHudEdits, mountHudCanvas, mouseOn, settled, type HudCanvas, type HudEditControl } from './hudEdits.fixture';
 import { createLoupe, type LoupeHandle, type LoupeOptions } from './loupe/createLoupe';
 import { rimOf } from './loupe/rimTracks';
 import type { WidgetBounds } from './widget';
+
+it('sends edit fixture points in client coordinates on an offset canvas', () => {
+  const canvas = document.createElement('canvas');
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 400, 400));
+  const down = vi.fn();
+  canvas.addEventListener('pointerdown', down);
+  mouseOn(canvas).press({ x: 20, y: 20 });
+  expect(down).toHaveBeenCalledWith(expect.objectContaining({ clientX: 120, clientY: 70 }));
+});
 
 const BOX: WidgetBounds = { x: 100, y: 100, width: 120, height: 100 };
 

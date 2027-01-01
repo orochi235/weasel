@@ -95,15 +95,15 @@ export function createTransformCommit(deps: ActionDeps): ((ops: Op[], label: str
 }
 
 /** What the followers preview of one frame: the scene's nodes it changes, by id, those it adds, those it deletes, and
- *  the poses it pins, by id: each follower pose that puts a node somewhere, as the commit leaves it. */
+ *  the pose overrides as the commit leaves them. */
 interface FollowersPreview {
   others: ReadonlyMap<string, TransformPreviewNode>;
   adds: readonly ProposedNode[];
   removes: ReadonlySet<string>;
-  pins: ReadonlyMap<string, unknown>;
+  poses?: ReadonlyMap<NodeId, unknown>;
 }
 
-const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [], removes: new Set(), pins: new Map() };
+const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [], removes: new Set() };
 
 const isRemoval = (node: TransformPreviewNode | TransformPreviewRemoval | ProposedNode): node is TransformPreviewRemoval =>
   'remove' in node && node.remove === true;
@@ -111,29 +111,27 @@ const isRemoval = (node: TransformPreviewNode | TransformPreviewRemoval | Propos
 /** Every follower's preview of `frame`, each reading the frame with the poses and data the ones before it previewed. */
 function previewFollowers(
   followers: readonly TransformFollower[],
-  frame: ReadonlyMap<string, unknown>,
+  frame: ReadonlyMap<NodeId, unknown>,
   storedPose: (id: string) => { pose: unknown } | undefined,
 ): FollowersPreview {
   const out = new Map<string, TransformPreviewNode>();
   const adds: ProposedNode[] = [];
   const removes = new Set<string>();
-  const pins = new Map<string, unknown>();
-  let seen = frame;
+  let posed: Map<NodeId, unknown> | undefined;
   const data = new Map<string, unknown>();
   for (const follower of followers) {
-    const more = follower.preview(seen, data);
+    const more = follower.preview(posed ?? frame, data);
     if (more.length === 0) continue;
-    const next = new Map(seen);
     for (const node of more) {
       // No later follower's answer for a node one removes is shown, an addition included.
       if (removes.has(node.id)) continue;
+      const id = node.id as NodeId;
       if (isRemoval(node)) {
         // One step, out of every accumulator, so no output or later follower still sees it.
         removes.add(node.id);
         out.delete(node.id);
         data.delete(node.id);
-        pins.delete(node.id);
-        next.delete(node.id);
+        if ((posed ?? frame).has(id)) (posed ??= new Map(frame)).delete(id);
         for (let i = adds.length - 1; i >= 0; i--) if (adds[i]!.id === node.id) adds.splice(i, 1);
         continue;
       }
@@ -153,12 +151,13 @@ function previewFollowers(
       if (node.data !== undefined) data.set(node.id, node.data);
       if (node.pose === undefined) continue;
       // A pose for a node the frame or an earlier follower poses pins it, its stored one included.
-      if (node.pose !== stored?.pose || frame.has(node.id) || pins.has(node.id)) pins.set(node.id, node.pose);
-      next.set(node.id, node.pose);
+      const current = posed ?? frame;
+      if ((node.pose !== stored?.pose || current.has(id)) && node.pose !== current.get(id)) {
+        (posed ??= new Map(frame)).set(id, node.pose);
+      }
     }
-    seen = next;
   }
-  return { others: out, adds, removes, pins };
+  return { others: out, adds, removes, poses: posed ?? frame };
 }
 
 /** The preview half of a whole-node transform drag: its own previews, and
@@ -170,6 +169,8 @@ export interface TransformPreview {
    *  answering the stored pose of a node nothing else poses pins nothing, so a
    *  derived node keeps deriving. */
   poses(): ReadonlyMap<NodeId, unknown>;
+  /** Publish the current poses, even when a follower fails and its error is propagated. */
+  publish(set: (poses: ReadonlyMap<NodeId, unknown>) => void): void;
   /** The handle's `previewIds`: the frame's ids, then the followers'. */
   previewIds(): Iterable<string>;
   /** The handle's `previewData`: what the grid rule and followers preview for `id`, `null` included, or `undefined` where none
@@ -217,7 +218,7 @@ export function createTransformPreview(
       try {
         following = followers.length === 0
           ? NOTHING_FOLLOWS
-          : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId));
+          : previewFollowers(followers, now, (id) => scene.get(id as NodeId));
       } catch (error) {
         // A follower that throws on this frame leaves it one nothing follows, not the last frame's answer, and throws
         // once: the dispatcher logs it, and the paint's later reads of the frame do not run the follower again.
@@ -225,15 +226,7 @@ export function createTransformPreview(
         posed = now;
         throw error;
       }
-      let moved: Map<NodeId, unknown> | null = null;
-      for (const [id, pose] of following.pins) {
-        const nid = id as NodeId;
-        // A follower's pose for a node the frame poses too wins, as its op lands after the frame's in the commit.
-        if (pose === now.get(nid)) continue;
-        moved ??= new Map(now);
-        moved.set(nid, pose);
-      }
-      posed = moved ?? now;
+      posed = following.poses ?? now;
     }
     return following;
   };
@@ -242,13 +235,22 @@ export function createTransformPreview(
       read();
       return posed;
     },
+    publish: (set) => {
+      try {
+        read();
+      } finally {
+        set(posed);
+      }
+    },
     previewIds: () => {
       const more = read().others;
-      const own = previews();
+      const own = posed;
       return more.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
     previewData: (id) => {
-      const data = read().others.get(id)?.data;
+      const { others, removes } = read();
+      if (removes.has(id)) return undefined;
+      const data = others.get(id)?.data;
       if (data !== undefined) return data;
       const nid = id as NodeId;
       if (!scene.quantize?.stored || !seen?.has(nid)) return undefined;

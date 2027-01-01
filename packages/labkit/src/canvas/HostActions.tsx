@@ -42,11 +42,12 @@ function useRegistered(
 ): void {
   useEffect(() => {
     const offs = actions.map((a) => registry.register(a));
+    const offRegistry = onRegistry?.(registry, onCamera);
     return () => {
       for (const off of offs) off();
+      offRegistry?.();
     };
-  }, [registry, actions]);
-  useEffect(() => onRegistry?.(registry, onCamera), [onRegistry, registry, onCamera]);
+  }, [registry, actions, onRegistry, onCamera]);
 }
 
 /** On the camera's own element: the actions join its registry and nothing else, since a dispatcher mounted here,

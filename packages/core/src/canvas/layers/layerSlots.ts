@@ -21,16 +21,27 @@ export type StandardSlotName = Exclude<(typeof STANDARD_SLOTS)[number], 'cellHig
 
 /** Custom layer entry — any key not in `STANDARD_SLOTS`. The presence of
  *  `.layer` discriminates this from a slot config. */
-export interface CustomLayerEntry {
-  layer: RenderLayer<unknown>;
-  /** Insert immediately after the named standard slot or another custom-layer key. */
-  after?: StandardSlotName | (string & {});
-  /** Insert immediately before the named standard slot or another custom-layer key. */
-  before?: StandardSlotName | (string & {});
-}
+export type CustomLayerEntry = { layer: RenderLayer<unknown> } & (
+  | { after?: LayerAnchor; before?: never }
+  | { after?: never; before?: LayerAnchor }
+);
+
+/** A standard slot or custom key used to position a custom layer. */
+export type LayerAnchor = StandardSlotName | (string & {});
+
+/** A layer placed at a fixed canvas slot. */
+export type FixedLayerEntry = { layer: RenderLayer<unknown>; after?: never; before?: never };
 
 export function isCustomEntry(v: unknown): v is CustomLayerEntry {
-  return !!v && typeof v === 'object' && 'layer' in (v as Record<string, unknown>);
+  return !!v && typeof v === 'object' && 'layer' in v;
+}
+
+export function validateFixedLayer(key: (typeof STANDARD_SLOTS)[number], value: unknown): void {
+  if (value && typeof value === 'object' && (
+    ('after' in value && value.after) || ('before' in value && value.before)
+  )) {
+    throw new Error(`layers: "${key}" has a fixed position. Use before or after on a custom layer entry.`);
+  }
 }
 
 /** Selection-overlay slot config — passed through to `createSelectionOverlayLayer`,
@@ -86,19 +97,19 @@ export type LayersMap<
 > = {
   /** Grid slot, beneath the scene. Takes a pre-built layer (`{ layer }`) —
    *  e.g. `createGridLayer` from `@weasel-js/guides` — or `null`. */
-  grid?: CustomLayerEntry | null;
+  grid?: FixedLayerEntry | null;
   /** Scene slot: the config `<SceneCanvas>` builds its layers from, a
    *  pre-built layer that paints the scene in their place, or `null`. A
    *  pre-built layer gets no ghost of a node in flight, which needs `drawOne`. */
-  scene?: TSceneSlot | CustomLayerEntry | null;
+  scene?: TSceneSlot | FixedLayerEntry | null;
   /** Selection-overlay slot: the config `<SceneCanvas>` builds the layer
    *  from, a pre-built layer that paints in its place, or `null` for no
    *  selection chrome. */
-  selectionOverlay?: SelectionOverlaySlotConfig<TPose> | CustomLayerEntry | null;
+  selectionOverlay?: SelectionOverlaySlotConfig<TPose> | FixedLayerEntry | null;
   /** Cell-highlight overlay slot, drawn immediately after the grid. Takes a
    *  pre-built layer (`{ layer }`) — e.g. `createCellHighlightLayer` from
    *  `@weasel-js/guides` — or `null`. */
-  cellHighlight?: CustomLayerEntry | null;
+  cellHighlight?: FixedLayerEntry | null;
   /** `<SceneCanvas>`'s anchor-editing overlay, above the selection overlay:
    *  the config it builds the layer from, a pre-built layer, or `null`. */
   pathEditingOverlay?: PathEditingOverlaySlotConfig | CustomLayerEntry | null;
@@ -118,10 +129,10 @@ export interface SceneSlotLayers {
 /** What `<Canvas>` composes: a {@link LayersMap} with every slot already a
  *  layer. `<SceneCanvas>` builds one from its `layers` prop. */
 export type CanvasLayers = {
-  grid?: CustomLayerEntry | null;
-  cellHighlight?: CustomLayerEntry | null;
+  grid?: FixedLayerEntry | null;
+  cellHighlight?: FixedLayerEntry | null;
   scene?: SceneSlotLayers | null;
-  selectionOverlay?: CustomLayerEntry | null;
+  selectionOverlay?: FixedLayerEntry | null;
 } & {
   [customKey: string]: CustomLayerEntry | SceneSlotLayers | null | undefined;
 };

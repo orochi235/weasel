@@ -1,10 +1,10 @@
 import { prefIsEncoded } from '@weasel-js/prefs-schema/internal';
 import { paintsEqual, type Paint } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
-import { prefStoredIsAtReset, prefStoredReset, type ResetWrite } from '../autoReset';
-import { type PrefSection, prefValueAbsent, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefStoredIsAtReset, type ResetWrite } from '../autoReset';
+import { type PrefSection, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceResetPlan } from './policy';
-import { FREE_LEAF_STATUS, resetPathOf, sharedReading, type PrefLeafStatus, type PrefsSource, type SourceWriteOptions } from './prefsSource';
+import { FREE_LEAF_STATUS, resetPathOf, sharedReading, type PrefLeafStatus, type PrefResetTarget, type PrefsSource, type SourceWriteOptions } from './prefsSource';
 
 /** Two targets' paints agree where they paint the same. */
 const samePaint = (a: unknown, b: unknown) => paintsEqual(a as Paint | null | undefined, b as Paint | null | undefined);
@@ -33,7 +33,7 @@ export interface SelectionSourceInput {
 /** A selection's source, whose reset also takes the name of its undo step. */
 export interface SelectionSource extends PrefsSource {
   /** {@link PrefsSource.reset}, as one undo step named `label`. */
-  resetAs(paths: readonly string[], label: string): void;
+  resetAs(paths: readonly PrefResetTarget[], label: string): void;
 }
 
 /**
@@ -43,29 +43,32 @@ export interface SelectionSource extends PrefsSource {
 export function createSelectionSource(input: SelectionSourceInput): SelectionSource {
   const { leaves, read, editable = read, shown = prefValueOrDefault, write, stateAt = () => FREE_LEAF_STATUS } = input;
   const schema: PrefSection = { name: '', members: leaves };
+  const leafOf = (path: string, leaf?: PrefLeaf) => leaf ?? getOwn(leaves, path);
   const source: SelectionSource = {
     schema,
-    valueAt: (path) => {
-      const leaf = getOwn(leaves, path);
+    valueAt: (path, asked) => {
+      const leaf = leafOf(path, asked);
       const each = read(path).map((held) => (leaf ? shown(leaf, held) : held));
       // A paint may leave out its kind, its opacity, or an alpha it writes in its color, and paints the same.
       return leaf?.kind === 'paint' ? sharedReading(each, samePaint) : sharedReading(each);
     },
     write: (path, value, options) => write(path, () => value, options),
-    update: (path, fn, options) => write(path, fn, options),
+    update: (path, fn, options) => {
+      const leaf = leafOf(path, options?.leaf);
+      write(path, (prev, siblings) => fn(leaf ? shown(leaf, prev) : prev, siblings), options);
+    },
     autoAt: () => undefined,
-    isAtReset: (path) => {
-      const leaf = getOwn(leaves, path);
+    isAtReset: (path, asked) => {
+      const leaf = leafOf(path, asked);
       if (!leaf) return true;
       const encoded = prefIsEncoded(leaf);
-      const removes = prefStoredReset(leaf) === undefined;
-      return editable(path).every((held) =>
-        (removes && prefValueAbsent(leaf, held)) || prefStoredIsAtReset(leaf, encoded ? held : shown(leaf, held)));
+      return editable(path).every((held) => prefStoredIsAtReset(leaf, encoded ? held : shown(leaf, held)));
     },
     stateAt,
     reset: (targets) => {
-      const paths = targets.map(resetPathOf);
-      source.resetAs(paths, paths.length === 1 ? (getOwn(leaves, paths[0]!)?.name ?? '') : '');
+      const only = targets.length === 1 ? targets[0] : undefined;
+      const leaf = only === undefined ? undefined : leafOf(resetPathOf(only), typeof only === 'string' ? undefined : only.leaf);
+      source.resetAs(targets, leaf?.name ?? '');
     },
     resetAs: (paths, label) => {
       const plan = sourceResetPlan(source, paths);

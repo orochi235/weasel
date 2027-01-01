@@ -3,7 +3,7 @@ import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { isFocusable, type Widget } from './widget';
 import { createFocusState } from './focusState';
-import type { HudHost } from './host';
+import { canvasBinding, type HudHost } from './host';
 import { createRect, type RectOptions, type RectWidget } from './widgets/rect';
 import { createText, type TextOptions, type TextWidget } from './widgets/text';
 import { createImage, type ImageOptions, type ImageWidget } from './widgets/image';
@@ -67,7 +67,7 @@ export interface Hud extends FocusScope<Widget> {
   readonly focused: Widget | null;
   /** Focus `widget`, or blur with `null`. Returns whether `widget` now holds
    *  focus: false when it is not in this HUD or cannot take focus
-   *  (see `isFocusable`), in which case focus is unchanged, and false when
+   *  (see `isFocusable`), or the bound canvas excludes the HUD layer. In those cases focus is unchanged. Also false when
    *  what heard the change moved focus on. */
   focus(widget: Widget | null, options?: HudFocusOptions): boolean;
   /** Move focus one Tab step, and return the widget that holds it once done, or null where focus left the HUD. */
@@ -91,13 +91,38 @@ export interface Hud extends FocusScope<Widget> {
   list(opts: ListOptions): ListWidget;
 }
 
+function createHudFrames(host: () => HudHost | null) {
+  const subs = createEmitter();
+  let active: (() => void) | null = null;
+  const attach = () => {
+    if (!active && subs.size > 0) active = host()?.subscribeFrame(subs.emit) ?? null;
+  };
+  const detach = () => {
+    const off = active;
+    active = null;
+    off?.();
+  };
+  return {
+    attach, detach,
+    subscribe(fn: () => void) {
+      const off = subs.subscribe(fn);
+      attach();
+      return () => {
+        off();
+        if (subs.size === 0) detach();
+      };
+    },
+  };
+}
+
 /** Create an empty, unbound HUD. */
 export function createHud(): Hud {
   const list: Widget[] = [];
+  const removing = new Set<Widget>();
   let host: HudHost | null = null;
-  const frameSubs = createEmitter();
-  let hostFrameSub: (() => void) | null = null;
+  const frames = createHudFrames(() => host);
 
+  const canTakeFocus = () => !leaving && (!host || canvasBinding.get(host)?.painted() !== false);
   const requestRedraw = () => { host?.requestRedraw(); };
 
   const focus = createFocusState(requestRedraw);
@@ -107,21 +132,21 @@ export function createHud(): Hud {
   const tabOrder = (): Widget[] => tabSort(list.filter(isFocusable), (w) => w.tabOrder);
   const inTabOrder = tabBefore<Widget>((w) => w.tabOrder, (a, b) => list.indexOf(a) < list.indexOf(b));
 
-  /** Every path that takes a widget out of the list, so a focused one is
-   *  always blurred on the way out. */
-  const drop = (w: Widget): boolean => {
-    const i = list.indexOf(w);
-    if (i === -1) return false;
-    list.splice(i, 1);
-    if (focus.focused === w) focus.set(null, false);
-    return true;
-  };
-
-  // One subscription on the host fans out to all of ours, so a subscriber
-  // taken while unbound is not lost and bind/unbind stays cheap.
-  const attachFrames = () => {
-    if (hostFrameSub || !host || frameSubs.size === 0) return;
-    hostFrameSub = host.subscribeFrame(frameSubs.emit);
+  const drop = (widget: Widget, dispose: boolean): void => {
+    if (removing.has(widget)) return;
+    const i = list.indexOf(widget);
+    if (i === -1) return;
+    removing.add(widget);
+    try {
+      list.splice(i, 1);
+      if (focus.focused === widget) focus.set(null, false);
+      if (dispose) {
+        try { widget.dispose(); } catch (err) { console.error('weasel-hud: widget.dispose threw', err); }
+      }
+    } finally {
+      removing.delete(widget);
+    }
+    requestRedraw();
   };
 
   /** A factory method: `create` with redraws and removal wired in, its widget added to the HUD. */
@@ -129,7 +154,7 @@ export function createHud(): Hud {
     create: (opts: O & { onChange: () => void; removeFromHud: () => void }) => W,
   ) => (opts: O): W => {
     let w: W | null = null;
-    w = create({ ...opts, onChange: () => requestRedraw(), removeFromHud: () => { if (w && drop(w)) requestRedraw(); } });
+    w = create({ ...opts, onChange: () => requestRedraw(), removeFromHud: () => { if (w) drop(w, false); } });
     push(w);
     return w;
   };
@@ -137,7 +162,7 @@ export function createHud(): Hud {
   /** Every path that puts a widget in the list. An unbound HUD keeps what it is given and shows it on its next
    *  bind, whether or not it was bound before: StrictMode unbinds and rebinds around a child's effect. */
   const push = (widget: Widget): void => {
-    if (!list.includes(widget)) { list.push(widget); requestRedraw(); }
+    if (!removing.has(widget) && !list.includes(widget)) { list.push(widget); requestRedraw(); }
   };
 
   return {
@@ -146,24 +171,18 @@ export function createHud(): Hud {
     canvasSize: () => host?.size?.() ?? { width: 0, height: 0 },
     canvasWindow: () => host?.window?.() ?? null,
     add(widget) { push(widget); },
-    remove(widget) {
-      if (!drop(widget)) return;
-      try { widget.dispose(); } catch (e) {
-        console.error('weasel-hud: widget.dispose threw', e);
-      }
-      requestRedraw();
-    },
+    remove(widget) { drop(widget, true); },
     widgets() { return list; },
     get focused() { return focus.focused; },
     get focusVisible() { return focus.visible; },
     focus(widget, options) {
       if (widget === null) { focus.set(null, false); return false; }
-      if (leaving || !list.includes(widget) || !isFocusable(widget)) return false;
+      if (!canTakeFocus() || !list.includes(widget) || !isFocusable(widget)) return false;
       focus.set(widget, options?.visible ?? false, { pointer: options?.pointer });
       return focus.focused === widget;
     },
     moveFocus(direction, options) {
-      if (leaving) return null;
+      if (!canTakeFocus()) return null;
       // A focused widget hidden since it took focus is out of the order; it steps from its place in it.
       const from = options?.from ? (list.includes(options.from) ? options.from : null) : focus.focused;
       const next = tabStep(tabOrder(), from, direction, inTabOrder);
@@ -176,25 +195,27 @@ export function createHud(): Hud {
     bind(h) {
       if (host) throw new Error('weasel-hud: HUD is already bound to a host.');
       host = h;
-      attachFrames();
+      frames.attach();
       if (list.length > 0) requestRedraw();
     },
     unbind() {
       if (!host || leaving) return;
       leaving = true;
-      try { focus.set(null, false); } finally { leaving = false; }
-      hostFrameSub?.();
-      hostFrameSub = null;
-      host = null;
+      const release = canvasBinding.get(host)?.release;
+      try {
+        focus.set(null, false);
+      } finally {
+        try {
+          frames.detach();
+        } finally {
+          try { release?.(); } finally {
+            host = null;
+            leaving = false;
+          }
+        }
+      }
     },
-    subscribeFrame(fn) {
-      const off = frameSubs.subscribe(fn);
-      attachFrames();
-      return () => {
-        off();
-        if (frameSubs.size === 0) { hostFrameSub?.(); hostFrameSub = null; }
-      };
-    },
+    subscribeFrame: frames.subscribe,
     rect: factory(createRect),
     text: factory(createText),
     image: factory(createImage),

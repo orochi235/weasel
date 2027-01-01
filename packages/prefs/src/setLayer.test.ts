@@ -544,7 +544,7 @@ describe('what leaves the old source in place', () => {
   it.each<[string, () => PrefLayerSource]>([
     ['values that cannot be copied', () => ({ values: { n: () => 1 } })],
     ['a source of neither storage nor values', () => ({}) as PrefLayerSource],
-    ['a source of both', () => ({ storage: testStorage().storage, values: {} }) as PrefLayerSource],
+    ['a source of both', () => ({ storage: testStorage().storage, values: {} }) as unknown as PrefLayerSource],
   ])('%s, and it throws', async (_, source) => {
     const a = testStorage({ n: 1 });
     const { store, heard } = opened({ storage: a.storage });

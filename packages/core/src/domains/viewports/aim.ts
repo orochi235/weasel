@@ -23,8 +23,6 @@ export interface AimSpace {
   /** `'2d'` for core's views; any other value is its owner's (kernel3d: `'3d'`). */
   readonly kind: string;
   readonly size: { width: number; height: number };
-  /** The visible frame in CSS px as a convex outline with its interior on the positive cross-product side of each edge. Omitted for the full frame. */
-  readonly visible?: AimOutline;
   /** World point to frame px; `null` where the point does not draw (behind a 3D camera). */
   project(p: AimPoint): { x: number; y: number } | null;
   /** Frame px to the world point under it; `null` where there is none (a 3D ray missing its plane). */
@@ -40,6 +38,8 @@ export interface ViewAim<TExtent = unknown> {
   readonly extent: TExtent;
   /** The aim's outline in `space`'s frame, or `null` when it cannot be drawn there. */
   outlineIn(space: AimSpace): AimOutline | null;
+  /** Whether the other aim describes the same view with only its pan allowed to differ. */
+  sameViewAfterPan(other: ViewAim): boolean;
   /** This aim moved so the world point under frame px `from` in `space` ends up under `to`; `null` when either misses. */
   pannedIn(space: AimSpace, from: { x: number; y: number }, to: { x: number; y: number }): ViewAim<TExtent> | null;
 }
@@ -81,6 +81,14 @@ export function rectAim(viewId: string | null, framed: AimRectInput): RectAim {
     viewId,
     kind: 'rect',
     extent: rect,
+    sameViewAfterPan(other) {
+      if (other.viewId !== viewId || !isRectAim(other)) return false;
+      const close = (p: number, q: number) => Math.abs(p - q) <= 1e-6 * Math.max(p, q);
+      const { extent } = other;
+      return close(rect.width, extent.width) && close(rect.height, extent.height)
+        && (rect.flip?.x ?? false) === (extent.flip?.x ?? false)
+        && (rect.flip?.y ?? false) === (extent.flip?.y ?? false);
+    },
     outlineIn(space) {
       const { x, y, width, height } = rect;
       const out: { x: number; y: number }[] = [];
@@ -130,7 +138,7 @@ const UNUSED_CURRENT: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
  */
 export function viewForAim(framed: AimRectInput, size: Dims, fit: 'exact' | 'contain'): View {
   const rect = toAimRect(framed);
-  const upright = rect.width > 0 && rect.height > 0 && size.width > 0 && size.height > 0
+  const upright = (fit === 'contain' ? rect.width > 0 || rect.height > 0 : rect.width > 0 && rect.height > 0) && size.width > 0 && size.height > 0
     ? normalizeView(fitViewToBounds(rect, size, UNUSED_CURRENT, {
       mode: fit === 'exact' ? 'stretch' : 'contain', padding: 0, minScale: 0, maxScale: Infinity,
     })!)

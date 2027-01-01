@@ -5,9 +5,9 @@ import { mkdirSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { after } from '@weasel-js/registry';
 import { toJson } from '@weasel-js/storage';
-import { isUnchanged, linkedFrom, parsed, readFile, refuseReadOnly, replaceFile, sweepLeft } from './prefsFileDisk';
+import { isUnchanged, linkedFrom, parsed, readFile, refuseReadOnly, replaceFile, sweepLeft, syncDirectory } from './prefsFileDisk';
 import { type LockHold, locked, lockHolder } from './prefsFileLock';
-import { layerRecordsIn, valuesToWrite } from './prefsFileRecords';
+import { isVersionKey, layerKeysIn, layerRecordsIn, valuesToWrite } from './prefsFileRecords';
 import { type LastSeen, valuesOf } from './prefsFileSeen';
 import { NEW_TEXT, parseFileText, withEntries } from './prefsFileText';
 
@@ -48,23 +48,44 @@ const isTaken = (refused: Refused) => ({ layer }: FileWrite): boolean => !layer 
 
 /** What `writes` change in a file that holds `values`, by key: what they write, and over that what their layers amend. A layer
  *  that can't be amended has its own refused, and changes nothing. */
-function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>): { changes: Map<string, unknown>; refused: Refused } {
-  const amended = new Map<string, unknown>();
+function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>, prefixes: ReadonlySet<string>): { changes: Map<string, unknown>; refused: Refused } {
+  const amended = new Map<AmendedLayer, Map<string, unknown>>();
   const refused = new Map<AmendedLayer, { why: unknown }>();
   for (const layer of new Set(writes.map((write) => write.layer))) {
     if (!layer) continue;
     const written = new Map(writes.filter((write) => write.layer === layer).map(({ key, record }) => [key.slice(layer.prefix.length), record]));
     try {
-      const own = [...layer.amend(layerRecordsIn(values, layer.prefix), written)].map(([name, record]) => [layer.prefix + name, asStored(record)] as const);
-      for (const [key, record] of own) amended.set(key, record);
+      const own = [...layer.amend(layerRecordsIn(values, layer.prefix, prefixes), written)].map(([name, record]) => [layer.prefix + name, asStored(record)] as const);
+      amended.set(layer, new Map(own));
     } catch (why) {
       refused.set(layer, { why });
     }
   }
-  const written = new Map(writes.filter(isTaken(refused)).map(({ key, record }) => [key, record]));
-  // Those not written go first, so that `$version` heads a new file.
-  const changes = new Map([...amended].filter(([key]) => !written.has(key)));
-  for (const [key, record] of written) changes.set(key, amended.has(key) ? amended.get(key) : record);
+  const written = new Map(writes.filter(isTaken(refused)).map((write) => [write.key, write]));
+  const boundaries = new Map(values);
+  for (const { key, record } of written.values()) {
+    if (!isVersionKey(key, prefixes)) continue;
+    if (record === undefined) boundaries.delete(key);
+    else boundaries.set(key, record);
+  }
+  const changes = new Map<string, unknown>();
+  // Unwritten amendments go first so that $version heads a new file.
+  for (const [layer, amendments] of amended) {
+    const owns = layerKeysIn(boundaries, layer.prefix, prefixes);
+    let warned = false;
+    for (const [key, record] of amendments) {
+      if (written.has(key)) continue;
+      if (owns(key)) changes.set(key, record);
+      else if (record !== undefined && !warned) {
+        warned = true;
+        console.warn(`[prefs] amendment for "${layer.prefix}" cannot write "${key}" outside its layer`);
+      }
+    }
+  }
+  for (const { key, record, layer } of written.values()) {
+    const amendment = layer && amended.get(layer);
+    changes.set(key, amendment?.has(key) ? amendment.get(key) : record);
+  }
   return { changes, refused };
 }
 
@@ -78,31 +99,35 @@ interface Tried {
 
 /** Puts `writes` in `file`, whose lock is held. `undefined` where it has to be tried again: it changed meanwhile, the lock was
  *  lost, or the file was there a moment ago and may be put back. */
-function rewrite(file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld, isTakenOver }: LockHold): Tried | undefined {
-  if (isTakenOver) sweepLeft(file);
+function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld }: LockHold, prefixes: ReadonlySet<string>, firstCreated?: string): Tried | undefined {
+  sweepLeft(file);
   const read = readFile(file);
   const found = parsed(read);
   if (!found && seen.isThere && !isGone) return undefined;
   // None is made to delete from.
   if (!found && writes.every(({ record }) => record === undefined)) return { tell: seen.now(found) };
   const old = found ?? NEW_TEXT;
-  const { changes, refused } = changesOf(writes, valuesOf(old));
+  const values = valuesOf(old);
+  const { changes, refused } = changesOf(writes, values, prefixes);
   let text: string | undefined;
   try {
-    text = withEntries(old, valuesToWrite(valuesOf(old), changes));
+    text = withEntries(old, valuesToWrite(values, changes, prefixes));
     if (text !== undefined) refuseReadOnly(file);
   } catch (why) {
     return { tell: seen.now(found), refusal: { why } };
   }
-  if (text === undefined) return { tell: seen.now(found), refused };
-  if (!replaceFile(file, text, () => isHeld() && isUnchanged(read))) return undefined;
+  const isTarget = (): boolean => path === file || linkedFrom(path).at(-1) === file;
+  if (text === undefined) return isTarget() ? { tell: seen.now(found), refused } : undefined;
+  if (!replaceFile(file, text, () => isHeld() && isTarget() && isUnchanged(read))) return undefined;
+  syncDirectory(dirname(file), firstCreated);
   return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.filter(isTaken(refused)).map(({ key }) => key)) }), refused };
 }
 
 /** Puts `writes` in the file `path` leads to, once no other process is writing it. Answers which layers had theirs refused. */
-export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen): Promise<Refused> {
+export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen, prefixes: ReadonlySet<string>): Promise<Refused> {
   const until = Date.now() + LOCK_WAIT_MS;
   let tries = 0;
+  const created = new Map<string, string>();
   for (let isGone = false; ;) {
     const file = linkedFrom(path).at(-1)!;
     const lock = `${file}.lock`;
@@ -116,9 +141,10 @@ export async function writeFile(path: string, writes: readonly FileWrite[], seen
         seen.now(undefined)();
         return NONE_REFUSED;
       }
-      mkdirSync(dirname(file), { recursive: true });
+      const firstCreated = mkdirSync(dirname(file), { recursive: true });
+      if (firstCreated !== undefined) created.set(file, firstCreated);
     }
-    const done = locked(lock, (hold) => rewrite(file, writes, seen, isGone, hold));
+    const done = locked(lock, (hold) => rewrite(path, file, writes, seen, isGone, hold, prefixes, created.get(file)));
     if (done?.answer) {
       const { tell, refusal, refused } = done.answer;
       // With the lock let go of, as those who hear may do anything; and before the writes count as made, so that a cache

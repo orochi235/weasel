@@ -7,12 +7,9 @@ import { parseAst } from 'vite';
 
 /** Whether an installed package's file is CommonJS: as its extension or its package's `type` says, else, where neither
  *  makes it a module, by whether it has a module's syntax, as bundlers read one. */
-export async function isCommonJs(file: string): Promise<boolean> {
-  if (file.endsWith('.cjs')) return true;
-  if (!file.endsWith('.js') || !file.includes('/node_modules/')) return false;
-  const code = await readFile(file, 'utf8').catch(() => undefined);
-  // One a plugin serves from no file is a module, as all a plugin gives is.
-  if (code === undefined || (await packageType(file)) === 'module') return false;
+export async function isCommonJs(file: string, code: string): Promise<boolean> {
+  const explicit = file.endsWith('.cjs');
+  if (!explicit && (!file.endsWith('.js') || !file.includes('/node_modules/') || (await packageType(file)) === 'module')) return false;
   try {
     const { body } = parseAst(code);
     return !body.some((node) => /^(Import|Export)/.test(node.type)) && !(/\bimport\s*\.\s*meta\b|\bawait\b/.test(code) && hasModuleExpression(body));
@@ -32,11 +29,41 @@ async function packageType(file: string): Promise<unknown> {
 function hasModuleExpression(node: unknown, inFunction = false): boolean {
   if (Array.isArray(node)) return node.some((each) => hasModuleExpression(each, inFunction));
   if (typeof node !== 'object' || node === null) return false;
-  const { type, meta } = node as { type?: string; meta?: { name?: string } };
+  const { type, meta, await: waits, kind } = node as { type?: string; meta?: { name?: string }; await?: boolean; kind?: string };
   if (type === 'MetaProperty') return meta?.name === 'import';
-  if (type === 'AwaitExpression' && !inFunction) return true;
+  if (!inFunction && (type === 'AwaitExpression' ||
+    (type === 'ForOfStatement' && waits) ||
+    (type === 'VariableDeclaration' && kind === 'await using'))) return true;
   const inside = inFunction || (type !== undefined && type.includes('Function'));
   return Object.values(node).some((child) => hasModuleExpression(child, inside));
+}
+
+/** Node still resolves require calls under its own conditions. */
+function requiredFiles(file: string, code: string): string[] {
+  const require = createRequire(file);
+  const files = new Set<string>();
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (node === null || typeof node !== 'object') return;
+    const call = node as { type?: string; callee?: { type: string; name?: string }; arguments?: { type: string; value?: unknown }[] };
+    const specifier = call.arguments?.[0];
+    if (call.type === 'CallExpression' && call.callee?.type === 'Identifier' && call.callee.name === 'require'
+      && specifier?.type === 'Literal' && typeof specifier.value === 'string') {
+      try {
+        const resolved = require.resolve(specifier.value);
+        if (resolved.startsWith('/') && /\.c?js$/.test(resolved)) files.add(resolved);
+      } catch {
+        // Optional dependencies can be absent.
+      }
+    }
+    Object.values(node).forEach(visit);
+  };
+  // A CommonJS file may return from its top level.
+  visit(parseAst(`function commonJS() {\n${code.replace(/^#![^\n]*/, '')}\n}`));
+  return [...files];
 }
 
 type ModuleCache = NodeJS.Dict<NodeJS.Module>;
@@ -55,7 +82,32 @@ function putScripts(cache: ModuleCache, scripts: ModuleCache): void {
 export class CommonJsGraph {
   private modules: ModuleCache = {};
 
+  private readonly prepared = new Map<string, string>();
+  private preparing: Promise<void> = Promise.resolve();
+
   constructor(private readonly read: Set<string>) {}
+
+  prepare(file: string, code: string, load: (file: string) => Promise<string | undefined>): Promise<void> {
+    const next = this.preparing.then(() => this.prepareBranch(file, code, load));
+    this.preparing = next.catch(() => {});
+    return next;
+  }
+
+  private async prepareBranch(file: string, code: string, load: (file: string) => Promise<string | undefined>): Promise<void> {
+    if (this.prepared.has(file)) return;
+    this.prepared.set(file, code);
+    try {
+      for (const dependency of requiredFiles(file, code)) {
+        if (this.prepared.has(dependency)) continue;
+        this.read.add(dependency);
+        const source = await load(dependency);
+        if (source !== undefined) await this.prepareBranch(dependency, source, load);
+      }
+    } catch (error) {
+      this.prepared.delete(file);
+      throw error;
+    }
+  }
 
   /** What importing `file` gives a module: its exports by name, and whole as the default. */
   evaluate(file: string): Record<string, unknown> {
@@ -69,7 +121,9 @@ export class CommonJsGraph {
       extension,
       (module: NodeJS.Module, filename: string): unknown => {
         this.read.add(filename);
-        return load!(module, filename);
+        const code = this.prepared.get(filename);
+        if (code === undefined) return load!(module, filename);
+        return (module as NodeJS.Module & { _compile(text: string, file: string): void })._compile(code, filename);
       },
     ])));
     try {
@@ -78,6 +132,9 @@ export class CommonJsGraph {
     } finally {
       this.modules = scriptsOf(cache);
       putScripts(cache, processModules);
+      for (const extension of Object.keys(extensions)) {
+        if (!Object.hasOwn(loaders, extension)) Reflect.deleteProperty(extensions, extension);
+      }
       Object.assign(extensions, loaders);
     }
   }

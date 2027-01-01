@@ -69,27 +69,24 @@ export function embedWeaselMetadataInSvg(svgText: string, payloadText: string): 
  * is absent or not the weasel wire format. A text scan, not an XML parse.
  */
 export function extractWeaselClipboardFromSvg(svgText: string): string | null {
-  const open = /<metadata(?:\s[^>]*)?>/i.exec(svgText);
-  if (!open) return null;
-  // CDATA sections are read whole before looking for the close, so a payload holding `</metadata>` survives.
+  const tokens = svgText.matchAll(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+/g);
   const sections: string[] = [];
   let plain = '';
-  let at = open.index + open[0].length;
-  for (;;) {
-    const cdata = svgText.indexOf('<![CDATA[', at);
-    // Only the text before the next section is searched, so each character is scanned once.
-    const close = svgText.slice(at, cdata < 0 ? undefined : cdata).search(/<\/metadata>/i);
-    if (close >= 0) {
-      plain += svgText.slice(at, at + close);
+  let metadata = false;
+  let closed = false;
+  for (const [token] of tokens) {
+    if (!metadata) {
+      metadata = /^<metadata(?:\s|>)/i.test(token) && !token.endsWith('/>');
+    } else if (/^<\/metadata\s*>$/i.test(token)) {
+      closed = true;
       break;
+    } else if (token.startsWith('<![CDATA[')) {
+      sections.push(token.slice(9, -3));
+    } else if (!token.startsWith('<')) {
+      plain += token;
     }
-    if (cdata < 0) return null;
-    const end = svgText.indexOf(']]>', cdata + 9);
-    if (end < 0) return null;
-    plain += svgText.slice(at, cdata);
-    sections.push(svgText.slice(cdata + 9, end));
-    at = end + 3;
   }
+  if (!closed) return null;
   const payload = sections.length > 0 ? sections.join('') : plain;
   return sniffWeaselClipboardText(payload) ? payload : null;
 }

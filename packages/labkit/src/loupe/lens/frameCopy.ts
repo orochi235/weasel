@@ -1,4 +1,4 @@
-import { copyPairs, importOpenShadow } from './copyTree';
+import { copyPairs, copyStyles, importOpenShadow } from './copyTree';
 import { intoFrames, isFrame } from './intoFrames';
 import type { LoupePoint } from './lensTypes';
 
@@ -82,5 +82,9 @@ export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElem
   }
   if (doc.documentElement) doc.replaceChild(copy, doc.documentElement);
   else doc.append(copy);
+  copyStyles(root.ownerDocument, doc);
+  for (const [source, target] of copyPairs([root, copy])) {
+    if (source.shadowRoot && target.shadowRoot) copyStyles(source.shadowRoot, target.shadowRoot);
+  }
   return copy;
 }

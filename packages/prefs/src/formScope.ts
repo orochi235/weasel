@@ -2,8 +2,9 @@
 // at the option, and where it comes from. Pure.
 
 import { getOwn } from '@weasel-js/registry';
-import { type PrefGroup, type PrefSelection, PREF_ELSE } from '@weasel-js/prefs-schema';
-import { type FormLeaf, formLeaves, optionLabel, type PrefScopeHeld } from './formLeaf';
+import { isPrefScope, type PrefGroup, type PrefSelection, PREF_ELSE, prefOverrideOptions, prefOverridesOf } from '@weasel-js/prefs-schema';
+import { prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
+import { type FormLeaf, formLeaves, optionLabel, type PrefScopeHeld, suppliedHere } from './formLeaf';
 import { type FormPlaces, formPlaces } from './formPlace';
 import type { PrefsStore } from './store';
 
@@ -64,11 +65,12 @@ export interface PrefsFormScope {
 }
 
 /** The scope rows of what a form reads, each `differ` whole. */
-export function scopeRowsOf(store: PrefsStore<PrefGroup>, { selector, asked, layer }: FormPlaces, leaves: ReadonlyMap<string, FormLeaf>): ReadonlyMap<string, PrefScopeRow> {
+export function scopeRowsOf(store: PrefsStore<PrefGroup>, places: FormPlaces, leaves: ReadonlyMap<string, FormLeaf>): ReadonlyMap<string, PrefScopeRow> {
+  const { selector, asked } = places;
   const rows = new Map<string, PrefScopeRow>();
   for (const [path, { place, origin, from, isAtReset, afterReset: then, held }] of leaves) {
     if (selector === undefined || !place.split) continue;
-    const isHere = from === asked && (origin.from === 'proposed' || (origin.from === 'value' && origin.layer === layer?.name));
+    const isHere = from === asked && (origin.from === 'proposed' || ((!places.layered || origin.from === 'value') && suppliedHere(store, places, path, origin)));
     const afterReset = then && { value: then.value, from: getOwn(then.origin.at, selector) ?? PREF_ELSE, proposed: then.origin.from === 'proposed' };
     const differ = store.overrides(path as never, selector, place.read)
       .map((option): PrefScopeValue => ({ option, value: store.get(path as never, { ...place.read, at: { ...place.read.at, [selector]: option } }) }));
@@ -106,13 +108,40 @@ export function prefScopeRows<S extends PrefGroup>(store: PrefsStore<S>, options
 }
 
 /** How many prefs hold a value of their own at each option of `options`' selector, `PREF_ELSE` for the shared value, in the
- *  layer `prefScopeRows` reads: what a list of the options says beside each. An option that holds none is left out. */
+ *  layer `prefScopeRows` reads. A count includes a preference held under any outer option, even when its current row does
+ *  not show that value. An option that holds none is left out. */
 export function prefScopeCounts<S extends PrefGroup>(store: PrefsStore<S>, options: Omit<PrefsScopeOptions, 'option'> & { layer?: string }): ReadonlyMap<string, number> {
+  const over = store as unknown as PrefsStore<PrefGroup>;
+  const places = formPlaces(over, options);
+  const { selector } = options;
   const counts = new Map<string, number>();
-  const add = (option: string): void => void counts.set(option, (counts.get(option) ?? 0) + 1);
-  for (const { own, differ } of prefScopeRows(store, { ...options, option: undefined }).values()) {
-    if (own) add(PREF_ELSE);
-    for (const { option } of differ) add(option);
+  for (const [path, leaf] of places.leaves) {
+    const place = places.placeOf(path, leaf);
+    if (!place.split || over.isAuto(path as never, place.read)) continue;
+    const found = new Set<string>();
+    const lists = (by: string) => prefOverridesOf(leaf, by);
+    const visit = (held: unknown, at: PrefSelection): void => {
+      if (isPrefScope(held) && held.$by !== selector) {
+        const { $by, $in } = held;
+        const list = lists($by);
+        const proposed = list && !Array.isArray(list) ? prefOverrideOptions(list) : [];
+        for (const option of new Set([...Object.keys($in), ...proposed, PREF_ELSE])) {
+          const member = prefScopeSupplier(held, option, lists, over.chainOf).value;
+          visit(member, { ...at, [$by]: option });
+        }
+        return;
+      }
+      const read = { ...place.read, at };
+      for (const option of over.overrides(path as never, selector, read)) found.add(option);
+      if (found.has(PREF_ELSE)) return;
+      const origin = over.origin(path as never, read);
+      const isHere = getOwn(origin.at, selector) === PREF_ELSE && (origin.from === 'proposed' || suppliedHere(over, places, path, origin));
+      if (isHere || !over.isAtReset(path, { ...place.reset, at: { ...place.reset?.at, ...at } })) found.add(PREF_ELSE);
+    };
+    visit(over.scope(path as never, place.read), place.read.at!);
+    for (const option of found) {
+      if (scopeLabel(places, options, option) !== undefined) counts.set(option, (counts.get(option) ?? 0) + 1);
+    }
   }
   return counts;
 }

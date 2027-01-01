@@ -1,10 +1,10 @@
-import { registerEffect, type Effect, type TextureHandle } from '@weasel-js/renderer';
+import { programSourceRegistry, registerEffect, type Effect, type TextureHandle } from '@weasel-js/renderer';
 import { DEFAULT_THRESHOLD, DITHER_METHODS, LUMA, WHITE, checkMethod, checkThreshold } from '../shared';
 import type { Rgb, Rgba } from '../types';
 import { DITHER_FRAG, DITHER_WGSL } from './frag';
 import type { DeviceGrid } from './deviceGrid';
 
-const PROGRAM = registerEffect('weasel:dither', { glsl: DITHER_FRAG, wgsl: DITHER_WGSL });
+const PROGRAM = { id: 'weasel:dither', effect: true } as const;
 
 const INK: Rgba = [0, 0, 0, 255];
 const BLANK: Rgba = [0, 0, 0, 0];
@@ -72,6 +72,7 @@ export function dither(options: DitherOptions = {}): Effect[] {
   const reach = grid === SCREEN ? 0 : Math.ceil(Math.max(Math.abs(grid.pitch[0]), Math.abs(grid.pitch[1])));
   const [originX, offsetX] = reduceOrigin(grid.origin[0], grid.pitch[0]);
   const [originY, offsetY] = reduceOrigin(grid.origin[1], grid.pitch[1]);
+  if (!programSourceRegistry.get(PROGRAM.id)) registerEffect(PROGRAM.id, { glsl: DITHER_FRAG, wgsl: DITHER_WGSL });
   return [{
     program: PROGRAM,
     reach,

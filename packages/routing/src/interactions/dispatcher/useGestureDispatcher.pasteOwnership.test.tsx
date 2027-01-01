@@ -17,12 +17,13 @@ import type { Action } from '../actions/action';
 const NO_ENTRIES = new Map();
 const NO_ELEMENT = { current: null };
 
-function Bound({ run, surface = NO_ELEMENT, views, only, wheel = true }: {
+function Bound({ run, surface = NO_ELEMENT, views, only, extra, wheel = true }: {
   run: () => void | 'pass';
   surface?: RefObject<HTMLDivElement | null>;
   views?: UseGestureDispatcherOptions['views'];
   only?: string | null;
   wheel?: boolean;
+  extra?: Action;
 }): ReactNode {
   const registry = useActionsRegistry()!;
   useEffect(() => registry.register({
@@ -31,6 +32,7 @@ function Bound({ run, surface = NO_ELEMENT, views, only, wheel = true }: {
     defaultBinding: only === undefined ? { kind: 'paste' } : [{ spec: { kind: 'paste' }, opts: { views: [only] } }],
     invoker: { timing: 'immediate', run: () => run() },
   } satisfies Action), [registry, run, only]);
+  useEffect(() => extra ? registry.register(extra) : undefined, [registry, extra]);
   useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES, views, channels: { wheel } });
   return null;
 }
@@ -155,10 +157,10 @@ function splitViews() {
   };
 }
 
-function pointer(pane: Element, type: string, clientX: number, pointerId = 1, pointerType = 'mouse'): void {
+function pointer(pane: Element, type: string, clientX: number, pointerId = 1, pointerType = 'mouse', buttons = type === 'pointerdown' ? 1 : 0): void {
   act(() => {
     pane.dispatchEvent(new PointerEvent(type, {
-      clientX, pointerId, pointerType, button: 0, buttons: type === 'pointerdown' ? 1 : 0, bubbles: true,
+      clientX, pointerId, pointerType, button: 0, buttons, bubbles: true,
     }));
   });
 }
@@ -221,5 +223,111 @@ it('offers a declined paste only once to a dispatcher sharing the keys', () => {
   pointer(getByTestId('pane'), 'pointerdown', 10);
   pointer(getByTestId('pane'), 'pointerup', 10);
   expect(paste().defaultPrevented).toBe(false);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('keeps the release view after the pointer pin ends', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only={null} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointermove', 150, 1, 'mouse', 1);
+  pointer(pane, 'pointerup', 150);
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('leaves a paste in a shadow field that moves focus during its handler', () => {
+  const run = vi.fn();
+  render(<Root><Bound run={run} /></Root>);
+  const host = document.createElement('div');
+  document.body.append(host);
+  try {
+    const root = host.attachShadow({ mode: 'open' });
+    const field = document.createElement('input');
+    const button = document.createElement('button');
+    root.append(field, button);
+    field.focus();
+    field.addEventListener('paste', () => { button.focus(); });
+    const event = Object.assign(new Event('paste', { bubbles: true, composed: true, cancelable: true }), {
+      clipboardData: { files: [new File(['x'], 'a.png', { type: 'image/png' })], getData: () => '' },
+    });
+    act(() => { field.dispatchEvent(event); });
+    expect(root.activeElement).toBe(button);
+    expect(event.defaultPrevented).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+  } finally {
+    host.remove();
+  }
+});
+
+it('keeps the outer paste route when a pointer enters a nested dispatcher', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  function Nested(): ReactNode {
+    const ref = useRef<HTMLDivElement | null>(null);
+    useGestureDispatcher({ canvasRef: ref, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, keyboard: false });
+    return <div ref={ref} data-testid="nested" />;
+  }
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane">
+      <Bound run={run} surface={surface} views={views} only={null} />
+      <Root><Nested /></Root>
+    </div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  pointer(getByTestId('pane'), 'pointerdown', 10);
+  pointer(getByTestId('pane'), 'pointerup', 10);
+  pointer(getByTestId('nested'), 'pointermove', 150);
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('uses the held gesture route for a wheel followed by a paste', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  const drag: Action = {
+    id: 'test.drag', label: 'Drag', defaultBinding: { kind: 'drag' },
+    invoker: { timing: 'ongoing', start: () => ({ onMove() {} }) },
+  };
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only={null} extra={drag} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointermove', 150, 1, 'mouse', 1);
+  act(() => { pane.dispatchEvent(new WheelEvent('wheel', { clientX: 150, deltaY: 1, bubbles: true })); });
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('uses the pinned WebKit pinch view for paste despite a drifting focal point', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  const pinch: Action = {
+    id: 'test.pinch', label: 'Pinch', defaultBinding: { kind: 'pinch' },
+    invoker: { timing: 'immediate', run() {} },
+  };
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only="panel" extra={pinch} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointerup', 10);
+  act(() => {
+    pane.dispatchEvent(Object.assign(new Event('gesturestart', { bubbles: true, cancelable: true }), { clientX: 150, clientY: 0, scale: 1 }));
+    pane.dispatchEvent(Object.assign(new Event('gesturechange', { bubbles: true, cancelable: true }), { clientX: 10, clientY: 0, scale: 1.3 }));
+  });
+  expect(paste().defaultPrevented).toBe(true);
   expect(run).toHaveBeenCalledOnce();
 });

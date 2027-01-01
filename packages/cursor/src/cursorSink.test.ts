@@ -39,6 +39,19 @@ describe('createCursorSink', () => {
     expect(painted.active()).toBe(true);
   });
 
+  it.each([false, true])('withdraws only the writer’s override, newest first: %s', (newestFirst) => {
+    const { el, sink } = harness('help');
+    const first = {};
+    const second = {};
+    sink.setOverride({ kind: 'css', css: 'crosshair' }, first);
+    sink.setOverride({ kind: 'css', css: 'grab' }, second);
+    expect(el.style.cursor).toBe('grab');
+    sink.setOverride(null, newestFirst ? second : first);
+    expect(el.style.cursor).toBe(newestFirst ? 'crosshair' : 'grab');
+    sink.setOverride(null, newestFirst ? first : second);
+    expect(el.style.cursor).toBe('help');
+  });
+
   it('gives the element and the painted base back on release, after any override clears', () => {
     const { el, painted, sink } = harness('help');
     sink.setBase(ring);

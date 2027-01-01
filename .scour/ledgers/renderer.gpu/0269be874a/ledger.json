@@ -2,6 +2,7 @@
  "area": "renderer.gpu",
  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
  "files": [
+  "packages/renderer/src/gpu/allocateBuffers.ts",
   "packages/renderer/src/gpu/blend.ts",
   "packages/renderer/src/gpu/bufferWrite.ts",
   "packages/renderer/src/gpu/resolveTarget.ts",
@@ -10,6 +11,7 @@
   "packages/renderer/src/gpu/scissor.ts",
   "packages/renderer/src/gpu/textureSize.ts",
   "packages/renderer/src/gpu/textureWrite.ts",
+  "packages/renderer/src/gpu/typedArray.ts",
   "packages/renderer/src/gpu/types.ts",
   "packages/renderer/src/gpu/uniformTypes.ts",
   "packages/renderer/src/gpu/vertexLayout.ts",
@@ -399,6 +401,74 @@
    "at": "2026-12-28T04:10:04.370Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 35,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/35-codex.md",
+   "costUsd": 0.6329341,
+   "minutes": 3.4055999999999997,
+   "at": "2027-01-01T04:05:21.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 36,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/36-codex.md",
+   "costUsd": 0.6072105999999999,
+   "minutes": 3.0248500000000003,
+   "at": "2027-01-01T04:08:26.502Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 37,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/37-codex.md",
+   "costUsd": 0.5449928,
+   "minutes": 2.4038666666666666,
+   "at": "2027-01-01T04:10:55.773Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 38,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/38-codex.md",
+   "costUsd": 0.43906310000000004,
+   "minutes": 1.63185,
+   "at": "2027-01-01T04:12:43.906Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1617,12 +1687,14 @@
    "firstOccasion": 22,
    "sightings": [
     22,
-    23
+    23,
+    35
    ],
    "sources": {
     "codex": [
      22,
-     23
+     23,
+     35
     ]
    }
   },
@@ -2084,13 +2156,15 @@
    "sightings": [
     31,
     33,
-    34
+    34,
+    38
    ],
    "sources": {
     "codex": [
      31,
      33,
-     34
+     34,
+     38
     ]
    }
   },
@@ -2309,10 +2383,133 @@
      34
     ]
    }
+  },
+  {
+   "id": "D74",
+   "claim": "A noncanonical array subscript in a sampler name can bind a different uniform than the supplied name identifies",
+   "where": "packages/renderer/src/gpu/samplerIndex.ts:9 (samplerSlot)",
+   "severity": "low",
+   "scenario": "A custom shader with a two-element sampler array receives a texture under `u_layers[01]` instead of `u_layers[1]`. Both backends accept the misspelled name after a base lookup and replace slot 1. An undeclared uniform name should leave the program unchanged, as the numeric WGSL uniform path does for `lights[01].pos`.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "numeric coercion turns noncanonical subscripts into authorized slot names",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35,
+    37
+   ],
+   "sources": {
+    "codex": [
+     35,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "WebGPU sizes density-selected image uploads in CSS pixels instead of the image's actual pixel dimensions",
+   "where": "packages/renderer/src/gpu/textureSize.ts:4 (textureSize)",
+   "severity": "medium",
+   "scenario": "Register an HTML image whose `srcset` selects a 2× raster with a 200×200 bitmap and a 100×100 density-corrected natural size. The texture size helper supplies 100×100 to WebGPU for both allocation and the external image copy. The copy rectangle selects the upper-left 100×100 bitmap pixels instead of sampling the entire image. WebGL's whole-image upload supplies the image without a copy extent.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts",
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "function",
+   "cause": "density-corrected natural dimensions used as a bitmap copy extent",
+   "confidence": "likely",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Sampler type queries on WebGPU depend on lookup state and accept nonexistent array elements",
+   "where": "packages/renderer/src/gpu/types.ts:226 (GpuProgram.uniformType)",
+   "severity": "low",
+   "scenario": "Create a program with two live sampler slots and query `uniformType('u_layers[1]')` before lookup. WebGL reports `sampler2D` and WebGPU returns undefined. After looking up the base, WebGPU reports `sampler2D` even for `u_layers[2]`, although both backends' `has` rejects that element. A declaration query should report a real declared slot regardless of setter authorization.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "declaration query reuses setter authorization and skips binding existence",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35,
+    36,
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     35,
+     36,
+     37,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Looking up an indexed uniform element lets a bulk write change array elements that were never looked up",
+   "where": "packages/renderer/src/gpu/types.ts:202 (GpuProgram.lookupUniforms)",
+   "severity": "medium",
+   "scenario": "Declare and use three vec4 colors, with reflection disabled, and call lookupUniforms(['colors[1]']). Then call set('colors[1]', 'vec4', [1, 0, 0, 1, 0, 1, 0, 1]). The write changes colors[2] as well as colors[1] even though has('colors[2]') is false and the lookup contract authorizes only colors[1] and its members.",
+   "fix": [
+    "packages/renderer/src/gpu/samplerIndex.ts",
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "design",
+   "cause": "bulk writes authorize only the starting name",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36,
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     36,
+     37,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The uniform type reference incorrectly says boolean uniform writes are excluded",
+   "where": "packages/renderer/src/gpu/types.ts:168 (GpuUniformType)",
+   "severity": "low",
+   "scenario": "A WebGL caller updating a GLSL bool array reads that bool and bvecN describe declarations only. The existing uniformUpload.test.ts calls set('flags', 'bool', flags), and the renderer's custom shader array setter also passes bool and bvecN through to set. The public comment should describe those supported GLSL writes.",
+   "size": "line",
+   "cause": "type comment disagrees with the supported upload types",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
   }
  ],
  "lines": 1674,
- "reviewAt": "628b00c6d1bc194dab15bd60b791a526977fe05d",
+ "reviewAt": "3d02ba3f21f578a7dd319ea5a5854b7cfa07a799",
  "fixMoves": [
   {
    "run": 125,
@@ -2376,6 +2573,13 @@
    "to": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
    "kept": 0.941,
    "gained": 1
+  },
+  {
+   "after": 34,
+   "from": "0ef79f9acb5d2300d2b814f66f711371f6bceb0d",
+   "to": "3d02ba3f21f578a7dd319ea5a5854b7cfa07a799",
+   "kept": 0.963,
+   "gained": 2
   }
  ],
  "spotFixes": [
@@ -2423,6 +2627,15 @@
    "from": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "changed": false
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 34,
+   "from": "628b00c6d1bc194dab15bd60b791a526977fe05d",
+   "to": "0ef79f9acb5d2300d2b814f66f711371f6bceb0d",
+   "changed": true
   }
  ]
 }

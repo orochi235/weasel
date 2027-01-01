@@ -80,6 +80,7 @@ export interface StoreTelling {
   tellReplaced(paths: readonly string[], before: Snapshot): void;
   /** Hear no more changes and tell no one. */
   close(): void;
+  stopParents(): void;
 }
 
 /** Tells of each change `layers` report to a leaf `holds` says the store has, and of each one `subscribeParents`
@@ -121,8 +122,8 @@ export function createStoreTelling(
     },
     close: () => {
       stopCache();
-      stopParents();
       telling.close();
     },
+    stopParents,
   };
 }

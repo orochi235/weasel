@@ -78,6 +78,13 @@ describe('viewForAim', () => {
     expect(viewForAim(rect, { width: 200, height: 100 }, 'contain')).toEqual({ x: -15, y: 70, scale: { x: 2, y: -2 } });
   });
 
+  it.each([
+    [{ width: 50, height: 0 }, { x: 10, y: 7.5, scale: { x: 4, y: 4 } }],
+    [{ width: 0, height: 50 }, { x: -40, y: 20, scale: { x: 2, y: 2 } }],
+  ])('contains a line with extent %o', (extent, expected) => {
+    expect(viewForAim({ x: 10, y: 20, ...extent }, { width: 200, height: 100 }, 'contain')).toEqual(expected);
+  });
+
   it('fits uniformly and centered under contain', () => {
     expect(viewForAim({ x: 10, y: 20, width: 50, height: 50 }, { width: 200, height: 100 }, 'contain')).toEqual({
       x: -15,

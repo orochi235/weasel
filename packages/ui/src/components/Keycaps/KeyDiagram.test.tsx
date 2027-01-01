@@ -25,6 +25,7 @@ describe('KeyDiagram', () => {
   it('names a symbol key as the platform does, but not under a label of its own', () => {
     const spoken = (root: HTMLElement) => slot(root, 'MetaLeft')!.querySelector('[role="img"]')?.getAttribute('aria-label');
     expect(spoken(render(<KeyDiagram keys={['MetaLeft']} platform="linux" />).container)).toBe('Super');
+    expect(spoken(render(<KeyDiagram keys={[{ code: 'MetaLeft', label: '⊞' }]} platform="linux" />).container)).toBe('Super');
     expect(spoken(render(<KeyDiagram keys={['MetaLeft']} platform="windows" />).container)).toBe('Windows');
     expect(spoken(render(<KeyDiagram keys={[{ code: 'MetaLeft', label: '⌘' }]} platform="linux" />).container)).toBe('Command');
   });
@@ -69,9 +70,16 @@ describe('KeyDiagram', () => {
       />,
     );
     expect(slot(container, 'KeyW')!.dataset).toMatchObject({ held: 'true', tinted: 'true' });
-    expect(slot(container, 'KeyW')!.textContent).toBe('Wfwd');
+    expect(slot(container, 'KeyW')!.textContent).toContain('fwd');
     expect(slot(container, 'KeyF')!.dataset.dimmed).toBe('true');
     expect(slot(container, 'KeyS')!.dataset.held).toBeUndefined();
+  });
+
+  it('includes held state in the diagram text only while the key is held', () => {
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} held={new Set(['KeyA'])} />);
+    expect(slot(container, 'KeyA')).toHaveTextContent('A held');
+    rerender(<KeyDiagram keys={['KeyA']} />);
+    expect(slot(container, 'KeyA')).toHaveTextContent(/^A$/);
   });
 
   it('makes room for captions only when a key it draws has one', () => {
@@ -94,6 +102,13 @@ describe('KeyDiagram', () => {
     rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { caption: 'turn', icon: false } }} />);
     expect(root(container).dataset.captioned).toBe('true');
     expect(slot(container, 'KeyA')!.textContent).toBe('Aturn');
+  });
+
+  it.each([[[]], [[null, false]], [''], [[[]]]] as const)('falls back from an empty icon (%j)', (icon) => {
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon, caption: 'turn' } }} />);
+    expect(slot(container, 'KeyA')).toHaveTextContent('Aturn');
+    rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon, caption: '' } }} />);
+    expect(container.firstElementChild).not.toHaveAttribute('data-captioned');
   });
 
   it('with a linger, is up only while a key is held and that long after', () => {

@@ -13,17 +13,16 @@ export function holdClock(core: Pick<DispatchCore, 'saveRoute' | 'restoreRoute'>
   /** Run `fn`, which fires a hold still pending, routed to the view its press went down in, or in the routed one with
    *  none pending. */
   inPressView<T>(fn: () => T): T;
-  /** Whether a hold is firing whose view has closed, so what it dispatches goes nowhere. */
-  viewClosed(): boolean;
+  /** Route each gesture emitted by a firing hold to its press view. */
+  inFiringView(fn: () => 'handled' | 'unhandled'): 'handled' | 'unhandled';
 } {
   let holdView: SavedRoute | null = null;
-  let closed = false;
+  let firing: SavedRoute | null = null;
   const within = <T,>(view: SavedRoute | null, fn: () => T): T => {
     if (view === null) return fn();
-    return inSavedView(core, view, (gone) => {
-      closed = gone;
-      try { return fn(); } finally { closed = false; }
-    });
+    const previous = firing;
+    firing = view;
+    try { return inSavedView(core, view, fn); } finally { firing = previous; }
   };
   return {
     clock: {
@@ -42,6 +41,6 @@ export function holdClock(core: Pick<DispatchCore, 'saveRoute' | 'restoreRoute'>
       },
     },
     inPressView: (fn) => within(holdView, fn),
-    viewClosed: () => closed,
+    inFiringView: (fn) => firing === null ? fn() : inSavedView(core, firing, (closed) => closed ? 'unhandled' : fn()),
   };
 }

@@ -133,3 +133,61 @@ it('continues through coincident smooth points in open contours and across a clo
   expect(solveSpiro(pts('smooth', [1, 2], [1, 2], [1, 2]), true).map(({ spiral }) => spiral))
     .toEqual([null, null, null]);
 });
+
+it('keeps straight-side constraints across coincident points', () => {
+  const middle = { x: 10, y: 0, kind: 'right' } as const;
+  const duplicate = { ...middle, kind: 'smooth' } as const;
+  const head = { x: 0, y: 0, kind: 'smooth' } as const;
+  const tail = [{ x: 20, y: 10, kind: 'smooth' }, { x: 30, y: 10, kind: 'smooth' }] as const;
+  for (const join of [[middle, duplicate], [duplicate, middle]]) {
+    const solved = solveSpiro([head, ...join, ...tail], false);
+    expect(solved[1].spiral).toBeNull();
+    expect(solved[2].spiral).toBeNull();
+  }
+});
+
+it('keeps G4 continuity when a smooth point shares the join', () => {
+  const head = { x: 0, y: 0, kind: 'smooth' } as const;
+  const join = { x: 100, y: 100, kind: 'g4' } as const;
+  const tail = { x: 200, y: 0, kind: 'smooth' } as const;
+  const expected = solveSpiro([head, join, tail], false);
+  const smooth = { ...join, kind: 'smooth' } as const;
+  for (const pair of [[join, smooth], [smooth, join]]) {
+    const solved = solveSpiro([head, ...pair, tail], false);
+    expect(solved[0].spiral?.k3).toBeCloseTo(expected[0].spiral!.k3, 8);
+    expect(solved[2].spiral?.k3).toBeCloseTo(expected[1].spiral!.k3, 8);
+  }
+});
+
+it('keeps the authored angle between two forced straight sides', () => {
+  const solved = solveSpiro([
+    { x: 0, y: 0, kind: 'right' }, { x: 100, y: 0, kind: 'smooth' }, { x: 100, y: 100, kind: 'left' },
+  ], false);
+  expect(solved.map(({ spiral }) => spiral)).toEqual([null, null]);
+});
+
+it('composes every pair of coincident kinds in either order and across a closed seam', () => {
+  const kinds = ['smooth', 'g4', 'corner', 'left', 'right'] as const;
+  const a = { x: 0, y: 0, kind: 'smooth' } as const;
+  const b = { x: 100, y: 0, kind: 'smooth' } as const;
+  const c = { x: 50, y: -60, kind: 'smooth' } as const;
+  const p = { x: 50, y: 60 } as const;
+  const solve = (first: SpiroKind, second: SpiroKind, placement: 'open' | 'closed' | 'seam') => {
+    const one = { ...p, kind: first }, two = { ...p, kind: second };
+    const points = placement === 'seam' ? [one, b, c, a, two] : [a, one, two, b, c];
+    return solveSpiro(points, placement !== 'open').filter(({ from, to }) => from.x !== to.x || from.y !== to.y);
+  };
+  for (const left of kinds) for (const right of kinds) {
+    for (const placement of ['open', 'closed', 'seam'] as const) {
+      const joined = solve(left, right, placement);
+      const swapped = solve(right, left, placement);
+      for (const [i, { from, to, spiral }] of joined.entries()) {
+        if ((left === 'left' || right === 'left') && to.y === p.y) expect(spiral).toBeNull();
+        if ((left === 'right' || right === 'right') && from.y === p.y) expect(spiral).toBeNull();
+        const other = swapped[i].spiral;
+        expect(spiral && [spiral.k0, spiral.k1, spiral.k2, spiral.k3])
+          .toEqual(other && [other.k0, other.k1, other.k2, other.k3]);
+      }
+    }
+  }
+});

@@ -13,6 +13,7 @@ import type { OngoingOverlay, ProposedNode } from '@weasel-js/routing';
  * @public
  */
 export interface GesturePreviewSource {
+  /** Each reader gets the full membership, including when several readers ask in one frame. */
   previewIds?(): Iterable<string> | null;
   /** Absent/null falls back to the node's effective pose, which is where a
    *  transform publishing to the scene's overrides puts it. */

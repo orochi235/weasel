@@ -35,12 +35,17 @@ export const fontRegistry: Reflection<FontFamilyFaces> = registry.reflection;
  *  `replace` superseded is no longer here, since it can land nothing. */
 export const loads = new Map<string, Map<string, Promise<void>>>();
 
+export interface FontLoadResult {
+  promise: Promise<void>;
+  resolve(value?: void | Promise<void>): void;
+  reject(error: unknown): void;
+}
+
 /** A lazily registered variant nothing has asked for yet. */
 export interface Declared {
   metricsUrl: string;
   atlasUrl: string;
-  promise: Promise<void>;
-  settle: (load: Promise<void>) => void;
+  result: FontLoadResult;
 }
 
 /** Lazy registrations not yet started, per family, keyed like `registry`. */

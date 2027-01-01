@@ -80,6 +80,9 @@ describe('actionShortcuts', () => {
       of([{ spec: { kind: 'keyHeld', key, code, mods }, opts: {} }]).map((s) => s.key);
     expect(keys('F13', ['ShiftLeft', 'ShiftRight'])).toEqual(['F13', 'Shift']);
     expect(keys('a', 'KeyQ')).toEqual(['a', 'q']);
+    expect(keys('*', 'Numpad8')).toEqual(['*', 'Numpad 8']);
+    expect(keys('!', 'Numpad1')).toEqual(['!', 'Numpad 1']);
+    expect(keys('*', 'NumpadMultiply')).toEqual(['*']);
     for (const [key, code] of [['0', 'Digit0'], [']', 'BracketRight'], ['|', 'Backslash'], ['p', 'KeyP'], ['Space', 'Space'], ['1', 'Numpad1']]) {
       expect(keys(key!, code!)).toEqual([key]);
     }
@@ -224,4 +227,33 @@ it('finds the shortcut for a variant with independently allocated array params',
     defaultBinding: [{ spec: { kind: 'key', key: 'e' }, opts: { params: { formats: ['pdf', 'svg'] } } }],
   } as Action;
   expect(actionShortcuts(action, { formats: ['pdf', 'svg'] }).map((s) => s.key)).toEqual(['e']);
+});
+
+it('shows a binding only on the first matching variant', () => {
+  const action: Action = {
+    id: 'test.nudge', label: 'Nudge',
+    variants: [
+      { key: 'horizontal', label: 'Horizontal', params: { axis: 'x' } },
+      { key: 'right', label: 'Right', params: { axis: 'x', direction: 1 } },
+    ],
+    defaultBinding: [{ spec: { kind: 'key', key: 'ArrowRight' }, opts: { params: { axis: 'x', direction: 1 } } }],
+  };
+  expect(actionShortcuts(action, { axis: 'x' })).toHaveLength(1);
+  expect(actionShortcuts(action, { axis: 'x', direction: 1 })).toEqual([]);
+});
+
+it('matches separately allocated cyclic parameter groups after applying tuning', () => {
+  const cycle = (extra = {}) => {
+    const group: Record<string, unknown> = { ...extra };
+    group.self = group;
+    return group;
+  };
+  const variant = { key: 'loop', label: 'Loop', params: { group: cycle() } };
+  const action: Action = {
+    id: 'test.loop', label: 'Loop', variants: [variant],
+    defaultBinding: [{ spec: { kind: 'key', key: 'L' }, opts: { params: { group: cycle({ size: 1 }) } } }],
+  };
+  expect(actionShortcuts(action, variant.params)).toHaveLength(1);
+  expect(actionShortcuts(tuneAction(action, [{ params: { group: cycle({ color: 'red' }) } }]), variant.params))
+    .toHaveLength(1);
 });

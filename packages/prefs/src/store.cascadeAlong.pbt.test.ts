@@ -73,70 +73,82 @@ const isByOld = (v: unknown): boolean => JSON.stringify(v ?? null).includes('"$b
 const isPlainly = (w: World, v: unknown): boolean => !isByOld(v) && emptySplitsIn(w, v).length === 0;
 
 function check(w: World, { readAt, ...asked }: Asked): void {
-  const { store, caches } = storeOf(w);
-  const nowIn = (): Now => caches.map((cache) => own(cache.entries()));
-  const before = nowIn();
-  const { index, why } = targetOf(w, before, 'g.n', asked.layer);
-  const wasAtReset = store.isAtReset('g.n', asked);
-  const expected = store.resetReading('g.n', asked);
-  const elsewhere = store.resetReading('g.n', { ...asked, readAt });
-  store.reset('g.n', asked);
-  const after = nowIn();
-  const say = JSON.stringify({ asked, before, after });
-  expect({ value: store.get('g.n', asked), origin: store.origin('g.n', asked) }, say).toEqual(expected);
-  const there = { at: readAt, layer: asked.layer };
-  expect({ value: store.get('g.n', there), origin: store.origin('g.n', there) }, `${say} ${JSON.stringify(readAt)}`).toEqual(elsewhere);
-  expect(isByOld(before[index]?.['g.n']) || store.isAtReset('g.n', asked), say).toBe(true);
-  before.forEach((records, i) => { if (i !== index || why !== undefined) expect(after[i], say).toEqual(records); });
-  if (why !== undefined) return;
-  const [was, is] = [before, after].map((now) => heldBy(w, now[index]!['g.n']));
-  expect(wasAtReset, say).toBe(JSON.stringify(was) === JSON.stringify(is) && typeof was === typeof is);
-  if (typeof was !== 'object' || !isPlainly(w, was.value)) return;
-  const read = leftReader(w, asked, false);
-  for (const at of gridOf(w)) {
-    const reads = typeof is === 'object' ? walk(w, is.value, at, walk(w, schemaScope(w), at, undefined)).value : NONE;
-    expect(String(reads), `${JSON.stringify(at)} ${say}`).toBe(String(read(was.value, at)));
+  const { store, caches, close } = storeOf(w);
+  try {
+    const nowIn = (): Now => caches.map((cache) => own(cache.entries()));
+    const before = nowIn();
+    const { index, why } = targetOf(w, before, 'g.n', asked.layer);
+    const wasAtReset = store.isAtReset('g.n', asked);
+    const expected = store.resetReading('g.n', asked);
+    const elsewhere = store.resetReading('g.n', { ...asked, readAt });
+    store.reset('g.n', asked);
+    const after = nowIn();
+    const say = JSON.stringify({ asked, before, after });
+    expect({ value: store.get('g.n', asked), origin: store.origin('g.n', asked) }, say).toEqual(expected);
+    const there = { at: readAt, layer: asked.layer };
+    expect({ value: store.get('g.n', there), origin: store.origin('g.n', there) }, `${say} ${JSON.stringify(readAt)}`).toEqual(elsewhere);
+    expect(isByOld(before[index]?.['g.n']) || store.isAtReset('g.n', asked), say).toBe(true);
+    before.forEach((records, i) => { if (i !== index || why !== undefined) expect(after[i], say).toEqual(records); });
+    if (why !== undefined) return;
+    const [was, is] = [before, after].map((now) => heldBy(w, now[index]!['g.n']));
+    expect(wasAtReset, say).toBe(JSON.stringify(was) === JSON.stringify(is) && typeof was === typeof is);
+    if (typeof was !== 'object' || !isPlainly(w, was.value)) return;
+    const read = leftReader(w, asked, false);
+    for (const at of gridOf(w)) {
+      const reads = typeof is === 'object' ? walk(w, is.value, at, walk(w, schemaScope(w), at, undefined)).value : NONE;
+      expect(String(reads), `${JSON.stringify(at)} ${say}`).toBe(String(read(was.value, at)));
+    }
+    t.count(wasAtReset ? 'nothing to reset' : 'reset in a layer');
+  } finally {
+    close();
   }
-  t.count(wasAtReset ? 'nothing to reset' : 'reset in a layer');
 }
 
 /** The same of a store of one layer, whose schema gives nothing back but what a list proposes. */
 function checkAlone(w: World, { readAt, ...asked }: Asked): void {
-  const { store, caches } = storeOf(w);
-  const stored = unstamped(own(caches[0]!.entries())['g.n']);
-  const held = heldBy(w, stored);
-  const isPinned = !store.isAuto('g.n');
-  const wasAtReset = store.isAtReset('g.n', asked);
-  const expected = store.resetReading('g.n', asked);
-  const elsewhere = store.resetReading('g.n', { ...asked, readAt });
-  store.reset('g.n', asked);
-  const say = JSON.stringify({ asked, stored });
-  expect({ value: store.get('g.n', asked), origin: store.origin('g.n', asked) }, say).toEqual(expected);
-  const there = { at: readAt, layer: asked.layer };
-  expect({ value: store.get('g.n', there), origin: store.origin('g.n', there) }, `${say} ${JSON.stringify(readAt)}`).toEqual(elsewhere);
-  expect(isByOld(stored) || store.isAtReset('g.n', asked), say).toBe(true);
-  if (!isPinned || typeof held !== 'object' || /"x"|null/.test(JSON.stringify(stored)) || !isPlainly(w, stored)) return;
-  const read = leftReader(w, asked, true);
-  for (const at of gridOf(w)) {
-    const reads = read(held.value, at);
-    expect(store.get('g.n', { at }), `${JSON.stringify(at)} ${say}`).toBe(reads === NONE ? defaultOf(w) : reads);
+  const { store, caches, close } = storeOf(w);
+  try {
+    const stored = unstamped(own(caches[0]!.entries())['g.n']);
+    const held = heldBy(w, stored);
+    const isPinned = !store.isAuto('g.n');
+    const wasAtReset = store.isAtReset('g.n', asked);
+    const expected = store.resetReading('g.n', asked);
+    const elsewhere = store.resetReading('g.n', { ...asked, readAt });
+    store.reset('g.n', asked);
+    const say = JSON.stringify({ asked, stored });
+    expect({ value: store.get('g.n', asked), origin: store.origin('g.n', asked) }, say).toEqual(expected);
+    const there = { at: readAt, layer: asked.layer };
+    expect({ value: store.get('g.n', there), origin: store.origin('g.n', there) }, `${say} ${JSON.stringify(readAt)}`).toEqual(elsewhere);
+    expect(isByOld(stored) || store.isAtReset('g.n', asked), say).toBe(true);
+    if (!isPinned || typeof held !== 'object' || /"x"|null/.test(JSON.stringify(stored)) || !isPlainly(w, stored)) return;
+    const read = leftReader(w, asked, true);
+    for (const at of gridOf(w)) {
+      const reads = read(held.value, at);
+      expect(store.get('g.n', { at }), `${JSON.stringify(at)} ${say}`).toBe(reads === NONE ? defaultOf(w) : reads);
+    }
+    t.count(wasAtReset ? 'nothing to reset alone' : 'reset alone');
+  } finally {
+    close();
   }
-  t.count(wasAtReset ? 'nothing to reset alone' : 'reset alone');
 }
 
 /** In a store of one layer, an option that doesn't follow the one named reads what it did, unless the reset takes the value that
  *  supplies it. */
 function checkOthers(w: World, asked: Asked): void {
-  const { store, caches } = storeOf(w);
-  const stored = unstamped(own(caches[0]!.entries())['g.n']);
-  if (isByOld(stored) || store.isAuto('g.n')) return;
-  const isReached = reachOf(w, asked);
-  const follows = reachOf(w, { ...asked, cascade: w.selectors.map(({ by }) => by) });
-  const others = gridOf(w).filter((at) => !follows(at as Place) && !isReached(store.origin('g.n', { at }).at as Place));
-  const before = others.map((at) => store.get('g.n', { at }));
-  store.reset('g.n', { at: asked.at, cascade: asked.cascade });
-  others.forEach((at, i) => expect(store.get('g.n', { at }), JSON.stringify({ at, asked, stored, given: w.defaultScope })).toBe(before[i]));
-  if (others.length > 0) t.count(w.defaultScope ? 'others, with defaultScope' : 'others');
+  const { store, caches, close } = storeOf(w);
+  try {
+    const stored = unstamped(own(caches[0]!.entries())['g.n']);
+    if (isByOld(stored) || store.isAuto('g.n')) return;
+    const isReached = reachOf(w, asked);
+    const follows = reachOf(w, { ...asked, cascade: w.selectors.map(({ by }) => by) });
+    const others = gridOf(w).filter((at) => !follows(at as Place) && !isReached(store.origin('g.n', { at }).at as Place));
+    const before = others.map((at) => store.get('g.n', { at }));
+    store.reset('g.n', { at: asked.at, cascade: asked.cascade });
+    others.forEach((at, i) => expect(store.get('g.n', { at }), JSON.stringify({ at, asked, stored, given: w.defaultScope })).toBe(before[i]));
+    if (others.length > 0) t.count(w.defaultScope ? 'others, with defaultScope' : 'others');
+  } finally {
+    close();
+  }
 }
 
 afterEach(() => vi.restoreAllMocks());

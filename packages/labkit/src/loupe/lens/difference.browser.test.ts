@@ -87,3 +87,33 @@ test('draws the base capture at its fractional reticle offset', async () => {
     base.bitmap.close();
   }
 });
+
+test.each([
+  [true, false],
+  [false, true],
+  [true, true],
+])('aligns the same patch with reflected=%s and rescaled=%s', async (reflected, rescaled) => {
+  const color = [200, 100, 100] as const;
+  const base = await capture(color);
+  const compared = await capture(color, reflected ? 2 : 3);
+  try {
+    const canvas = document.createElement('canvas');
+    expect(
+      paintDifference(
+        canvas,
+        base,
+        {
+          ...compared,
+          box: rescaled ? { width: 1, height: 2 } : compared.box,
+          at: rescaled ? { x: 0.5, y: 1 } : compared.at,
+          drawn: { x: rescaled ? 16 : 8, y: 8 },
+          mirrored: { x: reflected, y: false },
+        },
+        { size: { width: 40, height: 40 }, factor: 8 },
+      ),
+    ).toBe(0);
+  } finally {
+    base.bitmap.close();
+    compared.bitmap.close();
+  }
+});

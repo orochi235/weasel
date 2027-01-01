@@ -32,3 +32,11 @@ describe('the view marker drag', () => {
     expect(startWith(undefined).handle).toEqual({});
   });
 });
+
+it('retries the release position after a move declined by the writer', () => {
+  const moveTo = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const { handle, ctx } = startWith(viewMarkerAffordance({ markerId: 'm', moveTo }));
+  handle.onMove?.(ctx);
+  handle.onEnd?.(ctx, 'commit');
+  expect(moveTo).toHaveBeenCalledTimes(2);
+});

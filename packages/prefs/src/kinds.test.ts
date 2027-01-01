@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PREF_KIND_TRAITS, prefDrawsSeveral, prefIsCompound } from './kinds';
-import { PREF_KINDS } from '@weasel-js/prefs-schema';
+import { PREF_KINDS, registerPrefKind } from '@weasel-js/prefs-schema';
 
 const leaf = (kind: string) => ({ kind });
 
@@ -18,4 +18,17 @@ describe('built-in kind traits', () => {
     expect(['object', 'list', 'map', 'union', 'action'].map(leaf).every(prefDrawsSeveral)).toBe(true);
     expect(['number', 'string', 'color', 'field', 'my-kind', 'toString'].map(leaf).some(prefDrawsSeveral)).toBe(false);
   });
+});
+
+it('reads replacement host kind traits until the replacement is released', () => {
+  const paint = leaf('paint');
+  const release = registerPrefKind('paint', { compound: true, several: true });
+  try {
+    expect(prefIsCompound(paint)).toBe(true);
+    expect(prefDrawsSeveral(paint)).toBe(true);
+  } finally {
+    release();
+  }
+  expect(prefIsCompound(paint)).toBe(false);
+  expect(prefDrawsSeveral(paint)).toBe(false);
 });

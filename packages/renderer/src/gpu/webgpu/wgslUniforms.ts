@@ -1,3 +1,4 @@
+import { UNIFORM_INDEX } from '../samplerIndex';
 import type { GpuUniformArray } from '../types';
 import type { UniformDeclaration } from '../uniformTypes';
 import type { WgslReflection, WgslScalar, WgslStruct, WgslType } from './wgslReflect';
@@ -17,6 +18,7 @@ export interface UniformBlock {
    *  end included, which GL would ignore too. */
   set(name: string, value: UniformValue): boolean;
   has(name: string): boolean;
+  indexedWidth(name: string): number;
   /** What `name` names as the flat array `GpuProgram.array` reports, where it is an array and not one slot of
    *  one; else undefined. */
   array(name: string): GpuUniformArray | undefined;
@@ -86,7 +88,7 @@ function write(view: DataView, offset: number, t: WgslType, src: ArrayLike<numbe
   }
 }
 
-const STEP = /\[(0|[1-9]\d*)\]|\.([^.[\]]+)/y;
+const STEP = new RegExp(`\\[(${UNIFORM_INDEX})\\]|\\.([^.[\\]]+)`, 'y');
 const ROOT = /^[^.[\]]+/;
 
 /** Where `name` lands in `struct`, walking member offsets and array strides; undefined for a path the struct does
@@ -139,6 +141,10 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
     bytes,
     size,
     has: (name) => slotOf(name) !== undefined,
+    indexedWidth(name) {
+      const type = slotOf(name)?.type;
+      return type?.kind === 'array' ? flatCount(type.element, reflection.structs) : 0;
+    },
     declared(name) {
       const t = slotOf(name)?.type;
       return t && { type: uniformElements(t, reflection.structs).type, array: uniformArray(t, reflection.structs) !== undefined };

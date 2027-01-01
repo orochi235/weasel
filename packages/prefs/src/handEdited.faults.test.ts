@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { PrefsMigration } from './migrate';
-import { openPrefsSync } from './open';
+import { openPrefs, openPrefsSync } from './open';
 import type { PrefsFileAdapter } from './prefsFile';
 import { FILE_TEST_MS, GATES, pause, QUIET_MS, tempFile, type TempFile, TO_NOW, until } from './prefsFile.fixture';
 import type { PrefChange, PrefsStore } from './store';
@@ -220,4 +220,46 @@ describe('a hand edit the store has not seen when it writes', () => {
     expect(heard).toEqual([[{ path: 'gates.max', value: 10, origin: 'remote' }], [{ path: 'gates.limit', value: 6, origin: 'local' }]]);
     expect([store.get('gates.max'), file.json()]).toEqual([10, { $version: 2, 'gates.max': 10, 'gates.limit': 6 }]);
   });
+});
+
+it('keeps defaults when a newer file replaces an empty first read', async () => {
+  const file = fileOf({});
+  const store = await openPrefs(GATES, { layers: [{ name: 'machine', storage: file.open() }], migrations: STRICT }) as PrefsStore<PrefGroup>;
+  stores.push(store);
+  expect(store.get('gates.max')).toBe(10);
+  file.write(text({ $version: 3, 'gates.max': 7 }));
+  await until(() => !store.writable, 'the fault');
+  expect(store.get('gates.max')).toBe(10);
+});
+
+it.each([false, true])('applies requested locks to the file it lands on (watch %s)', async (watch) => {
+  const file = fileOf({ $version: 2, $locks: ['gates.max'] });
+  const store = storeOver(file.open({ watch }));
+  file.write(text({ $version: 2, $locks: ['gates.max', 'gates.limit'] }));
+  store.unlock(['gates.max', 'gates.limit'], { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(file.json()).not.toHaveProperty('$locks');
+
+  store.lock('gates.max', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  file.write(text({ $version: 2 }));
+  store.lock('gates.max', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(store.layers()[0]?.locks).toEqual(['gates.max']);
+
+  file.write(text({ $version: 2, $locks: ['gates.max', 'gates.limit'] }));
+  store.unlock('gates.limit', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(store.layers()[0]?.locks).toEqual(['gates.max']);
+});
+
+it('leaves the file text alone when the requested locks are already in effect', async () => {
+  const saved = { $locks: ['gates.max'] };
+  const file = fileOf(saved);
+  const store = storeOver(file.open({ watch: false }));
+  store.lock('gates.max', { layer: 'machine' });
+  store.unlock('gates.limit', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(file.read()).toBe(text(saved));
+  expect(placed).toEqual([]);
 });

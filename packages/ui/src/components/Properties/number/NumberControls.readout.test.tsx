@@ -56,11 +56,11 @@ it('keeps a standalone slider disabled for a reason reachable through its readou
   expect(readout).toHaveAccessibleDescription('Locked');
 });
 
-it('shows the text of a format returning an element, in the box and spoken', () => {
+it('uses the same format text in the box and when spoken', () => {
   render(
     <PropertyField
       kind="number" control="slider" label="Gap" value={12} min={0} max={100}
-      format={(v) => <>{v}<sub>px</sub></>} onChange={vi.fn()}
+      format={(v) => `${v}px`} onChange={vi.fn()}
     />,
   );
   const readout = screen.getByRole('spinbutton', { name: 'Gap' }) as HTMLInputElement;

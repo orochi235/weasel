@@ -6,7 +6,7 @@
  */
 
 import {
-  type Action, type ActionDeps, ActionDisabledReason, type ActionParamsOf, type ActionVariantOf, defineAction,
+  type Action, type ActionDeps, ActionDisabledReason, type ActionParamsOf, type DescriptorParams, type ActionVariantOf, defineAction,
   type ImmediateInvoker,
 } from '@weasel-js/routing';
 import { deepEqual, isFiniteNumber } from '@weasel-js/registry';
@@ -155,7 +155,7 @@ function constraintCommand<const Id extends 'constrainAnchors' | 'unconstrainAnc
   label: string,
   glyph: IconRef,
   next: (dep: EditAnchorsDep, params: Readonly<Partial<ActionParamsOf<Id>>> | undefined) => PathConstraint[] | null,
-  variants?: readonly ActionVariantOf<ActionParamsOf<Id>>[],
+  variants?: readonly ActionVariantOf<DescriptorParams<Id>>[],
 ) {
   const ready = (deps: ActionDeps | undefined) => {
     const dep = openPathEditOf(deps);

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { imageLoader, registerProgram, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
+import { getPaintDrawKind, imageLoader, registerPaintDrawKindLoader, registerProgram, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../../core/scene/types';
@@ -50,6 +50,19 @@ afterEach(() => {
 });
 
 describe('hostSceneRender', () => {
+  it('posts dirty when a renderer-only paint loader resolves', async () => {
+    const { out } = host();
+    out.length = 0;
+    const id = 'test:worker-late-paint';
+    const off = registerPaintDrawKindLoader(id, async () => ({ id, bind: () => null }));
+    try {
+      expect(getPaintDrawKind(id)).toBeUndefined();
+      await vi.waitFor(() => expect(out).toContainEqual({ type: 'dirty' }));
+    } finally {
+      off();
+    }
+  });
+
   it('reports worker paint costs only on frames that request timing', () => {
     const { frame, out, stop } = host();
     try {

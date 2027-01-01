@@ -303,5 +303,5 @@ export function actionCursor(
   params?: Record<string, unknown>,
 ): CursorSpec | undefined {
   const c = action?.cursor;
-  return typeof c === 'function' ? c(params) : c;
+  return typeof c === 'function' ? c.call(action, params) : c;
 }

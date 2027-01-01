@@ -130,6 +130,16 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
     kind: 'frustum',
     extent,
     viewport,
+    sameViewAfterPan(other) {
+      if (other.viewId !== viewId || other.kind !== 'frustum' || !('viewport' in other)) return false;
+      const next = (other as Aim3d).viewport;
+      const a = viewport.camera;
+      const b = next.camera;
+      return viewport.width === next.width && viewport.height === next.height
+        && next.up?.x === up.x && next.up.y === up.y && next.up.z === up.z
+        && a.yaw === b.yaw && a.pitch === b.pitch && a.distance === b.distance && a.fov === b.fov
+        && a.near === b.near && a.far === b.far && (a.depth ?? 'standard') === (b.depth ?? 'standard');
+    },
     outlineIn(space) {
       if (!cast) return null;
       if (space.kind === '3d') return projectAll(space, extent.far.map((p) => toAimPoint(p, axes)));

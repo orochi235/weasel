@@ -126,3 +126,13 @@ describe('a path that draws before its first M', () => {
     }
   });
 });
+
+it('translates a collapsed rectangle axis without introducing extent', () => {
+  const target = { kind: 'rect', x: 20, y: 30, width: 50, height: 100 } as const;
+  for (const [width, height] of [[0, 20], [20, 0], [0, 0]]) {
+    const rect = { kind: 'rect', x: 10, y: 10, width, height } as const;
+    expect(fitPathToRect(rect, target)).toEqual({
+      ...target, width: width === 0 ? 0 : target.width, height: height === 0 ? 0 : target.height,
+    });
+  }
+});

@@ -297,6 +297,74 @@
    "at": "2026-12-27T07:33:14.885Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5512471,
+   "minutes": 5.066466666666666,
+   "at": "2027-01-01T02:52:39.882Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4420183,
+   "minutes": 3.52065,
+   "at": "2027-01-01T02:57:24.309Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.4473743,
+   "minutes": 2.7116166666666666,
+   "at": "2027-01-01T03:00:55.788Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.5091747,
+   "minutes": 2.927783333333333,
+   "at": "2027-01-01T03:04:35.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -482,7 +550,11 @@
     22,
     23,
     24,
-    25
+    25,
+    26,
+    27,
+    28,
+    29
    ],
    "sources": {
     "codex": [
@@ -507,7 +579,11 @@
      22,
      23,
      24,
-     25
+     25,
+     26,
+     27,
+     28,
+     29
     ]
    }
   },
@@ -953,7 +1029,8 @@
     20,
     21,
     23,
-    24
+    24,
+    26
    ],
    "sources": {
     "codex": [
@@ -964,7 +1041,8 @@
      20,
      21,
      23,
-     24
+     24,
+     26
     ]
    }
   },
@@ -1323,12 +1401,14 @@
    "firstOccasion": 21,
    "sightings": [
     21,
-    25
+    25,
+    26
    ],
    "sources": {
     "codex": [
      21,
-     25
+     25,
+     26
     ]
    }
   },
@@ -1436,18 +1516,163 @@
    "severity": "low",
    "scenario": "On a device with eight vertex-buffer slots, draw geometry supplying eight attributes in separate streams with a shader that also reads an optional color attribute. The renderer promises to supply the missing attribute's constant. The pipeline adds a ninth vertex buffer for that constant, so the GPU refuses the whole draw.",
    "fix": [
-    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
    ],
    "size": "design",
    "cause": "the default attribute always consumes another vertex-buffer slot",
    "confidence": "sure",
    "firstOccasion": 24,
    "sightings": [
-    24
+    24,
+    26
    ],
    "sources": {
     "codex": [
-     24
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A sampling change that alters only anisotropy keeps using the old sampler",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuBindings.ts:74 (WgpuGroupBindings.bind)",
+   "severity": "medium",
+   "scenario": "Draw a texture using linear minification and magnification with mipmaps and anisotropy 1. Change its anisotropy to 8 through setSampling and draw the same material again. WebGPUDevice changes the sampling record without changing the texture version. WgpuGroupBindings hits the previous bind group before consulting Samplers.get, so tilted surfaces still use anisotropy 1 until a different cache key is used.",
+   "size": "line",
+   "cause": "sampler cache key omits anisotropy",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "uniformType's answer for a sampler depends on whether the uniform was authorized by a lookup",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:358 (WgpuProgram.uniformType)",
+   "severity": "low",
+   "scenario": "Create a WGSL program with a single texture named u_tex. Before lookupUniforms, uniformType('u_tex') returns undefined even though the declaration is already known. After lookupUniforms(['u_tex']), uniformType('u_tex[1]') reports sampler2D even though the program declares one slot and setTexture for that index throws. The uniformType contract reports the declaration independently of lookup and returns undefined for undeclared names.",
+   "size": "function",
+   "cause": "type reflection reuses setter authorization without checking the resolved binding",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "uniformType reports a sampler type for array indices that do not exist",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:358 (WgpuProgram.uniformType)",
+   "severity": "low",
+   "scenario": "Create a WGSL program with a single texture named u_tex. Before lookupUniforms, uniformType('u_tex') returns undefined even though the declaration is already known. After lookupUniforms(['u_tex']), uniformType('u_tex[1]') reports sampler2D even though the program declares one slot and setTexture for that index throws. The uniformType contract reports the declaration independently of lookup and returns undefined for undeclared names.",
+   "size": "function",
+   "cause": "type reflection reuses setter authorization without checking the resolved binding",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Canvas backing dimensions over the device's limit invalidate every WebGPU frame",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:84 (canvasResized)",
+   "severity": "medium",
+   "scenario": "Resize a renderer on an 8192-limit device to a 5120 CSS pixel wide canvas at dpr 2. sizeCanvas writes a 10240-pixel width and canvasResized accepts it. The next pass allocates private attachments at the unsupported width, the GPU refuses them, and no scene is presented. The renderer needs a backing size it can actually render at and must use that size consistently for its projection and readback.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/targetRect.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "design",
+   "cause": "canvas backing size is independent of the device's texture limit",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A transient pipeline allocation failure permanently disables that draw state",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:125 (ensurePipeline)",
+   "severity": "medium",
+   "scenario": "A live renderer first draws a state while the GPU is under memory pressure and createRenderPipeline reports an out-of-memory error. The renderer releases other GPU allocations, but every later draw with the same program, layout, and state returns the cached null pipeline without giving the recovered device a chance to create it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "transient allocation failures cached as permanent refusals",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Reading the canvas can reopen a pass on a destroyed offscreen target",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:123 (flush)",
+   "severity": "medium",
+   "scenario": "Begin an offscreen pass, call deleteTarget on its target as in the retirement test, then readCanvas before endPass. The readback flush submits the current encoder and destroys the retired attachment, then resumes the offscreen pass using that destroyed texture. Ending the pass submits invalid commands and raises a WebGPU validation error. The target should stay alive for the logical pass or the deleted target's pass should stop resuming.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "design",
+   "cause": "retirement tracks encoder submissions but pass resumption reuses the attachment",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
     ]
    }
   }
@@ -1472,7 +1697,7 @@
   "lines": 3304
  },
  "firstArea": "renderer.gpu.webgpu_1",
- "reviewAt": "8d7533158352e1c74cfdc1963d60896405b23d32",
+ "reviewAt": "f9a03c51fb8583a53fd4e03ffec1c926f8700517",
  "fixMoves": [
   {
    "run": 713,
@@ -1501,6 +1726,13 @@
    "from": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
    "to": "8d7533158352e1c74cfdc1963d60896405b23d32",
    "changed": true
+  },
+  {
+   "run": 2584,
+   "after": 25,
+   "from": "8d7533158352e1c74cfdc1963d60896405b23d32",
+   "to": "dcf2ccd3c3f5bda3a5c47001729a61561d1c4353",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1528,6 +1760,18 @@
    "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
    "to": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
    "kept": 0.925
+  },
+  {
+   "after": 25,
+   "from": "dcf2ccd3c3f5bda3a5c47001729a61561d1c4353",
+   "to": "62063586d67131fcafa82bf4319cb015dbed1ac8",
+   "kept": 0.999
+  },
+  {
+   "after": 25,
+   "from": "62063586d67131fcafa82bf4319cb015dbed1ac8",
+   "to": "f9a03c51fb8583a53fd4e03ffec1c926f8700517",
+   "kept": 1
   }
  ],
  "lines": 1040,

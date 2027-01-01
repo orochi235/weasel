@@ -3,6 +3,7 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/renderer/src/draw/image.ts",
+  "packages/renderer/src/draw/instanceWriter.ts",
   "packages/renderer/src/draw/mesh.ts",
   "packages/renderer/src/draw/modelScale.ts",
   "packages/renderer/src/draw/paintBind.ts",
@@ -900,7 +901,7 @@
   "lines": 5152
  },
  "firstArea": "renderer.draw_3",
- "reviewAt": "117610dd1eef5f22fc4e2d7da55df4772a388c63",
+ "reviewAt": "c66c92c08f92470c09fb24720299843ff307aacd",
  "fixMoves": [
   {
    "run": 514,
@@ -921,6 +922,13 @@
    "after": 12,
    "from": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
    "to": "117610dd1eef5f22fc4e2d7da55df4772a388c63",
+   "changed": true
+  },
+  {
+   "run": 2588,
+   "after": 12,
+   "from": "117610dd1eef5f22fc4e2d7da55df4772a388c63",
+   "to": "c66c92c08f92470c09fb24720299843ff307aacd",
    "changed": true
   }
  ],

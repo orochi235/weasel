@@ -9,9 +9,10 @@ const byMode = (own: Record<string, unknown>) => ({ $by: 'mode', $in: own });
 const at = (option: string, by = 'mode') => ({ at: { [by]: option } });
 
 /** A store of `mode` (dark, light), `density` (compact, roomy), and `gap`, a number scoped by mode unless told otherwise. */
-const make = (gap: object, stored?: unknown, extra: object = {}) => {
+const make = (gap: object, stored?: unknown, extra: object = {}, layered = false) => {
   const schema = {
     name: 'Test',
+    admits: ['document'],
     children: {
       mode: enumOf('dark', 'light'),
       density: enumOf('compact', 'roomy'),
@@ -21,7 +22,11 @@ const make = (gap: object, stored?: unknown, extra: object = {}) => {
   } as unknown as PrefGroup;
   const open = (initial: [string, unknown][]) => {
     const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial });
-    return { cache, store: createPrefsStore(schema, cache) };
+    const store = createPrefsStore(schema, layered ? { layers: [
+      { name: 'user', cache },
+      { name: 'defaults', cache: createRecordCache({ storage: createMemoryAdapter(), prefix: '' }), readOnly: true },
+    ] } : cache);
+    return { cache, store };
   };
   const first = open(stored === undefined ? [] : [['gap', stored]]);
   /** The same schema over what JSON storage would hold now. */
@@ -198,4 +203,120 @@ it('clears a nested default independently of a proposal for the same option', ()
   store.set('gap', 5);
   store.set('gap', undefined);
   expect([store.get('gap'), store.get('gap', at('roomy', 'density'))]).toEqual([8, 11]);
+});
+
+it('reads uncovered auto options as empty and pins them at the pinned default when required', async () => {
+  const { store } = make({ auto: { on: true, value: byMode({ dark: 3 }) } });
+  try {
+    expect(store.get('gap', at('dark'))).toBe(3);
+    expect(store.get('gap', at('light'))).toBeUndefined();
+    expect(store.values(at('light')).gap).toBeUndefined();
+    expect(store.get('gap', { weights: { mode: { light: 1 } } })).toBeUndefined();
+    store.setAuto('gap', false);
+    expect(store.get('gap', at('light'))).toBe(8);
+  } finally {
+    await store.close();
+  }
+});
+
+it('keeps returned scopes and value trees stable and protected from edits', async () => {
+  const { store } = make({ scopes: [{ selector: 'mode' }, { selector: 'density' }] },
+    byMode({ dark: { $by: 'density', $in: { compact: 4 } }, light: 6 }));
+  try {
+    const scope = store.scope('gap')!;
+    const read = at('light');
+    expect(scope).toBe(store.scopes().get('gap'));
+    expect(Object.isFrozen(scope)).toBe(true);
+    expect(Object.isFrozen(scope.$in)).toBe(true);
+    expect(Object.isFrozen(scope.$in.dark)).toBe(true);
+    expect(Object.isFrozen(store.stored())).toBe(true);
+    const values = store.values(read);
+    expect(values).toBe(store.values(read));
+    expect(() => { values.gap = 50; }).toThrow(TypeError);
+    expect(store.get('gap', read)).toBe(6);
+  } finally {
+    await store.close();
+  }
+});
+
+it.each(['Infinity', '-Infinity', Infinity, -Infinity, { $infinity: 1 }, { $infinity: 0, value: { $infinity: -1 } }])('round-trips encoded %s through JSON storage', async (value) => {
+  const { store, reopened } = make({ encoding: { read: (stored: unknown) => stored, write: (shown: unknown) => shown } });
+  try {
+    store.set('gap', value, at('light'));
+    expect(store.get('gap', at('light'))).toEqual(value);
+    const other = reopened();
+    try {
+      expect(other.get('gap', at('light'))).toEqual(value);
+    } finally {
+      await other.close();
+    }
+  } finally {
+    await store.close();
+  }
+});
+
+it.each([false, true])('round-trips marker-shaped preference values (layered %s)', async (layered) => {
+  const marker = { $empty: true };
+  const encoded = { kind: 'boolean', default: false, encoding: { read: (value: unknown) => value, write: (value: unknown) => value } };
+  for (const leaf of [encoded, { kind: 'map', default: {}, clearable: true }]) {
+    for (const scoped of [false, true]) {
+      const { store, reopened } = make({ ...leaf, ...(scoped ? {} : { scopes: undefined }) }, undefined, {}, layered);
+      store.set('gap', marker, scoped ? at('light') : undefined);
+      const reloaded = reopened();
+      try {
+        expect(reloaded.get('gap', at('light'))).toEqual(marker);
+      } finally {
+        await reloaded.close();
+        await store.close();
+      }
+    }
+  }
+});
+
+it('reads marker-shaped defaults and proposed values as encoded preference values', () => {
+  const marker = { $empty: true };
+  const leaf = { kind: 'boolean', default: false, encoding: { read: (value: unknown) => value, write: (value: unknown) => value } };
+  const defaults = make({ ...leaf, defaultScope: byMode({ light: marker }) }).store;
+  expect(defaults.get('gap', at('light'))).toEqual(marker);
+  const proposed = make({ ...leaf, scopes: [{ selector: 'mode', overrides: { light: marker } }] }).store;
+  expect(proposed.get('gap', at('light'))).toEqual(marker);
+});
+
+it.each([undefined, byMode({})])('refreshes ordinary reads after a scoped override list is replaced', (stored) => {
+  const scope = { selector: 'mode', overrides: { dark: 8 } };
+  const { store } = make({ scopes: [scope] }, stored);
+  expect(store.get('gap')).toBe(8);
+  scope.overrides = { dark: 12 };
+  expect([store.get('gap'), store.values().gap, store.get('gap', at('dark'))]).toEqual([12, 12, 12]);
+});
+
+it('returns a held scoped tree after reading other selections', () => {
+  const { store } = make({ scopes: [{ selector: 'document' }] }, undefined, {});
+  const held = store.values(at('original', 'document'));
+  for (let i = 0; i < 32; i++) store.values(at(String(i), 'document'));
+  expect(store.values(at('original', 'document'))).toBe(held);
+});
+
+it.each([false, true])('preserves stored null for an encoded scope with clearable=%s', (clearable) => {
+  const { store, reopened } = make({
+    ...enumOf('System'),
+    default: undefined,
+    clearable,
+    encoding: { read: (held: unknown) => held === null ? 'System' : undefined, write: () => null },
+  });
+  store.set('gap', null, at('dark'));
+  store.set('gap', undefined, at('light'));
+  for (const s of [store, reopened()]) {
+    expect([s.get('gap', at('dark')), s.get('gap', at('light'))]).toEqual([null, undefined]);
+  }
+});
+
+it('reads the default for an unreadable proposal before and after an option write', () => {
+  const { store } = make({
+    default: 10,
+    scopes: [{ selector: 'mode', overrides: { dark: { $by: 'retired', $in: {}, $else: 30 } } }],
+  }, byMode({}));
+  expect(store.get('gap', at('dark'))).toBe(10);
+  store.set('gap', 12, at('light'));
+  expect(store.get('gap', at('dark'))).toBe(10);
 });

@@ -39,6 +39,28 @@ function snapsOn(style: CSSStyleDeclaration, axis: 'x' | 'y'): boolean {
   return snap === (inline ? 'inline' : 'block');
 }
 
+function reversed(style: CSSStyleDeclaration, axis: 'x' | 'y'): boolean {
+  const mode = style.writingMode || 'horizontal-tb';
+  const inline = axis === (mode === 'horizontal-tb' ? 'x' : 'y');
+  const rtl = style.direction === 'rtl';
+  const backward = inline ? rtl !== (mode === 'sideways-lr') : mode.endsWith('-rl');
+  const flex = style.display === 'flex' || style.display === 'inline-flex';
+  const reverseFlex = flex && style.flexDirection === (inline ? 'row-reverse' : 'column-reverse');
+  return backward !== reverseFlex;
+}
+
+function snapRetains(
+  style: CSSStyleDeclaration,
+  axis: 'x' | 'y',
+  delta: number,
+  before: number,
+  span: number,
+): boolean {
+  if (!snapsOn(style, axis)) return false;
+  const reverse = before < 0 || reversed(style, axis);
+  return delta < 0 ? before > (reverse ? -span + 0.5 : 0) : before < (reverse ? 0 : span - 0.5);
+}
+
 function move(el: Element, style: CSSStyleDeclaration, dx: number, dy: number) {
   const left =
     dx !== 0 && el.scrollWidth > el.clientWidth && canScroll(el, 'overflowX', style) ? dx : 0;
@@ -50,8 +72,14 @@ function move(el: Element, style: CSSStyleDeclaration, dx: number, dy: number) {
   el.scrollBy({ left, top, behavior: 'instant' });
   // A snap can return the offset to the same position even within its scroll range.
   return {
-    x: left !== 0 && (el.scrollLeft !== beforeX || snapsOn(style, 'x')),
-    y: top !== 0 && (el.scrollTop !== beforeY || snapsOn(style, 'y')),
+    x:
+      left !== 0 &&
+      (el.scrollLeft !== beforeX ||
+        snapRetains(style, 'x', left, beforeX, el.scrollWidth - el.clientWidth)),
+    y:
+      top !== 0 &&
+      (el.scrollTop !== beforeY ||
+        snapRetains(style, 'y', top, beforeY, el.scrollHeight - el.clientHeight)),
   };
 }
 

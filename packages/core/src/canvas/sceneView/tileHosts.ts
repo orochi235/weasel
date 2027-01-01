@@ -19,7 +19,16 @@ export function frameTileHost(
   renderer: WeaselRenderer, layers: readonly { tiles?: unknown; tilesWithin?: boolean }[], budget: TileBudgetOptions = NO_BUDGET,
 ): TileHost | undefined {
   let host = hosts.get(renderer);
-  if (host === undefined && layers.some((l) => l.tiles !== undefined || l.tilesWithin)) hosts.set(renderer, host = createTileHost(renderer.tiles, budget, undefined, () => lateContentGeneration() + bitmapNameGeneration()));
+  if (host === undefined && layers.some(wantsTiles)) hosts.set(renderer, host = createTileHost(renderer.tiles, budget, undefined, () => lateContentGeneration() + bitmapNameGeneration()));
   host?.setBudget(budget);
   return host;
+}
+
+function wantsTiles(layer: { tiles?: unknown; tilesWithin?: boolean }): boolean {
+  try {
+    return layer.tiles !== undefined || layer.tilesWithin === true;
+  } catch {
+    // The layer walk reports the accessor failure.
+    return false;
+  }
 }
