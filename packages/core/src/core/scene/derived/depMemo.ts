@@ -33,6 +33,7 @@ export interface DepRecord<TPose> {
   fields: (number | string | undefined)[];
   paths: (Path | null | undefined)[];
   frames: Map<number, Affine | null> | null;
+  worldPoses: Map<number, TPose> | null;
   visibility: Map<number, boolean> | null;
   /** The paint each dependency inherited, {@link UNREAD} where the derivation never asked. */
   inherited: (InheritedPaint | undefined | typeof UNREAD)[];
@@ -48,7 +49,7 @@ export interface DepRecord<TPose> {
 export const UNREAD: unique symbol = Symbol('unread');
 
 export function emptyDepRecord<TPose>(): DepRecord<TPose> {
-  return { nodes: [], poses: [], data: [], fields: [], paths: [], frames: null, visibility: null, inherited: [], children: [], outside: null };
+  return { nodes: [], poses: [], data: [], fields: [], paths: [], frames: null, worldPoses: null, visibility: null, inherited: [], children: [], outside: null };
 }
 
 /** A dependency as the derivation is handed it, noting a read of its path. A
@@ -77,6 +78,12 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
     const map = this.dep.worldToFrame ?? null;
     (this.record.frames ??= new Map()).set(this.index, map);
     return map;
+  }
+
+  get worldPose(): TPose {
+    const pose = this.dep.worldPose ?? this.pose;
+    (this.record.worldPoses ??= new Map()).set(this.index, snapshotPose(pose));
+    return pose;
   }
 
   get layerVisible(): boolean {
@@ -127,6 +134,7 @@ function recordDeps<TPose>(
   into.fields.length = 0;
   into.paths.length = 0;
   into.frames?.clear();
+  into.worldPoses?.clear();
   into.visibility?.clear();
   into.inherited.length = 0;
   into.children.length = 0;
@@ -202,6 +210,8 @@ function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPo
   if (path !== undefined && path !== dep.path) return false;
   const frame = record.frames?.get(i);
   if (frame !== undefined && !sameFrame(frame, dep.worldToFrame ?? null)) return false;
+  const worldPose = record.worldPoses?.get(i);
+  if (worldPose !== undefined && !samePoseValue(worldPose, dep.worldPose ?? dep.pose)) return false;
   const visible = record.visibility?.get(i);
   if (visible !== undefined && visible !== (dep.layerVisible ?? true)) return false;
   const inherited = record.inherited[i];
