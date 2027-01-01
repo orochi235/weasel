@@ -235,3 +235,20 @@ it('reads shown visibility for both scan and cached snap boxes', () => {
   expect([count(scan), count(w)]).toEqual([0, 0]);
   expect(snapBoxIndexBuildCount()).toBe(builds);
 });
+
+it.each([
+  [{ x: 1, y: 0, z: 1 }, [5, 4, 1]],
+  [{ x: 1, y: 0, z: 0 }, [3, 1, 0]],
+  [{ x: 0, y: 0, z: 0 }, [1, 0, 0]],
+] as const)('offers distinct loci from a flat box of extent %j', (max, counts) => {
+  const w = world(11);
+  const scene = createScene<Data, 'solids', Pose3>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }] });
+  scene.add({ kind: 'mark', layer: 'solids', data: {}, pose: pose3({ x: 0, y: 0, z: 0 }) });
+  const at = { x: 0, y: 0, z: 0 };
+  const source = boxSnapSource({ ...w, scene, bounds: () => ({ min: at, max }) });
+  const loci = [...source.collect({
+    gesture: 'point', exclude: [], delta0: at,
+    probes: [{ id: 'p', at, role: 'pointer' }], ...ballReach(10),
+  })];
+  expect([0, 1, 2].map((n) => loci.filter(({ locus }) => locus.dirs.length === n).length)).toEqual(counts);
+});
