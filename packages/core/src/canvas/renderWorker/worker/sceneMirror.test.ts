@@ -151,7 +151,7 @@ describe('the render worker scene copy', () => {
     mirror.setOverrides([]);
     expect(overrides.read(id('a'))?.pose).toEqual(pose);
     expect(overrides.read(id('b'))?.pose).toEqual(pose);
-    expect(overrides.read(id('b'))?.alpha).toBeUndefined();
+    expect(overrides.read(id('b'))?.alpha).toBe(1);
   });
 
   it('carries scroll offsets', () => {

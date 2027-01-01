@@ -63,8 +63,8 @@ it('follows the remaining control when a child removes the original target', asy
 
 it.each(['block', 'inline'] as const)('reserves the primary id in a %s row with a kit readout', (layout) => {
   render(<PropertyRow label="Width" htmlFor="width" layout={layout} readout={<Input data-testid="readout" />}><Input data-testid="primary" /></PropertyRow>);
-  expect(screen.getByTestId('readout').id).not.toBe('width');
-  expect(rowLabel().control).toBe(screen.getByTestId('primary'));
+  expect(screen.getByTestId('readout').querySelector('input')?.id).not.toBe('width');
+  expect(rowLabel().control).toBe(screen.getByTestId('primary').querySelector('input'));
 });
 
 it('keeps the primary control mounted when a paired readout appears', () => {
