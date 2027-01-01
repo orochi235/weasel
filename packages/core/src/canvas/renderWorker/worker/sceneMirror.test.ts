@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createScene } from '../../../core/scene/scene';
 import { asNodeId, type AddNodeSpec, type RectPose, type Scene } from '../../../core/scene/types';
 import { createSceneDiff } from '../page/sceneDiff';
-import { createSceneMirror, wireOverrides, wireScroll } from './sceneMirror';
+import { createSceneMirror, wireOverrides, wireProposed, wireScroll } from './sceneMirror';
 import { scenePickIds } from '../../pixelReads/scenePickIds';
 
 type D = { fill?: string };
@@ -155,12 +155,13 @@ describe('the render worker scene copy', () => {
   });
 
   it('releases only the page proposals when they leave', () => {
+    const page = sceneOf();
     const mirror = createSceneMirror();
-    mirror.apply({ reset: structuredClone(sceneOf().toJSON()) as never });
+    mirror.apply({ reset: structuredClone(page.toJSON()) as never });
     const overrides = mirror.scene!.overrides;
-    const worker = overrides.hold();
-    worker.show([], [box('worker-preview', 5)]);
-    mirror.setOverrides([], [box('page-preview', 10)]);
+    overrides.hold().show([], [box('worker-preview', 5)]);
+    page.overrides.hold().show([], [box('page-preview', 10)]);
+    mirror.setOverrides([], wireProposed(page as unknown as Scene<unknown, string, unknown>));
     expect(overrides.proposed().map((node) => node.id)).toEqual(['worker-preview', 'page-preview']);
     mirror.setOverrides([]);
     expect(overrides.proposed().map((node) => node.id)).toEqual(['worker-preview']);

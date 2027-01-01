@@ -31,7 +31,7 @@ export interface BlockFrame {
 
 const UNSCALED: BlockFrame = { left: 0, top: 0, scaleX: 1, scaleY: 1, insetLeft: 0, insetTop: 0 };
 
-/** The containing block for a positioned overlay. The root element stands for the viewport. */
+/** The containing block for a positioned overlay. The root represents the viewport when no box contains it. */
 export function containingBlock(el: HTMLElement): Element {
   const position = el.ownerDocument.defaultView?.getComputedStyle(el).position;
   return blockForChildOf(drawnParentOf(el), el.ownerDocument, position === 'fixed' ? 'fixed' : 'absolute');
@@ -50,8 +50,8 @@ export function blockForChildOf(el: Element | null, document: Document, position
 export const realRect = (el: Element): DOMRect => Element.prototype.getBoundingClientRect.call(el);
 
 /**
- * How `block`'s own px map to client px. The root element, standing for the viewport, maps one to one. A `zoom`
- * between `block` and `zoomed`, a positioned element in it, zooms `zoomed`'s offsets too, and is taken in.
+ * How `block`'s own px map to client px. The viewport maps one to one. A `zoom` between `block` and the
+ * positioned `zoomed` element also scales that element's offsets.
  */
 export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
   return readFrame(block, zoomed, true);
