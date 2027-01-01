@@ -2,7 +2,7 @@
 // the layers a store has: reading them, and sending what was written to them,
 // those it has left behind included.
 
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, createKeyedEmitter } from '@weasel-js/registry';
 import { emptyLayer, isFixedSource, type LayerCache, type LayerState, type PrefCacheLayers, type PrefLayerSource, type StoreCache } from './layers';
 import type { OpenedLayers } from './layeredSource';
 import type { Snapshot, Snapshots } from './snapshot';
@@ -34,7 +34,8 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   let isLost = false;
   /** What waits on layers that may be replaced before it is done. */
   const askedAgain = createEmitter();
-  const replacing = createEmitter();
+  const replacing = createKeyedEmitter<undefined>();
+  const closed = createEmitter();
   let replaced = 0;
 
   const leave = ({ cache, stop }: LayerState): void => {
@@ -50,21 +51,30 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   const allLanded = async (answers: Promise<boolean>[]): Promise<boolean> => (await Promise.all(answers)).every(Boolean) && !isLost;
 
   /** What `ask` answers of the layers there are by the time it does: it is asked again whenever one is replaced. */
-  const ofLayersNow = <T>(ask: () => Promise<T>): Promise<T> => {
-    if (!open) return ask();
-    return new Promise((resolve, reject) => {
-      const again = (): void => {
-        const at = replaced;
-        ask().then((answer) => {
-          if (at !== replaced) return;
-          stop();
-          resolve(answer);
-        }, reject);
-      };
-      const stop = askedAgain.subscribe(again);
-      again();
+  const ofLayersNow = <T>(ask: () => Promise<T>, afterClose?: () => T): Promise<T> => new Promise((resolve, reject) => {
+    const finish = (): void => {
+      stop();
+      stopClose();
+    };
+    const again = (): void => {
+      const at = replaced;
+      ask().then((answer) => {
+        if (at !== replaced || isClosed()) return;
+        finish();
+        resolve(answer);
+      }, (error: unknown) => {
+        if (at !== replaced || isClosed()) return;
+        finish();
+        reject(error);
+      });
+    };
+    const stop = askedAgain.subscribe(again);
+    const stopClose = closed.subscribe(() => {
+      finish();
+      if (afterClose) resolve(afterClose());
     });
-  };
+    again();
+  });
 
   /** Why the layer called `name` can't be replaced. */
   const refusalOf = (name: string): string | undefined => {
@@ -75,7 +85,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   };
 
   return {
-    beforeSetLayer: (heard) => replacing.subscribe(heard),
+    beforeSetLayer: (heard) => isClosed() ? () => {} : replacing.subscribe(undefined, heard),
     setLayer: (name, source) => {
       const refusal = refusalOf(name);
       if (refusal !== undefined) {
@@ -88,13 +98,17 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         return source ? isSameSource(has, source) : isEmpty;
       };
       if (isKept()) return;
-      replacing.emit();
+      replacing.emit(undefined);
       // Whoever heard may have closed the store, or replaced the layer itself.
       if (isClosed() || isKept()) return;
       const was = opened.stored[index]!;
       // Nothing may have been read yet, and what the new source changes is told by comparing with this.
       const before = snapshots.current();
       const next: LayerState = source ? { ...open!(name, source), readOnly: isFixedSource(source), isEmpty: false, source } : emptyLayer();
+      if (isClosed()) {
+        next.stop?.();
+        return;
+      }
       const putBack = opened.replace(index, next);
       let changed: string[] | undefined;
       try {
@@ -110,10 +124,12 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       askedAgain.emit();
       if (changed) tell(changed, before);
     },
-    read: () => ofLayersNow(() => opened.storedNow().read()),
+    read: () => ofLayersNow(() => opened.storedNow().read(), () => false),
     whenRead: () => ofLayersNow(() => opened.storedNow().whenRead()),
     flush: () => allLanded([opened.storedNow().flush(), ...[...left].map(({ cache }) => cache.flush())]),
     close: () => {
+      replacing.clear(undefined);
+      closed.emit();
       const closing = [opened.storedNow().close(), ...[...left].map(({ cache }) => cache.close())];
       for (const { stop } of opened.stored) stop?.();
       return allLanded(closing);
