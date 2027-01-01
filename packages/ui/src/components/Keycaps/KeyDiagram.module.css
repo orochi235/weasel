@@ -35,6 +35,8 @@
 }
 
 .row {
+  direction: ltr;
+  unicode-bidi: isolate;
   display: inline-flex;
   gap: var(--gap);
   align-items: flex-start;
@@ -107,6 +109,7 @@
 }
 
 .caption {
+  unicode-bidi: plaintext;
   height: var(--caption-h);
   overflow: hidden;
   font-size: calc(var(--wzl-key-diagram-resolved-unit) * 0.45);

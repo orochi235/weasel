@@ -59,3 +59,13 @@ it('resolves a relative key unit once for the board, keys, and captions', () => 
   expect(a.nextElementSibling!.getBoundingClientRect().height).toBeCloseTo(12);
   expect(parseFloat(getComputedStyle(a).paddingLeft)).toBeCloseTo(20 / 11);
 });
+
+
+it('keeps the supplied keyboard order inside right-to-left prose', () => {
+  const { container } = renderWithIcons(
+    <div dir="rtl"><KeyDiagram keys={['BracketLeft', 'End']} /></div>,
+  );
+  const first = container.querySelector('[data-code="BracketLeft"]')!;
+  const last = container.querySelector('[data-code="End"]')!;
+  expect(first.getBoundingClientRect().right).toBeLessThan(last.getBoundingClientRect().left);
+});
