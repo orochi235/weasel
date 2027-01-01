@@ -50,7 +50,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  supplies it; left out, both are resolved off the adapter. */
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null | undefined;
   /** The clip the scene shows at the node's painted pose and layer scale. */
-  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
+  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path | null) => Path | null;
   /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which

@@ -8,6 +8,7 @@
  */
 import { meanScale, type Affine, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
@@ -26,6 +27,7 @@ import { nodeShapesOf, type NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
 import { clipCarrier, copyCarrier } from '../picking/planeClips';
+import { ghostPathReader } from './ghostPaths';
 import { sceneLayerKey } from '../sceneView/sceneLayerPaint';
 import { paintCtxFor } from '../sceneSlot/sceneSlotWalk';
 import { wrapNodeOutput } from '../sceneSlot/wrapNodeOutput';
@@ -64,6 +66,7 @@ export interface GhostCtx<TNode, TPose> {
   readonly shown: (node: TNode) => PaintSource;
   /** The containers above a ghost's root as they are shown, innermost first, which its `'inherit'` paint is read from. */
   readonly containersOf: (root: TNode) => Iterable<PaintSource>;
+  readonly derivedIn?: (roots: readonly GhostNode<TNode, TPose>[]) => (node: TNode, pose: TPose) => Path | null;
 }
 
 /** The {@link GhostCtx} of a layer drawing `slot`'s ghosts over `scene` with the draw envelope `data`. */
@@ -100,6 +103,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
     },
     lod: createLodWalk({ shapes, dpr, options: slot.lod, selected: facts.selected, state: state && lastRungs(state, scene.layers, departed && ((id) => departed(viewIdFrom(data), id))) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
+    derivedIn: (roots) => ghostPathReader(scene, slot, roots),
     containersOf,
   };
 }
@@ -188,21 +192,31 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
     yield* ctx.containersOf(at);
   }
 
+  let derived: ReturnType<NonNullable<typeof ctx.derivedIn>> | undefined;
+  const pathAt = (node: TNode, pose: TPose): Path | null | undefined => {
+    const ghost = anyPath ? byId.get(node.id) : undefined;
+    if (ghost?.path) return carryBoxPath(ghost.path, ghost.pathPose, pose);
+    if (ctx.derivedIn && derivesPath(node as Parameters<typeof derivesPath>[0])) {
+      return (derived ??= ctx.derivedIn(roots))(node, pose);
+    }
+    return undefined;
+  };
+
   const drawOne = (node: TNode, pose: TPose, view: View, rung?: string): DrawCommand[] => {
-    const ghost = anyFaded || anyPath ? byId.get(node.id) : undefined;
+    const ghost = anyFaded ? byId.get(node.id) : undefined;
     const paintCtx = ctx.paintCtx(view, ctx.dpr, rung);
-    const own = ghost?.path ? { ...paintCtx, derivedPath: carryBoxPath(ghost.path, ghost.pathPose, pose) } : paintCtx;
+    const path = pathAt(node, pose);
+    const own = path === undefined ? paintCtx : { ...paintCtx, derivedPath: path };
     const cmds = slot.drawOne(node, pose, view, inheritsPaint(node) ? { ...own, inherited: inheritedPaintOf(node, above(node)) } : own);
     return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (ghost?.alpha ?? 1));
   };
 
-  const pathAt = (node: TNode, pose: TPose): Path | undefined => {
-    const ghost = anyPath ? byId.get(node.id) : undefined;
-    return ghost?.path && carryBoxPath(ghost.path, ghost.pathPose, pose);
-  };
   const clipOf = slot.clipOf;
   const drawn = buildSceneTree(adapter, drawOne, ctx.view, {
-    derivedPathOf: (node, pose) => pathAt(node, pose) ?? slot.derivedPathOf?.(node, pose),
+    derivedPathOf: (node, pose) => {
+      const path = pathAt(node, pose);
+      return path === undefined ? slot.derivedPathOf?.(node, pose) : path;
+    },
     clipOf: clipOf && ((node, pose, scale) => clipOf(node, pose, scale, pathAt(node, pose))),
     flagsOf: slot.flagsOf?.(),
     drawnPose: slot.drawnPose,

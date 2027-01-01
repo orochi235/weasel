@@ -10,10 +10,10 @@ export function sceneClipOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
   pathOf = scenePaintPathOf(scene, toPose),
-): (node: Node<TData, TLayer, TPose>, pose: TPose, scale?: number, shownPath?: Path) => Path | null {
+): (node: Node<TData, TLayer, TPose>, pose: TPose, scale?: number, shownPath?: Path | null) => Path | null {
   const shapes = nodeShapesOf(scene);
   return (node, pose, scale, shownPath) => {
     const shown = nodeAsShown(scene.overrides, node);
-    return ownClipOf(shown as unknown as ClipBearing<TPose>, pose, () => shownPath ?? pathOf(shown, pose), shapes, scale);
+    return ownClipOf(shown as unknown as ClipBearing<TPose>, pose, () => shownPath === undefined ? pathOf(shown, pose) : shownPath, shapes, scale);
   };
 }

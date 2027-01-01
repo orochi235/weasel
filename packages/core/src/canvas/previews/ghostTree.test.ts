@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boundsOfPath, linePath, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type Node, type RectPose } from 'core/scene/types';
@@ -51,6 +52,30 @@ describe('ghostCommands', () => {
     const { children: [mark], ...group } = ghost(100);
     const data = { getChromeState: () => ({ layerRank: (id: string) => id === 'front' ? 0 : 1 }) };
     expect(paintsIn(drawAll([mark!, { ...group, children: [] }], data))).toEqual([`${k}:only`, `${g}:full`]);
+  });
+
+  it.each(['both', 'one', 'removed'])('resolves a connector with %s endpoints in the ghost', (which) => {
+    const scene = createScene<null, 'back', RectPose>({ systemLayers: [{ id: 'back' }] });
+    const a = scene.add({ kind: 'mark', layer: 'back', pose: box(10), data: null });
+    const b = scene.add({ kind: 'mark', layer: 'back', pose: { ...box(10), x: 20 }, data: null });
+    const edge = scene.add({
+      kind: 'mark', layer: 'back', pose: box(10), data: null, dependsOn: [a, b],
+      derivePath: (_node, deps) => {
+        const [first, second] = deps;
+        return first && second ? linePath(first.pose, second.pose) : null;
+      },
+    } as Omit<Node<null, 'back', RectPose>, 'id'>);
+    let path: Path | null | undefined;
+    const slot = wireSceneSlotToScene({ drawOne(node, _pose, _view, ctx) {
+      if (node.id === edge) path = ctx?.derivedPath;
+      return [];
+    } }, scene);
+    const roots = [{ node: scene.get(a)!, pose: { ...box(10), x: -10 }, children: [] }];
+    if (which !== 'one') roots.push({ node: scene.get(b)!, pose: { ...box(10), x: 60 }, children: [] });
+    roots.push({ node: scene.get(edge)!, pose: box(10), children: [] });
+    if (which === 'removed') { scene.remove(edge); scene.remove(a); scene.remove(b); }
+    ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data: null, view: VIEW, dpr: 1 }, () => []));
+    expect(path && boundsOfPath(path)).toMatchObject({ x: -10, width: which === 'one' ? 30 : 70 });
   });
 
   it('gives nothing it draws a pick id', () => {

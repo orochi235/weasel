@@ -150,12 +150,41 @@ export function sceneDepLookup<TData, TLayer extends string, TPose>(
  * scene's own slot never saw. Each dependency is complete, as the scene's are: its children, its inherited
  * paint, and its override path carried to `at`.
  */
+interface DrawnDep<TData, TLayer extends string, TPose> {
+  node: Node<TData, TLayer, TPose>;
+  pose: TPose;
+  children: readonly NodeId[];
+  path?: Path | undefined;
+  pathPose?: TPose | undefined;
+}
+
 export function sceneDepLookupAt<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   at: (node: Node<TData, TLayer, TPose>) => TPose,
+  drawn?: (id: NodeId) => DrawnDep<TData, TLayer, TPose> | undefined,
+  toPose?: ToPose<TData, TLayer, TPose>,
 ): { lookup: (id: NodeId) => DerivedDep<TPose> | undefined; slot: NodeMemoScope } {
   const slot = createNodeMemoScope();
-  return { lookup: slotDepLookup(scene, at, slot), slot };
+  const inScene = slotDepLookup(scene, at, slot, toPose);
+  if (!drawn) return { lookup: inScene, slot };
+  const shown = shownLookup(scene);
+  const ctx: SlotLookup<TPose> = {
+    at: (node) => drawn((node as { id: NodeId }).id)!.pose,
+    local: (node) => {
+      const entry = drawn((node as { id: NodeId }).id)!;
+      return entry.pathPose ?? entry.node.pose;
+    },
+    shown: (node) => drawn((node as { id: NodeId }).id)?.path,
+    childrenOf: (id) => drawn(id)?.children ?? scene.childrenOf(id),
+    slot,
+    source: scene,
+    scene: { get: (id) => drawn(id)?.node ?? shown.get(id) },
+    lookup: (id) => {
+      const entry = drawn(id);
+      return entry ? new SlotDep(entry.node, ctx) : inScene(id);
+    },
+  };
+  return { lookup: ctx.lookup, slot };
 }
 
 function slotDepLookup<TData, TLayer extends string, TPose>(
