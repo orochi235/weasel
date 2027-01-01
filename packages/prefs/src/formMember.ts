@@ -150,8 +150,9 @@ function readsApart(store: PrefsStore<PrefGroup>, places: FormPlaces, target: Ta
  */
 export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, { place, held }: FormLeaf, at: PrefSelection): boolean {
   const { selector, option, layer } = places;
+  if (store.blocked(path as never, { layer: layer?.name })) return false;
   if (selector === undefined) return true;
-  if ((held && held.why !== 'selector') || (getOwn(at, selector) ?? option) !== option || store.blocked(path as never, { layer: layer?.name })) return false;
+  if ((held && held.why !== 'selector') || (getOwn(at, selector) ?? option) !== option) return false;
   const target = targetOf(store, places, path, place.leaf);
   if (!target) return false;
   const { source } = target.over;
