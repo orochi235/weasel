@@ -14,6 +14,8 @@ export const FREE_LEAF_STATUS: PrefLeafStatus = { ...ROOT_PREF_STATUS, active: f
  *  slider's drag does: written, and kept out of undo, where the surface has a place for drafts. */
 export interface SourceWriteOptions {
   draft?: boolean;
+  /** The leaf the row edits where its schema differs from the source’s. */
+  leaf?: PrefLeaf;
 }
 
 /** What a reset is asked for: the leaf or group at a path, or a path with the leaf a row draws there, which an alias's

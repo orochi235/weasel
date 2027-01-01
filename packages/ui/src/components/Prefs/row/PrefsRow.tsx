@@ -169,7 +169,7 @@ export function prefRenderContext(
     ...(ctx.changed?.has(path) ? { changed: true } : {}),
     mixed,
     setValue: (v) => ctx.onChange(path, v),
-    update: (fn) => ctx.source.update(path, fn),
+    update: (fn) => ctx.source.update(path, fn, { leaf: pref }),
     ...(reset ? { reset } : {}),
     offersReset: offersReset(ctx),
     mixedAt: (at, below = false) => pathIsMixed(ctx.mixed, from + at.slice(path.length), below),

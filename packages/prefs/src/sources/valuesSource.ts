@@ -25,7 +25,7 @@ export interface ValuesSourceOptions {
   /** Whether the leaf at a path already is as a reset leaves it, where the owner holds more than the values show (a
    *  store's value under a selection not shown). Default: the value shown is its default, or it is auto as it
    *  starts. */
-  isAtReset?: (path: string) => boolean;
+  isAtReset?: (path: string, leaf?: PrefLeaf) => boolean;
 }
 
 const parentOf = (values: unknown, path: string): Record<string, unknown> | undefined => {
@@ -46,11 +46,7 @@ export function createValuesSource(
 ): PrefsSource {
   const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over, isAtReset } = options;
   const leafAt = (path: string) => prefLeafAt(sourceRootAt(schema, over, path), path);
-  /** The leaf a reading of `path` is for: `asked`, where a schema holds a leaf there. */
-  const leafRead = (path: string, asked: PrefLeaf | undefined): PrefLeaf | undefined => {
-    const own = leafAt(path);
-    return own && (asked ?? own);
-  };
+  const leafRead = (path: string, asked?: PrefLeaf): PrefLeaf | undefined => asked ?? leafAt(path);
   const autoAt = (path: string, leaf = leafAt(path)): boolean | undefined => {
     if (!leaf || onAutoChange === undefined || !prefCanAuto(leaf) || !(canAuto?.(path) ?? true)) return undefined;
     return auto?.has(path) ?? false;
@@ -62,8 +58,8 @@ export function createValuesSource(
   const source: PrefsSource = {
     schema,
     ...(over ? { over } : {}),
-    isAtReset: isAtReset ? (path) => isAtReset(path) : (path, asked) => {
-      const leaf = asked ?? leafAt(path);
+    isAtReset: isAtReset ? (path, asked) => isAtReset(path, leafRead(path, asked)) : (path, asked) => {
+      const leaf = leafRead(path, asked);
       if (!leaf) return true;
       if (mixed?.has(path)) return false;
       const values = get();
@@ -80,9 +76,9 @@ export function createValuesSource(
     },
     write,
     // An edit moves from the value shown, a leaf holding nothing its default, as `+=` on a field showing it does.
-    update: (path, fn) => {
+    update: (path, fn, options) => {
       const values = get();
-      const leaf = leafAt(path);
+      const leaf = leafRead(path, options?.leaf);
       const stored = prefValueAt(values, path);
       write(path, fn(leaf ? prefValueOrDefault(leaf, stored) : stored, parentOf(values, path)));
     },
@@ -137,8 +133,8 @@ export function createRecordSource(
     },
     write,
     update: (path, fn) => write(path, fn(values && getOwn(values, path), recordParent(values, path))),
-    isAtReset: (path) => {
-      const leaf = getOwn(leaves, path);
+    isAtReset: (path, asked) => {
+      const leaf = asked ?? getOwn(leaves, path);
       if (!leaf) return true;
       const reading = source.valueAt(path);
       return !reading.mixed && (prefIsEncoded(leaf)
