@@ -21,7 +21,7 @@ export interface PathSegment {
 }
 
 /** `path`'s stroke as segments: a closed subpath includes its closing edge,
- *  an open one does not, and a zero-length line is left out. */
+ *  an open one does not, and a stationary segment is left out. */
 export function pathSegments(path: Path): PathSegment[] {
   const out: PathSegment[] = [];
   parseSubpaths(path, false).forEach(({ segs, closed, index: sub }) => {

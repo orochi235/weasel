@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { snipPathByPolyline, splitPathByPolyline } from './splitBySegment';
 import { PathBuilder, rectPath } from '../paths/builder';
+import { pathFromD } from '../paths/pathFromD';
+import { snipPathsAtCrossings } from './snipAtCrossings';
 import type { PolygonPath } from '../path';
 
 const P = (x: number, y: number) => ({ x, y });
@@ -112,4 +114,13 @@ it('ignores a shared run whose other branch lies beyond the cutter', () => {
 
 it('keeps a knife chord that begins along a boundary', () => {
   expect(splitPathByPolyline(rectPath(0, 0, 10, 10), [P(5, 0), P(8, 0), P(8, 12)])).toHaveLength(2);
+});
+
+it.each(['Q0 0 0 0', 'C0 0 0 0 0 0'])('ignores a stationary %s between moving branches', (stationary) => {
+  const line = pathFromD('M-10 0 L10 0');
+  const vee = pathFromD(`M-10 10 L0 0 ${stationary} L10 10`);
+  expect(snipPathsAtCrossings([line, vee])).toEqual([null, null]);
+  const corner = [P(-10, 0), P(0, 0), P(0, 10)];
+  expect(snipPathByPolyline(pathFromD(`M-2 4 L0 0 ${stationary} L-4 2`), corner)).toBeNull();
+  expect(snipPathByPolyline(pathFromD(`M-2 2 L0 0 ${stationary} L-2 3`), [P(-5, 0), P(0, 0), P(0, 5)])).toBeNull();
 });

@@ -47,7 +47,9 @@ export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegS
   let start: Point = { ...originOf(path) };
   let pen: Point = start;
   let count = 0, startAt = -1, penAt = -1;
-  const add = (seg: Seg, to: number) => { cur.push(withSource(seg, sourceOf, penAt, to)); };
+  const add = (seg: Seg, to: number) => {
+    if (seg.some((p) => p.x !== pen.x || p.y !== pen.y)) cur.push(withSource(seg, sourceOf, penAt, to));
+  };
   const finish = (closed: boolean) => {
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {
       add(closingEdge(pen, start), startAt);
@@ -72,7 +74,7 @@ export function parseSubpaths(given: Path, implicitClose = true, sourceOf?: SegS
       k += 2;
     } else if (cmd === PATH_L) {
       const e = { x: c[k], y: c[k + 1] };
-      if (e.x !== pen.x || e.y !== pen.y) add([pen, e], count);
+      add([pen, e], count);
       pen = e;
       k += 2;
     } else if (cmd === PATH_Q) {
