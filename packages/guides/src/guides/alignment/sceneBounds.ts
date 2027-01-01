@@ -53,8 +53,8 @@ export function worldBoundsOf(
   for (const id of ids) {
     if (scene.get(id) === undefined) continue;
     const plane = opts.planeOf?.(id);
-    const scale = plane ? { x: camera.x / plane.scale.x, y: camera.y / plane.scale.y } : opts.scale;
-    const box = drawnAabbOf(drawn, id, frame.world(id), { ...read, ...(scale !== undefined ? { scale } : {}) });
+    const scale = plane ? { x: camera.x / plane.scale.x, y: camera.y / plane.scale.y } : camera;
+    const box = drawnAabbOf(drawn, id, frame.world(id), { ...read, scale });
     out.push(plane ? rectFromPlane(plane, box) : box);
   }
   return out;
