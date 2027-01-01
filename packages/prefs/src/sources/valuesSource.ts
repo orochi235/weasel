@@ -62,13 +62,13 @@ export function createValuesSource(
   const source: PrefsSource = {
     schema,
     ...(over ? { over } : {}),
-    isAtReset: isAtReset ?? ((path) => {
-      const leaf = leafAt(path);
+    isAtReset: isAtReset ? (path) => isAtReset(path) : (path, asked) => {
+      const leaf = asked ?? leafAt(path);
       if (!leaf) return true;
       if (mixed?.has(path)) return false;
       const values = get();
       return prefStoredIsAtReset(leaf, prefValueAt(values, path), prefIsEncoded(leaf) ? parentOf(values, path) : undefined, autoAt(path, leaf));
-    }),
+    },
     valueAt: (path, asked): LeafReading => {
       const leaf = leafRead(path, asked);
       const stored = prefValueAt(get(), path);
