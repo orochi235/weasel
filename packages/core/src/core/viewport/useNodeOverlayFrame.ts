@@ -9,7 +9,7 @@
  * `transform` live in this hook, not in those: a node's stored geometry is
  * in its box by definition.
  */
-import { useCallback, useEffect, useInsertionEffect, useReducer, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useReducer, useRef, useSyncExternalStore, type RefObject } from 'react';
 import {
   transformPoint, invert, poseFrameOf, viewScreenToWorld, viewWorldToScreen, type Affine, type Rect,
 } from '@weasel-js/geom';
@@ -98,31 +98,27 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
     return { frame: box && nodeFrameOf(box), views: readViews(view, parallax) };
   }, [scene, nodeId, compose, view, parallax]);
 
-  // Keyed by `read`, so a mapping handed out for one node never falls back to another's.
-  const lastInvertible = useRef(new WeakMap<() => Reading, Reading>());
+  const held = useMemo<ProjectionSeat>(() => ({ read: null, last: null }), [scene, nodeId]);
+  let committed = false;
+  const mapping = (): Projection => {
+    const current = (committed ? held.read ?? read : read)();
+    const projection = withFallback(current, held.last);
+    if (committed) held.last = projection;
+    return projection as Projection;
+  };
 
-  /** Keeps each half of `live` that inverts, and answers the last of each that did. */
-  const remember = useCallback((live: Reading): Reading => {
-    const last = lastInvertible.current.get(read);
-    const kept = { frame: live.frame ?? last?.frame ?? null, views: live.views ?? last?.views ?? null };
-    lastInvertible.current.set(read, kept);
-    return kept;
-  }, [read]);
-
-  // The commit that handed out toScreen and toLocal published both halves, so neither is null.
-  const mapping = useCallback(() => remember(read()) as Projection, [remember, read]);
-
-  const toScreen = useCallback((p: OverlayPoint): OverlayPoint => forward(mapping(), p), [mapping]);
-  const toLocal = useCallback((p: OverlayPoint): OverlayPoint => backward(mapping(), p), [mapping]);
-
-  const worldToScreen = useCallback((p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p), [mapping]);
-  const screenToWorld = useCallback((p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p), [mapping]);
+  const toScreen = (p: OverlayPoint): OverlayPoint => forward(mapping(), p);
+  const toLocal = (p: OverlayPoint): OverlayPoint => backward(mapping(), p);
+  const worldToScreen = (p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p);
+  const screenToWorld = (p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p);
 
   const box = worldBoxOf(scene, nodeId, compose);
   const live = width !== 0 && height !== 0 ? read() : null;
   useFollowCamera(layerId === undefined ? undefined : view, live?.views?.camera);
   useInsertionEffect(() => {
-    if (live) remember(live);
+    committed = true;
+    held.read = read;
+    if (live) held.last = withFallback(live, held.last);
   });
 
   if (!box || !live?.frame || !live.views) return null;
@@ -204,6 +200,15 @@ interface Projection {
 interface Reading {
   frame: NodeFrame | null;
   views: OverlayViews | null;
+}
+
+interface ProjectionSeat {
+  read: (() => Reading) | null;
+  last: Reading | null;
+}
+
+function withFallback(live: Reading, last: Reading | null): Reading {
+  return { frame: live.frame ?? last?.frame ?? null, views: live.views ?? last?.views ?? null };
 }
 
 interface OverlayViews { camera: View; plane: View }
