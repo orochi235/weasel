@@ -11056,6 +11056,9 @@ Calls the lanes made without a ruling:
 - 2027-01-01 (scour fix 2671): Editor splitters report the actual pane widths. A narrow editor scrolls when the panes
   do not fit. Measuring the compressed tracks and clamping the handle maxima was the alternative (prefs-editor.KindEditor D39).
 
+- 2027-01-01 (scour fix 2671): Menus omit compound rows when the targets disagree on the whole value. Replacing
+  the compound with an edited default was the alternative (prefs-editor.KindEditor D31).
+
 ## Audit scour fix 2026 (2026-12-26): react hooks
 
 - 2026-12-26 (the ruling's direction, scour fix 2026): `watchElementMove` compares every watched box about once a second

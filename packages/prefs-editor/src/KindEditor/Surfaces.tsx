@@ -87,7 +87,7 @@ const KIT_SURFACES: readonly (Omit<BenchSurface, 'draw'> & { draw(ctx: SurfacePr
       const schema = benchSchemas(leaf).menu;
       // A mixed path reads as holding nothing in a menu.
       const read = (path: string) => (path === BENCH_PATHS.menu && !holds.has('mixed') ? value : undefined);
-      return <BarMenu label={schema.name} icon={resolveIcon(leaf.icon)} schema={schema} values={read} onChange={writeAt(BENCH_PATHS.menu, setValue)} />;
+      return <BarMenu label={schema.name} icon={resolveIcon(leaf.icon)} schema={schema} values={read} mixedAt={(path) => path === BENCH_PATHS.menu && holds.has('mixed')} onChange={writeAt(BENCH_PATHS.menu, setValue)} />;
     },
   },
   {
