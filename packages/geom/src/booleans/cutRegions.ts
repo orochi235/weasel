@@ -20,7 +20,14 @@ export function assembleRegions(outers: Contour[], holes: Contour[]): Contour[][
 }
 
 export const toPath = (loops: Contour[], fillRule: PathFillRule): PolygonPath =>
-  writePath(loops.map((segs) => ({ segs, closed: true })), fillRule);
+  writePath(loops.map((loop) => ({ segs: closingTrimmed(loop), closed: true })), fillRule);
+
+function closingTrimmed(loop: Contour): Contour {
+  const last = loop[loop.length - 1];
+  const start = loop[0][0];
+  return loop.length > 1 && last.length === 2 && last[1].x === start.x && last[1].y === start.y
+    ? loop.slice(0, -1) : loop;
+}
 
 export function writePath(subpaths: Subpath[], fillRule: PathFillRule): PolygonPath {
   const cmds: number[] = [];

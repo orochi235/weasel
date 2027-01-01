@@ -42,7 +42,10 @@ const segmentsOf = (p: PolygonPath): Seg[] => {
     } else if (cmd === PATH_C) {
       const e = { x: c[k + 4], y: c[k + 5] };
       out.push({ cmd, pts: [cur, { x: c[k], y: c[k + 1] }, { x: c[k + 2], y: c[k + 3] }, e] }); cur = e; k += 6;
-    } else if (cmd === PATH_Z) { cur = start; }
+    } else if (cmd === PATH_Z) {
+      if (cur.x !== start.x || cur.y !== start.y) out.push({ cmd: PATH_L, pts: [cur, start] });
+      cur = start;
+    }
   }
   return out;
 };

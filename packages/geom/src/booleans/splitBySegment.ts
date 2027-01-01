@@ -1,5 +1,8 @@
 import type { Path, PathFillRule, PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
+import { resolveCorners } from '../paths/corners';
+import { joinPathsFrom } from '../paths/pathOrigin';
+import { placeSubpaths } from '../paths/splitSubpaths';
 import { pathUnion } from './ops';
 import { frameOf } from './rounding';
 import { type Contour, type Station, signedArea } from './contourSegments';
@@ -8,7 +11,7 @@ import {
   distinctPoints, chordRuns, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
 } from './cutPolyline';
 import {
-  parseContours, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
+  parseContours, type ParsedSubpath, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
 } from './contours';
 import { chordLinks, type Link } from './chordContacts';
 import { traceLoops, arcBetween } from './cutLoops';
@@ -152,7 +155,12 @@ function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number
 export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | null {
   const pts = distinctPoints(cut);
   if (pts.length < 2) return null;
-  return snipSubpaths(parseSubpaths(path, false), (sub) => cutStations(sub.segs, sub.closed, pts))?.map(pieceWriter(path)) ?? null;
+  const result = snipSubpaths(parseSubpaths(path, false), (sub) => cutStations(sub.segs, sub.closed, pts));
+  if (!result) return null;
+  const pieces = result.runs.map(pieceWriter(path));
+  const missed = missedSubpaths(resolveCorners(path), result.cut);
+  if (missed) pieces.push(missed.path);
+  return pieces;
 }
 
 /** Writes subpaths snipped from `path` as a piece filled as it is. */
@@ -165,16 +173,28 @@ export function pieceWriter(path: Path): (subs: Subpath[]) => PolygonPath {
   };
 }
 
-/** `subpaths` cut at each one's `stationsOf`, in any order, a piece as its subpaths: each run between two cuts, then
- *  those with none together. Null when nothing is cut. */
-export function snipSubpaths<S extends Subpath>(
+/** Preserves missed commands and anchor indices in their original storage frame. */
+export function missedSubpaths(path: Path, cut: ReadonlySet<number>) {
+  if (path.kind !== 'polygon') return null;
+  const missed = placeSubpaths(path).filter((_, index) => !cut.has(index));
+  if (missed.length === 0) return null;
+  const joined = joinPathsFrom(missed.map(({ sub }) => sub), path.origin);
+  return {
+    path: { ...joined, fillRule: path.fillRule, ...(path.openFill === undefined ? {} : { openFill: path.openFill }) },
+    sources: missed.flatMap(({ sources }) => Array.from(sources)),
+  };
+}
+
+/** The runs and indices of subpaths cut at their stations, or null when nothing is cut. */
+export function snipSubpaths<S extends ParsedSubpath>(
   subpaths: readonly S[], stationsOf: (sub: S) => readonly Station[],
-): Subpath[][] | null {
+): { runs: Subpath[][]; cut: Set<number> } | null {
   const runs: Contour[] = [];
-  const missed: Subpath[] = [];
+  const cut = new Set<number>();
   for (const sub of subpaths) {
     const stops = snipStops(sub, stationsOf(sub));
-    if (stops.length === 0) { missed.push(sub); continue; }
+    if (stops.length === 0) continue;
+    cut.add(sub.index);
     const segs = sub.segs;
     if (sub.closed) {
       for (let i = 0; i < stops.length; i++) {
@@ -191,9 +211,7 @@ export function snipSubpaths<S extends Subpath>(
     }
   }
   if (runs.length === 0) return null;
-  const pieces: Subpath[][] = runs.filter((r) => r.length > 0).map((r) => [{ segs: r, closed: false }]);
-  if (missed.length > 0) pieces.push(missed);
-  return pieces;
+  return { runs: runs.filter((r) => r.length > 0).map((r) => [{ segs: r, closed: false }]), cut };
 }
 
 /** `stations` in order along `sub`, less any at an open end: one place is one stop however often it is crossed. */
