@@ -114,8 +114,6 @@ export function freeName(used: ReadonlySet<string>, base: string): string {
  * writes no ids, and an id frame draws it with attachment 1 switched off.
  */
 export function withIdOutput(vert: string, source: string): { vert: string; frag: string; uniforms: ReadonlyMap<string, string> } | null {
-  const scan = scanGlsl(vert);
-  if (!scan || !entryPoints(scan.tokens, globalTokens(scan.tokens))) return null;
   const shape = wrappableFrag(source, 'weasel_main');
   if (!shape) return null;
   const { frag, main, color, append } = shape;

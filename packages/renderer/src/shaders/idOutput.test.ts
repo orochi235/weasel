@@ -121,6 +121,11 @@ void main() { color = vec4(float(${expression})); }`;
     expect(withIdOutput(CUSTOM_VERT_SRC, kit.frag)?.frag).toContain('void\n#\nweasel_kitMain()');
   });
 
+  it('wraps the fragment without evaluating vertex-stage conditionals', () => {
+    const vertex = CUSTOM_VERT_SRC + '\n#if __LINE__ > 1\n#endif';
+    expect(withIdOutput(vertex, FRAG)?.vert).toBe(vertex);
+  });
+
   it('leaves entry points gated by an unknown extension alone', () => {
     const source = FRAG.replace('void main()', '#ifdef GL_UNKNOWN_extension\nvoid main()') + '\n#endif';
     expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();
