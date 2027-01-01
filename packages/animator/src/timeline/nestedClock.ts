@@ -1,6 +1,6 @@
 import { passesOf, remapLength, sourceAt } from '@msb235/blits';
-import { lerp } from '@weasel-js/geom';
 import { lengthOf, nestedLength } from './length';
+import { type ForwardStretch, forwardStretches } from './passClock';
 import type { NestedTimeline, TimelineTrack, Track } from './types';
 
 /** Reads a stated duration as a time: {@link lengthOf} unless a caller reads it otherwise. */
@@ -114,57 +114,76 @@ export function nestedTime(track: TimelineTrack, t: number): number {
   return sourceAt(track.remap ?? {}, e, own, track.loop ?? false);
 }
 
-/**
- * The stretches of a nested timeline's own clock that its parent crossing from `from` to `to` ms
- * past the track's `at` runs forward through, each with whether the crossing takes in its start:
- * one per pass it touches, split where a loop starts over. Where a pass runs its clock back, as a
- * reversed window or a curve that turns back does, it contributes nothing, as backward playback
- * fires nothing.
- */
+/** A stretch of a nested timeline's own clock run forward through, crossed by its parent. */
 export interface ForwardRun {
   /** Where the stretch starts and ends on the nested timeline's own clock. */
   from: number;
   to: number;
   /** Whether the crossing takes in its start. */
   opens: boolean;
-  /** Where it starts and ends in ms past the track's `at`, on its parent's clock. */
-  parentFrom: number;
-  parentTo: number;
+  /** Where, in ms past the track's `at` on its parent's clock, it reaches `t` of its own clock. */
+  parentAt(t: number): number;
 }
 
-export function forwardRuns(track: TimelineTrack, from: number, to: number): ForwardRun[] {
-  const rate = track.rate ?? 1;
-  if (!(rate > 0) || !(to >= from)) return [];
-  const pass = passLength(track);
-  const run = runLength(track);
-  const own = ownLength(track);
-  const a = Math.max(0, from * rate);
-  const b = Math.min(run, to * rate);
-  if (!(b >= a) || !(pass > 0)) return [];
-  const at = (e: number): number => sourceAt(track.remap ?? {}, e, own, false);
+/** Times on a pass nearer than this are one, since a curve is placed by halving. */
+const SAME_MS = 1e-6;
+
+/**
+ * The runs over `stretches` of a pass `pass` ms long that crossing it from `lo` to `hi` makes, `opens` where the
+ * crossing takes in what is at `lo`. A run that sets out from where the clock ran back to does not take in its start,
+ * which the clock came to running back, firing nothing.
+ */
+function crossStretches(
+  stretches: readonly ForwardStretch[], pass: number, lo: number, hi: number, opens: boolean,
+  parentAt: (into: number) => number,
+): ForwardRun[] {
   const out: ForwardRun[] = [];
-  for (let p = Math.floor(a / pass); p * pass <= b && p * pass < run; p += 1) {
-    const start = p * pass;
-    const lo = Math.max(a, start) - start;
-    const hi = Math.min(b, start + pass) - start;
-    const ca = at(lo);
-    const cb = at(hi);
-    // A pass that starts inside the crossing, the first one entered from before `at` included, is
-    // crossed from its very start, so an event there fires; one starting exactly at its end fires
-    // only what is at its start.
-    const opens = start > from * rate;
-    if (hi > lo ? cb > ca : opens || to === from) {
-      out.push({ from: ca, to: cb, opens, parentFrom: (start + lo) / rate, parentTo: (start + hi) / rate });
-    }
+  for (const s of stretches) {
+    const [a, b] = s.at;
+    const start = Math.max(lo, a);
+    const end = Math.min(hi, b);
+    if (end < start) continue;
+    const jumps = a === b;
+    // Set down partway through a hold, it stands on an event its clock came to before.
+    const opened = opens && start === lo && !jumps && start - s.placeOf(s.sourceIn(start)) < SAME_MS;
+    // Met at one time alone, it counts as a jump ahead on the way, or as where the crossing stands with the clock going
+    // forward from there or at the pass's end.
+    if (start === end && !(jumps ? a > lo : lo === hi && opened && (lo < b || b === pass))) continue;
+    const from = jumps ? s.source[0] : s.sourceIn(start);
+    const to = jumps ? s.source[1] : s.sourceIn(end);
+    if (to > from || opened) out.push({ from, to, opens: opened, parentAt: (t) => parentAt(s.placeOf(t)) });
   }
   return out;
 }
 
-/** Where, in ms past the track's `at` on its parent's clock, `run` crosses `t` of its own clock. Through a remap a
- *  run's own clock is taken as moving evenly between its ends. */
-export function parentOffsetIn(run: ForwardRun, t: number): number {
-  const span = run.to - run.from;
-  return span > 0 ? lerp(run.parentFrom, run.parentTo, (t - run.from) / span) : run.parentTo;
+/**
+ * The stretches of a nested timeline's own clock that its parent crossing from `from` to `to` ms past the track's `at`
+ * runs forward through, in order: split where a loop starts over and where a remap's curve turns, so a long crossing
+ * makes the runs that short ones over it do. With `open`, what is exactly at `from` counts as crossed. Where a pass
+ * runs its clock back it contributes nothing, as backward playback fires nothing.
+ */
+export function forwardRuns(track: TimelineTrack, from: number, to: number, open = false): ForwardRun[] {
+  const rate = track.rate ?? 1;
+  if (!(rate > 0) || !(to >= from)) return [];
+  const pass = passLength(track);
+  const run = runLength(track);
+  const a = Math.max(0, from * rate);
+  const b = Math.min(run, to * rate);
+  if (!(b >= a) || !(pass > 0)) return [];
+  const stretches = forwardStretches(track.remap, ownLength(track));
+  const out: ForwardRun[] = [];
+  // The end of the run is its last pass's.
+  const first = a >= run ? Math.ceil(run / pass) - 1 : Math.floor(a / pass);
+  for (let p = first; p * pass <= b && p * pass < run; p += 1) {
+    const start = p * pass;
+    // The whole pass where it is crossed to its end, which the subtraction can round short of.
+    const hi = b >= start + pass ? pass : b - start;
+    // A pass that starts inside the crossing, the first one entered from before `at` included, is crossed from its very
+    // start, so an event there fires.
+    const enters = start > from * rate;
+    out.push(...crossStretches(stretches, pass, Math.max(a, start) - start, hi, enters || open, (into) => (start + into) / rate));
+  }
+  return out;
 }
 
 /** How long one pass of a retimed nested timeline takes on its parent's clock, and how many it plays; 0 for one
@@ -176,17 +195,14 @@ export function passesIn(track: TimelineTrack): { length: number; count: number 
   return { length: pass / rate, count: runLength(track) / pass };
 }
 
-/** Pass `p` of a retimed nested timeline, crossed whole and from its start; none where it runs back or never plays. */
-export function passRun(track: TimelineTrack, p: number): ForwardRun | undefined {
+/** The runs pass `p` of a retimed nested timeline makes, crossed whole and from its start: none where its clock only
+ *  runs back, or the pass never plays. */
+export function passRuns(track: TimelineTrack, p: number): ForwardRun[] {
   const rate = track.rate ?? 1;
   const pass = passLength(track);
   const run = runLength(track);
   const start = p * pass;
-  if (!(rate > 0) || !(pass > 0) || !(start < run) || p < 0) return undefined;
-  const own = ownLength(track);
-  const end = Math.min(pass, run - start);
-  const from = sourceAt(track.remap ?? {}, 0, own, false);
-  const to = sourceAt(track.remap ?? {}, end, own, false);
-  if (!(to > from)) return undefined;
-  return { from, to, opens: true, parentFrom: start / rate, parentTo: (start + end) / rate };
+  if (!(rate > 0) || !(pass > 0) || !(start < run) || p < 0) return [];
+  const stretches = forwardStretches(track.remap, ownLength(track));
+  return crossStretches(stretches, pass, 0, Math.min(pass, run - start), true, (into) => (start + into) / rate);
 }

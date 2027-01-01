@@ -1,5 +1,5 @@
 import { nestedLength } from './length';
-import { parentOffsetIn, passesIn, passRun, retimed } from './nestedClock';
+import { passesIn, passRuns, retimed } from './nestedClock';
 import type { EventTrack, TimelineEvent, TimelineTrack, Track } from './types';
 
 /** An event placed where its track is crossed: `t` in ms past the placement's `at` on the parent's clock. */
@@ -56,14 +56,17 @@ export function passPlacements(
   eventsUnder(track.timeline.tracks, 0, -Infinity, Infinity, under, windowSpan);
   const out: PassPlacement[] = [];
   for (const p of [...passes].sort((a, b) => a - b)) {
-    const run = passRun(track, p);
-    if (!run) continue;
+    const runs = passRuns(track, p);
+    if (runs.length === 0) continue;
     for (const { track: events, offset, lo, hi } of under) {
       const placed: PlacedEvent[] = [];
-      for (const event of events.events) {
-        const t = event.t + offset;
-        if (!event.book || t < lo || t > hi || t < run.from || t > run.to) continue;
-        placed.push({ t: parentOffsetIn(run, t), event });
+      // Run by run, so they come in the order the pass crosses them: an event a turned-back clock meets twice is twice here.
+      for (const run of runs) {
+        for (const event of events.events) {
+          const t = event.t + offset;
+          if (!event.book || t < lo || t > hi || (run.opens ? t < run.from : t <= run.from) || t > run.to) continue;
+          placed.push({ t: run.parentAt(t), event });
+        }
       }
       if (placed.length > 0) out.push({ track: events, key: `${offset}~${p}`, events: placed });
     }

@@ -1,4 +1,4 @@
-import { keys as keysPatch, type KeyHandles, type Patch, type Setting } from '@msb235/blits';
+import { keys as keysPatch, type KeyHandles, type KeyLerps, type Patch, type Setting } from '@msb235/blits';
 import { axesOf } from '../engine/axes';
 import { lerpAxes } from '../engine/offsetMath';
 import { resolveKeyEasing, type KeyEasing } from './keyEasing';
@@ -107,10 +107,10 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   if (onTarget) {
     const { axes, stops } = onTarget;
     // A rotation turns along the arc between keys; blits' own lerp would cut across the sphere.
-    const arc = ((x: number[], y: number[], u: number) => lerpAxes(axes, x, y, u)) as (a: never, b: never, u: number) => unknown;
+    const arcs: KeyLerps<Out> = { v: (x: number[], y: number[], u: number) => lerpAxes(axes, x, y, u) };
     out.patch = axes.rotations?.length
       // The arc reads neither handles nor pace, so a face is given neither: it heads the way the value goes.
-      ? keysPatch<number, Out>(1, stopsFor(stops, false), { lerpBy: (channel) => (channel === 'v' ? arc : undefined), ...facing })
+      ? keysPatch<number, Out>(1, stopsFor(stops, false), { lerpBy: (channel) => arcs[channel], ...facing })
       : keysPatch<number, Out>(1, stopsFor(stops), pace);
     out.read = (v) => axes.from(v as number[]);
     if (face) out.turn = turnBy(out.patch);
@@ -129,10 +129,11 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
       }
       return { i: -1, value: interpolate!(a.value as T, b.value as T, u) };
     };
+    const lerps: KeyLerps<Out> = { v: lerp };
     out.patch = keysPatch<number, Out>(
       1,
       keys.map((k, i) => ({ at: (k.t - t0) / span, delta: { v: boxes[i] }, ease: ease(k) })),
-      { lerpBy: () => lerp as (a: never, b: never, u: number) => unknown },
+      { lerpBy: (channel) => lerps[channel] },
     );
     out.read = (v) => (v as Box).value;
     out.fresh = new Map();

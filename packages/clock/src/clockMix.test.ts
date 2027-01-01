@@ -186,6 +186,56 @@ describe('the history a clock with a mix keeps', () => {
     expect(offBy(5)).toBeLessThan(1e-9);
   });
 
+  it('has a subject first read late step through each frame it missed, with `catchUp` of `frames`', () => {
+    const squares = patch<string, Pose, { x: number }>(2000, (_p, _s, { state }) => ({ x: state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 0 }),
+      step: (s, dt) => {
+        s.x += dt * dt;
+      },
+    });
+    const late = (catchUp?: 'frames'): number => {
+      let m: Mix<string, Pose> | undefined;
+      const { clock } = createClock({
+        duration: 2000,
+        rate: 1,
+        ...(catchUp ? { catchUp } : {}),
+        mix: (transport) => (m = mix<string, Pose>(K, { transport })),
+      });
+      m!.cue({ patch: squares, loop: true });
+      for (let t = 0; t <= 1000; t += 10) clock.sync(t);
+      return m!.probe(part).x;
+    };
+    expect(late('frames')).toBeCloseTo(100 * 10 * 10);
+    expect(late()).toBeCloseTo(1000 * 1000);
+  });
+
+  it.each([true, false])('steps by the frame after a scrub ahead and back, read at every frame: %s', (every) => {
+    const gaps: number[] = [];
+    const stepped = patch<string, Pose, object>(2000, () => ({ x: 0 }), {
+      writes: ['x'],
+      state: () => ({}),
+      step: (_s, dt) => gaps.push(dt),
+    });
+    let m: Mix<string, Pose> | undefined;
+    const { clock } = createClock({
+      duration: 2000,
+      rate: 1,
+      catchUp: 'frames',
+      mix: (transport) => (m = mix<string, Pose>(K, { transport })),
+    });
+    m!.cue({ patch: stepped, loop: true });
+    clock.sync(0);
+    clock.seek(15);
+    clock.seek(0);
+    for (const t of [10, 20, 30]) {
+      clock.sync(t);
+      if (every) m!.probe(part);
+    }
+    m!.probe(part);
+    expect(gaps).toEqual([10, 10, 10]);
+  });
+
   it('refuses a `keepEvery` that is not positive and finite', () => {
     for (const keepEvery of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
       expect(() => createClock({ duration: 100, keepEvery })).toThrow(RangeError);
@@ -196,6 +246,70 @@ describe('the history a clock with a mix keeps', () => {
       expect(() =>
         createClock({ duration: 100, keep, mix: (transport) => mix<string, Pose>(K, { transport }) }),
       ).toThrow(RangeError);
+  });
+});
+
+describe('a clock with a mix whose run grows', () => {
+  type Handle = ReturnType<typeof createClock>;
+  const growths: [string, { duration: number; loop?: number }, (handle: Handle) => void][] = [
+    ['a duration written', { duration: 3000 }, (h) => { h.clock.duration = 10_000; }],
+    ['a loop written', { duration: 3000, loop: 1 }, (h) => { h.clock.loop = 4; }],
+    ['a declaration', { duration: 3000 }, (h) => h.declare({ duration: 10_000, rate: 1 })],
+    ['an override', { duration: 3000 }, (h) => h.override({ duration: 10_000 })],
+  ];
+  /** Opened over 3 s, grown by `grow` a second in, and played to its end, with x climbing from where it is cued. */
+  function grown(spec: { duration: number; loop?: number }, grow: (handle: Handle) => void, keep?: number) {
+    const made: Mix<string, Pose>[] = [];
+    const handle = createClock({
+      ...spec,
+      rate: 1,
+      ...(keep === undefined ? {} : { keep }),
+      mix: (transport) => {
+        const m = mix<string, Pose>(K, { transport });
+        made.push(m);
+        return m;
+      },
+    });
+    handle.clock.sync(0);
+    // Cued by the host rather than as the mix is made, so a mix made again would have lost it.
+    made[0]!.cue({ patch: climb, loop: false });
+    for (let t = 100; t <= 1000; t += 100) handle.clock.sync(t);
+    grow(handle);
+    for (let t = 1100; t <= 12_100; t += 100) handle.clock.sync(t);
+    return { clock: handle.clock, made };
+  }
+
+  it.each(growths)('by %s seeks back to 0 from its end with its cues intact', (_name, spec, grow) => {
+    const { clock, made } = grown(spec, grow);
+    expect(clock.ended).toBe(true);
+    expect(clock.elapsed).toBeGreaterThanOrEqual(10_000);
+    expect(clock.horizon).toBe(0);
+    clock.seek(400);
+    expect(made).toHaveLength(1);
+    expect(made[0]!.probe(part).x).toBeCloseTo(40);
+    clock.seek(0);
+    expect([clock.elapsed, made[0]!.now]).toEqual([0, 0]);
+  });
+
+  it('keeps a minute once made endless', () => {
+    const { clock } = grown({ duration: 3000 }, (h) => { h.clock.duration = Number.POSITIVE_INFINITY; });
+    expect(clock.elapsed).toBe(12_100);
+    expect(clock.horizon).toBe(0);
+  });
+
+  it.each(growths)('by %s keeps no more than a declared `keep`', (_name, spec, grow) => {
+    const { clock } = grown(spec, grow, 1000);
+    expect(clock.horizon).toBeCloseTo(clock.elapsed - 1000);
+  });
+
+  it('keeps the longer history when its run is cut short and grows back', () => {
+    const { clock, made } = grown({ duration: 10_000 }, (h) => {
+      h.clock.duration = Number.POSITIVE_INFINITY;
+      h.override({ duration: 2000 });
+      h.override(null);
+    });
+    expect(made).toHaveLength(1);
+    expect(clock.horizon).toBe(0);
   });
 });
 
@@ -260,8 +374,8 @@ describe('a clock with a mix started over past the history it keeps', () => {
 
 describe('a clock with a mix whose span shrinks past the history it keeps', () => {
   type Change = 'duration' | 'loop' | 'declare' | 'override';
-  /** Played to elapsed 9000 of a 10 s run in 100 ms frames, keeping its last second, or the 3 s a run that grew to
-   *  10 s after opening keeps; paused there or left playing. The loop case runs two 5 s passes. */
+  /** Played to elapsed 9000 of a 10 s run in 100 ms frames, keeping its last second, or its last three for one that
+   *  grew to 10 s after opening; paused there or left playing. The loop case runs two 5 s passes. */
   function played(change: Change, opts: { seekable: boolean; playing: boolean; grew: boolean }) {
     const made: Mix<string, Pose>[] = [];
     const pass = change === 'loop' ? 5000 : 10_000;
@@ -270,7 +384,7 @@ describe('a clock with a mix whose span shrinks past the history it keeps', () =
       loop: change === 'loop' ? 2 : false,
       rate: 1,
       seekable: opts.seekable,
-      ...(opts.grew ? {} : { keep: 1000 }),
+      keep: opts.grew ? 3000 : 1000,
       mix: (transport) => {
         const m = mix<string, Pose>(K, { transport });
         made.push(m);
@@ -366,7 +480,7 @@ describe('ClockSpec.mix and the transport it is given', () => {
     expect(handle.mix?.now).toBe(300);
   });
 
-  it('opens at 0, or where it starts, with history kept too short for the step it checks the mix by', () => {
+  it('opens at 0, or where it starts, however short a history it keeps', () => {
     for (const keep of [1e-6, 1e-300]) {
       for (const start of [0, 500]) {
         let made: Mix<string, Pose> | undefined;

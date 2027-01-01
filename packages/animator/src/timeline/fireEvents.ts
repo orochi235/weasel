@@ -1,7 +1,7 @@
 import { bookEvent, firstAfter, firstAtOrAfter, windowSpan } from './booking';
 import type { TimelineReport } from './createTimeline';
 import { nestedLength } from './length';
-import { forwardRuns, parentOffsetIn, retimed } from './nestedClock';
+import { forwardRuns, retimed } from './nestedClock';
 import type { EventBooking, TimelineEvent, TimelineTrack, Track } from './types';
 
 
@@ -108,11 +108,10 @@ export function createEventFirer(report: TimelineReport | undefined, booking: Ev
   ): boolean => {
     if (from > to) return false;
     if (retimed(track)) {
-      for (const run of forwardRuns(track, from - track.at, to - track.at)) {
-        const parentAt = (t: number): number => track.at + parentOffsetIn(run, t);
+      for (const run of forwardRuns(track, from - track.at, to - track.at, fromOpen)) {
         retimedDepth += 1;
         try {
-          if (fire(track.timeline.tracks, run.from, run.to, run.opens || fromOpen, moved, (t) => lateOf(parentAt(t)))) return true;
+          if (fire(track.timeline.tracks, run.from, run.to, run.opens, moved, (t) => lateOf(track.at + run.parentAt(t)))) return true;
         } finally { retimedDepth -= 1; }
       }
       return false;
