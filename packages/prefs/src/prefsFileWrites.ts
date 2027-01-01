@@ -107,16 +107,18 @@ function rewrite(path: string, file: string, writes: readonly FileWrite[], seen:
   // None is made to delete from.
   if (!found && writes.every(({ record }) => record === undefined)) return { tell: seen.now(found) };
   const old = found ?? NEW_TEXT;
-  const { changes, refused } = changesOf(writes, valuesOf(old), prefixes);
+  const values = valuesOf(old);
+  const { changes, refused } = changesOf(writes, values, prefixes);
   let text: string | undefined;
   try {
-    text = withEntries(old, valuesToWrite(valuesOf(old), changes, prefixes));
+    text = withEntries(old, valuesToWrite(values, changes, prefixes));
     if (text !== undefined) refuseReadOnly(file);
   } catch (why) {
     return { tell: seen.now(found), refusal: { why } };
   }
-  if (text === undefined) return { tell: seen.now(found), refused };
-  if (!replaceFile(file, text, () => isHeld() && (path === file || linkedFrom(path).at(-1) === file) && isUnchanged(read))) return undefined;
+  const isStill = (): boolean => isHeld() && (path === file || linkedFrom(path).at(-1) === file) && isUnchanged(read);
+  if (text === undefined) return isStill() ? { tell: seen.now(found), refused } : undefined;
+  if (!replaceFile(file, text, isStill)) return undefined;
   syncDirectory(dirname(file), firstCreated);
   return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.filter(isTaken(refused)).map(({ key }) => key)) }), refused };
 }
