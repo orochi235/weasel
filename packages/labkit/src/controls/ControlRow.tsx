@@ -94,7 +94,16 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   const targets = aliasTargetsOf(resolved, props.shown, over);
   const target = targets.shown(alias);
   if (target) {
-    const row = <TargetRow {...props} {...target} over={over} inside={over && targets} />;
+    const external = over !== undefined && over !== resolved.group;
+    const row = (
+      <TargetRow
+        key={`${external ? 'over' : 'local'}:${target.path}`}
+        {...props}
+        {...target}
+        over={over}
+        inside={over && targets}
+      />
+    );
     // A `field` leaf there names a setting of the schema it lives in, not of the panel's.
     return over ? <FieldChoicesFrom schema={over}>{row}</FieldChoicesFrom> : row;
   }
