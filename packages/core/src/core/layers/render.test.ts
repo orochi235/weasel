@@ -572,7 +572,7 @@ describe('a group whose effects thunk throws', () => {
     );
     expect(out).toEqual([{ kind: 'group', isolate: true, alpha: 0.5, children: [a] }, hud]);
     expect(onLayerError).toHaveBeenCalledTimes(1);
-    expect(onLayerError.mock.calls[0][0].layerId).toBe('g');
+    expect(onLayerError.mock.calls[0][0]).toMatchObject({ layerId: 'g', stage: 'effects', owner: 'group' });
   });
 });
 
@@ -675,8 +675,9 @@ it('isolates group members that blend with their backdrop', () => {
     id: 'eraser-member', label: 'Eraser', space: 'screen',
     draw: () => [{ kind: 'group', composite: 'destination-out', children: [] }],
   };
+  const effects = [{ program: { id: 'missing-effect-for-erasers', effect: true as const } }];
   for (const composite of [undefined, 'source-over'] as const) {
-    const group: LayerGroup = { id: 'erasers', layers: [layer.id], composite };
+    const group: LayerGroup = { id: 'erasers', layers: [layer.id], composite, effects };
     const commands = drawLayers([layer], null, {}, undefined, VIEW, DIMS, undefined, undefined, [group]);
     expect(commands[0]).toMatchObject({ isolate: true, children: [{ composite: 'destination-out' }] });
   }
@@ -692,5 +693,107 @@ it('composites a visibly empty mask, while hidden and failed masks leave no pass
   expect(draw(mask, { [mask.id]: false })).toEqual([]);
   const error = new Error('mask draw failed');
   expect(draw({ ...mask, draw: () => { throw error; } })).toEqual([]);
-  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error });
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error, stage: 'draw', owner: 'layer' });
+});
+
+it('reports a throwing tile accessor and finishes the frame', () => {
+  const error = new Error('tile options unavailable');
+  const broken: RenderLayer<null> = {
+    id: 'broken-tile-accessor', label: 'Broken', draw: () => [],
+    get tiles(): never { throw error; },
+  };
+  const next = { id: 'next', label: 'Next', draw: vi.fn(() => []) };
+  const report = vi.fn();
+  const host = { layerFrame: vi.fn(), endFrame: vi.fn(), owesFrame: () => false, stats: vi.fn(), setBudget: vi.fn(), dispose: vi.fn() };
+  drawLayers([broken, next], null, {}, undefined, VIEW, DIMS, undefined, report, undefined, undefined, false, host);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: broken.id, error, stage: 'draw', owner: 'layer' });
+  expect(next.draw).toHaveBeenCalledOnce();
+  expect(host.endFrame).toHaveBeenCalledOnce();
+});
+
+it('invalidates live commands when a tiled frame fails', () => {
+  const cache: LayerCommandCache = new Map();
+  const draw = vi.fn(() => []);
+  const layer = { id: 'retry-tiled', label: 'Retry', draw, deps: () => [], tiles: {} };
+  drawOneLayer(layer, null, VIEW, DIMS, cache);
+  const host = { layerFrame: () => { throw new Error('tile failed'); } };
+  drawOneLayer(layer, null, VIEW, DIMS, cache, vi.fn(), host);
+  drawOneLayer(layer, null, VIEW, DIMS, cache);
+  expect(draw).toHaveBeenCalledTimes(2);
+});
+
+it('resolves effects even when the live layer emits no commands', () => {
+  const effects = vi.fn(() => []);
+  drawOneLayer({ id: 'empty-effects', label: 'Empty', draw: () => [], effects }, null, VIEW, DIMS);
+  expect(effects).toHaveBeenCalledExactlyOnceWith(VIEW, DIMS);
+});
+
+it('propagates a throwing error handler once on the tiled path', () => {
+  const error = new Error('effect failed');
+  const raised = new Error('handler threw');
+  const report = vi.fn(() => { throw raised; });
+  const layer = { id: 'bad-tiled-effect', label: 'Bad effect', draw: () => [], tiles: {}, effects: () => { throw error; } };
+  expect(() => drawOneLayer(layer, null, VIEW, DIMS, undefined, report, { layerFrame: vi.fn() })).toThrow(raised);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error, stage: 'effects', owner: 'layer' });
+});
+
+it('records an empty ungrouped layer after the preceding group without splitting it', () => {
+  const draw = (): DrawCommand[] => [{ kind: 'group', children: [] }];
+  const a = { id: 'a', label: 'A', draw };
+  const b = { id: 'b', label: 'B', draw: () => [] };
+  const c = { id: 'c', label: 'C', draw };
+  const spans: LayerDrawSpan[] = [];
+  const commands = drawLayers([a, b, c], null, {}, undefined, VIEW, DIMS, undefined, undefined, [
+    { id: 'combined', layers: ['a', 'c'], alpha: 0.5 },
+  ], spans);
+  expect(commands).toHaveLength(1);
+  expect(spans).toMatchObject([
+    { id: 'combined', start: 0, end: 1, members: [{ id: 'a' }, { id: 'c' }] },
+    { id: 'b', start: 1, end: 1 },
+  ]);
+});
+
+it('ignores empty span-only runs when counting split groups', () => {
+  const draw = (): DrawCommand[] => [{ kind: 'group', children: [] }];
+  const a = { id: 'a', label: 'A', draw: () => [] };
+  const b = { id: 'b', label: 'B', draw };
+  const c = { id: 'c', label: 'C', draw };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    drawLayers([a, b, c], null, {}, undefined, VIEW, DIMS, undefined, undefined, [
+      { id: 'span-only-pass', layers: ['a', 'c'], alpha: 0.5 },
+    ], []);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('redraws live screen-space tile fallbacks after edits with the same dependency key', () => {
+  const draw = vi.fn(() => []);
+  const cache: LayerCommandCache = new Map();
+  const layer = {
+    id: 'screen-tile-damage', label: 'Fallback', space: 'screen' as const, draw, deps: () => [],
+    tiles: { damage: { since: () => 'all' as const } },
+  };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    drawOneLayer(layer, null, VIEW, DIMS, cache);
+    drawOneLayer(layer, null, VIEW, DIMS, cache);
+    expect(draw).toHaveBeenCalledTimes(2);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it.each([false, true])('propagates a draw error handler once on the tiled path (live: %s)', (live) => {
+  const error = new Error('draw failed');
+  const raised = new Error('handler threw');
+  const report = vi.fn(() => { throw raised; });
+  const fail = () => { throw error; };
+  const layer = { id: 'bad-tiled-draw', label: 'Bad draw', draw: fail, tiles: { live: () => live } };
+  const host = { layerFrame: vi.fn(fail) };
+  expect(() => drawOneLayer(layer, null, VIEW, DIMS, undefined, report, host)).toThrow(raised);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
+  expect(host.layerFrame).toHaveBeenCalledTimes(live ? 0 : 1);
 });

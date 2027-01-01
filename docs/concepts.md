@@ -1155,6 +1155,8 @@ level by the plane's own scale. A parallax scene layer does, and so does a tiled
 `dims.tiles` to `drawOneLayer`. A layer holding a node clipped or copied by a container on another
 plane draws live: what cuts the node moves against it, so no picture of it outlasts a camera.
 
+A layer in a group whose composite changes uncovered pixels draws live while its on-screen tiles are missing or fading.
+
 **Edits.** A scene layer's tiles are staled by damage: a reach tree of the host's own reports each
 named node's own box before and after a change (boxing paint at 1/16 scale, so a `{ px }` stroke is
 boxed as wide as it can draw), and every held tile those boxes meet, padded by a texel at its level,

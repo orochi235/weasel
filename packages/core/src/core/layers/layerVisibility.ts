@@ -1,16 +1,33 @@
 /** Which of a canvas's layers reach the screen, and in what order. */
 import { getOwn } from '@weasel-js/registry';
 import type { RenderLayer } from './render';
+import type { LayerDrawFailure } from './layerFailure';
+
+export function passesLayerGate<TData>(
+  layer: RenderLayer<TData>, onError?: (failure: LayerDrawFailure) => void,
+): boolean {
+  try {
+    return layer.visible?.() ?? true;
+  } catch (error) {
+    onError?.({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
+    return false;
+  }
+}
 
 /**
- * Resolve one layer's visibility: `alwaysOn` wins, then an explicit entry in
- * `visibility`, then `defaultVisible`, defaulting to shown.
+ * Resolve one layer's visibility. A live gate can hide any layer. Stack defaults
+ * are decided by `alwaysOn`, explicit `visibility`, and then `defaultVisible`.
  */
 export function isLayerVisible<TData>(
   layer: RenderLayer<TData>,
   visibility: Record<string, boolean>,
   inherited?: ReadonlySet<RenderLayer<TData>>,
+  onGateError?: (failure: LayerDrawFailure) => void,
 ): boolean {
+  return shownInStack(layer, visibility, inherited) && passesLayerGate(layer, onGateError);
+}
+
+function shownInStack<TData>(layer: RenderLayer<TData>, visibility: Record<string, boolean>, inherited?: ReadonlySet<RenderLayer<TData>>): boolean {
   if (layer.alwaysOn) return true;
   return getOwn(visibility, layer.id) ?? (inherited?.has(layer) || (layer.defaultVisible ?? true));
 }
@@ -42,10 +59,11 @@ export function paintedLayers<TData>(
   visibility: Record<string, boolean>,
   order: readonly string[] | undefined,
   inherited?: ReadonlySet<RenderLayer<TData>>,
+  onGateError?: (failure: LayerDrawFailure) => void,
 ): RenderLayer<TData>[] {
-  if (!order) return layers.filter((l) => isLayerVisible(l, visibility, inherited));
+  if (!order) return layers.filter((l) => isLayerVisible(l, visibility, inherited, onGateError));
   const byId = new Map(layers.map((l) => [l.id, l]));
   return [...new Set(order)]
     .map((id) => byId.get(id))
-    .filter((l): l is RenderLayer<TData> => l !== undefined && isLayerVisible(l, visibility, inherited));
+    .filter((l): l is RenderLayer<TData> => l !== undefined && isLayerVisible(l, visibility, inherited, onGateError));
 }

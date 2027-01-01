@@ -1,5 +1,5 @@
 import { useStableByContent } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { type RedrawSource, type RenderLayer } from 'core/layers/render';
@@ -16,7 +16,7 @@ import { usePathEditOverlayLayer } from 'domains/paths/usePathEdit';
 import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
-import { builtLayersOf, isCustomEntry, type CanvasLayers, type LayersMap } from '../layers/layerSlots';
+import { builtLayersOf, isCustomEntry, STANDARD_SLOTS, validateFixedLayer, type CanvasLayers, type LayersMap } from '../layers/layerSlots';
 import { createSlopsDebugLayer } from '../layers/slopsDebugLayer';
 import { useTargetBasePx } from 'core/device/useTargetBasePx';
 import { targetSizesPx } from 'core/device/targets';
@@ -116,7 +116,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const callerLayers = useStandInLayers(scene, args.canvasRef, givenLayers);
   const baseSizes = useTargetBasePx();
   const merged = useMemo(
-    () => mergeLayersWithDefaults(layersOverPresets(args.presetLayers, callerLayers), targetScale, baseSizes),
+    () => mergeLayersWithDefaults(checkedLayersOverPresets(args.presetLayers, callerLayers), targetScale, baseSizes),
     [callerLayers, args.presetLayers, targetScale, baseSizes],
   );
 
@@ -225,7 +225,6 @@ export function readoutEntries(args: {
   };
 }
 
-
 function useDrawnOutlineReader<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   slot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'],
@@ -239,4 +238,12 @@ function useDrawnOutlineReader<TData, TLayer extends string, TPose>(
       return map ? transformPath(path, planeMatrix(map), { expandCorners: true }) : path;
     },
   }), [scene, toPose, planeOfNode]);
+}
+
+function checkedLayersOverPresets<L extends Record<string, unknown>>(
+  presetLayers: EnabledPresets['layers'], callerLayers: L | undefined,
+) {
+  const combined = layersOverPresets(presetLayers, callerLayers);
+  for (const key of STANDARD_SLOTS) validateFixedLayer(key, getOwn(combined, key));
+  return combined;
 }

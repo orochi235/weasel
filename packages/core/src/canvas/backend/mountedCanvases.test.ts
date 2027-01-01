@@ -25,3 +25,21 @@ describe('mountedCanvasRegistry', () => {
     expect(mountedCanvasRegistry.has(el)).toBe(false);
   });
 });
+
+it('prefers the hinted canvas within an iframe', () => {
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
+  const doc = iframe.contentDocument!;
+  const first = canvasAt(doc.createElement('canvas'));
+  const second = canvasAt(doc.createElement('canvas'));
+  doc.body.append(first.element, second.element);
+  const offFirst = registerMountedCanvas(first);
+  const offSecond = registerMountedCanvas(second);
+  try {
+    expect(findMountedCanvas(doc.body, second.element)).toBe(second);
+  } finally {
+    offFirst();
+    offSecond();
+    iframe.remove();
+  }
+});

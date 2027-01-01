@@ -12836,3 +12836,33 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Wide CSS colors in paints and shadows
 
 - 2027-01-01 (the ruling's direction, scour fix 2656): Absolute wide-gamut colors in HUD shadows and other paints use the shared paint reader. It maps them to sRGB by reducing Oklab chroma at fixed lightness and hue, as it does for Oklab colors (hud.host D47).
+## Gated render layers
+
+- 2027-01-01 (the ruling's direction): A closed gate is a hidden layer for painting and input, even on
+  an always-on layer. Nested gates all have to be open. A failed visibility predicate hides the layer and is
+  reported by the layer walk. A hidden layer can still receive hover leave to clear its previous hover.
+
+## Viewport backdrop
+
+- 2027-01-01 (the ruling's direction): A viewport whose layers blend with their backdrop composites its
+  own clipped surface over the canvas, matching a standalone raster of its stack.
+
+## Canvas layer positions
+
+- 2027-01-01 (the ruling's direction): The `scene:` prefix is reserved for generated scene anchors.
+  Custom entries can refer to these anchors but cannot declare keys under that prefix.
+- 2027-01-01 (the ruling's direction): Grid, cell highlight, scene, and selection overlays have fixed
+  positions. A positionable entry may specify one anchor, including entries for path editing and dispatcher
+  overlays.
+
+## Level-of-detail fade retargeting
+
+- 2027-01-01 (the ruling's direction): A request for a third rung waits until the current fade settles.
+  The settled rung starts the next fade at full strength. A request for the rung the current fade came from
+  can still reverse it immediately.
+
+## Incomplete tiled masks
+
+- 2027-01-01 (the ruling's direction): In a group whose composite changes uncovered pixels, tiled layers
+  draw live until their on-screen tiles are ready and finished fading. The same rule applies within a
+  container in the group. Baking continues under the normal frame budget.

@@ -141,7 +141,7 @@ export { CanvasBackendProvider } from '../canvas/backend/canvasBackendContext';
 export type { ViewPoseAdapter } from '../canvas/viewWiring/useViewHelpers';
 export type { CameraProps, CanvasViewState } from '../canvas/viewWiring/useCanvasView';
 export type { CanvasHelpers, CanvasViewHelpers, CanvasSurfaceHelpers } from '../canvas/viewWiring/useViewHelpers';
-export type { StandardSlotName, CustomLayerEntry } from '../canvas/layers/layerSlots';
+export type { StandardSlotName, CustomLayerEntry, FixedLayerEntry, LayerAnchor } from '../canvas/layers/layerSlots';
 export type { CanvasExtensionApi, CanvasIdReadOptions, CanvasViewHandle, SceneCanvasApi, ViewAt } from '../canvas/extension/canvasExtension';
 // The in-flight gesture seam behind `CanvasHelpers.getGestureBounds()` /
 // `subscribeGestures()`. Exported because `CanvasProps.gestureSource` names them.

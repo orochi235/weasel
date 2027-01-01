@@ -1,4 +1,5 @@
-import { drawnBoundsOf, inkExtentsOf, type DrawnBoundsOptions, type DrawnBoundsScene } from 'canvas/bounds/drawnBounds';
+import { createLayerPlaneLookup } from 'canvas/picking/scenePickSource';
+import { drawnBoundsOf, inkExtentsOf, type ReaderOptions, type DrawnBoundsScene } from 'canvas/bounds/drawnBounds';
 import { drawnBoundsScene } from 'canvas/nodeDraw/derivedPath';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { documentOf } from 'core/scene/saving/documentOf';
@@ -17,12 +18,15 @@ export const inkBoxes: DrawnBoxesSource = (deps, frame) => {
   const doc = deps.scene ? documentOf(deps.scene) : undefined;
   const scene: DrawnBoundsScene = doc ? drawnBoundsScene(doc) : NO_SCENE;
   const descriptor = poseDescriptorOf(deps.poseDescriptor);
-  const view = deps.view?.get();
+  const camera = deps.view;
+  const view = camera?.get();
+  const planeOf = camera?.planeOf?.bind(camera) ?? (view && doc ? createLayerPlaneLookup(doc.layers, view) : null);
   let worlds = frame;
-  const opts: DrawnBoundsOptions = {
+  const opts: ReaderOptions = {
     descriptor,
     worldPoseOf: (id) => (worlds ??= scenePoseFrame(doc!)).world(id),
     includeStroke: deps.boundsIncludeStroke ?? true,
+    planeOf,
     ...(view ? { scale: view.scale } : {}),
   };
   const framed = (id: NodeId | string, pose: unknown): Bounds =>

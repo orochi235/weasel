@@ -1,6 +1,6 @@
 import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
-import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
+import { readEffects, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';
 import type { RenderLayer } from './renderLayer';
@@ -13,7 +13,8 @@ export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, L
 export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, liveSources, type LiveSources, type MaybeRedrawSource, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
-import { paintedLayers } from './layerVisibility';
+import { paintedLayers, passesLayerGate } from './layerVisibility';
+import { layerAfterGate } from './gateLayer';
 import { reportLayerFailure, type LayerDrawFailure } from './layerFailure';
 
 export type { LayerDrawFailure };
@@ -104,26 +105,39 @@ function walkLayers<TData>(
   const bracketed = new Set<LayerGroup>();
   let run: { group: LayerGroup; children: DrawCommand[]; buildMs: number; draws: boolean; members?: LayerDrawSpan["members"] } | null = null;
 
+  let deferred: LayerDrawSpan[] | undefined;
+
   const closeRun = () => {
     if (!run) return;
     const { group } = run;
     const start = out.length;
     const t0 = spans ? clockMs() : 0;
-    if (run.draws) for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error }))) out.push(c);
+    if (run.draws) for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error, stage: 'effects', owner: 'group' }))) out.push(c);
     spans?.push({ id: run.group.id, start, end: out.length, buildMs: run.buildMs + clockMs() - t0, members: run.members });
+    if (deferred && spans) {
+      for (const span of deferred) {
+        span.start = span.end = out.length;
+        spans.push(span);
+      }
+      deferred = undefined;
+    }
     run = null;
   };
 
-  for (const layer of paintedLayers(layers, visibility, order)) {
-    if (!layer.deps) cache?.delete(layer.id);
-    const t0 = spans ? clockMs() : 0;
-    const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles);
-    const buildMs = spans ? clockMs() - t0 : 0;
+  for (const layer of paintedLayers(layers, visibility, order, undefined, onLayerError)) {
     const group = groupOf?.get(layer.id);
     const composite = group?.composite;
-    const draws = cmds != null && (cmds.length > 0 || (composite && isOwnComposite(composite) && !leavesUncovered(composite)));
+    const requireCoverage = !!composite && isOwnComposite(composite) && !leavesUncovered(composite);
+    const t0 = spans ? clockMs() : 0;
+    const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles, requireCoverage);
+    const buildMs = spans ? clockMs() - t0 : 0;
+    const draws = cmds != null && (cmds.length > 0 || requireCoverage);
     if (!draws && (!spans || !group || (run && run.group !== group))) {
-      spans?.push({ id: layer.id, start: out.length, end: out.length, buildMs });
+      if (spans) {
+        const span = { id: layer.id, start: out.length, end: out.length, buildMs };
+        if (run) (deferred ??= []).push(span);
+        else spans.push(span);
+      }
       continue;
     }
     if (run && run.group !== group) closeRun();
@@ -134,19 +148,21 @@ function walkLayers<TData>(
       continue;
     }
     if (!run) {
-      if (bracketed.has(group)) {
-        warnLayersOnce(
-          `[weasel] layer group "${group.id}" is not one run — another layer is drawn ` +
-          'between its members, so it composites as more than one pass over more than ' +
-          'one buffer. Move its members together in the layer order.',
-        );
-      }
-      bracketed.add(group);
       run = { group, children: [], buildMs: 0, draws: false };
     }
     run.buildMs += buildMs;
     if (spans) (run.members ??= []).push({ id: layer.id, buildMs });
     if (draws) {
+      if (!run.draws) {
+        if (bracketed.has(group)) {
+          warnLayersOnce(
+            `[weasel] layer group "${group.id}" is not one run — another layer is drawn ` +
+            'between its members, so it composites as more than one pass over more than ' +
+            'one buffer. Move its members together in the layer order.',
+          );
+        }
+        bracketed.add(group);
+      }
       run.draws = true;
       for (const c of cmds) run.children.push(c);
     }
@@ -157,43 +173,23 @@ function walkLayers<TData>(
   return out;
 }
 
-/** A screen-space layer draws live and warns once, whether or not there is a tile host. */
-function tileOptionsFor<TData>(layer: RenderLayer<TData>): TileOptions | undefined {
-  const options = layer.tiles;
-  if (!options || layer.space !== 'screen') return options;
-  warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
-  return undefined;
+function tilesUnder(tiles: LayerTiles, layerId: string, requireCoverage: boolean): LayerTiles {
+  return {
+    layerFrame: (id, options, view, dims, draw, deps, coverage) =>
+      tiles.layerFrame(`${layerId}\n${id}`, options, view, dims, draw, deps, requireCoverage || coverage),
+  };
 }
 
-/** `tiles` for the layers `layerId` draws, whose ids are its own to choose. */
-function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
-  return { layerFrame: (id, ...rest) => tiles.layerFrame(`${layerId}\n${id}`, ...rest) };
-}
-
-/** A tiled layer's frame, from its tiles, wrapped in the view its plane is seen through: `view`, for a layer with
- *  none. The frame's last tiled layer is followed by the host's `endFrame()`, which is the caller's. */
-function drawTiledLayer<TData>(
-  layer: RenderLayer<TData>, options: TileOptions, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
-  onLayerError: (failure: LayerDrawFailure) => void,
+function drawFromTiles<TData>(
+  layer: RenderLayer<TData>, options: TileOptions, data: TData, view: View, dims: DrawDims, tiles: LayerTiles,
+  deps: RenderLayer<TData>['deps'], requireCoverage: boolean,
 ): DrawCommand[] | undefined {
-  try {
-    const plane = options.plane;
-    const inner = plane ? plane.call(options, view) : view;
-    let threw = false;
-    const effects = effectsFor(layer, view, dims, (error) => {
-      threw = true;
-      onLayerError({ layerId: layer.id, error });
-    });
-    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) {
-      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
-    }
-    const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
-    const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
-    return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
-  } catch (error) {
-    onLayerError({ layerId: layer.id, error });
-    return undefined;
-  }
+  const plane = options.plane;
+  const inner = plane ? plane.call(options, view) : view;
+  if (inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) return;
+  const at: DrawDims = plane ? { ...dims, inPlane: true } : dims;
+  const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), deps?.call(layer, data, inner, at), requireCoverage);
+  return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
 }
 
 /**
@@ -219,52 +215,66 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
-  if (!layer.deps) cache?.delete(layer.id);
+  if (!passesLayerGate(layer, onLayerError)) return [];
   return drawTiledOrLive(layer, data, view, dims, cache, onLayerError, false, tiles) ?? [];
 }
 
-/** `layer` from its own tiles when it has them and `tiles` is there to keep them, and drawn live otherwise. */
 function drawTiledOrLive<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: DrawDims, cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void, retain: LayerRetainPolicy | false, tiles: LayerTiles | undefined,
+  requireCoverage = false,
 ): DrawCommand[] | undefined {
-  const options = tileOptionsFor(layer);
-  if (options && tiles) return drawTiledLayer(layer, options, data, view, dimsFor(layer, dims, undefined), tiles, onLayerError);
-  // A tiled layer's `deps` say when every tile stales; beside a `damage`, which reports the rest, they are not all its
-  // drawing reads, so drawn live it is drawn afresh rather than kept by them.
-  return drawLayerOnce(layer, data, view, dimsFor(layer, dims, tiles), options?.damage ? undefined : cache, onLayerError, retain);
-}
-
-/** `dims` as `layer`'s `draw` is handed them: `tiles` under the layer's own id when it asked with `tilesWithin`,
- *  and otherwise none, though `dims` be those of a layer that did ask. */
-function dimsFor<TData>(layer: RenderLayer<TData>, dims: DrawDims, tiles: LayerTiles | undefined): DrawDims {
-  if (tiles && layer.tilesWithin && !layer.deps) return { ...dims, tiles: tilesUnder(tiles, layer.id) };
-  return dims.tiles ? { ...dims, tiles: undefined } : dims;
-}
-
-function drawLayerOnce<TData>(
-  layer: RenderLayer<TData>,
-  data: TData,
-  view: View,
-  dims: DrawDims,
-  cache: LayerCommandCache | undefined,
-  onLayerError: (failure: LayerDrawFailure) => void,
-  retain: LayerRetainPolicy | false,
-  resolved?: { effects: readonly Effect[] | undefined },
-): DrawCommand[] | undefined {
-  let cmds: DrawCommand[];
+  let deps: RenderLayer<TData>['deps'];
+  let options: TileOptions | undefined;
+  let space: RenderLayer<TData>['space'];
+  let childDims: DrawDims;
   try {
-    cmds = layerCommands(layer, data, view, dims, cache);
+    if (layer.visible) layer = layerAfterGate(layer);
+    deps = layer.deps;
+    options = layer.tiles;
+    space = layer.space;
+    const tiled = options && space !== 'screen' && tiles;
+    childDims = !tiled && tiles && !deps && layer.tilesWithin
+      ? { ...dims, tiles: tilesUnder(tiles, layer.id, requireCoverage) }
+      : dims.tiles ? { ...dims, tiles: undefined } : dims;
   } catch (error) {
     cache?.delete(layer.id);
-    onLayerError({ layerId: layer.id, error });
-    return undefined;
+    onLayerError({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
+    return;
   }
-  if (cmds.length === 0) return [];
-  const effects = resolved ? resolved.effects : effectsFor(layer, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
-  const kept = retain && cache ? retainedId(layer, cache, view, retain, effects !== undefined) : undefined;
+  if (!deps) cache?.delete(layer.id);
+  if (options && space === 'screen') {
+    warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
+  }
+  let effectsFailed = false;
+  let effects: readonly Effect[] | undefined;
+  try {
+    effects = readEffects(layer, view, childDims);
+  } catch (error) {
+    effectsFailed = true;
+    onLayerError({ layerId: layer.id, error, stage: 'effects', owner: 'layer' });
+  }
+
+  const tileOptions = space === 'screen' ? undefined : options;
+  let cmds: DrawCommand[];
+  let kept: string | undefined;
+  try {
+    if (tileOptions && tiles && !effects && !effectsFailed) {
+      const commands = drawFromTiles(layer, tileOptions, data, view, childDims, tiles, deps, requireCoverage);
+      if (commands !== undefined) return commands;
+    }
+    // A tile-wide key cannot describe edits in the damage feed.
+    const commandCache = deps && !(tileOptions && tiles) && !options?.damage ? cache : undefined;
+    cmds = layerCommands(layer, data, view, childDims, commandCache, deps);
+    if (cmds.length === 0) return [];
+    kept = retain && commandCache ? retainedId(layer, commandCache, view, retain, effects !== undefined) : undefined;
+  } catch (error) {
+    cache?.delete(layer.id);
+    onLayerError({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
+    return;
+  }
   const marked = kept ? { retain: kept } : {};
-  if ((layer.space ?? 'world') === 'screen') {
+  if (space === 'screen') {
     if (effects) return [{ kind: 'group', effects, ...marked, children: cmds }];
     return kept ? [{ kind: 'group', ...marked, children: cmds }] : cmds;
   }
@@ -285,10 +295,11 @@ function layerCommands<TData>(
   view: View,
   dims: DrawDims,
   cache: LayerCommandCache | undefined,
+  readDeps: RenderLayer<TData>['deps'],
 ): DrawCommand[] {
-  if (!cache || !layer.deps) return layer.draw(data, view, dims);
+  if (!cache || !readDeps) return layer.draw(data, view, dims);
 
-  const deps = layer.deps(data, view, dims);
+  const deps = readDeps.call(layer, data, view, dims);
   const entry = cache.get(layer.id);
   if (entry && depsUnchanged(entry.deps, deps)) {
     entry.reused = true;
