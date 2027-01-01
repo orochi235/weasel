@@ -33,15 +33,28 @@ export const LabPreset: Story = {
 };
 
 /** A plain canvas under a lite lens that reads its pixels, outside any lab. */
-function RawCanvas(props: Omit<LiteLoupeProps, 'source' | 'children'>) {
+function RawCanvas({
+  beside,
+  ...props
+}: Omit<LiteLoupeProps, 'source' | 'children'> & { beside?: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const onFrame = useFrameSchedule();
   const [pixels] = useState(() =>
     createPixelSource<unknown>({ source: () => ref.current, onFrame }),
   );
+  const placeBeside = useCallback(({ aim }: LoupePlaceArgs) => {
+    const canvas = ref.current;
+    const diameter = Math.min(200, (canvas?.ownerDocument.defaultView?.innerWidth ?? 640) * 0.35);
+    return {
+      center: { x: (canvas?.clientWidth ?? 0) + 12 + diameter / 2, y: aim.y },
+      shows: aim,
+      width: diameter,
+      height: diameter,
+    };
+  }, []);
   return (
-    <LiteLoupe source={pixels} hostRef={ref} {...props}>
-      <DetailCanvas canvasRef={ref} />
+    <LiteLoupe source={pixels} hostRef={ref} {...props} place={beside ? placeBeside : props.place}>
+      <DetailCanvas canvasRef={ref} className={beside ? 'lk-story-loupe-canvas lk-story-loupe-beside' : undefined} />
     </LiteLoupe>
   );
 }
@@ -51,19 +64,9 @@ export const OnARawCanvas: Story = {
   render: () => <RawCanvas enabled factor={6} />,
 };
 
-const CANVAS_W = 640;
-
-/** Parks the lens to the right of the canvas, level with the pointer, showing what is under the pointer. */
-const besideTheHost = ({ aim }: LoupePlaceArgs) => ({
-  center: { x: CANVAS_W + 120, y: aim.y },
-  shows: aim,
-  width: 200,
-  height: 200,
-});
-
 /** `place`: the bubble renders out of its host, so a placement can put it beside the canvas instead of on it. */
 export const PlacedOutsideItsHost: Story = {
-  render: () => <RawCanvas enabled factor={6} place={besideTheHost} />,
+  render: () => <RawCanvas enabled factor={6} beside />,
 };
 
 /** The host draws the magnified view itself into the box `onLens` reports; the lens draws only its outline. */
