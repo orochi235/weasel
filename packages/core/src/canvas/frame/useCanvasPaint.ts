@@ -9,7 +9,7 @@ import {
 import type { CanvasDebugSink } from '../../debug/types';
 import { beginDebugFrame } from '../../debug/useDebugSink';
 import type { TimedRun } from '../../debug/frameStats';
-import { resolveDpr, type CanvasPaintOptions, type CanvasRendererLease } from '../backend/canvasRenderer';
+import { type CanvasPaintOptions, type CanvasRendererLease } from '../backend/canvasRenderer';
 import type { CanvasProps } from '../surface/canvasProps';
 import type { CanvasElements } from '../surface/useCanvasElements';
 import { NO_LAYER_VISIBILITY, type LayerGate } from '../layers/useExtraLayers';
@@ -137,7 +137,7 @@ export function useCanvasPaint(
 
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
     try {
-      const dpr = resolveDpr(dprIn);
+      const { dpr } = renderer;
       // The renderer's own device pixels to the CSS pixel, from its rounded buffer width.
       const view = snapRef.current.draw(viewRef.current, Math.round(w * dpr) / w, retain !== false && retain?.whole !== false);
       const stack = stackRef.current;

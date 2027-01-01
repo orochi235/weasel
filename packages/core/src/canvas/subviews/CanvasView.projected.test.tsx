@@ -69,7 +69,7 @@ function mount(options: { brought?: { nodeAtPoint?: NodeAtPointDep; colorAt?: Co
     return null;
   }
   const inputs = {
-    sampling: { dpr: 2, sampleLayers: undefined, documentLayers: () => [red, blue] },
+    sampling: { dpr: () => 2, sampleLayers: undefined, documentLayers: () => [red, blue] },
     adapter: undefined,
     geometry: AUTO_POSE_DESCRIPTOR as never,
     boundsOf: undefined,

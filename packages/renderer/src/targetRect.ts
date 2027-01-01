@@ -69,11 +69,26 @@ export function canvasPassFor(
   };
 }
 
-/** Size a canvas's drawing buffer for a CSS size at `dpr`. */
+/** The most device pixels to the CSS pixel, up to `dpr`, that keep a buffer of this CSS size inside `most`. */
+function dprWithin(width: number, height: number, dpr: number, most: { width: number; height: number }): number {
+  return Math.min(dpr, most.width / width, most.height / height);
+}
+
+/** Size a canvas's drawing buffer for a CSS size at `dpr`, or at the most below it the device can draw, so a canvas too
+ *  large for the GPU shows its whole picture at a lower resolution. Answers the density the buffer has. */
 export function sizeCanvas(
   canvas: HTMLCanvasElement | OffscreenCanvas, gpu: GpuDevice, width: number, height: number, dpr: number,
-): void {
-  canvas.width = bufferSide(width, dpr);
-  canvas.height = bufferSide(height, dpr);
-  gpu.canvasResized();
+): number {
+  const side = gpu.limits.maxRenderTargetSize ?? Infinity;
+  let density = dprWithin(width, height, dpr, { width: side, height: side });
+  for (;;) {
+    canvas.width = bufferSide(width, density);
+    canvas.height = bufferSide(height, density);
+    gpu.canvasResized();
+    const given = gpu.canvasSize();
+    // A WebGL context can give less than its limits allow, as when memory is short; a lost one gives nothing.
+    const short = given.width < canvas.width || given.height < canvas.height;
+    if (!short || !(given.width > 0 && given.height > 0)) return density;
+    density = dprWithin(width, height, density, given);
+  }
 }

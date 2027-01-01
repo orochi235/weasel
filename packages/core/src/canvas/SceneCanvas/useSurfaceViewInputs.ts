@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type RefObject } from 'react';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { ChromeCaps } from 'domains/chrome-caps/useChromeCaps';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -8,6 +8,8 @@ import type { SceneSlotLayers } from '../layers/layerSlots';
 import { colorSamplingSettings } from '../deps/colorAt';
 import { documentLayersOf } from './useSceneColorAt';
 import type { CanvasProps } from '../surface/canvasProps';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { paintedDpr } from '../backend/canvasRenderer';
 
 type Picking = Pick<SurfaceViewInputs, 'boundsOf' | 'planeOfNode' | 'pickEvery' | 'pickBest' | 'kindOfNode' | 'doubleClickNames' | 'drawnNow'>
   & { adapter: unknown; boundsOfPose: unknown };
@@ -54,12 +56,13 @@ export function useSurfaceViewInputs(args: {
 export function useSceneViewSampling(
   slot: SceneSlotLayers | null | undefined,
   scene: Pick<Scene<unknown, string, unknown>, 'layers'>,
+  apiRef: RefObject<CanvasExtensionApi | null>,
   { shaders, imageMinification, flattenTolerance, dpr, sampleLayers }: Pick<CanvasProps<unknown>, 'shaders' | 'imageMinification' | 'flattenTolerance' | 'dpr'> & Partial<Pick<NonNullable<SurfaceViewInputs['sampling']>, 'sampleLayers'>>,
 ): NonNullable<SurfaceViewInputs['sampling']> {
   return useMemo(() => ({
     ...colorSamplingSettings({ shaders, imageMinification, flattenTolerance }),
-    dpr,
+    dpr: () => paintedDpr(apiRef.current?.surface, dpr),
     sampleLayers,
     documentLayers: () => documentLayersOf(slot, scene, undefined),
-  }), [slot, scene, shaders, imageMinification, flattenTolerance, dpr, sampleLayers]);
+  }), [slot, scene, apiRef, shaders, imageMinification, flattenTolerance, dpr, sampleLayers]);
 }

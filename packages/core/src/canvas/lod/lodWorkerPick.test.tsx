@@ -14,6 +14,7 @@ import type { PresetBuildContext } from '../SceneCanvas/presetBuild';
 vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   WeaselRenderer: class {
+    get dpr(): number { return globalThis.devicePixelRatio || 1; }
     withImageReads<T>(paint: () => T): T { return paint(); }
     render(): void {}
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }

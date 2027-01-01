@@ -7,7 +7,7 @@
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
 import type { WeaselRenderer } from '@weasel-js/renderer';
-import { cachedCanvasRenderer, paintCanvas, resolveDpr } from '../backend/canvasRenderer';
+import { cachedCanvasRenderer, paintCanvas, resolveDpr, sizeForPaint } from '../backend/canvasRenderer';
 import { viewToMat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from '../../core/viewport/view';
@@ -294,5 +294,7 @@ export function renderSceneToCanvas<TData, TLayer extends string, TPose>(
   args: RenderSceneToCanvasArgs<TData, TLayer, TPose>,
 ): void {
   const { canvas, view, width, height, dpr } = args;
-  paintCanvas(canvas, sceneViewFrame({ ...args, overrides: args }), view, { width, height, dpr });
+  const size = { width, height, dpr };
+  const density = sizeForPaint(canvas, size);
+  paintCanvas(canvas, sceneViewFrame({ ...args, dpr: density, overrides: args }), view, size);
 }

@@ -141,7 +141,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
     ingest, resolveAll, viewAnimation, camera, writable: viewState.writable, presentationOwner: viewRef, addView, viewAt, aimOf, setAim, setPathEdit,
   });
-  const sampling = useSceneViewSampling(layered.layers.scene, scene, props);
+  const sampling = useSceneViewSampling(layered.layers.scene, scene, canvasApiRef, props);
   const viewInputs = useSurfaceViewInputs({ picking, scene: scene as Scene<unknown, string, unknown>, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
     descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, sampling,
   });

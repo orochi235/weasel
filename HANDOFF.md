@@ -198,8 +198,13 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   that the load is down (it peaked at 467 that night, mostly other work), and has not asked for more. To open one: a worktree off `main`, `node_modules/@weasel-js` links repointed at that
   worktree (they are absolute), then `baton.mjs launch --cwd` from the `pass-the-baton` skill. Give tabs entries whose packages do not overlap.
 - **The guide's home page scroll**, which Mike reported on 2026-12-31, is fixed and was measured on the live site. Nothing is left of it.
-- **Ready since 2027-01-01, sent for a batch: a pick hits a container by what it paints over its children** (core.canvas.viewHooks D61, D62). The commit message has the benchmark;
-  its runs are in `~/.local/state/weasel-over-paint/` (`bench-4.log`, `ab-4/`). Once it lands on a green run, push that sha as above and delete this bullet.
+- **Batch 2027-01-01b holds the pick fix** (7132f159f6: a pick hits a container by what it paints over its children). Its whole run ended `batch-exit: 0` on 3185c9dcc5
+  (`~/.local/state/weasel-batch-0101b/batch.log`). `main` had moved on since, so the landing session merges it and sends the landed sha. Check with
+  `git merge-base --is-ancestor 7132f159f6 main`, confirm the green run names the sha it reports, then push that sha as above and delete this bullet.
+- **Sent for the next batch on 2027-01-01: a canvas past the GPU's size limit draws at a density that fits** (renderer.gpu.webgpu.resources D32), on `todo/canvas-target-limit`.
+  Logs are in `~/.local/state/weasel-canvas-limit/`. Passed on the fleet: core's `src/canvas`, renderer, editing, minimap, hud, path-tools' constraints, the new WebGL and WebGPU browser test,
+  both typechecks, unnameable, part-caches, and engine-boundary. Not run: labkit, ui, and the apps, which the batch covers. Once it lands green, push and delete this bullet.
+- The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
 - **Next after that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
