@@ -12,6 +12,7 @@ const at = (option: string, by = 'mode') => ({ at: { [by]: option } });
 const make = (gap: object, stored?: unknown, extra: object = {}) => {
   const schema = {
     name: 'Test',
+    admits: ['document'],
     children: {
       mode: enumOf('dark', 'light'),
       density: enumOf('compact', 'roomy'),
@@ -210,9 +211,9 @@ it.each([undefined, byMode({})])('refreshes ordinary reads after a scoped overri
 
 it('returns a held scoped tree after reading other selections', () => {
   const { store } = make({ scopes: [{ selector: 'document' }] }, undefined, {});
-  const held = store.values(at('dark'));
+  const held = store.values(at('original', 'document'));
   for (let i = 0; i < 32; i++) store.values(at(String(i), 'document'));
-  expect(store.values(at('dark'))).toBe(held);
+  expect(store.values(at('original', 'document'))).toBe(held);
 });
 
 it.each([false, true])('preserves stored null for an encoded scope with clearable=%s', (clearable) => {

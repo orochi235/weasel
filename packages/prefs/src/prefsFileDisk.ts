@@ -36,9 +36,9 @@ export function linkedFrom(path: string): string[] {
     }
     const parent = realpathSync(dirname(at));
     let target = isAbsolute(to) ? to : parent + sep + to;
-    const traversal = /(?:^|[\\/])\.\.(?=[\\/]|$)/;
+    const traversal = sep === '/' ? /\/\.\.(?=\/|$)/ : /[\\/]\.\.(?=[\\/]|$)/;
     for (let match = traversal.exec(target); match; match = traversal.exec(target)) {
-      const prefix = target.slice(0, match.index) || sep;
+      const prefix = target.slice(0, match.index + 1);
       const physical = ifThere(() => realpathSync.native(prefix)) ?? prefix;
       target = dirname(physical) + target.slice(match.index + match[0].length);
     }

@@ -123,8 +123,11 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     ...(over ? { over } : {}),
     valueAt,
     write,
-    update: (path, fn, options) =>
-      write(path, fn(options?.leaf ? valueAt(path, options.leaf).value : configValueAt(config, path), siblingsAt(config, path)), options),
+    update: (path, fn, options) => {
+      const leaf = options?.leaf;
+      const value = leaf ? valueAt(path, leaf).value : configValueAt(config, path);
+      write(path, fn(value, siblingsAt(config, path)), options);
+    },
     autoAt: (path) => autoAt(path),
     // What the row's own toggle hands setRowAuto: the value it draws in stored form, which an encoded leaf's
     // decoded reading is not.

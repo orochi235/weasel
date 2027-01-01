@@ -1,9 +1,9 @@
 import { prefKindOf } from './kinds';
 import type { PrefLeaf } from './schema';
 
-/** Whether `held` is no value at all for `leaf`: `undefined`, or `null` except where the leaf's kind is `nullable`. */
+/** Whether `held` is no value at all for `leaf`: `undefined`, or `null` except for an encoded leaf or a kind that is `nullable`. */
 export function prefValueAbsent(leaf: PrefLeaf, held: unknown): boolean {
-  return held === undefined || (held === null && prefKindOf(leaf.kind)?.nullable !== true);
+  return held === undefined || (held === null && !prefIsEncoded(leaf) && prefKindOf(leaf.kind)?.nullable !== true);
 }
 
 /**

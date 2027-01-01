@@ -28,7 +28,7 @@ export function fixedCache(name: string, { values, locks, version }: Extract<Pre
  *  `raw`'s, of the migrated records that changed, which may be none. Closing it stops it hearing `raw`, which stays open. */
 export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]): OwnedRecordCache {
   const held = createRecordCache({ storage: noneAdapter, prefix: raw.prefix, writable: false });
-  const changed = createEmitter<[RecordChange[]]>();
+  const changed = createEmitter<[RecordChange[], writer?: unknown]>();
   /** What changed in `held` since the last notice. */
   const untold = new Map<string, unknown>();
   const warned = new Set<string>();
@@ -53,9 +53,9 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
   untold.clear();
   const stop = raw.subscribe(([first], writer) => {
     upToDate();
-    const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin: first?.origin ?? writer }));
+    const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin: first?.origin ?? 'remote' }));
     untold.clear();
-    changed.emit(changes);
+    changed.emit(changes, writer);
   });
   return {
     ...held,
