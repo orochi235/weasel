@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type RefCallback } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, type RefCallback } from 'react';
 import { useKitSettings } from '@weasel-js/react';
 import {
   UNSTABLE_ToastRegion as RACToastRegion,
@@ -142,15 +142,14 @@ export function ToastRegion(props: ToastRegionProps) {
 /** A stable React portal container, since remounting a React Aria toast restarts its dismiss timer. */
 function useToastPortalSeat(base: Element | undefined, modal: Element | null, reopen: () => void): HTMLElement | null {
   const doc = base?.ownerDocument;
-  const [seat, setSeat] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (!doc) return undefined;
+  const seat = useMemo(() => {
+    if (!doc) return null;
     const own = doc.createElement('div');
     own.style.display = 'contents';
     own.setAttribute('data-react-aria-top-layer', 'true');
-    setSeat(own);
-    return () => { own.remove(); };
+    return own;
   }, [doc]);
+  useLayoutEffect(() => () => { seat?.remove(); }, [seat]);
   const target = modal ?? base;
   useLayoutEffect(() => {
     if (!seat || !target || seat.ownerDocument !== target.ownerDocument || seat.parentNode === target) return;
@@ -158,7 +157,7 @@ function useToastPortalSeat(base: Element | undefined, modal: Element | null, re
     else target.appendChild(seat);
     reopen();
   }, [seat, target, reopen]);
-  return seat && seat.ownerDocument === doc ? seat : null;
+  return seat;
 }
 
 function setTopLayer(el: HTMLDivElement | null, on: boolean): void {
