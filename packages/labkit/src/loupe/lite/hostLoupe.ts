@@ -14,7 +14,7 @@ export interface HostLoupeSurface {
   lens: () => LoupeLens;
   /** Whether a host point falls inside the lens as drawn. */
   inLens: (p: LoupePoint) => boolean;
-  sample: (p: LoupePoint) => string | null;
+  sample: (p: LoupePoint, throughLens?: boolean) => string | null;
   shown: () => boolean;
   gone: () => boolean;
   /** The model changed: render again. */
@@ -28,7 +28,7 @@ export interface HostLoupeSurface {
 export function createHostLoupeModel(
   options: () => Pick<ResolvedLoupe, 'mode' | 'factor' | 'minFactor' | 'maxFactor'>,
   host: HostLoupeSurface,
-): LoupeModel {
+): LoupeModel & Required<Pick<LoupeModel, 'colorAt'>> {
   const opening = options();
   return createLoupeModel({
     mode: opening.mode,

@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { useLabContext } from '../../lab/LabContext';
+import { LensRegionsContext } from '../regions/lensRegionContext';
 import { watchBeneath } from '../watchBeneath';
 
 /** A source whose attached lenses can be told to look again at what lies under them. */
@@ -17,8 +18,10 @@ export function useLensRemeasure(
   body: HTMLElement | null,
   rerender: () => void,
   also?: unknown,
+  visible = true,
 ) {
   const { trials, mode } = useLabContext();
+  const regions = useContext(LensRegionsContext);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each is a change that can move what lies under a lens, and the effect's job is to re-run on it
   useEffect(() => {
     for (const source of sources) source.remeasure();
@@ -34,6 +37,6 @@ export function useLensRemeasure(
       rerender();
       remeasure();
     };
-    return watchBeneath(body, { moved: remeasure, changed });
-  }, [sources, body, rerender]);
+    return watchBeneath(body, { moved: remeasure, changed }, visible ? regions : null);
+  }, [sources, body, rerender, regions, visible]);
 }

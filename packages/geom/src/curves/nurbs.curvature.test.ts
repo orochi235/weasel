@@ -43,3 +43,21 @@ it('measures curvature against the active knot span', () => {
   expect(nurbs.curvatureAt(far, 0)).toBeCloseTo(100 / 3, 10);
   expect(nurbs.curvatureAt(far, 0)).toBe(nurbs.curvatureAt(anchors, 0));
 });
+
+it('preserves the same rational curve under a common weight scale', () => {
+  const anchors = [
+    { x: 0, y: 0, weight: 1 },
+    { x: 20, y: 30, weight: 2 },
+    { x: 80, y: 0, weight: 4 },
+  ];
+  const baseline = nurbs.prepare(anchors);
+  const path = nurbs.toPath(anchors);
+  for (const scale of [2 ** -30, 2 ** 30]) {
+    const scaled = anchors.map((anchor) => ({ ...anchor, weight: anchor.weight * scale }));
+    const curve = nurbs.prepare(scaled);
+    expect(curve.pointAt(0.5)).toEqual(baseline.pointAt(0.5));
+    expect(curve.tangentAt(0.5)).toEqual(baseline.tangentAt(0.5));
+    expect(curve.curvatureAt(0.5)).toEqual(baseline.curvatureAt(0.5));
+    expect(nurbs.toPath(scaled)).toEqual(path);
+  }
+});

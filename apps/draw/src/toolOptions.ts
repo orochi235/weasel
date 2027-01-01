@@ -26,6 +26,7 @@ function layered(base: ToolOptionValues): HeldValues {
     get: (owner) => at(owner).get(owner),
     set: (owner, key, value) => at(owner).set(owner, key, value),
     batch: (write) => batchToolOptions(layer?.values ?? base, write),
+    backingFor: (owner) => ({ current: at(owner), base }),
     subscribe: told.subscribe,
   };
   const hold = (over: ToolOptionsByOwner): (() => void) => {

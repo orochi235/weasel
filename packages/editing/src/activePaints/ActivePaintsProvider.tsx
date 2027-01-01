@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { PaintSlot } from '@weasel-js/paint';
 import type { ToolOptionValues } from '@weasel-js/routing';
@@ -35,30 +35,25 @@ const ActivePaintsContext = createContext<ActivePaints | null>(null);
 export function ActivePaintsProvider({
   paints: given, values, initialFill, initialStroke, initialFocus, defaults, children,
 }: ActivePaintsProviderProps) {
-  const [start] = useState(() => {
-    const initial: Partial<ActivePaintPair> = {};
-    if (initialFill !== undefined) initial.fill = initialFill;
-    if (initialStroke !== undefined) initial.stroke = initialStroke;
-    return { initial, focus: initialFocus };
-  });
   const defaultsRef = useLatest(defaults);
   const paints = useMemo(
     () => given ?? createActivePaints({
-      values, ...start,
+      values, focus: initialFocus,
       initial: {
-        fill: defaults?.fill === undefined ? DEFAULT_ACTIVE_PAINTS.fill : defaults.fill,
-        stroke: defaults?.stroke === undefined ? DEFAULT_ACTIVE_PAINTS.stroke : defaults.stroke,
-        ...start.initial,
+        fill: initialFill !== undefined ? initialFill : defaults?.fill === undefined ? DEFAULT_ACTIVE_PAINTS.fill : defaults.fill,
+        stroke: initialStroke !== undefined ? initialStroke : defaults?.stroke === undefined ? DEFAULT_ACTIVE_PAINTS.stroke : defaults.stroke,
       },
       defaults: () => defaultsRef.current,
       seed: false,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- defaults seed a new store without replacing the current one
-    [given, values, start, defaultsRef],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- starting props seed a new store without replacing the current one
+    [given, values, defaultsRef],
   );
   useLayoutEffect(() => {
     if (paints === given) return;
     paints.seed();
+    paints.connect();
+    return () => paints.release();
   }, [paints, given]);
   return <ActivePaintsContext.Provider value={paints}>{children}</ActivePaintsContext.Provider>;
 }

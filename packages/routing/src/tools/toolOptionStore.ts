@@ -12,6 +12,8 @@ export interface ToolOptionValues {
   /** Runs `write`, telling subscribers once, when it ends, of every `set` it made; nests. Write through
    *  {@link batchToolOptions}, which runs `write` alone where a store has none and each `set` is told of. */
   batch?(write: () => void): void;
+  /** The current backing store for an owner, and the persistent store a temporary layer covers. */
+  backingFor?(owner: string): { current: ToolOptionValues; base: ToolOptionValues };
   subscribe(listener: () => void): () => void;
 }
 

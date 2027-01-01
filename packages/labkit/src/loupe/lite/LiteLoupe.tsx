@@ -30,8 +30,6 @@ import { clientPointIn, type LitePlacement, useLitePlacement } from './useLitePl
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
 import { type LoupeState, useLoupe } from './useLoupe';
 
-const UNSCALED: LoupePoint = { x: 1, y: 1 };
-
 /** Props for `<LiteLoupe>`. */
 export interface LiteLoupeProps extends LoupeOptions {
   /** What the lens shows: a `LensSource` such as `createPixelSource`'s. Omitted, the region under the reticle's,
@@ -165,8 +163,8 @@ export function LiteLoupe({
   useSecondLoupeWarning();
   const { host, own, wraps } = useLiteHost(hostRef, camera);
   const hostLatest = useLatest(host);
-  const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
-  const options = useResolvedLite(liteOptions, reportLens);
+  const damage = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
+  const options = useResolvedLite(liteOptions, damage.report);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const routed = !source && regions ? liteSourceOf(regions, options.mode) : null;
   const shows = source ?? routed;
@@ -196,11 +194,15 @@ export function LiteLoupe({
     cornerRadius,
   });
 
+  const { moved: damageMoved } = damage;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hostRevision signals a new footprint
+  useLayoutEffect(() => {
+    if (loupe.visible) damageMoved();
+  }, [damageMoved, loupe.visible, loupe.hostRevision]);
   useReadByLab(host, loupe.read);
-  useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
-  const { center, width, height, factor, shape } = loupe.lens;
+  useRoutedRemeasure(routed, host, loupe.visible, loupe.resample, loupe.hostRevision);
   const [refused, setRefused] = useState<HTMLElement | null>(null);
-  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows, refused);
+  const placement = useLitePlacement(host, loupe.visible, loupe.lens, refused, loupe.hostRevision);
   const topLayer = placement?.topLayer ?? false;
   const placedHost = placement?.host;
   const attachLens = useCallback(
@@ -213,22 +215,23 @@ export function LiteLoupe({
   useLayoutEffect(() => {
     drawnRef.current = slot && placement && { bubble: slot, placement };
   }, [slot, placement]);
-  const reticle = placement?.reticle ?? loupe.lens.shows;
-  const dpr = placement?.dpr ?? 1;
-  const slotScale = placement?.slotScale ?? UNSCALED;
-  // The lens's box in the portal's px, the size the host shows it at.
-  const drawn = {
-    width: width * (placement?.scale.x ?? 1),
-    height: height * (placement?.scale.y ?? 1),
+  const drawn = placement && {
+    width: placement.lens.width * placement.scale.x,
+    height: placement.lens.height * placement.scale.y,
   };
-  useLiteSlot(slot, options.hollow ? null : shows, {
-    lensId,
-    reticle,
-    factor,
-    slotScale,
-    dpr,
-    ...drawn,
-  });
+  useLiteSlot(
+    slot,
+    options.hollow ? null : shows,
+    placement &&
+      drawn && {
+        lensId,
+        reticle: placement.reticle,
+        factor: placement.lens.factor,
+        slotScale: placement.slotScale,
+        dpr: placement.dpr,
+        ...drawn,
+      },
+  );
   useCarriedTheme(slot, placement?.carried);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
@@ -242,17 +245,18 @@ export function LiteLoupe({
       />
     </CameraScope>
   );
-  const lens = placement ? (
-    <LoupeBubble
-      aim={placement.aim}
-      diameter={drawn}
-      shape={shape}
-      hollow={options.hollow}
-      into={placement.into}
-      fixed={placement.fixed}
-      hostRef={attachLens}
-    />
-  ) : null;
+  const lens =
+    placement && drawn ? (
+      <LoupeBubble
+        aim={placement.aim}
+        diameter={drawn}
+        shape={placement.lens.shape}
+        hollow={options.hollow}
+        into={placement.into}
+        fixed={placement.fixed}
+        hostRef={attachLens}
+      />
+    ) : null;
 
   if (wraps)
     return (

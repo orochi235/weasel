@@ -293,7 +293,7 @@ can be kept in scene data. An `AnchorPair` is two indices: the line from the fir
 | `cubicEvalAt(x0, y0, …, x3, y3, t)`, `quadraticEvalAt(…, t)` | The point at parameter `t`, as `[x, y]`. |
 | `splitCubicAt(…, t)`, `splitQuadraticAt(…, t)`, `splitLineAt(…, t)` | The two halves, which together trace the original exactly. |
 | `elevateQuadraticToCubic(…)` | The two cubic control points of the same curve. |
-| `cubicBounds(…)`, `cubicAxisExtremaTs(p0, p1, p2, p3)` | The tight `Box` of a cubic, and the parameters where one coordinate turns. |
+| `cubicBounds(…)`, `cubicAxisExtremaTs(p0, p1, p2, p3)` | The tight `Box` of a cubic, and the parameters where one coordinate is stationary, including pauses without a change in direction. See `segmentExtremaTs` for turns only. |
 | `flattenCubic(…, tolerance, out)`, `flattenQuadratic(…, tolerance, out)` | Appends chord endpoints to `out`. The start point is not appended. |
 | `segmentLength(coords, dim, a = 0, b = 1)` | The arc length of one Bézier segment between two parameters. |
 

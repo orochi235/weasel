@@ -157,6 +157,7 @@ export type { PathOverlay, PathOverlayOptions, PathOverlayStyle, TransientPath }
 export { resolveOverlays } from '../interactions/actions/previews/resolveOverlays';
 export type { ResolvedOverlay, OverlayVisibilityId } from '../interactions/actions/previews/resolveOverlays';
 export { insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn } from '../canvas/previews/insertPreviewExtent';
+export { insertExtrasInPlane } from '../canvas/deps/insertFactories';
 export type {
   InsertPreviewExtent,
   InsertPreviewGeometry,

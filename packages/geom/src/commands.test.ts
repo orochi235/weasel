@@ -78,6 +78,14 @@ describe('forEachSegment pen bookkeeping', () => {
     expect(() => forEachSegment(commands, coords, () => {}, { x: 0, y: 0 })).toThrow(/forEachSegment: unknown command code 99/);
   });
 
+  it('validates the last visited command before stopping', () => {
+    const commands = Uint8Array.of(PATH_M, 99);
+    const coords = Float64Array.of(0, 0);
+    const start = { x: 0, y: 0 };
+    expect(() => forEachSegment(commands, coords, (cmd) => cmd !== 99, start)).toThrow(/unknown command code 99/);
+    expect(() => forEachSegment(commands, coords, () => false, start)).not.toThrow();
+  });
+
   it('lets the visitor name the unknown code first', () => {
     const commands = Uint8Array.of(PATH_M, 99);
     const coords = Float64Array.of(0, 0);

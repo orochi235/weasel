@@ -147,7 +147,9 @@ describe('createLoupeModel', () => {
         for (const o of ops) {
           seen.count(o.op);
           if (!framed && !m.disposed && !world.gone && due() &&
-            (o.op === 'aim' || o.op === 'pick' || o.op === 'factor' || o.op === 'mode' || o.op === 'aimMode' || o.op === 'resample')) {
+            (o.op === 'pick' || o.op === 'factor' || o.op === 'mode' || o.op === 'resample' ||
+              (o.op === 'aimMode' && o.mode === currentAimMode) ||
+              (o.op === 'aim' && (currentAimMode !== 'follow' || world.hidden || coversAt(world, o.p))))) {
             if (sampleAim()) m.unsampled = false;
           }
           switch (o.op) {

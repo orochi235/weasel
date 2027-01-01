@@ -13,8 +13,7 @@ export interface SharedAnchor {
    *  smooth (handles auto-derived from neighbors). */
   inHandle?: { x: number; y: number };
   outHandle?: { x: number; y: number };
-  /** NURBS rational weight. Default 1 (non-rational B-spline). Clamped
-   *  ≥ 1e-3 by the UI. */
+  /** Positive finite NURBS weight. Default 1. Invalid weights use 1e-3 times the largest valid weight. */
   weight?: number;
   /** What holds at this anchor read as a spiro point. Default `'smooth'`. */
   spiroType?: SpiroKind;

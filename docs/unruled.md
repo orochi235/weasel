@@ -9418,7 +9418,7 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 1175 (2026-12-23): editing's active paints
 
 - 2026-12-23 (the fixer's call, scour fix 1175): `ActivePaintsProvider` reads `initialFill`, `initialStroke`, and
-  `initialFocus` once, on mount, and reads `defaults` each time a reset or the none toggle uses it; its paints are
+  `initialFocus` once per paints instance, and reads `defaults` each time a reset or the none toggle uses it; its paints are
   new only when `paints` or `values` is. It writes the starting paints into `values` in a layout effect, so a render
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
@@ -12784,3 +12784,36 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Audit scour fix 2654: Path-edit affordance geometry
 
 - 2027-01-01 (the ruling's direction, scour fix 2654): Anchor state provides the editable and drawn paths in their own plane. The affordance maps presses inward and carries drawn geometry out after resolving corners in that plane.
+## Custom Boolean piece sources
+
+- 2027-01-01 (scour fix 2653): Custom Boolean pieces name a source by node ID because the operand list may be
+  filtered or reordered. An ID outside the operand list refuses the entire commit before any node is minted.
+
+- 2027-01-01 (scour fix 2653): Insert Boolean pieces immediately below their own source before removing any
+  sources. Whole-shape operations still use the topmost source, and unrelated siblings keep their stacking order
+  even when deleting a source also removes its dependents.
+
+## Owed loupe aim samples
+
+- 2027-01-01 (scour fix 2653): A new aim or aim mode supersedes an owed color sample. An ignored aim still
+  settles any sample that is due.
+
+## Boolean Merge paint matching
+
+- 2027-01-01 (scour fix 2653): Merge unites trims only when their surviving fill and stroke match.
+  Bounds-relative paint must also share its placement.
+
+- 2027-01-01 (scour fix 2653): Boolean pieces keep a source's bounds-relative paint where the source drew it.
+  Preview and commit both express the paint on the new path's bounds in the original drawing frame.
+
+## Saved paint during replay
+
+- 2027-01-01 (scour fix 2653): A none toggle belongs to the backing tool option store whose paint it took.
+  Replay can make and discard its own saves. Edits to the underlying user paint still clear that store's save.
+
+## Boolean painted parts
+
+- 2027-01-01 (scour fix 2653): An operand's complete region decides the cut. Trim, Crop, Divide, Merge, and
+  custom pieces retain the painted parts of their source. A whole-shape operation uses the topmost source's main
+  paint because it creates one path. Shape Builder keeps the geometry of a merged face beyond its primary source
+  and gives that area the primary source's main paint.

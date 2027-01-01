@@ -1,3 +1,4 @@
+import { clamp } from '@weasel-js/geom';
 import type { LoupeMode, LoupePoint, LoupeShape } from '@weasel-js/loupe';
 import type { ViewportSize } from '../../canvas/worldSpec';
 import type { ViewTransform2D } from '../../instrument/types';
@@ -138,7 +139,7 @@ export function resolveLoupe(options: LoupeOptions = {}): ResolvedLoupe {
     onColorChange: options.onColorChange,
     minFactor,
     maxFactor,
-    factor: Math.min(maxFactor, Math.max(minFactor, options.factor ?? LOUPE_DEFAULTS.factor)),
+    factor: clamp(options.factor ?? LOUPE_DEFAULTS.factor, minFactor, maxFactor),
     diameter: options.diameter ?? LOUPE_DEFAULTS.diameter,
     shape: options.shape ?? LOUPE_DEFAULTS.shape,
     place: options.place,

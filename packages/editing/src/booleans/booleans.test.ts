@@ -260,7 +260,7 @@ function makeZOrderedAdapter(initialOrder: { id: string; path: Path }[]) {
       paths.set(id, path);
       return { id };
     },
-    insertNode: (node) => { if (!order.includes(node.id)) order.push(node.id); },
+    insertNode: (node, index) => { if (!order.includes(node.id)) order.splice(index ?? order.length, 0, node.id); },
     removeNode: (id) => {
       const i = order.indexOf(id);
       if (i >= 0) order.splice(i, 1);
@@ -300,21 +300,21 @@ describe('applyBooleanOp — z-position among root siblings', () => {
     expect(h.order[1]).toMatch(/^result_/);
   });
 
-  it('places all divide results contiguously at the topmost source\'s slot', () => {
+  it('keeps an untouched sibling between the sources of divide pieces', () => {
     const h = makeZOrderedAdapter([
       rect('a', 0, 0, 10, 10),
-      rect('b', 0, 0, 10, 10),  // back of selection
-      rect('c', 5, 5, 10, 10),  // top of selection
+      rect('b', 0, 0, 10, 10),
+      rect('c', 5, 5, 10, 10),
       rect('d', 0, 0, 10, 10),
     ]);
-    h.adapter.getSelection = () => ['b' as NodeId, 'c' as NodeId];
+    h.adapter.getSelection = () => ['a' as NodeId, 'c' as NodeId];
     applyBooleanOp(h.adapter, 'divide');
-    // Three result nodes replace b + c at the topmost slot (c's original
-    // index = 2 → index 1 after deletes). Final order: [a, r1, r2, r3, d].
     expect(h.order).toHaveLength(5);
-    expect(h.order[0]).toBe('a');
+    expect(h.order[0]).toMatch(/^result_/);
+    expect(h.order[1]).toBe('b');
+    expect(h.order[2]).toMatch(/^result_/);
+    expect(h.order[3]).toMatch(/^result_/);
     expect(h.order[4]).toBe('d');
-    for (let i = 1; i <= 3; i++) expect(h.order[i]).toMatch(/^result_/);
   });
 
   it('leaves the result where the insert put it when no parent lists the sources', () => {

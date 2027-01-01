@@ -16,6 +16,11 @@ describe('resolveLoupe', () => {
     expect(resolveLoupe({ factor: 1, minFactor: 4 }).factor).toBe(4);
   });
 
+  it('uses the lower bound when one bound crosses the other default', () => {
+    expect(resolveLoupe({ minFactor: 40 }).factor).toBe(40);
+    expect(resolveLoupe({ maxFactor: 1 }).factor).toBe(2);
+  });
+
   it('keeps the mode it is given', () => {
     expect(resolveLoupe({ mode: 'pixel' }).mode).toBe('pixel');
     expect(resolveLoupe({}).mode).toBe('vector');
