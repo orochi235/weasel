@@ -46,8 +46,11 @@ export function watchEntry(stack: EditStack): { stop(): Watched; within<T>(run: 
       if (current !== version || !clean) return { entry: null, clean: false };
       if (current === initialVersion) return { entry: null, clean: true };
       const top = after.undo.at(-1)?.id;
-      const appended = top !== undefined && after.undo.length === before.undo.length + 1
-        && before.undo.every((old, i) => after.undo.at(i)?.id === old.id)
+      const evicted = before.undo.length + 1 - after.undo.length;
+      const appended = top !== undefined && evicted >= 0
+        && !before.undo.some((old) => old.id === top)
+        && !before.redo.some((old) => old.id === top)
+        && after.undo.every((kept, i) => i === after.undo.length - 1 || before.undo.at(evicted + i)?.id === kept.id)
         && after.redo.length === 0;
       const onlyPush = appended && (entry === top || (entry === null && current === initialVersion + 1));
       return onlyPush ? { entry: top, clean: true } : { entry: null, clean: false };
