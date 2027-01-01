@@ -97,6 +97,19 @@ describe('the HUD layer\'s deps', () => {
     expect(deps(ctx())).not.toBe(first);
   });
 
+  it('invalidates the last drawing when a content painter goes away', () => {
+    const { hud, deps } = setup();
+    let content: Widget['content'] = () => [];
+    const widget = plain({ deps: () => [1] });
+    Object.defineProperty(widget, 'content', { get: () => content });
+    hud.add(widget);
+    const painted = deps(ctx());
+    content = undefined;
+    const cleared = deps(ctx());
+    expect(cleared).not.toBe(painted);
+    expect(deps(ctx())).toBe(cleared);
+  });
+
   it('move every frame while a showing widget declares no deps or paints content', () => {
     for (const extra of [{}, { deps: () => [1], content: () => [], contentRect: { x: 0, y: 0, width: 5, height: 5 } }]) {
       const { hud, deps } = setup();

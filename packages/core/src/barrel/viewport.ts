@@ -91,6 +91,7 @@ export {
   canvasToClient, clientScaleOf, clientToCanvas, contentBoxOf, drawnRectOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
   type ShownScroller,
 } from '@weasel-js/routing';
+export type { LinearMap } from '@weasel-js/gestures';
 export { useVelocityTracker } from '../core/viewport/useVelocityTracker';
 export { createVelocityTracker } from '../core/viewport/createVelocityTracker';
 export type { VelocityTracker, VelocityTrackerOptions } from '../core/viewport/createVelocityTracker';

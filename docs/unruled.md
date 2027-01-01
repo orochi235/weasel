@@ -12817,3 +12817,22 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   custom pieces retain the painted parts of their source. A whole-shape operation uses the topmost source's main
   paint because it creates one path. Shape Builder keeps the geometry of a merged face beyond its primary source
   and gives that area the primary source's main paint.
+## Focus on excluded HUD layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): An excluded HUD layer refuses direct focus and Tab steps at once. An unbound HUD or one on a standalone host can still take focus (hud.host D58).
+
+## Canvas role for HUD keyboard focus
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): A HUD supplies the application role on a canvas with no author role for the lifetime of its attachment. The group role also supports active descendants, but application describes a surface that handles its own keys (hud.host D49).
+
+## Recorded points on animated parallax planes
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): A drag's press, fixed point, and recorded trail use the camera and layer factors from their own sample times. A press on a layer that gains parallax keeps its original coordinates. The live pointer uses the current map (core.interactions.actions.planes D14, D15, and D16).
+
+## Inset shadows under unequal borders
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): HUD inset shadows use the adjacent border widths to derive both axes of each padding corner. Requiring an even border was the alternative (hud.host D46).
+
+## Wide CSS colors in paints and shadows
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): Absolute wide-gamut colors in HUD shadows and other paints use the shared paint reader. It maps them to sRGB by reducing Oklab chroma at fixed lightness and hue, as it does for Oklab colors (hud.host D47).

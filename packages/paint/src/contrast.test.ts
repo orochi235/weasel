@@ -75,7 +75,7 @@ describe('contrastRatio', () => {
 
   it('is null for a color it cannot parse', () => {
     expect(contrastRatio('papayawhipped', '#fff')).toBeNull();
-    expect(contrastRatio('#000', 'lab(50 20 30)')).toBeNull();
+    expect(contrastRatio('#000', 'rgb(from red r g b)')).toBeNull();
   });
 });
 

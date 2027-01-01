@@ -126,7 +126,7 @@ function checkMirror(canvas: HTMLElement, focused: Live | null): HTMLElement | n
     const el = els[i]!;
     expect(el.getAttribute('role')).toBe(n.role);
     expect(el.children).toHaveLength(n.children?.length ?? 0);
-    const labeled = Boolean(n.children?.length) || n.role === 'menu' || n.role === 'separator';
+    const labeled = Boolean(n.children?.length) || (n.role !== 'menuitem' && n.role !== 'option');
     expect(el.getAttribute('aria-label')).toBe((labeled && n.label) || null);
     if (!n.children?.length) expect(el.textContent).toBe(labeled ? '' : n.label ?? '');
     expect(el.getAttribute('aria-checked')).toBe(n.checked === undefined ? null : String(n.checked));
@@ -142,7 +142,9 @@ function checkMirror(canvas: HTMLElement, focused: Live | null): HTMLElement | n
   } else {
     const target = document.getElementById(canvas.getAttribute('aria-activedescendant')!);
     expect(target).toBe(els[a]);
-    expect(pointers).toEqual([els[a]!.parentElement]);
+    let owner = els[a]!.parentElement!;
+    while (owner !== root && !owner.matches('[role="menu"], [role="listbox"]')) owner = owner.parentElement!;
+    expect(pointers).toEqual([owner]);
     expect(pointers[0]!.getAttribute('aria-activedescendant')).toBe(els[a]!.id);
   }
   return root;

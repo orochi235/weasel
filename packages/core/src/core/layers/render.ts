@@ -295,8 +295,9 @@ function layerCommands<TData>(
     return entry.cmds;
   }
 
+  const snapshot = deps.slice();
   const cmds = layer.draw(data, view, dims);
-  cache.set(layer.id, { deps, cmds, reused: false, view: entry?.view });
+  cache.set(layer.id, { deps: snapshot, cmds, reused: false, view: entry?.view });
   return cmds;
 }
 

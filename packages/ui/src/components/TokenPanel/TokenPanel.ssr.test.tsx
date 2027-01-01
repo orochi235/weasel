@@ -4,12 +4,12 @@ import { hydrateRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { TokenPanel } from './TokenPanel';
 
-/** A 2D context that takes any fill style and paints it red, as a browser converts a display-p3 color. */
+/** A 2D context that takes any fill style and paints it red, as a browser converts a relative color. */
 const canvas = { fillStyle: '', clearRect() {}, fillRect() {}, getImageData: () => ({ data: Uint8ClampedArray.of(255, 0, 0, 255) }) };
 
 it('hydrates a color only the browser converts from the server’s swatch, then draws its picker', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => canvas as unknown as CanvasRenderingContext2D);
-  const panel = <TokenPanel tokens={[{ name: '--p3', type: 'color', group: 'p3', value: 'color(display-p3 1 0 0)' }]} onChange={() => {}} />;
+  const panel = <TokenPanel tokens={[{ name: '--relative', type: 'color', group: 'relative', value: 'color(from red display-p3 1 0 0)' }]} onChange={() => {}} />;
   const html = renderToString(panel);
   expect(html).not.toContain('type="color"');
   const host = document.createElement('div');

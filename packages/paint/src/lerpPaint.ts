@@ -23,7 +23,7 @@ import type { Fill, GradStop, GradientPaint, Paint, ScreenLength, Stroke } from 
 type Rgba = [number, number, number, number];
 
 /** A solid color's channels, its own alpha and `opacity` folded together, or `null` for a color `parseColor`
- *  cannot read (`var()`, `currentColor`, `lab()`), which has no channels to mix. */
+ *  cannot read (`var()`, `currentColor`, `rgb(from …)`), which has no channels to mix. */
 function rgbaOf(color: string, opacity: number | undefined): Rgba | null {
   const rgba = tryParseColor(color);
   return rgba === null ? null : [rgba[0], rgba[1], rgba[2], rgba[3] * (opacity ?? 1)];

@@ -1,5 +1,5 @@
 import type {
-  Action, ActionDeps, CanvasExtensionApi, ClaimableGesture, InvocationCtx, SurfaceContribution,
+  Action, ActionDeps, CanvasExtensionApi, ClaimableGesture, ImmediateParams, InvocationCtx, SurfaceContribution,
 } from '@weasel-js/core';
 import { attachStyledHud, hudStyleFor, type AttachHudOptions, type HudStyle } from './attach';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
@@ -8,11 +8,11 @@ import type { Hud } from './hud';
 import { ANY_MODS, defineAction, hitPredicate, viewToTransform, worldToScreen, type TargetPredicate } from '@weasel-js/core';
 import { claimsOf, type Widget, type HudPointerEvent } from './widget';
 import { createOpenPresses, onHud, type OpenPresses } from './openPresses';
-import type {} from './actionParamSchema';
+import type { HudWheelParams } from './actionParamSchema';
 
 /** What the HUD layer's `hitTest` resolves and hands to the actions below. */
 export interface HudHitPayload {
-  /** The topmost widget hit, which hover and the cursor follow. */
+  /** The topmost widget hit, which receives hover. */
   widget: Widget;
   /** For each gesture a widget at the point claims, the topmost widget claiming it: the one that gesture goes to.
    *  A gesture the top widget declines goes to a widget beneath that claims it, or to the scene where none does. */
@@ -199,16 +199,18 @@ function wheelAction(): Action {
   return defineAction({
     id: 'hud.wheel',
     label: 'HUD — wheel over widget',
+    requires: ['view'],
     invoker: {
       timing: 'immediate' as const,
-      run: (_deps, params) => {
+      run: (deps, params?: HudWheelParams & Pick<ImmediateParams, 'world'>) => {
         const widget = liveWidgetIn(params?.affordance, 'wheel');
-        if (!widget || params?.clientX === undefined || params.clientY === undefined) return undefined;
-        // A wheel's client coords are already canvas-local, the space widgets
-        // lay out in — no view conversion, unlike the point gestures.
+        if (!widget || !params) return undefined;
+        const { world, clientX, clientY } = params;
+        if (!world && (clientX === undefined || clientY === undefined)) return undefined;
+        const [x, y] = world ? toScreen(deps, world.x, world.y) : [clientX!, clientY!];
         return widget.onPointer({
           type: 'wheel',
-          x: params.clientX, y: params.clientY,
+          x, y,
           deltaX: params.deltaX ?? 0, deltaY: params.deltaY ?? 0,
           native: null,
         } satisfies HudPointerEvent);

@@ -3,7 +3,7 @@ import type { ActionDeps, AffordanceHit, InvocationCtx, Point2 } from '../../act
 import { resolveRoles } from '../../actions/modifierRoles';
 import type { DispatcherContext } from '../contract/dispatcherApi';
 import type { GestureFacts } from './gestureFacts';
-import { arrivalOf, gatePointOf, worldPointOf } from '../surface/inputFacts';
+import { arrivalOf, gatePointOf, pressAffordanceOf, worldPointOf } from '../surface/inputFacts';
 import type { InputEvent } from '../routes/matcher';
 
 /** A context for an invocation no pointer event drives, where world and
@@ -34,7 +34,7 @@ function pressDrag(
   // as the fallback for a consumer that wired neither.
   const sx = event.x ?? (event.kind === 'click' ? event.pressX : undefined) ?? 0;
   const sy = event.y ?? (event.kind === 'click' ? event.pressY : undefined) ?? 0;
-  const affordance = event.affordance as AffordanceHit | undefined;
+  const affordance = pressAffordanceOf(event) as AffordanceHit | undefined;
   return {
     world: { x: sx, y: sy },
     drag: {

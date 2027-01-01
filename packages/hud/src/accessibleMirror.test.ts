@@ -105,7 +105,61 @@ describe('mirrorFocusedTree of a leaf whose role is not named by its text', () =
   });
 });
 
+it('uses the listbox as the active option owner and names author-named leaves', () => {
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  const hud = createHud();
+  const tree: HudAccessibleNode = {
+    key: 'list', role: 'listbox', children: [
+      { key: 'group', role: 'group', children: [{ key: 'item', role: 'option', active: true }] },
+      { key: 'alert', role: 'alertdialog', label: 'Delete selection?' },
+    ],
+  };
+  const w: Widget = { ...menu(), accessibleTree: { read: () => tree, subscribe: () => () => {} } };
+  hud.add(w);
+  const detach = mirrorFocusedTree(canvas, hud);
+  try {
+    hud.focus(w);
+    const list = document.getElementById(canvas.getAttribute('aria-owns')!)!;
+    const [group, alert] = list.children;
+    expect(list.getAttribute('aria-activedescendant')).toBe(group!.firstElementChild!.id);
+    expect(group!.hasAttribute('aria-activedescendant')).toBe(false);
+    expect(alert!.getAttribute('aria-label')).toBe('Delete selection?');
+  } finally {
+    detach();
+    canvas.remove();
+  }
+});
+
 describe('mirrorFocusedTree of a canvas in a shadow root', () => {
+  it('moves an existing mirror when the disconnected canvas joins a shadow root', () => {
+    const canvas = document.createElement('canvas');
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const hud = createHud();
+    let notify = () => {};
+    const w: Widget = {
+      ...menu(),
+      accessibleTree: {
+        read: () => node,
+        subscribe: (fn) => { notify = fn; return () => {}; },
+      },
+    };
+    hud.add(w);
+    hud.focus(w);
+    const detach = mirrorFocusedTree(canvas, hud);
+    try {
+      const id = canvas.getAttribute('aria-owns')!;
+      const mirror = document.getElementById(id);
+      expect(mirror).not.toBeNull();
+      shadow.appendChild(canvas);
+      notify();
+      expect(shadow.getElementById(id)).toBe(mirror);
+    } finally {
+      detach();
+      host.remove();
+    }
+  });
+
   it('puts the mirror in that root, where the canvas and the nested menu can refer to it', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);

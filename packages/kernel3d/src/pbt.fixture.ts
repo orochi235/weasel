@@ -12,7 +12,7 @@ import type { Viewport3d } from './projection/project';
  *  raises every property's at once, from a fresh seed. A lower count is ignored, since each property's coverage floors were set for its own. */
 export function runs(n: number): { numRuns: number; seed?: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return Number.isFinite(deep) && Math.floor(deep) > n ? { numRuns: Math.floor(deep), seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: n };
+  return Number.isSafeInteger(deep) && deep > n ? { numRuns: deep, seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

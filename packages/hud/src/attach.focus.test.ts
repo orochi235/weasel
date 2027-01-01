@@ -434,3 +434,154 @@ describe('assistive tech', () => {
     expect(region()).toBeNull();
   });
 });
+
+describe('attachment ownership', () => {
+  it('leaves no layer, region, or bound host when reading initial accessibility fails', () => {
+    const other = createHud();
+    const canvas = stubCanvas(el);
+    const w = box('broken', 0, [], {
+      accessibleTree: { read: () => { throw new Error('read failed'); }, subscribe: () => () => {} },
+    }).w;
+    other.add(w);
+    other.focus(w);
+    const regions = document.querySelectorAll('[data-weasel-hud="focus"]').length;
+    expect(() => attachHud(canvas, other, { font: 'sans-serif' })).toThrow('read failed');
+    expect(canvas._layer).toBeUndefined();
+    expect(other.attached).toBe(false);
+    expect(document.querySelectorAll('[data-weasel-hud="focus"]')).toHaveLength(regions);
+  });
+
+  it('reserves the host while the initial focus is being cleared', () => {
+    const other = createHud();
+    const hidden = stubCanvas(el);
+    hidden.shown = false;
+    const replacement = stubCanvas();
+    let rebound = false;
+    const w = box('focused', 0, [], {
+      onFocusChange(focused) {
+        if (focused) return;
+        try {
+          attachHud(replacement, other, { font: 'sans-serif' });
+          rebound = true;
+        } catch {
+          // The first attachment still owns the HUD during this callback.
+        }
+      },
+    }).w;
+    other.add(w);
+    other.focus(w);
+    const end = attachHud(hidden, other, { font: 'sans-serif' });
+    try {
+      expect(rebound).toBe(false);
+      expect(replacement._layer).toBeUndefined();
+    } finally {
+      end();
+    }
+  });
+
+  it('cannot unbind the new host through an old detach function', () => {
+    const next = stubCanvas();
+    hud.unbind();
+    const end = attachHud(next, hud, { font: 'sans-serif' });
+    try {
+      detach();
+      expect(hud.attached).toBe(true);
+      expect(next._layer).toBeDefined();
+    } finally {
+      end();
+    }
+  });
+});
+
+it('does not give focus to a widget while its layer is excluded', () => {
+  const a = box('a', 0);
+  hud.add(a.w);
+  api.shown = false;
+  expect(hud.focus(a.w)).toBe(false);
+  expect(hud.moveFocus('next')).toBeNull();
+  expect(hud.focused).toBeNull();
+});
+
+it('does not let a disposed widget claim the press above a live widget', () => {
+  const a = box('live', 0);
+  const b = box('disposed', 0, [], { disposed: true });
+  hud.add(a.w);
+  hud.add(b.w);
+  press(el, 5, 5);
+  expect(hud.focused).toBe(a.w);
+});
+
+it('uses the pointer claimant cursor beneath a wheel-only widget', () => {
+  hud.add(box('pointer', 0, [], { cursorAt: () => 'pointer' }).w);
+  hud.add(box('wheel', 0, [], { claims: ['wheel'] }).w);
+  expect(api.hitTestExtras(5, 5)?.hit.cursor).toBe('pointer');
+});
+
+it('keeps the default canvas role until its last HUD detaches', () => {
+  const second = attachHud(api, createHud(), { font: 'sans-serif' });
+  try {
+    expect(el.getAttribute('role')).toBe('application');
+    detach();
+    expect(el.getAttribute('role')).toBe('application');
+  } finally {
+    second();
+  }
+  expect(el.hasAttribute('role')).toBe(false);
+});
+
+it('releases the layer and host when a hovered widget throws on leave', () => {
+  const w = box('hovered', 0, [], {
+    onPointer: (event) => { if (event.type === 'hoverleave') throw new Error('leave failed'); },
+  }).w;
+  hud.add(w);
+  api._layer?.onUncapturedMove?.(5, 5, new Event('pointermove') as PointerEvent, IDENTITY_VIEW, { width: 200, height: 200 });
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    detach();
+    expect(log).toHaveBeenCalledWith('weasel-hud: cleanup threw', expect.any(Error));
+    expect(api._layer).toBeUndefined();
+    expect(hud.attached).toBe(false);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it('releases the binding when a focused widget throws on blur', () => {
+  const w = box('focused', 0, [], {
+    onFocusChange: (focused) => { if (!focused) throw new Error('blur failed'); },
+  }).w;
+  hud.add(w);
+  hud.focus(w);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    hud.unbind();
+    expect(log).toHaveBeenCalledWith('weasel-hud: widget.onFocusChange threw', expect.any(Error));
+    expect(api._layer).toBeUndefined();
+    expect(hud.attached).toBe(false);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it('moves the focus mirror on a frame even if the widget tree did not change', () => {
+  const w = box('mirror', 0, [], {
+    accessibleTree: {
+      read: () => ({ key: 'list', role: 'listbox' }),
+      subscribe: () => () => {},
+    },
+  }).w;
+  hud.add(w);
+  hud.focus(w);
+  const id = el.getAttribute('aria-owns')!;
+  const mirror = document.getElementById(id);
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  try {
+    shadow.appendChild(el);
+    vi.mocked(api.subscribeFrame).mock.calls[0]![0](0);
+    expect(mirror).not.toBeNull();
+    expect(shadow.getElementById(id)).toBe(mirror);
+  } finally {
+    host.remove();
+  }
+});

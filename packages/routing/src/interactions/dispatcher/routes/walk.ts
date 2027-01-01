@@ -16,7 +16,7 @@ import { assembleEntries, scopeBindings } from '../../../contributions/assemble'
 import type { DispatcherContext } from '../contract/dispatcherApi';
 import type { WalkStep } from '../records/dispatchRecord';
 import { createFirstSeen } from '../records/firstSeen';
-import { carriedBy, gatePointOf, isBroadcast, pressIdOf } from '../surface/inputFacts';
+import { carriedBy, gatePointOf, immediateRunParams, isBroadcast, pressAffordanceOf, pressIdOf } from '../surface/inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchOutcome, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred } from './matcher';
@@ -28,7 +28,7 @@ import {
 /** What running a candidate came to: `'fired'` ends the walk, `'empty-handle'`
  *  falls through to the next candidate. */
 export type AttemptResult = 'fired' | 'empty-handle';
-/** `params` are the binding's, as resolved for the gate that passed: an immediate action runs with exactly those. */
+/** Immediate params include the event and binding data seen by the gate. */
 export type Attempt = (
   match: MatchResult, action: Action, deps: ActionDeps, params: Record<string, unknown> | undefined,
 ) => AttemptResult;
@@ -288,9 +288,15 @@ export function walk(
       judged.settled = push({ kind: 'barred', reason: 'dependency-threw' });
       continue;
     }
+    const immediate = action.invoker?.timing === 'immediate';
+    const runParams = immediate && (action.enabled || (attempt && stop === 'exhausted'))
+      ? immediateRunParams(event, params, { action, binding: match.binding, viewId: ctx.viewId, apple: ctx.apple })
+      : params;
     const enabled = action.enabled && judged.ran.length === 0
       ? gateEnabled(action, () => {
-        const args = [deps, gatePointOf(event), carriedBy(event), params, ctx.viewId] as const;
+        const affordance = action.invoker?.timing === 'ongoing' ? pressAffordanceOf(event) : undefined;
+        const gateParams = affordance === undefined ? runParams : { ...params, affordance };
+        const args = [deps, gatePointOf(event), carriedBy(event), gateParams, ctx.viewId] as const;
         const pressId = pressIdOf(event);
         return pressId === undefined ? [...args] : [...args, pressId];
       })
@@ -306,7 +312,7 @@ export function walk(
     const walked = push({ kind: 'outranked' });
     judged.ran.push({ invocation: invocationOf(match, action), walked });
     if (stop !== 'exhausted') continue;
-    if (attempt && attempt(match, action, deps, params) === 'empty-handle') {
+    if (attempt && attempt(match, action, deps, runParams) === 'empty-handle') {
       walked.step = { kind: 'empty-handle' };
       continue;
     }

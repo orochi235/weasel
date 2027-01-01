@@ -1,3 +1,4 @@
+import { widgetShowing } from './widget';
 import { depsUnchanged, type RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath } from '@weasel-js/geom';
@@ -25,7 +26,7 @@ export function createLayerDraw(
     // Pass 1: interiors. All content precedes all frames so one window's
     // content can never paint over another window's border.
     for (const w of hud.widgets()) {
-      if (w.hidden || !w.content || !w.contentRect) continue;
+      if (!widgetShowing(w) || !w.content || !w.contentRect) continue;
       const rect = w.contentRect;
       if (rect.width <= 0 || rect.height <= 0) continue;
       const children = w.content({
@@ -41,13 +42,13 @@ export function createLayerDraw(
     // Pass 2: frames.
     const f = hud.focused;
     for (const w of hud.widgets()) {
-      if (w.hidden) continue;
+      if (!widgetShowing(w)) continue;
       // `focusVisible` is the HUD's, which any widget's draw may read, focused or not.
       const focus = (f === w ? 1 : 0) + (hud.focusVisible ? 2 : 0);
       for (const cmd of cachedCommands(cache, w, ctx, focus)) out.push(cmd);
     }
     // Pass 3: the focus ring, over every frame so a neighbor can't hide it.
-    if (f && hud.focusVisible && !f.hidden && f.focusRing !== false) out.push(focusRing(f, theme['--wzl-focus-ring']));
+    if (f && hud.focusVisible && widgetShowing(f) && f.focusRing !== false) out.push(focusRing(f, theme['--wzl-focus-ring']));
     return out;
   };
 }
@@ -66,23 +67,24 @@ function cachedCommands(
   // Text is measured by estimate until its face loads, and by whichever shaper and bidi engine are installed.
   const faces = faceGeneration(), engines = textEngineGeneration();
   const hit = cache.get(w);
-  if (hit && hit.focus === focus && hit.tokens === ctx.tokens && hit.color === ctx.color && hit.font === ctx.defaultFont
+  const depsSame = hit !== undefined && depsUnchanged(hit.deps, deps);
+  if (hit && depsSame && hit.focus === focus && hit.tokens === ctx.tokens && hit.color === ctx.color && hit.font === ctx.defaultFont
     && hit.direction === ctx.direction && hit.faces === faces && hit.engines === engines
     && hit.canvasWidth === ctx.dims.width && hit.canvasHeight === ctx.dims.height
-    && hit.x === b.x && hit.y === b.y && hit.width === b.width && hit.height === b.height
-    && depsUnchanged(hit.deps, deps)) {
+    && hit.x === b.x && hit.y === b.y && hit.width === b.width && hit.height === b.height) {
     return hit.cmds;
   }
+  const snapshot = depsSame ? hit!.deps : deps.slice();
   const cmds = w.draw(ctx);
   if (!hit) {
     cache.set(w, {
-      deps, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont, direction: ctx.direction, faces, engines,
+      deps: snapshot, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont, direction: ctx.direction, faces, engines,
       canvasWidth: ctx.dims.width, canvasHeight: ctx.dims.height, x: b.x, y: b.y, width: b.width, height: b.height,
     });
     return cmds;
   }
   // Refilled in place, so a widget redrawn every frame leaves no entry behind.
-  hit.deps = deps; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.color = ctx.color; hit.font = ctx.defaultFont; hit.direction = ctx.direction;
+  hit.deps = snapshot; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.color = ctx.color; hit.font = ctx.defaultFont; hit.direction = ctx.direction;
   hit.faces = faces; hit.engines = engines;
   hit.canvasWidth = ctx.dims.width; hit.canvasHeight = ctx.dims.height; hit.x = b.x; hit.y = b.y; hit.width = b.width; hit.height = b.height;
   return cmds;
