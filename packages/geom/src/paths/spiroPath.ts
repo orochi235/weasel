@@ -47,7 +47,7 @@ const MAX_PIECES = 1024;
 
 interface Piece { end: EulerSegment; c1: Point; c2: Point }
 interface Fit { pieces: Piece[]; worst: number; unstored: number }
-interface Miss { length: number; error: number; pieces: number; precision: boolean }
+interface Miss { length: number; error: number; pieces: number; precision: Point | null }
 
 const storedAt = (frame: Point, p: Point): Point => ({
   x: frame.x + Math.fround(p.x - frame.x),
@@ -79,7 +79,7 @@ function cubicPieces(spiral: EulerSegment, tol: number, frame: Point, misses: Mi
     if (fit.worst <= limit) return fit.pieces;
     const precision = endError > limit || fit.unstored <= limit / 8;
     if (precision || m === MAX_PIECES) {
-      misses.push({ length: spiral.length, error: best.worst, pieces: best.pieces.length, precision });
+      misses.push({ length: spiral.length, error: best.worst, pieces: best.pieces.length, precision: precision ? spiral.p0 : null });
       return best.pieces;
     }
     // Past the stepped counts the fit error falls about as m⁻⁴.
@@ -103,7 +103,7 @@ function contourAnchors(
     if (!segment.spiral) {
       const length = distance(segment.from, segment.to);
       const error = Math.max(distance(segment.from, storedAt(frame, segment.from)), distance(segment.to, storedAt(frame, segment.to)));
-      if (length > 0 && error > tol * length) misses.push({ length, error, pieces: 1, precision: true });
+      if (length > 0 && error > tol * length) misses.push({ length, error, pieces: 1, precision: segment.from });
       return;
     }
     const pieces = cubicPieces(segment.spiral, tol, frame, misses);
@@ -137,11 +137,16 @@ export function spiroToPath(contours: readonly SpiroContour[], options: SpiroToP
   const original = options.like?.origin ?? originFor(points.flatMap(({ x, y }) => [x, y]));
   let fitted = fitContours(solved, tol, original, options.like);
   if (!original && fitted.path.origin) fitted = fitContours(solved, tol, fitted.path.origin, options.like);
-  if (fitted.misses.some(({ precision }) => precision)) {
-    const center = boundsCenter(points);
-    if (center && (center.x !== original?.x || center.y !== original?.y)) {
-      const rebased = fitContours(solved, tol, center, options.like);
+  const precision = fitted.misses.reduce<Miss | undefined>((worst, miss) => (
+    miss.precision && (!worst || miss.error / miss.length > worst.error / worst.length) ? miss : worst
+  ), undefined)?.precision;
+  if (precision) {
+    const near = { x: Math.round(precision.x), y: Math.round(precision.y) };
+    for (const frame of [boundsCenter(points), near]) {
+      if (!frame || (frame.x === fitted.path.origin?.x && frame.y === fitted.path.origin?.y)) continue;
+      const rebased = fitContours(solved, tol, frame, options.like);
       if (worstMiss(rebased.misses) < worstMiss(fitted.misses)) fitted = rebased;
+      if (fitted.misses.length === 0) break;
     }
   }
   const { subs, path, ats, misses } = fitted;
