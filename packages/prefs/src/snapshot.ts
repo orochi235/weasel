@@ -32,9 +32,8 @@ export interface Snapshot {
   unset: ReadonlySet<string>;
   /** The leaves now auto, unpinned. */
   auto: ReadonlySet<string>;
-  /** The trees read under other options than the selectors' own, by the options named. Every one is kept, since a reader
-   *  through `useSyncExternalStore` renders without end where its tree is made anew. */
-  underAt: Map<string, Record<string, unknown>>;
+  /** The trees read under other options than the selectors' own, kept while a reader can observe their identity. */
+  underAt: Map<string, WeakRef<Record<string, unknown>>>;
 }
 
 /** What a store reads its snapshots from. */
