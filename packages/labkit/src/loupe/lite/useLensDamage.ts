@@ -25,12 +25,8 @@ interface Drawn {
   at: Box;
 }
 
-/** Whether two boxes are the same, to the half pixel a host's own scroll can leave them apart. */
 const sameBox = (a: Box, b: Box): boolean =>
-  Math.abs(a.left - b.left) < 0.5 &&
-  Math.abs(a.top - b.top) < 0.5 &&
-  Math.abs(a.width - b.width) < 0.5 &&
-  Math.abs(a.height - b.height) < 0.5;
+  a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 
 /** Redraws the tiles under each drawn lens box; false, redrawing nothing, with no damage to report to. A host that has
  *  moved since may have carried the tiles along, as in one scroller, or slid over them, so both the client box the lens
