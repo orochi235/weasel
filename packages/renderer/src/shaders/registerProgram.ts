@@ -171,9 +171,10 @@ export function getProgramSource(id: string): ProgramSource | null {
  *   renderer that compiled the old source recompiles on its next frame and
  *   deletes the program it replaces; a `<Canvas shaders>` naming the id repaints
  *   to show it. If the new source fails to compile, the renderer logs the error
- *   once and keeps drawing the old one. WebGPU answers for a WGSL source only
- *   after the frame that compiled it, so there the old one also draws until the
- *   GPU has accepted the new one in every state the old one is drawn in.
+ *   once and keeps drawing the old one. WebGPU keeps the old program until
+ *   the GPU accepts the new one in every state the old one is drawn in.
+ *   Use `WeaselRenderer.registerProgramAsync()` to start compilation and wait
+ *   for the result while rendering is paused.
  * - The registration lasts for the module's lifetime. To remove it later,
  *   register through `programSourceRegistry.register`, which returns the release.
  *
