@@ -11128,6 +11128,9 @@ Calls the lanes made without a ruling:
   a store skips one, since it has no path to be read by (`react.testing` D38).
 - 2027-01-01 (the ruling's direction, scour fix 2657): Settings overrides use the same keys as settings paths.
   Number and symbol keys are unsettable, and optional leaves have readable paths (`react.dom-sync` D17).
+- 2027-01-01 (the ruling's direction, scour fix 2657): When a kept element returns through an unobserved shadow root,
+  `inertOutside` restores its claims on the next shared placement check, about once a second in a visible document
+  (`react.dom-sync` D5).
 ## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
 
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first

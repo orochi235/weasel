@@ -34,7 +34,7 @@ export function layoutRootsOf(el: Element): Set<Root> {
 
 /** Open shadow roots that lay out nothing on `el`'s chain but would on a slot change: a host's that has a child of its
  *  own on the chain in no slot. */
-function slottableRootsOf(el: Element): Root[] {
+export function slottableRootsOf(el: Element): Root[] {
   const roots: Root[] = [];
   for (let at: Element | null = el; at; at = laidOutIn(at)) {
     const shadow = at.assignedSlot ? null : at.parentElement?.shadowRoot;
@@ -46,28 +46,28 @@ function slottableRootsOf(el: Element): Root[] {
 const changesOf = createPart((root: Root) => {
   const doc = root.nodeType === 9 ? root as Document : root.ownerDocument;
   const Observer = doc?.defaultView?.MutationObserver ?? globalThis.MutationObserver;
-  const checks = createEmitter();
-  const changed = checks.emit;
-  const observer = Observer && new Observer(() => changed());
-  return createHolds<() => void>((check) => {
+  const checks = createEmitter<[slotChanged: boolean]>();
+  const slotChanged = () => checks.emit(true);
+  const observer = Observer && new Observer(() => checks.emit(false));
+  return createHolds<(slotChanged: boolean) => void>((check) => {
     const idle = checks.size === 0;
     const off = checks.subscribe(check);
     if (idle) {
       observer?.observe(root, { childList: true, subtree: true });
       // A child moved between slots by its `slot` attribute changes no child list.
-      root.addEventListener('slotchange', changed);
+      root.addEventListener('slotchange', slotChanged);
     }
     return () => {
       off();
       if (checks.size > 0) return;
       observer?.disconnect();
-      root.removeEventListener('slotchange', changed);
+      root.removeEventListener('slotchange', slotChanged);
     };
   });
 });
 
-export function watchRoots(roots: readonly Root[], check: () => void): () => void {
-  const stops = roots.map((root) => changesOf(root).hold(check));
+export function watchRoots(roots: Iterable<Root>, check: (slotChanged: boolean) => void): () => void {
+  const stops = Array.from(roots, (root) => changesOf(root).hold(check));
   return () => { for (const stop of stops) stop(); };
 }
 

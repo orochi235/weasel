@@ -1,6 +1,7 @@
 import type { Claim } from '@weasel-js/registry';
 import { claimAttribute } from './claimAttribute';
-import { laidOutIn, rootsOf } from './elementRoots';
+import { laidOutIn, layoutRootsOf, rootsOf, slottableRootsOf, watchRoots } from './elementRoots';
+import { recheckSlowly } from './slowRecheck';
 
 const OVERLAY = 'data-weasel-overlay';
 
@@ -21,74 +22,115 @@ function follows(el: Element, kept: Element): boolean {
   return false;
 }
 
-/** What the kept elements ask for as they stand: what to hold inert, and where a change would alter that. */
 interface Plan {
   inert: Set<Element>;
-  /** Nodes whose child lists decide the plan. */
-  parents: Set<Node>;
-  /** Of those, the ones whose children are held or left by it. */
   settled: Set<ParentNode>;
-  /** Trees to watch whole, for a detached element to come back to. */
-  trees: Set<Node>;
 }
 
-function settle(parent: ParentNode, branches: ReadonlySet<Element>, outside: readonly Element[], plan: Plan): void {
+function belongsUnder(child: Element, root: Element, kept: ReadonlyMap<Element, readonly Element[]>): boolean {
+  let under = false;
+  for (let at: Element | null = child; at; at = laidOutIn(at)) {
+    if (kept.has(at)) return false;
+    if (at === root) under = true;
+  }
+  return under;
+}
+
+function settle(
+  parent: ParentNode, branches: ReadonlySet<Element>, outside: readonly Element[],
+  root: Element, kept: ReadonlyMap<Element, readonly Element[]>, plan: Plan,
+): void {
   plan.settled.add(parent);
-  plan.parents.add(parent);
   let above = false;
   for (const child of Array.from(parent.children)) {
     if (branches.has(child)) above = true;
-    else if (!child.hasAttribute(OVERLAY) || !(above || outside.some((el) => follows(child, el)))) plan.inert.add(child);
+    else if (belongsUnder(child, root, kept)
+      && (!child.hasAttribute(OVERLAY) || !(above || outside.some((el) => follows(child, el))))) plan.inert.add(child);
   }
 }
 
-/** Adds to `plan` what `keep` asks for under `root`. `homes` holds the trees each kept element was last in. */
-function planUnder(root: Element, keep: readonly Element[], homes: ReadonlyMap<Element, readonly Node[]>, plan: Plan): void {
-  const chains = new Map(keep.map((el) => [el, chainOf(el)]));
-  // Only the outermost kept elements decide anything: a member another contains is kept with it.
-  const outer = keep.filter((el) => !chains.get(el)!.some((at) => at !== el && chains.has(at)));
+function planUnder(root: Element, kept: ReadonlyMap<Element, readonly Element[]>, plan: Plan): void {
   const above = chainOf(root);
-  const watchPlace = (chain: readonly Element[]): void => {
-    for (const at of chain) if (at.parentNode) plan.parents.add(at.parentNode);
-  };
   const branches = new Set<Element>();
   const parents = new Set<ParentNode>();
   const outside: Element[] = [];
-  let whole = false;
-  for (const el of outer) {
-    const chain = chains.get(el)!;
-    if (above.includes(el)) {
-      whole = true;
-      watchPlace(above);
-    } else if (chain.includes(root)) {
+  for (const [el, chain] of kept) {
+    if (!el.isConnected || chain.some((at) => at !== el && kept.has(at))) continue;
+    if (above.includes(el)) return;
+    if (chain.includes(root)) {
       for (const at of chain.slice(0, chain.indexOf(root))) {
         branches.add(at);
         parents.add(at.parentNode as ParentNode);
       }
-    } else if (el.isConnected) {
+    } else {
       outside.push(el);
-      watchPlace([...chain, ...above]);
       parents.add(root);
       if (root.shadowRoot) parents.add(root.shadowRoot);
-    } else {
-      for (const tree of [root, el.ownerDocument, ...(homes.get(el) ?? [])]) plan.trees.add(tree);
     }
   }
-  if (whole) return;
-  for (const parent of parents) settle(parent, branches, outside, plan);
+  for (const parent of parents) settle(parent, branches, outside, root, kept, plan);
 }
 
-/** How to watch each node `plan` names, in one set of options: observing a node again replaces the options it had. */
-function watchesFor(plan: Plan): Map<Node, MutationObserverInit> {
-  const watches = new Map<Node, MutationObserverInit>();
-  const add = (node: Node, options: MutationObserverInit) => watches.set(node, { ...watches.get(node), ...options });
-  for (const parent of plan.parents) add(parent, { childList: true });
-  for (const tree of plan.trees) add(tree, { childList: true, subtree: true });
-  for (const parent of plan.settled) {
-    // An overlay mark lifts a child above the kept one, and a slot's name or a child's own moves what it lays out.
-    for (const child of Array.from(parent.children)) add(child, { attributeFilter: [OVERLAY, 'slot', 'name'] });
+function planFor(chains: ReadonlyMap<Element, readonly Element[]>, explicitRoot?: Element): Plan {
+  const groups = new Map<Element, Map<Element, readonly Element[]>>();
+  for (const [el, chain] of chains) {
+    const root = explicitRoot ?? el.ownerDocument.body ?? el.ownerDocument.documentElement;
+    let group = groups.get(root);
+    if (!group) groups.set(root, group = new Map());
+    group.set(el, chain);
   }
-  return watches;
+  const plan: Plan = { inert: new Set(), settled: new Set() };
+  for (const [root, group] of groups) planUnder(root, group, plan);
+  return plan;
+}
+
+function watchSiblings(observer: MutationObserver, settled: ReadonlySet<ParentNode>): void {
+  observer.disconnect();
+  for (const parent of settled) {
+    observer.observe(parent, { childList: true, attributeFilter: [OVERLAY] });
+    for (const child of Array.from(parent.children)) {
+      if (!settled.has(child)) observer.observe(child, { attributeFilter: [OVERLAY] });
+    }
+  }
+}
+
+interface Placement {
+  chain: readonly Element[];
+  doc: Document;
+  connected: boolean;
+}
+
+function stoodStill(el: Element, was: Placement): boolean {
+  if (el.ownerDocument !== was.doc || el.isConnected !== was.connected) return false;
+  let index = 0;
+  for (let at: Element | null = el; at; at = laidOutIn(at)) {
+    if (at !== was.chain.at(index++)) return false;
+  }
+  return index === was.chain.length;
+}
+
+function watchPlacement(targets: ReadonlySet<Element>, update: () => void): () => void {
+  const placements = new Map<Element, Placement>();
+  const roots = new Set<Document | ShadowRoot>();
+  const documents = new Set<Document>();
+  for (const el of targets) {
+    const doc = el.ownerDocument;
+    placements.set(el, { chain: chainOf(el), doc, connected: el.isConnected });
+    documents.add(doc);
+    roots.add(doc);
+    for (const root of layoutRootsOf(el)) roots.add(root);
+    for (const root of slottableRootsOf(el)) roots.add(root);
+  }
+  const moved = () => {
+    for (const [el, was] of placements) if (!stoodStill(el, was)) return true;
+    return false;
+  };
+  const stopRoots = watchRoots(roots, (slotChanged) => { if (slotChanged || moved()) update(); });
+  const stops = Array.from(documents, (doc) => recheckSlowly(doc, () => { if (moved()) update(); }));
+  return () => {
+    stopRoots();
+    for (const stop of stops) stop();
+  };
 }
 
 /**
@@ -109,8 +151,9 @@ function watchesFor(plan: Plan): Map<Node, MutationObserverInit> {
 export function inertOutside(keep: readonly Element[], root?: Element): () => void {
   const kept = [...keep];
   const made = new Map<Element, Claim<string>>();
-  const homes = new Map<Element, readonly Node[]>();
+  const targets = new Set(root ? [...kept, root] : kept);
   let live = true;
+  let unwatch = () => {};
   const observer = new MutationObserver(() => update());
   const release = (el: Element): void => {
     const claim = made.get(el);
@@ -118,10 +161,8 @@ export function inertOutside(keep: readonly Element[], root?: Element): () => vo
     claim?.release();
   };
   const update = (): void => {
-    for (const el of kept) if (el.isConnected) homes.set(el, rootsOf(el));
-    const plan: Plan = { inert: new Set(), parents: new Set(), settled: new Set(), trees: new Set() };
-    const rootOf = (el: Element): Element => root ?? el.ownerDocument.body ?? el.ownerDocument.documentElement;
-    for (const top of new Set(kept.map(rootOf))) planUnder(top, kept.filter((el) => rootOf(el) === top), homes, plan);
+    if (!live) return;
+    const plan = planFor(new Map(kept.map((el) => [el, chainOf(el)])), root);
     for (const el of [...made.keys()]) if (!plan.inert.has(el)) release(el);
     for (const el of plan.inert) {
       if (!live) return;
@@ -131,12 +172,14 @@ export function inertOutside(keep: readonly Element[], root?: Element): () => vo
       else claim.release();
     }
     if (!live) return;
-    observer.disconnect();
-    for (const [node, options] of watchesFor(plan)) observer.observe(node, options);
+    watchSiblings(observer, plan.settled);
+    unwatch();
+    unwatch = watchPlacement(targets, update);
   };
   update();
   return () => {
     live = false;
+    unwatch();
     observer.disconnect();
     for (const el of [...made.keys()]) release(el);
   };
