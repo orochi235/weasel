@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
 import { f } from '../config/builder';
@@ -337,6 +338,20 @@ describe('<ControlMatrix>', () => {
     setup({ onColumnClick });
     fireEvent.click(screen.getByRole('button', { name: 'Window' }));
     expect(onColumnClick).toHaveBeenCalledWith(columns[1]);
+  });
+
+  it.each([undefined, 'Editing is paused'])('holds column header callbacks under Disabled (%s)', (reason) => {
+    const onColumnClick = vi.fn();
+    render(
+      <Disabled reason={reason}>
+        <ControlMatrix {...{ schema, columns, rows, config, onColumnClick }} setConfig={vi.fn()} />
+      </Disabled>,
+    );
+    const header = screen.getByRole('button', { name: 'Window' });
+    if (reason) expect(header).toHaveAttribute('aria-disabled', 'true');
+    else expect(header).toBeDisabled();
+    fireEvent.click(header);
+    expect(onColumnClick).not.toHaveBeenCalled();
   });
 
   it('draws plain headers without onColumnClick', () => {
