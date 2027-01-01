@@ -34,12 +34,11 @@ function resized<C>(
       if (body.data.aim === 'follow' && scene.overrides.read(ids.reticle)?.pose) continue;
       heldAtStart.delete(ids.reticle);
     }
-    const at =
-      (poses.get(ids.reticle) as RectPose | undefined) ??
-      (drawn ? effectivePose(scene, reticle) : reticle.pose);
+    const written = poses.get(ids.reticle) as RectPose | undefined;
+    const at = written ?? (drawn ? effectivePose(scene, reticle) : reticle.pose);
     const factor = drawn ? shownSettingsOf(scene, ids.lensId)?.factor : body.data.factor;
     const next = patchAt(pose as RectPose, factor ?? body.data.factor, centerOf(at));
-    if (!sameSize(next, at)) out.push({ id: ids.reticle, pose: next });
+    if ((drawn && !written) || !sameSize(next, at)) out.push({ id: ids.reticle, pose: next });
   }
   return out;
 }

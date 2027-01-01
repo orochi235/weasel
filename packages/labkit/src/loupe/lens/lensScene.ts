@@ -188,11 +188,12 @@ export function aimAt<C>(
   scene: LensScene<C>,
   lensId: string,
   at: LoupePoint,
+  bodyBase?: RectPose,
 ): { id: string; pose: RectPose } | null {
   const id = aimedNodeOf(scene, lensId);
   const body = scene.get(idsFor(lensId).body);
   if (id === null || !body) return null;
-  if (id === body.id) return { id, pose: patchAt(effectivePose(scene, body), 1, at) };
+  if (id === body.id) return { id, pose: patchAt(bodyBase ?? body.pose, 1, at) };
   const pose = reticleAt(scene, lensId, at);
   return pose === null ? null : { id, pose };
 }
@@ -206,7 +207,7 @@ export function keepHeldOps<C>(
 ): Op[] {
   const node = held && scene.get(held.id as never);
   return node && held
-    ? [coreOps.setPose({ id: node.id, from: node.pose, to: { ...held.pose }, label })]
+    ? [coreOps.setPose({ id: node.id, from: node.pose, to: { ...node.pose, ...patchAt(node.pose, 1, center(held.pose)) }, label })]
     : [];
 }
 

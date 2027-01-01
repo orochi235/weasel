@@ -1,7 +1,7 @@
 import type { PoseHold, RectPose } from '@weasel-js/core';
 import { watchMoves } from '../watchMoves';
 import type { LensAttachment } from './LensOverlay';
-import { aimAt, settingsOf } from './lensScene';
+import { aimAt, lensIdsOf, settingsOf } from './lensScene';
 import type { LensScene, LoupePoint } from './lensTypes';
 
 const samePose = (a: RectPose, b: RectPose): boolean =>
@@ -84,8 +84,11 @@ export function createFollowHolds<C>(
     const held = holds.get(lensId);
     const frame = frameOf();
     const at = held && frame && toScene(held.client, frame);
-    const aimed = at && aimAt(scene, lensId, at);
-    if (!held || !aimed) return;
+    if (!held || !at) return;
+    const ids = held.aim === 'glass' ? lensIdsOf(scene, `${lensId}:body`) : null;
+    const bodyBase = ids && held.hold.others().get(ids.body);
+    const aimed = aimAt(scene, lensId, at, bodyBase || undefined);
+    if (!aimed) return;
     // Against this hold's own pose, not the folded one: another writer's matching pose would leave it unpublished.
     if (held.set?.id === aimed.id && samePose(held.set.pose, aimed.pose)) return;
     held.set = aimed;
