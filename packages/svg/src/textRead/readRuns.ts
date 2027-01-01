@@ -10,7 +10,7 @@ import { placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { raiseRuns } from './glyphRises';
 import { type Piece, planLines } from './linePlan';
 import { flatParts } from './flatText';
-import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
+import { glyphCount, isCharacterData, type KeptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
 import { strokeScale } from '../properties/lengths';
 import { lineHeightOf } from '../properties/propertyLengths';
 import { fontSizeOf } from '../properties/fontSize';
@@ -45,6 +45,7 @@ export function readRuns(
   textStyle: TextStyle,
   gradients: GradientTable,
   leafStyle: StyleContext,
+  kept: KeptText,
   onWarn: (m: string) => void,
 ): { runs: StyledRun[]; lead: number; firstX?: number; runsFrom?: (SvgAnimatedFrom | null)[] } {
   const runLines: StyledRun[][] = [[]];
@@ -60,7 +61,7 @@ export function readRuns(
   // Every run is read, and every line opened, before any is placed: the text's
   // `x` list is folded into spacing by measuring together the runs it reaches.
   const styled = new ChainStyle(el, gradients, leafStyle, textStyle, fontSize, onWarn);
-  const pieces = planLines(el, piecesOf(el, styled, inheritedShift, onWarn), tracker, onWarn, lengthSize);
+  const pieces = planLines(el, piecesOf(el, styled, inheritedShift, kept, onWarn), tracker, onWarn, lengthSize);
   const shifts = new TextShifts(el, onWarn, pieces, textStyle, lengthSize);
   let afterText = false;
   for (const { tspan: sp, run, lines, rises } of pieces) {
@@ -106,9 +107,8 @@ function unpainted(run: StyledRun): StyledRun {
 
 /** The runs of `el`'s children, in order, each with the view of the tspan that places it. */
 function piecesOf(
-  el: Element, styled: ChainStyle, inheritedShift: Pick<StyledRun, 'script' | 'baselineShift'>, onWarn: (m: string) => void,
+  el: Element, styled: ChainStyle, inheritedShift: Pick<StyledRun, 'script' | 'baselineShift'>, kept: KeptText, onWarn: (m: string) => void,
 ): Piece[] {
-  const kept = keptText(el);
   // An `em` in a tspan's own lists is of its size in the text's cascade, which a `<use>` may have set.
   const sizeOf = (e: Element): number => {
     const chain: Element[] = [];
