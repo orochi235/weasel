@@ -13,6 +13,7 @@ export function CurveRow({
   value,
   write,
   draft,
+  cancel,
   disabled,
   row,
 }: {
@@ -20,6 +21,7 @@ export function CurveRow({
   value: unknown;
   write: (value: unknown) => void;
   draft: ((value: unknown) => void) | undefined;
+  cancel: (() => void) | undefined;
   disabled: boolean;
   row: Omit<PropertyRowProps, 'children'>;
 }) {
@@ -45,7 +47,7 @@ export function CurveRow({
         step={extra<number>(leaf, 'step') ?? 0.01}
         defaults={Array.isArray(fallback) ? (fallback as number[]) : undefined}
         onChange={write}
-        {...(draft ? { onInput: draft } : {})}
+        {...(draft ? { onInput: draft, onCancel: cancel } : {})}
         disabled={disabled}
         disabledReason={leaf.disabledReason}
       />

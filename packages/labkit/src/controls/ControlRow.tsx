@@ -343,6 +343,7 @@ function LeafRow<TC extends Record<string, unknown>>({
           value={value}
           write={write}
           draft={draft}
+          cancel={cancel}
           disabled={disabled}
           row={row}
         />
