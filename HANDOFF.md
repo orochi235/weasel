@@ -18,10 +18,10 @@ Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going"
   stopped by that failure, so **no jsdom run of this batch has finished since `main` was merged in**.
 - The cause was scour's 3851d28191, which came in with `main` and is on local `main` now: a narrow editor scrolled rather than its panes giving way. d5ad226fc9 fixes it on the batch
   (`fitPanes.ts`, `paneWidths.ts` in prefs-editor) and keeps what scour's fix was for, a splitter that reports the width its pane has. This session's call, in `docs/unruled.md`; Mike was told.
-- d5ad226fc9 passed its jsdom tests and draw's e2e and failed four of prefs-editor's browser tests: it counted the shelf's horizontal splitter in the room it took off. 87a51a2406 fixes that, and
-  prefs-editor's browser tests are running on it into `~/.local/state/weasel-batch-0101c/fix2/` (`all.log` holds the exit line). The typecheck and lint of d5ad226fc9 are in `fix/checks2.log`.
-- `main` is merged in as of scour's 2669 landing. Next, once `fix2` is green: write the new tip to `sha`, move `batch.log` aside, and start `run.sh` again detached. Green, land it as below
-  and send the todo pass the landed sha, the tested sha, and the job ids: it is waiting to push.
+- d5ad226fc9 counted the shelf's horizontal splitter in the room it took off; 87a51a2406 fixes that, and all of prefs-editor's browser tests pass on it.
+- The third whole run is out, on the sha in `~/.local/state/weasel-batch-0101c/sha`, into `batch.log` there (checks first, then the run; `batch-exit:` ends it). It carries `main` and scour's
+  `land/scour2679-group-b1` (faf765bd03), merged ahead of its landing: if scour's own run of that went red, take its repair before landing. Green, land it as below and send the todo pass the
+  landed sha, the tested sha, and the job ids: it is waiting to push.
 - The first run, on d663bd9102, timed out in four browser files (labkit's `LabLightbox`, guide-stoat's `26-text`, chart's `pipeline` and `audio`) on a busy teitou; all four passed in the second.
 
 **Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, and 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children, and site's tests
