@@ -12667,3 +12667,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): a key diagram exposes held state as text in the key slot, without a live
   announcement for each keystroke or a pressed state for a button (ui.components.Keycaps.diagram D31).
+
+## Audit scour fix 2646 (2027-01-01): SVG path length
+
+- 2027-01-01 (the fixer's call, scour fix 2646): a zero SVG `pathLength` with an endless initial gap keeps
+  a round or square zero-length dash at the start of each subpath. A butt cap draws no line, and markers
+  are kept. Treating every endless gap as an invisible stroke was the alternative (`svg.properties` D67).

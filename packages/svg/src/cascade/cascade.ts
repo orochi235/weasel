@@ -22,7 +22,7 @@ import {
 import {
   CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext,
 } from '../stylesheets/stylesheet';
-import { computeFontRelative, fontSizeOf } from '../properties/fontSize';
+import { computeFontRelative, computedFontSize, DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { parseUrlRef } from '../properties/color';
 import { isQuietAttribute } from './attributes';
 import { LayeredValues } from './layered';
@@ -112,7 +112,7 @@ function settledSheet(doc: Document, overrides: Partial<SvgMediaEnvironment>, on
   const first = mediaEnvironmentFor(root, overrides);
   const firstPass = boundSheet({ ...collectRules(doc, first), media: first, rootFontSize: fontSizeOf(EMPTY_STYLE) });
   const size = firstPass.cascadeOf(root).values.get('font-size');
-  const rootFontSize = fontSizeOf(size === undefined ? EMPTY_STYLE : { 'font-size': size });
+  const rootFontSize = size === undefined ? DEFAULT_FONT_SIZE : computedFontSize(size, DEFAULT_FONT_SIZE, DEFAULT_FONT_SIZE, first) ?? DEFAULT_FONT_SIZE;
   const settled = mediaEnvironmentFor(root, overrides, rootFontSize);
   const media = settled.width === first.width && settled.height === first.height ? first : settled;
   return boundSheet({ ...collectRules(doc, media, onWarn), media, rootFontSize, onWarn });
@@ -299,7 +299,12 @@ export function deriveStyle(parent: StyleContext, el: Element): StyleContext {
     else next[prop] = own;
   }
   if (next) {
-    computeFontRelative(next, fontSizeOf(parent));
+    const sheet = documentSheet(el.ownerDocument);
+    const root = el === el.ownerDocument.documentElement;
+    if (root && next['font-size'] !== undefined && computedFontSize(next['font-size'], DEFAULT_FONT_SIZE, DEFAULT_FONT_SIZE, sheet.media) !== undefined) {
+      next['font-size'] = String(sheet.rootFontSize);
+    }
+    computeFontRelative(next, fontSizeOf(parent), sheet.rootFontSize, sheet.media);
     const fw = readProperty('font-weight', next['font-weight']);
     // A child inherits the weight `bolder` or `lighter` computes to, not the keyword.
     if (fw === 'bolder' || fw === 'lighter') {

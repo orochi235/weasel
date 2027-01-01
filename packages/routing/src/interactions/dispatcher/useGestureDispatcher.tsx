@@ -120,7 +120,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     rootTargetRef.current.dispatcher,
     ...(viewsRef.current?.targets() ?? []).map((t) => t.dispatcher),
   ], [rootTargetRef, viewsRef]);
-  const dispatchersChanged = useDispatchersChanged(allDispatchers, views?.subscribe);
+  const dispatchersChanged = useDispatchersChanged(allDispatchers, views);
   const requestRedrawRef = useLatest(requestRedraw);
   const mountedRef = useMountedRef();
   const cursorRef = useLatest({ painted: paintedCursor, sink: cursorSink });
@@ -141,7 +141,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();
-    if (!surface) takePresence(null);
+    if (!enabled || !surface) takePresence(null);
     const attached = attachInput(surface, {
       root: () => rootTargetRef.current,
       views: () => viewsRef.current,
@@ -158,7 +158,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       kitSettings: () => kitSettingsRef.current,
       onClick: () => onClickRef.current,
       onDoubleClick: () => onDoubleClickRef.current,
-      ...takeClicks(surface),
+      takeClicks,
       controls: () => controlsRef.current,
       presses: () => pressesRef.current,
       wheelFirst: () => wheelFirstRef.current?.() === true,
@@ -271,9 +271,12 @@ interface SurfaceClicks {
 }
 
 function useClickMemory(): (surface: HTMLElement | null) => SurfaceClicks {
-  const heldRef = useRef<(SurfaceClicks & { surface: HTMLElement | null }) | null>(null);
+  const heldRef = useRef<(SurfaceClicks & { surface: HTMLElement | null; document: Document | undefined }) | null>(null);
   return useCallback((surface) => {
-    if (heldRef.current?.surface !== surface) heldRef.current = { surface, clicks: { last: null }, doubles: nativeDoubleClicks() };
+    const document = surface?.ownerDocument;
+    if (heldRef.current?.surface !== surface || heldRef.current?.document !== document) {
+      heldRef.current = { surface, document, clicks: { last: null }, doubles: nativeDoubleClicks() };
+    }
     return heldRef.current;
   }, []);
 }
@@ -308,7 +311,7 @@ function useDispatcherOption(given: Dispatcher | undefined): Dispatcher {
 /** A subscription to changes in the hook's dispatchers: the `dispatcher` option swapped, or a view's added or gone. */
 function useDispatchersChanged(
   dispatchers: () => Dispatcher[],
-  viewsChanged: ((listener: () => void) => () => void) | undefined,
+  views: UseGestureDispatcherOptions['views'],
 ): (listener: () => void) => () => void {
   const [changed] = useState(() => createEmitter());
   const announced = useRef<Dispatcher[]>([]);
@@ -320,7 +323,7 @@ function useDispatchersChanged(
     changed.emit();
   }, [dispatchers, changed]);
   useEffect(reconcile);
-  useEffect(() => viewsChanged?.(reconcile), [viewsChanged, reconcile]);
+  useEffect(() => views?.subscribe?.(reconcile), [views, reconcile]);
   return changed.subscribe;
 }
 

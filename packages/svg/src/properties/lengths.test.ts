@@ -139,7 +139,7 @@ describe('a CSS unit on a geometry attribute', () => {
 
   it('reads a stroke-dasharray length in an unconverted unit as its number, as stroke-width does', () => {
     const { nodes, warnings } = parseSvg(
-      `<svg ${NS}><g stroke-dasharray="9 9"><path d="M0 0h10" stroke="#000" stroke-width="5%" stroke-dasharray="5% 2vw"/></g></svg>`,
+      `<svg ${NS}><g stroke-dasharray="9 9"><path d="M0 0h10" stroke="#000" stroke-width="5ch" stroke-dasharray="5ch 2cqw"/></g></svg>`,
     );
     expect(((nodes[0] as SvgGroupNode).children[0] as SvgPathNode).stroke).toMatchObject({ width: 5, dash: [5, 2] });
     expect(warnings).toHaveLength(3);
@@ -315,5 +315,59 @@ describe('a length too large to hold', () => {
   it('sets text in rem against a 16 px root, and its em lengths against that', () => {
     const { nodes } = parseSvg(`<svg ${NS}><text style="font-size: 1.5rem" stroke="#000" stroke-width="0.5em">a</text></svg>`);
     expect(nodes[0]).toMatchObject({ style: { fontSize: 24 }, stroke: { width: 12 } });
+  });
+});
+
+describe('nested viewport sizes', () => {
+  it.each(['-50%', '-20px'])('uses the outer width for invalid nested width %s', (width) => {
+    const { nodes } = parseSvg(`<svg ${NS} viewBox="0 0 400 200"><svg width="${width}"><rect x="50%" width="1" height="1"/></svg></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ x: 200 });
+  });
+
+  it('resolves mixed percentages and lengths against the outer viewport', () => {
+    const { nodes, warnings } = parseSvg(
+      `<svg ${NS} viewBox="0 0 400 200"><svg style="width:calc(100% - 20px); height:100px"><rect width="50%" height="50%"/></svg></svg>`,
+    );
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 190, height: 50 });
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns once for an unconverted nested width', () => {
+    const { nodes, warnings } = parseSvg(
+      `<svg ${NS} viewBox="0 0 400 200"><svg width="2ch"><rect width="50%" height="10"/><rect width="25%" height="10"/></svg></svg>`,
+    );
+    expect(nodes.map((node) => (node as SvgPathNode).path)).toMatchObject([{ width: 200 }, { width: 100 }]);
+    expect(warnings).toEqual([expect.stringContaining('width="2ch"')]);
+  });
+});
+
+describe('contextual font and stroke lengths', () => {
+  it('uses the same viewport font size for text and em-based geometry', () => {
+    const { nodes } = parseSvg(
+      `<svg ${NS} width="400" height="200"><g font-size="5vw"><text>a</text><rect width="1em" height="1"/></g></svg>`,
+    );
+    const [text, rect] = (nodes[0] as SvgGroupNode).children;
+    expect((text as SvgTextNode).style?.fontSize).toBe(20);
+    expect((rect as SvgPathNode).path).toMatchObject({ width: 20 });
+  });
+
+  it('resolves rem against the settled root font size', () => {
+    const { nodes } = parseSvg(`<svg ${NS} font-size="24"><rect width="2rem" height="1"/></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 48 });
+  });
+
+  it('settles root-relative page dimensions without recalculating the root style', () => {
+    const { nodes } = parseSvg(`<svg ${NS} font-size="24" width="10rem" height="50"><rect width="50%" height="1"/></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 120 });
+  });
+
+  it('resolves inherited stroke percentages in each drawing viewport', () => {
+    const { nodes, warnings } = parseSvg(
+      `<svg ${NS} viewBox="0 0 400 400"><g stroke="black" stroke-width="2%" stroke-dasharray="2% 1%" stroke-dashoffset="1%"><path d="M0 0h100"/><svg width="100" height="100"><path d="M0 0h50"/></svg></g></svg>`,
+    );
+    const [outer, inner] = (nodes[0] as SvgGroupNode).children;
+    expect((outer as SvgPathNode).stroke).toMatchObject({ width: 8, dash: [8, 4], dashOffset: 4 });
+    expect((inner as SvgPathNode).stroke).toMatchObject({ width: 2, dash: [2, 1], dashOffset: 1 });
+    expect(warnings).toEqual([]);
   });
 });

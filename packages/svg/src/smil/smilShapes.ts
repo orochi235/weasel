@@ -177,7 +177,7 @@ function latentStrokeOf(el: Element, scale: number, dashScale: number, gradients
   const style = styleAt(el);
   if (readPaint(style, 'stroke', gradients, () => {}, true).kind !== 'none') return undefined;
   const colored: StyleContext = { ...style, stroke: 'black' };
-  const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el, tagOf(el) === 'text' ? 'text' : 'shape'));
+  const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el, tagOf(el) === 'text' ? 'text' : 'shape'), false, false, el);
   if (!stroke) return undefined;
   const { width, cap, join, dash, dashOffset, miterLimit } = scaleStroke(withDashScale(stroke, dashScale), scale);
   return { width, ...(cap ? { cap } : {}), ...(join ? { join } : {}), ...(dash ? { dash } : {}), ...(dashOffset ? { dashOffset } : {}), ...(miterLimit !== undefined ? { miterLimit } : {}) };

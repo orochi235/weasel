@@ -2,7 +2,7 @@
 
 import { resolveScreenLength, type Stroke } from '@weasel-js/core';
 import { DEFAULT_TEXT_STYLE, resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
-import { joinLines, type LineTracker, statesLines } from '../text/tspanLines';
+import { joinLines, type LineTracker, statesLines, writtenByWeasel } from '../text/tspanLines';
 import { appendAll } from '../text/appendAll';
 import { breaksOf, HYPHEN_ATTR, SOFT_HYPHEN } from '../text/hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
@@ -11,14 +11,16 @@ import { raiseRuns } from './glyphRises';
 import { type Piece, planLines } from './linePlan';
 import { flatParts } from './flatText';
 import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
+import { strokeScale } from '../properties/lengths';
+import { lineHeightOf } from '../properties/propertyLengths';
 import { fontSizeOf } from '../properties/fontSize';
 import { inheritedLang, ownLang } from './textLang';
 import type { GradientTable } from '../paint/readGradients';
 import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from '../cascade/cascade';
-import { noteDropped } from '../cascade/dropped';
+import { noteDropped, notePaintOrder } from '../cascade/dropped';
 import { ownOf } from '../cascade/own';
-import { readProperty, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
-import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from '../paint/readPaint';
+import { readProperty, shiftInEms, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
+import { readPaint, readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, corePaint, coreTextFill } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 import { fadeRun } from '../paint/fadePaint';
 import { paintOpacitiesFromOf } from '../smil/smilShapes';
@@ -212,7 +214,7 @@ class ChainStyle {
 
   /** The text's stroke as `chain`, which sets none, inherits it. */
   private textStroke(chain: readonly Element[], nonScaling: boolean): Stroke | undefined {
-    const stroke = readStroke(this.style(chain), this.gradients, this.onWarn, nonScaling, hasPrivateMarkers(this.text));
+    const stroke = readStroke(this.style(chain), this.gradients, this.onWarn, nonScaling, hasPrivateMarkers(this.text), false, this.text);
     return coreStroke(withOutlinedStroke(this.text, stroke));
   }
 
@@ -227,7 +229,7 @@ class ChainStyle {
   private own(chain: readonly Element[], e: Element): StyledRun {
     let own = this.runs.get(e);
     if (own === undefined) {
-      own = readTspanRun(e, this.gradients, this.style(chain.slice(0, chain.indexOf(e))), this.rootSize, this.onWarn);
+      own = readTspanRun(e, this.gradients, this.style(chain.slice(0, chain.indexOf(e))), this.rootSize, this.onWarn, writtenByWeasel(this.text));
       this.runs.set(e, own);
     }
     return own;
@@ -280,7 +282,7 @@ const INITIAL_WORDS = {
 function ownRead<K extends keyof typeof INITIAL_WORDS>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
   const own = ownProp(el, prop);
   const initial = own?.trim().toLowerCase() === 'initial' ? INITIAL_WORDS[prop] : undefined;
-  return readProperty(prop, initial ?? own, onWarn, fontSize);
+  return readProperty(prop, initial ?? own, onWarn, fontSize, prop === 'font-size' ? (unit) => strokeScale(el, unit) : undefined);
 }
 
 function readTspanRun(
@@ -289,6 +291,7 @@ function readTspanRun(
   style: StyleContext,
   rootSize: number,
   onWarn: (m: string) => void,
+  fromWeasel: boolean,
 ): StyledRun {
   const run: StyledRun = { text: '' };
   const tspanStyle = deriveStyle(style, el);
@@ -317,11 +320,11 @@ function readTspanRun(
   // The property does not inherit, so `unset` is `initial`.
   const initialShift = /^(?:initial|unset)$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
   const shift = initialShift ? {} as PropertyValue<'baseline-shift'> : ownOf(el, 'tspan', 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
-  if (shift?.script != null) run.script = shift.script;
-  if (shift?.px != null) run.baselineShift = shift.px / rootSize;
-  else if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
-  // `baseline` or zero replaces a shift an outer tspan set, which `overlay` keeps unless the run sets one.
-  else if (shift && shift.script == null) run.baselineShift = 0;
+  if (shift) {
+    const rise = shiftInEms(shift, rootSize, parentSize, fromWeasel ? undefined : lineHeightOf(tspanStyle));
+    if (rise.script !== undefined) run.script = rise.script;
+    else run.baselineShift = rise.baselineShift ?? 0;
+  }
   const decoration = ownValue(el, 'text-decoration-line', onWarn);
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;
@@ -333,13 +336,19 @@ function readTspanRun(
   const lang = ownLang(el)?.trim();
   // An empty one is kept only where it clears a language around it.
   if (lang || (lang === '' && el.parentElement && inheritedLang(el.parentElement))) run.lang = lang;
-  // Own attributes only, as for the stroke: an inherited fill is the node's already.
-  if (setsOwnFill(el, tspanStyle)) {
-    run.fill = coreTextFill(tspanStyle, gradients, onWarn);
+  const takesFill = setsOwnFill(el, tspanStyle);
+  const takesStroke = setsOwnStroke(el, tspanStyle);
+  const checksOrder = tspanStyle['paint-order'] !== undefined;
+  const quiet = (): void => {};
+  const fill = takesFill || checksOrder ? readPaint(tspanStyle, 'fill', gradients, takesFill ? onWarn : quiet) : undefined;
+  const stroke = takesStroke || checksOrder
+    ? withOutlinedStroke(el, readStroke(tspanStyle, gradients, takesStroke ? onWarn : quiet, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el), false, el))
+    : undefined;
+  if (takesFill && fill !== undefined) {
+    const paint = corePaint(fill);
+    run.fill = paint === null ? null : { paint };
   }
-  // Only where it overrides one — see `setsOwnStroke`. One with no paint draws nothing, so it still replaces the node's.
-  if (setsOwnStroke(el, tspanStyle)) {
-    run.stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el)))) ?? {};
-  }
+  if (takesStroke) run.stroke = coreStroke(stroke) ?? {};
+  if (checksOrder) notePaintOrder(el, tspanStyle, fill, stroke);
   return run;
 }
