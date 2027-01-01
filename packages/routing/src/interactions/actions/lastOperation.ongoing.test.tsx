@@ -50,6 +50,7 @@ function stretch(doc: Doc, history: History, opts: StretchOptions): Action {
     params: STRETCH_PARAMS,
     invoker: {
       timing: 'ongoing',
+      ...(opts.replays ? { replays: true as const } : {}),
       start(ctx, bindingOpts) {
         const from = ctx.world.x;
         const base = doc.width;
@@ -130,6 +131,14 @@ function setup(opts: StretchOptions) {
 }
 
 describe('a gesture as the last operation', () => {
+  it('preserves coalescing for a form-backed invoker that does not replay', () => {
+    const { history, drag, store } = setup({ replays: false });
+    drag(4);
+    drag(5);
+    expect(history.undoDepth()).toBe(1);
+    expect(store.get()).toBeNull();
+  });
+
   it('holds a drag whose handle replays, at the params it ended with', () => {
     const { store, drag } = setup({ replays: true });
     drag(4, { factor: 2 });
@@ -219,7 +228,7 @@ describe('a gesture as the last operation', () => {
     registry.register({
       id: 'preview-width', label: 'Preview width', params: STRETCH_PARAMS,
       invoker: {
-        timing: 'ongoing',
+        timing: 'ongoing', replays: true,
         start: (ctx) => {
           let preview = ctx.params?.factor as number;
           return {
@@ -286,7 +295,7 @@ describe('a gesture as the last operation', () => {
       registry.register({
         id: 'brush', label: 'Brush', params: form,
         invoker: {
-          timing: 'ongoing',
+          timing: 'ongoing', replays: true,
           start: () => ({
             onEnd: () => { push(history, [setWidth(doc, doc.width + 1)]); },
             replay: () => {},
@@ -380,7 +389,7 @@ describe('a gesture as the last operation', () => {
     act(() => {
       registry.register({
         id: 'idle', label: 'Idle', params: STRETCH_PARAMS,
-        invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {}, replay: () => {} }) },
+        invoker: { timing: 'ongoing', replays: true, start: () => ({ onMove: () => {}, onEnd: () => {}, replay: () => {} }) },
       });
     });
     const invoker = registry.list().find((a) => a.id === 'idle')!.invoker;
@@ -456,7 +465,7 @@ describe('a gesture that edits from its start', () => {
       registry.register({
         id: 'grow', label: 'Grow', params: STRETCH_PARAMS,
         invoker: {
-          timing: 'ongoing',
+          timing: 'ongoing', replays: true,
           start: () => {
             push(history, [setWidth(doc, doc.width + 1)]);
             return {

@@ -402,6 +402,8 @@ export interface ImmediateInvoker<P = Record<string, unknown>> {
  *  has nothing to pump, so its handle's `onEnd` commits right after `start`. */
 export interface OngoingInvoker<P = Record<string, unknown>> {
   timing: 'ongoing';
+  /** This invoker may return a handle with `replay`. Last Operation seals history before its start. */
+  replays?: true;
   start(ctx: InvocationCtx<P>, opts?: BindingOptions<Partial<P>>): OngoingHandle<P>;
   /**
    * Screen travel, in CSS pixels, a pointer drag makes before the dispatcher calls `start`; a

@@ -57,6 +57,9 @@ A run is kept only when all of these hold; anything else runs as it would withou
   ([When it ends](#when-it-ends)).
 - **One at a time.** Keeping a new run replaces the one held, and stops watching the old one's history.
 
+An ongoing invoker that can return a replayable handle declares `replays: true`. The keeper seals history
+before its press starts, even when that particular handle omits `replay`.
+
 ## What is recorded
 
 | `LastOperation` field | Value |

@@ -148,6 +148,7 @@ interface DragSample {
 function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
   return {
     timing: 'ongoing',
+    replays: true,
     start: ({ deps, drag: pressed, world }, opts) => {
       const press = pressed?.start ?? world;
       const read = () => resolveParams(opts?.params);

@@ -7,7 +7,7 @@
  */
 import type { History } from '@weasel-js/history';
 import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
-import { createEmitter, setOwn } from '@weasel-js/registry';
+import { createEmitter, createWarnOnce, isDev, setOwn } from '@weasel-js/registry';
 import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { actionTunings, invokedParams, observeInvocationParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
@@ -133,6 +133,7 @@ function stillAdjustable(held: Omit<Held, 'unobserve'>): boolean {
 }
 
 let nextRunId = 0;
+const warnMissingReplay = createWarnOnce();
 
 /** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
 export class LastOperationKeeper implements LastOperationStore {
@@ -261,6 +262,15 @@ export class LastOperationKeeper implements LastOperationStore {
     if (!form || !invoker) return action;
     const schemaOf = typeof form === 'function' ? form : () => form;
     if (invoker.timing === 'ongoing') {
+      if (!invoker.replays) {
+        if (!isDev()) return action;
+        const start: OngoingInvoker['start'] = (ctx, opts) => {
+          const handle = invoker.start(ctx, opts);
+          if (handle.replay) warnMissingReplay(`weasel last operation: "${action.id}" returned replay without declaring replays: true`, action.id);
+          return handle;
+        };
+        return { ...action, invoker: runsInvoker(invokerWithStart(invoker, start), invoker) };
+      }
       return { ...action, invoker: runsInvoker(this.ongoing(action, schemaOf, invoker, host), invoker) };
     }
     const run: ImmediateInvoker['run'] = (deps, given) => {

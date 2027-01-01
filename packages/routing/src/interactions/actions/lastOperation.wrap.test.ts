@@ -65,7 +65,7 @@ describe('LastOperationKeeper.wrap', () => {
   it("hands on a drag whose handle's onMove passes", () => {
     const host = hostFor(() => {});
     const invoker: OngoingInvoker = {
-      timing: 'ongoing',
+      timing: 'ongoing', replays: true,
       start: () => ({ onMove: () => 'pass', onEnd: () => {}, replay: () => {} }),
     };
     const action: Action = { id: 'a', label: 'A', params: pref.group('A', { n: pref.number('N', 1) }), invoker };
