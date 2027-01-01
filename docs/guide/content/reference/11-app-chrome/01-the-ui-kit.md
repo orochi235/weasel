@@ -28,6 +28,7 @@ and `@weasel-js/ui/style.css` for the components' own styles.
 | `@weasel-js/ui/scroll-spy` | `useScrollSpy` and `pickActiveSection`. |
 | `@weasel-js/ui/reveal-in-box` | `revealInBox`, which scrolls one box to show a row and leaves everything around the box where it is. |
 | `@weasel-js/ui/focus-scope` | `createDomFocusScope`. |
+| `@weasel-js/ui/field-locale` | `I18nProvider` and `useFieldLocale`. |
 | `@weasel-js/ui/paint-gradient-track` | `paintGradientTrack`, which draws a slider track from a gradient. |
 | `@weasel-js/ui/icons` | The package's own icon table, under the `ui` namespace. |
 | `@weasel-js/ui/style.css` | The bundled component styles. |
@@ -267,7 +268,7 @@ resolves the same `--wzl-*` tokens as the control it belongs to.
 ## Locale
 
 `I18nProvider` is React Aria's, re-exported from the copy the kit's fields read: `<I18nProvider locale="de-DE">`
-sets every number field under it. Import it from `@weasel-js/ui`, never from a `react-aria-components` of your own,
+sets every number field under it. Import it from `@weasel-js/ui` or `@weasel-js/ui/field-locale`, never from a `react-aria-components` of your own,
 whose locale the fields never see. `useFieldLocale(locale?)` returns the locale a field settles on: `locale`, else
 the nearest provider's, else the browser's language, else `en-US`, narrowed to one whose numbers read back as shown.
 That covers `NumberField`, `UnitField`, and the number rows of the settings surfaces.

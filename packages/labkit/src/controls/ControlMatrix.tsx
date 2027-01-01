@@ -1,5 +1,4 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
-import { useFieldLocale } from '@weasel-js/ui';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import { slotShows } from '@weasel-js/ui/components/Field';
 import {
@@ -8,6 +7,7 @@ import {
   PropertyPanel,
   useCollapse,
 } from '@weasel-js/ui/components/Properties';
+import { useFieldLocale } from '@weasel-js/ui/field-locale';
 import { useOverlayPortal } from '@weasel-js/ui/portal-host';
 import { type ReactElement, type ReactNode, useRef, useState } from 'react';
 import type { ResolvedConfig } from '../config/types';

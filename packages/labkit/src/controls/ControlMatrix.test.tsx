@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { I18nProvider } from '@weasel-js/ui';
 import { Disabled } from '@weasel-js/ui/components/Disabled';
+import { I18nProvider } from '@weasel-js/ui/field-locale';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
