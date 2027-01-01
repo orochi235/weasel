@@ -166,10 +166,16 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
 
+  const bandStep = (bands: Band<T>[]): void => {
+    if (edits.active) return;
+    ofRange.current = false;
+    edits.step({ bands, min, max });
+  };
+
   const drawn: { bands: Band<T>[]; axis: [number, number]; range?: [number, number] } = {
     bands: shown.bands,
     axis: drag?.axis ?? [min, max],
     range: drag?.axis && [shown.min, shown.max],
   };
-  return { drag, drawn, editing: () => edits.active, seamInput, seamCommit, seamCancel, rangeRun, rangeStep };
+  return { drag, drawn, bandStep, editing: () => edits.active, seamInput, seamCommit, seamCancel, rangeRun, rangeStep };
 }
