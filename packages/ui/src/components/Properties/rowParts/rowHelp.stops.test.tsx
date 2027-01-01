@@ -160,3 +160,14 @@ it('describes the visible link and falls back to a readout when the controls lea
   await flush();
   expect(describes(screen.getByRole('status'))).toBe(true);
 });
+
+it.each([false, true])('dismisses focus help when its focused control is removed (open: %s)', async (open) => {
+  vi.useFakeTimers();
+  const { rerender } = render(<Row><input /></Row>);
+  act(() => screen.getByRole('textbox').focus());
+  if (open) settle();
+  rerender(<Row />);
+  await flush();
+  settle();
+  expect(screen.queryByRole('note')).toBeNull();
+});

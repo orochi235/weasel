@@ -3,6 +3,7 @@ import { heldPointers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
 import { isTabbable, TABBABLE } from '../../../createDomFocusScope';
+import { activeNear } from '../../../focusNear';
 import { isHtmlElement } from '../../../isHtmlElement';
 import type {} from '../../../kitSettings';
 
@@ -48,6 +49,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     if (!row) return;
     const ids = (el: Element): string[] =>
       (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x !== '' && x !== id);
+    let focused: Node | null = null;
     let described: Element | undefined;
     // Whether the id on `described` is this hook's: a control told the row's reason may name the help itself.
     let added = false;
@@ -91,6 +93,10 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     const watch = new MutationObserver((records) => {
       heard(records);
       describe();
+      if (focused && (!row.contains(focused) || activeNear(row) !== focused)) {
+        focused = null;
+        setOpen(false);
+      }
     });
     watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby', 'tabindex', 'disabled', 'hidden', 'inert', 'href', 'style', 'class', 'type', 'open', 'controls', 'contenteditable'] });
     describe();
@@ -100,6 +106,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     const onFocus = (e: Event): void => {
       if (!serves(e.target as Node)) return;
       describe();
+      if (focused || pressed.count() === 0) focused = e.target as Node;
       if (pressed.count() > 0) return;
       pending.current();
       pending.current = after(delay.current, () => setShown(true));
@@ -108,6 +115,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       const next = (e as FocusEvent).relatedTarget as Node | null;
       // Focus moving to the row's own reset or toggle, or a nested row's field, leaves this help behind.
       if (next && row.contains(next) && serves(next)) return;
+      focused = null;
       setOpen(false);
     };
     row.addEventListener('focusin', onFocus);
