@@ -5,6 +5,7 @@
 
 import type { UnsatisfiedConstraintsOptions } from './check';
 import { FLOAT32_EPSILON, type ConstraintPoint } from './points';
+import { referenceSlots } from './referenceSlots';
 import { project, scaleAlong, type ConstraintProjections } from './projection';
 import { constraintAnchors, segmentSlots, type PathConstraint } from './types';
 
@@ -75,15 +76,19 @@ export function movedTogether(
   return (c: PathConstraint, maps: ConstraintProjections | undefined): boolean => {
     if (c.kind === 'fixed' || !reference || !referenceFrom) return false;
     const anchors = constraintAnchors(c);
-    if (anchors.some((a) => !reference[a])) return false;
-    const same = (a: number, side: HandleSide) => sameHandleOffset(points[a], reference[a]!, side, storedFrom?.[a], referenceFrom[a]);
+    const slots = referenceSlots(c);
+    if (slots?.ambiguous) return false;
+    const source = (a: number) => slots?.byAnchor.get(a) ?? a;
+    if (anchors.some((a) => !reference[source(a)])) return false;
+    const same = (a: number, side: HandleSide) =>
+      sameHandleOffset(points[a], reference[source(a)]!, side, storedFrom?.[a], referenceFrom[source(a)]);
     if (c.kind === 'tangent' && !(same(c.anchor, 'inHandle') && same(c.anchor, 'outHandle'))) return false;
     if (c.kind === 'onPath' && !(same(c.segment[0], 'outHandle') && same(c.segment[1], 'inHandle'))) return false;
     return [0, 1].every((k) => {
       const moves = anchors.map((a, slot) => {
-        const [now, was] = [along(points[a], k), along(reference[a], k)];
+        const [now, was] = [along(points[a], k), along(reference[source(a)], k)];
         const map = maps?.[slot];
-        const rounds = Math.abs(now - along(storedFrom?.[a], k)) + Math.abs(was - along(referenceFrom[a], k));
+        const rounds = Math.abs(now - along(storedFrom?.[a], k)) + Math.abs(was - along(referenceFrom[source(a)], k));
         const scale = Math.abs(scaleAlong(map, k));
         return { by: scaleAlong(map, k) * (now - was), slack: scale * rounds * FLOAT32_EPSILON };
       });

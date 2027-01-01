@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collapsedBy, unsatisfiedConstraints } from './check';
+import { conflictingPathConstraints } from './pathsCheck';
+import { pathFromD } from '../paths/pathFromD';
 import { constraintApplies } from './points';
 import type { ConstraintPoint } from './points';
 import type { ConstraintProjection } from './projection';
@@ -303,4 +305,22 @@ it('accepts an on-path parameter within the rounding box even when weighted dist
   const constraint = { kind: 'onPath', anchor: 2, segment: [0, 1] } as const;
   expect(unsatisfiedConstraints(points, [constraint], { float32: true })).toEqual([]);
   expect(unsatisfiedConstraints(points, [constraint])).toEqual([0]);
+});
+
+it('keeps the fixed reference of the slot named by a constraint on a repeated path', () => {
+  const line = pathFromD('M0 0H10');
+  const constraints = [
+    { kind: 'fixed', anchor: 2 },
+    { kind: 'fixed', anchor: 1 },
+    { kind: 'horizontal', segment: [0, 1] },
+  ] as const;
+  expect(conflictingPathConstraints([line, line], constraints, { reference: [P(0, 0), P(10, 0), P(0, 10)] }))
+    .toEqual([0, 1, 2]);
+});
+
+it.each([0, 10])('checks two fixed slot references to the same stored anchor (second y = %s)', (y) => {
+  const line = pathFromD('M0 0H10');
+  const constraints = [{ kind: 'fixed', anchor: 0 }, { kind: 'fixed', anchor: 2 }] as const;
+  expect(conflictingPathConstraints([line, line], constraints, { reference: [P(0, 0), undefined, P(0, y)] }))
+    .toEqual(y === 0 ? [] : [0, 1]);
 });

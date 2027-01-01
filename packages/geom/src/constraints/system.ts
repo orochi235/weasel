@@ -42,7 +42,7 @@ export interface System {
   m: number;
   /** Built on first read, so a system whose residuals already hold never pays for it. */
   readonly normal: NormalSystem;
-  pinned: ReadonlySet<number>;
+  pinned: Pick<ReadonlySet<number>, 'has'>;
   mobility: Float64Array;
   /** Coordinates: the points', then a parameter per `onPath`. */
   size: number;
@@ -129,7 +129,7 @@ export function mobilityOf(
   active: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
   { held: heldMobility, still: stillMobility, firm, rooted }: Tiers,
-  pinned: ReadonlySet<number>,
+  pinned: Pick<ReadonlyMap<number, ConstraintPoint>, 'has' | 'keys'>,
 ): Float64Array {
   const count = points.length;
   const params = active.filter((c): c is PathConstraint & { kind: 'onPath' } => c.kind === 'onPath');
@@ -144,7 +144,7 @@ export function mobilityOf(
     const [a, b] = c.segment.map((i) => points[i]);
     mobility[spaceSize(count) + k] = PARAM_MOBILITY / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + 1e-6);
   });
-  for (const i of pinned) mobility.fill(0, 2 * i, 2 * i + 2);
+  for (const i of pinned.keys()) mobility.fill(0, 2 * i, 2 * i + 2);
   for (const c of active) {
     if (c.kind === 'tangent') mobility.fill(1, handleAt(count, c.anchor), handleAt(count, c.anchor) + 4);
   }
@@ -165,7 +165,7 @@ export function buildSystem(
   points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   activeIndices: readonly number[],
-  pinned: ReadonlySet<number>,
+  pinned: Pick<ReadonlyMap<number, ConstraintPoint>, 'has' | 'keys'>,
   opts: SolveConstraintsOptions,
   tiers: Tiers,
 ): System {

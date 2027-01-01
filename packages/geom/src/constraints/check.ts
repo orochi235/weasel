@@ -8,6 +8,7 @@ import { nearestWithinRounding } from './onPathRounding';
 import { meetings, type NamedAnchor } from './meetings';
 import { projectPoint, scaleAlong, type ConstraintProjections } from './projection';
 import { frameAt, hasAngleScale, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
+import { fixedReferenceSlot, referenceSlots } from './referenceSlots';
 import { addStoredDerivative, lengthRounding, movedTogether, storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
 
@@ -143,7 +144,7 @@ export function unsatisfiedConstraints(
       return;
     }
     if (c.kind === 'fixed') {
-      const at = reference?.[c.anchor];
+      const at = reference?.[fixedReferenceSlot(c)];
       const p = points[c.anchor];
       if (at && !withinRounding([at.x - p.x, at.y - p.y],
         [rounding?.(2 * c.anchor) ?? 0, rounding?.(2 * c.anchor + 1) ?? 0], 2, tolerance)) out.push(i);
@@ -157,10 +158,15 @@ export function unsatisfiedConstraints(
       const best = measure.closest(c, space);
       if (withinRounding(best.r, best.slack, rows, tolerance)) return;
     }
-    if (oldPoints && oldMeasure && together?.(c, space.maps) && constraintApplies(c, oldPoints)) {
-      const old = oldMeasure.at(c, space);
+    if (oldPoints && oldMeasure && together?.(c, space.maps)) {
+      const slots = referenceSlots(c);
+      const priorPoints = slots ? oldPoints.map((p, a) => oldPoints[slots.byAnchor.get(a) ?? a] ?? p) : oldPoints;
+      if (!constraintApplies(c, priorPoints)) { out.push(i); return; }
+      const priorOrigins = slots && priorPoints.map((_, a) => opts.referenceFrom?.[slots.byAnchor.get(a) ?? a]);
+      const priorMeasure = priorOrigins ? residualMeasurement(priorPoints, storedRounding(priorPoints, priorOrigins)) : oldMeasure;
+      const old = priorMeasure.at(c, space);
       const prior = c.kind === 'onPath' && !withinRounding(old.r, old.slack, rows, tolerance)
-        ? oldMeasure.closest(c, space) : old;
+        ? priorMeasure.closest(c, space) : old;
       if (withinRounding(prior.r, prior.slack, rows, tolerance)) {
         const current = c.kind === 'onPath' ? measure.at(c, space, prior.t) : { r, slack };
         if (withinRounding(current.r.map((value, k) => value - prior.r[k]), current.slack, rows, tolerance)) return;
