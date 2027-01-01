@@ -12575,3 +12575,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Pointer targets for narrow bands
 
 - 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.
+
+## Uniform array indices
+
+- 2027-01-01 (scour fix 2644): Both backends recognize only canonical decimal indices in uniform names.
+  A write with an invalid index on a looked-up sampler throws the same range error as an out-of-bounds write.

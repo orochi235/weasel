@@ -1,3 +1,4 @@
+import { UNIFORM_INDEX } from '../samplerIndex';
 import type { GpuUniformArray } from '../types';
 import type { UniformDeclaration } from '../uniformTypes';
 import type { WgslReflection, WgslScalar, WgslStruct, WgslType } from './wgslReflect';
@@ -86,7 +87,7 @@ function write(view: DataView, offset: number, t: WgslType, src: ArrayLike<numbe
   }
 }
 
-const STEP = /\[(0|[1-9]\d*)\]|\.([^.[\]]+)/y;
+const STEP = new RegExp(`\\[(${UNIFORM_INDEX})\\]|\\.([^.[\\]]+)`, 'y');
 const ROOT = /^[^.[\]]+/;
 
 /** Where `name` lands in `struct`, walking member offsets and array strides; undefined for a path the struct does

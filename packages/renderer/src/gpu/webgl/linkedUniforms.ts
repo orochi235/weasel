@@ -1,3 +1,4 @@
+import { samplerSlot } from '../samplerIndex';
 /** What a program's link reports of its uniforms. */
 import type { UniformDeclaration } from '../uniformTypes';
 import { glUniformTypes } from './glUniformTypes';
@@ -34,8 +35,8 @@ export class LinkedDeclarations {
   get(name: string): UniformDeclaration | undefined {
     const exact = this.byName.get(name);
     if (exact) return exact;
-    const element = /^(.*)\[(\d+)\]$/.exec(name);
-    const base = element && this.byName.get(element[1]);
-    return base?.array && Number(element![2]) < base.size ? base : undefined;
+    const { base, element } = samplerSlot(name);
+    const declaration = this.byName.get(base);
+    return element !== undefined && declaration?.array && element < declaration.size ? declaration : undefined;
   }
 }
