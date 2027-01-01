@@ -338,15 +338,15 @@ function useDispatcherToolSwitch(
     entriesById,
     active: activeTool.active,
     hotkeyStack: activeTool.hotkeyStack,
-    onSwitch: () => endOutgoingTool(listenerSetRef.current?.reach() ?? dispatchers(), actions.current),
+    onSwitch: (outgoing) => endOutgoingTool(listenerSetRef.current?.reach() ?? dispatchers(), actions.current, outgoing),
   });
   return listenerSetRef;
 }
 
 /** The incoming tool must not inherit a live gesture, nor the last-operation panel of one the outgoing tool finished. */
-function endOutgoingTool(dispatchers: Iterable<Dispatcher>, actions: ActionsRegistry): void {
+function endOutgoingTool(dispatchers: Iterable<Dispatcher>, actions: ActionsRegistry, outgoing: string): void {
   for (const d of dispatchers) d.cancelAll('cancel');
-  actionsNodeOf(actions)?.lastOperation.toolLeft();
+  actionsNodeOf(actions)?.lastOperation.toolLeft(outgoing, Array.from(dispatchers, (d) => d.inFlight()));
 }
 
 type HeldPointerSink = (feed: HeldPointerFeed | null) => void;

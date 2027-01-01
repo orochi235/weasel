@@ -96,8 +96,6 @@ function keepOf(host: LastOperationHost, action: Action): (values: Readonly<Reco
 
 interface Held {
   op: LastOperation;
-  /** Whether a tool's gesture made it, not a UI control, so leaving the tool that bound that gesture ends it. */
-  gesture: boolean;
   entry: number | null;
   version: number;
   historyVersion: number;
@@ -158,10 +156,15 @@ export class LastOperationKeeper implements LastOperationStore {
     this.listeners.emit();
   };
 
-  /** The active tool changed: forget an operation a gesture made, whose tool is no longer the one in use. An
-   *  operation a command made stays. */
-  readonly toolLeft = (): void => {
-    if (this.held?.gesture) this.dismiss();
+  /** Forget an operation owned by the tool leaving one of these dispatchers. */
+  readonly toolLeft = (ownerId: string, dispatchers: Iterable<object>): void => {
+    const origin = this.held?.origin;
+    if (origin?.ownerId !== ownerId || !origin.dispatcher) return;
+    for (const dispatcher of dispatchers) {
+      if (dispatcher !== origin.dispatcher) continue;
+      this.dismiss();
+      return;
+    }
   };
 
   /** The scope `host` reads unmounted: forget an operation that ran in it. */
@@ -277,7 +280,7 @@ export class LastOperationKeeper implements LastOperationStore {
       if (entry !== null && out !== 'pass') {
         const op = { id: action.id, label: schema.name || action.label, schema, values };
         const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v), origin);
-        this.hold({ op, gesture: false, entry, stack, history, restore, takeSelection: () => host.takeSelection(origin), keep, rerun, host, origin });
+        this.hold({ op, entry, stack, history, restore, takeSelection: () => host.takeSelection(origin), keep, rerun, host, origin });
       }
       return out;
     };
@@ -367,7 +370,7 @@ export class LastOperationKeeper implements LastOperationStore {
           // A replay that committed nothing leaves the operation as it was, as a refusing action does.
           return replay.call(handle, again) !== false;
         };
-        this.hold({ op, gesture: !uiDriven, entry, stack, history, restore, takeSelection: () => host.takeSelection(origin), keep, rerun, host, origin });
+        this.hold({ op, entry, stack, history, restore, takeSelection: () => host.takeSelection(origin), keep, rerun, host, origin });
       };
       const wheeled: OngoingHandle['onWheel'] = (wheelCtx) => within(() => onWheel?.call(handle, wheelCtx));
       return handleWith(handle, { onMove: moved, onWheel: wheeled, onEnd: ended });

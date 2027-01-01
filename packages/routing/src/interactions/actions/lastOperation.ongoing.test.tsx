@@ -7,6 +7,7 @@ import { ActionsProvider, actionsNodeOf, useActionsRegistry } from './ActionsPro
 import { DepRegistryProvider, useDepRegistry, type DepName, type DepRegistry } from './depRegistry';
 import { resolveParams, type InvocationCtx, type OngoingHandle } from './invoker';
 import type { ActionsRegistry } from './registry';
+import { withOrigin } from './pressScope';
 import { lastOperationOf } from './useLastOperation';
 
 interface Doc { width: number; selected: string[]; ranOn: string[][] }
@@ -112,11 +113,14 @@ function setup(opts: StretchOptions) {
     }));
     registry!.register(stretch(doc, history, opts));
   });
-  const drag = (to: number, params?: Record<string, unknown>) => {
+  const drag = (to: number, params?: Record<string, unknown>, dispatcher?: object) => {
     const invoker = registry!.list().find((a) => a.id === 'stretch')!.invoker;
     if (invoker?.timing !== 'ongoing') throw new Error('timing');
     act(() => {
-      const handle = invoker.start(ctxAt(0), params ? { params } : undefined);
+      const ctx = dispatcher ? withOrigin(ctxAt(0), {
+        at: undefined, carried: undefined, viewId: undefined, scope: undefined, ownerId: 'stretch-tool', dispatcher,
+      }) : ctxAt(0);
+      const handle = invoker.start(ctx, params ? { params } : undefined);
       handle.onMove?.(ctxAt(to / 2));
       handle.onMove?.(ctxAt(to));
       handle.onEnd?.(ctxAt(to), 'commit');
@@ -271,7 +275,7 @@ describe('a gesture as the last operation', () => {
       handle.onMove?.({ ...ctxAt(4), params: { factor: 3 } });
       handle.onEnd?.(ctxAt(4), 'commit');
     });
-    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft(); });
+    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft('stretch-tool', [{}]); });
     expect(store.get()?.values).toEqual({ factor: 3 });
   });
 
@@ -338,8 +342,12 @@ describe('a gesture as the last operation', () => {
 
   it('ends when the active tool changes, leaving what the drag did', () => {
     const { doc, history, registry, store, drag } = setup({ replays: true });
-    drag(4, { factor: 2 });
-    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft(); });
+    const dispatcher = {};
+    drag(4, { factor: 2 }, dispatcher);
+    const keeper = actionsNodeOf(registry)!.lastOperation;
+    act(() => { keeper.toolLeft('stretch-tool', [{}]); });
+    expect(store.get()?.id).toBe('stretch');
+    act(() => { keeper.toolLeft('stretch-tool', [dispatcher]); });
     expect(store.get()).toBeNull();
     expect(doc.width).toBe(18);
     expect(history.undoDepth()).toBe(1);

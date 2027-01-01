@@ -164,7 +164,7 @@ drag read what the panel set.
 | A journal it ran inside is suspended, committed, or canceled | Every operation. |
 | `dismiss()`, the panel's close button | Every operation. |
 | `adjust` finds the history moved on, or the rerun cannot run or leaves more than one entry | Every operation. |
-| The active tool changes (the dispatcher ends the outgoing tool's gestures and calls the keeper's `toolLeft`) | One a gesture made. One a command or a control made stays. |
+| The active tool changes (the dispatcher ends the outgoing tool's gestures and calls the keeper's `toolLeft`) | An operation bound by the outgoing tool on that canvas. Commands, controls, and operations on other canvases stay adjustable. |
 | A journal opens over the operation’s history or journal | The operation in the covered stack. |
 | The actions scope it ran in unmounts | One that ran in that scope. |
 
