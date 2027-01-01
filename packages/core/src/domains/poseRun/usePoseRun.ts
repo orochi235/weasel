@@ -13,6 +13,7 @@
  */
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useLatest, useVisibleRaf, type VisibleRaf } from '@weasel-js/react';
+import { samePoseValue } from 'core/scene/poseWrites/poseSnapshot';
 import type { NodeId, PoseHold, Scene } from '../../core/scene/types';
 
 /** What a producer is told before it is asked for a frame. */
@@ -104,6 +105,7 @@ interface Run<TPose> {
   held: Held<TPose> | null;
   /** The last published frame's poses. */
   previews: Map<NodeId, TPose>;
+  documentPoses: Map<NodeId, TPose>;
   /** Where the next frame is read, swapped into `previews` once published. */
   next: Map<NodeId, TPose>;
   frame: number;
@@ -115,6 +117,7 @@ function release<TPose>(run: Run<TPose>): void {
   const held = run.held;
   run.held = null;
   run.previews.clear();
+  run.documentPoses.clear();
   run.next.clear();
   held?.hold.drop();
 }
@@ -164,6 +167,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
           for (const [id, pose] of run.previews) {
             if (!mayWrite(scene, id, pinned)) continue;
             const before = scene.get(id);
+            if (!before || !samePoseValue(run.documentPoses.get(id), before.pose)) continue;
             scene.setPose(id, pose);
             if (scene.get(id)?.pose !== before?.pose) moved++;
           }
@@ -188,8 +192,11 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     // `step` or its poses may have stopped, canceled or restarted the run: its frame is discarded, never published into the next.
     if (current.current !== run) return;
     const pinnedNow = hold.others();
+    run.documentPoses.clear();
     for (const id of run.next.keys()) {
-      if (!mayWrite(scene, id, pinnedNow)) run.next.delete(id);
+      const node = scene.get(id);
+      if (!node || scene.isLocked(id) || pinnedNow.has(id)) run.next.delete(id);
+      else run.documentPoses.set(id, node.pose);
     }
     [run.previews, run.next] = [run.next, run.previews];
     run.frame++;
@@ -220,7 +227,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
 
   const begin = (): void => {
     if (current.current) return;
-    current.current = { held: null, previews: new Map(), next: new Map(), frame: 0, finished: false };
+    current.current = { held: null, previews: new Map(), documentPoses: new Map(), next: new Map(), frame: 0, finished: false };
     loop.request();
   };
 
