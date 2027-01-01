@@ -49,19 +49,15 @@ export function ingestInput(core: DispatchCore): {
   };
 
   // Routes to the point, so the routed view is the one under the drag after.
-  const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
+  const dragAt = (e: DragEvent, items: readonly CarriedItem[]): Extract<InputEvent, { kind: 'drop' }> | null => {
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
     if (!w) return null;
-    const event: Extract<InputEvent, { kind: 'drop' }> = {
+    return {
       kind: 'drop', items,
       x: w.x, y: w.y, clientX: e.clientX, clientY: e.clientY,
       altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
     };
-    const ctx = core.ctxNow();
-    // A drag carrying nothing the kit reads is no drop's, though a binding naming no types would match it.
-    const winner = items.length > 0 ? core.dispatcherNow().resolveOnly(event, ctx) : null;
-    return { event, winner, ctx };
   };
 
   // Run for dragenter too: cancelling dragenter (WHATWG)
@@ -71,13 +67,14 @@ export function ingestInput(core: DispatchCore): {
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
     if (!dt || !allowsCopy(dt) || eventTaken(e)) { dropOver(false); preview.end(); return; }
-    const drag = resolveDrag(e, itemTypesFromDataTransfer(dt));
-    const winner = drag?.winner ?? null;
+    const items = itemTypesFromDataTransfer(dt);
+    const event = dragAt(e, items);
+    const ctx = core.ctxNow();
+    const winner = event && items.length > 0 ? core.dispatcherNow().resolveOnly(event, ctx) : null;
     dropOver(winner !== null);
     // Left alone, a drag no binding would take stays the page's: no copy
     // cursor, and no `drop` event here to swallow.
-    if (!drag || !winner) { preview.end(); return; }
-    const { event, ctx } = drag;
+    if (!event || !winner) { preview.end(); return; }
     takeEvent(e);
     preview.show(event, winner, ctx);
     e.preventDefault();
@@ -111,17 +108,15 @@ export function ingestInput(core: DispatchCore): {
     const dt = e.dataTransfer;
     // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script.
     if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
-    if (wasAccepted) {
-      takeEvent(e);
-      e.preventDefault();
-    }
+    if (wasAccepted) e.preventDefault();
     try {
-      const drag = resolveDrag(e, captureDrop(dt));
-      if (drag && !drag.winner) return;
-      e.preventDefault();
-      if (!drag) return;
-      takeEvent(e);
-      if (!core.disposed()) dispatch(drag.event);
+      const items = captureDrop(dt);
+      if (items.length === 0) return;
+      const event = dragAt(e, items);
+      if (event && !core.disposed() && dispatch(event) === 'handled') {
+        takeEvent(e);
+        e.preventDefault();
+      }
     } catch (err) {
       console.error('weasel dispatcher: a drop failed', err);
     }

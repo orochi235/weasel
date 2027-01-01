@@ -12,10 +12,11 @@ import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider'
 import type { Action } from '../actions/action';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
+import { eventTaken } from './dispatchCore';
 import { useGestureDispatcher } from './useGestureDispatcher';
 import type { IngestItem } from '@weasel-js/gestures';
 
-function Probe({ actionDef }: { actionDef: Action }) {
+function Probe({ actionDef, unmapped = false }: { actionDef: Action; unmapped?: boolean }) {
   const registry = useActionsRegistry();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   registry?.register(actionDef);
@@ -23,6 +24,7 @@ function Probe({ actionDef }: { actionDef: Action }) {
     canvasRef,
     actions: registry!,
     entriesById: new Map(),
+    ...(unmapped ? { clientToWorld: () => null } : {}),
   });
   return <canvas ref={canvasRef} />;
 }
@@ -381,6 +383,35 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     expect(over.defaultPrevented).toBe(true);
     expect(drop.defaultPrevented).toBe(true);
     expect(run).not.toHaveBeenCalled();
+    expect(eventTaken(drop)).toBe(false);
+  });
+
+  it('leaves an unmapped drop to the page', () => {
+    const action = makeProbeAction({ kind: 'drop' }, vi.fn());
+    const { container } = render(<Harness><Probe actionDef={action} unmapped /></Harness>);
+    const drop = makeDropEvent({ dataTransfer: pngDrag, clientX: 0, clientY: 0 });
+    act(() => { container.querySelector('canvas')!.dispatchEvent(drop); });
+    expect(drop.defaultPrevented).toBe(false);
+    expect(eventTaken(drop)).toBe(false);
+  });
+
+  it.each([false, true])('leaves a passed drop unclaimed after dragover acceptance %s', (accepted) => {
+    const run = vi.fn(() => 'pass' as const);
+    const action: Action = {
+      ...makeProbeAction({ kind: 'drop' }, vi.fn()),
+      invoker: { timing: 'immediate', run },
+    };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const file = new File(['x'], 'x.png', { type: 'image/png' });
+    const drop = makeDropEvent({ dataTransfer: { items: [], files: [file] }, clientX: 0, clientY: 0 });
+    act(() => {
+      if (accepted) canvas.dispatchEvent(makeDropEvent({ dataTransfer: pngDrag, clientX: 0, clientY: 0 }, 'dragover'));
+      canvas.dispatchEvent(drop);
+    });
+    expect(run).toHaveBeenCalledOnce();
+    expect(eventTaken(drop)).toBe(false);
+    expect(drop.defaultPrevented).toBe(accepted);
   });
 
   it('logs a drop whose items fail to read, without propagating the read error', async () => {
