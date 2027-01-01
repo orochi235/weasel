@@ -49,6 +49,23 @@ describe('attachHud: widget command cache', () => {
     }
   });
 
+  it('drops a disposed widget from cached drawing when its owner disposes it directly', () => {
+    const { hud, paint, layerDeps, detach } = attached();
+    let disposed = false;
+    const w = plain({ deps: () => [] });
+    Object.defineProperty(w, 'disposed', { get: () => disposed });
+    hud.add(w);
+    try {
+      const before = layerDeps();
+      expect(paint()).toHaveLength(1);
+      disposed = true;
+      expect(layerDeps()).not.toBe(before);
+      expect(paint()).toHaveLength(0);
+    } finally {
+      detach();
+    }
+  });
+
   it('builds an unchanged text widget once across repaints', () => {
     const { hud, paint } = attached();
     const label = hud.text({ id: 't', x: 10, y: 10, text: 'static label', fontSize: 14 });

@@ -1,3 +1,4 @@
+import { widgetShowing } from './widget';
 import { depsUnchanged, type RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath } from '@weasel-js/geom';
@@ -25,7 +26,7 @@ export function createLayerDraw(
     // Pass 1: interiors. All content precedes all frames so one window's
     // content can never paint over another window's border.
     for (const w of hud.widgets()) {
-      if (w.hidden || !w.content || !w.contentRect) continue;
+      if (!widgetShowing(w) || !w.content || !w.contentRect) continue;
       const rect = w.contentRect;
       if (rect.width <= 0 || rect.height <= 0) continue;
       const children = w.content({
@@ -41,13 +42,13 @@ export function createLayerDraw(
     // Pass 2: frames.
     const f = hud.focused;
     for (const w of hud.widgets()) {
-      if (w.hidden) continue;
+      if (!widgetShowing(w)) continue;
       // `focusVisible` is the HUD's, which any widget's draw may read, focused or not.
       const focus = (f === w ? 1 : 0) + (hud.focusVisible ? 2 : 0);
       for (const cmd of cachedCommands(cache, w, ctx, focus)) out.push(cmd);
     }
     // Pass 3: the focus ring, over every frame so a neighbor can't hide it.
-    if (f && hud.focusVisible && !f.hidden && f.focusRing !== false) out.push(focusRing(f, theme['--wzl-focus-ring']));
+    if (f && hud.focusVisible && widgetShowing(f) && f.focusRing !== false) out.push(focusRing(f, theme['--wzl-focus-ring']));
     return out;
   };
 }

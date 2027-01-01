@@ -7,7 +7,7 @@ import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import { DEFAULT_FONT_FAMILY, type FontAtlasUrls } from './fonts/registerDefaultFont';
 import { onDefaultFont } from './fonts/defaultFontWaiters';
-import { claimsOf, cursorOf, type Widget, type HudDrawCtx } from './widget';
+import { claimsOf, cursorOf, widgetShowing, type Widget, type HudDrawCtx } from './widget';
 import type { HudHitPayload } from './tool';
 import { resolveTheme, weaselTheme, type ColorSourceContext, type ResolvedTheme } from '@weasel-js/theme';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
@@ -123,7 +123,7 @@ function hitsAt(hud: Hud, sx: number, sy: number): HudHits | null {
   const claimants: Partial<Record<ClaimableGesture, Widget>> = {};
   for (let i = list.length - 1; i >= 0; i--) {
     const w = list[i];
-    if (w.hidden || w.disposed === true) continue;
+    if (!widgetShowing(w)) continue;
     if (w.passes?.(sx, sy)) break;
     // Decoration is skipped rather than downgraded: a hit at all would let
     // `hud.press` consume the press, and the walk has to keep descending to
