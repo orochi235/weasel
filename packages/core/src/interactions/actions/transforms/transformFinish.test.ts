@@ -43,7 +43,13 @@ describe('createTransformPreview', () => {
     const stored = { a: { x: 0 }, kid: { x: 1 }, free: { x: 5 } };
     const laidOut = { x: 3 };
     const first: TransformFollower = { preview: () => [{ id: 'kid', pose: laidOut }, { id: 'free', pose: stored.free }], finish: (ops) => [...ops] };
-    const second: TransformFollower = { preview: () => [{ id: 'kid', data: { later: true } }], finish: (ops) => [...ops] };
+    const second: TransformFollower = {
+      preview: (poses) => {
+        expect(poses.has('free')).toBe(false);
+        return [{ id: 'kid', data: { later: true } }];
+      },
+      finish: (ops) => [...ops],
+    };
     const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
     const preview = createTransformPreview({ transformFollowers: [first, second] } as never, scene(stored), () => frame);
     expect(preview.poses().get('kid' as NodeId)).toBe(laidOut);
@@ -143,7 +149,9 @@ describe('createTransformPreview', () => {
     it('hides a removed node from the frame later followers read', () => {
       const frames: string[][] = [];
       const third: TransformFollower = { preview: (f) => { frames.push([...f.keys()]); return []; }, finish: (ops) => [...ops] };
-      run(follow([{ id: 'kid', pose: { x: 3 } }]), follow([{ id: 'kid', remove: true }]), third);
+      const { preview } = run(follow([{ id: 'kid', pose: { x: 3 } }]), follow([{ id: 'kid', remove: true }]), third);
+      expect([...preview.poses().keys()]).toEqual(['a']);
+      expect([...preview.previewIds()]).toEqual(['a']);
       expect(frames).toEqual([['a']]);
     });
   });
