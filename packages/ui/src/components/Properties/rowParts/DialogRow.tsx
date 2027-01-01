@@ -24,7 +24,8 @@ export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
    *  line; a longer one is cut off with an ellipsis. */
   summary: ReactNode;
   /** The dialog's body. A function runs only while the dialog is open, as a
-   *  component — it may use hooks — and is handed `close`. */
+   *  component — it may use hooks — and is handed `close`. A disabled row makes the body
+   *  inert. Native editors must read the read-only scope themselves. */
   children: ReactNode | ((close: () => void) => ReactNode);
   /** The dialog's heading. Defaults to `label`. */
   title?: ReactNode;
