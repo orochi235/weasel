@@ -31,7 +31,7 @@ export function lazyIdCommands(
     commands: () => {
       if (frozen) return frozen;
       let complete = true;
-      const commands = drawLayers(layers, idReadHelpers(helpers), visibility, order, view, dims, undefined,
+      const commands = drawLayers([...layers], idReadHelpers(helpers), visibility, order, view, dims, undefined,
         (failure) => {
           complete = false;
           reportLayerFailure(failure);
