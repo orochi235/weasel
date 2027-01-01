@@ -98,7 +98,7 @@ export const UNREAD_INHERITED = {
   'shape-rendering': HINT, 'text-rendering': HINT, 'color-rendering': HINT, 'color-profile': HINT,
   'color-interpolation-filters': { inert: 'says how a filter blends, and each use of a filter is reported' },
   'cursor': { inert: 'what a pointer looks like' }, 'pointer-events': { inert: 'what a pointer hits' },
-  'line-height': PLACED, 'text-align': PLACED, 'text-align-last': PLACED, 'text-indent': PLACED, 'word-break': PLACED,
+  'line-height': { inert: 'sets the basis for percentage baseline shifts; line positions come from SVG coordinates' }, 'text-align': PLACED, 'text-align-last': PLACED, 'text-indent': PLACED, 'word-break': PLACED,
   'overflow-wrap': PLACED, 'word-wrap': PLACED, 'line-break': PLACED, 'hyphens': PLACED, 'widows': PLACED, 'orphans': PLACED,
 } as const satisfies Readonly<Record<string, InheritedRule>>;
 

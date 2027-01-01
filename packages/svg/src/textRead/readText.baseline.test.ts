@@ -53,6 +53,19 @@ describe('nested tspan baseline shifts', () => {
     return n?.kind === 'text' ? n.runs?.find((r) => r.text === text)?.baselineShift : undefined;
   };
 
+  it.each(['40px', '2em', '200%', '2'])('measures percentage shifts against line-height %s', (height) => {
+    expect(shiftOf(`<text font-size="20" style="line-height:${height}">a<tspan baseline-shift="50%">b</tspan></text>`, 'b')).toBeCloseTo(1);
+  });
+
+  it('inherits a computed line height or a unitless multiplier as specified', () => {
+    expect(shiftOf('<text font-size="20" style="line-height:200%">a<tspan font-size="30" baseline-shift="50%">b</tspan></text>', 'b')).toBeCloseTo(1);
+    expect(shiftOf('<text font-size="20" style="line-height:2">a<tspan font-size="30" baseline-shift="50%">b</tspan></text>', 'b')).toBeCloseTo(1.5);
+  });
+
+  it('reads percentages in Weasel text as ems under a host line height', () => {
+    expect(shiftOf('<g style="line-height:40px"><text font-size="20" data-weasel-width="60">a<tspan baseline-shift="50%">b</tspan></text></g>', 'b')).toBeCloseTo(0.5);
+  });
+
   it('adds an inner shift to the outer one it sits on', () => {
     expect(shiftOf('<text font-size="20">a<tspan baseline-shift="10px">b<tspan baseline-shift="4px">c</tspan></tspan></text>', 'c')).toBeCloseTo(0.7);
     expect(shiftOf('<text font-size="20">a<tspan baseline-shift="super">b<tspan baseline-shift="sub">c</tspan></tspan></text>', 'c')).toBeCloseTo(0);

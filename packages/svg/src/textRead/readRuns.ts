@@ -2,7 +2,7 @@
 
 import { resolveScreenLength, type Stroke } from '@weasel-js/core';
 import { DEFAULT_TEXT_STYLE, resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
-import { joinLines, type LineTracker, statesLines } from '../text/tspanLines';
+import { joinLines, type LineTracker, statesLines, writtenByWeasel } from '../text/tspanLines';
 import { appendAll } from '../text/appendAll';
 import { breaksOf, HYPHEN_ATTR, SOFT_HYPHEN } from '../text/hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
@@ -11,13 +11,14 @@ import { raiseRuns } from './glyphRises';
 import { type Piece, planLines } from './linePlan';
 import { flatParts } from './flatText';
 import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
+import { lineHeightOf } from '../properties/propertyLengths';
 import { fontSizeOf } from '../properties/fontSize';
 import { inheritedLang, ownLang } from './textLang';
 import type { GradientTable } from '../paint/readGradients';
 import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from '../cascade/cascade';
 import { noteDropped } from '../cascade/dropped';
 import { ownOf } from '../cascade/own';
-import { readProperty, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
+import { readProperty, shiftInEms, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 import { fadeRun } from '../paint/fadePaint';
@@ -227,7 +228,7 @@ class ChainStyle {
   private own(chain: readonly Element[], e: Element): StyledRun {
     let own = this.runs.get(e);
     if (own === undefined) {
-      own = readTspanRun(e, this.gradients, this.style(chain.slice(0, chain.indexOf(e))), this.rootSize, this.onWarn);
+      own = readTspanRun(e, this.gradients, this.style(chain.slice(0, chain.indexOf(e))), this.rootSize, this.onWarn, writtenByWeasel(this.text));
       this.runs.set(e, own);
     }
     return own;
@@ -289,6 +290,7 @@ function readTspanRun(
   style: StyleContext,
   rootSize: number,
   onWarn: (m: string) => void,
+  fromWeasel: boolean,
 ): StyledRun {
   const run: StyledRun = { text: '' };
   const tspanStyle = deriveStyle(style, el);
@@ -317,11 +319,11 @@ function readTspanRun(
   // The property does not inherit, so `unset` is `initial`.
   const initialShift = /^(?:initial|unset)$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
   const shift = initialShift ? {} as PropertyValue<'baseline-shift'> : ownOf(el, 'tspan', 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
-  if (shift?.script != null) run.script = shift.script;
-  if (shift?.px != null) run.baselineShift = shift.px / rootSize;
-  else if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
-  // `baseline` or zero replaces a shift an outer tspan set, which `overlay` keeps unless the run sets one.
-  else if (shift && shift.script == null) run.baselineShift = 0;
+  if (shift) {
+    const rise = shiftInEms(shift, rootSize, parentSize, fromWeasel ? undefined : lineHeightOf(tspanStyle));
+    if (rise.script !== undefined) run.script = rise.script;
+    else run.baselineShift = rise.baselineShift ?? 0;
+  }
   const decoration = ownValue(el, 'text-decoration-line', onWarn);
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;

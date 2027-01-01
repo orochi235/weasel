@@ -48,10 +48,12 @@ interface PropertyDef<T> {
 
 /** A read `baseline-shift` as the run keys it sets, a length put in ems of `inheritedSize`. */
 export function shiftInEms(
-  shift: PropertyValue<'baseline-shift'>, inheritedSize: number,
+  shift: PropertyValue<'baseline-shift'>, runSize: number, inheritedSize = runSize, lineHeight = inheritedSize,
 ): { script?: 'super' | 'sub'; baselineShift?: number } {
-  const { px, ...rest } = shift;
-  return px == null ? rest : { ...rest, baselineShift: px / inheritedSize };
+  const { px, fraction, baselineShift, ...rest } = shift;
+  const distance = px ?? (fraction === undefined ? undefined : fraction * lineHeight);
+  if (distance !== undefined) return { ...rest, baselineShift: distance / runSize };
+  return baselineShift === undefined ? rest : { ...rest, baselineShift: baselineShift * inheritedSize / runSize };
 }
 
 /** `'unread'` says the reader is the property's whole grammar: what it cannot read, CSS cannot either.
@@ -144,7 +146,7 @@ export type PropertyValue<K extends ReadPropertyName> =
 
 /** The inherited properties something is done with where they land, read or reported. */
 export const CARRIED_PROPERTIES: ReadonlySet<string> = new Set(Object.keys(PROPERTIES)
-  .filter((p) => PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined));
+  .filter((p) => p === 'line-height' || (PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined)));
 
 /** The properties CSS alone sets: an attribute of the name is none. */
 const CSS_ALONE: ReadonlySet<string> = new Set<PropertyName>([...UNREAD_CSS, 'text-decoration-line']);

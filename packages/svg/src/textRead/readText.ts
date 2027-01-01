@@ -20,6 +20,7 @@ import { breaksIn, splitAtBreaks } from '../text/hardBreaks';
 import { heldTextTable } from './heldTextPaints';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
+import { lineHeightOf } from '../properties/propertyLengths';
 import { shiftInEms } from '../properties/properties';
 import type { GradientTable } from '../paint/readGradients';
 import {
@@ -147,7 +148,7 @@ export function parseTextElement(
   // text child would drop it. Seed those children with it instead; a <tspan>
   // naming its own still wins, as the SVG cascade says.
   const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSizeOf(leafStyle));
-  const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
+  const inheritedShift = textShift ? shiftInEms(textShift, fontSize, fontSize, writtenByWeasel(el) ? undefined : lineHeightOf(leafStyle)) : {};
   // A share of a zero size is no shift at the size standing in for it.
   if (fontSizeOf(leafStyle) === 0 && textShift?.px == null) delete inheritedShift.baselineShift;
 

@@ -1,7 +1,7 @@
 /** The length and number readers {@link PROPERTIES} reads presentation properties through. */
 
 import { clamp01 } from '@weasel-js/geom';
-import { emsPer, fixedPx, fontSizeKeyword } from './fontSize';
+import { emsPer, fixedPx, fontSizeKeyword, fontSizeOf } from './fontSize';
 import { isLengthUnit } from './lengthUnits';
 
 export type Warn = (message: string) => void;
@@ -102,26 +102,32 @@ export function isLineHeightInvalid(v: string): boolean {
   return d === undefined || d.n < 0 || (d.unit !== '' && d.unit !== '%' && !isLengthUnit(d.unit));
 }
 
+/** The specified line height after the cascade has computed relative lengths. */
+export function lineHeightOf(style: { readonly 'line-height'?: string; readonly 'font-size'?: string }): number | undefined {
+  const raw = style['line-height'];
+  if (raw === undefined || raw.toLowerCase() === 'normal') return undefined;
+  const d = dimension(raw);
+  return d?.unit === '' ? d.n * fontSizeOf(style) : d?.unit === 'px' ? d.n : undefined;
+}
+
 /** `null` is `normal`. */
 export function readLetterSpacing(v: string, warn: Warn, prop: string, fontSize: number): number | null | undefined {
   return v.toLowerCase() === 'normal' ? null : worldLength(v, warn, prop, fontSize);
 }
 
 /**
- * `super` and `sub` are the presets `script` names; a percentage resolves
- * against the parent's font size, the unit `baselineShift` is already in; a
- * bare number is ems; a length with a unit is `px`, an `em` or `ex` taken of
- * the element's own `fontSize`, for the caller to put in ems of the parent's;
+ * Scripts use their preset names, percentages are fractions of line height, and bare numbers are ems.
+ * Lengths are returned in px for the text reader to convert to run units;
  * `baseline` or zero is no shift.
  */
 export function readBaselineShift(
   v: string, warn: Warn, prop: string, fontSize: number,
-): { script?: 'super' | 'sub'; baselineShift?: number; px?: number } | undefined {
+): { script?: 'super' | 'sub'; baselineShift?: number; fraction?: number; px?: number } | undefined {
   const k = v.toLowerCase();
   if (k === 'super' || k === 'sub') return { script: k };
   if (k === 'baseline') return {};
   const d = dimension(v);
-  if (d?.unit === '%') return d.n === 0 ? {} : { baselineShift: d.n / 100 };
+  if (d?.unit === '%') return d.n === 0 ? {} : { fraction: d.n / 100 };
   if (d?.unit === '') return d.n === 0 ? {} : { baselineShift: d.n };
   const px = worldLength(v, warn, prop, fontSize);
   if (px == null || !Number.isFinite(px)) return undefined;

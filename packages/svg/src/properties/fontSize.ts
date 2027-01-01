@@ -50,7 +50,7 @@ const FONT_RELATIVE = new RegExp(`(?<![\\w.])(${NUMBER})(em|ex)(?![\\w%])`, 'gi'
 /** Property names whose values are lengths, and so may be written in `em` or `ex`. */
 const LENGTH_PROPERTIES = ['stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'letter-spacing'] as const;
 
-type FontRelativeStyle = { [K in 'font-size' | (typeof LENGTH_PROPERTIES)[number]]?: string };
+type FontRelativeStyle = { [K in 'font-size' | 'line-height' | (typeof LENGTH_PROPERTIES)[number]]?: string };
 
 /** A `font-size` value in user units, a relative one taken against
  *  `parentSize`; `undefined` for a unit that is not converted. */
@@ -94,6 +94,16 @@ export function computeFontRelative(style: FontRelativeStyle, parentSize: number
     if (size != null) style['font-size'] = String(size);
   }
   const size = fontSizeOf(style);
+  const lineHeight = style['line-height'];
+  if (lineHeight !== undefined) {
+    const m = DIMENSION.exec(lineHeight);
+    const unit = m?.[2].toLowerCase();
+    if (m && unit) {
+      const relative = unit === '%' ? 0.01 : emsPer(unit);
+      const scale = relative === undefined ? fixedPx(unit) : relative * size;
+      if (scale !== undefined) style['line-height'] = `${Number(m[1]) * scale}px`;
+    }
+  }
   for (const prop of LENGTH_PROPERTIES) {
     const value = style[prop];
     if (value == null) continue;
