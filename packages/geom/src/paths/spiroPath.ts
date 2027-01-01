@@ -25,9 +25,7 @@ export interface SpiroContour {
 /** A spiro curve written as a cubic path, with the anchor each point became. */
 export interface SpiroPath {
   path: PolygonPath;
-  /** The flat anchor index of each point, in contour order. A closed contour's last
-   *  point that lands on its first as the path stores it, reached by a curve, names its
-   *  first anchor. */
+  /** The distinct flat anchor index of each point, in contour order. */
   at: number[];
 }
 
