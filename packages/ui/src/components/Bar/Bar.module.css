@@ -320,6 +320,13 @@
   rotate: -90deg;
 }
 
+/* A button of words turns the same way, in a bar's own column as in a wrapping one's. */
+.bar[data-orientation='vertical'] .cell button[data-words]:not(.bar[data-orientation='horizontal'] *) {
+  writing-mode: sideways-lr;
+  inline-size: auto;
+  block-size: var(--btn-height, var(--wzl-control-h));
+}
+
 .caret {
   width: 10px;
   height: 10px;

@@ -63,8 +63,21 @@
 
 .optionIcon {
   display: inline-flex;
+  flex: none;
   vertical-align: middle;
   margin-inline-end: var(--wzl-space-3);
+}
+
+/* Centered on its icon, which `vertical-align` only comes near. */
+.optionLine:has(> .optionIcon) {
+  display: flex;
+  align-items: center;
+}
+
+.optionLine > .optionText {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .optionIcon > svg {

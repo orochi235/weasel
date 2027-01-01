@@ -28,7 +28,7 @@
 
 .labeled {
   width: auto;
-  padding: 0 var(--wzl-space-3);
+  padding-inline: var(--wzl-space-3);
 }
 
 /* A pressed action keeps its accent fill under the pointer, held down or not. */

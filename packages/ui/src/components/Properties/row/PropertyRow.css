@@ -135,7 +135,7 @@
      will not shrink to a line-height below the font's own content area, so it
      renders 16px of content where a span renders 11px. Stating the height on
      both and filling it here is what makes the two boxes agree. */
-  height: var(--wzl-field-h, var(--wzl-control-h-sm));
+  block-size: var(--wzl-field-h, var(--wzl-control-h-sm));
   line-height: calc(var(--wzl-field-h, var(--wzl-control-h-sm)) - 4px);
   border: 1px solid transparent;
   padding: 1px 0;
@@ -194,11 +194,11 @@
   margin: 0;
   /* Stated rather than left to the control's intrinsic size, which `.readoutText`
      cannot reproduce — see the note there. */
-  height: var(--wzl-field-h, var(--wzl-control-h-sm));
+  block-size: var(--wzl-field-h, var(--wzl-control-h-sm));
   /* One width for every readout, so a column of sliders ends on one line; a range whose widest
      value (the fit, in digit-wide `ch`) will not fit it widens its own box. The box is
      border-box, so its border comes back on top, with half a `ch` for a glyph wider than a digit. */
-  width: max(
+  inline-size: max(
     var(--wzl-property-readout-w, calc(4.5ch + 2px)),
     calc(var(--wzl-property-readout-fit, 0px) + 2px + 0.5ch)
   );

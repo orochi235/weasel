@@ -9,6 +9,11 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Words down a vertical bar (2026-12-31)
+
+- 2026-12-31 (my call): in a vertical `Bar`, a `Button` or `ActionButton` showing words always turns to read up the bar, short words
+  included, as a popover's button already did. A `Bar.Readout` turns only where it is too wide, as a field does.
+
 ## Undo of a node or layer replaced under the same id (2026-12-31)
 
 - 2026-12-31 (my call): only the node or layer an op edits has to be the one it was recorded of. A parent, a dependency, or a layer the op

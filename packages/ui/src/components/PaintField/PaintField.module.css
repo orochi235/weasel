@@ -4,7 +4,8 @@
   gap: var(--wzl-space-3);
   inline-size: 100%;
   min-inline-size: 0;
-  padding: 1px var(--wzl-space-3) 1px 1px;
+  padding-block: 1px;
+  padding-inline: 1px var(--wzl-space-3);
   border: 1px solid var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-surface);
