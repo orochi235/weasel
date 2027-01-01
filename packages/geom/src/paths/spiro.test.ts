@@ -133,3 +133,28 @@ it('continues through coincident smooth points in open contours and across a clo
   expect(solveSpiro(pts('smooth', [1, 2], [1, 2], [1, 2]), true).map(({ spiral }) => spiral))
     .toEqual([null, null, null]);
 });
+
+it('keeps straight-side constraints across coincident points', () => {
+  const middle = { x: 10, y: 0, kind: 'right' } as const;
+  const duplicate = { ...middle, kind: 'smooth' } as const;
+  const head = { x: 0, y: 0, kind: 'smooth' } as const;
+  const tail = [{ x: 20, y: 10, kind: 'smooth' }, { x: 30, y: 10, kind: 'smooth' }] as const;
+  for (const join of [[middle, duplicate], [duplicate, middle]]) {
+    const solved = solveSpiro([head, ...join, ...tail], false);
+    expect(solved[1].spiral).toBeNull();
+    expect(solved[2].spiral).toBeNull();
+  }
+});
+
+it('keeps G4 continuity when a smooth point shares the join', () => {
+  const head = { x: 0, y: 0, kind: 'smooth' } as const;
+  const join = { x: 100, y: 100, kind: 'g4' } as const;
+  const tail = { x: 200, y: 0, kind: 'smooth' } as const;
+  const expected = solveSpiro([head, join, tail], false);
+  const smooth = { ...join, kind: 'smooth' } as const;
+  for (const pair of [[join, smooth], [smooth, join]]) {
+    const solved = solveSpiro([head, ...pair, tail], false);
+    expect(solved[0].spiral?.k3).toBeCloseTo(expected[0].spiral!.k3, 8);
+    expect(solved[2].spiral?.k3).toBeCloseTo(expected[1].spiral!.k3, 8);
+  }
+});
