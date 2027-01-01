@@ -61,7 +61,8 @@ function heldRegistration() {
  * in document order.
  */
 export function findMountedCanvas(root: Element, hint?: EventTarget | null): MountedCanvas | null {
-  if (hint instanceof Node) {
+  const NodeInDocument = root.ownerDocument.defaultView?.Node ?? Node;
+  if (hint instanceof NodeInDocument) {
     for (let n: Node | null = hint; n && root.contains(n); n = n.parentNode) {
       const hit = mounted.get(n as HTMLElement);
       if (hit) return hit;
@@ -72,7 +73,7 @@ export function findMountedCanvas(root: Element, hint?: EventTarget | null): Mou
     if (!root.contains(entry.element)) continue;
     if (
       !first
-      || first.element.compareDocumentPosition(entry.element) & Node.DOCUMENT_POSITION_PRECEDING
+      || first.element.compareDocumentPosition(entry.element) & NodeInDocument.DOCUMENT_POSITION_PRECEDING
     ) {
       first = entry;
     }
