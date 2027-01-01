@@ -25,6 +25,7 @@ function ringOf(w: Widget | null): Widget['shape'] | false {
 export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown[] {
   const own = {};
   let revision = 0;
+  let hadContent = false;
   let held: readonly unknown[] = [own, revision];
   // What the last call saw, refilled in place.
   const widgets: Widget[] = [];
@@ -44,13 +45,15 @@ export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown
     const list = hud.widgets();
     const ringNow = ringOf(hud.focused);
     const faceGen = faceGeneration(), engineGen = textEngineGeneration();
-    let same = list.length === widgets.length && hud.focused === focused && hud.focusVisible === focusVisible && ringNow === ring
+    let hasContent = false;
+    let same = !hadContent && list.length === widgets.length && hud.focused === focused && hud.focusVisible === focusVisible && ringNow === ring
       && ctx.dims.width === width && ctx.dims.height === height && ctx.tokens === tokens && ctx.color === color && ctx.direction === direction
       && faceGen === faces && engineGen === engines;
     for (let i = 0; i < list.length; i++) {
       const w = list[i];
       const b = w.bounds;
-      if (!w.hidden && (!w.deps || w.content)) same = false;
+      if (!w.hidden && w.content) hasContent = true;
+      if (!w.hidden && (!w.deps || hasContent)) same = false;
       const d = w.hidden ? undefined : w.deps?.(ctx);
       const k = i * 4;
       if (same && (w !== widgets[i] || w.hidden !== hidden[i]
@@ -66,6 +69,7 @@ export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown
     focused = hud.focused; focusVisible = hud.focusVisible; ring = ringNow;
     width = ctx.dims.width; height = ctx.dims.height; tokens = ctx.tokens; color = ctx.color; direction = ctx.direction;
     faces = faceGen; engines = engineGen;
+    hadContent = hasContent;
     if (!same) held = [own, ++revision];
     return held;
   };
