@@ -128,3 +128,12 @@ it('keeps later corner specs indexed to their own anchors after a closing endpoi
     expect(output.commands).toEqual(path.commands);
   }
 });
+
+it('keeps closing curve endpoints on a collapsed axis', () => {
+  const path = pathFromD('M0 0 L0 20 Q5 10 10 0 Z');
+  const collapsed = transformPath(path, [0, 0, 0, 1, 10000, 0]);
+  expect(collapsed.kind).toBe('polygon');
+  if (collapsed.kind === 'polygon') {
+    expect(Array.from(collapsed.coords)).toEqual([10000, 0, 10000, 20, 10000, 10, 10000, 0]);
+  }
+});
