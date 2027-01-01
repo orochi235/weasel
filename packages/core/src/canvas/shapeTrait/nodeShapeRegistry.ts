@@ -51,19 +51,60 @@ interface Tiers { high: Registration[]; normal: Registration[] }
 const tiersOf = new WeakMap<NodeShapes, Tiers>();
 /** Registries other than the default holding a painter of their own, parentless ones included; one leaves when it
  *  empties. */
-const scoped = new Set<NodeShapes>();
+const scoped = new Set<WeakRef<NodeShapes>>();
+const collectedScopes = new FinalizationRegistry<{
+  ref: WeakRef<NodeShapes>;
+  releases: Set<() => void>;
+}>(({ ref, releases }) => {
+  scoped.delete(ref);
+  for (const release of releases) release();
+});
 const builtins: Registration[] = [];
 const fallback: Registration[] = [];
 const changes = createEmitter();
 let serials = 0;
 let builtInsRegistered = false;
 
-const generations = createHolds<NodeShapeEntry>((entry) => addOutsideSource(() => entry.geometryGeneration!()));
+const generationRefs = new WeakMap<NodeShapeEntry, WeakRef<NodeShapeEntry>>();
+const generations = createHolds<WeakRef<NodeShapeEntry>>((ref) => {
+  let last = 0;
+  return addOutsideSource(() => {
+    const entry = ref.deref();
+    if (entry) last = entry.geometryGeneration!();
+    return last;
+  });
+});
 
 /** Count a registered painter's `geometryGeneration` among the scene's outside sources while any
  *  registration of it stands, so a derivation that read its geometry re-derives when it moves. */
 function holdGeneration(entry: NodeShapeEntry): () => void {
-  return entry.geometryGeneration ? generations.hold(entry) : () => {};
+  if (!entry.geometryGeneration) return () => {};
+  let ref = generationRefs.get(entry);
+  if (!ref) generationRefs.set(entry, ref = new WeakRef(entry));
+  return generations.hold(ref);
+}
+
+function trackScope(registry: NodeShapes) {
+  const ref = new WeakRef(registry);
+  const releases = new Set<() => void>();
+  return {
+    hold(entry: NodeShapeEntry): () => void {
+      const release = holdGeneration(entry);
+      if (releases.size === 0) {
+        scoped.add(ref);
+        collectedScopes.register(registry, { ref, releases }, ref);
+      }
+      releases.add(release);
+      return () => {
+        releases.delete(release);
+        release();
+        if (releases.size === 0) {
+          scoped.delete(ref);
+          collectedScopes.unregister(ref);
+        }
+      };
+    },
+  };
 }
 
 /** The painter set is state lookups read, and a memo keyed on the node alone cannot see it
@@ -145,21 +186,20 @@ function makeNodeShapes(parent: NodeShapes | null, ownsBuiltIns: boolean): NodeS
         }
       }
       const list = o.priority === 'high' ? tiers.high : tiers.normal;
-      const registration: Registration = { entry, release: holdGeneration(entry) };
+      const registration: Registration = { entry, release: scope ? scope.hold(entry) : holdGeneration(entry) };
       list.push(registration);
-      if (!ownsBuiltIns) scoped.add(registry);
       nodeShapesChanged();
       return () => {
         const i = list.indexOf(registration);
         if (i < 0) return;
         list.splice(i, 1);
         registration.release();
-        if (!hasOwnShapes(registry)) scoped.delete(registry);
         nodeShapesChanged();
       };
     },
     entries: () => evaluationOrder(registry).map((r) => r.entry),
   };
+  const scope = ownsBuiltIns ? null : trackScope(registry);
   tiersOf.set(registry, tiers);
   return registry;
 }
@@ -213,7 +253,12 @@ export function effectiveShapes(shapes: NodeShapes): NodeShapes {
 /** Whether a painter some scene's own registry holds claims `node`: for a caller with no scene to
  *  ask, which must not take such a node for one drawn by the default painters. */
 export function scopedShapeClaims(node: Parameters<NodeShapeEntry['matches']>[0]): boolean {
-  for (const shapes of scoped) {
+  for (const ref of scoped) {
+    const shapes = ref.deref();
+    if (!shapes) {
+      scoped.delete(ref);
+      continue;
+    }
     const t = tiersOf.get(shapes)!;
     if ([...t.high, ...t.normal].some((r) => r.entry.matches(node))) return true;
   }
