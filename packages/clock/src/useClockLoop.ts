@@ -176,8 +176,8 @@ export function useClockLoop(
   const observers = useRef<Observers | null>(null);
   const entries = useRef<readonly Entry[]>([]);
   const watch = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** The document whose window the last frame came from; undefined before the first. */
-  const source = useRef<Document | null | undefined>(undefined);
+  /** The clock the last frame came from; undefined before the first. */
+  const source = useRef<Document | VisibleRafOptions['requestFrame'] | null>(undefined);
 
   const loop = useVisibleRaf(
     (timestamp, loop) => {
@@ -185,7 +185,7 @@ export function useClockLoop(
       // Each window's timestamps count from its own time origin. Where the frames move to another window, this frame
       // may still be the old window's, so every clock is rebased and none synced to it: the next frame, on the new
       // window's clock, only records the time.
-      const from = options?.requestFrame ? null : (frameTarget(entries.current, seen.current)?.ownerDocument ?? null);
+      const from = options?.requestFrame ?? frameTarget(entries.current, seen.current)?.ownerDocument ?? null;
       const moved = source.current !== undefined && from !== source.current;
       source.current = from;
       if (moved) {
