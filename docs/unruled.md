@@ -433,6 +433,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
   limit: a failure read for a live renderer's latest frame or read outside a frame since the previous failure is kept
   (`renderer.images` D56, D73, D82).
+- 2027-01-01 (the ruling's direction, scour fix 2643): a renderer owns the failed image reads of its latest
+  frame, including the command build inside its read scope. An unscoped read belongs to no frame.
+
 - 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
   itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
   twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
@@ -975,6 +978,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   kept for a raster source too, where the direction named only SVGs (D40).
 - 2026-12-25 (the ruling's direction, scour fix 1879): releasing a source closes its SVG raster at once, though a
   sharper one is still being made (D45).
+- 2026-12-31 (the ruling's direction, scour fix 2643): sized and unsized vector image reads, patterns, and
+  stand-ins share the texture side limit. The raster pixel budget governs replacement requests. A held raster
+  can paint while a smaller replacement loads if it fits the texture side limit.
+
+- 2026-12-31 (the ruling's direction, scour fix 2643): the page serves sized worker SVG requests at their
+  exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
+
 ## Audit scour fix 1881 (2026-12-25): ui's Tree
 
 - 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` row's tooltip follows whichever of the pointer and keyboard focus
@@ -12228,6 +12238,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
   entry as their own (core.canvas.nodeShapes.painters D30).
 
+- 2026-12-31 (the ruling's direction, scour fix 2643): a default node shape registration hides a built-in with
+  the same id only for registries that inherit the default. Disposing of the replacement restores the built-in.
+
 ## Resized path corners
 
 - 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
@@ -12396,6 +12409,12 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   onto the page by the amount needed to keep part of its own bounds on the page. Every pose in its subtree
   moves by the same amount, including poses outside a copied frame. Separate roots may land against the
   same page edge, as when pasting directly onto a page (core.canvas.viewHooks D113).
+
+- 2027-01-01 (the ruling's direction, scour fix 2643): a clamped export crop uses one padded raster and one
+  clip when the writer can hold the raster. Crops that exceed the padding budget use separate pieces.
+
+- 2027-01-01 (the ruling's direction, scour fix 2643): paste and insert choose a page in camera world.
+  Pasted poses are stored in their destination plane, and fitting to the page is measured in that plane.
 
 ## Shader failures during raster export
 
@@ -12570,17 +12589,3 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Pointer targets for narrow bands
 
 - 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.
-
-- 2026-12-31 (the ruling's direction, scour fix 2643): a default node shape registration hides a built-in with
-  the same id only for registries that inherit the default. Disposing of the replacement restores the built-in.
-
-
-- 2026-12-31 (the ruling's direction, scour fix 2643): sized and unsized vector image reads, patterns, and
-  stand-ins share the texture side limit. The raster pixel budget governs replacement requests. A held raster
-  can paint while a smaller replacement loads if it fits the texture side limit.
-- 2026-12-31 (the ruling's direction, scour fix 2643): the page serves sized worker SVG requests at their
-  exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
-- 2027-01-01 (the ruling's direction, scour fix 2643): a renderer owns the failed image reads of its latest
-  frame, including the command build inside its read scope. An unscoped read belongs to no frame.
-- 2027-01-01 (the ruling's direction, scour fix 2643): a clamped export crop uses one padded raster and one
-  clip when the writer can hold the raster. Crops that exceed the padding budget use separate pieces.
