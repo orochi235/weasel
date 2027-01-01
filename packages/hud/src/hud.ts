@@ -94,6 +94,7 @@ export interface Hud extends FocusScope<Widget> {
 /** Create an empty, unbound HUD. */
 export function createHud(): Hud {
   const list: Widget[] = [];
+  const removing = new Set<Widget>();
   let host: HudHost | null = null;
   const frameSubs = createEmitter();
   let hostFrameSub: (() => void) | null = null;
@@ -137,7 +138,7 @@ export function createHud(): Hud {
   /** Every path that puts a widget in the list. An unbound HUD keeps what it is given and shows it on its next
    *  bind, whether or not it was bound before: StrictMode unbinds and rebinds around a child's effect. */
   const push = (widget: Widget): void => {
-    if (!list.includes(widget)) { list.push(widget); requestRedraw(); }
+    if (!removing.has(widget) && !list.includes(widget)) { list.push(widget); requestRedraw(); }
   };
 
   return {
@@ -147,9 +148,15 @@ export function createHud(): Hud {
     canvasWindow: () => host?.window?.() ?? null,
     add(widget) { push(widget); },
     remove(widget) {
-      if (!drop(widget)) return;
-      try { widget.dispose(); } catch (e) {
-        console.error('weasel-hud: widget.dispose threw', e);
+      if (removing.has(widget)) return;
+      removing.add(widget);
+      try {
+        if (!drop(widget)) return;
+        try { widget.dispose(); } catch (e) {
+          console.error('weasel-hud: widget.dispose threw', e);
+        }
+      } finally {
+        removing.delete(widget);
       }
       requestRedraw();
     },

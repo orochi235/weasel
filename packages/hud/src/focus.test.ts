@@ -12,6 +12,26 @@ function widget(id: string, extra: Partial<Widget> = {}): Widget {
 }
 
 describe('Hud focus', () => {
+  it('keeps a widget out of the HUD while its removal is being announced', () => {
+    const hud = createHud();
+    const dispose = vi.fn();
+    const w = widget('removed', {
+      dispose,
+      onFocusChange(focused) {
+        if (!focused) {
+          hud.add(w);
+          hud.focus(w);
+        }
+      },
+    });
+    hud.add(w);
+    hud.focus(w);
+    hud.remove(w);
+    expect(hud.widgets()).toEqual([]);
+    expect(hud.focused).toBeNull();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   it('starts with nothing focused', () => {
     const hud = createHud();
     expect(hud.focused).toBeNull();
