@@ -237,5 +237,5 @@ it('measures drag and wheel points in the same pixels on a scaled surface', () =
   core.dispatch(down);
   core.dispatch({ ...down, kind: 'pointermove', x: 20, clientX: 40 });
   expect(core.toViewLocal(40, 0)).toEqual({ x: 20, y: 0 });
-  expect(move).toHaveBeenCalledWith(expect.objectContaining({ screenDelta: { x: 20, y: 0 } }));
+  expect(move).toHaveBeenCalledWith(expect.objectContaining({ drag: expect.objectContaining({ screenDelta: { x: 20, y: 0 } }) }));
 });
