@@ -5,8 +5,8 @@ export interface ChangeBatch {
    *  {@link ChangeBatchOptions.nested}. */
   changed(): void;
   /** Run `fn`, announcing whatever it changed once when it returns or throws, or not at all if it changed
-   *  nothing. Nests; the outermost call announces. Returns what `fn` does, and throws what it throws: an error the
-   *  announcement throws after that goes to `console.error`. */
+   *  nothing. The outermost call announces. If `fn` returns, an announcement error propagates in place of the
+   *  result. If `fn` throws, its error propagates and any announcement error is logged to `console.error`. */
   batch<T>(fn: () => T): T;
 }
 

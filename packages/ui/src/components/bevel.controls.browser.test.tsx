@@ -140,7 +140,10 @@ describe('a tab', () => {
     for (const name of ['First', 'Second']) {
       const tab = screen.getByRole('tab', { name });
       expect(edge(name).boxShadow).toBe(RAISED);
-      expect(edge(name).clipPath).toBe('inset(0px 0px 8px)');
+      // The cut is the padding, which is on the panel's side alone.
+      expect(edge(name).clipPath).toBe('content-box');
+      expect(edge(name).padding).toBe('0px 0px 8px');
+      expect(edge(name).bottom).toBe('-8px');
       expect(Number.parseFloat(edge(name).height)).toBeCloseTo(tab.getBoundingClientRect().height + 8, 2);
       expect(Number.parseFloat(edge(name).width)).toBeCloseTo(tab.getBoundingClientRect().width, 2);
     }

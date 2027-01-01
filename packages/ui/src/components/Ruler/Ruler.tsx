@@ -68,7 +68,7 @@ const RulerContext = createContext<RulerFrame | null>(null);
 
 const place = (scale: ContinuousScale, at: number): string => `${scale.position(at) * 100}%`;
 
-interface RulerLabel { el: HTMLElement; rank: number; at: number; empty: boolean }
+interface RulerLabel { el: HTMLElement; rank: number; at: number; empty: boolean; inward?: boolean }
 
 /** Nothing drawn: a `null` label, or a component that rendered nothing. */
 const isEmpty = (el: Element): boolean => el.childElementCount === 0 && !el.textContent?.trim();
@@ -81,10 +81,20 @@ function rulerLabels(root: HTMLElement): RulerLabel[] {
   for (const el of ownMatches(root, '[data-ruler-mark] > [data-ruler-label]', '[data-ruler]')) {
     labels.push({ el, rank: -Infinity, at: Number(el.parentElement!.dataset.rulerMark), empty: isEmpty(el) });
   }
-  for (const tick of root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]')) {
+  const ticks = root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]');
+  const right = ticks[0]?.dataset.look === 'line' ? root.getBoundingClientRect().right : undefined;
+  ticks.forEach((tick, index) => {
     const el = tick.firstElementChild as HTMLElement | null;
-    if (el) labels.push({ el, rank: Number(tick.dataset.tickLevel ?? 0), at: Number(tick.dataset.tickAt), empty: isEmpty(el) });
-  }
+    if (!el) return;
+    let inward: boolean | undefined;
+    if (right !== undefined) {
+      const box = tick.getBoundingClientRect();
+      const at = tick.dataset.side === 'end' ? box.right : box.left;
+      inward = at + box.width > right;
+    }
+    const rank = inward && index === ticks.length - 1 ? -Infinity : Number(tick.dataset.tickLevel ?? 0);
+    labels.push({ el, rank, inward, at: Number(tick.dataset.tickAt), empty: isEmpty(el) });
+  });
   return labels;
 }
 
@@ -96,6 +106,12 @@ function labelBox({ el, rank, at }: RulerLabel): LabelBox {
 /** Hides every tick label that would crowd a mark's label or a label that outranks it; the notch stays. An empty
  *  label crowds nothing. */
 function thinTickLabels(all: readonly RulerLabel[]): void {
+  for (const { el, inward } of all) {
+    if (inward === undefined) continue;
+    const tick = el.parentElement!;
+    if (inward && tick.dataset.side !== 'end') tick.dataset.side = 'end';
+    else if (!inward && tick.dataset.side === 'end') tick.removeAttribute('data-side');
+  }
   const labels = all.filter((l) => !l.empty);
   const shown = thinLabels(labels.map(labelBox), LABEL_GAP_PX);
   labels.forEach(({ el }, i) => {

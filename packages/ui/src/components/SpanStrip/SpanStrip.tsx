@@ -1,13 +1,15 @@
-import { useLayoutEffect, useRef, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, type HTMLAttributes, type ReactElement, type RefObject } from 'react';
 import type { Span } from '@weasel-js/ui-input';
 import { atFraction, atIn, placeSpans, spokenAt, stripWindow, type SpanStripSpan } from './spanLayout';
 import { SpanSegments } from './SpanSegments';
 import { SpanPlayhead, SpanSeams } from './SpanMarks';
 import { useSpanSeek } from './useSpanSeek';
+import { useControlHold } from '../Disabled/controlHold';
+import type { HoldProps } from '../Disabled';
 import s from './SpanStrip.module.css';
 
 /** Props for `<SpanStrip>`. */
-export interface SpanStripProps {
+export interface SpanStripProps extends HoldProps {
   /** Each placed at its `start`, or end to end where they give none. */
   spans: readonly SpanStripSpan[];
   /** The span of time the strip shows, in ms. Default: from 0 to where the last span ends. */
@@ -29,26 +31,53 @@ export interface SpanStripProps {
  * Spans of time on one track, with a playhead: the stretch behind the playhead is filled in each span's own color,
  * and a dotted seam marks where each span ends. A meter, or with `onSeek` a slider.
  */
-export function SpanStrip({ spans, window, at, onSeek, owner, 'aria-label': label, valueText, className }: SpanStripProps): ReactElement {
+export function SpanStrip(props: SpanStripProps): ReactElement {
+  const win = stripWindow(props.spans, props.window);
+  if (props.onSeek) return <SeekableStrip {...props} win={win} />;
+  return <StripSurface {...props} win={win} />;
+}
+
+function SeekableStrip(props: SpanStripProps & { win: Span }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
-  const win = stripWindow(spans, window);
+  const hold = useControlHold(props);
+  const seek = useSpanSeek(ref, props.win, props.at, props.onSeek, props.owner, hold.refuses);
+  return hold.wrap(
+    <StripSurface
+      {...props}
+      surfaceRef={ref}
+      slider={{
+        ...seek, ...hold.focus, tabIndex: hold.tabIndex(0),
+        'data-seekable': hold.refuses ? undefined : 'true',
+      }}
+    />,
+  );
+}
+
+interface StripSurfaceProps extends SpanStripProps {
+  win: Span;
+  surfaceRef?: RefObject<HTMLDivElement | null>;
+  slider?: HTMLAttributes<HTMLDivElement> & { 'data-seekable'?: 'true' };
+}
+
+function StripSurface({
+  spans, win, at, 'aria-label': label, valueText, className, surfaceRef, slider,
+}: StripSurfaceProps): ReactElement {
+  const ownRef = useRef<HTMLDivElement>(null);
+  const ref = surfaceRef ?? ownRef;
   const placed = placeSpans(spans, win);
   const fraction = atFraction(win, at);
-  useLayoutEffect(() => { ref.current?.style.setProperty('--at', fraction.toFixed(5)); }, [fraction]);
-  const seek = useSpanSeek(ref, win, at, onSeek, owner);
+  useLayoutEffect(() => { ref.current?.style.setProperty('--at', fraction.toFixed(5)); }, [ref, fraction]);
   return (
     <div
       ref={ref}
       className={className ? `${s.strip} ${className}` : s.strip}
-      role={onSeek ? 'slider' : 'meter'}
-      tabIndex={onSeek ? 0 : undefined}
+      role={slider ? 'slider' : 'meter'}
       aria-label={label}
       aria-valuemin={win.from}
       aria-valuemax={win.to}
       aria-valuenow={atIn(win, at)}
       aria-valuetext={valueText ?? spokenAt(placed, win, at)}
-      data-seekable={onSeek ? 'true' : undefined}
-      {...seek}
+      {...slider}
     >
       <SpanSegments placed={placed} at={fraction} />
       <SpanSeams placed={placed} />

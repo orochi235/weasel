@@ -17,7 +17,38 @@
   "packages/ui/src/components/SwatchStrip/SwatchStrip.module.css",
   "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx",
   "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx",
-  "packages/ui/src/components/SwatchStrip/index.ts"
+  "packages/ui/src/components/SwatchStrip/index.ts",
+  "packages/ui/src/components/SwatchStrip/palettes.ts",
+  "packages/ui/src/components/Switch/Switch.module.css",
+  "packages/ui/src/components/Switch/Switch.stories.tsx",
+  "packages/ui/src/components/Switch/Switch.tsx",
+  "packages/ui/src/components/Switch/index.ts",
+  "packages/ui/src/components/Tabs/TabListAlong.tsx",
+  "packages/ui/src/components/Tabs/TabRule.tsx",
+  "packages/ui/src/components/Tabs/Tabs.module.css",
+  "packages/ui/src/components/Tabs/Tabs.stories.tsx",
+  "packages/ui/src/components/Tabs/Tabs.tsx",
+  "packages/ui/src/components/Tabs/index.ts",
+  "packages/ui/src/components/Tabs/tabSlotKey.ts",
+  "packages/ui/src/components/TextArea/TextArea.module.css",
+  "packages/ui/src/components/TextArea/TextArea.stories.tsx",
+  "packages/ui/src/components/TextArea/TextArea.tsx",
+  "packages/ui/src/components/TextArea/index.ts",
+  "packages/ui/src/components/Toast/Toast.module.css",
+  "packages/ui/src/components/Toast/Toast.stories.module.css",
+  "packages/ui/src/components/Toast/Toast.stories.tsx",
+  "packages/ui/src/components/Toast/Toast.tsx",
+  "packages/ui/src/components/Toast/index.ts",
+  "packages/ui/src/components/Toast/queue.ts",
+  "packages/ui/src/components/Toast/refusals.ts",
+  "packages/ui/src/components/Toast/toastViewTransitions.css",
+  "packages/ui/src/components/ToggleChips/ToggleChips.module.css",
+  "packages/ui/src/components/ToggleChips/ToggleChips.stories.module.css",
+  "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx",
+  "packages/ui/src/components/ToggleChips/ToggleChips.tsx",
+  "packages/ui/src/components/ToggleChips/index.ts",
+  "packages/ui/src/components/ToolGroup/ToolGroup.module.css",
+  "packages/ui/src/components/ToolGroup/ToolGroup.stories.tsx"
  ],
  "occasions": [
   {
@@ -182,6 +213,66 @@
    "costUsd": 0.36773279999999997,
    "minutes": 1.3813833333333334,
    "at": "2026-12-22T14:46:35.362Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5176801,
+   "minutes": 2.1412,
+   "at": "2026-12-27T21:53:29.171Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6644089,
+   "minutes": 3.62285,
+   "at": "2026-12-27T21:57:16.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.6172019,
+   "minutes": 2.9778833333333337,
+   "at": "2026-12-27T22:00:23.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6322827,
+   "minutes": 2.8727166666666664,
+   "at": "2026-12-27T22:03:22.359Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6813912,
+   "minutes": 3.0467333333333335,
+   "at": "2026-12-27T22:06:33.432Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
   }
@@ -489,6 +580,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "id": "D78"
    }
   },
   {
@@ -753,6 +848,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "id": "D79"
    }
   },
   {
@@ -1575,16 +1674,18 @@
    "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:55 (seekDrag)",
    "severity": "medium",
    "scenario": "Scrub from 200 ms to 500 ms, release outside the page without a delivered pointerup, then reenter at 800 ms. Routing detects the missing release from the unpressed pointer move and supplies that move's position with reason `missed`. The strip commits 800 ms even though the user was no longer dragging there. Its lost-pointer behavior should restore 200 ms.",
-   "size": "line",
+   "size": "function",
    "cause": "the drag end ignores the reason a release was reported",
    "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    16
    ],
    "sources": {
     "codex": [
-     11
+     11,
+     16
     ]
    }
   },
@@ -1623,13 +1724,15 @@
    "sightings": [
     11,
     12,
-    13
+    13,
+    16
    ],
    "sources": {
     "codex": [
      11,
      12,
-     13
+     13,
+     16
     ]
    }
   },
@@ -1676,6 +1779,10 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "id": "D80"
    }
   },
   {
@@ -1770,11 +1877,13 @@
    "recurs": "D44",
    "firstOccasion": 14,
    "sightings": [
-    14
+    14,
+    17
    ],
    "sources": {
     "codex": [
-     14
+     14,
+     17
     ]
    }
   },
@@ -1818,6 +1927,10 @@
     "codex": [
      15
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "id": "D81"
    }
   },
   {
@@ -1837,6 +1950,2336 @@
     "codex": [
      15
     ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Long unbroken notification text can overflow the toast.",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:55",
+   "severity": "medium",
+   "scenario": "On a narrow surface, a long unbroken filename, identifier, or URL in the toast title or description can overlap the dismiss control or extend outside the toast.",
+   "cause": "Title and description styles leave long unbroken strings at the default wrapping behavior.",
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "An uncontrolled tab stays selected after the last eligible tab is disabled",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:94 (KeepChosen)",
+   "severity": "medium",
+   "scenario": "Open a one-tab uncontrolled Tabs and then set that Tab's `disabled` prop to true. The key is still present but held, and `freeKeyFrom` returns null, so KeepChosen leaves the disabled tab selected with its panel active. Uncontrolled selection should clear when no eligible tab remains.",
+   "size": "function",
+   "cause": "invalid selection is replaced only when another eligible key exists",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Controlled Tabs repeats a disabled-selection warning for a previously warned key",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:102 (WarnHeldShown)",
+   "severity": "low",
+   "scenario": "Drive selectedKey through disabled tabs A, B, then A again. The documented once-per-key warning prints for A twice because B replaces the only remembered key.",
+   "size": "function",
+   "cause": "warning cache stores only the most recent key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D4",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Horizontal tabs nested in a vertical tab panel inherit vertical styling",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:23 (vertical list styles)",
+   "severity": "medium",
+   "scenario": "Place a horizontal Tabs inside the active TabPanel of a vertical Tabs. The outer vertical descendant selectors turn the inner list into a column, put its border and selected marker on the inline edge, and clip the bevel as if its panel were beside it. The inner set should follow its own horizontal orientation.",
+   "size": "function",
+   "cause": "orientation selectors match across nested tab sets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A vertical curved tab list draws a straight border in addition to its curved rule",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:23 (vertical list styles)",
+   "severity": "low",
+   "scenario": "Put `<Tabs orientation=\"vertical\">` inside a curved Along. TabListAlong renders its SVG rule and uses the joined list class, but the vertical selector still adds padding and a full-height inline-end border. The joined list should draw only the rule following the curve.",
+   "size": "line",
+   "cause": "joined list clears only the horizontal border",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D6",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The Interactive toast story keeps sticky notifications when reopened",
+   "where": "packages/ui/src/components/Toast/Toast.stories.tsx:14 (Interactive)",
+   "severity": "low",
+   "scenario": "Add the sticky danger toast, navigate away from the story, then return. The same module-level queue is rendered again and still holds the toast. A fresh story mount should start with an empty queue.",
+   "size": "function",
+   "cause": "story queue outlives the story instance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D7",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A short viewport can leave toast dismiss controls out of reach",
+   "where": "packages/ui/src/components/Toast/Toast.module.css:1 (toast region)",
+   "severity": "medium",
+   "scenario": "Open several sticky notifications in a short viewport or small portal container. The region grows to the full height of the stack, extending above a bottom anchor or below a top anchor. It has no height limit or internal scrolling, so the offscreen dismiss buttons cannot all be reached by pointer.",
+   "size": "function",
+   "cause": "anchored stack does not constrain its block size",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The curved tab rule goes outside the bend on part of an S-shaped track",
+   "where": "packages/ui/src/components/Tabs/TabRule.tsx:31 (TabRule)",
+   "severity": "low",
+   "scenario": "Lay tabs along a path with a left bend followed by a right bend → the rule and selected marker use the side chosen from the midpoint for the entire path. Tabs on the opposite bend open their bevel toward their own local inside edge, but the rule is drawn along their outside edge.",
+   "size": "function",
+   "cause": "a single midpoint determines the offset side for both bends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Default toast placement anchors to a transformed theme host instead of the viewport",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:81 (ToastRegion)",
+   "severity": "medium",
+   "scenario": "Mount ToastRegion without a portal override inside a themed app root using transform: translateZ(0) → the default overlay portal mounts in that root and the root becomes the containing block for the fixed stack. Toasts appear at the root's corner and move with it when the page scrolls, although the default promises a viewport corner.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.module.css"
+   ],
+   "size": "design",
+   "cause": "fixed positioning inside the theme portal assumes a viewport containing block",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Textarea line spacing depends on stylesheet order",
+   "where": "packages/ui/src/components/TextArea/TextArea.module.css:5 (.frame)",
+   "severity": "low",
+   "scenario": "Load the shared Field stylesheet after the TextArea stylesheet, for example through a consumer CSS bundle ordered that way → the shared frame's line-height: 1 wins over the textarea frame's 1.4 at equal specificity. The textarea inherits the tighter line height and renders a shorter box for the same rows value.",
+   "size": "line",
+   "cause": "two equally specific frame classes set line height on the same element",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Replacing an older ToastRegion's queue causes that region to intercept command refusals.",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:84 (ToastRegion)",
+   "severity": "low",
+   "scenario": "Mount two refusal-enabled regions with distinct queues, then change the older region's queue prop while it stays mounted. The next refused command appears in the older region, although the region mounted last is still enabled and mounted.",
+   "fix": [
+    "packages/ui/src/components/Toast/refusals.ts"
+   ],
+   "size": "function",
+   "cause": "a queue change renews the region's position in mount order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D14",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The initial tab fallback can select a key disabled through disabledKeys.",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:93 (KeepChosen)",
+   "severity": "medium",
+   "scenario": "Render uncontrolled Tabs with disabledKeys containing A and with A before enabled B → the fallback only checks item props, so it selects A. The initial selection should skip A and show B, just as when A has the individual disabled prop.",
+   "size": "function",
+   "cause": "fallback ignores the collection state's disabled-key set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The curved tab selection marker disappears in forced-colors mode.",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:175 (rule marker)",
+   "severity": "low",
+   "scenario": "Enable forced colors and open curved Tabs → the SVG line and selection marker both use forced foreground strokes, and the selected and unselected text can use the same forced color. The curved selection should retain a contrasting system highlight as the straight selection does.",
+   "size": "line",
+   "cause": "curved indicator lacks the straight indicator's forced-colors treatment",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Switch thumb sits off-center because the content-box track's 1px border pushes the 12px thumb 2px high and 2px short of the \"on\" end",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:12 (.track / .thumb)",
+   "severity": "low",
+   "scenario": "`.track` is `width: 28px; height: 16px; border: 1px solid transparent` with no `box-sizing` (no global reset exists: theme/src sets none, and other components such as Checkbox/box.module.css set `border-box` themselves). The border box is therefore 30×18 and the padding box 28×16. The thumb (12×12, `top: 1px; inset-inline-start: 1px`) lies in the padding box: 2px from the top edge of the border box but 4px from the bottom; off, 2px from the start; on (`translateX(12px)`), 4px from the end. Indeterminate (`translateX(6px)`) sits at 7..19 of 28, 1px left of center. Expected: equal gaps all round (either `box-sizing: border-box` on `.track`, or a 14px thumb / 13px translate). Switch.browser.test.tsx's `thumbAt` rounds the fraction, so it cannot see this.",
+   "size": "line",
+   "cause": "content-box track with a border",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D7",
+     "sightings": [
+      4,
+      5,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Switch thumbs move outside the track under CSS-only RTL direction.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:56 (selected thumb)",
+   "severity": "low",
+   "scenario": "Give an ancestor `direction: rtl` in CSS without setting an HTML dir attribute. The thumb's logical inset anchors it to the right, but the selector `:dir(rtl)` follows document directionality and fails to reverse the transform. Turning the switch on shifts the thumb farther right instead of across the track. The mixed state has the same mismatch.",
+   "size": "function",
+   "cause": "logical inset and transform use different direction sources",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D19",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "The switch's keyboard focus indicator can disappear in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (.switch[data-focus-visible] .track)",
+   "severity": "medium",
+   "scenario": "Tab to a switch in forced-colors mode with a theme whose focus-ring color matches the system Canvas color. The track opts out of forced color adjustment, so the outline stays transparent and the shadow keeps the theme color. On the Canvas background the focus state has no visible indicator.",
+   "size": "line",
+   "cause": "forced-colors opt-out preserves a transparent outline and a theme-colored focus ring",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D26",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The Switch keyboard focus indicator disappears in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (focused track)",
+   "severity": "low",
+   "scenario": "Tab to a switch in a forced-colors theme → the track opts out of forced color adjustment, leaving the outline transparent and the shadow dependent on the ordinary theme token. For a theme with a focus color matching the forced palette around the control, the keyboard focus indication disappears.",
+   "size": "line",
+   "cause": "forced-colors override omits a system-color focus outline",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part9_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D15",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Standard’s Green and Orange swatches apply CSS colors that differ from the colors their names identify.",
+   "where": "packages/ui/src/components/SwatchStrip/palettes.ts:27 (STANDARD_PALETTE)",
+   "severity": "low",
+   "scenario": "Pass `value=\"green\"` or `value=\"orange\"` to a default strip. Standard offers the corresponding labels but marks neither, and selecting those swatches applies `#00ff00ff` and `#ff8800ff`. The named colors described for Standard are `#008000ff` and `#ffa500ff`, the values used under those labels in Basic.",
+   "size": "line",
+   "cause": "named labels attached to different RGB values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D44",
+    "sightings": [
+     8
+    ],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D11",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "An empty conditional Switch label suppresses its enclosing Field name",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:67 (Switch)",
+   "severity": "medium",
+   "scenario": "Put `<Switch>{showInnerLabel && 'Wi-Fi'}</Switch>` in a Field labeled Wi-Fi and set `showInnerLabel` to false. React renders no label text, but Switch tells the field it has its own label. The input loses the field's accessible name and the field label loses its control target. The field should supply the label while the child renders empty.",
+   "size": "line",
+   "cause": "undefined check treats empty React nodes as a label",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part9_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D2",
+      "sightings": [
+       2,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Mixed switches leave the native checkbox state binary",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:56 (Switch)",
+   "severity": "medium",
+   "scenario": "Render a mixed switch with isSelected=false → the input is given a checkbox role and aria-checked=\"mixed\", but its native indeterminate property is false. Accessibility mappings that prioritize native checkbox state can expose it as unchecked, and native :indeterminate does not match. The native state should agree with the mixed state the component advertises.",
+   "size": "function",
+   "cause": "mixed state is written only to ARIA",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part9_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D9",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "React Aria SwitchContext cannot initialize or control the wrapped switch.",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:73 (Switch)",
+   "severity": "medium",
+   "scenario": "A React Aria SwitchContext provider supplies isSelected=true and the wrapper has no explicit selection props → the wrapper passes its own false to RACSwitch, overriding the provider. A provider supplying defaultSelected=true also loses because RACSwitch is always controlled.",
+   "size": "function",
+   "cause": "wrapper resolves state before merging React Aria context",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part9_1",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D17",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A long toast action label can squeeze out the notification and hide its dismiss button",
+   "where": "packages/ui/src/components/Toast/Toast.module.css:66 (.content)",
+   "severity": "medium",
+   "scenario": "Show a toast with a long translated action label in a narrow contained region. Only the title and description can break anywhere and only their flex item can shrink below its intrinsic width. The action can consume the row, collapsing the message and pushing the dismiss button into horizontal overflow.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.tsx",
+    "packages/ui/src/components/Toast/Toast.module.css"
+   ],
+   "size": "function",
+   "cause": "unbounded action width in a single flex row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D51",
+    "sightings": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A later settings provider change can give an older toast region priority over a newer one",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:90 (ToastRegion)",
+   "severity": "low",
+   "scenario": "Mount two regions on one queue with different TTL settings, then replace the older region's settings context value. The old region removes its reader and appends a new one, so subsequent toasts use its TTL even though the newer region is still mounted. The queue documents priority by mount order.",
+   "size": "function",
+   "cause": "settings identity reorders registration",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D52",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The toast story can divert another surface's command refusal notifications",
+   "where": "packages/ui/src/components/Toast/Toast.stories.tsx:28 (InteractiveDemo)",
+   "severity": "medium",
+   "scenario": "Mount the story in a workshop that already has a refusal-enabled toast region, then trigger a refused command in the host. The story mounts a newer global refusal subscriber by default. The explanation goes to the demo queue, potentially outside the relevant surface, instead of the host's queue.",
+   "size": "line",
+   "cause": "isolated example enables global refusal routing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D53",
+    "sightings": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Switch thumbs sit against the track border under the app's box-sizing reset",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:14 (.track)",
+   "severity": "low",
+   "scenario": "Render the switch under the universal border-box rule in apps/draw/src/page.css. The one-pixel border leaves 26 by 14 pixels inside the track, but the thumb uses offsets sized for a 28 by 16 interior. Its bottom edge overlaps the bottom border, and its selected edge overlaps the end border.",
+   "size": "line",
+   "cause": "implicit track box sizing",
+   "confidence": "sure",
+   "recurs": "D20",
+   "fix": [
+    "packages/ui/src/components/Switch/Switch.module.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D54",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A disabled link tab can still navigate",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:163 (Tab)",
+   "severity": "medium",
+   "scenario": "Render a navigation tab with both href and disabled, then activate it with the pointer or keyboard. The wrapper forwards href to React Aria and marks the tab aria-disabled without disabling its activation. The selection guard can reject the key but cannot prevent the link's navigation.",
+   "size": "function",
+   "cause": "selection guard leaves link activation enabled",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D55",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A curved tab list accepts vertical orientation but drops its vertical layout",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:135 (TabList)",
+   "severity": "low",
+   "scenario": "Put the Vertical story's tab set under a curved Along. TabListAlong activates regardless of orientation, and its joined class suppresses the vertical list rules. Tabs still exposes vertical orientation to React Aria, so keyboard navigation uses Up and Down for tabs laid out on the same run as a horizontal list.",
+   "size": "design",
+   "cause": "vertical orientation has no curved layout contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D56",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "The selected marker leaves the rule when a tab spans a change of bend side",
+   "where": "packages/ui/src/components/Tabs/TabRule.tsx:58 (TabRule)",
+   "severity": "medium",
+   "scenario": "Select a wide tab straddling the inflection of an S-shaped track. The rule switches its offset side at the inflection, but the marker uses the side at the tab center for its entire length. On the other side of the inflection, the marker floats a tab thickness away from the line it is meant to cover.",
+   "size": "function",
+   "cause": "marker does not share the rule's bend segmentation",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Tabs/TabRule.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D57",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A toast action can execute twice while its dismissal waits for a view transition",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:63 (ToastItem)",
+   "severity": "medium",
+   "scenario": "A focused Undo button receives two activations before the next view-transition update runs, for example during a delayed transition capture. Each handler schedules a close and immediately runs Undo, so the second activation can undo an unrelated change. The first activation should consume the action.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.tsx"
+   ],
+   "size": "function",
+   "cause": "action is reusable until asynchronous removal",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D58",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "The interactive toast story silently ignores its queue argument",
+   "where": "packages/ui/src/components/Toast/Toast.stories.tsx:28 (InteractiveDemo)",
+   "severity": "low",
+   "scenario": "A caller supplies a prepopulated queue through the interactive story's typed args. Its toasts never render because both the buttons and region always use the private queue. The story accepts the queue in its args and should use it or exclude it from the story's args type.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "explicit queue overrides supplied args",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D59",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Numeric and string tab IDs share a curved placement slot",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:161 (Tab)",
+   "severity": "low",
+   "scenario": "An Along tab set combines numeric record ID 1 and string record ID \"1\". Both are permitted React Aria keys and both are passed to the run slot channel as \"1\", so that channel cannot give the tabs independent places or identify which one supplies the selected marker.",
+   "fix": [
+    "packages/ui/src/components/Tabs/TabListAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "lossy key conversion at the slot boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D60",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A long-lived controlled tab set retains all previously warned keys",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:118 (WarnHeldShown)",
+   "severity": "low",
+   "scenario": "A document browser reuses one controlled tab set as documents load, each time selecting the current document's disabled tab until it becomes available. Each distinct document key is kept even after its tab leaves the collection, so retained memory grows with documents visited over the life of the mounted browser.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.tsx"
+   ],
+   "size": "function",
+   "cause": "warning set never evicts vanished keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D61",
+    "sightings": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A curved tab list retains straight-list arrow navigation when set to vertical",
+   "where": "packages/ui/src/components/Tabs/TabListAlong.tsx:35 (TabListAlong)",
+   "severity": "medium",
+   "scenario": "Use vertical Tabs inside the top arc of an Along, as in the curved orientation test. Tabs are laid out in the same across-the-arc reading order as a horizontal curved list, but the inner React Aria list still takes vertical orientation from Tabs. Left and Right do not traverse the visible row.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.tsx",
+    "packages/ui/src/components/Tabs/TabListAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "curve layout and keyboard orientation resolve independently",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D62",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "The toast region intercepts clicks in the transparent space around notifications",
+   "where": "packages/ui/src/components/Toast/Toast.module.css:19 (.region)",
+   "severity": "medium",
+   "scenario": "A sticky bottom-right toast appears above an app with controls along the bottom edge. The CSS extends the region's hit box 16px beyond the visible toast and also fills the gaps between notifications. Clicking an underlying control in this transparent area hits the region, including when it is in the top layer.",
+   "size": "function",
+   "cause": "shadow padding and stack gaps share the interactive box",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.module.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D63",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A toast's manual popover can throw when the portal document is inactive",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:127 (useTopLayer)",
+   "severity": "low",
+   "scenario": "Mount a region targeting an iframe body, then detach the iframe before a queued notification mounts the region. The explicit body passes the viewport check, and the ref calls showPopover in an inactive document, where the browser throws InvalidStateError.",
+   "size": "function",
+   "cause": "API presence is checked without validating popover eligibility",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D64",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A Switch thumb overlaps the track edge in vertical writing",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:43 (.thumb)",
+   "severity": "low",
+   "scenario": "Render the switch in a vertical Japanese toolbar with writing-mode: vertical-rl. Inline-start maps to the physical top, so selection moves the thumb along the 16px dimension. At the selected 13px inset the 14px thumb hangs below the track. The track dimensions and thumb travel should use the same axes.",
+   "size": "function",
+   "cause": "logical thumb travel paired with physical track dimensions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D65",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A tab panel passes its enclosing curved track to nested tab sets",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:200 (TabPanel)",
+   "severity": "medium",
+   "scenario": "Put Tabs inside a curved Along and render a second Tabs inside the selected TabPanel. The panel clears the slot channel but leaves the run context alone. The inner Tabs creates its own slots and its TabList then reads the outer shape and lays itself out on a second curve. The panel should allow an ordinary nested tab list to lay out straight unless its own contents opt into a run.",
+   "size": "line",
+   "cause": "panel resets slots without resetting the run",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D66",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Vertical tab bevel opens on the wrong edge under CSS-only RTL",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:58 (vertical tab ::before)",
+   "severity": "low",
+   "scenario": "Put a vertical tab set in a subtree styled with direction: rtl but with no dir attribute. The logical inset extends the bevel to the left, while :dir(rtl) still follows document direction and the clip cuts the right edge. The open edge should face the panel on the left.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.module.css"
+   ],
+   "size": "function",
+   "cause": "physical clip side follows HTML direction while inset follows CSS direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D67",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Invalid toast TTL warnings retain every distinct value for the life of the module.",
+   "where": "packages/ui/src/components/Toast/queue.ts:83 (defaultTtl)",
+   "severity": "low",
+   "scenario": "In development, an app previews a continuously adjustable numeric toast TTL setting and adds a toast after each invalid negative value. Every distinct value leaves a string in the module-level Set, even after the region unmounts and the queue is collected. Warning suppression should use bounded storage.",
+   "size": "function",
+   "cause": "unbounded module-level warning deduplication",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Unmounting an older refusal region can change which mounted region receives refusals.",
+   "where": "packages/ui/src/components/Toast/refusals.ts:24 (holdRefusals)",
+   "severity": "low",
+   "scenario": "Mount refusal regions for queues A, B, and A in that order. Unmount the first region. The cleanup removes the last A registration, so the next refusal goes to B even though the newest region, on A, is still mounted.",
+   "size": "function",
+   "cause": "registrations identified by queue rather than by mount",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Numeric and string chip values can share a React key.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:55 (ToggleChips)",
+   "severity": "low",
+   "scenario": "A ToggleChips<string | number> shows chips for 1 and '1', which are distinct selection values. Both children have key '1'. Inserting another chip ahead of them sends reconciliation through its keyed lookup with duplicate identities, so React can reuse the wrong chip or leave an obsolete child. The two values need independent keys.",
+   "size": "line",
+   "cause": "string conversion erases the value type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D88"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Keyboard navigation and pointer reordering stop working at the TokenField minimum.",
+   "where": "packages/ui/src/components/TokenField/TokenChip.tsx:44 (TokenChip)",
+   "severity": "medium",
+   "scenario": "With reorder enabled, two tokens and minItems={2}, focus the first chip and press Right or Alt+Right, or drag it to the right. Nothing moves. At the minimum there is no remove button, so Badge renders a native button and drops labelProps, which carry both the keyboard and pointer handlers.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/TokenField/TokenField.tsx",
+    "packages/ui/src/components/TokenField/tokenFocus.ts"
+   ],
+   "size": "function",
+   "cause": "label event props are forwarded only to a split badge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "A TokenField editor stays writable after the field becomes read-only.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:114 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open a token editor, then switch the field to readOnly or disabled while keeping its value. The editor stays open and typing still calls onChange. A token that becomes locked after opening has the same problem. The current hold and lock should govern an already open editor.",
+   "size": "function",
+   "cause": "edit permission checked only when opening",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D5"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "A removed token's editor can reopen on a later addition.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:114 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open the last chip's editor in a controlled field, then have the host remove that last chip. The dialog disappears, but editing retains the index. When the host appends a different token at that index, the editor opens on it without a press.",
+   "size": "function",
+   "cause": "an invalid edit index is hidden without clearing edit state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Removing an earlier token can make the editor overwrite a neighboring token.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:114 (TokenField)",
+   "severity": "medium",
+   "scenario": "Open 'b' in ['a', 'b', 'c'], then have the host remove 'a'. The dialog retargets to 'c' at index 1, and the default editor retains the draft for 'b'. The next keystroke writes that draft over 'c'. A list update that invalidates the edited position should close the editor or preserve its target.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "editor identity follows the array index and its draft survives retargeting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D9",
+    "sightings": [
+     2,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "The add input treats IME preedit commas as committed delimiters.",
+   "where": "packages/ui/src/components/TokenField/tokenDraft.ts:38 (useTokenDraft)",
+   "severity": "medium",
+   "scenario": "An input method emits an intermediate input value containing an ASCII comma while composing. TokenField ignores the composition state on change, so the text before the comma immediately becomes a token, even if the user cancels or replaces the composition. Only committed text should be split.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenField.tsx",
+    "packages/ui/src/components/TokenField/tokenDraft.ts"
+   ],
+   "size": "function",
+   "cause": "composition state is checked for keydown only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     2,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "The TokenField input overflows a field narrower than seven rem.",
+   "where": "packages/ui/src/components/TokenField/TokenField.module.css:59 (.input)",
+   "severity": "low",
+   "scenario": "Put a TokenField in a sidebar grid cell with 100px of available width at a 16px root font size. The add input has a 112px minimum and a zero flex shrink factor. Even after wrapping to its own line it extends past the field's right edge.",
+   "size": "line",
+   "cause": "fixed minimum and nonshrinking flex basis",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     2,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Disabled sweep chip sets still block touch scrolling.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:51 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Start a vertical scroll on a disabled or read-only ToggleChips with sweep enabled inside a scrolling inspector. Every chip fails usable, so the gesture cannot sweep, but the group's sweep class still sets touch-action:none and prevents the inspector from scrolling.",
+   "size": "line",
+   "cause": "touch gesture reservation ignores whether the set accepts input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D14",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D89"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "An Alt-sweep can turn off a chip that became disabled during the drag.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:81 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Start an Alt-sweep on A when A alone is selected and B and C are enabled. Once the first step turns all three on, have the host disable C in response, then continue the drag onto B. The next solo step turns C off even though it is now disabled. Hit testing consults current usability, but the write still includes every chip that was usable at the press.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx",
+    "packages/ui-input/src/selection.ts"
+   ],
+   "size": "function",
+   "cause": "solo sweep write set freezes item eligibility at pointer-down",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D90"
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "View-transition update failures leave an unhandled promise rejection.",
+   "where": "packages/ui/src/components/Toast/queue.ts:62 (viewTransitionWrapUpdate)",
+   "severity": "low",
+   "scenario": "A synchronous queue subscriber throws during a toast update in a browser with view transitions → the browser rejects `finished`, and the promise returned by `finally` rejects unhandled even though `ready` is caught.",
+   "size": "line",
+   "cause": "rejected cleanup promise is discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D16",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "The default token editor displays an empty draft while keeping the old token.",
+   "where": "packages/ui/src/components/TokenField/TokenEditor.tsx:52 (TokenText)",
+   "severity": "medium",
+   "scenario": "Open an ordinary string token, select its full text, delete it and close the editor → the field still contains the old token even though empty tokens are supported and the default string factory accepts an empty string.",
+   "size": "line",
+   "cause": "editor silently filters empty strings before calling the token factory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "The documented token placeholder behavior disagrees with the rendered field.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:35 (TokenFieldProps)",
+   "severity": "low",
+   "scenario": "Set `placeholder=\"Add a tag\"` and add a token → the placeholder remains in the empty add input. The prop documents it as shown while there are no tokens, but the component passes it unconditionally and its test expects it to remain.",
+   "size": "line",
+   "cause": "stale placeholder contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "A read-only TokenField makes its values inaccessible by keyboard.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:150 (TokenField)",
+   "severity": "medium",
+   "scenario": "Tab through a read-only field with ordinary tokens and no tooltips → the add input is natively disabled and the chips are plain spans, so the field offers no keyboard focus target for inspecting its values. The shared read-only contract keeps values focusable.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenChip.tsx"
+   ],
+   "size": "function",
+   "cause": "disabled and read-only access are collapsed into the same render state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A reorder already in progress can commit after the field is disabled.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:83 (TokenField)",
+   "severity": "medium",
+   "scenario": "Start dragging a token, then have the host disable the field before pointer release → removing the row's pointer-down handler leaves the active container drag alive, and its drop callback still calls `onChange`.",
+   "size": "function",
+   "cause": "access is checked when starting a drag but omitted at commit",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/TokenField/tokenDrag.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D20",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Locked tokens advertise an edit button that does nothing.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:135 (TokenField)",
+   "severity": "low",
+   "scenario": "Set `locked={() => true}` on a field → each chip label remains an enabled edit button, but invoking it has no effect because only the edit callback checks the lock. The label is still presented as an actionable button to keyboard and assistive technology users.",
+   "fix": [
+    "packages/ui/src/components/TokenField/TokenChip.tsx"
+   ],
+   "size": "function",
+   "cause": "the lock is applied to the callback but omitted from the rendered affordance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "The text editor can overwrite a newer controlled token value with stale text.",
+   "where": "packages/ui/src/components/TokenField/TokenEditor.tsx:44 (TokenText)",
+   "severity": "medium",
+   "scenario": "Open a token labeled `red` and have the host update its value to `blue` while leaving the editor open → the title reflects `blue`, but the input retains `red`. Typing `s` at the end writes `reds` over the newer value.",
+   "size": "function",
+   "cause": "local text only reads its controlled value at mount",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D22",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "The mixed-chip story restores stale mixed state after two toggles.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx:45 (Plain)",
+   "severity": "low",
+   "scenario": "Click the mixed Italic chip twice. The first click turns it on. The second removes it from the on list, but the story still supplies Italic in mixedValues, so it becomes mixed again instead of off after the user explicitly turned it off.",
+   "size": "function",
+   "cause": "story keeps mixed values fixed after edits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D24",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D91"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "Queuing a toast without a region can interrupt an unrelated page transition.",
+   "where": "packages/ui/src/components/Toast/queue.ts:55 (viewTransitionWrapUpdate)",
+   "severity": "low",
+   "scenario": "Start a same-document navigation transition, then enqueue a notification on a queue with no mounted region. The toast wrapper starts another document transition and sets the root opt-out class even though no toast can appear. Starting the new transition skips the navigation transition.",
+   "size": "function",
+   "cause": "unconditional document transition for queue updates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D27",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "The Plain story drops disabled and read-only controls.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx:38 (Plain)",
+   "severity": "low",
+   "scenario": "Set disabled or readOnly on the Plain story. Its render function forwards only the accessible name, so the chips still change selection while the Sweep story honors the same settings.",
+   "size": "line",
+   "cause": "story omits state args when rendering the component",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D28",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D92"
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "TokenField hides the reason it is held.",
+   "where": "packages/ui/src/components/TokenField/TokenField.tsx:77 (TokenField)",
+   "severity": "medium",
+   "scenario": "Set readOnly with readOnlyReason=\"Managed by your workspace\". The field collapses access to a boolean and disables its input. A keyboard user can neither focus the field nor discover the reason through its description or tooltip, which the kit specifies for controls held with a reason.",
+   "size": "function",
+   "cause": "access reason and reachability discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.TokenField",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "A fully disabled ToggleChips group makes its reasons unreachable by Tab.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:48 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Set disabled and disabledReason on the whole group. ButtonTooltip leaves each chip enabled at the native level so it can explain its hold, but roving focus excludes every aria-disabled chip and gives them all tabindex=-1. A keyboard user cannot reach the reason from outside the group.",
+   "size": "function",
+   "cause": "roving tab stop skips all reason-bearing chips when the whole group is disabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D30",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D93"
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Fractional ruler steps can freeze rendering on an epoch-based clock.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:50 (rulerTicks)",
+   "severity": "low",
+   "scenario": "With a window from 1700000000000 to 1700000000000.001 ms, a 1024 px ruler, and steps of [0.0001], the initial tick index exceeds 2^53. Its computed time is within the window, but incrementing the index leaves it unchanged. Rendering keeps appending the same tick instead of returning.",
+   "size": "function",
+   "cause": "loop index exceeds integer precision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D11",
+     "sightings": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Fractional windows collapse to a single accessible slider value.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.tsx:44 (SpanStrip)",
+   "severity": "low",
+   "scenario": "Use a 0.1–0.4 ms window with `at` equal to 0.25 ms. Pointer and keyboard seeking use the real fractional range, while all three numeric ARIA values are 0. A slider with custom value text still needs to expose the actual range and position for assistive technologies.",
+   "size": "line",
+   "cause": "numeric accessibility values round away fractional ranges",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D21",
+     "sightings": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "The shared playhead uses a wider time axis than its strips",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:99 (SpanStrips)",
+   "severity": "low",
+   "scenario": "In a stack with at equal to window.from, the shared line is centered on the outer left edge of the strip column. The fills and seams measure time from inside each strip's 1 px border. The two axes agree at the midpoint but diverge toward the ends, so the head does not line up with the played fill edge.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "size": "line",
+   "cause": "grid-column coordinates for the head and content coordinates for segments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D56",
+     "sightings": [
+      12,
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "The stack ruler hides ticks and labels that fall exactly at the right endpoint",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:99 (SpanStrips)",
+   "severity": "low",
+   "scenario": "With a 0–1000 ms window, a 640 px ruler and 100 ms tick steps, rulerTicks includes 1000 and calls its formatter. Ruler positions the left edge of that tick and its label at 100%, and the stack's ruler clips everything there. The ending tick and its label should be visible inside the ruler.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "right-facing tick anchored on the clipping edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.ruler-sequence-sidebar",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D63",
+     "sightings": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "A ToolGroup grid can resolve to a flex column.",
+   "where": "packages/ui/src/components/ToolGroup/ToolGroup.module.css:2 (.group)",
+   "severity": "medium",
+   "scenario": "Render a ToolGroup with columns={2} and four buttons in a build that emits tiling.module.css before ToolGroup.module.css, as suggested by the component's import order. The group and tiles selectors have equal specificity, so the later display:flex wins and the buttons remain in one column.",
+   "fix": [
+    "packages/ui/src/components/ToolGroup/ToolGroup.tsx",
+    "packages/ui/src/components/ToolGroup/ToolGroup.module.css"
+   ],
+   "size": "line",
+   "cause": "unconditional flex display competes with the grid display",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "id": "D94"
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "Numeric and string chip values can share a React key.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:55 (ToggleChips)",
+   "severity": "low",
+   "scenario": "A ToggleChips<string | number> shows chips for 1 and '1', which are distinct selection values. Both children have key '1'. Inserting another chip ahead of them sends reconciliation through its keyed lookup with duplicate identities, so React can reuse the wrong chip or leave an obsolete child. The two values need independent keys.",
+   "size": "line",
+   "cause": "string conversion erases the value type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D105",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D4",
+      "sightings": [
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Disabled sweep chip sets still block touch scrolling.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:51 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Start a vertical scroll on a disabled or read-only ToggleChips with sweep enabled inside a scrolling inspector. Every chip fails usable, so the gesture cannot sweep, but the group's sweep class still sets touch-action:none and prevents the inspector from scrolling.",
+   "size": "line",
+   "cause": "touch gesture reservation ignores whether the set accepts input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D112",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D14",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "An Alt-sweep can turn off a chip that became disabled during the drag.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:81 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Start an Alt-sweep on A when A alone is selected and B and C are enabled. Once the first step turns all three on, have the host disable C in response, then continue the drag onto B. The next solo step turns C off even though it is now disabled. Hit testing consults current usability, but the write still includes every chip that was usable at the press.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx",
+    "packages/ui-input/src/selection.ts"
+   ],
+   "size": "function",
+   "cause": "solo sweep write set freezes item eligibility at pointer-down",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D113",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D15",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "The mixed-chip story restores stale mixed state after two toggles.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx:45 (Plain)",
+   "severity": "low",
+   "scenario": "Click the mixed Italic chip twice. The first click turns it on. The second removes it from the on list, but the story still supplies Italic in mixedValues, so it becomes mixed again instead of off after the user explicitly turned it off.",
+   "size": "function",
+   "cause": "story keeps mixed values fixed after edits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D121",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D24",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "The Plain story drops disabled and read-only controls.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx:38 (Plain)",
+   "severity": "low",
+   "scenario": "Set disabled or readOnly on the Plain story. Its render function forwards only the accessible name, so the chips still change selection while the Sweep story honors the same settings.",
+   "size": "line",
+   "cause": "story omits state args when rendering the component",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D123",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D28",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "A fully disabled ToggleChips group makes its reasons unreachable by Tab.",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:48 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Set disabled and disabledReason on the whole group. ButtonTooltip leaves each chip enabled at the native level so it can explain its hold, but roving focus excludes every aria-disabled chip and gives them all tabindex=-1. A keyboard user cannot reach the reason from outside the group.",
+   "size": "function",
+   "cause": "roving tab stop skips all reason-bearing chips when the whole group is disabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D93",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D125",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D30",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "Invisible spans prevent visible labels from using empty track",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:118 (placeSpans)",
+   "severity": "medium",
+   "scenario": "In a 0–100 ms window, put a short labeled span at 0–10 ms and a second span at 120–130 ms on the same track. The second span paints nothing, but its edges prevent the first label from extending into the visible empty track, so the label is clipped at 10 ms.",
+   "size": "function",
+   "cause": "occupancy includes spans outside the window",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "The end of a window announces a span outside the window",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:164 (spokenAt)",
+   "severity": "low",
+   "scenario": "Display 0–100 ms with Review ending at 100 ms and Fix beginning at 100 ms. Press End on the seekable strip. It announces “Fix, 100% through” even though Fix has no painted segment in this window and the playhead is at the end of Review.",
+   "size": "function",
+   "cause": "accessible label lookup includes invisible spans",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Curved vertical tabs use two conflicting orientations",
+   "where": "packages/ui/src/components/Tabs/TabListAlong.tsx:43 (TabListAlong)",
+   "severity": "low",
+   "scenario": "Put Tabs with orientation=\"vertical\" under a curved Along. The list switches its keyboard orientation to horizontal, but the ancestor Tabs still lays out its list and panel side by side using the vertical CSS rule. The rule drawn under the curved tabs and the panel placement disagree.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.tsx",
+    "packages/ui/src/components/Tabs/Tabs.module.css"
+   ],
+   "size": "function",
+   "cause": "orientation override applies only to the list",
+   "confidence": "sure",
+   "recurs": "D97",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Toast transitions snapshot the wrong document for a portal into an iframe",
+   "where": "packages/ui/src/components/Toast/queue.ts:65 (viewTransitionWrapUpdate)",
+   "severity": "medium",
+   "scenario": "Mount a ToastRegion with its portalContainer set to the body of a same-origin iframe. Add a toast to the region's queue from the parent app. The transition runs against the parent document, so it captures no toast and can interrupt a transition already running there.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.tsx"
+   ],
+   "size": "design",
+   "cause": "transition uses the ambient document instead of the region's document",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "A background toast interrupts an unrelated view transition",
+   "where": "packages/ui/src/components/Toast/queue.ts:65 (viewTransitionWrapUpdate)",
+   "severity": "medium",
+   "scenario": "While an app's document view transition is animating a route change, a visible toast auto-dismisses. The queue starts another document transition, which skips the route animation. The dismissal could update the queue without replacing that transition.",
+   "size": "design",
+   "cause": "every visible queue update starts a document-wide transition",
+   "confidence": "sure",
+   "recurs": "D122",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "A seekable strip captures presses on its own span controls",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:44 (seekDrag)",
+   "severity": "medium",
+   "scenario": "Add a Details button as span content, as in the strip's content examples, and make the strip seekable. Pressing Details starts a seek and explicitly captures its pointer on the strip, so the button can lose the click. The control drag driver deliberately leaves descendant clicks alone when it owns capture.",
+   "size": "function",
+   "cause": "Unconditional pointer capture on the strip root",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "Disabling ToggleChips mid-sweep can still commit the draft",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:87 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Start sweeping chips with no onInput handler, then switch the set to readOnly while the pointer is still down. The new usable predicate prevents later reaches, but the mounted sweeper still commits its earlier draft on release and calls onChange. The edit endings table requires canceling as soon as the control becomes held.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx"
+   ],
+   "size": "function",
+   "cause": "Sweep checks access on reach but has no liveness check",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "ToggleChips accepts keyboard edits during a sweep",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:53 (ToggleChips)",
+   "severity": "medium",
+   "scenario": "Focus a chip, start a mouse sweep, and press Space while the mouse is held. The group's roving handler runs a second selection edit immediately while the sweep is still live. The edit endings table requires preventing the key's default and refusing that edit.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx",
+    "packages/ui/src/useRovingTabIndex.ts"
+   ],
+   "size": "function",
+   "cause": "Keyboard activation has no active sweep guard",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "A form reset suppresses a subsequent Switch activation in the same task",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:104 (Switch)",
+   "severity": "low",
+   "scenario": "A form's Reset button calls form.reset() and then programmatically clicks an initially off Switch to apply a preset. The native reset is already complete and leaves the switch off. The click's onChange is still discarded because the reset helper clears its dispatching marker from a later timer. The preset's explicit activation should turn the switch on.",
+   "fix": [
+    "packages/ui/src/components/Checkbox/toggleFormReset.ts"
+   ],
+   "size": "function",
+   "cause": "Reset suppression outlives reset event dispatch",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "Toggling refusals changes which ToastRegion receives them",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:95 (ToastRegion)",
+   "severity": "low",
+   "scenario": "Mount region A, then region B on another queue, both with refusals enabled. Turn A's refusals off and on without remounting it. Its new hold goes to the end of the teller list, so A gets the next refusal even though B is still the latest mounted eligible region.",
+   "fix": [
+    "packages/ui/src/components/Toast/refusals.ts"
+   ],
+   "size": "function",
+   "cause": "Refusal precedence follows enable order instead of mount order",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "A narrow StatRow can overflow despite wrapping",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:47 (.clock .value)",
+   "severity": "low",
+   "scenario": "Put an elapsed clock such as “0:05” in a narrow grid column or a shrinking sidebar. When the column becomes narrower than 8ch, the stat stays within the column but its clock is still at least 8ch wide. Since the stat aligns its children to the inline end, the clock extends into the preceding space. The clock's reserved width should fit the room available.",
+   "size": "line",
+   "cause": "clock minimum width ignores available inline size",
+   "confidence": "sure",
+   "recurs": "D57",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "Reordering palettes changes an untouched uncontrolled selection",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:114 (SwatchStrip)",
+   "severity": "low",
+   "scenario": "Mount with palettes A and B, without `palette` or `defaultPalette`. A is shown. Rerender with B and A, retaining both stable IDs. B becomes selected without a user choice or a callback. If the user explicitly picked A earlier, the same reorder preserves A. The implicit starting selection should also survive reordering.",
+   "size": "function",
+   "cause": "implicit initial palette ID is never stored",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D149",
+   "claim": "Straight tab indicators miss the panel edge in vertical writing",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:20 (.list)",
+   "severity": "low",
+   "scenario": "Render the Horizontal story in a page with `writing-mode: vertical-rl`. The tab list runs down the inline axis and the panel follows it to the left. The list border and selected marker still draw on the physical bottom, where they miss the edge adjoining the panel. The bevel also opens at the physical bottom.",
+   "size": "function",
+   "cause": "physical border and marker placement beside logical flex layout",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D150",
+   "claim": "A viewport toast becomes visible but inert over a modal dialog",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:121 (useTopLayer)",
+   "severity": "medium",
+   "scenario": "Keep a native modal dialog open while a viewport ToastRegion first receives a sticky toast with an action, for example an export error with Retry. The manual popover can be shown above the dialog, but its DOM is outside the dialog, so modal inertness prevents focus and clicks on Retry and Dismiss until the dialog closes.",
+   "size": "design",
+   "cause": "top-layer placement leaves the region outside the active modal subtree",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D151",
+   "claim": "A zero-length span is announced as the current segment",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:158 (spanAt)",
+   "severity": "low",
+   "scenario": "On a 0–1000 ms strip, pass a visible span ending at 500 ms followed by a 0 ms span labeled “Upload”. At 600 ms the slider says “Upload, 60% through”, even though Upload has no visible segment and no time was spent in it. The fallback should report the last visible segment.",
+   "size": "line",
+   "cause": "Fallback considers spans excluded from the drawing.",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D152",
+   "claim": "The ruler clips labels of ticks just short of its right edge",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:109 (SpanStrips)",
+   "severity": "medium",
+   "scenario": "On a 320 px ruler from 0 to 1000 ms, use steps [1000], origin 990, and format String. The only tick is at 990, just over 3 px from the right edge. Its label goes to the right and is clipped by the ruler; it should hang inward so the number can be read. The inward-facing mark is used only when the tick coincides with the endpoint.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "Endpoint equality stands in for whether the label fits.",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D153",
+   "claim": "The Basic palette omits CSS Purple",
+   "where": "packages/ui/src/components/SwatchStrip/palettes.ts:127 (BASIC_PALETTE)",
+   "severity": "low",
+   "scenario": "Choose the built-in Basic palette to apply the CSS basic named color Purple (#800080). There is no swatch for it, although the palette promises the basic named colors and carries the other members of the set.",
+   "size": "line",
+   "cause": "Missing Purple swatch.",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D154",
+   "claim": "Soloing a chip leaves other mixed chips mixed",
+   "where": "packages/ui/src/components/ToggleChips/ToggleChips.tsx:72 (ToggleChips)",
+   "severity": "low",
+   "scenario": "In the Plain story, turn on Underline so it and Bold are on while Italic is mixed, then Alt-click Bold. Underline turns off and Italic stays mixed. Solo promises every other enabled chip off, but the emitted selected-values list carries no instruction to clear a mixed chip that was already absent from the list, so even the story's change handler leaves it mixed.",
+   "fix": [
+    "packages/ui-input/src/selection.ts",
+    "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "solo output cannot distinguish explicitly off from unchanged mixed",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D155",
+   "claim": "A seekable strip edits through a disabled or read-only scope",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.tsx:38 (SpanStrip)",
+   "severity": "medium",
+   "scenario": "Put an editable SpanStrip inside an enclosing ReadOnly or Disabled scope when its timeline becomes locked. Its onSeek remains wired to pointer and keyboard input, and an active drag can continue and commit. The scope convention requires refusing new edits and canceling one already under way.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+   ],
+   "size": "function",
+   "cause": "seekability depends only on the callback",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D156",
+   "claim": "Straight tabs use keyboard axes that disagree with vertical writing mode",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:17 (tab list layout)",
+   "severity": "low",
+   "scenario": "Render default horizontal Tabs inside a vertical-rl page. The flex row follows the vertical inline axis, but the horizontal React Aria tab list moves focus with Left and Right, and the selected bar stays on the physical bottom. Down cannot move to the tab immediately below, and the bar does not form the intended shared edge along the list.",
+   "size": "function",
+   "cause": "logical flex axes are combined with physical tab orientation and borders",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D157",
+   "claim": "A ToolGroup grid can resolve to a flex column.",
+   "where": "packages/ui/src/components/ToolGroup/ToolGroup.module.css:2 (.group)",
+   "severity": "medium",
+   "scenario": "Render a ToolGroup with columns={2} and four buttons in a build that emits tiling.module.css before ToolGroup.module.css, as suggested by the component's import order. The group and tiles selectors have equal specificity, so the later display:flex wins and the buttons remain in one column.",
+   "fix": [
+    "packages/ui/src/components/ToolGroup/ToolGroup.tsx",
+    "packages/ui/src/components/ToolGroup/ToolGroup.module.css"
+   ],
+   "size": "line",
+   "cause": "unconditional flex display competes with the grid display",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tool-palette-rail-tooltip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D94",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.tabs-toast-switch",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D130",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.tool-palette-rail-tooltip",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D12",
+      "sightings": [
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
    }
   }
  ],
@@ -1870,15 +4313,31 @@
    "from": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
    "to": "c8a6042f10b6c998debb9e15c2fc8ecfbe991f35",
    "changed": true
+  },
+  {
+   "id": "D50",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "32f22c4e6650c92afb9eeb33b6edc1acbea10d83",
+   "to": "32f22c4e6650c92afb9eeb33b6edc1acbea10d83",
+   "changed": false
   }
  ],
- "reviewAt": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+ "reviewAt": "d5235e29ccdd3a606ce124633530a731e5b089ad",
  "fixMoves": [
   {
    "run": 430,
    "after": 10,
    "from": "c8a6042f10b6c998debb9e15c2fc8ecfbe991f35",
    "to": "85ab896b6aa17e310f12e5b00518663114ff1ca9",
+   "changed": true
+  },
+  {
+   "run": 942,
+   "after": 15,
+   "from": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+   "to": "32f22c4e6650c92afb9eeb33b6edc1acbea10d83",
    "changed": true
   }
  ],
@@ -1890,6 +4349,13 @@
    "kept": 0.897,
    "gained": 4,
    "lost": 9
+  },
+  {
+   "after": 15,
+   "from": "32f22c4e6650c92afb9eeb33b6edc1acbea10d83",
+   "to": "d5235e29ccdd3a606ce124633530a731e5b089ad",
+   "kept": 0.979,
+   "gained": 31
   }
  ],
  "firstArea": "ui.components.part8_2"

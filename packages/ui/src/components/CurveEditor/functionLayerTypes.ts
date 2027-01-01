@@ -70,6 +70,8 @@ export interface FunctionLayerOptions {
   interpolation?: InterpolationMode;
   constrain?: 'none' | 'function';
   addPointMode?: AddPointMode;
+  /** Vertical arrow step in model units, counted from the lower bound. Default: one hundredth of the range. */
+  yKeyStep?: number;
   minPoints?: number;
   maxPoints?: number;
   curve?: CurveSettings | false | null;

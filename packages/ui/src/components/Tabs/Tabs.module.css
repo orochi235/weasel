@@ -5,11 +5,11 @@
   color: var(--wzl-fg);
 }
 
-.tabs[data-orientation="horizontal"] {
+.tabs[data-layout="horizontal"] {
   flex-direction: column;
 }
 
-.tabs[data-orientation="vertical"] {
+.tabs[data-layout="vertical"] {
   flex-direction: row;
   gap: var(--wzl-space-6);
 }
@@ -17,14 +17,27 @@
 .list {
   display: flex;
   gap: var(--wzl-space-1);
-  border-bottom: 1px solid var(--wzl-border);
+  border-block-end: 1px solid var(--wzl-border);
+}
+
+/* Physical border-color transitions signal a flow change even without a React render. */
+.list:not(.joined)::after {
+  content: '';
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+  border: 0 solid transparent;
+  border-inline-start-color: red;
+  border-block-start-color: blue;
+  transition: border-color 1ms;
 }
 
 /* Each rule keyed off orientation reads the list's own, so a tab set nested in another's panel keeps its own, and a
    list laid along a run takes none of them. */
-.list[data-orientation="vertical"]:not(.joined) {
+.list[data-layout="vertical"]:not(.joined) {
   flex-direction: column;
-  border-bottom: none;
+  border-block-end: none;
   border-inline-end: 1px solid var(--wzl-border);
   padding-inline-end: var(--wzl-space-4);
 }
@@ -54,12 +67,22 @@
   pointer-events: none;
 }
 
+/* `:where()` keeps this below `PageTabs`' rule, which opens the edge along the top. */
+:where(.list:not(.joined)) > .tab::before {
+  box-sizing: border-box;
+  inset-inline: 0;
+  inset-block: 0 calc(-1 * var(--_open));
+  padding-block-end: var(--_open);
+  clip-path: content-box;
+}
+
 /* `inset()` has no logical sides and `:dir()` misses a direction set in CSS, so the cut here is the
    padding on the open side. */
-.list[data-orientation="vertical"]:not(.joined) > .tab::before {
+.list[data-layout="vertical"]:not(.joined) > .tab::before {
   box-sizing: border-box;
   inset-block: 0;
   inset-inline: 0 calc(-1 * var(--_open));
+  padding-block-end: 0;
   padding-inline-end: var(--_open);
   clip-path: content-box;
 }
@@ -76,8 +99,8 @@
   content: '';
   position: absolute;
   inset-inline: 0;
-  bottom: -1px;
-  height: 2px;
+  inset-block-end: -1px;
+  block-size: 2px;
   background: var(--wzl-accent-strong);
 }
 
@@ -89,13 +112,12 @@
   }
 }
 
-.list[data-orientation="vertical"]:not(.joined) > .tab[data-selected]::after {
+.list[data-layout="vertical"]:not(.joined) > .tab[data-selected]::after {
   inset-inline-start: auto;
   inset-inline-end: calc(-1 * (var(--wzl-space-4) + 1px));
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  height: auto;
+  inset-block: 0;
+  inline-size: 2px;
+  block-size: auto;
 }
 
 .tab[data-focus-visible] {
@@ -134,7 +156,7 @@
 .list.joined {
   position: absolute;
   inset: 0;
-  border-bottom: none;
+  border-block-end: none;
   pointer-events: none;
 }
 

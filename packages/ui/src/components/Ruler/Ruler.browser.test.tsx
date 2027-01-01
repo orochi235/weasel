@@ -42,6 +42,16 @@ test('hangs an end mark’s label inward in the line look', () => {
   expect(mark.height).toBeGreaterThan(0);
 });
 
+test('turns a line tick label inward when the label grows after mount', async () => {
+  const ruler = strip(<Ruler look="line" scale={UNIT} ticks={[{ at: 0.9, label: '9' }]} />);
+  const tick = ruler.querySelector<HTMLElement>('[data-tick-at]')!;
+  await expect.poll(() => tick.getAttribute('data-side')).toBeNull();
+  const label = tick.firstElementChild!;
+  label.textContent = 'A longer tick label';
+  await expect.poll(() => tick.getAttribute('data-side')).toBe('end');
+  expect(label.getBoundingClientRect().right).toBeLessThan(ruler.getBoundingClientRect().right);
+});
+
 test('hangs a start mark’s label inward in the line look', () => {
   const ruler = strip(
     <Ruler look="line" scale={UNIT}>

@@ -30,6 +30,18 @@ test('holds a short clock to the width of a long one', () => {
   expect(width('0:05')).toBeCloseTo(width('10:00:00'), 0);
 });
 
+test('gives up reserved clock width inside a narrow row', () => {
+  render(
+    <div style={{ width: 28 }}>
+      <StatRow aria-label="Glance" stats={[{ label: 'Time', value: '0:05', tone: 'clock' }]} />
+    </div>,
+  );
+  const row = screen.getByRole('group', { name: 'Glance' }).getBoundingClientRect();
+  const clock = screen.getByText('0:05').getBoundingClientRect();
+  expect(clock.left).toBeGreaterThanOrEqual(row.left);
+  expect(clock.right).toBeLessThanOrEqual(row.right);
+});
+
 test('keeps an unbroken word inside a row narrower than it', () => {
   render(
     <div style={{ width: 120 }}>

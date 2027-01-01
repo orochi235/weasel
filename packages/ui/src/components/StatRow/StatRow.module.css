@@ -44,8 +44,16 @@
 .clock .value { font-weight: var(--wzl-font-weight-light); }
 
 .clock .value {
-  min-width: 8ch;
+  display: grid;
+  max-inline-size: 100%;
   text-align: end;
+}
+
+.clock .value::before {
+  content: '';
+  inline-size: 8ch;
+  max-inline-size: 100%;
+  block-size: 0;
 }
 
 .label {

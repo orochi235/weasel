@@ -223,7 +223,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   // The sweep's drag is offered a press ahead of a curved row's scroll, so a press it declines scrolls the row. Only a
   // bar some segment of which a sweep can change now keeps touches from panning what it sits in.
   const sweepDrags = useSegmentSweepDrags(roving.rootRef, sweep && behavior.model
-    ? { rootRef: roving.rootRef, values: items.map((it) => it.value), sweepable: usable, model: behavior.model, sweep, refill: 'refill' in props && props.refill, onDraft: draft.onDraft, swept: guard.swept }
+    ? { rootRef: roving.rootRef, values: items.map((it) => it.value), sweepable: usable, model: behavior.model, sweep, refill: 'refill' in props && props.refill, onDraft: draft.onDraft, swept: guard.swept, started: guard.started, held }
     : null);
   const sweeps = sweepDrags.length > 0 && items.some((_, i) => usable(i));
   // A curved row too long for its run scrolls from a drag, except one a slot's control owns.
@@ -239,7 +239,14 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
 
   const row = (
     <SegmentedRow
-      roving={roving}
+      roving={{
+        ...roving,
+        onKeyDown: (event, direction) => {
+          if (!guard.refusesKey(event, `button.${s.segment}, .${s.cellButton}`, behavior.model?.followsFocus)) {
+            roving.onKeyDown(event, direction);
+          }
+        },
+      }}
       role={behavior.role}
       naming={naming}
       className={className}

@@ -12975,3 +12975,36 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2663): The microtask that cleans up a disposed hosted animator
   refuses animation starts with already-ended handles and emits no start or cancel event for those handles.
+## Long registry timers (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, registry.signals D7): After one timer interval, long delays count
+  the greater of wall-clock and monotonic elapsed time. Backward clock corrections cannot extend a delay, and forward
+  corrections still count as elapsed time so a timer can catch up after sleep.
+
+## DOM text style imports (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, text-dom.domText D59): An inline letter-spacing reset imports as
+  zero so the imported run also cancels tracking when placed in a node with nonzero tracking.
+
+## Toast view transitions (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D140, D141): Toasts animate in
+  the region's document. A queue update applies immediately while that document reports an active app transition.
+
+## Mixed values in multiple selection (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D154): A multiple selection's
+  preview and commit report the selected values and the values still mixed. A step that sets a value on or off
+  clears that value from the mixed list, including when it was already absent from the list of selected values.
+
+## Tab list layout and navigation (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D139, D156, D149): A curved
+  tab list uses horizontal layout and keyboard navigation for the whole tab set, even when the curve starts inside
+  it. Straight tabs follow the page's writing mode for the panel edge, markers, bevel, and keyboard navigation.
+
+## Viewport toasts over modals (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D150): An unassigned viewport
+  toast region joins the active native modal or the contained modal that holds its usual host. An explicit portal
+  container or provider takes precedence. The queue retains its toasts and dismiss timers as the region moves.

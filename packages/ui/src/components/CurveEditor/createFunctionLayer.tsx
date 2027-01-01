@@ -184,7 +184,7 @@ export function buildFunctionLayer(
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
     e.preventDefault();
-    const next = withAnchorNudged(state, (hit.payload as { index: number }).index, move, ctx.modelRange, rules);
+    const next = withAnchorNudged(state, (hit.payload as { index: number }).index, move, ctx.modelRange, rules, live().yKeyStep);
     if (next) extra.commit(next);
   }
 
