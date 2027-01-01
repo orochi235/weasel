@@ -12771,3 +12771,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): A viewport whose layers blend with their backdrop composites its
   own clipped surface over the canvas, matching a standalone raster of its stack.
+
+## Canvas layer positions
+
+- 2027-01-01 (the ruling's direction): The `scene:` prefix is reserved for generated scene anchors.
+  Custom entries can refer to these anchors but cannot declare keys under that prefix.

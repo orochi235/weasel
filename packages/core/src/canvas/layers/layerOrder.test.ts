@@ -9,6 +9,10 @@ function L(id: string): RenderLayer<unknown> {
 }
 
 describe('composeOrderedLayers', () => {
+  it('reserves generated scene anchor keys even before that scene layer exists', () => {
+    expect(() => composeOrderedLayers({ 'scene:main': { layer: L('custom') } }, {})).toThrow(/"scene:main".*reserved/);
+  });
+
   it('throws on a custom with both after and before', () => {
     expect(() => composeOrderedLayers({ hud: { layer: L('hud'), after: 'grid', before: 'scene' } }, {}))
       .toThrow(/"hud" sets both after \("grid"\) and before \("scene"\)/);

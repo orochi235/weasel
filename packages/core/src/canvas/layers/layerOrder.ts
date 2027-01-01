@@ -40,6 +40,7 @@ export function composeOrderedLayers(
   for (const [key, value] of Object.entries(layersMap)) {
     if (STANDARD_SLOT_SET.has(key)) continue;
     if (value === null || value === undefined) continue;
+    if (key.startsWith('scene:')) throw new Error(`layers: "${key}" uses the reserved scene: prefix.`);
     if (!isCustomEntry(value)) {
       throw new Error(`layers: "${key}" is not a slot, and its value is not a custom layer entry ({ layer }). Check the key against the slot names, or pass { layer }.`);
     }

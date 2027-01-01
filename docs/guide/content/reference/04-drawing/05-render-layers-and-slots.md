@@ -99,6 +99,7 @@ keyed `scene` when the config sets `objects` or the adapter declares no layers, 
 pre-built layer. `after: 'scene'` and `before: 'scene'` bracket the whole run. `layerVisibility` and
 `layerOrder` name these ids, so `{ 'scene:guides': false }` hides one scene layer in this view and stops it
 being picked here; it cannot show a layer the scene itself hides.
+The `scene:` prefix is reserved for generated anchors and can be used in `before` and `after`.
 
 `SceneSlotConfig`, at table depth (per-node drawing is [§4.6](06-painters.md)):
 
