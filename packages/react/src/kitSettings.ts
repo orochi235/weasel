@@ -4,19 +4,17 @@ import type { KitSettings } from './index';
 /** A value a settings leaf can hold. */
 export type KitSettingLeaf = number | string | boolean;
 
-type ReadableKey<K> = K extends string ? K extends `${string}.${string}` ? never : K : never;
-
 /** `T` with every readable area and leaf optional: what a provider sets. */
 export type KitSettingsOverrides<T = KitSettings> = {
-  [K in keyof T]?: [ReadableKey<K>] extends [never] ? never
+  [K in keyof T]?: K extends `${string}.${string}` | number | symbol ? never
     : NonNullable<T[K]> extends KitSettingLeaf ? T[K] : KitSettingsOverrides<NonNullable<T[K]>>;
 };
 
 /** The dotted path of every readable leaf in `T`, for example `'tree.typeaheadMs'`. */
 export type KitSettingPath<T = KitSettings> = {
-  [K in ReadableKey<keyof T>]: NonNullable<T[K]> extends KitSettingLeaf
+  [K in Exclude<keyof T & string, `${string}.${string}`>]: NonNullable<T[K]> extends KitSettingLeaf
     ? K : `${K}.${KitSettingPath<NonNullable<T[K]>>}`;
-}[ReadableKey<keyof T>];
+}[Exclude<keyof T & string, `${string}.${string}`>];
 
 /** The type of the leaf at `P` in `T`. */
 export type KitSettingAt<P extends string, T = KitSettings> = P extends `${infer H}.${infer R}`
