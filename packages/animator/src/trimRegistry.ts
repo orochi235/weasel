@@ -1,5 +1,5 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import { createTarget, type Target } from './target';
+import { createTarget, stateOf, type Target } from './target';
 
 /** A stroke trim's window edges as fractions of the path, as `Stroke.trim`'s bare numbers are:
  *  of the length or the anchor range, by the stroke's own `pace`. An edge left out keeps the
@@ -148,6 +148,7 @@ export class TrimOverrideRegistry {
     delete node[edge];
     if (!node.start && !node.end) this.slots.delete(id);
     slot.released = true;
+    stateOf(slot.target).closed = true;
     return slot.painted;
   }
 

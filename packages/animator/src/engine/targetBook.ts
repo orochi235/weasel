@@ -1,7 +1,7 @@
 import { setBeside } from './offsets';
 import { clearOffset } from './offsetMath';
 import type { HoldStore } from './holdStore';
-import { readTarget, type RowTable, type TargetOwner, type TargetState } from '../target';
+import { checkOpenTarget, readTarget, type RowTable, type TargetOwner, type TargetState } from '../target';
 
 /** The targets one animator is moving. */
 export interface TargetBook {
@@ -127,7 +127,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     return by != null && by !== token;
   };
   const check = (s: TargetState): void => {
-    if (s.closed) throw new Error('animator: this target is a table row that has been removed');
+    checkOpenTarget(s);
     if (elsewhere(s)) throw new Error('animator: this target is being moved by another animator');
   };
   return {
@@ -183,7 +183,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       try {
         for (const s of pending) presentation.shown(s, readTarget);
         for (const s of [...rested]) {
-          if (rested.delete(s) && !elsewhere(s)) presentation.shown(s, committedOf);
+          if (rested.delete(s) && !s.closed && !elsewhere(s)) presentation.shown(s, committedOf);
         }
         for (const t of [...tables.keys()]) {
           t.fill(token);

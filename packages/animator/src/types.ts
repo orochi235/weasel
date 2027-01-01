@@ -204,7 +204,7 @@ export interface Animator {
   /** True iff at least one animation is active. With `key`, scoped to that cancelKey. */
   isActive(key?: string): boolean;
   /** Whether an animation can start on `target` here: false while another animator is moving it,
-   *  when a start on it throws. */
+   *  or once the target has been removed or released. */
   canMove<T>(target: Target<T>): boolean;
   /**
    * True while the animator is executing an animation tick. Lets an adapter wrapper detect a

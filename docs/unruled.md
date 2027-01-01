@@ -12958,3 +12958,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2663): The microtask that cleans up a disposed hosted animator
   refuses animation starts with already-ended handles and emits no start or cancel event for those handles.
+
+## Removed and released animation targets
+
+- 2027-01-01 (the ruling's direction): A retained target's public commit throws once row removal
+  or override release closes it, and `canMove` reports false. The engine can still commit where
+  an animation stopped during row removal.

@@ -265,6 +265,10 @@ export function stateOf<T, N extends string = AxisName<T>>(target: Target<T, N>)
   return s as unknown as TargetState<T>;
 }
 
+export function checkOpenTarget(s: { readonly closed: boolean }): void {
+  if (s.closed) throw new Error('animator: this target was removed or released');
+}
+
 /** Make a {@link Target} over a value the caller owns. Given `axes`, the target answers to the
  *  names they give and their paths, in place of what `T`'s shape would name; to any name where
  *  their type does not say. */
@@ -311,6 +315,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     axisIndexes: (wanted) => axisIndexes(axes, wanted),
     committed: s.get,
     commit: (value) => {
+      checkOpenTarget(s);
       s.handoff?.release();
       s.set(value);
       // No frame will show it with nothing moving it, so it is shown here, as one coming to rest.
