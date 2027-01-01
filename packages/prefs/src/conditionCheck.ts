@@ -192,7 +192,7 @@ export function checkPrefConditions(
   const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
   const leaf = (node: PrefLeaf, at: string, within: PrefList | PrefMap | undefined, group: string, isItem = false): void => {
     own(node, at, within, group, isItem);
-    if (node.kind === 'object') members(prefChildrenOf(node as PrefObject), at, true, within, group);
+    if (node.kind === 'object') members(prefChildrenOf(node as PrefObject), at, within, group);
     else if (node.kind === 'list' || node.kind === 'map') {
       const holder = node as PrefList | PrefMap;
       // A leaf an app's renderer draws under a built-in's kind may hold no item.
@@ -201,14 +201,13 @@ export function checkPrefConditions(
       for (const [key, variant] of Object.entries(prefVariantsOf(node as PrefUnion))) leaf(variant, under(at, key), within, group);
     }
   };
-  /** `nested`: inside an object leaf, where a key is relative to it; a section schema's own keys are whole. */
-  const members = (held: PrefSection['members'], at: string, nested: boolean, within: PrefList | PrefMap | undefined, group: string): void => {
+  const members = (held: PrefSection['members'], at: string, within: PrefList | PrefMap | undefined, group: string): void => {
     for (const [key, child] of Object.entries(held)) {
-      const here = nested ? under(at, key) : key;
+      const here = under(at, key);
       if (isPrefLeaf(child)) leaf(child, here, within, group);
       else {
         own(child, here, within, group);
-        members(child.members, nested ? at : '', nested, within, group);
+        members(child.members, here, within, group);
       }
     }
   };
@@ -221,7 +220,7 @@ export function checkPrefConditions(
   };
   if (isPrefSection(schema)) {
     own(schema, '', undefined, '');
-    members(schema.members, '', false, undefined, '');
+    members(schema.members, '', undefined, '');
   } else group(schema, '');
   return out;
 }
