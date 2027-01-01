@@ -13,9 +13,9 @@ interface BandDragInputs<T> {
   edgeProps: Pick<RangeEdgeHandleProps<T>, 'committed' | 'min' | 'max' | 'limits' | 'scale'>;
   refuses: boolean;
   editing: () => boolean;
-  rangeRun: (edge: RangeEdge, place: (x: number, alt: boolean) => RangeEdit<T> | null) => ControlDragRun | null;
+  rangeRun: (edge: RangeEdge, place: (from: RangeEdit<T>, x: number, alt: boolean) => RangeEdit<T> | null) => ControlDragRun | null;
   rawUnitAt: (x: number) => number;
-  pointerUnit: (x: number, alt: boolean, offset: number) => number;
+  pointerUnit: (x: number, alt: boolean, offset: number, place: (value: number) => number) => number;
   valueAt: (x: number, alt: boolean) => number;
   splitAt: (at: number) => boolean;
 }
@@ -31,15 +31,15 @@ export function useBandDrags<T>({
     const edge = mark.getAttribute(RANGE_EDGE_ATTR) as RangeEdge;
     const start = edge === 'min' ? 0 : 1;
     const offset = start - rawUnitAt(press.at.x);
-    let bounds = liveLimits.current;
-    let rescale = edgeRescale({ ...edgeProps, edge, limits: bounds });
-    return rangeRun(edge, (clientX, alt) => {
-      const latest = liveLimits.current;
-      if (bounds?.[0] !== latest?.[0] || bounds?.[1] !== latest?.[1]) {
-        bounds = latest;
-        rescale = edgeRescale({ ...edgeProps, edge, limits: bounds });
+    let last: { from: RangeEdit<T>; limits: typeof edgeProps.limits; rescale: ReturnType<typeof edgeRescale<T>> } | null = null;
+    return rangeRun(edge, (from, clientX, alt) => {
+      const limits = liveLimits.current;
+      if (last?.from !== from || last.limits?.[0] !== limits?.[0] || last.limits?.[1] !== limits?.[1]) {
+        const { range: [min, max], bands: committed } = from;
+        last = { from, limits, rescale: edgeRescale({ committed, min, max, limits, scale: edgeProps.scale, edge }) };
       }
-      return rescale.fit(clientX === press.at.x ? start : pointerUnit(clientX, alt, offset));
+      const { fit, position } = last.rescale;
+      return fit(clientX === press.at.x ? start : pointerUnit(clientX, alt, offset, position));
     });
   });
   const splitRuler = useLatest((at: number): void => {

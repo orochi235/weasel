@@ -49,7 +49,7 @@ export const RANGE_EDGE_ATTR = 'data-range-edge';
  *  there, or null for none. */
 export function edgeRescale<T>(
   { edge, committed, min, max, limits, scale }: Pick<RangeEdgeHandleProps<T>, 'edge' | 'committed' | 'min' | 'max' | 'limits' | 'scale'>,
-): { reach: readonly [number, number]; fromBase: (u: number) => number; fit: (to: number) => RangeEdit<T> | null } {
+): { reach: readonly [number, number]; fromBase: (u: number) => number; position: (v: number) => number; fit: (to: number) => RangeEdit<T> | null } {
   const edges = unitEdges(committed, scale, min, max);
   // With no bands the track's one span stands for none, and nothing there can stretch: the ends hold.
   const locked = committed.length === 0 ? [true] : committed.map((b) => b.locked === true);
@@ -85,7 +85,7 @@ export function edgeRescale<T>(
     }
     return { range, bands };
   };
-  return { reach, fromBase, fit };
+  return { reach, fromBase, position: (v) => unit.position(v), fit };
 }
 
 /**

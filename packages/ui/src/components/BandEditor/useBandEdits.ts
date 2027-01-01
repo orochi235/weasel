@@ -152,17 +152,25 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     if (edit) ofRange.current = true;
     return edit;
   };
-  /** Follows a range edge, reading its placement again at release so updated limits apply. */
-  const rangeRun = (edge: RangeEdge, place: (clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
+  /** Follows a range edge, reading its placement again at release so updated limits apply. `place` measures from where
+   *  the edit begins, read at each placement: a press that canceled another drag comes before the render that puts that
+   *  drag's range back. */
+  const rangeRun = (edge: RangeEdge, place: (from: RangeEdit<T>, clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
     const edit = beginRange();
     if (!edit) return null;
     let drawn = false;
+    let base: { of: RangePart; from: RangeEdit<T> } | null = null;
     const atPoint = (x: number, alt: boolean): RangePart | null => {
-      const to = place(x, alt);
+      const of = edit.from;
+      if (base?.of !== of) {
+        const { bands } = rangePart<T>(committed.length).write({ bands: committed, min, max }, of);
+        base = { of, from: { range: of.range, bands } };
+      }
+      const to = place(base.from, x, alt);
       if (to === null) return null;
       const next = rangeOf(to);
-      if (!drawn && deepEqual(next, edit.from)) return null;
-      if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: edge === 'min' ? min : max }, axis: [min, max] });
+      if (!drawn && deepEqual(next, of)) return null;
+      if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: of.range[edge === 'min' ? 0 : 1] }, axis: of.range });
       drawn = true;
       return next;
     };

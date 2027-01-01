@@ -570,6 +570,26 @@ describe('range edges', () => {
     expect(container.querySelector<HTMLElement>('[data-band-ghost]')!.style.getPropertyValue('--be-at')).toBe('80%');
   });
 
+  it('measures a drag from the restored range when its press canceled another of the same pointer', () => {
+    const onRangeChange = vi.fn();
+    function Echo() {
+      const [v, setV] = useState({ min: 0, max: 100, value: bands() });
+      const take = (min: number, max: number, value: Band<string>[]) => setV({ min, max, value });
+      return <BandEditor {...v} scale="linear" onChange={() => {}} onRangeInput={take} onRangeChange={onRangeChange} />;
+    }
+    const { container } = render(<Echo />);
+    const at = (clientX: number) => ({ clientX, clientY: 20, pointerId: 1, button: 0, buttons: 1 });
+    fireEvent.pointerDown(edges(container).max, at(400));
+    fireEvent.pointerMove(document, at(200));
+    fireEvent.pointerDown(edges(container).max, at(400));
+    fireEvent.pointerMove(document, at(360));
+    fireEvent.pointerUp(document, at(360));
+    expect(onRangeChange).toHaveBeenCalledOnce();
+    const [lo, hi, next] = onRangeChange.mock.calls[0];
+    expect([lo, hi]).toEqual([0, 90]);
+    expect(froms(next)).toEqual([0, 18, 54]);
+  });
+
   it('shortens the range when min is dragged inward, shrinking every band, leaving the vacated track empty', () => {
     const onRangeChange = vi.fn();
     const { container, bodies } = setup({ onRangeChange });

@@ -37,10 +37,11 @@ export function useTrackPointer(
       const t = tolerance(altKey);
       return t === null ? v : attract(v, ticks!.filter((tick) => tick.at >= min && tick.at <= max).map((tick) => tick.at), t, position);
     },
-    pointerUnit: (clientX: number, altKey: boolean, offset: number): number => {
+    /** `place` puts a tick on the axis the units are of. */
+    pointerUnit: (clientX: number, altKey: boolean, offset: number, place: (value: number) => number): number => {
       const unit = rawUnitAt(clientX) + offset;
       const t = tolerance(altKey);
-      return t === null ? unit : attract(unit, ticks!.map((tick) => position(tick.at)).filter(Number.isFinite), t);
+      return t === null ? unit : attract(unit, ticks!.map((tick) => place(tick.at)).filter(Number.isFinite), t);
     },
   };
 }
