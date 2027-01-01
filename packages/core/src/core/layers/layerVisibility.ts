@@ -2,6 +2,17 @@
 import { getOwn } from '@weasel-js/registry';
 import type { RenderLayer } from './render';
 
+export function passesLayerGate<TData>(
+  layer: RenderLayer<TData>, onError?: (layerId: string, error: unknown) => void,
+): boolean {
+  try {
+    return layer.visible?.() ?? true;
+  } catch (error) {
+    onError?.(layer.id, error);
+    return false;
+  }
+}
+
 /**
  * Resolve one layer's visibility: `alwaysOn` wins, then an explicit entry in
  * `visibility`, then `defaultVisible`, defaulting to shown.
@@ -10,7 +21,12 @@ export function isLayerVisible<TData>(
   layer: RenderLayer<TData>,
   visibility: Record<string, boolean>,
   inherited?: ReadonlySet<RenderLayer<TData>>,
+  onGateError?: (layerId: string, error: unknown) => void,
 ): boolean {
+  return shownInStack(layer, visibility, inherited) && passesLayerGate(layer, onGateError);
+}
+
+function shownInStack<TData>(layer: RenderLayer<TData>, visibility: Record<string, boolean>, inherited?: ReadonlySet<RenderLayer<TData>>): boolean {
   if (layer.alwaysOn) return true;
   return getOwn(visibility, layer.id) ?? (inherited?.has(layer) || (layer.defaultVisible ?? true));
 }
@@ -42,10 +58,11 @@ export function paintedLayers<TData>(
   visibility: Record<string, boolean>,
   order: readonly string[] | undefined,
   inherited?: ReadonlySet<RenderLayer<TData>>,
+  onGateError?: (layerId: string, error: unknown) => void,
 ): RenderLayer<TData>[] {
-  if (!order) return layers.filter((l) => isLayerVisible(l, visibility, inherited));
+  if (!order) return layers.filter((l) => isLayerVisible(l, visibility, inherited, onGateError));
   const byId = new Map(layers.map((l) => [l.id, l]));
   return [...new Set(order)]
     .map((id) => byId.get(id))
-    .filter((l): l is RenderLayer<TData> => l !== undefined && isLayerVisible(l, visibility, inherited));
+    .filter((l): l is RenderLayer<TData> => l !== undefined && isLayerVisible(l, visibility, inherited, onGateError));
 }

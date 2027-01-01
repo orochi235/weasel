@@ -13,7 +13,7 @@ export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, L
 export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, liveSources, type LiveSources, type MaybeRedrawSource, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
-import { paintedLayers } from './layerVisibility';
+import { paintedLayers, passesLayerGate } from './layerVisibility';
 import { reportLayerFailure, type LayerDrawFailure } from './layerFailure';
 
 export type { LayerDrawFailure };
@@ -114,7 +114,7 @@ function walkLayers<TData>(
     run = null;
   };
 
-  for (const layer of paintedLayers(layers, visibility, order)) {
+  for (const layer of paintedLayers(layers, visibility, order, undefined, (layerId, error) => onLayerError({ layerId, error }))) {
     const t0 = spans ? clockMs() : 0;
     const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles);
     const buildMs = spans ? clockMs() - t0 : 0;
@@ -195,6 +195,7 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
+  if (!passesLayerGate(layer, (layerId, error) => onLayerError({ layerId, error }))) return [];
   return drawTiledOrLive(layer, data, view, dims, cache, onLayerError, false, tiles) ?? [];
 }
 

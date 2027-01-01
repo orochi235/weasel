@@ -204,10 +204,10 @@ function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TData>;
 | `layer` | `RenderLayer<TData>` | The wrapped layer. |
 | `visible` | `() => boolean` | Read on every frame and every hit-test. |
 
-The wrapper draws nothing and hits nothing while `visible()` is false. Its `deps` gain `visible()` as a first
-entry, so a cached layer redraws when the gate flips, and a tiled layer stops being tiled while hidden. Every other
-field, `subscribe` and the hover callbacks included, passes through. A rule `chromeVisibility` can express
-belongs there instead.
+A closed gate removes the layer from painting and hit-testing, even if it is marked `alwaysOn`. A hidden
+layer contributes no compositing pass, and hover leave still clears any previous hover. Nested gates must
+all be open. Use `drawOneLayer` for standalone draws and `isLayerPainted` before calling `hitTest` directly.
+A rule `chromeVisibility` can express belongs there instead.
 
 ### Background fill
 

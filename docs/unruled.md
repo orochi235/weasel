@@ -12760,3 +12760,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Empty notices from read-only preference layers
 
 - 2027-01-01 (scour fix 2649): A migrated view can discover changes from a silent seed when the underlying cache sends an empty notice. The view reports those changes as remote when the notice has no record origin.
+
+## Gated render layers
+
+- 2027-01-01 (the ruling's direction): A closed gate is a hidden layer for painting and input, even on
+  an always-on layer. Nested gates all have to be open. A failed visibility predicate hides the layer and is
+  reported by the layer walk. A hidden layer can still receive hover leave to clear its previous hover.
