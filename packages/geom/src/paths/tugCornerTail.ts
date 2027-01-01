@@ -54,7 +54,7 @@ function drawnPieces(sub: PenAnchor[]) {
   const pieces: { seg: Seg; length: number; index: number; runStart?: number }[] = [];
   const add = (seg: Seg, index: number, runStart?: number) => {
     const length = segLength(seg);
-    if (length > 0) pieces.push({ length, index, runStart });
+    if (length > 0) pieces.push({ seg, length, index, runStart });
   };
   geometry.runs.forEach(({ seg, span: [lo, hi] }, index) => {
     const corner = geometry.corners[index];
