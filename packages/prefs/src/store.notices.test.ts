@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PREF_ELSE } from '@weasel-js/prefs-schema';
+import { autoRecord } from './stamp';
 import { LOCKS_RECORD } from './layers';
 import { createPrefsStore, type PrefChange } from './store';
 import { group, layerOf, MODE, number, type Records, storeOver } from './store.notices.fixture';
@@ -107,4 +108,16 @@ it('announces locking and unlocking a scope even while its current value stays p
     { path: 'n', value: 4, origin: 'local' },
     { path: 'n', value: 4, origin: 'local' },
   ]);
+});
+
+it.each([false, true])('names a leaf when a lock changes its Auto state (%s)', (auto) => {
+  const near = layerOf({ n: auto ? autoRecord(0) : 4 });
+  const far = layerOf({ n: 4 });
+  const store = storeOver(group({ n: number({ auto: { value: 4 } }) }), [near, far]);
+  const heard: PrefChange[] = [];
+  store.subscribe((changes) => heard.push(...changes));
+  expect(store.isAuto('n')).toBe(auto);
+  far.write(LOCKS_RECORD, ['n']);
+  expect(store.isAuto('n')).toBe(false);
+  expect(heard).toEqual(auto ? [{ path: 'n', value: 4, origin: 'local' }] : []);
 });

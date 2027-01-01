@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import { loadFontOutlines, registerFontOutlines, type FaceEmbedding, type OutlineFace } from '@weasel-js/font';
-import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
+import { loadFontOutlines, registerCanvasFont, registerFontOutlines, type FaceEmbedding, type OutlineFace } from '@weasel-js/font';
+import { __setGlyphRasterizerForTests, _resetDynamicFontsForTests, _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import { layoutRuns, registerShaper, resolveRuns, resolveTextStyle } from '@weasel-js/text';
+import { measuredPens } from './measuredLine';
 import { parseSvg } from '../read/parse';
 import type { SvgTextNode } from '../types';
 
@@ -22,6 +23,7 @@ it.each([
     hasFeature: () => false,
   });
   try {
+    expect(measuredPens([{ text: 'fi' }], 2, { fontFamily: 'ligature', fontSize: 100 }, false, () => false)).not.toBeTypeOf('string');
     const { nodes, warnings } = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
     expect(warnings).toEqual([]);
     const node = nodes[0] as SvgTextNode;
@@ -33,5 +35,22 @@ it.each([
   } finally {
     unregister();
     _resetFontOutlinesForTests();
+  }
+});
+
+it('measures a color emoji from the ink of its closing code point', () => {
+  _resetDynamicFontsForTests();
+  __setGlyphRasterizerForTests({
+    faceMetrics: () => ({ ascent: 40, descent: 8 }),
+    rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(0), left: 0, top: 0, advance: 22 }),
+    rasterizeColor: () => ({ width: 1, height: 1, rgba: new Uint8ClampedArray([255, 0, 0, 255]), left: 0, top: 1, advance: 48 }),
+  });
+  const release = registerCanvasFont('emoji-probe');
+  try {
+    const run = { text: '1\uFE0F\u20E3' };
+    expect(measuredPens([run], 3, { fontFamily: 'emoji-probe' }, false, () => false)).not.toBeTypeOf('string');
+  } finally {
+    release();
+    _resetDynamicFontsForTests();
   }
 });

@@ -205,8 +205,8 @@ it('reads stable empty values for nested and action-only groups', () => {
   expect(result.current[0]).toBe(values);
 });
 
-it.each([false, true])('applies a group patch under the selector it sets (selector first: %s)', (first) => {
-  const store = openPrefsSync({
+it.each([[false, false], [true, false], [false, true]])('applies a group patch under the effective selector (selector first: %s, locked: %s)', (first, locked) => {
+  const schema = {
     name: 'Test',
     children: { group: { name: 'Group', children: {
       mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark', options: [
@@ -214,12 +214,19 @@ it.each([false, true])('applies a group patch under the selector it sets (select
       ] },
       gap: { kind: 'number', name: 'Gap', description: '', default: 4, scopes: [{ selector: 'group.mode' }] },
     } } },
-  } satisfies PrefGroup, { storage: createMemoryAdapter(), prefix: '' });
+  } satisfies PrefGroup;
+  const store = openPrefsSync(schema, locked ? {
+    layers: [
+      { name: 'user', storage: createMemoryAdapter() },
+      { name: 'project', values: { 'group.mode': 'dark' }, locks: ['group.mode'], canLock: true },
+    ],
+    writes: 'user',
+  } : { storage: createMemoryAdapter(), prefix: '' });
   const { result } = renderHook(() => usePrefGroup(store, 'group'));
   const changes = vi.fn();
   store.subscribe(changes);
   act(() => result.current[1](first ? { mode: 'light', gap: 10 } : { gap: 10, mode: 'light' }));
-  expect(result.current[0]).toEqual({ mode: 'light', gap: 10 });
+  expect(result.current[0]).toEqual({ mode: locked ? 'dark' : 'light', gap: 10 });
   expect(changes).toHaveBeenCalledOnce();
 });
 
