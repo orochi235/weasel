@@ -598,19 +598,12 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
-- **(P2) [agent] [scour] Read a WGSL module's declarations with one parser instead of regexes** (2026-12-20). Scour
-  renderer.gpu.webgpu.wgsl D6 D7 D8 D9 D10 D12 D13 D14 D15 D16 and renderer.gpu.webgpu.device D11, ruled filed: eleven
-  defects, each another valid spelling `wgslReflect.ts`, `wgslEntries.ts`, and `wgslLexical.ts` miss (a type alias, a
-  constant expression, `var <uniform>`, a Unicode name, a CR line ending, a comment holding a semicolon, one name in two
-  scopes). Tokenize the source once, parse its module-scope declarations and entry signatures into a small tree that
-  resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
-  entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
-  reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
 - **(P3) [agent] [scour] WebGPU charges every binding to both shader stages (renderer.gpu.webgpu.device D26).**
   `layoutEntry` (wgpuProgram.ts) makes every binding visible to vertex and fragment, so a valid module with 10
   vertex-only and 10 fragment-only textures is refused at the default 16 per stage; `layout: 'auto'` is out because the
-  uniform ring needs dynamic offsets. Once the WGSL parser above lands, have it also report which module variables each
-  entry point reaches through its calls, and set each layout entry's visibility from that. Closes when that module draws
+  uniform ring needs dynamic offsets. `parseWgsl` (wgslModule.ts) keeps each function's body as a span of the source:
+  have it report which module variables each entry point reaches through its calls, and set each layout entry's
+  visibility from that. Closes when that module draws
   on a device with the default limits and the kit programs' parity tests still pass.
 
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
@@ -1183,9 +1176,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   kind in the repo is declared.
 
 - **(P3) [agent] [scour] WebGPU: a missing vertex attribute takes a vertex-buffer slot, so a geometry at the device's
-  limit is refused (scour renderer.gpu.webgpu.device D47).** Once the WGSL parser above lands, compile a variant whose
-  missing inputs are module constants, and drop the default attribute buffer. Closes when a geometry with
-  `maxVertexBuffers` buffers, all read, and one missing input draws on a device with default limits.
+  limit is refused (scour renderer.gpu.webgpu.device D47).** Now that `parseWgsl` (wgslModule.ts) reads a
+  module's declarations, compile a variant whose missing inputs are module constants, and drop the default attribute
+  buffer. Closes when a geometry with `maxVertexBuffers` buffers, all read, and one missing input draws on a device with
+  default limits.
 
 - **(P2) [agent] [scour] A canvas whose CSS size × dpr passes the device's render-target limit draws nothing on WebGPU
   (scour renderer.gpu.webgpu.resources D32).** Draw the whole picture at a reduced density: one effective dpr, the

@@ -236,9 +236,10 @@ struct P { @size(16u) a: f32, @align(0x10) b: f32, @align(A) c: f32 }
 
   it('refuses an argument it cannot read, naming it', () => {
     expect(() => reflectWgsl(`
-struct P { @size(2 * 8) a: f32 }
+override W = 8;
+struct P { @size(2 * W) a: f32 }
 @group(1) @binding(0) var<uniform> p: P;
-`, STANDARD)).toThrow(/@size\(2 \* 8\)/);
+`, STANDARD)).toThrow(/@size\(2 \* W\)/);
   });
 });
 

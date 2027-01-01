@@ -1,7 +1,8 @@
 import type { ShaderSource } from '../../../shaders/registerProgram';
 import { NDC_WGSL } from './common';
 import { ID_OUT_WGSL } from './idOut';
-import { liftDirectives, wgslReaderSource, WGSL_ATTRIBUTES } from '../wgslLexical';
+import { liftDirectives } from '../wgslLexical';
+import { parseWgsl } from '../wgslModule';
 
 /**
  * What a custom WGSL program is written against. A program supplies plain
@@ -92,7 +93,7 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
 /** Whether `code` is a whole module, declaring its own entry points, rather
  *  than the functions a prelude calls. */
 export function declaresEntryPoints(code: string): boolean {
-  return new RegExp(String.raw`@vertex\b\s*${WGSL_ATTRIBUTES}fn\b`).test(wgslReaderSource(code));
+  return code.includes('vertex') && parseWgsl(code).declarations.some((d) => d.kind === 'function' && d.attributes.some((a) => a.name === 'vertex'));
 }
 
 export function wholeWgslModule(src: ShaderSource): string | undefined {
