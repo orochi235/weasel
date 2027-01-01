@@ -91,3 +91,20 @@ it('leaves changes through a proposed scope for the selector’s own notice', ()
   far.write('density', 'dark');
   expect(heard.filter(({ path }) => path === 'n')).toEqual([{ path: 'n', value: 7, origin: 'remote' }]);
 });
+
+it('announces locking and unlocking a scope even while its current value stays put', () => {
+  const near = layerOf({ n: mode({ light: 8 }, 4) });
+  const far = layerOf({ n: 4 });
+  const store = storeOver(schema, [near, far]);
+  const heard: PrefChange[] = [];
+  store.subscribe((changes) => heard.push(...changes));
+  expect(store.get('n', { at: { mode: 'light' } })).toBe(8);
+  far.write(LOCKS_RECORD, ['n']);
+  expect(store.get('n', { at: { mode: 'light' } })).toBe(4);
+  far.write(LOCKS_RECORD, undefined);
+  expect(store.get('n', { at: { mode: 'light' } })).toBe(8);
+  expect(heard).toEqual([
+    { path: 'n', value: 4, origin: 'local' },
+    { path: 'n', value: 4, origin: 'local' },
+  ]);
+});

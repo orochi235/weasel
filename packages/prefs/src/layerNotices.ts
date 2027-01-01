@@ -3,6 +3,7 @@
 // later one to another: each is judged on its own, with the others as they are.
 
 import { deepEqual } from '@weasel-js/registry';
+import { LOCKS_RECORD } from '@weasel-js/prefs-schema';
 import type { RecordChange } from '@weasel-js/storage';
 import { reachSplit, type Snapshot } from './snapshot';
 
@@ -15,7 +16,7 @@ export interface NamedRecords {
 /** What every layer holds, and what the store reads from it. */
 export interface LayersReading {
   /** By leaf: the same object in two readings where the records behind it are the same. */
-  holdings: ReadonlyMap<string, object>;
+  holdings: ReadonlyMap<string, { readonly lock: number }>;
   snapshot: Snapshot;
 }
 
@@ -100,8 +101,10 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
     const own = announcedRecords[layer]!;
     const named = new Map(changes.map((change) => [change.name, change]));
     const inPlace = (moved: ReadonlyMap<string, unknown>) => records().map((each, i) => (i === layer ? withRecords(each, moved) : each));
-    const before = read(inPlace(new Map([...named.keys()].map((name) => [name, own.get(name)]))), announced).snapshot;
-    const after = read(inPlace(new Map([...named].map(([name, { value }]) => [name, value]))), now).snapshot;
+    const beforeRead = read(inPlace(new Map([...named.keys()].map((name) => [name, own.get(name)]))), announced);
+    const afterRead = read(inPlace(new Map([...named].map(([name, { value }]) => [name, value]))), now);
+    const { snapshot: before } = beforeRead;
+    const { snapshot: after } = afterRead;
     for (const [name, { value }] of named) {
       if (value === undefined) own.delete(name);
       else own.set(name, value);
@@ -111,14 +114,17 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
     const out = new Map<string, RecordChange['origin']>();
     const origin = changes[0]?.origin ?? 'local';
     const isPending = pendingIn(now);
+    const hasLocks = !isReplaced && named.has(LOCKS_RECORD);
+    const lockMoved = (path: string): boolean => hasLocks && beforeRead.holdings.get(path)?.lock !== afterRead.holdings.get(path)?.lock;
+    const isNamed = (path: string): boolean => named.has(path) || lockMoved(path);
     for (const [name, change] of named) if (now.holdings.has(name) && holdsApart(before, after, name)) out.set(name, change.origin);
     for (const path of paths) {
       if (out.has(path)) continue;
-      const isOwed = named.has(path) || owed.has(path);
+      const isOwed = isNamed(path) || owed.has(path);
       // Two layers may each hide what the other changed. The last of them to be heard of tells of it.
       const isLate = !isPending(path) && (readsApart(heard, now.snapshot, path) || (isOwed && holdsApart(heard, now.snapshot, path)));
       // A lock changes what leaves of other names read.
-      if (isLate || readsApart(before, after, path)) out.set(path, origin);
+      if (isLate || readsApart(before, after, path) || (lockMoved(path) && holdsApart(before, after, path))) out.set(path, origin);
     }
     reachSplit(out, before, after);
 
@@ -129,7 +135,7 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
         if (!wasOwed && !readsApart(last, now.snapshot, path)) out.delete(path);
       }
     }
-    owed = new Set(paths.filter((path) => (named.has(path) || owed.has(path)) && !out.has(path) && isPending(path)));
+    owed = new Set(paths.filter((path) => (isNamed(path) || owed.has(path)) && !out.has(path) && isPending(path)));
     heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
     return out;
   };
@@ -147,6 +153,9 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
       const now = current();
       const was = announced;
       const isPending = pendingIn(now);
+    const hasLocks = !isReplaced && named.has(LOCKS_RECORD);
+    const lockMoved = (path: string): boolean => hasLocks && beforeRead.holdings.get(path)?.lock !== afterRead.holdings.get(path)?.lock;
+    const isNamed = (path: string): boolean => named.has(path) || lockMoved(path);
       const pending = new Set(paths.filter(isPending));
       // A write whose notice is still to come is left for that to tell of, so only the parents are new here.
       const { reading, changed } = refold(was);
