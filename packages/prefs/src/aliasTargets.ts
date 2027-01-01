@@ -2,7 +2,7 @@
 // schema's own conditions leave it. Every surface that draws an alias asks
 // here, whether the schema is its own or another's.
 
-import { prefAliasedLeaf, prefAliasTarget, type PrefAlias, type PrefGroup, type PrefSection, prefLeafAt, visiblePrefSubtree, type PrefConditionJudge, type PrefEntry, type PrefLeaf, type PrefObject, applyPrefConditions, applyPrefEntryConditions, type PrefConditionsApplied, type PrefEntryApplied } from '@weasel-js/prefs-schema';
+import { prefAliasedLeaf, prefAliasTarget, type PrefAlias, type PrefGroup, type PrefSection, prefLeafAt, visiblePrefSubtree, type PrefConditionJudge, type PrefEntry, type PrefLeaf, applyPrefConditions, applyPrefEntryConditions, type PrefConditionsApplied, type PrefEntryApplied } from '@weasel-js/prefs-schema';
 
 /** What an alias row reads of the leaf it shows: the schema that leaf is in, as that schema's own conditions leave it. */
 export interface PrefAliasTargets {
@@ -34,9 +34,9 @@ export interface PrefAliasTargetsOptions {
 
 /** `leaf` without its fields marked `hidden`. The leaf's own mark is not asked: an alias shows a leaf the surface leaves out. */
 function visibleFieldsOf(leaf: PrefLeaf): PrefLeaf {
-  if (leaf.kind !== 'object') return leaf;
-  const shown = visiblePrefSubtree({ ...leaf, hidden: false }, false, true) as PrefObject;
-  return { ...leaf, children: shown.children } as PrefLeaf;
+  if (!leaf.hidden) return visiblePrefSubtree(leaf, false, true)!;
+  const shown = visiblePrefSubtree({ ...leaf, hidden: false }, false, true)!;
+  return { ...shown, hidden: leaf.hidden };
 }
 
 /**
