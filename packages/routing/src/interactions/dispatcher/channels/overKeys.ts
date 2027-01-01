@@ -46,6 +46,8 @@ export const takesRepeat = (core: Pick<DispatchCore, 'ctxNow'>, down: HeldKey, r
 
 // Only a held key is pressed again: a `key` binding is a single press, which an
 // arriving pointer does not repeat.
+const reportsAltGraph = (key: string): boolean => key === 'AltGraph';
+
 const OVER_ONLY: KeyReach = { held: false, over: true };
 
 /**
@@ -81,7 +83,10 @@ export function followPointer(
       const codeField = code !== undefined ? { code } : {};
       const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => {
         const mods = { altKey, ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey };
-        const press = { key, ...codeField, ...mods, target: core.canvas?.ownerDocument.activeElement ?? null };
+        const press = {
+          key, ...codeField, ...mods, target: core.canvas?.ownerDocument.activeElement ?? null,
+          ...(altGr ? { getModifierState: reportsAltGraph } : {}),
+        };
         const owner = keyOwner(press, core.canvas ?? null);
         if (owner === 'focus' || (field && !fieldChord(press))) return false;
         const reach = field || owner === 'binding' ? { ...OVER_ONLY, field: true } : OVER_ONLY;

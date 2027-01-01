@@ -94,8 +94,12 @@ function* fromFocus(target: EventTarget | null, within: Element | null): Generat
  * `within` is as {@link focusedControlOwnsKey} takes it.
  */
 export function activatesFocusedControl(e: KeyOwnershipPress, within: Element | null = null): boolean {
+  return controlActivates(e, within, originOf(e));
+}
+
+function controlActivates(e: KeyOwnershipPress, within: Element | null, origin: EventTarget | null): boolean {
   if (e.key !== ' ' && e.key !== 'Enter') return false;
-  for (const el of fromFocus(originOf(e), within)) {
+  for (const el of fromFocus(origin, within)) {
     const own = activates(e, el);
     if (own !== null) return own;
   }
@@ -109,11 +113,11 @@ const COMPOSITE = [
 const COMPOSITE_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
 /** Whether a composite around the focus moves by `e`, or, for a menu bar's Escape, lets go of it. */
-function compositeOwnsKey(e: KeyOwnershipPress, within: Element | null): boolean {
+function compositeOwnsKey(e: KeyOwnershipPress, within: Element | null, origin: EventTarget | null): boolean {
   if (hasCommandMod(e) || e.shiftKey) return false;
   const owner = COMPOSITE_NAVIGATION.has(e.key) ? COMPOSITE : e.key === 'Escape' ? '[role="menubar"]' : null;
   if (owner === null) return false;
-  for (const el of fromFocus(originOf(e), within)) if (el !== within && el.matches(owner)) return true;
+  for (const el of fromFocus(origin, within)) if (el !== within && el.matches(owner)) return true;
   return false;
 }
 
@@ -125,8 +129,8 @@ const SPIN_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp'
 /** A range input's or ARIA slider's unmodified navigation keys, an ARIA spin button's, and a radio's arrows, which
  *  move to the next in its group. An ARIA widget owns the keys its native counterpart does, and a media element's own
  *  controls seek and set the volume with a slider's keys. */
-function stepperOwnsKey(e: KeyOwnershipPress): boolean {
-  const t = focusedElementOf(originOf(e));
+function stepperOwnsKey(e: KeyOwnershipPress, origin: EventTarget | null): boolean {
+  const t = focusedElementOf(origin);
   if (!t || e.metaKey || e.ctrlKey || e.altKey) return false;
   const native = isInputElement(t) ? t.type : null;
   if (native === 'range' || t.matches('[role="slider"], audio[controls], video[controls]')) return SELECT_NAVIGATION.has(e.key);
@@ -134,8 +138,8 @@ function stepperOwnsKey(e: KeyOwnershipPress): boolean {
   return (native === 'radio' || t.matches('[role="radio"]')) && ARROWS.has(e.key);
 }
 
-function selectOwnsKey(e: KeyOwnershipPress): boolean {
-  if (!isHtmlElementNamed(focusedElementOf(originOf(e)), 'select')) return false;
+function selectOwnsKey(e: KeyOwnershipPress, origin: EventTarget | null): boolean {
+  if (!isHtmlElementNamed(focusedElementOf(origin), 'select')) return false;
   // AltGr's Ctrl and Alt are part of the character it typed, not a chord.
   if (e.metaKey || (hasCommandMod(e) && !typedWithAltGraph(e))) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
@@ -156,7 +160,12 @@ function selectOwnsKey(e: KeyOwnershipPress): boolean {
  * so a composite's own handler, or a canvas inside one, is not refused its keys on account of the composite.
  */
 export function focusedControlOwnsKey(e: KeyOwnershipPress, within: Element | null = null): boolean {
-  return activatesFocusedControl(e, within) || selectOwnsKey(e) || stepperOwnsKey(e) || compositeOwnsKey(e, within);
+  return controlOwnsKey(e, within, originOf(e));
+}
+
+function controlOwnsKey(e: KeyOwnershipPress, within: Element | null, origin: EventTarget | null): boolean {
+  return controlActivates(e, within, origin) || selectOwnsKey(e, origin) || stepperOwnsKey(e, origin)
+    || compositeOwnsKey(e, within, origin);
 }
 
 /** Whether the key target is inside an ARIA menu, including across slots and shadow roots. */
@@ -170,7 +179,7 @@ export function menuOwnsKeys(target: EventTarget | null): boolean {
 /** Whether a key belongs to focused UI, the page, or a binding eligible to take a field chord. */
 export function keyOwner(e: KeyOwnershipPress, canvas: Element | null): 'focus' | 'page' | 'binding' {
   const origin = originOf(e);
-  if (menuOwnsKeys(origin) || focusedControlOwnsKey(e, canvas)) return 'focus';
+  if (menuOwnsKeys(origin) || controlOwnsKey(e, canvas, origin)) return 'focus';
   const field = isEditableTarget(origin);
   if (field && !fieldChord(e)) return 'focus';
   if (inModalOver(focusedElementOf(origin), canvas)) return 'focus';
