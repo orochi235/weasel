@@ -153,7 +153,7 @@ function createLiveView(viewRef: { readonly current: ViewChannel }, write: (v: V
         return;
       }
       // At rest. A stop or an outside write left the view as it stands; a finish lands it.
-      const landed = committed;
+      const landed = committed ?? (offset ? v : null);
       committed = offset = shown = null;
       if (landed) write(landed);
     },
