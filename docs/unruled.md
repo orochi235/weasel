@@ -11053,6 +11053,9 @@ Calls the lanes made without a ruling:
 - 2027-01-01 (scour fix 2671): A delayed kind editor value edit keeps current attributes and holds. It is dropped if
   the editor has switched samples. Applying the edit to the replacement sample was the alternative (prefs-editor.KindEditor D32).
 
+- 2027-01-01 (scour fix 2671): Editor splitters report the actual pane widths. A narrow editor scrolls when the panes
+  do not fit. Measuring the compressed tracks and clamping the handle maxima was the alternative (prefs-editor.KindEditor D39).
+
 ## Audit scour fix 2026 (2026-12-26): react hooks
 
 - 2026-12-26 (the ruling's direction, scour fix 2026): `watchElementMove` compares every watched box about once a second

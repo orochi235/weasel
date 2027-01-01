@@ -65,8 +65,8 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   useLayoutEffect(() => { redraw(); }, [value]);
   const fieldDraft = useFieldDraft(leaf, drawn);
   const editorPrefs = useEditorPrefs(prefs);
-  const listWidth = useEditorSize('kindListWidth', editorPrefs);
-  const attrWidth = useEditorSize('kindAttributesWidth', editorPrefs);
+  const listWidth = useEditorSize('kindListWidth', editorPrefs, PANE_RANGE.list);
+  const attrWidth = useEditorSize('kindAttributesWidth', editorPrefs, PANE_RANGE.attributes);
   const runs = useMemo(() => {
     const k = benchKinds(kinds, types);
     return [{ title: 'Built in', choices: k.builtin }, { title: 'This app’s', choices: k.custom }, { title: 'Types', choices: k.types }];
@@ -106,7 +106,6 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   };
   const style = {
     '--kind-list-w': `${listWidth.value}px`, '--kind-attributes-w': `${attrWidth.value}px`,
-    '--kind-list-min': `${PANE_RANGE.list.min}px`, '--kind-attributes-min': `${PANE_RANGE.attributes.min}px`,
   } as CSSProperties;
 
   return (
