@@ -1,4 +1,5 @@
 import { bernstein, bernsteinRoots, evalSeg, nearestOnSeg, subSeg } from '../booleans/contourSegments';
+import { lerp } from '../scalar';
 import type { ConstraintPoint } from './points';
 import { onPathControls, type ResidualSpace } from './residuals';
 import { addStoredDerivative } from './rounding';
@@ -51,7 +52,7 @@ export function nearestWithinRounding(
       const part = subSeg(excess, start, end, evalSeg(excess, start), evalSeg(excess, end))!;
       const near = nearestOnSeg(part, { x: 0, y: 0 });
       if (near.distance < least) {
-        best = start + near.t * (end - start);
+        best = lerp(start, end, near.t);
         least = near.distance;
       }
     }
