@@ -98,17 +98,19 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
     const box = history.readBox(compose);
     return { frame: box && nodeFrameOf(box), views: readViews(view, parallax) };
   };
-  const { commit, mapping } = history.forRender(read);
+  const box = history.readBox(compose);
+  const live = width !== 0 && height !== 0
+    ? { frame: box && nodeFrameOf(box), views: readViews(view, parallax) }
+    : null;
+  const { commit, mapping } = history.forRender(read, live);
 
   const toScreen = (p: OverlayPoint): OverlayPoint => forward(mapping(), p);
   const toLocal = (p: OverlayPoint): OverlayPoint => backward(mapping(), p);
   const worldToScreen = (p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p);
   const screenToWorld = (p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p);
 
-  const box = history.readBox(compose);
-  const live = width !== 0 && height !== 0 ? read() : null;
   useFollowCamera(layerId === undefined ? undefined : view, live?.views?.camera);
-  useInsertionEffect(() => { commit(live); });
+  useInsertionEffect(() => { commit(); });
 
   if (!box || !live?.frame || !live.views) return null;
   return { box: { x: box.x, y: box.y, width: box.width, height: box.height }, toScreen, toLocal, worldToScreen, screenToWorld, width, height };
@@ -199,16 +201,16 @@ function createProjectionHistory<TData, TLayer extends string, TPose extends Rec
   let last: Reading | null = null;
   return {
     readBox: (compose: ((parent: TPose, child: TPose) => TPose) | undefined) => worldBoxOf(scene, nodeId, compose),
-    forRender(read: () => Reading) {
+    forRender(read: () => Reading, live: Reading | null) {
       let committed = false;
       return {
         mapping(): Projection {
-          const current = (committed ? readCommitted ?? read : read)();
+          const current = committed ? (readCommitted ?? read)() : live ?? read();
           const projection = withFallback(current, last);
           if (committed) last = projection;
           return projection as Projection;
         },
-        commit(live: Reading | null): void {
+        commit(): void {
           committed = true;
           readCommitted = read;
           if (live) last = withFallback(live, last);
@@ -219,6 +221,7 @@ function createProjectionHistory<TData, TLayer extends string, TPose extends Rec
 }
 
 function withFallback(live: Reading, last: Reading | null): Reading {
+  if (live.frame && live.views) return live;
   return { frame: live.frame ?? last?.frame ?? null, views: live.views ?? last?.views ?? null };
 }
 

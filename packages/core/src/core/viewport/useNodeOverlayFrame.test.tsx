@@ -294,10 +294,10 @@ describe('useNodeOverlayFrame — abandoned renders', () => {
     let committed: NodeOverlayFrame | null = null;
     function Probe({ abandoned }: { abandoned: boolean }) {
       const ref = useRef<HTMLDivElement>(el);
+      if (abandoned) live = { ...IDENTITY, scale: { x: 2, y: 2 } };
       const frame = useNodeOverlayFrame(scene, ref, 'a', { view });
       if (abandoned && frame) {
-        live = { ...IDENTITY, scale: { x: 2, y: 2 } };
-        frame.toScreen({ x: 10, y: 20 });
+        near(frame.toScreen({ x: 10, y: 20 }), 20, 40);
       } else {
         committed = frame;
       }
