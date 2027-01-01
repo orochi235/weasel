@@ -6,11 +6,13 @@ import type { Edit, EditCallbacks, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 import { seamGhost } from './seamGhost';
 import type { DraftGhostAt } from './DraftGhost';
+import type { BandStructure } from './retag';
 import type { RangeEdit } from './RangeEdgeHandle';
 
 /** What a band editor's edits change: its bands, and the range they divide. */
 interface BandState<T> {
   bands: Band<T>[];
+  structure?: BandStructure;
   min: number;
   max: number;
 }
@@ -34,8 +36,8 @@ export interface BandEditInputs<T> {
   min: number;
   max: number;
   refuses: boolean;
-  onInput?: (next: Band<T>[]) => void;
-  onChange: (next: Band<T>[]) => void;
+  onInput?: (next: Band<T>[], structure?: BandStructure) => void;
+  onChange: (next: Band<T>[], structure?: BandStructure) => void;
   onCancel?: () => void;
   onRangeInput?: (min: number, max: number, bands: Band<T>[]) => void;
   onRangeChange?: (min: number, max: number, bands: Band<T>[]) => void;
@@ -98,9 +100,9 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
   const callbacks: EditCallbacks<BandState<T>> = {
     get onInput() {
       if (ofRange.current) return onRangeInput && ((next: BandState<T>) => onRangeInput(next.min, next.max, next.bands));
-      return onInput && ((next: BandState<T>) => onInput(next.bands));
+      return onInput && ((next: BandState<T>) => onInput(next.bands, next.structure));
     },
-    onChange: (next) => (ofRange.current ? onRangeChange?.(next.min, next.max, next.bands) : onChange(next.bands)),
+    onChange: (next) => (ofRange.current ? onRangeChange?.(next.min, next.max, next.bands) : onChange(next.bands, next.structure)),
     onCancel,
   };
   const { shown, edits } = useControlEdits<BandState<T>>({ bands: committed, min, max }, callbacks, { refuses: inputs.refuses });
@@ -166,10 +168,10 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
 
-  const bandStep = (bands: Band<T>[]): void => {
+  const bandStep = (bands: Band<T>[], structure?: BandStructure): void => {
     if (edits.active) return;
     ofRange.current = false;
-    edits.step({ bands, min, max });
+    edits.step({ bands, min, max, structure });
   };
 
   const drawn: { bands: Band<T>[]; axis: [number, number]; range?: [number, number] } = {

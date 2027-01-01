@@ -7,7 +7,7 @@ import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
 import { useBandAxis } from './useBandAxis';
-import { maxTagged, retagBands, untag } from './retag';
+import { maxTagged, retagBands, type BandStructure, untag } from './retag';
 import { edgeRescale, RANGE_EDGE_ATTR, RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
 import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
@@ -78,10 +78,10 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
 const SEAM_DISPLAY = decimal();
 
 /** The caller's previews and cancel, each taking untagged bands and handing them on in the caller's tagging. */
-function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[]) => Band<T, Retagged<F>>[]) {
+function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[], structure?: BandStructure) => Band<T, Retagged<F>>[]) {
   const { onInput, onRangeInput, onRangeChange } = props;
   return {
-    onInput: onInput && ((next: Band<T>[]) => onInput(retagged(next))),
+    onInput: onInput && ((next: Band<T>[], structure?: BandStructure) => onInput(retagged(next, structure))),
     onCancel: props.onCancel,
     onRangeInput: onRangeInput && ((lo: number, hi: number, next: Band<T>[]) => onRangeInput(lo, hi, retagged(next))),
     onRangeChange: onRangeChange && ((lo: number, hi: number, next: Band<T>[]) => onRangeChange(lo, hi, retagged(next))),
@@ -127,8 +127,8 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   const labelId = useId();
   const labeled = drawsNode(label);
   const value = tagged.map(untag);
-  const retagged = (next: Band<T>[]): Band<T, Retagged<F>>[] => retagBands(tagged, next);
-  const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
+  const retagged = (next: Band<T>[], structure?: BandStructure): Band<T, Retagged<F>>[] => retagBands(tagged, next, structure);
+  const onChange = (next: Band<T>[], structure?: BandStructure) => props.onChange(retagged(next, structure));
   const committed = normalizeBands(value, min, max);
   const focus = useBandFocus(committed.length);
   const { drag, drawn, bandStep, editing, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({

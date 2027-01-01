@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { focusedControlOwnsKey, instanceRootOf, isContextPress, isEditableTarget, isPrimaryPress, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
+import type { BandStructure } from './retag';
 import { activeNear } from '../../focusNear';
 
 /** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
@@ -77,7 +78,7 @@ export interface BandCommandInputs<T> {
   max: number;
   selectedIndex: number | null | undefined;
   onSelectionChange?: (index: number) => void;
-  onChange: (next: Band<T>[]) => void;
+  onChange: (next: Band<T>[], structure?: BandStructure) => void;
   /** Locking is offered only where the range can be rescaled, the one thing a lock holds against. */
   canLock: boolean;
   splitBand: (at: number, from: T) => T;
@@ -102,9 +103,9 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   const splitAt = (at: number): boolean => {
     const next = splitBands(committed, at, min, max, inputs.splitBand);
     if (next === committed) return false;
-    onChange(next);
+    const split = next.findIndex((b) => b.from === at) - 1;
+    onChange(next, { kind: 'split', index: split });
     // The new band takes the next index, so a selection to its right moves up one to stay on its band.
-    const split = committed.filter((b) => b.from < at).length - 1;
     if (selectedIndex !== null && selectedIndex !== undefined && selectedIndex > split) onSelectionChange?.(selectedIndex + 1);
     // A focused band to its right moves up one too, or its slot would keep focus while drawing its left neighbor.
     const focused = inputs.focus.focused();
@@ -153,7 +154,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const root = e.currentTarget;
     const merged = bandSlot(root, selected);
     const absorbing = bandSlot(root, selected - 1);
-    onChange(next);
+    onChange(next, { kind: 'merge', index: selected });
     // Focusing a band selects it, so a merged band that held focus hands over both at once.
     if (absorbing && merged?.contains(activeNear(root))) absorbing.focus();
     else onSelectionChange?.(selected - 1);
