@@ -161,6 +161,78 @@
    "at": "2026-12-29T02:16:29.464Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.7291062,
+   "minutes": 3.5200000000000005,
+   "at": "2026-12-30T06:33:30.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5140288,
+   "minutes": 2.4463333333333335,
+   "at": "2026-12-30T06:36:00.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5257362,
+   "minutes": 2.3024,
+   "at": "2026-12-30T06:38:24.042Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.8784775000000001,
+   "minutes": 4.104216666666667,
+   "at": "2026-12-30T06:42:33.516Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6300034,
+   "minutes": 2.8688333333333333,
+   "at": "2026-12-30T06:45:32.554Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5860952,
+   "minutes": 2.8063166666666666,
+   "at": "2026-12-30T06:48:27.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -972,13 +1044,17 @@
    "sightings": [
     10,
     11,
-    12
+    12,
+    13,
+    16
    ],
    "sources": {
     "codex": [
      10,
      11,
-     12
+     12,
+     13,
+     16
     ]
    }
   },
@@ -1064,6 +1140,565 @@
      12
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Stopping from a final-frame notification reports an unfinished pose run",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:193 (usePoseRun tick)",
+   "severity": "medium",
+   "scenario": "Subscribe to pose overrides and call `run.stop()` when the producer's final pose appears. `hold.set` fires the subscriber synchronously before the tick handles `done`. The final poses commit through `stop`, but `commitWith(false)` reports that the run was cut short. Callers like the live diagram layout use that flag to decide whether to commit final routes.",
+   "size": "function",
+   "cause": "completion is recorded after publishing to synchronous listeners",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Consumed children change scope without invalidating it when no group is entered",
+   "where": "packages/core/src/domains/selection/enteredGroupScope.ts:28 (versionNow)",
+   "severity": "medium",
+   "scenario": "With nothing entered, group a visible mark into a boolean group or undo that grouping. `reachableInGroup` changes its answer for the mark because its consuming ancestor changed. Both the scope's alpha and pointer answers change while its version stays fixed and subscribers hear nothing. A consumer using the scope's version or subscription can keep the old answers.",
+   "size": "function",
+   "cause": "scene invalidation assumes a null entered group makes scope independent of ancestry",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/selection/enteredGroupScope.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A source revealed by a live override still gets the hidden-source outline",
+   "where": "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts:36 (useEffectSourcesLayer draw)",
+   "severity": "low",
+   "scenario": "Select an effect with a stored hidden source and preview revealing the source with `scene.overrides.set(id, { hidden: false })`. The painter shows the source normally. The overlay still draws its faint outline because the gate reads the stored flag, even though the dependency fetched on the next line carries the shown flag.",
+   "size": "line",
+   "cause": "visibility gate reads stored rather than shown data",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Presentation fitting during a glide disagrees with the camera guide",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:132 (stepPresentation)",
+   "severity": "medium",
+   "scenario": "Call `stepPresentation` mid-glide with `fit: { zoom: 'keep' }`, live scale 2 and glide target scale 1. The guide's “What it writes” formula gives scale 2 by passing `camera.get()` to `fitViewToPage`. The implementation gives scale 1 by passing the glide target. The targeted test for preserving pending zoom constraints supports correcting the guide to describe the implemented behavior.",
+   "fix": [
+    "docs/guide/content/reference/08-motion/06-presentation.md"
+   ],
+   "size": "function",
+   "cause": "guide formula predates using the animation target as the fit basis",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Continuing a marker drag overwrites a zoom or flip applied to its source",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:181 (grabViewMarker)",
+   "severity": "medium",
+   "scenario": "Drag a marker whose source is a named CanvasView, then zoom that source through its canvas controls or update its controlled camera before the next pointer move. The same source id passes the identity check without checking the current aim. The next move writes a pan of the press-time extent, silently restoring the old zoom (and likewise any old flip). A pan should preserve the new camera parameters or end the grab when they change.",
+   "size": "function",
+   "cause": "stable source identity skips the aim compatibility check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarker.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Contain fitting collapses the useful axis of a line-shaped aim",
+   "where": "packages/core/src/domains/viewports/aim.ts:133 (viewForAim)",
+   "severity": "low",
+   "scenario": "Give an aim-held CanvasView horizontal line bounds `{ x: 10, y: 20, width: 50, height: 0 }` in a 200 by 100 frame. The contain camera uses the zoom floor and maps the entire line to a tiny trace at the corner. The line has fit-able extent and the contain contract calls for a uniform, centered fit. The underlying fit helper already fits lines along their nonzero axis.",
+   "size": "line",
+   "cause": "the nonempty fit gate requires extent on both axes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A fully clipped marker can still grab a drag",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:163 (grabViewMarker)",
+   "severity": "medium",
+   "scenario": "On a 100 px wide minimap, put a default-width marker entirely to the right of the frame, with its nearest vertical edge at x=102. Press at x=99 beside that edge. The outline clips to nothing, but zero coverage enables interior grabbing and the rim test still uses the original outline. The invisible marker grabs the drag through its 4 px slop instead of letting the minimap handle it.",
+   "size": "function",
+   "cause": "frame clipping affects coverage but never excludes an invisible rim",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarker.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Direct presentation steps report success on a read-only canvas",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:170 (createCanvasCamera)",
+   "severity": "medium",
+   "scenario": "Use the documented direct stepping API on a measured SceneCanvas with a controlled `view` and no `onViewChange`. Call `stepPresentation(createCanvasCamera(api), pages, { to: 1 }, { animate: false })`. The controlled canvas ignores the set, but the wrapper reports no failure and the step returns page 1 and records its arrival. The action path checks `view.canSet` and declines the equivalent request.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasHandle.ts"
+   ],
+   "size": "design",
+   "cause": "the direct presentation camera contract cannot report write eligibility",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Stopping a pose run can undo a drag that landed between frames",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:160 (commit)",
+   "severity": "medium",
+   "scenario": "A run publishes node N at x=10. Before its next tick, a drag takes N, commits x=40 and releases its hold. Calling `stop()` now commits the run's stale x=10. The drag no longer appears in `hold.others()`, even though its committed edit superseded the run's last preview. The newer drag should survive.",
+   "size": "function",
+   "cause": "commit checks current hold ownership but misses intervening committed edits",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Presentation actions and the canvas handle lose each other's current page",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:171 (createCanvasCamera)",
+   "severity": "medium",
+   "scenario": "Supply pages A, B and C, with A and B using the same rectangle. Go to B with the presentation contribution, then call `stepPresentation(createCanvasCamera(api), pages, { by: 1 })` on the same canvas. The handle adapter searches from A and takes the user to B again instead of continuing to C. The action adapter stored B under the view dep object, and the handle adapter looks under the canvas handle.",
+   "fix": [
+    "packages/core/src/canvas/deps/view.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasHandle.ts",
+    "packages/core/src/domains/presentation/presentationStep.ts"
+   ],
+   "size": "design",
+   "cause": "independent owner identities for the same camera",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Missing frame bounds suppress otherwise available operand outlines",
+   "where": "packages/core/src/domains/selection/enteredGroupFrame.ts:41 (createEnteredGroupFrameLayer)",
+   "severity": "medium",
+   "scenario": "Enter a boolean whose operands do not intersect. A layer caller can return null bounds for the empty result while still supplying the two nonempty paths from `enteredOperandOutlines`. The frame layer returns no commands, so the operand outlines that would reveal where the shapes are disappear. Only the dashed bounds rectangle depends on having a box.",
+   "size": "function",
+   "cause": "operand drawing gated on the result bounds",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A marker keeps writing after its live source stops supplying an aim",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:189 (sameSource)",
+   "severity": "medium",
+   "scenario": "A detached minimap uses a stable `AimSource` to read and set another canvas's camera. Begin dragging, then detach or replace that canvas while keeping the source adapter mounted. Its `aim()` now returns null and the marker disappears. With the same object in the marker props, the drag skips reading `aim()` and still calls `setAim()` with the old canvas's aim. The vanished marker should stop sending writes.",
+   "size": "function",
+   "cause": "object identity bypasses validation of the live aim",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/viewMarkers.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Synchronous camera observers see the previous page on a tied fit",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:135 (stepPresentation)",
+   "severity": "low",
+   "scenario": "Put two same-size pages at the same world position, go to the first, then go to the second with a cut. A camera whose show updates its view and synchronously notifies an observer can have that observer call pageShown or issue Next. The observer still sees the first page as the tie winner even after the camera applied the second page's view. An observer that steps again can land on the second page again instead of advancing.",
+   "fix": [
+    "packages/core/src/domains/presentation/presentationStep.ts"
+   ],
+   "size": "function",
+   "cause": "arrival state published after camera callbacks",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Pose runs report unchanged nodes as written",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:165 (commit)",
+   "severity": "low",
+   "scenario": "A layout producer has already converged and returns the node's current pose in its final frame, as allowed by the whole-frame contract. Scene.setPose returns early for a structurally equal pose without recording a write, but onCommit receives 1. Its documented count of nodes the commit wrote should be 0.",
+   "fix": [
+    "packages/core/src/domains/poseRun/usePoseRun.ts"
+   ],
+   "size": "function",
+   "cause": "counting setter calls instead of pose writes",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Path effects call custom item providers without their painter as receiver",
+   "where": "packages/core/src/domains/pathEffects/readSource.ts:32 (readEffectSource)",
+   "severity": "low",
+   "scenario": "Register a custom NodeShapeEntry whose effectItems method uses this.outline to get geometry for its pieces. The method type permits that call, and the reader calls silhouette as a method on the same kind of entry. When an item-laying effect asks for the pieces, readEffectSource calls the extracted function with undefined as this, so the derivation throws.",
+   "fix": [
+    "packages/core/src/domains/pathEffects/readSource.ts"
+   ],
+   "size": "line",
+   "cause": "detached painter method",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Pose runs started in a layout effect fail to restart under Strict Mode",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:228 (usePoseRun)",
+   "severity": "medium",
+   "scenario": "A component calls run.start() in useLayoutEffect when it mounts. React Strict Mode replays the effects. The pose-run passive cleanup cancels the first start and sets mounted.current to false. The replayed layout effect calls start before the replayed passive setup resets mounted.current, so the second start is ignored and the layout never runs.",
+   "size": "function",
+   "cause": "start gate is reset after the caller's layout effect",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Switching the pose-run scene leaves old previews held while frames are suspended",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:179 (tick)",
+   "severity": "low",
+   "scenario": "Start a run on scene A and let it publish a frame, background the document, then switch the hook to scene B. The frame gate pauses and retains the pending request. The old hold only gets dropped on a future tick, so any other consumer of A still sees the stale layout previews until the tab resumes or the run is explicitly ended. A scene switch should release the old scene's hold without waiting for a frame.",
+   "size": "function",
+   "cause": "scene-change cleanup is tied to frame delivery",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Marker drag can skip the release write after the writer becomes available again",
+   "where": "packages/core/src/domains/viewports/viewMarkerDrag.ts:46 (createViewMarkerDragAction)",
+   "severity": "low",
+   "scenario": "During a marker drag a controlled source temporarily loses its change handler. Move to a new position while the handler is missing, then restore the handler and release at that position. The grab declines the move but the action records the position as last. The commit deduplicates against it and never asks the now-writable source to take the release position.",
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarker.ts"
+   ],
+   "size": "design",
+   "cause": "attempted position deduplicated as an applied position",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Hidden source outlines ignore the scene painter's pose mapping",
+   "where": "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts:32 (useEffectSourcesLayer)",
+   "severity": "medium",
+   "scenario": "Configure the scene slot with a toPose that offsets its painted nodes. The effect is derived through that mapped source geometry by sceneSlotWiring, but selecting it draws its hidden sources at their unmapped positions. For example, an x offset of 100 in toPose leaves each outline 100 world units left of the source position the effect used.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+   ],
+   "size": "function",
+   "cause": "overlay dependency lookup drops the slot pose mapping",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Replacing a 3D marker source mid-drag can overwrite the replacement's zoom",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:198 (sameAimedView)",
+   "severity": "medium",
+   "scenario": "A by-value marker displays aimOf3d for a pane. During a drag the host zooms the pane and supplies a fresh AimSource reflecting the new frustum. The grab accepts it because the kind and view id match, then pans from the press-time aim and gives the new writer the old camera's zoom. The marker's documented continuity rule for a fresh source requires the aim to remain the same size.",
+   "fix": [
+    "packages/core/src/domains/viewports/aim.ts",
+    "packages/kernel3d/src/aim.ts"
+   ],
+   "size": "design",
+   "cause": "non-rect aims have no geometry continuity check",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Entered-group outlines stay in the wrong place on a parallax layer",
+   "where": "packages/core/src/domains/selection/enteredGroupFrame.ts:46 (createEnteredGroupFrameLayer)",
+   "severity": "medium",
+   "scenario": "Enter a boolean group on a parallax layer, then pan the canvas. The group frame follows the parallax-adjusted bounds supplied by `useChromeBoxes`, while its operand outlines come straight from `sceneDepLookup` and are projected with the ordinary camera. The frame and operands drift apart even though they belong to the same group.",
+   "fix": [
+    "packages/core/src/domains/selection/enteredOperands.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+   ],
+   "size": "design",
+   "cause": "operand paths bypass the layer's plane mapping",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The entered-group frame drops the group's rotation and skew",
+   "where": "packages/core/src/domains/selection/enteredGroupFrame.ts:51 (createEnteredGroupFrameLayer)",
+   "severity": "medium",
+   "scenario": "Enter a 120-by-30 group rotated by 90 degrees. The bounds reader supplies the framed box, but `viewRectToScreen` only projects its axis-aligned rect fields, making the dashed frame 120-by-30 at unit zoom even though the box as drawn is 30-by-120.",
+   "size": "function",
+   "cause": "frame projection discards the box transform",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A raw marker grab keeps calling a host after the host disables its writer",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:170 (grabViewMarker)",
+   "severity": "low",
+   "scenario": "A canvas using the four-argument `grabViewMarker(props, host, space, at)` form documents a writable named view through `canSetAim`. After the grab, the view switches to read-only. The grab still calls `host.setAim` on every move because it captured the writer before the switch. The host contract says `canSetAim` is read at each press and move, so the disabled writer should receive no call.",
+   "size": "function",
+   "cause": "writability rechecked only with a live props callback",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Marker painting and grabbing expose different target frames to custom aims",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:83 (createViewMarkerLayer)",
+   "severity": "medium",
+   "scenario": "Give a marker on a round or partially clipped CanvasView a custom AimSource whose `outlineIn` positions the outline relative to the visible frame, using the full frame when `visible` is absent as documented. Painting always supplies a plain `aimSpace2d`, while the registry supplies the clipped outline in `visible` to `grabViewMarker`. The marker can be drawn in one spot and accept presses in another.",
+   "fix": [
+    "packages/core/src/canvas/viewMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "different aim spaces for drawing and input",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1087,13 +1722,20 @@
  },
  "lines": 1457,
  "firstArea": "core.domains_2",
- "reviewAt": "59a5499e689c9de8babe4f45ed50e7bb4a89e6d7",
+ "reviewAt": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
  "fixMoves": [
   {
    "run": 575,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  },
+  {
+   "run": 2481,
+   "after": 12,
+   "from": "59a5499e689c9de8babe4f45ed50e7bb4a89e6d7",
+   "to": "7ee8a4f2a3ce38367f50a5462062dc5295d370d3",
    "changed": true
   }
  ],
@@ -1115,6 +1757,12 @@
    "after": 11,
    "from": "1ec77f70f8c97eb111bc7671975220113441f082",
    "to": "59a5499e689c9de8babe4f45ed50e7bb4a89e6d7",
+   "kept": 1
+  },
+  {
+   "after": 12,
+   "from": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "to": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
    "kept": 1
   }
  ],
@@ -1162,6 +1810,42 @@
    "after": 6,
    "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
    "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "7ee8a4f2a3ce38367f50a5462062dc5295d370d3",
+   "to": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "to": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "to": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
+   "to": "48a8415ffcb7ac6970496a8697ed76050255bfa1",
    "changed": false
   }
  ]

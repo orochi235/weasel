@@ -1,0 +1,523 @@
+{
+ "run": 2654,
+ "areas": [
+  {
+   "area": "core.domains.viewports",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/aim.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/viewMarkers.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarker.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarker.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarker.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/viewMarkers.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/aim.ts",
+        "packages/kernel3d/src/aim.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarker.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/presentation/presentationStep.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasHandle.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/view.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasHandle.ts",
+        "packages/core/src/domains/presentation/presentationStep.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/selection/enteredOperands.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/selection/enteredGroupFrame.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/selection/enteredGroupFrame.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/pathEffects/readSource.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "docs/guide/content/reference/08-motion/06-presentation.md"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/selection/enteredGroupScope.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Line-shaped contain aims (scour) | fixed 4cbc95ea47",
+       "sha": "4cbc95ea47"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Marker paint and grab projection (scour) | fixed edc5e52d0b. Recorded the separate clipping input in `docs/unruled.md`.",
+       "sha": "edc5e52d0b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Fully clipped marker grabs (scour) | fixed 1a0796b0a3. Rim presses clip candidate edges against the frame, with work proportional to both edge counts.",
+       "sha": "1a0796b0a3"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Raw grabs retain disabled writers (scour) | fixed c973184646. Each move reads the live aim, which can require constructing aim geometry.",
+       "sha": "c973184646"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Marker drags overwrite zoom or flip (scour) | fixed c973184646. The live aim check ends the grab when the camera changes beyond a pan.",
+       "sha": "c973184646"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Marker drags outlive missing aims (scour) | fixed c973184646. Recorded live aim and writer validation in `docs/unruled.md`.",
+       "sha": "c973184646"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Replacement 3D aims lose zoom (scour) | fixed c973184646. The 3D aim checks camera and pane parameters during live validation.",
+       "sha": "c973184646"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Release skips an unapplied move (scour) | fixed 384a569707",
+       "sha": "384a569707"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Stopping a pose run overwrites intervening edits (scour) | fixed 883705cb03. The run retains one document pose reference per previewed node and refreshes those references each frame.",
+       "sha": "883705cb03"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Pose runs count unchanged writes (scour) | fixed 99a0186d1d",
+       "sha": "99a0186d1d"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Scene switches leave suspended previews (scour) | fixed 2b58ab347b",
+       "sha": "2b58ab347b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Final-frame stop reports incomplete (scour) | fixed d7b412785a",
+       "sha": "d7b412785a"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Strict Mode loses layout-effect starts (scour) | fixed f78052ed5e",
+       "sha": "f78052ed5e"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Camera observers see the previous tied page (scour) | fixed bdc034c4bb",
+       "sha": "bdc034c4bb"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Read-only presentation reports success (scour) | fixed 6145a74ca9",
+       "sha": "6145a74ca9"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Presentation adapters lose shared arrival state (scour) | fixed 82a2c8ab9e",
+       "sha": "82a2c8ab9e"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Hidden-source outlines ignore pose mapping (scour) | fixed 647e26deca. Parallax outlines are transformed for the current camera, with work proportional to path commands.",
+       "sha": "647e26deca"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Entered operand outlines ignore parallax (scour) | fixed 647e26deca. The shared outline reader incurs the same projection cost for operands.",
+       "sha": "647e26deca"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Missing frame bounds hide operands (scour) | fixed fde72bd0b6",
+       "sha": "fde72bd0b6"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Entered frame loses rotation and skew (scour) | fixed b362f389c8",
+       "sha": "b362f389c8"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Effect item providers lose their receiver (scour) | fixed 85d9b956cb",
+       "sha": "85d9b956cb"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Revealed sources retain hidden outlines (scour) | fixed ba00e42933",
+       "sha": "ba00e42933"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Guide uses the wrong fit basis during glides (scour) | fixed c00c8e3975",
+       "sha": "c00c8e3975"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Consumed children leave root scope stale (scour) | fixed 927dbbcb55",
+       "sha": "927dbbcb55"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2654-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3226,
+       "total": 3226
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0600749,
+     "minutes": 16.6829125
+    }
+   ]
+  },
+  {
+   "area": "core.affordances",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/affordanceAt.ts",
+        "packages/core/src/affordances/types.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/affordanceAt.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/pathAnchors.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/pathAnchors.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Registered resize loses scratch fields (scour) | fixed effd6ac73e",
+       "sha": "effd6ac73e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Rounded edits ignore custom outlines (scour) | fixed a29e5b2d4a",
+       "sha": "a29e5b2d4a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Singular targets still paint custom chrome (scour) | fixed 698c2bedf2",
+       "sha": "698c2bedf2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Affine stretch mismeasures rounded outline bounds (scour) | fixed 256d614592",
+       "sha": "256d614592"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Anisotropic parallax trims the wrong segments (scour) | fixed a29e5b2d4a. Expanded rounded geometry can add commands before projection. The plane-local contract is recorded in `docs/unruled.md`.",
+       "sha": "a29e5b2d4a"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Parallax disables extension parts (scour) | fixed a29e5b2d4a",
+       "sha": "a29e5b2d4a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Empty cutouts reject rotation-band presses (scour) | fixed f2086593ba",
+       "sha": "f2086593ba"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2654-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3226,
+       "total": 3226
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3091885125,
+     "minutes": 4.865849479166666
+    }
+   ]
+  },
+  {
+   "area": "core.barrel",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/barrel/routing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Root `ToolDef` accepts arbitrary overlays (scour) | fixed b57244ef67",
+       "sha": "b57244ef67"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2654-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3226,
+       "total": 3226
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.0441697875,
+     "minutes": 0.6951213541666666
+    }
+   ]
+  }
+ ],
+ "commit": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T10:46:21.025Z"
+}

@@ -267,6 +267,42 @@
    "minutes": 1.9084,
    "at": "2026-12-30T06:25:38.939Z",
    "findings": 0
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.4886319,
+   "minutes": 2.5866166666666666,
+   "at": "2026-12-31T05:02:28.642Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.5730639,
+   "minutes": 2.6093333333333333,
+   "at": "2026-12-31T05:05:45.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.5354049,
+   "minutes": 3.008783333333333,
+   "at": "2026-12-31T05:09:03.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -730,10 +766,33 @@
      21
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "The root ToolDef export bypasses core's canvas overlay type",
+   "where": "packages/core/src/barrel/routing.ts:286 (ToolDef)",
+   "severity": "low",
+   "scenario": "A React editor annotates a tool definition with `ToolDef<HTMLDivElement>` imported from `@weasel-js/core` and supplies a div as the overlay. The declaration and `defineTool(def)` typecheck, but the resulting tool cannot be passed to core's `useTools`, whose overlays must be render layers. The documented core authoring type should reject the overlay at the tool definition. The explicit routing re-export takes precedence over the canvas-bound `ToolDef` supplied by the star export from `../tools`.",
+   "size": "design",
+   "cause": "Explicit kernel type export shadows the canvas-bound alias.",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25
+    ]
+   }
   }
  ],
  "lines": 1981,
- "reviewAt": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
+ "reviewAt": "c85e86f755447e40bb3f70327efe8b392b62e18b",
  "drifts": [
   {
    "after": 6,
@@ -746,6 +805,12 @@
    "from": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
    "to": "a35a27fa0aedb0ef13d17860ba34a8a7ae9cc26c",
    "kept": 0.988
+  },
+  {
+   "after": 22,
+   "from": "68d96e31c59089daca69c25a12a7086d7ce786c0",
+   "to": "c85e86f755447e40bb3f70327efe8b392b62e18b",
+   "kept": 0.996
   }
  ],
  "fixMoves": [
@@ -761,6 +826,13 @@
    "after": 19,
    "from": "a35a27fa0aedb0ef13d17860ba34a8a7ae9cc26c",
    "to": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
+   "changed": true
+  },
+  {
+   "run": 2580,
+   "after": 22,
+   "from": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
+   "to": "68d96e31c59089daca69c25a12a7086d7ce786c0",
    "changed": true
   }
  ]

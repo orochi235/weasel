@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/WeaselProvider.tsx",
   "packages/core/src/affordances/annulusPaint.ts",
+  "packages/core/src/affordances/claim.ts",
   "packages/core/src/affordances/composeAffordanceLayer.ts",
   "packages/core/src/affordances/hitAffordanceRegions.ts",
   "packages/core/src/affordances/index.ts",
@@ -221,6 +222,54 @@
    "at": "2026-12-30T06:57:16.325Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.44694160000000005,
+   "minutes": 2.6204666666666667,
+   "at": "2026-12-31T04:25:20.228Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5189785,
+   "minutes": 3.4462,
+   "at": "2026-12-31T04:29:29.268Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4997263,
+   "minutes": 2.7173499999999997,
+   "at": "2026-12-31T04:32:35.581Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4881255,
+   "minutes": 2.9248000000000003,
+   "at": "2026-12-31T04:36:15.882Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1054,6 +1103,174 @@
      18
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "A zero-width selection leaves a dead line with no hit through the painted rotation band",
+   "where": "packages/core/src/affordances/hitAffordanceRegions.ts:302 (hitRegion)",
+   "severity": "medium",
+   "scenario": "Select an axis-aligned vertical line whose bounds have zero width and nonzero height. The built-in rotation affordance gives the ellipse a positive horizontal radius through its minimum band. The paint treats the zero-width cutout as empty and fills through it. A press on the line's axis within the bounds, away from handles, is still rejected by the inclusive cutout test, so the painted ring does not take that press.",
+   "size": "line",
+   "cause": "the hit test subtracts a degenerate cutout that paint treats as empty",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Rounded segments lose part of their visible hit target on anisotropic parallax layers",
+   "where": "packages/core/src/affordances/pathAnchors.ts:214 (segmentAffordance)",
+   "severity": "medium",
+   "scenario": "Edit a plain polygon with a 30-unit circular corner on a parallax layer. Use a 4× camera and layer zoom factors `{x: 0, y: 1}`, so the layer draws at 1× horizontally and 4× vertically. The visible horizontal straight run starts 30 screen pixels from the corner. The camera-world edit path has its coordinates scaled by ¼ horizontally and its corner radius scaled by ½. Trimming that path in camera world starts the horizontal run 60 screen pixels from the corner. A press 40 pixels along that visible straight edge misses the segment at the default 8-pixel reach.",
+   "size": "function",
+   "cause": "rounding is resolved after anisotropic remapping the unrounded path",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A custom path outline is ignored when the edit path has rounded corners",
+   "where": "packages/core/src/affordances/pathAnchors.ts:217 (segmentAffordance)",
+   "severity": "medium",
+   "scenario": "Supply a rounded control polygon via `getPose` and a different drawn polygon via `getOutline`, using the documented AnchorState interface without a representation extension. A press in the middle of a drawn segment that is farther than the configured reach from the control polygon misses. The same custom outline works if the control polygon has no corner specs. The outline override should determine the hit in both cases.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts"
+   ],
+   "size": "function",
+   "cause": "the rounded-path branch bypasses the outline override",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A parallax mapping silently disables extension parts when the raw-path callback is omitted",
+   "where": "packages/core/src/affordances/pathAnchors.ts:268 (extensionParts)",
+   "severity": "medium",
+   "scenario": "A host implements the documented `getPose`, `getNode`, and `extensions` callbacks to show and hit a path-edit widget. It supplies the optional `planeOf` for parallax views and leaves out `getEditablePath`, which the type documents as an optional source for press snapshots. Anchors still hit through `getPose`, but the widget's parts callback stops running whenever `planeOf` returns a map, even though the host can still paint its marks. The contract should require a plane-space path source when one is needed or derive it from the supplied path.",
+   "size": "design",
+   "cause": "independently optional callbacks have an undeclared dependency",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Registering a composed resize affordance loses its drag anchor",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:93 (composeAffordanceLayer)",
+   "severity": "medium",
+   "scenario": "Put the exported corner-resize affordance in a composed layer registered on a SceneCanvas in place of the built-in selection chrome. The press reports the normal handle kind, but the registered-layer path leaves the opposite-corner anchor inside the opaque payload. Resize reads drag.affordance.anchor and refuses the gesture. The same region in the built-in chrome supplies that field and resizes.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts",
+    "packages/core/src/affordances/types.ts"
+   ],
+   "size": "design",
+   "cause": "layer hit conversion drops named affordance scratch",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Custom paint receives the wrong world bounds for rounded outlines under affine stretch",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:271 (worldOf)",
+   "severity": "low",
+   "scenario": "Give an outline region a rounded V path, stretch its target horizontally, and use a custom draw callback to put a label at the top of the outline's world bounds. The framework scales corner radii by the transform's mean scale and rounds the already-stretched V before measuring. The actual outline is rounded in local coordinates and then stretched, so its top lies at a different height from the label.",
+   "size": "line",
+   "cause": "corners expanded after applying a nonuniform transform",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Custom rectangle and outline chrome still paints when its target frame has no inverse, so it is visible with no hit target",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:239 (paintRegion)",
+   "severity": "medium",
+   "scenario": "An affordance paints a fixed-pixel badge using the world bounds of its rect or outline region. When a target is scaled to zero on one axis, the custom callback still draws the badge, while the hit walk rejects every press because the target has no inverse. The annulus paint path already suppresses chrome under this condition.",
+   "size": "function",
+   "cause": "missing singular-frame guard on custom paint",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1077,13 +1294,20 @@
  },
  "lines": 1618,
  "firstArea": "core_1",
- "reviewAt": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
+ "reviewAt": "0324ab70460657abf442444ec4d91fbfc2d4364c",
  "fixMoves": [
   {
    "run": 561,
    "after": 2,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "changed": true
+  },
+  {
+   "run": 2583,
+   "after": 18,
+   "from": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
+   "to": "81695ae413fce8c555ab6de7537aff312aee563c",
    "changed": true
   }
  ],
@@ -1105,6 +1329,12 @@
    "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
    "to": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
    "kept": 1
+  },
+  {
+   "after": 18,
+   "from": "81695ae413fce8c555ab6de7537aff312aee563c",
+   "to": "0324ab70460657abf442444ec4d91fbfc2d4364c",
+   "kept": 0.985
   }
  ],
  "spotFixes": [
