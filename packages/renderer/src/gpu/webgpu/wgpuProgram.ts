@@ -362,7 +362,7 @@ export class WgpuProgram implements GpuProgram {
     if (!at) return;
     checkUniformType(name, type, at.slot.block.declared(at.member), length);
     const from = offset ?? 0;
-    if (length > UNIFORM_COMPONENTS[type] && name.endsWith(']')) {
+    if (length > getOwn(UNIFORM_COMPONENTS, type)! && name.endsWith(']')) {
       const authorized = (slot: string) => this.lookedUpName(slot);
       const run = restrictedUniformRun(name, authorized);
       const width = run && at.slot.block.indexedWidth(at.member);

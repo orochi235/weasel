@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import { UNIFORM_COMPONENTS, checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
@@ -300,7 +301,7 @@ export class GlProgram implements GpuProgram {
     if (loc === undefined) return;
     checkUniformType(name, type, this.declaration(name), length);
     const wrapper = this.locations.wrappers.get(name);
-    const width = (wrapper?.size ?? 1) * UNIFORM_COMPONENTS[type];
+    const width = (wrapper?.size ?? 1) * getOwn(UNIFORM_COMPONENTS, type)!;
     if (length > width && name.endsWith(']')) {
       const authorized = (slot: string) => this.locations.authorized(slot);
       const run = restrictedUniformRun(name, authorized);

@@ -225,6 +225,20 @@ function macroOf(tail: Spelled[], parenAt: boolean): GlslMacro | null {
   return { params, body: body.some((t) => t.text === '#') ? null : body };
 }
 
+function directiveComments(code: string): string {
+  let from = 0;
+  let prefix = '';
+  return code.replace(COMMENTS, (comment, offset: number) => {
+    const text = code.slice(from, offset);
+    const newline = Math.max(text.lastIndexOf('\r'), text.lastIndexOf('\n'));
+    prefix = newline < 0 ? prefix + text : text.slice(newline + 1);
+    from = offset + comment.length;
+    if (/^\s*#/.test(prefix)) return ' '.repeat(comment.length);
+    if (/[\r\n]/.test(comment)) prefix = '';
+    return comment.replace(/[^\r\n]/g, ' ');
+  });
+}
+
 /**
  * The active code of `source`, macros expanded, each token carrying where it is spelled: what the compiler sees.
  * `null` where the kit cannot follow it exactly: a malformed directive or call, a condition it cannot decide, or a
@@ -232,7 +246,7 @@ function macroOf(tail: Spelled[], parenAt: boolean): GlslMacro | null {
  */
 export function scanGlsl(source: string): GlslScan | null {
   const { code, offsets } = logicalSource(source);
-  const blanked = code.replace(COMMENTS, (comment) => ' '.repeat(comment.length));
+  const blanked = directiveComments(code);
   const spell = (text: string, at: number): Spelled[] => [...text.matchAll(WORDS)].map((w) => {
     const s = at + w.index;
     return { text: w[0], start: offsets[s], end: offsets[s + w[0].length - 1] + 1 };
