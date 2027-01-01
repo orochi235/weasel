@@ -109,6 +109,53 @@ describe('weaselPrefsCss in an app', () => {
     expect(await built(appWith(`import { GAP } from 'virtual:gap';`, 'GAP', [only('ssr', 5), only('client', 7), perClient]))).toContain('--gap:8');
   });
 
+  it('uses the client plugin instance and keeps refresh guards inert in a TSX schema', async () => {
+    const calls: string[] = [];
+    const plugin: Plugin = {
+      name: 'client-defaults',
+      applyToEnvironment(environment) {
+        if (environment.name !== 'client') return false;
+        calls.push('client');
+        return {
+          name: 'resolved-client-defaults',
+          buildStart: () => { calls.push('start'); },
+          buildEnd: () => { calls.push('end'); },
+          resolveId: {
+            filter: { id: /^virtual:client-gap$/ },
+            handler(_id, _importer, options) {
+              expect(this.environment.name).toBe('client');
+              expect(options.ssr).toBe(false);
+              return '\0client-gap';
+            },
+          },
+          load(id, options) {
+            if (id !== '\0client-gap') return undefined;
+            expect(this.environment.config.consumer).toBe('client');
+            expect(options.ssr).toBe(false);
+            return 'export const GAP = 17;';
+          },
+          transform: {
+            filter: { id: /refresh-schema\.tsx$/ },
+            handler(code) {
+              return `${code}\nif (import.meta.hot) throw new Error('the schema runner must not start refresh');`;
+            },
+          },
+        };
+      },
+    };
+    write({ 'refresh-schema.tsx': `/** @jsxRuntime classic */
+      import { GAP } from 'virtual:client-gap';
+      import { pref } from ${JSON.stringify(BUILD)};
+      export const SCHEMA = pref.group('Prefs', { gap: pref.number('Gap', GAP) });
+      export const Preview = () => <span />;` });
+    const app = {
+      root, configFile: false as const, logLevel: 'silent' as const,
+      plugins: [plugin, weaselPrefsCss({ schemas: { './refresh-schema.tsx': 'SCHEMA' } })],
+    };
+    await inDev(app, async (load) => { expect(await load()).toContain('--gap: 17;'); });
+    expect(calls).toEqual(['client', 'start', 'end']);
+  });
+
   it.each(['for await (const item of []) {}', 'await using resource = null;'])(
     'recognizes module syntax in an untyped dependency: %s', async (code) => {
       const file = 'node_modules/async-pref/index.js';
