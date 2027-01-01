@@ -133,3 +133,26 @@ it.each(['undo', 'redo', 'goto'] as const)('reports the move when replay memory 
   expect(history.undoDepth()).toBe(kind === 'redo' ? 1 : 0);
   expect(steps).toEqual([kind]);
 });
+
+describe('ReplayMemory.continues', () => {
+  const keyed = (thing: string): Op => {
+    const replayMemory = { thing, save: () => undefined, load() {}, pass() {}, continues: (e: ReplayMemory) => (e as unknown as { thing: string }).thing === thing };
+    const op: Op = { coalesceKey: 'k', replayMemory, apply() {}, invert: () => op };
+    return op;
+  };
+  const depthAfter = (...batches: Op[][]): number => {
+    const history = createHistory(undefined, { coalesceWindowMs: 1000, now: () => 0 });
+    for (const ops of batches) history.applyOps(ops, 'drag');
+    return history.undoDepth();
+  };
+
+  it('keeps an op of another thing under the same key an entry of its own', () => {
+    expect(depthAfter([keyed('one')], [keyed('one')])).toBe(1);
+    expect(depthAfter([keyed('one')], [keyed('two')])).toBe(2);
+  });
+
+  it('does so when the entry or the push itself mixes the two', () => {
+    expect(depthAfter([keyed('one'), keyed('two')], [keyed('one'), keyed('two')])).toBe(2);
+    expect(depthAfter([keyed('one'), keyed('one')], [keyed('one'), keyed('two')])).toBe(2);
+  });
+});

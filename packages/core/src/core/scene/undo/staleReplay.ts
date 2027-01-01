@@ -2,7 +2,7 @@
  * What a replay does with an op whose node or layer is not where its entry left it.
  *
  * An untracked edit changes the tree without the history stack hearing of it,
- * so an entry can name a node or layer that edit removed, or add one it already put
+ * so an entry can name a node or layer that edit removed or replaced under the same id, or add one it already put
  * back. Replaying such an op is skipped rather than refused: a refusal leaves
  * the entry on top of its stack, and every entry beneath it out of reach. The
  * inverse of a skipped op is skipped too, so undo then redo changes nothing:
@@ -10,21 +10,15 @@
  *
  * Another scene's op that does not fit throws instead: the two have diverged, and whoever sent it has to hear so.
  */
-import { DECLARED_FIELD_KINDS } from '../nodeFields/declaredFieldSetters';
 import type { DependentsIndex } from '../derived/dependents';
 import type { RemoveSnapshot } from '../ops/kitOps';
 import { isPageStructure } from '../nodeState/nodeGates';
 import { tiltOf } from '../layers/uprightPages';
-import { NODE_FLAG_KINDS } from '../nodeState/nodeFlags';
 import type { NodeLineage } from '../hierarchy/nodeLineage';
 import type { OpMemory } from './opMemory';
-import { anotherNode, createRemovalChecks, createTreeChecks, unknownNode, type Misfit, type TreeState } from '../hierarchy/treeChecks';
+import { subjectOf } from './opRoles';
+import { anotherLayer, anotherNode, createRemovalChecks, createTreeChecks, unknownNode, type Misfit, type TreeState } from '../hierarchy/treeChecks';
 import type { NodeId } from '../types';
-
-/** Ops that edit one node, named by `id`, and nothing else. */
-const NODE_KINDS: ReadonlySet<string> = new Set([
-  'kit:setData', 'kit:setDependsOn', 'kit:setLayout', ...DECLARED_FIELD_KINDS, ...NODE_FLAG_KINDS,
-]);
 
 /** A scene edit named a node the scene does not hold, or one it already does. */
 export class SceneMembershipError extends Error {
@@ -36,91 +30,105 @@ export interface StaleReplay {
   during<T>(step: () => T): T;
   /** Run a step that replays another scene's ops: one that does not fit throws. */
   fromPeer<T>(step: () => T): T;
-  /** Whether replaying the op `memory` is of is skipped: it does not fit the scene, as when a node it names is gone, or
-   *  it inverts one that was skipped. Always false outside `during`, and in `fromPeer` throws where it would skip. */
+  /** Whether replaying the op `memory` is of is skipped: it does not fit the scene, as when the node it is of is gone
+   *  or another holds its id, or it inverts one that was skipped. Always false outside `during`, and in `fromPeer` throws where it would skip. */
   skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean;
+}
+
+/** Why `node` would be tilted page structure once `kind` wrote `value` to it, or null when it would not. */
+function tiltsPage(
+  node: { readonly id: NodeId; readonly page?: unknown; readonly pageRun?: unknown; readonly pose: unknown }, kind: string, value: unknown,
+): Misfit | null {
+  const page = kind === 'kit:setPage' ? value : node.page;
+  const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
+  const pose = kind === 'kit:setPose' ? value : node.pose;
+  const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
+  return tilt === null ? null : { why: `"${node.id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
 }
 
 export function createStaleReplay<TData, TLayer extends string, TPose>(
   state: TreeState<TData, TLayer, TPose>,
   dependents: Pick<DependentsIndex, 'dependentsOf'>,
-  lineage: Pick<NodeLineage, 'differs'>,
+  { lineage, layerLineage }: { lineage: Pick<NodeLineage, 'differs'>; layerLineage: Pick<NodeLineage, 'differs' | 'live'> },
 ): StaleReplay {
   let replaying: 'own' | 'peer' | null = null;
   const { nodes } = state;
   const checks = createTreeChecks(state, dependents);
-  const { missingNode, heldNode, missingLayer, heldLayer, notUserLayer, misplaced } = checks;
+  const { heldNode, missingLayer, heldLayer, notUserLayer, misplaced } = checks;
   const { cannotReturn, cannotTake } = createRemovalChecks(state, lineage, checks);
 
-  /** Why the op does not fit the scene as it stands, or null when it does. */
-  function misfit({ kind, payload, made, taken: noted }: OpMemory, forward: boolean): Misfit | null {
+  /** Why an op that edits a node does not fit, or null when it does. */
+  function nodeEditMisfit({ kind, payload, on }: OpMemory, forward: boolean): Misfit | null {
+    const { id } = payload as { id: NodeId };
+    const node = nodes.get(id);
+    if (node === undefined) return unknownNode(id);
+    if (on !== node && lineage.differs(on, node)) return anotherNode(id);
     switch (kind) {
-      case 'kit:add': {
-        const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
-        if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent);
-        const live = nodes.get(p.id);
-        if (live === undefined) return unknownNode(p.id);
-        if (lineage.differs(made, live)) return anotherNode(p.id);
-        // The ones in `dependedBy` named the node before it was there.
-        return checks.strandsChild(p.id) ?? checks.strandsDependent(p.id, (d) => p.dependedBy?.includes(d) === true);
-      }
-      case 'kit:remove': {
-        const p = payload as RemoveSnapshot<TData, TLayer, TPose>;
-        return forward ? cannotTake(p, noted) : cannotReturn(p);
-      }
       case 'kit:move': {
-        const p = payload as { id: NodeId; fromParent: NodeId | null; toParent: NodeId | null };
-        const node = nodes.get(p.id);
-        if (node === undefined) return unknownNode(p.id);
-        const source = forward ? p.fromParent : p.toParent;
-        if ((replaying === 'peer' || p.fromParent === p.toParent) && node.parent !== source) {
+        const { fromParent, toParent } = payload as { fromParent: NodeId | null; toParent: NodeId | null };
+        const source = forward ? fromParent : toParent;
+        if ((replaying === 'peer' || fromParent === toParent) && node.parent !== source) {
           const parent = source === null ? 'the root' : `"${source}"`;
-          const why = p.fromParent === p.toParent
+          const why = fromParent === toParent
             ? `was reordered under ${parent} and is no longer there`
             : `is no longer under ${parent}`;
-          return { why: `node "${p.id}" ${why}` };
+          return { why: `node "${id}" ${why}` };
         }
-        return misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
+        return misplaced(id, node.layer, forward ? toParent : fromParent);
       }
       case 'kit:setPose':
       case 'kit:setPage':
       case 'kit:setPageRun': {
-        const { id, from, to } = payload as { id: NodeId; from: unknown; to: unknown };
-        const node = nodes.get(id);
-        if (node === undefined) return unknownNode(id);
-        const value = forward ? to : from;
-        const page = kind === 'kit:setPage' ? value : node.page;
-        const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
-        const pose = kind === 'kit:setPose' ? value : node.pose;
-        const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
-        return tilt === null ? null : { why: `"${id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
+        const { from, to } = payload as { from: unknown; to: unknown };
+        return tiltsPage(node, kind, forward ? to : from);
       }
       case 'kit:setLayer': {
-        const p = payload as { id: NodeId; from: TLayer; to: TLayer };
-        const node = nodes.get(p.id);
-        const layer = forward ? p.to : p.from;
-        if (node === undefined) return unknownNode(p.id);
-        return missingLayer(layer) ?? misplaced(p.id, layer, node.parent) ?? checks.sinksChild(p.id, layer);
-      }
-      case 'kit:setLayerVisible':
-      case 'kit:setLayerLocked':
-      case 'kit:setLayerParallax':
-        return missingLayer((payload as { layer: TLayer }).layer);
-      case 'kit:renameLayer':
-        return notUserLayer((payload as { layer: TLayer }).layer, 'rename');
-      case 'kit:moveLayer': {
-        const p = payload as { layer: TLayer; from: number; to: number };
-        return missingLayer(p.layer) ?? checks.reorderSinks(p.layer, forward ? p.to : p.from);
-      }
-      case 'kit:addLayer':
-      case 'kit:removeLayer': {
-        const { id } = (payload as { record: { id: TLayer } }).record;
-        const adds = (kind === 'kit:addLayer') === forward;
-        return adds ? heldLayer(id) : notUserLayer(id, 'remove') ?? checks.occupied(id) ?? (state.layers.length === 1 ? { why: 'cannot remove the last layer' } : null);
+        const { from, to } = payload as { from: TLayer; to: TLayer };
+        const layer = forward ? to : from;
+        return missingLayer(layer) ?? misplaced(id, layer, node.parent) ?? checks.sinksChild(id, layer);
       }
       default:
-        return NODE_KINDS.has(kind) ? missingNode((payload as { id: NodeId }).id) : null;
+        return null;
     }
+  }
+
+  /** Why an op that puts a node in, or takes it out, does not fit, or null when it does. */
+  function membershipMisfit({ role, payload, on, taken }: OpMemory, forward: boolean): Misfit | null {
+    if (role.does === 'remove') {
+      const p = payload as RemoveSnapshot<TData, TLayer, TPose>;
+      return forward ? cannotTake(p, taken) : cannotReturn(p);
+    }
+    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
+    if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent);
+    const live = nodes.get(p.id);
+    if (live === undefined) return unknownNode(p.id);
+    if (lineage.differs(on, live)) return anotherNode(p.id);
+    // The ones in `dependedBy` named the node before it was there.
+    return checks.strandsChild(p.id) ?? checks.strandsDependent(p.id, (d) => p.dependedBy?.includes(d) === true);
+  }
+
+  /** Why a layer op does not fit, or null when it does. */
+  function layerMisfit({ kind, role, payload, on, taken }: OpMemory, forward: boolean): Misfit | null {
+    const id = subjectOf(role, payload) as TLayer;
+    if (role.does !== 'edit' && forward === (role.does === 'add')) return heldLayer(id);
+    const live = layerLineage.live(id);
+    if (live === undefined) return missingLayer(id);
+    if (layerLineage.differs(role.does === 'remove' ? taken?.[0] : on, live)) return anotherLayer(id);
+    if (kind === 'kit:renameLayer') return notUserLayer(id, 'rename');
+    if (kind === 'kit:moveLayer') {
+      const { from, to } = payload as { from: number; to: number };
+      return checks.reorderSinks(id, forward ? to : from);
+    }
+    if (role.does === 'edit') return null;
+    return notUserLayer(id, 'remove') ?? checks.occupied(id)
+      ?? (state.layers.length === 1 ? { why: 'cannot remove the last layer' } : null);
+  }
+
+  /** Why the op does not fit the scene as it stands, or null when it does. */
+  function misfit(memory: OpMemory, forward: boolean): Misfit | null {
+    const { role } = memory;
+    if (role.of === 'node') return role.does === 'edit' ? nodeEditMisfit(memory, forward) : membershipMisfit(memory, forward);
+    return role.of === 'layer' ? layerMisfit(memory, forward) : null;
   }
 
   function skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean {
