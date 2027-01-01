@@ -3,11 +3,13 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/forge/src/shell/loupe/capturePayload.ts",
+  "packages/forge/src/shell/loupe/captureShots.ts",
   "packages/forge/src/shell/loupe/conditions.ts",
   "packages/forge/src/shell/loupe/frameScroll.ts",
   "packages/forge/src/shell/loupe/liveLenses.ts",
   "packages/forge/src/shell/loupe/liveSource.ts",
   "packages/forge/src/shell/loupe/loupe.css",
+  "packages/forge/src/shell/loupe/paintedColor.ts",
   "packages/forge/src/shell/loupe/pixels.fixture.ts",
   "packages/forge/src/shell/loupe/pixelsLens.ts"
  ],
@@ -144,6 +146,78 @@
    "at": "2026-12-22T20:49:23.045Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5469932,
+   "minutes": 3.1424166666666666,
+   "at": "2026-12-26T02:19:04.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5440362999999999,
+   "minutes": 3.1812666666666667,
+   "at": "2026-12-26T02:22:25.231Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4842194,
+   "minutes": 2.7087166666666667,
+   "at": "2026-12-26T02:25:16.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6302489,
+   "minutes": 3.5462166666666666,
+   "at": "2026-12-26T02:28:58.047Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.7688442999999999,
+   "minutes": 4.969133333333334,
+   "at": "2026-12-27T19:45:00.569Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5860363,
+   "minutes": 3.2379666666666664,
+   "at": "2026-12-27T19:48:22.262Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -615,12 +689,22 @@
    "firstOccasion": 11,
    "sightings": [
     11,
-    12
+    12,
+    13,
+    14,
+    16,
+    17,
+    18
    ],
    "sources": {
     "codex": [
      11,
-     12
+     12,
+     13,
+     14,
+     16,
+     17,
+     18
     ]
    }
   },
@@ -668,6 +752,912 @@
      12
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "The JSON check accepts story state whose shared object identity is lost when it is serialized for capture",
+   "where": "packages/forge/src/shell/loupe/capturePayload.ts:73 (withoutUndefined)",
+   "severity": "medium",
+   "scenario": "A story stores the same selected item object both in a list and in its selected field and renders selection by reference equality. The snapshot copies the object independently on each visit and the check accepts the copies, so the captured list loses its selection highlight.",
+   "size": "design",
+   "cause": "snapshot checks tree contents after erasing reference identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A DPR change leaves the outgoing Pixels side's bitmap held after detach",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:165 (update)",
+   "severity": "medium",
+   "scenario": "A caller using the source handle's update method changes its attached request from DPR 1 to DPR 2 after the first capture, lets the second finish, then detaches. The callback drops only the current DPR 2 side, so the DPR 1 bitmap and revision subscription remain until another eviction or edit. Labkit's current LensSlot remounts for a DPR change, so this affects callers updating an existing handle.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts",
+    "packages/forge/src/shell/loupe/captureShots.ts"
+   ],
+   "size": "design",
+   "cause": "changing side identity skips the old side's detach bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A Pixels lens ignores the display scale of its slot and story",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:43 (paint)",
+   "severity": "medium",
+   "scenario": "In a scaled loupe slot with an unscaled story, a factor of 4 and slotScale of 0.5 display each story pixel at twice its original screen width. LensSourceRequest specifies four times its original screen width, which the other labkit sources obtain by compensating for host and slot scale.",
+   "size": "design",
+   "cause": "raw magnification is used in slot coordinates",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/trialAt.ts",
+    "packages/forge/src/shell/loupe/liveSource.ts",
+    "packages/forge/src/shell/loupe/liveLenses.ts",
+    "packages/forge/src/shell/loupe/LiveCopies.tsx",
+    "packages/forge/src/shell/loupe/loupe.css"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A Live copy ignores the display scale of its slot and story",
+   "where": "packages/forge/src/shell/loupe/liveSource.ts:135 (measure)",
+   "severity": "medium",
+   "scenario": "A Live request magnifies a story displayed at half scale into an unscaled slot at factor 4. The posted request carries a factor of 4 in host pixels and LiveCopies applies it directly, so the copy appears eight times larger than the original instead of four times.",
+   "fix": [
+    "packages/forge/src/shell/loupe/liveLenses.ts",
+    "packages/forge/src/shell/loupe/LiveCopies.tsx",
+    "packages/forge/src/shell/loupe/trialAt.ts",
+    "packages/forge/src/shell/loupe/loupe.css",
+    "packages/forge/src/shell/loupe/liveSource.ts"
+   ],
+   "size": "design",
+   "cause": "the posted copy request drops slot scale and carries a scalar magnification",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An out-of-order refusal loses its own capture failure reason",
+   "where": "packages/forge/src/shell/loupe/captureShots.ts:132 (launch)",
+   "severity": "low",
+   "scenario": "Two lenses request captures together. The later POST succeeds, then the earlier POST returns 503 with a reason such as “busy.” The client keeps its global status at true because the refusal belongs to an older request. The earlier lens receives only “the capture was refused,” losing the endpoint's reason for that specific shot.",
+   "fix": [
+    "packages/forge/src/shell/loupe/captureClient.ts"
+   ],
+   "size": "design",
+   "cause": "a request's refusal is reconstructed from shared endpoint status",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Live readouts stay stale when a focused control changes without changing the DOM tree",
+   "where": "packages/forge/src/shell/loupe/liveSource.ts:45 (LOOK_EVENTS)",
+   "severity": "medium",
+   "scenario": "Put a Live Token readout over text whose color changes through a CSS `:checked` selector on an uncontrolled checkbox. Focus the checkbox before reading, then press Space. The checked property changes and fires input and change, but no watched DOM mutation, hover, focus change or transition is required. The readout can keep showing the old token until another event refreshes it.",
+   "size": "line",
+   "cause": "the watcher omits control-value events",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The Token readout skips an opaque positioned sibling under a translucent overlay",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:160 (colorAt)",
+   "severity": "medium",
+   "scenario": "Put an absolutely positioned opaque blue panel underneath a separate positioned red panel with a translucent background, over a white story host. At their overlap the displayed color combines red and blue. The scan stops at the translucent red panel, then walks only its ancestors and reports the white host token even though no white contributes to that pixel.",
+   "size": "design",
+   "cause": "the background walk discards lower hit-test entries",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Live contrast ignores the opaque sibling that actually backs the text",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:114 (paintedText)",
+   "severity": "medium",
+   "scenario": "Put an opaque black positioned background layer behind a separate transparent white caption inside a white story host. The reticle over the caption correctly finds its text, but contrast reports white on white instead of white on black.",
+   "fix": [
+    "packages/forge/src/shell/loupe/readouts.tsx"
+   ],
+   "size": "design",
+   "cause": "contrast composites only the text element and its ancestors",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "With a text fill override, contrast uses the fill but the Token readout still reports the unused color",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:165 (colorAt)",
+   "severity": "medium",
+   "scenario": "A caption has a red color token and an opaque blue `-webkit-text-fill-color`. Over a glyph the Token readout reports the red token even though the caption paints blue. The Contrast readout at the same point uses the blue fill.",
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts",
+    "packages/forge/src/shell/loupe/readouts.tsx"
+   ],
+   "size": "design",
+   "cause": "text hit testing and contrast use different text color properties",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The color probe skips overlays that carry an inline important pointer-events rule",
+   "where": "packages/forge/src/shell/loupe/loupe.css:73 (color probe selectors)",
+   "severity": "low",
+   "scenario": "A story has an opaque annotation overlay with inline `pointer-events: none !important` so clicks reach the control under it. The probe's stylesheet declaration loses to the inline one, and the Token readout identifies the control beneath the visible annotation.",
+   "fix": [
+    "packages/forge/src/shell/loupe/paintedColor.ts"
+   ],
+   "size": "design",
+   "cause": "the hit-test override loses to inline important styles",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A text run's preserved spaces are read as painted text",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:145 (textUnder)",
+   "severity": "low",
+   "scenario": "Put the reticle in the wide gap between two words in one `white-space: pre` text node. The range rect spans the whole run, including the spaces, so Token reports the foreground and Contrast reports text contrast at a point where only the background is painted.",
+   "size": "function",
+   "cause": "the entire text range counts as painted glyphs",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A gradient can be reported as the solid background color it covers",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:90 (backgroundOf)",
+   "severity": "medium",
+   "scenario": "A story's box has a gray background-color fallback and an opaque blue-to-green background-image gradient. Over the gradient, Token reports the gray fallback token. The gradient covers the fallback completely, so the report names a color that contributes nothing at the aim.",
+   "size": "function",
+   "cause": "the background lookup ignores the background image that the hit scan detects",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Returning to a cached shot through a readout cancels the lens's newer capture",
+   "where": "packages/forge/src/shell/loupe/captureShots.ts:153 (held)",
+   "severity": "medium",
+   "scenario": "A Pixels lens starts capturing B after displaying A. While B is in flight, a capture-only consumer asks for A using the same lens side. It receives cached A, but held deletes the side's interest in B. B then lands with no keeper, so the attached lens cannot paint it and schedules another capture of B. Reading A should leave the attached lens's pending B intact.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts",
+    "packages/forge/src/shell/loupe/pixelsLens.ts"
+   ],
+   "size": "design",
+   "cause": "display and capture-only readers share one last-wanted slot",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A refused capture's explanation disappears on a routine remeasure",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:142 (measure)",
+   "severity": "low",
+   "scenario": "The initial shot is refused while the endpoint restarts. The user sees the explanation until any trial publishes inputs or triggers a remeasure. Even with the same target and no image, measure hides the message immediately and waits out the next capture. Keep the refusal visible until there is an image or the lens has a different target.",
+   "size": "function",
+   "cause": "failure state is stored only in the message element",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Transparent text can block the color probe from reaching visible text beneath it",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:145 (textUnder)",
+   "severity": "medium",
+   "scenario": "An overlaid label uses transparent text, for example during a color transition over the underlying label. The text range still intersects the reticle. The probe selects the transparent label, and contrast can report 1:1 for it even while opaque text beneath remains visible.",
+   "size": "function",
+   "cause": "range hit counts as paint regardless of foreground alpha",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A Live color readout misses CSS changes at the end of a keyframe animation",
+   "where": "packages/forge/src/shell/loupe/liveSource.ts:45 (LOOK_EVENTS)",
+   "severity": "medium",
+   "scenario": "A story animates a label from black to gray using CSS keyframes and animation-fill-mode: forwards. With the reticle stationary, the DOM and box size can stay unchanged from start to finish. No watched event fires at completion, so the readout can continue reporting the initial color after the final color settles.",
+   "size": "function",
+   "cause": "watcher handles transition completion but omits animation completion",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An arg comparison can replace another story's config with a value of the wrong type",
+   "where": "packages/forge/src/shell/loupe/conditions.ts:147 (withArgs)",
+   "severity": "medium",
+   "scenario": "Choose the boolean Arg grid option for a story whose grid is a toggle, then move the same reticle over a story whose grid is an object with a spacing field. CompareMenu built the choice from the first schema, but withArgs writes true over the second story's grid object. The second story can render broken output or throw when using that config. The comparison should be scoped to its originating story or checked against the new target.",
+   "fix": [
+    "packages/forge/src/shell/loupe/CompareMenu.tsx",
+    "packages/forge/src/shell/loupe/LiveCopies.tsx",
+    "packages/forge/src/shell/loupe/capturePayload.ts",
+    "packages/forge/src/shell/loupe/ForgeLoupe.tsx"
+   ],
+   "size": "design",
+   "cause": "story-specific arg paths outlive the schema that supplied them",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Under a translucent overlay the Token readout reports the backdrop's color unchanged, as if the overlay were not painted",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:90 (backgroundOf)",
+   "severity": "medium",
+   "scenario": "Put a black `rgba(0,0,0,.5)` overlay over a white host and aim at its middle. The point is visibly gray, but Token skips the overlay and reports the host's white background as the color there. The overlay's contribution needs to be represented or the reading marked undetermined.",
+   "size": "design",
+   "cause": "the background search skips translucent contributions",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An opaque local background suppresses an ancestor's backdrop filter in contrast calculations",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:134 (paintedText)",
+   "severity": "low",
+   "scenario": "Render black text and an opaque white background on a child, then put the child inside a half-opaque parent with `backdrop-filter: invert(1)` over a white story host. At the parent the accumulator is opaque, so the filter check passes. The next line makes the accumulator translucent and the walk composites it over plain white. The parent's filter changes the backdrop visible through the translucent group, so the displayed contrast is unsupported.",
+   "size": "function",
+   "cause": "the backdrop filter check runs before applying group opacity",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The opacity of a wrapper that generates no box is counted as fading, hiding its visible children from the readout",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:47 (isFaded)",
+   "severity": "low",
+   "scenario": "A visible label sits under a `display: contents; opacity: 0` wrapper. The wrapper generates no box to fade, as paintedText itself accounts for, but isFaded walks the wrapper and removes the label from the color hit stack. The readout falls through to the background.",
+   "size": "line",
+   "cause": "the hit-test opacity walk applies opacity to a boxless wrapper",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Live readouts stay stale when a control's pressed state changes its look",
+   "where": "packages/forge/src/shell/loupe/liveSource.ts:45 (LOOK_EVENTS)",
+   "severity": "medium",
+   "scenario": "With a pinned reticle over a button, keep the pointer over the button and press it. A pure CSS `:active` foreground or background change does not mutate the DOM or move the pointer between elements. Once focus is already on the button, no observed event signals the press or release, and the readout retains its old value. A CSS animation ending without a DOM mutation likewise has no event in this list.",
+   "size": "function",
+   "cause": "the watcher omits press, release and animation events that change computed styles",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Two workshops with the same trial id share isolated-frame scroll state",
+   "where": "packages/forge/src/shell/loupe/frameScroll.ts:14 (frames)",
+   "severity": "medium",
+   "scenario": "Mount two workshop instances with the same restored lab state and an isolated trial in each. Labkit supports two labs restoring the same trial ids, as exercised by annotations/calibration/twoLabs.test.tsx. Scroll the frame in one workshop and capture or initialize a Live copy of the other. Its scroll lookup can read the first workshop's position, and closing either frame erases the other's entry.",
+   "fix": [
+    "packages/forge/src/shell/frameLink.ts"
+   ],
+   "size": "design",
+   "cause": "a module-wide map uses only the trial id as its document key",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A point in a rounded corner outside an ancestor's paint is treated as covered by that ancestor",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:126 (paintedText)",
+   "severity": "medium",
+   "scenario": "Position a label so its text extends into a rounded corner of its dark parent, with the parent's overflow visible and a white host behind it. Aim at the part of the text outside the parent's rounded background. The text is hit, but the contrast walk treats the parent's dark background as covering that point and reports the wrong ratio.",
+   "fix": [
+    "packages/forge/src/shell/loupe/readouts.tsx"
+   ],
+   "size": "design",
+   "cause": "the parent background is applied without checking the point against the paint bounds",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Live readouts miss text painted inside open shadow roots",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:64 (stackIn)",
+   "severity": "medium",
+   "scenario": "Aim at the colored “inside” label of the open-shadow web component used by captureShadow.browser.test.tsx. The document hit test retargets to the custom element. The readout never sees its internal span and can report the outer background or no text where the colored label is visible.",
+   "fix": [
+    "packages/forge/src/shell/loupe/liveSource.ts",
+    "packages/forge/src/shell/loupe/loupe.css"
+   ],
+   "size": "design",
+   "cause": "hit testing and ancestor traversal stop at DOM tree boundaries",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Pixels tests leave the document hit-test stub installed after cleanup",
+   "where": "packages/forge/src/shell/loupe/pixels.fixture.ts:54 (hosts)",
+   "severity": "low",
+   "scenario": "Use hosts() in the Pixels test setup and run its afterEach. The body is emptied and Vitest globals are restored, but elementsFromPoint still returns the old, detached trial hosts until another test overwrites it. Any subsequent empty-document check using the same test document reads a phantom trial.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.test.ts",
+    "packages/forge/src/shell/loupe/pixelsLens.density.test.ts"
+   ],
+   "size": "function",
+   "cause": "direct document method assignment escapes mock teardown",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A carried comparison writes an option the destination story disables",
+   "where": "packages/forge/src/shell/loupe/conditions.ts:58 (takes)",
+   "severity": "medium",
+   "scenario": "Choose “Advanced” from an enum in one story and move the lens onto a story with the same option marked `disabled`. The destination menu would refuse the choice, but the carried comparison checks only its value and writes “Advanced” into the destination's config. A choice the destination exposes only for display should leave its arg alone.",
+   "size": "line",
+   "cause": "compatibility check ignores the option's disabled flag",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The resizable host fixture leaves hit testing pointed at a detached trial",
+   "where": "packages/forge/src/shell/loupe/pixels.fixture.ts:95 (resizableHost)",
+   "severity": "low",
+   "scenario": "Run a resize test in `pixelsSource.test.ts`, then run a test in that file using `hosts()`. The resize test removes its DOM but leaves its assigned `elementsFromPoint` behind. The next helper saves that stale function as the original and reinstates it after its own test. A later test that uses normal hit testing receives a detached trial.",
+   "size": "function",
+   "cause": "direct document method override without teardown",
+   "confidence": "sure",
+   "recurs": "D47",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Pixels watches the opener window's density when drawing in another window",
+   "where": "packages/forge/src/shell/loupe/pixelsLens.ts:181 (attachPixelsLens)",
+   "severity": "low",
+   "scenario": "Attach a Pixels lens to a slot in a second window and move just that window to a display with a different DPR. The canvas's backing resolution comes from the slot window, but the density watcher defaults to the global window. With the CSS box unchanged, the lens keeps its old backing resolution until another event makes it measure.",
+   "size": "line",
+   "cause": "density subscription uses a different window than the renderer",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A stylesheet rule can keep a visible overlay out of the color probe",
+   "where": "packages/forge/src/shell/loupe/loupe.css:74",
+   "severity": "medium",
+   "scenario": "A story disables pointer input on a painted overlay with `#overlay { pointer-events: none !important; }`. That ID selector beats the probe's attribute selector. The hit test skips the overlay and reports the paint beneath it even though the overlay is what the user sees. Shadow-root class or ID rules likewise beat the probe's universal selector there.",
+   "fix": [
+    "packages/forge/src/shell/loupe/paintedColor.ts"
+   ],
+   "size": "function",
+   "cause": "probe assumes its important rules outrank author rules",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A transparent overlay with a backdrop-filter disappears from the paint stack",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:258 (paintsAt)",
+   "severity": "medium",
+   "scenario": "Put a transparent glass overlay with `backdrop-filter: invert(1)` above black text on white. The overlay contributes no text or background, so the compositor never opens its effect group. Token and Contrast read the unfiltered paints underneath. They should report undetermined for the filtered point.",
+   "size": "function",
+   "cause": "effect groups enter the paint stack only through their own painted content",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Contrast reports a ratio for text completely covered inside a translucent group",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:351 (paintedText)",
+   "severity": "medium",
+   "scenario": "Inside an opacity-0.5 card, slide an opaque badge over its label. At the overlap the cover is opaque within the card and hides the label completely. The visibility check composites the cover alone through the card opacity, sees alpha 0.5, and reports a 1:1 ratio for invisible text. It should report no text at that point.",
+   "size": "function",
+   "cause": "cover opacity includes a fade shared with the occluded text",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Contrast detects glyphs in unpainted parts of a word rectangle",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:205 (textUnder)",
+   "severity": "medium",
+   "scenario": "Aim through the hole in a large letter O or in the blank area above a lowercase letter. The word range still contains the point, so Token names the text color and Contrast gives a verdict for that point. Both should read the visible background there.",
+   "size": "design",
+   "cause": "word layout bounds stand in for glyph coverage",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A numeric arg with no default accepts a carried string comparison",
+   "where": "packages/forge/src/shell/loupe/conditions.ts:60 (takes)",
+   "severity": "medium",
+   "scenario": "Pick “large” from a story's size choices, then move the lens over a CSF story declaring `size: { control: 'number' }` without a default. Forge builds a numeric leaf with an undefined default, as exercised by `argsToSchema.test.ts`. The comparison writes “large” into the numeric arg and presents it as applicable. It should leave the destination arg unset.",
+   "size": "function",
+   "cause": "missing default bypasses the leaf's declared kind",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Direct text under a display: contents element is absent from the readout",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:251 (paintsAt)",
+   "severity": "medium",
+   "scenario": "Render `<span style=\"display: contents; color: black\">Save</span>` directly inside a white wrapper. The span paints its text but has no box for `elementsFromPoint` to return. The wrapper cannot supply the text because `textUnder` checks only its own text nodes. Token reads the wrapper's white and Contrast says there is no text.",
+   "size": "function",
+   "cause": "text discovery requires a hit-tested box for the node's owner",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A paint from a pseudo-element is read as the originating element's background",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:251 (paintsAt)",
+   "severity": "medium",
+   "scenario": "A story positions a solid red `::after` across the white background of a card. Probing the red patch can hit the card, but the readout only inspects its normal computed style and returns white. A readout should account for the generated box or report that its paint cannot be determined.",
+   "size": "design",
+   "cause": "the paint stack has no generated boxes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Both lens sources reverse the screen's orientation around a reflected reticle",
+   "where": "packages/forge/src/shell/loupe/liveSource.ts:122 (createLiveSource)",
+   "severity": "medium",
+   "scenario": "Magnify a story displayed in a horizontally reflected pane. The reticle's host coordinate accounts for the reflection, but the source-to-slot factor discards the axis sign. Live and Pixels center the correct point while drawing its neighbors on the opposite sides from where they appear in the pane.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts"
+   ],
+   "size": "design",
+   "cause": "unsigned size ratio is used as the drawing transform",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Opposite-mode callbacks miss globals the story declares for itself",
+   "where": "packages/forge/src/shell/loupe/conditions.ts:109 (oppositeMode)",
+   "severity": "medium",
+   "scenario": "Configure a mode's `opposite(from, globals)` to choose a different dark variant for each theme. Open a story that declares its own theme and leaves mode configurable. The actual story renders with its declared theme, but the callback sees the lab or trial theme because story globals are applied after the comparison. Both the comparison label and the rendered comparison can answer for the wrong theme.",
+   "fix": [
+    "packages/forge/src/shell/loupe/capturePayload.ts",
+    "packages/forge/src/shell/loupe/LiveCopies.tsx"
+   ],
+   "size": "function",
+   "cause": "opposite resolution uses the globals before story declarations apply",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A cached capture can resolve with a bitmap that was already closed",
+   "where": "packages/forge/src/shell/loupe/captureShots.ts:205 (take)",
+   "severity": "low",
+   "scenario": "Call the Pixels source's `capture` for a lens side with a cached image, then detach that side in the same turn, as when replacing its view. The cache hit returns the shelf's shot through promises, while detach synchronously drops and closes it. The caller can receive a successful capture whose bitmap is already closed at its first opportunity to read it.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts"
+   ],
+   "size": "design",
+   "cause": "cached bitmap is borrowed before the asynchronous delivery completes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Capture loses the scroll position of a scrollable region inside the story",
+   "where": "packages/forge/src/shell/loupe/capturePayload.ts:116 (capturePayload)",
+   "severity": "medium",
+   "scenario": "A story renders a tall list in a fixed-height overflow:auto panel. Scroll the list to later rows and put a Pixels lens over it. The payload records only the outer Forge scroller's position. The inner panel opens at its initial scroll offset in the capture, so the lens shows earlier rows. Further inner-panel scrolls can also reuse the same capture key.",
+   "fix": [
+    "packages/forge/src/shell/loupe/frameScroll.ts",
+    "packages/forge/src/vite/capture/payload.ts",
+    "packages/forge/src/frame/capture/CaptureView.tsx"
+   ],
+   "size": "design",
+   "cause": "the payload carries only one host-level scroll position",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A text input's visible value provides no text to the Contrast readout",
+   "where": "packages/forge/src/shell/loupe/paintedColor.ts:205 (textUnder)",
+   "severity": "medium",
+   "scenario": "Aim at a character typed into a native input in a form story. Its value is rendered by the browser and exists on input.value, while textUnder looks only for child text nodes. Contrast says there is no text and the color probe can report the input background at the character.",
+   "size": "design",
+   "cause": "text drawn by native form controls is absent from the probe's paint model",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -691,7 +1681,7 @@
  },
  "lines": 896,
  "firstArea": "forge.shell.loupe_2",
- "reviewAt": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
+ "reviewAt": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
  "fixMoves": [
   {
    "run": 384,
@@ -706,6 +1696,20 @@
    "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
    "to": "b47950166f3d30f54a3e38a2c96761678b8074ec",
    "changed": false
+  },
+  {
+   "run": 1123,
+   "after": 12,
+   "from": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
+   "to": "2a308073d05f799d7173a15a559c17e1ac15b116",
+   "changed": true
+  },
+  {
+   "run": 1904,
+   "after": 16,
+   "from": "bedac55a05fddb17a1fc900fc6735f25531fe09b",
+   "to": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -717,6 +1721,33 @@
    "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
    "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "2a308073d05f799d7173a15a559c17e1ac15b116",
+   "to": "2a308073d05f799d7173a15a559c17e1ac15b116",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "filed",
+   "after": 16,
+   "from": "bedac55a05fddb17a1fc900fc6735f25531fe09b",
+   "to": "bedac55a05fddb17a1fc900fc6735f25531fe09b",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "filed",
+   "after": 18,
+   "from": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "to": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "changed": false
   }
  ],
  "drifts": [
@@ -725,6 +1756,13 @@
    "from": "b47950166f3d30f54a3e38a2c96761678b8074ec",
    "to": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
    "kept": 0.95
+  },
+  {
+   "after": 12,
+   "from": "2a308073d05f799d7173a15a559c17e1ac15b116",
+   "to": "bedac55a05fddb17a1fc900fc6735f25531fe09b",
+   "kept": 0.838,
+   "gained": 1
   }
  ]
 }
