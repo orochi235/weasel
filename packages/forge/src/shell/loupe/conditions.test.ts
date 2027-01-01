@@ -1,5 +1,6 @@
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
+import { argsToSchema } from '../../csf/argsToSchema';
 import { FOLLOW_APP, type GlobalDeclarations, type LabChrome } from '../globals';
 import {
   argsFor,
@@ -147,6 +148,15 @@ describe('describeLens', () => {
     expect(describeLens(OPPOSITE, lab('sepia'), { config: {} }, false)).toBe("Opposite mode: no opposite for 'sepia'");
   });
 
+  it('resolves opposite mode using the theme declared by the story', () => {
+    const own = lab('light');
+    own.declarations = { ...DECLARATIONS, mode: {
+      ...MODE,
+      opposite: (_, globals) => globals.theme === 'ink' ? 'dark' : undefined,
+    } };
+    expect(describeLens(OPPOSITE, own, { config: {}, storyGlobals: { theme: 'ink' } }, false)).toBe('Opposite mode');
+  });
+
   it("names the story's own mode, which a copy keeps, over the toolbar's", () => {
     const story = { config: {}, storyGlobals: { mode: 'dark' } };
     expect(describeLens(OPPOSITE, lab('sepia'), story, false)).toBe('Opposite mode: the story declares mode=dark');
@@ -191,6 +201,21 @@ describe('a comparison’s args over a story other than the one it was chosen on
     expect(resolveComparison(custom, { mode: 'light' }, ctx(), bare).args).toEqual({});
     expect(argsFor({ 'grid.spacing': 12, size: 's' }, spaced)).toEqual({ 'grid.spacing': 12, size: 's' });
     expect(argsFor({ 'grid.spacing': 'wide' }, spaced)).toEqual({});
+  });
+
+  it('skips options that the destination declares disabled', () => {
+    const schema = f.schema({ mode: f.enum('simple', ['simple', 'advanced']).labels([
+      { value: 'simple', label: 'Simple' },
+      { value: 'advanced', label: 'Advanced', disabled: true },
+    ]) });
+    expect(argsFor({ mode: 'advanced' }, schema)).toEqual({});
+    expect(argsFor({ mode: 'simple' }, schema)).toEqual({ mode: 'simple' });
+  });
+
+  it('rejects values of the wrong scalar kind even without defaults', () => {
+    const schema = argsToSchema({}, { size: { control: 'number' }, label: { control: 'text' }, grid: { control: 'boolean' } });
+    expect(argsFor({ size: 'large', label: 5, grid: 'on' }, schema)).toEqual({});
+    expect(argsFor({ size: 5, label: 'Large', grid: true }, schema)).toEqual({ size: 5, label: 'Large', grid: true });
   });
 
   it('leaves the args as they are where the schema is unknown', () => {

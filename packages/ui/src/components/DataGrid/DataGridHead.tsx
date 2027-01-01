@@ -1,3 +1,4 @@
+import { Caret } from '../Caret';
 import type { ControlHold } from '../Disabled/controlHold';
 import type { DataGridColumn } from './DataGrid';
 import type { SortState } from './rowSort';
@@ -12,7 +13,8 @@ interface DataGridHeadProps<Row> {
   hold: ControlHold;
 }
 
-/** A data grid's header row: a sort button over each sortable column, marked with the direction it sorts. */
+/** A data grid's header row: a sort button over each sortable column. The sorted column's caret hangs in the gutter beside its label,
+ *  out of flow, so sorting moves no label and widens no column. */
 export function DataGridHead<Row>({ columns, sort, onSort, dragEnabled, detailEnabled, hold }: DataGridHeadProps<Row>) {
   return (
     <thead>
@@ -22,7 +24,12 @@ export function DataGridHead<Row>({ columns, sort, onSort, dragEnabled, detailEn
         {columns.map((col) => {
           const sortable = col.sortable !== false;
           const active = sort?.columnId === col.id;
-          const indicator = active ? (sort.direction === 'asc' ? ' ↑' : ' ↓') : '';
+          const label = (
+            <span className={s.headLabel}>
+              {col.header}
+              {active && <span className={s.sortMark} data-sort-mark={sort.direction}><Caret /></span>}
+            </span>
+          );
           return (
             <th
               key={col.id}
@@ -31,11 +38,9 @@ export function DataGridHead<Row>({ columns, sort, onSort, dragEnabled, detailEn
             >
               {sortable ? (
                 <button type="button" className={s.sortButton} {...hold.button(false)} onClick={() => onSort(col.id)}>
-                  {col.header}{indicator}
+                  {label}
                 </button>
-              ) : (
-                <>{col.header}{indicator}</>
-              )}
+              ) : label}
             </th>
           );
         })}

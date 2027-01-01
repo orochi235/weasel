@@ -15,7 +15,7 @@ export function prefValueAbsent(leaf: PrefLeaf, held: unknown): boolean {
 export function prefValueOrDefault(leaf: PrefLeaf, held: unknown, { unset = false }: { unset?: boolean } = {}): unknown {
   if (!prefValueAbsent(leaf, held)) return held;
   if (unset || prefIsClearable(leaf)) return undefined;
-  return (leaf as { default?: unknown }).default;
+  return prefStoredDefault(leaf);
 }
 
 /** What `leaf` stores at its default. Nothing for one with an `encoding`, whose `default` is the option its control shows

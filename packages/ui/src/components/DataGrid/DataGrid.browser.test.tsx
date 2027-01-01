@@ -139,12 +139,34 @@ test('sorting a column squeezed to its header keeps the header on one line', asy
     </div>,
   );
   const button = screen.getByRole('button', { name: /^Row name/ });
-  // Under two of its font's sizes tall is one line; the arrow's own font may stand a pixel taller than the header's.
+  // Under two of its font's sizes tall is one line.
   const oneLine = () => button.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(button).fontSize);
   expect(oneLine()).toBe(true);
   await userEvent.click(button);
   expect(button.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
   expect(oneLine()).toBe(true);
+});
+
+test('sorting moves no header and widens no column, its caret in the gutter beside the label', async () => {
+  render(
+    <div style={{ width: 60 }}>
+      <DataGrid<Row> rows={ROWS} columns={[{ id: 'id', header: 'Identifier', numeric: true }, { id: 'name', header: 'Row name' }]} rowLabel={(r) => r.name} />
+    </div>,
+  );
+  const labels = () => ['Identifier', 'Row name'].map((t) => {
+    const range = document.createRange();
+    range.selectNodeContents(screen.getByText(t).firstChild!);
+    return range.getBoundingClientRect();
+  });
+  const places = () => [...labels(), ...screen.getAllByRole('columnheader').map((h) => h.getBoundingClientRect())].map((r) => [r.x, r.y, r.width, r.height]);
+  const before = places();
+  const mark = () => document.querySelector('[data-sort-mark]')!.getBoundingClientRect();
+  await userEvent.click(screen.getByRole('button', { name: 'Identifier' }));
+  expect(places()).toEqual(before);
+  expect(mark().right).toBeLessThanOrEqual(labels()[0]!.left + 0.5);
+  await userEvent.click(screen.getByRole('button', { name: 'Row name' }));
+  expect(places()).toEqual(before);
+  expect(mark().left).toBeGreaterThanOrEqual(labels()[1]!.right - 0.5);
 });
 
 test('the sorted header uses the active foreground color', () => {

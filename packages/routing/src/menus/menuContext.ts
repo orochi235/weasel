@@ -29,6 +29,8 @@ export interface MenuSources {
    *  lists, maps, unions, fields and paints without this; and `showIf`/`enableIf`
    *  are checked only with it. */
   values?(path: string): unknown;
+  /** Whether the values behind this path disagree. */
+  mixedAt?(path: string): boolean;
   /** Whether the host disables the row at this path. */
   disabledAt?(path: string): boolean;
   onChange?(path: string, value: unknown): void;

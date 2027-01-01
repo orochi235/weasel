@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMatchMedia } from '@weasel-js/core/testing/matchMedia';
-import { endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
+import { endpoint, hosts, payload, request, resizableHost, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { createPixelsSource } from './pixelsSource';
 import type { TrialHit } from './trialAt';
 
@@ -41,12 +41,12 @@ it("redraws a lens's capture at the display's new density", async () => {
   handle.detach();
 });
 
-describe('hosts()', () => {
+describe.each([hosts, () => resizableHost(100)])('hit-test fixture %#', (fixture) => {
   let stubbed: unknown;
   it('stands in for the hit test while a test runs', () => {
-    const { a } = hosts();
+    fixture();
     stubbed = document.elementsFromPoint;
-    expect(document.elementsFromPoint(50, 50)).toEqual([a]);
+    expect(document.elementsFromPoint(50, 50)[0]).toHaveAttribute('data-fg-host', 'trial-a');
   });
 
   it('leaves no stand-in behind for the next test', () => {

@@ -1,3 +1,4 @@
+import { stubHitTest } from './pixels.fixture';
 import { f } from '@weasel-js/labkit/config';
 import type { LensSourceHandle, LensSourceRequest } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -63,7 +64,7 @@ beforeEach(() => {
   left = story('t1');
   right = story('t2');
   // jsdom does no hit-testing: `left` answers left of x = 500, `right` to the right of it.
-  document.elementsFromPoint = (x: number) => [x < 500 ? left : right, document.body];
+  stubHitTest((x: number) => [x < 500 ? left : right, document.body]);
 });
 
 afterEach(() => {
@@ -164,7 +165,7 @@ it('tells its readers nothing when a readout lifts an inline important pointer-e
   const overlay = left.appendChild(document.createElement('div'));
   const style = 'pointer-events:none !important;color:red';
   overlay.setAttribute('style', style);
-  document.elementsFromPoint = (x: number) => (x < 500 ? [overlay, left, document.body] : [right, document.body]);
+  stubHitTest((x: number) => (x < 500 ? [overlay, left, document.body] : [right, document.body]));
   attach(100, null);
   await settle();
   heard = 0;

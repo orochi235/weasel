@@ -182,7 +182,7 @@ export function attachPixelsLens(
   };
   measure();
   // A window moved to a display of another density keeps the lens's CSS size, so nothing else would repaint it.
-  const unwatchDensity = watchDevicePixelRatio(() => measure());
+  const unwatchDensity = watchDevicePixelRatio(() => measure(), doc.defaultView);
   const lens: PixelsLens = {
     measure,
     revised() {

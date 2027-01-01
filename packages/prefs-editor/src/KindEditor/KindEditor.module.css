@@ -3,7 +3,7 @@
   color: var(--wzl-fg);
   display: grid;
   grid-template-columns:
-    minmax(var(--kind-list-min), var(--kind-list-w)) auto minmax(var(--kind-attributes-min), var(--kind-attributes-w)) auto minmax(320px, 1fr);
+    var(--kind-list-w) auto var(--kind-attributes-w) auto minmax(320px, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--wzl-space-3) var(--wzl-space-2);
   min-width: 0;
