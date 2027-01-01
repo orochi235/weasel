@@ -12712,3 +12712,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2650): Explicit lock and unlock requests apply to the
   paths named by the caller against the file as it exists when the write lands.
+
+## Empty scope members in preference storage
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A scope recognizes the empty marker only for a leaf
+  that uses that marker. Escaped values use `{ $empty: false, value }` for values shaped like the marker
+  or the escape itself. A bare `{ $empty: true }` outside a scope is an ordinary value.

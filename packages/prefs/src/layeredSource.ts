@@ -3,14 +3,14 @@
 
 import { createEmitter, createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
-import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefScope } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefScope, repairPrefValue } from '@weasel-js/prefs-schema';
 import { mapScopeValues, prefStoredDefault, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
 import { type JoinedCache, joinLayers } from './joinedCache';
 import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRecords, withRecords } from './layerNotices';
 import { canWriteTo, fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
-import { leafRecordOf, readableScope, repairMember } from './leafRecord';
+import { leafRecordOf, readableScope, repairMember, unescapeEmptyMember } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
 import { readSelectorsOf } from './selectors';
 import { recordValue } from './stamp';
@@ -171,8 +171,11 @@ export function keptOf(source: SnapshotSource, leaf: PrefLeaf, stored: unknown, 
 
 /** What `stored` holds for `leaf`, repaired, with what does not fit it left out: {@link FOLD_NOTHING} where that is no value. */
 export function fittingValue(source: SnapshotSource, leaf: PrefLeaf, stored: unknown): unknown {
-  const kept = keptOf(source, leaf, stored, (value) =>
-    (fitsPrefLeaf(leaf, value, source.validators) ? repairMember(leaf, value, source.validators) : FOLD_NOTHING));
+  const scoped = isPrefScope(stored);
+  const kept = keptOf(source, leaf, stored, (value) => {
+    if (!fitsPrefLeaf(leaf, value, source.validators, scoped)) return FOLD_NOTHING;
+    return scoped ? repairMember(leaf, value, source.validators) : repairPrefValue(leaf, unescapeEmptyMember(leaf, value), source.validators);
+  });
   return holdsValue(kept) ? kept : FOLD_NOTHING;
 }
 

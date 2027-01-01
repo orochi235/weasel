@@ -5,7 +5,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { createRecordCache, noneAdapter, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { LOCKS_RECORD, prefKindOf, prefLeafLacks, type PrefLeaf, type PrefValidator, repairPrefValue } from '@weasel-js/prefs-schema';
-import { isEmptyMember } from './leafRecord';
+import { isEmptyMember, unescapeEmptyMember } from './leafRecord';
 import { recordValue } from './stamp';
 
 export { LOCKS_RECORD };
@@ -200,8 +200,9 @@ const MISFIT = Symbol('misfit');
 
 /** Whether `stored` is a value of the leaf's kind, as it is or once repaired, or holds an option of it empty: one that isn't
  *  reads as the default. */
-export function fitsPrefLeaf(leaf: PrefLeaf, stored: unknown, validators?: Readonly<Record<string, PrefValidator>>): boolean {
-  if (isEmptyMember(leaf, stored)) return true;
+export function fitsPrefLeaf(leaf: PrefLeaf, stored: unknown, validators?: Readonly<Record<string, PrefValidator>>, scoped = false): boolean {
+  if (scoped && isEmptyMember(leaf, stored)) return true;
+  stored = unescapeEmptyMember(leaf, stored);
   const given = validators && getOwn(validators, leaf.kind);
   const check = given ?? (prefLeafLacks(leaf) === undefined ? prefKindOf(leaf.kind)?.check : undefined);
   // An app's check may read the leaf's default, so it is asked with the leaf itself.

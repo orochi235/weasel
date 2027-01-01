@@ -7,9 +7,9 @@ import { isPrefScope, type PrefSelection, type PrefOverridesLookup, type PrefLea
 import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, prefStoredDefault, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import type { RecordEdit } from '@weasel-js/storage';
 import { prefStartsAuto } from './autoReset';
-import { dropCleared, encodeInfinity, encodeMember } from './encodeStored';
+import { dropCleared, encodeValue, encodeMember } from './encodeStored';
 import type { LayerCache } from './layers';
-import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
+import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, storedAsMember, type LeafRecord } from './leafRecord';
 import { migratedRecords, type PrefsMigration } from './migrated';
 import { mapProposed } from './repairedOverrides';
 import { resetScope, type ScopeReach } from './scopeReset';
@@ -112,7 +112,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
   /** What a write to one option of a split leaf stored as `record` is made on top of, as stored; `undefined` for
    *  nothing held. */
   const baseOf = (leaf: PrefLeaf, record: LeafRecord): unknown => {
-    if (record.is === 'value') return record.value;
+    if (record.is === 'value') return storedAsMember(leaf, record.value);
     if (record.is === 'empty') return emptyMemberOf(leaf);
     if (record.is === 'unset' && !prefStartsAuto(leaf)) return unsetScope(leaf);
     const held = autoHeldOf(source, leaf);
@@ -140,7 +140,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
         cache.set(path, clearedRecordOf(leaf, dropUnlisted(mapScopeValues(value, (member) => encodeMember(leaf, member)), prefOverridesLookup(leaf))));
         return;
       }
-      const stored = encodeInfinity(leaf, value);
+      const stored = encodeValue(leaf, value);
       if (writtenSelectorsOf(source, leaf).length === 0) {
         // Holding nothing would read as the leaf's default or Auto.
         cache.set(path, stored === undefined && canPinEmpty(leaf) ? emptyRecord(version) : recordOf(stored));

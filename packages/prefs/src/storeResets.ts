@@ -8,7 +8,7 @@ import { prefStartsAuto } from './autoReset';
 import { mayHold, type LayerCache, type StoreLayer } from './layers';
 import type { LayerSnapshots } from './layeredSource';
 import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
-import { emptyMemberOf, leafRecordOf } from './leafRecord';
+import { emptyMemberOf, leafRecordOf, storedAsMember } from './leafRecord';
 import type { PrefsMigration } from './migrated';
 import { ownHeldOf, type OwnHeld, ownWrites, type OwnWritesSource } from './ownWrites';
 import { readValue } from './readAt';
@@ -105,7 +105,7 @@ export function storeResets({ source, cache, current, version, migrations, write
     const { is } = leafRecordOf(source, leaf, record);
     if (!reach || is === 'unset' || is === 'auto') return undefined;
     // The whole of it, with what no read reaches, which stays.
-    const stored = is === 'value' ? recordValue(record) : undefined;
+    const stored = is === 'value' ? storedAsMember(leaf, recordValue(record)) : undefined;
     // Read whole before anything is written: the check of a kind the app registered may throw.
     if (isPrefScope(stored)) readStored(source, leaf, stored, () => PREF_NO_MEMBER);
     return afterReset(leaf, stored, writes.unsetScope(leaf) ?? PREF_NO_MEMBER, reach);

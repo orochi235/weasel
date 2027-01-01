@@ -6,7 +6,7 @@ import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { leafRecordOf, readableScope, repairMember } from './leafRecord';
+import { leafRecordOf, readableScope, repairMember, unescapeEmptyMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
 import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
@@ -61,7 +61,7 @@ export function readStored(
   stored: unknown,
   unreadable: () => unknown = () => prefStoredDefault(leaf),
 ): unknown {
-  if (!isPrefScope(stored)) return repairPrefValue(leaf, stored, source.validators);
+  if (!isPrefScope(stored)) return repairPrefValue(leaf, unescapeEmptyMember(leaf, stored), source.validators);
   const read = readableScope(source, leaf, stored);
   return read === undefined ? unreadable() : mapScopeValues(read, (member) => repairMember(leaf, member, source.validators));
 }

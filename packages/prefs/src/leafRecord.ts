@@ -1,4 +1,4 @@
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
 import { prefIsClearable, prefOverridesLookup, prefStoredDefault, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
@@ -20,12 +20,12 @@ export interface EmptyMember {
 
 const EMPTY_MEMBER: EmptyMember = Object.freeze({ $empty: true });
 
-const isEmptyMark = (member: unknown): boolean =>
+export const isEmptyMark = (member: unknown): boolean =>
   isPlainObject(member) && member.$empty === true && Object.keys(member).length === 1;
 
 /** Whether `member`, one option's value in a scope of the leaf's, holds the option empty. */
 export const isEmptyMember = (leaf: PrefLeaf, member: unknown): boolean =>
-  canPinEmpty(leaf) && (member === undefined || isEmptyMark(member) || (member === null && nullIsEmpty(leaf)));
+  canPinEmpty(leaf) && (member === undefined || (nullIsEmpty(leaf) ? member === null : isEmptyMark(member)));
 
 /** Whether `null` in a scope of the leaf's is no value: not to a paint, nor to an `encoding` that may write it. */
 const nullIsEmpty = (leaf: PrefLeaf): boolean =>
@@ -36,9 +36,22 @@ const nullIsEmpty = (leaf: PrefLeaf): boolean =>
 export const emptyMemberOf = (leaf: PrefLeaf): null | EmptyMember | undefined =>
   !canPinEmpty(leaf) ? undefined : nullIsEmpty(leaf) ? null : EMPTY_MEMBER;
 
+const isEscaped = (value: unknown): value is { $empty: false; value: unknown } =>
+  isPlainObject(value) && value.$empty === false && Object.hasOwn(value, 'value') && Object.keys(value).length === 2;
+
+export const escapeEmptyMember = (leaf: PrefLeaf, value: unknown): unknown =>
+  (isEmptyMark(value) || isEscaped(value)) && emptyMemberOf(leaf) === EMPTY_MEMBER ? { $empty: false, value } : value;
+
+export const unescapeEmptyMember = (leaf: PrefLeaf, value: unknown): unknown =>
+  isEscaped(value) && emptyMemberOf(leaf) === EMPTY_MEMBER ? getOwn(value, 'value') : value;
+
+/** A bare legacy marker is a value. Keep that meaning when a write turns it into a shared member. */
+export const storedAsMember = (leaf: PrefLeaf, value: unknown): unknown =>
+  isEmptyMark(value) ? escapeEmptyMember(leaf, value) : value;
+
 /** What one option's stored value reads as: {@link repairPrefValue}, or nothing for an option held empty. */
 export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Readonly<Record<string, PrefValidator>>): unknown =>
-  isEmptyMember(leaf, member) ? undefined : repairPrefValue(leaf, member, validators);
+  isEmptyMember(leaf, member) ? undefined : repairPrefValue(leaf, unescapeEmptyMember(leaf, member), validators);
 
 /** `scope` as the leaf reads it, its values as they are: `undefined` for one split by a selector `source` lacks, or by
  *  one twice, and without a member of an option or a group its selector lacks or its closed list leaves out. */

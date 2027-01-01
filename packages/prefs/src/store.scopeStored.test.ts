@@ -9,7 +9,7 @@ const byMode = (own: Record<string, unknown>) => ({ $by: 'mode', $in: own });
 const at = (option: string, by = 'mode') => ({ at: { [by]: option } });
 
 /** A store of `mode` (dark, light), `density` (compact, roomy), and `gap`, a number scoped by mode unless told otherwise. */
-const make = (gap: object, stored?: unknown, extra: object = {}) => {
+const make = (gap: object, stored?: unknown, extra: object = {}, layered = false) => {
   const schema = {
     name: 'Test',
     children: {
@@ -21,7 +21,11 @@ const make = (gap: object, stored?: unknown, extra: object = {}) => {
   } as unknown as PrefGroup;
   const open = (initial: [string, unknown][]) => {
     const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial });
-    return { cache, store: createPrefsStore(schema, cache) };
+    const store = createPrefsStore(schema, layered ? { layers: [
+      { name: 'user', cache },
+      { name: 'defaults', cache: createRecordCache({ storage: createMemoryAdapter() }), readOnly: true },
+    ] } : cache);
+    return { cache, store };
   };
   const first = open(stored === undefined ? [] : [['gap', stored]]);
   /** The same schema over what JSON storage would hold now. */
@@ -247,5 +251,23 @@ it.each(['Infinity', '-Infinity', Infinity, -Infinity, { $infinity: 1 }, { $infi
     }
   } finally {
     await store.close();
+  }
+});
+
+it.each([false, true])('round-trips marker-shaped preference values (layered %s)', async (layered) => {
+  const marker = { $empty: true };
+  const encoded = { kind: 'boolean', default: false, encoding: { read: (value: unknown) => value, write: (value: unknown) => value } };
+  for (const leaf of [encoded, { kind: 'map', default: {}, clearable: true }]) {
+    for (const scoped of [false, true]) {
+      const { store, reopened } = make({ ...leaf, ...(scoped ? {} : { scopes: undefined }) }, undefined, {}, layered);
+      store.set('gap', marker, scoped ? at('light') : undefined);
+      const reloaded = reopened();
+      try {
+        expect(reloaded.get('gap', at('light'))).toEqual(marker);
+      } finally {
+        await reloaded.close();
+        await store.close();
+      }
+    }
   }
 });
