@@ -1,9 +1,10 @@
+import { pathFromParts } from 'core/scene/derived/derivedParts';
 /**
  * A derived node's pose is a placeholder; marquee and lasso test the path it
  * derives, the way the point query does.
  */
 import { describe, it, expect } from 'vitest';
-import { linePath, type Path } from '@weasel-js/geom';
+import { linePath, pathFromD, type Path } from '@weasel-js/geom';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
@@ -86,4 +87,14 @@ describe('hitTestRect — a derived node', () => {
     expect(hitTestRect(scene, { x: 95, y: 495, width: 10, height: 10 })).toContain('edge');
     expect(hitTestRect(scene, { x: 195, y: 495, width: 10, height: 10 })).not.toContain('edge');
   });
+});
+
+it.each([false, true])('tests the painted contours of a mixed derived path (parts: %s)', (parts) => {
+  const path = { ...pathFromD('M20 495 H40 V505 H20 Z M90 500 L120 500 L120 505'), openFill: 'none' as const };
+  const fill = { paint: { color: '#026' } };
+  const scene = edgeScene(() => parts ? pathFromParts([{ path, fill }])! : path, 'box' as NodeId);
+  scene.update('edge' as NodeId, { data: { fill } });
+  expect(hitTestLassoPolygon(scene, around(101, 495), 'intersect')).not.toContain('edge');
+  const enclosure = [{ x: 19, y: 494 }, { x: 41, y: 494 }, { x: 41, y: 506 }, { x: 19, y: 506 }];
+  expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).toContain('edge');
 });

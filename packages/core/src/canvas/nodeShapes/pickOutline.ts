@@ -62,11 +62,16 @@ export function inkCovers(
   return ink.filled && outlineWithin(fill, x, y, 0, opts.tolerance);
 }
 
+/** Whether a fill or its edge is inside point-pick tolerance. */
+export function fillCovers(fill: Path, x: number, y: number, tolerance: PickSlop | undefined): boolean {
+  return pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, tolerance);
+}
+
 /** The painted dash region, with pick slop around its boundary and any fill. */
 export function dashedInkCovers(
   region: () => Path, fill: Path, ink: NodeInk, x: number, y: number, opts: PickReach,
 ): boolean {
-  if (ink.filled && (pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, opts.tolerance))) return true;
+  if (ink.filled && fillCovers(fill, x, y, opts.tolerance)) return true;
   const drawn = region();
   return pathContainsPoint(drawn, x, y) || outlineWithin(drawn, x, y, 0, opts.tolerance);
 }
@@ -115,7 +120,7 @@ export function copiedHeadsCover(
   local: Path, pose: unknown, stroke: Stroke, ink: NodeInk, x: number, y: number, opts: PickReach,
 ): boolean {
   const fill = pathThroughPoseFrame(local, pose);
-  if (ink.filled && (pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, opts.tolerance))) return true;
+  if (ink.filled && fillCovers(fill, x, y, opts.tolerance)) return true;
   return headRegions(local, pose, stroke, dashScaleOf(opts)).some((head) =>
     pathContainsPoint(head, x, y) || outlineWithin(head, x, y, 0, opts.tolerance));
 }
