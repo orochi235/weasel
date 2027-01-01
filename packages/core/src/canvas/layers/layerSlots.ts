@@ -27,10 +27,10 @@ export type CustomLayerEntry = { layer: RenderLayer<unknown> } & (
 );
 
 /** A standard slot or custom key used to position a custom layer. */
-type LayerAnchor = StandardSlotName | (string & {});
+export type LayerAnchor = StandardSlotName | (string & {});
 
 /** A layer placed at a fixed canvas slot. */
-type FixedLayerEntry = { layer: RenderLayer<unknown>; after?: never; before?: never };
+export type FixedLayerEntry = { layer: RenderLayer<unknown>; after?: never; before?: never };
 
 export function isCustomEntry(v: unknown): v is CustomLayerEntry {
   return !!v && typeof v === 'object' && 'layer' in v;
