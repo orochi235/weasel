@@ -53,8 +53,9 @@ function triggerAction(
   const targetAt = (deps: ActionDeps | undefined, at: { x: number; y: number } | undefined): string | null => {
     if (!at) return null;
     const hit = deps?.hitAt?.(at);
-    const id = (hit?.doubleClick ?? hit)?.id;
-    if (id === undefined) return null;
+    const target = hit?.doubleClick ?? hit;
+    const { id, bodyKind } = target ?? {};
+    if (id === undefined || bodyKind === undefined || !targets.includes(bodyKind)) return null;
     return canEnter?.(mode.id, id) === false ? null : id;
   };
   const id = `mode.${mode.id}.trigger`;
