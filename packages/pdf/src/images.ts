@@ -8,6 +8,7 @@ import {
   getTexture,
   tileExtent,
 } from '@weasel-js/renderer';
+import { clampedRasterPlan, normalizeSampledQuad, type ClampedRasterPlan } from '@weasel-js/renderer/internal';
 import { createPart } from '@weasel-js/registry';
 import { foldPixels, foldsBeforeSampling } from './color';
 import { type DrawState, type PageCtx, pageFlip, skip } from './drawCommands';
@@ -91,15 +92,33 @@ function wrapped(px: RasterPixels): RasterPixels {
   return out;
 }
 
+function clampedPixels(raw: RasterPixels, plan: ClampedRasterPlan): RasterPixels {
+  const { x, y, width, height } = plan;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let row = 0; row < height; row++) {
+    const sourceRow = Math.max(0, Math.min(raw.height - 1, row + y)) * raw.width;
+    for (let col = 0; col < width; col++) {
+      const from = (sourceRow + Math.max(0, Math.min(raw.width - 1, col + x))) * 4;
+      const to = (row * width + col) * 4;
+      data[to] = raw.data[from]!;
+      data[to + 1] = raw.data[from + 1]!;
+      data[to + 2] = raw.data[from + 2]!;
+      data[to + 3] = raw.data[from + 3]!;
+    }
+  }
+  return { width, height, data };
+}
+
 /**
  * The image as an XObject, with its alpha as an SMask when any pixel is translucent. `wrap` embeds it
  * `wrapped`, and answers that size. Memoized per image, sampling, wrap, and color matrix across the whole document.
  */
 function imageXObject(
-  ctx: PageCtx, image: Source, state: DrawState, sampling: Sampling, wrap = false,
+  ctx: PageCtx, image: Source, state: DrawState, sampling: Sampling, wrap = false, padded?: ClampedRasterPlan,
 ): Embedded | null {
   const interpolate = sampling !== 'nearest';
-  const key = `${idOf(image)} ${interpolate} ${wrap} ${state.colorMatrix?.join(',') ?? ''}`;
+  const crop = padded ? ` ${padded.x},${padded.y},${padded.width},${padded.height}` : '';
+  const key = `${idOf(image)} ${interpolate} ${wrap} ${state.colorMatrix?.join(',') ?? ''}${crop}`;
   const cache = memo(ctx);
   const hit = cache.get(key);
   if (hit) return hit;
@@ -115,7 +134,7 @@ function imageXObject(
     skip(ctx, 'image has the wrong number of pixels');
     return null;
   }
-  const px = wrap ? wrapped(raw) : raw;
+  const px = padded ? clampedPixels(raw, padded) : wrap ? wrapped(raw) : raw;
   const made = { ref: pixelsXObject(ctx, { ...px, data: foldPixels(px.data, state.colorMatrix) }, interpolate), width: px.width, height: px.height };
   cache.set(key, made);
   return made;
@@ -255,23 +274,26 @@ export function textureBlendsWrong(ctx: PageCtx, paint: TextureFill, state: Draw
 
 export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): boolean {
   const { width: iw, height: ih } = sizeOf(cmd.image);
-  const ref = imageXObject(ctx, cmd.image, state, cmd.sampling)?.ref;
-  if (!ref) return false;
-  if (cmd.kind === 'image') {
-    place(ctx, ref, iw, ih, { ...cmd, opacity: (cmd.opacity ?? 1) * state.alpha });
+  const write = (placement: Place): boolean => {
+    const { source } = placement;
+    const quad = source && normalizeSampledQuad({ ...placement, source });
+    const padding = quad ? clampedRasterPlan(quad, iw, ih) : null;
+    const raster = imageXObject(ctx, cmd.image, state, cmd.sampling, false, padding ?? undefined);
+    if (!raster) return false;
+    if (padding) placeWithin(ctx, raster.ref, raster.width, raster.height,
+      { ...placement, ...padding.quad }, padding.quad.source);
+    else place(ctx, raster.ref, iw, ih, placement);
     return true;
-  }
+  };
+  if (cmd.kind === 'image') return write({ ...cmd, opacity: (cmd.opacity ?? 1) * state.alpha });
   const s = cmd.sprites;
   for (let i = 0; i + SPRITE_STRIDE <= s.length; i += SPRITE_STRIDE) {
     const [dx, dy, dw, dh, sx, sy, sw, sh, opacity] = s.subarray(i, i + SPRITE_STRIDE);
-    place(ctx, ref, iw, ih, {
-      x: dx,
-      y: dy,
-      width: dw,
-      height: dh,
+    if (!write({
+      x: dx, y: dy, width: dw, height: dh,
       source: { x: sx, y: sy, width: sw, height: sh },
       opacity: opacity * state.alpha,
-    });
+    })) return false;
   }
   return true;
 }

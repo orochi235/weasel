@@ -13,6 +13,8 @@ import {
 } from '@weasel-js/text';
 import type { Rect } from '@weasel-js/geom';
 import { clampedPieces, type SampledQuad } from '@weasel-js/renderer';
+import { clampedRasterPlan, normalizeSampledQuad } from '@weasel-js/renderer/internal';
+import { clampedHref } from './clampedHref';
 import { fadeRun } from '../paint/fadePaint';
 import { measuredLate } from '../text/lateBox';
 import type { SvgImageNode, SvgTextNode } from '../types';
@@ -110,12 +112,12 @@ function styledRuns(run: ResolvedRun, size: number, inked?: readonly boolean[]):
 export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha: number): SvgImageNode[] {
   const href = bitmapSrc(cmd.image);
   const { width: bw, height: bh } = cmd.image;
-  const leaf = ({ x, y, width, height, flipX, flipY }: Omit<SampledQuad, 'source'>, opacity: number, source?: Rect): SvgImageNode => {
+  const leaf = ({ x, y, width, height, flipX, flipY }: Omit<SampledQuad, 'source'>, opacity: number, source?: Rect, uri = href, w = bw, h = bh): SvgImageNode => {
     const k = opacity * alpha;
     return {
-      kind: 'image', href, x, y, width, height,
-      ...(source && bw > 0 && bh > 0
-        ? { source: { x: source.x / bw, y: source.y / bh, width: source.width / bw, height: source.height / bh } }
+      kind: 'image', href: uri, x, y, width, height,
+      ...(source && w > 0 && h > 0
+        ? { source: { x: source.x / w, y: source.y / h, width: source.width / w, height: source.height / h } }
         : {}),
       ...(flipX ? { flipX } : {}),
       ...(flipY ? { flipY } : {}),
@@ -123,8 +125,13 @@ export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha:
       ...(k !== 1 ? { opacity: k } : {}),
     };
   };
-  const sampled = (quad: SampledQuad, opacity: number): SvgImageNode[] =>
-    clampedPieces(quad, bw, bh).map((piece) => leaf(piece, opacity, piece.source));
+  const sampled = (quad: SampledQuad, opacity: number): SvgImageNode[] => {
+    const normal = normalizeSampledQuad(quad);
+    const plan = clampedRasterPlan(normal, bw, bh);
+    const padded = plan && clampedHref(cmd.image, plan);
+    if (padded && plan) return [leaf(plan.quad, opacity, plan.quad.source, padded, plan.width, plan.height)];
+    return clampedPieces(normal, bw, bh).map((piece) => leaf(piece, opacity, piece.source));
+  };
   if (cmd.kind === 'image') {
     const opacity = cmd.opacity ?? 1;
     const { source } = cmd;

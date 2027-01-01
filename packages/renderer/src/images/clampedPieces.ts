@@ -22,20 +22,43 @@ function clampedSpans(lo: number, size: number, extent: number): { from: number;
   return spans.filter((sp) => sp.to > sp.from);
 }
 
+/** Normalize signed source spans and combine their direction with the requested flips. */
+export function normalizeSampledQuad(quad: SampledQuad): SampledQuad {
+  const { x, y, width, height } = quad.source;
+  if (width >= 0 && height >= 0) return quad;
+  return { ...quad,
+    source: { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) },
+    flipX: width < 0 ? !quad.flipX : quad.flipX,
+    flipY: height < 0 ? !quad.flipY : quad.flipY,
+  };
+}
+
+/** One padded raster's origin in the original bitmap, size, and adjusted quad. */
+export interface ClampedRasterPlan extends Rect {
+  quad: SampledQuad;
+}
+
+/** A bounded raster for a crop past the bitmap, with one texel beyond each sample edge for interpolation. */
+export function clampedRasterPlan(quad: SampledQuad, bw: number, bh: number): ClampedRasterPlan | null {
+  const { source: src } = quad;
+  if (!(src.width > 0 && src.height > 0 && bw > 0 && bh > 0)) return null;
+  if (src.x >= 0 && src.y >= 0 && src.x + src.width <= bw && src.y + src.height <= bh) return null;
+  const x = Math.floor(src.x) - 1;
+  const y = Math.floor(src.y) - 1;
+  const width = Math.ceil(src.x + src.width) + 1 - x;
+  const height = Math.ceil(src.y + src.height) + 1 - y;
+  if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || !(width > 0 && height > 0 &&
+    width <= 8192 && height <= 8192 && width * height <= 4096 ** 2)) return null;
+  return { x, y, width, height, quad: { ...quad, source: { ...src, x: src.x - x, y: src.y - y } } };
+}
+
 /**
  * `quad`, sampling a `bw` by `bh` bitmap, as quads whose sources stay in the bitmap and which together draw what the
  * renderer does by clamping to edge: each part past an edge filled with that edge's texels. `quad` itself, alone,
  * where its source stays in, or has no size to split.
  */
 export function clampedPieces(quad: SampledQuad, bw: number, bh: number): SampledQuad[] {
-  const { x, y, width, height } = quad.source;
-  if (width < 0 || height < 0) {
-    quad = { ...quad,
-      source: { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) },
-      flipX: width < 0 ? !quad.flipX : quad.flipX,
-      flipY: height < 0 ? !quad.flipY : quad.flipY,
-    };
-  }
+  quad = normalizeSampledQuad(quad);
   const src = quad.source;
   if (!(src.width > 0 && src.height > 0 && bw > 0 && bh > 0)) return [quad];
   if (src.x >= 0 && src.y >= 0 && src.x + src.width <= bw && src.y + src.height <= bh) return [quad];

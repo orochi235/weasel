@@ -12582,3 +12582,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
 - 2027-01-01 (the ruling's direction, scour fix 2643): a renderer owns the failed image reads of its latest
   frame, including the command build inside its read scope. An unscoped read belongs to no frame.
+- 2027-01-01 (the ruling's direction, scour fix 2643): a clamped export crop uses one padded raster and one
+  clip when the writer can hold the raster. Crops that exceed the padding budget use separate pieces.
