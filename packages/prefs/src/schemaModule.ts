@@ -122,6 +122,13 @@ export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Pl
     }
   };
   await environment.init();
+  const watched = environment.pluginContainer.watchFiles;
+  const add = watched.add.bind(watched);
+  watched.add = (file) => {
+    read.add(resolve(config.root, file));
+    return add(file);
+  };
+  for (const file of watched) read.add(resolve(config.root, file));
   try {
     return await environment.runner.import(file);
   } catch (error) {
@@ -131,8 +138,6 @@ export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Pl
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`[weasel-prefs] ${file} could not be evaluated in Node to write its stylesheet: ${threw} threw "${reason}"`, { cause: error });
   } finally {
-    // What a plugin watches for a module it makes up, as the file it makes a virtual one from.
-    for (const watched of environment.pluginContainer.watchFiles) read.add(resolve(config.root, watched));
     await environment.close();
   }
 }
