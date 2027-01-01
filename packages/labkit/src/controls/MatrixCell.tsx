@@ -1,5 +1,5 @@
 import { rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
-import { isBuiltinPref, isEncodedLeaf, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
+import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
 import { qty } from '@weasel-js/quantity';
 import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
@@ -14,9 +14,10 @@ import {
   useId,
 } from 'react';
 import { AUTO } from '../config/auto';
+import { isEncodedLeaf } from '../config/storedDefault';
 import { useFieldChoices } from './fieldChoices';
 import { fieldValue, isReadoutLeaf } from './fields';
-import { numberText, summarizeLeaf } from './inDialog';
+import { numberText, summarizeLeaf, summarizeValue } from './inDialog';
 
 /** A color leaf whose default is empty: unset is a value of its own, not black. */
 export const clearable = (leaf: PrefLeaf): boolean => leaf.kind === 'color' && leaf.default === '';
@@ -66,7 +67,7 @@ function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: un
     return typeof option.glyph === 'string' ? option.glyph : option.label;
   }
   if (field?.kind === 'string') return field.value || '—';
-  if (field?.kind === 'boolean') return summarizeLeaf(leaf, field.value);
+  if (field?.kind === 'boolean') return summarizeValue(field.value);
   return summarizeLeaf(leaf, value);
 }
 
