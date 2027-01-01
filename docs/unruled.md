@@ -12833,3 +12833,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Knife crossing detection
 
 - 2027-01-01 (scour fix 2658): Knife resolves crossing authored curves before cutting. The crossing check uses the curves directly, so the Knife flattening option is removed.
+
+## Tug on rounded corners
+
+- 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.

@@ -28,6 +28,8 @@ import {
 } from './pathEndExtension';
 import { flatPoints, segmentLength, segmentTAtLength } from './segmentLength';
 import { lerp } from '../scalar';
+import { cornerTrims } from './refitCorners';
+import { holdCornerTrims, trimCornerTail } from './tugCornerTail';
 
 export type { EaseOptions, TugMode, PathEndFrame } from './pathEndExtension';
 
@@ -231,15 +233,16 @@ export function extendPathEnd(set: AnchorSet, end: OpenPathEnd, pieces: readonly
 }
 
 function placeTail(sub: PenAnchor[], pieces: readonly ExtensionPiece[]): boolean {
+  if (pieces.length === 0) return false;
+  const trims = sub.some((a) => (a.corner?.radius ?? 0) > 0) ? cornerTrims(sub, false).trim : undefined;
   const end = sub[sub.length - 1];
   const first = pieces[0];
   if (pieces.length === 1 && first.pts.length === 2 && runsOn(sub[sub.length - 2], end, first.pts[0], first.pts[1])) {
     end.x = first.pts[1].x;
     end.y = first.pts[1].y;
-    return true;
-  }
-  appendPieces(sub, pieces);
-  return pieces.length > 0;
+  } else appendPieces(sub, pieces);
+  if (trims) holdCornerTrims(sub, trims);
+  return true;
 }
 
 /** Whether the straight piece `from`→`to` carries on the straight segment `a`→`b` in its own direction,
@@ -285,6 +288,7 @@ function subpathLength(sub: readonly PenAnchor[]): number {
 /** Cut `amount` of arc length off the subpath's end, dropping each anchor the cut
  *  passes, and always leaving some of the subpath. */
 function trimTail(sub: PenAnchor[], amount: number): boolean {
+  if (sub.some((a) => (a.corner?.radius ?? 0) > 0)) return trimCornerTail(sub, amount, MIN_KEEP);
   const total = subpathLength(sub);
   if (!(total > 0)) return false;
   let left = Math.min(amount, total * (1 - MIN_KEEP));
