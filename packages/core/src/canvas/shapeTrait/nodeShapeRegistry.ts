@@ -130,13 +130,18 @@ function makeNodeShapes(parent: NodeShapes | null, ownsBuiltIns: boolean): NodeS
       const entry = painter as NodeShapeEntry;
       // The default registry holds the built-ins too, so its ids conflict with theirs. Any other registry, a
       // parentless one included, touches only its own tiers: the built-ins are every canvas's.
-      const lists = ownsBuiltIns ? [tiers.high, tiers.normal, builtins, fallback] : [tiers.high, tiers.normal];
-      const held = lists.flat().filter((r) => r.entry.id === entry.id && r.entry !== entry);
+      const lists = [tiers.high, tiers.normal];
+      const visible = ownsBuiltIns ? evaluationOrder(registry) : lists.flat();
+      const held = visible.filter((r) => r.entry.id === entry.id && r.entry !== entry);
       if (held.length > 0) {
         if (!o.replace) throw new ExtensionConflictError('node shape', entry.id);
         for (const r of held) {
-          for (const list of lists) if (list.includes(r)) list.splice(list.indexOf(r), 1);
-          r.release();
+          for (const list of lists) {
+            const i = list.indexOf(r);
+            if (i < 0) continue;
+            list.splice(i, 1);
+            r.release();
+          }
         }
       }
       const list = o.priority === 'high' ? tiers.high : tiers.normal;
@@ -180,7 +185,12 @@ export function evaluationOrder(shapes: NodeShapes): readonly Registration[] {
   const held = orders.get(shapes);
   if (held?.generation === generation) return held.list;
   const chain = chainOf(shapes);
-  const list = [...chain.flatMap((t) => t.high), ...builtins, ...chain.flatMap((t) => t.normal), ...fallback];
+  const root = tiersOf.get(defaultNodeShapes)!;
+  const replacements = chain.includes(root) ? [...root.high, ...root.normal] : [];
+  const shared = (r: Registration): boolean =>
+    !replacements.some(({ entry }) => entry.id === r.entry.id && entry !== r.entry);
+  const list = [...chain.flatMap((t) => t.high), ...builtins.filter(shared),
+    ...chain.flatMap((t) => t.normal), ...fallback.filter(shared)];
   orders.set(shapes, { generation, list });
   return list;
 }

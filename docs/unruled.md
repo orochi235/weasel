@@ -12566,3 +12566,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Pointer targets for narrow bands
 
 - 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.
+
+- 2026-12-31 (the ruling's direction, scour fix 2643): a default node shape registration hides a built-in with
+  the same id only for registries that inherit the default. Disposing of the replacement restores the built-in.
