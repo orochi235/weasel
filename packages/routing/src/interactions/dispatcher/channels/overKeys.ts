@@ -1,3 +1,4 @@
+import { fieldChord, keyOwner } from '@weasel-js/gestures';
 import type { PointerReach } from '../surface/pointerPresence';
 /** Held keys following the pointer onto and off a surface, for its `over` bindings. */
 import { sameRoute, type DispatchCore, type SavedRoute } from '../dispatchCore';
@@ -23,7 +24,7 @@ export type HeldKey = DownKey & SavedRoute;
 
 /** Dispatch `ev`, a release of `down`, in the view that took the keydown. */
 export function releaseIn(
-  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'restoreRoute'>,
+  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'restoreRoute'> & Partial<Pick<DispatchCore, 'canvas'>>,
   down: HeldKey,
   ev: InputEvent,
   reach?: KeyReach,
@@ -53,7 +54,7 @@ const OVER_ONLY: KeyReach = { held: false, over: true };
  * what they hold and drops it from `held`; `cross` moves what they hold to the view the pointer moved into.
  */
 export function followPointer(
-  core: Pick<DispatchCore, 'dispatch' | 'routeAt' | 'saveRoute' | 'restoreRoute'>,
+  core: Pick<DispatchCore, 'dispatch' | 'routeAt' | 'saveRoute' | 'restoreRoute'> & Partial<Pick<DispatchCore, 'canvas'>>,
   down: ReadonlyMap<string, DownKey>,
   held: Map<string, HeldKey>,
 ): {
@@ -78,10 +79,14 @@ export function followPointer(
       if (holding !== undefined && stillHeld(holding)) continue;
       if (!core.restoreRoute(at)) return;
       const codeField = code !== undefined ? { code } : {};
-      const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
-      const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => core.dispatch({
-        kind: 'keyHeld', key, ...codeField, phase: 'down', altKey, ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-      }, at.dispatcher, reach) === 'handled';
+      const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => {
+        const mods = { altKey, ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey };
+        const press = { key, ...codeField, ...mods, target: core.canvas?.ownerDocument.activeElement ?? null };
+        const owner = keyOwner(press, core.canvas ?? null);
+        if (owner === 'focus' || (field && !fieldChord(press))) return false;
+        const reach = field || owner === 'binding' ? { ...OVER_ONLY, field: true } : OVER_ONLY;
+        return core.dispatch({ kind: 'keyHeld', phase: 'down', key, ...codeField, ...mods }, at.dispatcher, reach) === 'handled';
+      };
       // As the keystroke itself tried it: the chord as reported, then the character AltGr typed, with no Ctrl or Alt.
       if (pressAs(e.altKey, e.ctrlKey) || (altGr === true && pressAs(false, false))) {
         held.set(physical, { key, ...codeField, withCmd, ...at });

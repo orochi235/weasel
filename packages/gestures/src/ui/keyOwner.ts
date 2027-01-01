@@ -1,10 +1,15 @@
 import { isOneChar } from '@weasel-js/registry';
 import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
-import { focusedElementOf, pressedElementOf } from './eventElement';
+import { focusedElementOf } from './eventElement';
 import { typedWithAltGraph } from './altGraph';
 import { fieldChord } from './fieldChord';
 import { inModalOver } from './modal';
 import { isApplePlatform } from './platform';
+
+type KeyOwnershipPress = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'target'>
+  & Partial<Pick<KeyboardEvent, 'code' | 'composedPath' | 'getModifierState'>>;
+
+const originOf = (e: KeyOwnershipPress): EventTarget | null => e.composedPath?.()[0] ?? e.target;
 
 /** The `<input>` types a person types text into. An unknown or missing `type` is `text`. */
 const TEXT_INPUT_TYPES = new Set([
@@ -43,7 +48,7 @@ function insideEditableRegion(el: Element): boolean {
   return false;
 }
 
-const hasCommandMod = (e: KeyboardEvent): boolean => e.metaKey || e.ctrlKey || e.altKey;
+const hasCommandMod = (e: KeyOwnershipPress): boolean => e.metaKey || e.ctrlKey || e.altKey;
 
 const ACTIVATED_BY_EITHER = [
   'button', 'summary',
@@ -59,7 +64,7 @@ const INPUTS_ACTIVATED_BY_EITHER = new Set(['button', 'submit', 'reset', 'image'
 const INPUTS_ACTIVATED_BY_SPACE = new Set(['checkbox', 'radio']);
 
 /** Whether Space or Enter, whichever `e` is, activates `el`; null for an element neither key activates. */
-function activates(e: KeyboardEvent, el: Element): boolean | null {
+function activates(e: KeyOwnershipPress, el: Element): boolean | null {
   // A select claims no modifier chord.
   if (isHtmlElementNamed(el, 'select')) return !hasCommandMod(e);
   const type = isInputElement(el) ? el.type : '';
@@ -88,9 +93,9 @@ function* fromFocus(target: EventTarget | null, within: Element | null): Generat
  * Enter on a checkbox or radio in a form submits the form, so it is theirs too.
  * `within` is as {@link focusedControlOwnsKey} takes it.
  */
-export function activatesFocusedControl(e: KeyboardEvent, within: Element | null = null): boolean {
+export function activatesFocusedControl(e: KeyOwnershipPress, within: Element | null = null): boolean {
   if (e.key !== ' ' && e.key !== 'Enter') return false;
-  for (const el of fromFocus(pressedElementOf(e), within)) {
+  for (const el of fromFocus(originOf(e), within)) {
     const own = activates(e, el);
     if (own !== null) return own;
   }
@@ -104,11 +109,11 @@ const COMPOSITE = [
 const COMPOSITE_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
 /** Whether a composite around the focus moves by `e`, or, for a menu bar's Escape, lets go of it. */
-function compositeOwnsKey(e: KeyboardEvent, within: Element | null): boolean {
+function compositeOwnsKey(e: KeyOwnershipPress, within: Element | null): boolean {
   if (hasCommandMod(e) || e.shiftKey) return false;
   const owner = COMPOSITE_NAVIGATION.has(e.key) ? COMPOSITE : e.key === 'Escape' ? '[role="menubar"]' : null;
   if (owner === null) return false;
-  for (const el of fromFocus(pressedElementOf(e), within)) if (el !== within && el.matches(owner)) return true;
+  for (const el of fromFocus(originOf(e), within)) if (el !== within && el.matches(owner)) return true;
   return false;
 }
 
@@ -120,8 +125,8 @@ const SPIN_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp'
 /** A range input's or ARIA slider's unmodified navigation keys, an ARIA spin button's, and a radio's arrows, which
  *  move to the next in its group. An ARIA widget owns the keys its native counterpart does, and a media element's own
  *  controls seek and set the volume with a slider's keys. */
-function stepperOwnsKey(e: KeyboardEvent): boolean {
-  const t = focusedElementOf(pressedElementOf(e));
+function stepperOwnsKey(e: KeyOwnershipPress): boolean {
+  const t = focusedElementOf(originOf(e));
   if (!t || e.metaKey || e.ctrlKey || e.altKey) return false;
   const native = isInputElement(t) ? t.type : null;
   if (native === 'range' || t.matches('[role="slider"], audio[controls], video[controls]')) return SELECT_NAVIGATION.has(e.key);
@@ -129,8 +134,8 @@ function stepperOwnsKey(e: KeyboardEvent): boolean {
   return (native === 'radio' || t.matches('[role="radio"]')) && ARROWS.has(e.key);
 }
 
-function selectOwnsKey(e: KeyboardEvent): boolean {
-  if (!isHtmlElementNamed(focusedElementOf(pressedElementOf(e)), 'select')) return false;
+function selectOwnsKey(e: KeyOwnershipPress): boolean {
+  if (!isHtmlElementNamed(focusedElementOf(originOf(e)), 'select')) return false;
   // AltGr's Ctrl and Alt are part of the character it typed, not a chord.
   if (e.metaKey || (hasCommandMod(e) && !typedWithAltGraph(e))) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
@@ -150,7 +155,7 @@ function selectOwnsKey(e: KeyboardEvent): boolean {
  * Pass the element whose handler asks as `within`: only what sits inside it is asked, or the focused element itself,
  * so a composite's own handler, or a canvas inside one, is not refused its keys on account of the composite.
  */
-export function focusedControlOwnsKey(e: KeyboardEvent, within: Element | null = null): boolean {
+export function focusedControlOwnsKey(e: KeyOwnershipPress, within: Element | null = null): boolean {
   return activatesFocusedControl(e, within) || selectOwnsKey(e) || stepperOwnsKey(e) || compositeOwnsKey(e, within);
 }
 
@@ -163,8 +168,8 @@ export function menuOwnsKeys(target: EventTarget | null): boolean {
 }
 
 /** Whether a key belongs to focused UI, the page, or a binding eligible to take a field chord. */
-export function keyOwner(e: KeyboardEvent, canvas: Element | null): 'focus' | 'page' | 'binding' {
-  const origin = pressedElementOf(e);
+export function keyOwner(e: KeyOwnershipPress, canvas: Element | null): 'focus' | 'page' | 'binding' {
+  const origin = originOf(e);
   if (menuOwnsKeys(origin) || focusedControlOwnsKey(e, canvas)) return 'focus';
   const field = isEditableTarget(origin);
   if (field && !fieldChord(e)) return 'focus';
