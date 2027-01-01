@@ -232,6 +232,20 @@ describe('the image cache closes the bitmaps it drops', () => {
     expect(shared.closes).toBe(0);
   });
 
+  it('remembers an explicit release while another alias holds a named bitmap', async () => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = counted();
+    const name = bitmapSrc(shared);
+    await load('one', shared);
+    await load('two', shared);
+    releaseImage('one');
+    expect(getImageBitmap(name)).toBe(shared);
+    await load('pressure', counted());
+    expect(imageStatus('two')).toBe('idle');
+    expect(getImageBitmap(name)).toBeUndefined();
+    expect(shared.closes).toBe(1);
+  });
+
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {
     setImageCacheBudget(BUDGET_FOR_ONE);
     const a = counted(), b = counted();
