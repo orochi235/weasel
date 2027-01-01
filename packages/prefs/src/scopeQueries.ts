@@ -6,7 +6,7 @@ import { isPrefScope, PREF_ELSE, prefOverrideOptions, prefScopeValue, type PrefL
 import { declaredSelectorsOf, PREF_NO_MEMBER, prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { sameHeld } from './sameLeafValue';
-import { givenMemberOf, isBelow, sameScope } from './scopeReset';
+import { isBelow, proposedMemberOf, sameScope } from './scopeReset';
 import { readSelectorsOf } from './selectors';
 import { pinnedUnsetHeld, resolveSelection, selectionAt, type Snapshot, type SnapshotSource } from './snapshot';
 
@@ -70,7 +70,7 @@ export function originOf(source: SnapshotSource, now: Snapshot, path: string, re
     const supplier = prefScopeSupplier(held, getOwn(selection, by), lists, source.chainOf);
     setOwn(at, by, supplier.option);
     proposed ||= supplier.proposed;
-    given = givenMemberOf(given, by, supplier.option, lists);
+    given = proposedMemberOf(given, by, supplier.option, lists);
     held = supplier.value;
   }
   fillOrigin(source, path, leaf, read, at);
@@ -94,16 +94,18 @@ export function overridesBelow(source: SnapshotSource, now: Snapshot, path: stri
   let given = scopeGivenBy(source, leaf);
   while (isPrefScope(held) && held.$by !== selector) {
     const supplier = prefScopeSupplier(held, getOwn(selection, held.$by), lists, source.chainOf);
-    given = givenMemberOf(given, held.$by, supplier.option, lists);
+    given = proposedMemberOf(given, held.$by, supplier.option, lists);
     held = supplier.value;
   }
   if (!isPrefScope(held)) return [];
   const { $in } = held;
-  const isGiven = (option: string): boolean => matchesProposal(leaf, getOwn($in, option), givenMemberOf(given, selector, option, lists), lists);
-  const kept = Object.keys($in);
+  const isGiven = (option: string): boolean => matchesProposal(leaf, getOwn($in, option), proposedMemberOf(given, selector, option, lists), lists);
+  const kept: string[] = [];
+  const equivalent: string[] = [];
+  for (const option of Object.keys($in)) (isGiven(option) ? equivalent : kept).push(option);
   const list = lists(selector);
   const proposals = list && !Array.isArray(list) ? prefOverrideOptions(list).filter((option) => !Object.hasOwn($in, option)) : [];
   const under = getOwn(selection, selector) ?? PREF_ELSE;
-  return [...kept.filter((option) => !isGiven(option)), ...kept.filter(isGiven), ...proposals]
+  return [...kept, ...equivalent, ...proposals]
     .filter((option) => isBelow(source.chainOf, selector, option, under));
 }

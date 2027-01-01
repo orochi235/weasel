@@ -81,6 +81,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
   unsetScope: (leaf: PrefLeaf) => unknown;
   /** What an option of the leaf reads where nothing is shared, as a record holds it. */
   unsharedOf: (leaf: PrefLeaf) => unknown;
+  storedOverridesOf: (leaf: PrefLeaf) => PrefOverridesLookup;
 } {
   /** The leaf's split default as stored, where it has one it can hold. */
   const unsetScope = (leaf: PrefLeaf): unknown => {
@@ -154,6 +155,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     recordOf,
     unsetScope,
     unsharedOf,
+    storedOverridesOf,
     pin: (path, leaf, held) => {
       if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
       else cache.set(path, recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member))));

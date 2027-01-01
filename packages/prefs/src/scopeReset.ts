@@ -76,6 +76,14 @@ export function givenMemberOf(given: unknown, by: string, option: string, overri
   return ownMemberOf(given, by, option);
 }
 
+/** A member from the default scope, then from a closed list's proposal. */
+export function proposedMemberOf(given: unknown, by: string, option: string, overridesOf: PrefOverridesLookup): unknown {
+  const own = givenMemberOf(given, by, option, overridesOf);
+  if (own !== PREF_NO_MEMBER) return own;
+  const list = overridesOf(by);
+  return proposes(list) && Object.hasOwn(list, option) ? getOwn(list, option) : PREF_NO_MEMBER;
+}
+
 /** The options of `by` that `given` holds something for, as {@link givenMemberOf} has it. */
 function givenOptionsOf(given: unknown, by: string, overridesOf: PrefOverridesLookup): readonly string[] {
   if (!isPrefScope(given)) return proposalsOf(overridesOf, by);
@@ -214,9 +222,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
       const was = ownMemberOf(scope, by, option);
       const nextPath = [...path, { by, option, below, descendantsOnly }];
       const given = givenMemberOf(from, by, option, overridesOf);
-      const list = overridesOf(by);
-      const proposal = !layer && given === PREF_NO_MEMBER && proposes(list) && Object.hasOwn(list, option)
-        ? getOwn(list, option) : PREF_NO_MEMBER;
+      const proposal = !layer && given === PREF_NO_MEMBER ? proposedMemberOf(from, by, option, overridesOf) : PREF_NO_MEMBER;
       const partial = unmet(nextPath).some(isApart);
       const resetTo = partial && given === PREF_NO_MEMBER ? proposal : given;
       const base = !layer && was === PREF_NO_MEMBER && option !== PREF_ELSE && partial && resetTo !== PREF_NO_MEMBER
