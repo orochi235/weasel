@@ -192,6 +192,16 @@ describe('an instant written in a calendar other than the Gregorian', () => {
     expect(readIn(locale, text, fields)).toBeNaN();
   });
 
+  it('reads back historical dates across Japanese eras', () => {
+    const display = instant({ fields: { dateStyle: 'long' }, timeZone: 'UTC' });
+    const options = { locale: 'ja-JP-u-ca-japanese', unit: 'ms' };
+    for (const date of ['1510-07-01', '1653-07-01', '1795-07-01', '1865-06-01']) {
+      const value = Date.parse(date);
+      const text = present(tag(value, display, 'ms'), undefined, options).text;
+      expect(parseAs(text, display, options), text).toBe(value);
+    }
+  });
+
   it('reads a year close to the last a date reaches', () => {
     const numeric: Fields = { year: 'numeric', month: 'numeric', day: 'numeric' };
     const written = (ms: number): string => present(tag(ms, instant({ fields: numeric, timeZone: 'UTC' }), 'ms'), undefined, { locale: 'th-TH' }).text;
