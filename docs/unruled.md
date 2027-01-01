@@ -12651,3 +12651,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (the ruling's direction, scour fix 2642): editable descendants and descendants with open popups handle
   Escape before the callout. An enclosing React handler can also hear that Escape. Taking it at the anchor instead
   would prevent the inner control from handling Escape (ui.components.callout-checkbox-code D83).
+
+
+## Audit scour fix 2646 (2027-01-01): SVG path length
+
+- 2027-01-01 (the fixer's call, scour fix 2646): a zero SVG `pathLength` with an endless initial gap keeps
+  a round or square zero-length dash at the start of each subpath. A butt cap draws no line, and markers
+  are kept. Treating every endless gap as an invisible stroke was the alternative (`svg.properties` D67).
