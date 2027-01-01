@@ -67,6 +67,25 @@ describe('dispatcher — carry', () => {
     });
   });
 
+  it('asks an immediate action’s params and gate only on drop', () => {
+    const params = vi.fn(() => ({}));
+    const enabled = vi.fn(() => true as const);
+    const action: Action = {
+      ...immediate('place'),
+      defaultBinding: { spec: { kind: 'carry' }, opts: { params } },
+      enabled,
+    };
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    const d = createDispatcher();
+    d.handleInput(carry('enter'), ctx);
+    d.resolveAll(carry('move'), ctx);
+    expect(params).not.toHaveBeenCalled();
+    expect(enabled).not.toHaveBeenCalled();
+    expect(d.handleInput(carry('drop'), ctx)).toBe('handled');
+    expect(params).toHaveBeenCalledOnce();
+    expect(enabled).toHaveBeenCalledOnce();
+  });
+
   it('a carry no binding took over the surface can still be taken on release', () => {
     const run = vi.fn();
     // Declines at enter with an empty handle, so the release falls to the next match.

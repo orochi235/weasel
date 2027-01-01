@@ -258,12 +258,17 @@ export function walk(
     // A params thunk is left unread past a winner, since it may read state the winner just changed.
     const unread = shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function';
     const readParams = once(() => paramsOfMatch(match));
+    const actionId = match.binding.actionId;
+    const action = r.actionMap.get(actionId);
+    const fit = action && invokerFit(event, action);
+    if (!shadowed && fit === 'wrong-stage') {
+      if (r.eligible(match)) push({ kind: fit });
+      continue;
+    }
     const bar = gateBar(r, match, shadowed ? undefined : readParams, passed);
     if (bar === 'ineligible') continue;
     if (bar === 'mode' || bar === 'already-passed') { push({ kind: 'barred', reason: bar }); continue; }
     if (unread) { push({ kind: 'not-asked' }); continue; }
-    const actionId = match.binding.actionId;
-    const action = r.actionMap.get(actionId);
     if (!action) {
       if (shadowed) { push({ kind: 'not-asked' }); continue; }
       if (attempt) reportUnregistered(actionId);
@@ -302,9 +307,8 @@ export function walk(
       })
       : true;
     if (enabled !== true) { judged.settled = push({ kind: 'declined', reason: String(enabled) }); continue; }
-    const fit = invokerFit(event, action);
-    if (fit !== 'fits') {
-      if (attempt && fit === 'misbound') reportMisbound(actionId);
+    if (fit === 'misbound') {
+      if (attempt) reportMisbound(actionId);
       judged.settled = push({ kind: fit });
       continue;
     }
