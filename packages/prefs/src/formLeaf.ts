@@ -10,6 +10,7 @@ import { marksAuto, splitInLayer } from './layerHeld';
 import type { PrefReading } from './layerQueries';
 import { canPinEmpty } from './leafRecord';
 import type { PrefsStore } from './store';
+import type { PrefOrigin } from './scopeQueries';
 
 /** Why a row can't be edited in the form's scope. */
 export type PrefScopeHeld =
@@ -34,6 +35,13 @@ export interface FormLeaf extends PrefReading {
   held?: PrefScopeHeld;
 }
 
+/** Whether the origin comes from what the form's layer stores. */
+export function suppliedHere(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, origin: PrefOrigin): boolean {
+  if (places.layered) return origin.layer !== undefined && origin.layer === places.layer?.name;
+  if (origin.from === 'auto') return places.layer !== undefined && marksAuto(store, path, places.layer.name);
+  return origin.from === 'value';
+}
+
 /** The label of the option or group `id` of the enum at `selector`; the id for any other. */
 export function optionLabel(schema: Pick<FormPlaces, 'leaves'>, selector: string, id: string): string {
   const leaf = schema.leaves.get(selector) as PrefEnum | undefined;
@@ -47,7 +55,7 @@ const pinnedOnto = (store: PrefsStore<PrefGroup>, path: string, leaf: PrefLeaf):
 
 /** The option of an outer selector that an edit of the leaf at the form's place would be hidden behind: the nearest of each
  *  selector's current one and those it follows to hold a value there, or to be given one by the schema. */
-function outerHolding(store: PrefsStore<PrefGroup>, path: string, place: LeafPlace): { selector: string; option: string } | undefined {
+function outerHolding(store: PrefsStore<PrefGroup>, path: string, place: LeafPlace, layered: boolean): { selector: string; option: string } | undefined {
   const { leaf, split, read } = place;
   const { outer } = split!;
   if (outer.length === 0) return undefined;
@@ -58,14 +66,14 @@ function outerHolding(store: PrefsStore<PrefGroup>, path: string, place: LeafPla
 
   // Where the schema's own walk ends, one layer of several stops.
   const given = new Map<string, string>();
-  let schema: unknown = layer === undefined ? undefined : prefScopedDefault(leaf);
+  let schema: unknown = layered ? prefScopedDefault(leaf) : undefined;
   while (isPrefScope(schema)) {
     const supplier = prefScopeSupplier(schema, currentOf(schema.$by), lists, store.chainOf);
     given.set(schema.$by, supplier.option);
     schema = supplier.value;
   }
   // A write splits a value as the leaf declares, so one split otherwise holds nothing apart for the option of a selector.
-  let held: unknown = layer === undefined ? store.scope(path as never) ?? pinnedOnto(store, path, leaf) : splitInLayer(store, path, layer);
+  let held: unknown = layered ? splitInLayer(store, path, layer!) : store.scope(path as never) ?? pinnedOnto(store, path, leaf);
   for (const by of outer) {
     const current = currentOf(by);
     const list = prefOverridesOf(leaf, by);
@@ -85,7 +93,7 @@ function heldAt(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, 
   const list = prefOverridesOf(place.leaf, selector!);
   if (asked !== PREF_ELSE && (asked !== option || (list && !prefOverrideOptions(list).includes(asked)))) return { held: { why: 'unlisted', option: from } };
   if (option !== PREF_ELSE && store.isAuto(path as never, { layer: place.read.layer })) return { held: { why: 'auto' } };
-  const outer = outerHolding(store, path, place);
+  const outer = outerHolding(store, path, place, places.layered);
   if (!outer) return {};
   const name = places.leaves.get(outer.selector)?.name ?? outer.selector;
   return { held: { why: 'selector', selector: name, option: optionLabel(places, outer.selector, outer.option) } };

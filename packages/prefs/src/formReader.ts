@@ -126,7 +126,7 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
     }
     const set = (): void => store.set(path as never, value as never, edit);
     const layer = edit?.layer;
-    if (layer === undefined || !store.isAuto(path as never, { layer })) return set();
+    if (!current().places.layered || layer === undefined || !store.isAuto(path as never, { layer })) return set();
     store.batch(() => {
       store.setAuto(path as never, false, { layer });
       set();

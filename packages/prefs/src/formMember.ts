@@ -144,12 +144,13 @@ function readsApart(store: PrefsStore<PrefGroup>, places: FormPlaces, target: Ta
   const { from, at: came, layer: supplier } = store.origin(path as never, { at, layer });
   if (isPast(getOwn(came, selector))) {
     if (from === 'auto') return true;
-    if (layer === undefined || supplier !== undefined) return supplier === layer;
+    if (!places.layered) return true;
+    if (supplier !== undefined) return supplier === layer;
     // The schema's value, at an option that a layer behind may be the only one to name.
     return isPastIn([]) || isPastIn([stored]);
   }
   if (from !== 'auto') return false;
-  if (layer !== undefined) return isPastIn([]);
+  if (places.layered) return isPastIn([]);
   // One layer's first write keeps a plain auto value only at an option a list proposes one for.
   const auto = leaf.auto?.value;
   const list = lists(selector);
