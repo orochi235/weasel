@@ -34,16 +34,24 @@ describe.each([
     a.animator.tween({ target: table.target(0), from: [-20, -20], to: [30, 30], ms: 200, easing: linear });
     a.animator.decay({ target: table.target(2), velocity: [400, -300], friction: 0.5 });
     // B: row 1 held at half weight under a tween, and row 3 held by its own holdRows.
-    b.animator.hold({ target: table.target(1), value: [50, 50], weight: 0.5 });
+    let asked = 0;
+    b.animator.hold({
+      target: table.target(1),
+      value: () => { asked += 1; return [50 + asked, 50]; },
+      weight: 0.5,
+    });
     const bTween = b.animator.tween({ target: table.target(1), from: [0, 0], to: [40, 40], ms: 300, easing: linear });
     const bRows = b.animator.holdRows({ table, rows: [3] });
     const aRows = a.animator.holdRows({ table, rows: [2] });
     agrees(table, rounding, 'start');
     for (let i = 1; i <= 8; i++) {
       const t = i * 20;
+      const before = asked;
       a.at(t);
+      expect(asked).toBe(before);
       agrees(table, rounding, `A at ${t}`);
       b.at(t + 5);
+      expect(asked).toBeGreaterThan(before);
       agrees(table, rounding, `B at ${t + 5}`);
       bRows.values.set([90 + i, 90 - i], 6);
       bRows.touch();

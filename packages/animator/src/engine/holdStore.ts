@@ -1,3 +1,4 @@
+import type { TargetOwner } from '../target';
 import { ADD, createFold, MIX, REPLACE, type FoldLayer, type HoldComposite } from './holdFold';
 
 /**
@@ -57,7 +58,7 @@ export interface HoldStore {
   /** Drops `layer`, which holds no row. */
   drop(layer: HoldLayer): void;
   /** Asks the sources of every row held by a hold that is not fixed, and folds those rows. */
-  frame(): void;
+  frame(owner?: TargetOwner): void;
   /** Asks `row`'s sources and folds it against its committed value now. */
   refold(row: number): void;
   /** Folds `row`'s holds against `committed` from `at`, leaving out `skip`: what they add to
@@ -117,6 +118,34 @@ function ask(l: Layer, row: number, n: number): void {
   if (src.value && share(l.weights[row]!) > 0 && src.value(l.values, row * n) === false) l.weights[row] = 0;
 }
 
+interface HoldRowOwners {
+  alone(owner: TargetOwner): boolean;
+  owns(owner: TargetOwner, row: number): boolean;
+}
+
+function sampleRows(
+  layers: readonly Layer[], n: number, pass: number, store: { folded: Int32Array }, settle: (row: number) => void,
+  owners: HoldRowOwners | undefined, owner: TargetOwner | undefined,
+): void {
+  if (!owner || !owners || owners.alone(owner)) {
+    for (const l of layers) for (const row of l.asked) ask(l, row, n);
+    for (const l of layers) for (const row of l.asked) {
+      if (store.folded[row] === pass) continue;
+      store.folded[row] = pass;
+      settle(row);
+    }
+    return;
+  }
+  for (const l of layers) for (const row of l.asked) {
+    if (owners.owns(owner, row)) ask(l, row, n);
+  }
+  for (const l of layers) for (const row of l.asked) {
+    if (store.folded[row] === pass || !owners.owns(owner, row)) continue;
+    store.folded[row] = pass;
+    settle(row);
+  }
+}
+
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
  *  are angles, where holds meet at the direction they average to; `rotations` the first axis of
  *  each block of four that is a unit quaternion, where they meet along the arcs between them and
@@ -124,6 +153,7 @@ function ask(l: Layer, row: number, n: number): void {
 export function createHoldStore(
   axes: number, rows: number, read: (row: number, out: Float64Array, at: number) => void,
   angles?: readonly number[], rotations?: readonly number[],
+  owners?: HoldRowOwners,
 ): HoldStore {
   const n = axes;
   const blocks = rotations && rotations.length > 0 ? Int32Array.from(rotations) : null;
@@ -229,17 +259,8 @@ export function createHoldStore(
       store.cover.fill(0, row * n, (row + 1) * n);
     },
     drop,
-    frame() {
-      for (const l of layers) for (const row of l.asked) ask(l, row, n);
-      // A row asked in two layers is folded once.
-      pass += 1;
-      for (const l of layers) {
-        for (const row of l.asked) {
-          if (store.folded[row] === pass) continue;
-          store.folded[row] = pass;
-          settle(row);
-        }
-      }
+    frame(owner) {
+      sampleRows(layers, n, ++pass, store, settle, owners, owner);
     },
     refold(row) {
       for (const l of layers) if (l.has[row]) ask(l, row, n);

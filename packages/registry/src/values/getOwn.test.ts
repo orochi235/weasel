@@ -79,6 +79,18 @@ describe('hasOwnKey', () => {
     else expectTypeOf(key).toEqualTypeOf<string>();
   });
 
+  it('keeps both branches wide on optional and mixed tables', () => {
+    const optional: { label?: string } = {};
+    const mixed: { label?: string; count: number } = { count: 1 };
+    const key = 'label' as 'label' | 'count' | 'other';
+    expect(hasOwnKey(optional, key)).toBe(false);
+    expect(hasOwnKey(mixed, 'count')).toBe(true);
+    if (hasOwnKey(optional, key)) expectTypeOf(key).toEqualTypeOf<'label' | 'count' | 'other'>();
+    else expectTypeOf(key).toEqualTypeOf<'label' | 'count' | 'other'>();
+    if (hasOwnKey(mixed, key)) expectTypeOf(key).toEqualTypeOf<'label' | 'count' | 'other'>();
+    else expectTypeOf(key).toEqualTypeOf<'label' | 'count' | 'other'>();
+  });
+
   it('still narrows both branches on a table of literal keys', () => {
     const table = { light: 1, dark: 2 } as const;
     const key = 'light' as 'light' | 'dark' | 'dim';

@@ -1,5 +1,7 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import { createTarget, type Target } from './target';
+import { each } from './engine/table';
+import { quietRegistry, teardownRegistry } from './teardown';
+import { createTarget, stateOf, type Target } from './target';
 
 /** A stroke trim's window edges as fractions of the path, as `Stroke.trim`'s bare numbers are:
  *  of the length or the anchor range, by the stroke's own `pace`. An edge left out keeps the
@@ -20,8 +22,8 @@ interface EdgeSlot {
   value: number;
   /** False until an animation commits. */
   painted: boolean;
-  /** Whether an animation moved it when {@link TrimOverrideRegistry.version} last looked. */
-  moving: boolean;
+  /** The value last sampled for the version while the slot was moving. */
+  sampled: number | undefined;
   released: boolean;
   /** Committed bare, with nothing moving it: subscribers hear of it once the commit has shown it. */
   bare: boolean;
@@ -37,6 +39,7 @@ export class TrimOverrideRegistry {
   private readonly slots = new Map<string, NodeSlots>();
   private readonly listeners = createEmitter();
   private _version = 0;
+  private quiet = false;
 
   /** Paints `override`'s edges over `id`'s trim. One giving neither edge drops `id`'s override
    *  from `set`, as nothing then paints; its targets stay. */
@@ -69,6 +72,35 @@ export class TrimOverrideRegistry {
     const removed = this.map.size > 0;
     this.map.clear();
     if (released || removed) this.changed();
+  }
+
+  [quietRegistry](run: () => void): void {
+    const quiet = this.quiet;
+    this.quiet = true;
+    try { run(); } finally { this.quiet = quiet; }
+  }
+
+  [teardownRegistry](notify: boolean): void {
+    const slots = [...this.slots.values()].flatMap((node) => EDGES.flatMap((edge) => node[edge] ?? []));
+    const changed = this.map.size > 0 || slots.some((slot) => slot.painted || slot.target.active);
+    for (const { target } of slots) stateOf(target).closed = true;
+    each([
+      () => each(slots, ({ target }) => target.stop()),
+      () => {
+        for (const node of this.slots.values()) for (const edge of EDGES) {
+          const slot = node[edge];
+          if (!slot) continue;
+          stateOf(slot.target).closed = true;
+          slot.released = true;
+        }
+        this.slots.clear();
+        this.map.clear();
+        if (changed) {
+          this._version++;
+          if (notify && !this.quiet) this.listeners.emit();
+        }
+      },
+    ], (step) => step());
   }
 
   /** What paints on `id`'s edges now: see {@link resolve}. */
@@ -104,7 +136,7 @@ export class TrimOverrideRegistry {
     let node = this.slots.get(id);
     const held = node?.[edge];
     if (held) return held.target;
-    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, moving: false, released: false, bare: false };
+    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, sampled: undefined, released: false, bare: false };
     const live = (): void => {
       if (state.released) throw new Error(`trim overrides: ${id}'s ${edge} target was released`);
     };
@@ -148,6 +180,7 @@ export class TrimOverrideRegistry {
     delete node[edge];
     if (!node.start && !node.end) this.slots.delete(id);
     slot.released = true;
+    stateOf(slot.target).closed = true;
     return slot.painted;
   }
 
@@ -178,8 +211,10 @@ export class TrimOverrideRegistry {
     for (const node of this.slots.values()) {
       for (const edge of EDGES) {
         const slot = node[edge];
-        if (!slot || slot.target.active === slot.moving) continue;
-        slot.moving = slot.target.active;
+        if (!slot) continue;
+        const value = slot.target.active ? slot.target.read() : undefined;
+        if (Object.is(value, slot.sampled)) continue;
+        slot.sampled = value;
         this._version++;
       }
     }
@@ -188,7 +223,7 @@ export class TrimOverrideRegistry {
 
   private changed(): void {
     this._version++;
-    this.listeners.emit();
+    if (!this.quiet) this.listeners.emit();
   }
 }
 

@@ -57,6 +57,8 @@ describe.each(['set', 'cancel'] as const)('a row removed while its %s callback r
     const { animator, at } = removing(from, (t, row, target, a) => {
       expect(() => t.target(row)).toThrow(/being removed/);
       expect(() => t.set(row, [3])).toThrow(/being removed/);
+      expect(() => target.commit([3])).toThrow(/removed/);
+      expect(a.canMove(target)).toBe(false);
       expect(() => a.tween({ target, to: [20], ms: 100 })).toThrow(/removed/);
       expect(() => a.hold({ target, value: [20] })).toThrow(/removed/);
     });

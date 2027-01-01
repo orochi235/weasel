@@ -99,9 +99,8 @@ function spread(input: BandInput, covers: ReadonlyMap<number, Cover>, los: numbe
     const ks = Array.from({ length: g - f }, (_, i) => f + i);
     const least = ks.reduce((sum, k) => sum + minGaps[k]!, 0);
     const usual = ks.reduce((sum, k) => sum + gaps[k]!, 0);
+    const slack = usual - least;
     const share = (k: number): number => {
-      if (room >= usual) return gaps[k]! + (usual > 0 ? ((room - usual) * gaps[k]!) / usual : (room - usual) / ks.length);
-      const slack = usual - least;
       return minGaps[k]! + (slack > EPS ? ((room - least) * (gaps[k]! - minGaps[k]!)) / slack : (room - least) / ks.length);
     };
     for (let k = f + 1; k < g; k++) los[k] = hiOf(k - 1, los[k - 1]!) + share(k - 1);

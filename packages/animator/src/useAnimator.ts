@@ -4,6 +4,7 @@ import type { Clock } from '@weasel-js/clock';
 import { type ColorOverrideRegistry, createColorOverrideRegistry } from './colorRegistry';
 import { type TrimOverrideRegistry, createTrimOverrideRegistry } from './trimRegistry';
 import { createAnimatorCore, type AnimatorCore } from './engine/core';
+import { guardStarts } from './engine/guardStarts';
 import { tearDown } from './teardown';
 import type { Animator } from './types';
 import type { UseAnimatorOptions } from './useAnimatorOptions';
@@ -108,12 +109,16 @@ export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
     return handle.onFrame(() => { if (core.api.isActive()) follow(handle.clock); });
   }, [core, handle, follow, frameLoopRef]);
 
-  const { api } = core;
+  const finalizing = useRef(false);
+  const api = useMemo(() => guardStarts(core.api, () => finalizing.current, core.nextId), [core]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      tearDown({ cancelAll: core.cancelOnUnmount }, colorOverrides, trimOverrides);
+      tearDown(core.cancelOnUnmount, colorOverrides, trimOverrides, (finish) => {
+        finalizing.current = true;
+        try { finish(); } finally { finalizing.current = false; }
+      });
     };
   }, [core, colorOverrides, trimOverrides]);
 

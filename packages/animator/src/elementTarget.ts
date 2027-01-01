@@ -1,4 +1,4 @@
-import type { AxisPaths } from './axisNames';
+import type { AxisPaths, ExplicitAxisPaths } from './axisNames';
 import { createTarget, stateOf, type Target, type TargetAxes, type TargetState } from './target';
 
 /** CSS for one value, by property as `Element.animate` takes a keyframe's: camelCase
@@ -121,12 +121,15 @@ function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>):
  * and whose CSS is all compositor properties, is handed to `Element.animate` and runs off the
  * main thread. Given `axes` with `names`, the target answers to those names, as `createTarget`'s does.
  */
+export function createElementTarget<
+  T, const N extends string = string, const P extends readonly (readonly string[])[] = readonly (readonly string[])[],
+>(opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> & { paths: P } }): Target<T, ExplicitAxisPaths<N, P>>;
 export function createElementTarget<T, const N extends string = string>(
   opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> },
 ): Target<T, AxisPaths<N>>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T> {
-  const { element, style } = opts;
+  const { element } = opts;
   let held = opts.value as T;
   if (!opts.get !== !opts.set) {
     throw new Error(`createElementTarget: give \`get\` and \`set\` together, not \`${opts.get ? 'get' : 'set'}\` alone`);
@@ -142,11 +145,11 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   if (!(sampleRate > 0 && sampleRate < Infinity)) {
     throw new RangeError(`createElementTarget: sampleRate is a positive number of keyframes a second, not ${sampleRate}`);
   }
-  const get = opts.get ?? (() => held);
-  const set = opts.set ?? ((v: T) => { held = v; });
+  const get = opts.get ? () => opts.get!() : () => held;
+  const set = opts.set ? (v: T) => opts.set!(v) : (v: T) => { held = v; };
   /** The properties it last wrote: a value whose CSS leaves one out takes it off the element. */
   const written = new Set<string>();
-  const css = (v: unknown): ElementStyle => flattenStyle(style(v as T));
+  const css = (v: unknown): ElementStyle => flattenStyle(opts.style(v as T));
   const write = (v: unknown): void => writeStyle(element, css(v), written);
   const target = createTarget<T>({ get, set, axes: opts.axes, show: write });
   bindings.set(stateOf(target) as unknown as TargetState, {

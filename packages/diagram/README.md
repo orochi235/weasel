@@ -667,6 +667,7 @@ at a quarter of `rankGap` (plus cluster insets), or a cluster's box would cover 
 pin outside the cluster. In practice that is a pin dragged level with, or past,
 the rank beside it. Such a pin stays put without the layout being built around
 it; `layeredPlan` names it in `unheld`.
+If keeping a later pin would reverse the members of an ordered cluster, that pin is reported as unheld.
 
 `force` is the exception to the second half of that: it is an iterative
 relaxation seeded from the current positions, so re-running it keeps relaxing.

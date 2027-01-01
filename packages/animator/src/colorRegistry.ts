@@ -1,5 +1,7 @@
 import { createEmitter, sameList } from '@weasel-js/registry';
-import type { Target } from './target';
+import { each } from './engine/table';
+import { quietRegistry, teardownRegistry } from './teardown';
+import { stateOf, type Target } from './target';
 import { createTargetTable, type TargetTable } from './targetTable';
 
 /** Which of a node's two per-anchor color arrays an override applies to. */
@@ -28,8 +30,8 @@ interface ColorSlot {
   readonly length: number;
   /** False until an animation commits, and again once what it painted is dropped. */
   painted: boolean;
-  /** Whether an animation moved it when {@link ColorOverrideRegistry.version} last looked. */
-  moving: boolean;
+  /** The row last sampled for the version while it was moving. */
+  sampled: number[] | undefined;
 }
 
 /** Every slot of one length: a table whose rows are that many numbers, and who holds each row. */
@@ -49,6 +51,7 @@ export class ColorOverrideRegistry {
   private readonly tables = new Map<number, ColorTable>();
   private readonly listeners = createEmitter();
   private _version = 0;
+  private quiet = false;
 
   /** Paints `override` over `id`'s `channel`. An array is kept as it is now: edited in place
    *  afterward, it is set again to repaint. */
@@ -98,6 +101,31 @@ export class ColorOverrideRegistry {
     const removed = this.map.size > 0;
     this.map.clear();
     if (released || removed) this.changed();
+  }
+
+  [quietRegistry](run: () => void): void {
+    const quiet = this.quiet;
+    this.quiet = true;
+    try { run(); } finally { this.quiet = quiet; }
+  }
+
+  [teardownRegistry](notify: boolean): void {
+    const slots = [...this.tables.values()].flatMap((at) => at.rows.flatMap((slot) => slot ?? []));
+    const changed = this.map.size > 0 || slots.some(paints);
+    const targets = slots.map((slot) => slot.table.target(slot.row));
+    for (const target of targets) stateOf(target).closed = true;
+    each([
+      () => each(targets, (target) => target.stop()),
+      () => each([...this.tables.values()].flatMap((at) => at.rows.flatMap((slot) => slot ?? [])), (slot) => this.drop(slot)),
+      () => {
+        this.slots.clear();
+        this.map.clear();
+        if (changed) {
+          this._version++;
+          if (notify && !this.quiet) this.listeners.emit();
+        }
+      },
+    ], (step) => step());
   }
 
   /** What `set` stored for `id`'s `channel`; failing that, the colors its {@link target} paints. */
@@ -152,7 +180,7 @@ export class ColorOverrideRegistry {
     let node = this.slots.get(id);
     const at = this.tableOf(length);
     const row = at.table.add(new Float64Array(length));
-    const slot: ColorSlot = { table: at.table, row, length, painted: false, moving: false };
+    const slot: ColorSlot = { table: at.table, row, length, painted: false, sampled: undefined };
     at.rows[row] = slot;
     if (!node) {
       node = {};
@@ -261,10 +289,7 @@ export class ColorOverrideRegistry {
     for (const at of this.tables.values()) {
       for (const slot of at.rows) {
         if (!slot) continue;
-        const moving = slot.table.target(slot.row).active;
-        if (moving === slot.moving) continue;
-        slot.moving = moving;
-        this._version++;
+        if (sampleColor(slot)) this._version++;
       }
     }
     return this._version;
@@ -272,13 +297,35 @@ export class ColorOverrideRegistry {
 
   private changed(): void {
     this._version++;
-    this.listeners.emit();
+    if (!this.quiet) this.listeners.emit();
   }
 }
 
 /** An empty {@link ColorOverrideRegistry}. */
 export function createColorOverrideRegistry(): ColorOverrideRegistry {
   return new ColorOverrideRegistry();
+}
+
+function sampleColor(slot: ColorSlot): boolean {
+  if (!slot.table.target(slot.row).active) {
+    if (!slot.sampled) return false;
+    slot.sampled = undefined;
+    return true;
+  }
+  if (!slot.sampled) {
+    slot.sampled = shownOf(slot);
+    return true;
+  }
+  const { shown } = slot.table;
+  const start = slot.row * slot.length;
+  let changed = false;
+  for (let i = 0; i < slot.length; i++) {
+    const value = shown[start + i]!;
+    if (Object.is(slot.sampled[i], value)) continue;
+    changed = true;
+    slot.sampled[i] = value;
+  }
+  return changed;
 }
 
 /** Whether `slot` paints: an animation committed it, or one moves it now, as a hold or a coast
