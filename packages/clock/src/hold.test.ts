@@ -483,3 +483,10 @@ it('counts an origin-only move on an unseekable clock without dropping the pass 
     moved: true,
   });
 });
+
+it('uses the recorded loop to split a legacy position', () => {
+  const h = createClock({ duration: 1000, origin: 100, loop: 2 });
+  const hold = holdPosition(h, { elapsed: 1000, measured: 1000, shownOrigin: 0, loop: false });
+  expect(h.clock.elapsed).toBe(900);
+  expect(hold.pending()).toBeNull();
+});

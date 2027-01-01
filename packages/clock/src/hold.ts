@@ -57,7 +57,7 @@ export function holdAt(handle: ClockHandle, shown: number | null): PlayheadHold 
 /** A recorded position `holdPosition` holds at. */
 export type HeldPosition = Pick<
   ClockPosition,
-  'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin' | 'pass' | 'shownOrigin'
+  'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin' | 'loop' | 'pass' | 'shownOrigin'
 >;
 
 /**
@@ -163,7 +163,7 @@ function sourceOf(start: RunSpan, at: HeldPosition): (clock: RunSpan) => Source 
 
 /** `at` split into its pass and the time into it, counted in `duration`, on `clock`'s run (`recordedPlace`). */
 function split(at: HeldPosition, duration: number, origin: number, clock: RunSpan): Source {
-  return { duration, origin, ...recordedPlace(at, duration, passesOf(clock.loop)) };
+  return { duration, origin, ...recordedPlace(at, duration, passesOf(at.loop ?? clock.loop)) };
 }
 
 /** Where `source` stands on `clock`'s span: the same pass, and the same time shown in it, clamped to the pass; and
