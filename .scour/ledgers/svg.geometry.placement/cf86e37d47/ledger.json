@@ -1,0 +1,770 @@
+{
+ "area": "svg.geometry.placement",
+ "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+ "files": [
+  "packages/svg/src/geometry/pathNode.ts",
+  "packages/svg/src/geometry/placeBox.ts",
+  "packages/svg/src/geometry/placeBoxNode.ts",
+  "packages/svg/src/geometry/textPaints.ts",
+  "packages/svg/src/geometry/transform.ts",
+  "packages/svg/src/geometry/userScale.ts",
+  "packages/svg/src/geometry/writtenAlike.ts",
+  "packages/svg/src/geometry/writtenSlack.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.49306,
+   "minutes": 2.665,
+   "at": "2026-12-28T08:26:41.566Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4193592,
+   "minutes": 2.1794499999999997,
+   "at": "2026-12-28T08:29:10.098Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5168859,
+   "minutes": 2.5313833333333333,
+   "at": "2026-12-28T08:31:44.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5460906000000001,
+   "minutes": 2.8674166666666667,
+   "at": "2026-12-28T08:34:40.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A small edit to a distant painted box is accepted as writer rounding",
+   "where": "packages/svg/src/geometry/writtenAlike.ts:14 (close)",
+   "severity": "medium",
+   "scenario": "Move the background rectangle of a marked group box at x=100000 and width 20 by 0.5 units right, leaving the explicit scene box unchanged. The geometry comparison accepts the changed x because it allows about one unit of error there. The original metadata pose passes, and the resulting group background loses the edit even though six-decimal output and float32 at that coordinate distinguish the two positions.",
+   "size": "design",
+   "cause": "comparison tolerance grows with absolute position",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "svg.geometry",
+    "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+    "id": "D21",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/svg/src/geometry/writtenAlike.ts",
+    "packages/svg/src/geometry/framedPath.ts",
+    "packages/svg/src/geometry/farBox.test.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Matching infinities fail the painted-box comparison",
+   "where": "packages/svg/src/geometry/writtenAlike.ts:14 (close)",
+   "severity": "low",
+   "scenario": "Draft a marked group whose border has per-vertex widths and varyingWidthJoinThreshold: Infinity to keep the requested joins. The reconstructed border carries the same threshold, but Infinity minus Infinity is NaN, so the unchanged box fails comparison and remains a separate path instead of becoming the group's border. A finite threshold compared to Infinity also gives the opposite error because the difference and tolerance are both Infinity.",
+   "fix": [
+    "packages/svg/src/geometry/writtenAlike.ts"
+   ],
+   "size": "line",
+   "cause": "using relative subtraction for non-finite values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry",
+    "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+    "id": "D29",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A singular SVG transform leaves text and images visible at full size",
+   "where": "packages/svg/src/geometry/placeBox.ts:103 (placeNode)",
+   "severity": "medium",
+   "scenario": "Import an SVG with a normal image or text label under a group with transform=\"translate(100 100) scale(0)\". The SVG renders no image or text there. The parser moves the node's center to (100,100) and leaves its size and font metrics intact, so the supposedly collapsed content appears at full size in the draft and in re-export.",
+   "fix": [
+    "packages/svg/src/read/readImage.ts",
+    "packages/svg/src/textRead/readText.ts",
+    "packages/svg/src/geometry/bakeTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "representing a singular transform as a translation of the original full-size box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry",
+    "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+    "id": "D31",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "SVG number lists accept malformed decimals without a separator",
+   "where": "packages/svg/src/geometry/transform.ts:36 (readNumbers)",
+   "severity": "low",
+   "scenario": "Import a shape with transform=\"translate(10.5.5)\" or an SVG with viewBox=\"0 0 100.5.5\". The scanner splits the malformed decimal at the second dot and supplies the required arity, so it moves the shape or sets the viewport. These number lists require comma or whitespace separators and should be rejected. The separator elision allowed in path data does not apply here.",
+   "size": "function",
+   "cause": "path-data tokenization applied to attribute number lists",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry",
+    "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+    "id": "D38",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Finite transform arguments can yield a nonfinite matrix with no warning",
+   "where": "packages/svg/src/transform.ts:113 (parseTransform)",
+   "severity": "low",
+   "scenario": "Import a shape with transform=\"scale(1e200) scale(1e200)\". Both arguments pass the finite-number check, but composing the scales overflows. The parser returns a matrix with infinite coefficients instead of ignoring the unusable transform with a warning, allowing nonfinite coordinates into the imported geometry.",
+   "size": "line",
+   "cause": "no finite check after multiplying transforms",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_5",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_4",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D31",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_3",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D14",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Serializing a matrix rounds small scale factors to zero",
+   "where": "packages/svg/src/transform.ts:180 (formatMatrix)",
+   "severity": "low",
+   "scenario": "Serialize a group that maps child artwork spanning 100,000,000 source units through a horizontal scale of 0.0000004. Its child should span 40 document units, but the emitted matrix rounds the scale to zero and collapses the artwork. Large-coordinate source drawings can use small coefficients without having small visible effects.",
+   "fix": [
+    "packages/svg/src/transform.ts"
+   ],
+   "size": "line",
+   "cause": "fixed decimal precision for affine coefficients",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_5",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_4",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D36",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_3",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D21",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Scaling close to 1 can be silently dropped when a matrix is read as a pure rotation",
+   "where": "packages/svg/src/transform.ts:159 (decomposeRotation)",
+   "severity": "low",
+   "scenario": "Parse a rect centered at the origin and 100,000 units wide with `transform=\"scale(1.00004)\"`. The determinant is within 0.0001 of one and the pivot requires no translation, so the helper returns angle zero and the parser leaves the width at 100,000 instead of 100,004.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/placeBox.ts"
+   ],
+   "size": "function",
+   "cause": "a fixed coefficient tolerance accepts visible geometry changes as rotation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_5",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_4",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D37",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_3",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D22",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "SVG import accepts and applies transform functions whose names are wrongly capitalized",
+   "where": "packages/svg/src/transform.ts:102 (parseTransform)",
+   "severity": "low",
+   "scenario": "Import an element with transform=\"Scale(2)\". SVG transform function names in the attribute are case-sensitive. The parser lowercases the token and scales the object instead of ignoring the invalid list and warning.",
+   "size": "function",
+   "cause": "case-sensitive transform names normalized before validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_5",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_4",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D41",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_3",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D29",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Transform parsing accepts a trailing comma.",
+   "where": "packages/svg/src/transform.ts:37 (parseTransform)",
+   "severity": "low",
+   "scenario": "Parse transform=\"scale(2),\" → the function absorbs the final comma and scales the geometry even though the transform list ends with a separator and should be ignored.",
+   "size": "function",
+   "cause": "optional separator consumed by last function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_5",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D45",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_4",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D44",
+       "sightings": [],
+       "from": {
+        "area": "svg.smil",
+        "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+        "id": "D80",
+        "sightings": [
+         6
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The multiply helper's documentation states the transform order backwards",
+   "where": "packages/svg/src/transform.ts:12 (multiply)",
+   "severity": "low",
+   "scenario": "A caller following the helper comment passes a translation by 10 as a and a scale by 2 as b, expecting the origin to land at 20. The re-exported geom helper applies b first and lands it at 10.",
+   "size": "line",
+   "cause": "reversed composition contract in the doc comment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_5",
+      "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+      "id": "D53",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A centered affine transform that is not a pure rotation can be treated as a rotation, so the node is placed wrongly",
+   "where": "packages/svg/src/placeBox.ts:112 (placeNode)",
+   "severity": "medium",
+   "scenario": "Import an image at x=-10000, y=-10000 with width and height 20000 under matrix(1 0 0.00009 1 0 0) → the rotation shortcut returns zero and the shear disappears, although it moves the top and bottom edges by 0.9 units each.",
+   "fix": [
+    "packages/svg/src/transform.ts",
+    "packages/svg/src/placeBox.ts"
+   ],
+   "size": "function",
+   "cause": "coefficient-only tolerance on the rotation shortcut",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D89",
+      "sightings": [],
+      "from": {
+       "area": "svg.properties",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D27",
+       "sightings": [
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The text box shortcut drops near-uniform stretching, so glyphs lose a small non-uniform scale",
+   "where": "packages/svg/src/placeBox.ts:42 (placeBox)",
+   "severity": "low",
+   "scenario": "Import text under scale(2 2.0002) → the box stretches differently along each axis, but the node receives only the geometric-mean font scale and no residual transform. Glyphs and the box should undergo the same affine map.",
+   "size": "function",
+   "cause": "approximate uniformity check discards the residual",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/placeBox.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D90",
+      "sightings": [],
+      "from": {
+       "area": "svg.properties",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D28",
+       "sightings": [
+        6,
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A small skew can collapse a wide image to zero height",
+   "where": "packages/svg/src/placeBox.ts:37 (placeBox)",
+   "severity": "medium",
+   "scenario": "A 1000 × 1 image at the origin under matrix(10 -0.001 0 1 0 0) takes the axis-aligned shortcut because the skew falls below the relative epsilon. Its opposite corners both have y=0, so the shortcut returns height zero even though the transformed quadrilateral has area 10000.",
+   "size": "function",
+   "cause": "diagonal shortcut uses a relative coefficient tolerance and measures only opposite corners",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.geometry.baked-paint",
+    "commit": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "svg.geometry",
+     "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D126",
+      "sightings": [],
+      "from": {
+       "area": "svg.properties",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D2",
+       "sightings": [
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Box placement treats a transform with a small translation as a pure rotation about the box's center, so the translation is dropped",
+   "where": "packages/svg/src/geometry/placeBox.ts:105 (placeNode)",
+   "severity": "medium",
+   "scenario": "Import an image at x=0 with width and height 0.0001, `preserveAspectRatio=\"none\"`, and `transform=\"translate(0.00008 0)\"` in an SVG whose viewBox is also in those units. The identity check passes control to rotation detection, which accepts the translation as a zero-angle turn under its absolute 0.0001 tolerance. The image stays at x=0 even though it should move 80% of its width.",
+   "size": "function",
+   "cause": "rotation shortcut checks the linear part against the box but uses a fixed absolute tolerance for pivot displacement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/read/parseLeaf.ts",
+    "packages/svg/src/geometry/placeBox.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Formatting a matrix can round an invertible frame into a singular one",
+   "where": "packages/svg/src/geometry/transform.ts:213 (formatMatrix)",
+   "severity": "low",
+   "scenario": "Serialize a group containing artwork with transform `[1, 1, 1, 1.0000004, 0, 0]`, as can result from combining a narrow scale and a turn with shear. The in-memory transform has determinant 0.0000004 and is invertible by the kernel. The written matrix is `matrix(1 1 1 1 0 0)`, which has determinant zero and causes the browser to suppress the artwork.",
+   "size": "function",
+   "cause": "independent decimal rounding does not preserve matrix rank",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/geometry/transform.test.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The framed-text comparison allows too much slack, so edits to the text's clip can be discarded",
+   "where": "packages/svg/src/geometry/writtenAlike.ts:44 (slackOf)",
+   "severity": "low",
+   "scenario": "Export clipped text with a large soft shadow on a short box. Narrow the clip by 0.001 units without changing the text box. A shadow with blur 20000 spreads path bounds past 10000 units and lends more than 0.001 units of Float32 tolerance to the clip at the origin. The clip then matches the regenerated full box, and reopening the file replaces the edited clip with ordinary text overflow clipping.",
+   "size": "function",
+   "cause": "the largest coordinate tolerance in a group is reused for unrelated parts",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Box placement drops shear from text that overflows a zero-width box",
+   "where": "packages/svg/src/geometry/placeBox.ts:42 (placeBox)",
+   "severity": "medium",
+   "scenario": "A text node with a 40×100 outer box, 20 units of padding, default visible overflow, and unwrapped text exports an inner text box of width zero and height 60. Give the exported text `transform=\"skewY(30)\"` and reopen it. The shortcut sees zero horizontal extent, discards the shear, and leaves the visible line level. The glyphs extend to the right of that zero-width box and should slope downward across the line.",
+   "fix": [
+    "packages/svg/src/geometry/placeBoxNode.ts",
+    "packages/svg/src/textRead/readText.ts"
+   ],
+   "size": "function",
+   "cause": "tests for dropping transform components use the text layout box as the extent of the rendered ink",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A rotated image can collapse during import even though its matrix is invertible",
+   "where": "packages/svg/src/geometry/placeBox.ts:42 (placeBox)",
+   "severity": "low",
+   "scenario": "Import an image with width and height 1 and `transform=\"matrix(0 0.000001 -0.000001 0 0 0)\"` in an SVG with a viewBox around the transformed image. The absolute floor on the shortcut tolerance admits both off-diagonal entries, then the shortcut calculates both dimensions from the zero diagonal. The invertible matrix should produce a rotated square of side 0.000001, which the viewBox can display at normal size.",
+   "size": "function",
+   "cause": "absolute skew cutoff admits a fully off-diagonal matrix",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/read/readImage.test.ts"
+   ]
+  }
+ ],
+ "target": 1000,
+ "parent": "svg.geometry",
+ "carried": {
+  "area": "svg.geometry",
+  "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+  "reviewAt": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.6934851999999999,
+    "minutes": 3.9223833333333333,
+    "at": "2026-12-27T11:40:29.864Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.7240114,
+    "minutes": 4.0104999999999995,
+    "at": "2026-12-27T11:44:42.062Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.6629895000000001,
+    "minutes": 3.77475,
+    "at": "2026-12-27T11:48:46.230Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5733349,
+    "minutes": 2.8142,
+    "at": "2026-12-27T11:51:37.907Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5230210000000001,
+    "minutes": 2.3159833333333335,
+    "at": "2026-12-27T11:54:02.391Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   }
+  ],
+  "after": 5,
+  "lines": 1114
+ },
+ "reviewAt": "92718fd02c82f5bc47cb3a55923bb200dbfc789c",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "cf86e37d47f92478386d6e340ca2812e81f4c60a",
+   "to": "92718fd02c82f5bc47cb3a55923bb200dbfc789c",
+   "kept": 1
+  }
+ ],
+ "lines": 699,
+ "firstArea": "svg.geometry_2"
+}
