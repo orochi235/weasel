@@ -144,6 +144,12 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
   const set = (attrs: string, body = 'ABA') =>
     text(`<text font-family="inter" font-size="32" y="40"><tspan ${attrs}>${body}</tspan></text>`);
 
+  it('fits positions using the zero size of inherited runs', () => {
+    const { node, warnings } = text('<text font-family="inter" font-size="0" x="0 50">A<tspan font-size="32">B</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(perGlyph(node)?.[0]).toBe(50);
+  });
+
   it('reads each position as the spacing that puts the glyph there', () => {
     const { node, warnings } = set('x="0 30 50"');
     expect(warnings).toEqual([]);

@@ -61,7 +61,12 @@ export function readRuns(
   // Every run is read, and every line opened, before any is placed: the text's
   // `x` list is folded into spacing by measuring together the runs it reaches.
   const styled = new ChainStyle(el, gradients, leafStyle, textStyle, fontSize, onWarn);
-  const pieces = planLines(el, piecesOf(el, styled, inheritedShift, kept, onWarn), tracker, onWarn, lengthSize);
+  const runsToPlace = piecesOf(el, styled, inheritedShift, kept, onWarn);
+  // The node uses a replacement size when the SVG size is zero.
+  if (lengthSize === 0) {
+    for (const { run } of runsToPlace) if (run.fontSize == null && run.fontScale == null) run.fontScale = 0;
+  }
+  const pieces = planLines(el, runsToPlace, tracker, onWarn, lengthSize);
   const shifts = new TextShifts(el, onWarn, pieces, textStyle, lengthSize);
   let afterText = false;
   for (const { tspan: sp, run, lines, rises } of pieces) {
@@ -88,10 +93,6 @@ export function readRuns(
     afterText = true;
   }
   for (const line of runLines) trimLineEnd(line);
-  // A zero-size text is read at a size of its own, so the runs taking that zero are scaled to nothing.
-  if (lengthSize === 0) {
-    for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
-  }
   const runs = joinLines(runLines, leading, seps);
   const runsFrom = takeRunsFrom(runs);
   return { runs, lead, ...(firstX !== undefined ? { firstX } : {}), ...(runsFrom ? { runsFrom } : {}) };
