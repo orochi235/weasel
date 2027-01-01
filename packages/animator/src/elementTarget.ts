@@ -129,7 +129,7 @@ export function createElementTarget<T, const N extends string = string>(
 ): Target<T, AxisPaths<N>>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T> {
-  const { element, style } = opts;
+  const { element } = opts;
   let held = opts.value as T;
   if (!opts.get !== !opts.set) {
     throw new Error(`createElementTarget: give \`get\` and \`set\` together, not \`${opts.get ? 'get' : 'set'}\` alone`);
@@ -145,11 +145,11 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   if (!(sampleRate > 0 && sampleRate < Infinity)) {
     throw new RangeError(`createElementTarget: sampleRate is a positive number of keyframes a second, not ${sampleRate}`);
   }
-  const get = opts.get ?? (() => held);
-  const set = opts.set ?? ((v: T) => { held = v; });
+  const get = opts.get ? () => opts.get!() : () => held;
+  const set = opts.set ? (v: T) => opts.set!(v) : (v: T) => { held = v; };
   /** The properties it last wrote: a value whose CSS leaves one out takes it off the element. */
   const written = new Set<string>();
-  const css = (v: unknown): ElementStyle => flattenStyle(style(v as T));
+  const css = (v: unknown): ElementStyle => flattenStyle(opts.style(v as T));
   const write = (v: unknown): void => writeStyle(element, css(v), written);
   const target = createTarget<T>({ get, set, axes: opts.axes, show: write });
   bindings.set(stateOf(target) as unknown as TargetState, {

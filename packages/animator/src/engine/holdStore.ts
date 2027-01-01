@@ -124,14 +124,14 @@ interface HoldRowOwners {
 }
 
 function sampleRows(
-  layers: readonly Layer[], n: number, pass: number, folded: Int32Array, settle: (row: number) => void,
+  layers: readonly Layer[], n: number, pass: number, store: { folded: Int32Array }, settle: (row: number) => void,
   owners: HoldRowOwners | undefined, owner: TargetOwner | undefined,
 ): void {
   if (!owner || !owners || owners.alone(owner)) {
     for (const l of layers) for (const row of l.asked) ask(l, row, n);
     for (const l of layers) for (const row of l.asked) {
-      if (folded[row] === pass) continue;
-      folded[row] = pass;
+      if (store.folded[row] === pass) continue;
+      store.folded[row] = pass;
       settle(row);
     }
     return;
@@ -140,8 +140,8 @@ function sampleRows(
     if (owners.owns(owner, row)) ask(l, row, n);
   }
   for (const l of layers) for (const row of l.asked) {
-    if (folded[row] === pass || !owners.owns(owner, row)) continue;
-    folded[row] = pass;
+    if (store.folded[row] === pass || !owners.owns(owner, row)) continue;
+    store.folded[row] = pass;
     settle(row);
   }
 }
@@ -260,7 +260,7 @@ export function createHoldStore(
     },
     drop,
     frame(owner) {
-      sampleRows(layers, n, ++pass, store.folded, settle, owners, owner);
+      sampleRows(layers, n, ++pass, store, settle, owners, owner);
     },
     refold(row) {
       for (const l of layers) if (l.has[row]) ask(l, row, n);
