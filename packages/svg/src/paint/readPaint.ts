@@ -60,7 +60,7 @@ export function readPaint(
     const out: SvgPaint = { kind: 'gradient', paint: opacity != null ? { ...paint, opacity: opacity * (paint.opacity ?? 1) } : paint, ...(map ? { held: map } : {}) };
     // A gradient held in the document's space (`SvgPaint.held`) is kept so where `held` asks; else it is placed in
     // the element's coordinates.
-    return held ? out : settledPaint(out, onWarn);
+    return held ? out : settledPaint(out);
   }
   const out: SvgPaint = { kind: 'solid', color: parsed.color };
   const a = paintAlpha(opacity, parsed.alpha);

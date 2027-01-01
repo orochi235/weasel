@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { paintToLocalUnits, registerFontOutlines, type Paint } from '@weasel-js/core';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { OutlineFace } from '@weasel-js/font';
-import { multiply, poseFrameOf, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
+import { multiply, poseFrameOf, type Affine, type PoseLinear } from '@weasel-js/geom';
 import type { SvgDraftPose } from '../unpack/draftPose';
+import { ellipse, expectEllipse, type Radial } from './ellipse.fixture';
 import { framedContentOf } from './framedPath';
 import { svgLeafFromKit } from '../export/kitLeaf';
 import { parseSvg } from '../read/parse';
@@ -16,19 +17,11 @@ import { warmSvg } from '../write/warm';
 
 // A radial gradient is a circle in the frame it is painted in, which a skew or an uneven scale draws as an
 // ellipse. Each test compares that ellipse: its center and its shape, `r² · M Mᵀ` for a frame `M`.
-type Radial = Extract<Paint, { kind: 'radial-gradient' }>;
 const STOPS = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
 const RADIAL: Radial = { kind: 'radial-gradient', units: 'world', center: { x: 40, y: 45 }, radius: 30, stops: STOPS };
 const INK = { kind: 'solid' as const, color: '#cc0000' };
 const FRAMES: [string, PoseLinear][] = [['an uneven scale', [2, 0, 0, 1]], ['a skew', [1, 0, 0.8, 1]]];
 
-const ellipse = ([a, b, c, d, e, f]: Affine, { center, radius }: Radial): number[] => {
-  const r2 = radius * radius;
-  return [...transformPoint([a, b, c, d, e, f], center.x, center.y), r2 * (a * a + c * c), r2 * (a * b + c * d), r2 * (b * b + d * d)];
-};
-const expectEllipse = (got: number[], want: number[]) => {
-  got.forEach((v, i) => expect(v / Math.max(1, Math.abs(want[i]!))).toBeCloseTo(want[i]! / Math.max(1, Math.abs(want[i]!)), 5));
-};
 const radialOf = (paint: SvgPaint | undefined): Radial => {
   if (paint?.kind !== 'gradient' || paint.paint.kind !== 'radial-gradient') throw new Error('not a radial gradient');
   return paint.paint;

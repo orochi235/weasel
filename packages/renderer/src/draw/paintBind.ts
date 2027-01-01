@@ -10,6 +10,7 @@ import { getTexture, isOwnedTextureId } from '../textures/registerTexture';
 import { declaredPrograms, programName, type ProgramKey } from '../shaders/kindPrograms';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
+import { beforeTransform } from '../gradientShape';
 import { patternTileSpace } from '../math/patternSpace';
 import type { DrawContext } from './drawContext';
 import { drawModel, setAlphaUniform, setFragmentOrigin, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
@@ -184,7 +185,8 @@ export function bindGradient(
   model: GlMat3,
 ): ShaderProgram | null {
   // Measured from the gradient's own start or center.
-  const aboutStart = spaceInverseAbout(ctx, fill.units, fill.kind === 'linear-gradient' ? fill.from : fill.center);
+  const about = spaceInverseAbout(ctx, fill.units, fill.kind === 'linear-gradient' ? fill.from : fill.center);
+  const aboutStart = about && (fill.kind === 'linear-gradient' ? about : beforeTransform(about, fill.transform));
   if (!aboutStart) return null;
   const row = ctx.gradRamps.upload(fill);
 

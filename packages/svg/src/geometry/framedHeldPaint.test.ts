@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { paintToLocalUnits, type Paint } from '@weasel-js/core';
-import { identity, multiply, poseFrameOf, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
+import { identity, multiply, poseFrameOf, type PoseLinear } from '@weasel-js/geom';
 import type { SvgDraftPose } from '../unpack/draftPose';
+import { ellipse, expectEllipse, type Radial } from './ellipse.fixture';
 import { framedContentOf } from './framedPath';
 import { svgLeafFromKit } from '../export/kitLeaf';
 import { parseSvg } from '../read/parse';
@@ -13,20 +14,12 @@ import { svgNodesToKitDrafts } from '../unpack/unpack';
 // A path whose stroke keeps a frame holds the gradient in the document's coordinates, and the file states the
 // frame's inverse on the gradient, so the element's transform undoes it. Each test compares the ellipse drawn:
 // its center and its shape, `r² · M Mᵀ` for the map `M` from the gradient's coordinates to the document's.
-type Radial = Extract<Paint, { kind: 'radial-gradient' }>;
 const STOPS = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
 const RADIAL: Radial = { kind: 'radial-gradient', units: 'world', center: { x: 40, y: 45 }, radius: 30, stops: STOPS };
 const INK = { kind: 'solid' as const, color: '#cc0000' };
 const IDENTITY = identity();
 const CIRCLE = ellipse(IDENTITY, RADIAL);
 
-function ellipse([a, b, c, d, e, f]: Affine, { center, radius }: Radial): number[] {
-  const r2 = radius * radius;
-  return [...transformPoint([a, b, c, d, e, f], center.x, center.y), r2 * (a * a + c * c), r2 * (a * b + c * d), r2 * (b * b + d * d)];
-}
-const expectEllipse = (got: number[], want: number[]) => {
-  got.forEach((v, i) => expect(v / Math.max(1, Math.abs(want[i]!))).toBeCloseTo(want[i]! / Math.max(1, Math.abs(want[i]!)), 5));
-};
 type Which = 'fill' | 'stroke';
 const paintOf = (node: { fill: SvgPaint; stroke?: { paint: SvgPaint } }, which: Which): SvgPaint => (which === 'fill' ? node.fill : node.stroke!.paint);
 const radialOf = (paint: SvgPaint): Radial => {
@@ -111,10 +104,11 @@ describe('one document-space gradient on paths under different frames', () => {
 });
 
 describe('a gradient written by another tool with a gradientTransform', () => {
-  it('is still warned of and painted untransformed, unless it carries the held mark', () => {
+  it('is read as the ellipse it makes', () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="4" cy="5" r="5" gradientTransform="scale(2 1)">'
       + '<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></radialGradient></defs><rect width="10" height="20" fill="url(#g)"/></svg>';
-    const { warnings } = parseSvg(svg);
-    expect(warnings.some((w) => w.includes('gradientTransform'))).toBe(true);
+    const { nodes, warnings } = parseSvg(svg);
+    expect(warnings).toEqual([]);
+    expectEllipse(ellipse(IDENTITY, radialOf(pathsIn(nodes)[0]!.fill)), ellipse([2, 0, 0, 1, 0, 0], { ...RADIAL, center: { x: 4, y: 5 }, radius: 5 }));
   });
 });

@@ -3,8 +3,37 @@ import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
 import { parseColor } from './color';
 import { mixOklab } from './mix';
 import type { GradientPaint, GradStop, Paint, Stroke } from './paint';
+import type { PatternTransform } from './patternTransform';
 import { BLENDS, brightStops, FAR_PLACES, HARD_PAIRS, HUGE_EASES, maxDiff, ROUGH_EASES, worstApart } from './pbt.fixture';
 import { colorSampler, sampleColorRamp } from './ramp';
+
+describe('lerpPaint between gradients with a transform', () => {
+  const stops = [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }];
+  const radial = (transform?: PatternTransform): GradientPaint => ({ kind: 'radial-gradient', center: { x: 0, y: 0 }, radius: 10, stops, ...(transform && { transform }) });
+  const conic = (transform?: PatternTransform): GradientPaint => ({ kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: 0, stops, ...(transform && { transform }) });
+  const between = (a: GradientPaint, b: GradientPaint, t: number): PatternTransform => (lerpPaint(a, b, t) as { transform: PatternTransform }).transform;
+
+  it('stretches a circle into an ellipse', () => {
+    [2, 0, 0, 1].forEach((v, i) => expect(between(radial(), radial([3, 0, 0, 1]), 0.5)[i]).toBeCloseTo(v, 12));
+  });
+
+  it('never flattens an ellipse on its way to the same one turned half round or mirrored', () => {
+    for (const same of [[-3, 0, 0, -1], [3, 0, 0, -1], [0, 1, -3, 0]] as const) {
+      [3, 0, 0, 1].forEach((v, i) => expect(between(radial([3, 0, 0, 1]), radial(same), 0.5)[i]).toBeCloseTo(v, 12));
+    }
+  });
+
+  it('turns a conic sweep rather than shrinking it', () => {
+    const [a, b, c, d] = between(conic(), conic([0, 2, -1, 0]), 0.5);
+    expect(Math.atan2(b, a)).toBeCloseTo(Math.PI / 4, 12);
+    expect(Math.hypot(a, b)).toBeCloseTo(1.5, 12);
+    expect(Math.hypot(c, d)).toBeCloseTo(1, 12);
+  });
+
+  it('holds none where neither end does', () => {
+    expect(lerpPaint(radial(), radial(), 0.5)).not.toHaveProperty('transform');
+  });
+});
 
 describe('lerpPaint', () => {
   it('blends stop for stop two gradients alike but for a field untyped data left null, or an easing holding a loop', () => {

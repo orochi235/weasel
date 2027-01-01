@@ -172,6 +172,26 @@ describe('GradientHandles', () => {
     expect(onChange.mock.calls[0][0].radius).toBeGreaterThan(0);
   });
 
+  const WIDE = [3, 0, 0, 1] as const;
+
+  it('puts the radius handle and the guide on the ellipse a transform makes, and drags along it', () => {
+    const onChange = vi.fn();
+    const { container } = render(<GradientHandles value={{ ...radial, transform: WIDE } as GradientPaint} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    // 75 from the center at (50, 50), three times the radius.
+    expect(screen.getByLabelText('Gradient radius')).toHaveAttribute('cx', '260');
+    expect(container.querySelector('path')!.getAttribute('d')).toMatch(/^M260 120L/);
+    drag('Gradient radius', { x: 290, y: 120 });
+    expect(onChange.mock.calls[0][0]).toMatchObject({ radius: 30, transform: WIDE });
+  });
+
+  it('reads a conic angle in the sweep its transform stretches', () => {
+    const onChange = vi.fn();
+    render(<GradientHandles value={{ ...conic, transform: WIDE } as GradientPaint} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+    // Screen (170, 140) is local (80, 60): 30 along by 10 down, which is 10 by 10 before the stretch.
+    drag('Gradient angle', { x: 170, y: 140 });
+    expect(onChange.mock.calls[0][0].angle).toBeCloseTo(Math.PI / 4);
+  });
+
   const conic: GradientPaint = {
     kind: 'conic-gradient', center: { x: 50, y: 50 }, angle: 0, stops: STOPS,
   };

@@ -4,7 +4,7 @@
  * uneven scale its stroke, a rounded corner, or a radial gradient is drawn under, kept as its `frame`.
  */
 import { boundsOfPath, transformPath, type Path } from '@weasel-js/core';
-import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
+import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
 import { multiply, rebaseTransform, rotationOfBox, rotationComponent, isIdentity } from '../geometry/transform';
 import { fontSizeOf } from '../properties/fontSize';
 import { transformOf } from '../cssAnimation/cssGeometry';
@@ -26,7 +26,7 @@ import { parseTextElement } from '../textRead/readText';
 import { inheritsFrom, leafBakeOf, type GroupPaintFrom } from '../paint/groupPaint';
 import { animatedFromOf, isAnimated, isTransformAnimated, noteDashScale, noteShape, noteUnbaked, unbakedOf } from '../smil/smilShapes';
 import { collectElementMeta } from '../meta/readMeta';
-import { needsFrame, runKept, stretchesPaint } from '../geometry/framedPath';
+import { needsFrame, runKept } from '../geometry/framedPath';
 
 const quiet = (): void => {};
 
@@ -124,9 +124,8 @@ function parseShape(
   }
   const box = () => writtenBoxOf(el, tag, fontSizeOf(leafStyle));
   const frame = framed ? baked : undefined;
-  const warnOf = (paint: SvgPaint) => (frame && stretchesPaint(paint, frame) ? quiet : onWarn);
-  const fill = heldIn(paintThroughMatrix(ownFill, baked, warnOf(ownFill), box), !!frame);
-  const carried = ownStroke && strokeThroughMatrix(ownStroke, baked, warnOf(ownStroke.paint), box);
+  const fill = heldIn(paintThroughMatrix(ownFill, baked, box), !!frame);
+  const carried = ownStroke && strokeThroughMatrix(ownStroke, baked, box);
   const stroke = carried && heldStrokeIn(carried, !!frame);
   if (!frame && stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);

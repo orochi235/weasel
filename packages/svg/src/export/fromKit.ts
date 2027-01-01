@@ -148,7 +148,7 @@ export function svgNodesFromKit<TId extends string>(
     tree.clipOf ? tree.clipOf(id) : ownClipOf(node as never, node.pose, () => derivedIn(id, frame), shapes)) ?? undefined;
   const parentOf = (id: TId): TId | null => (tree.get(id)?.parent ?? null) as TId | null;
   const copyUnder = (transform: Matrix, drawn: readonly SvgNode[]): SvgGroupNode =>
-    groupUnder(transform, drawn.map(asCopy), (m) => warn(`gradient:${m}`, m));
+    groupUnder(transform, drawn.map(asCopy));
   const copiesOf = (node: SvgKitTreeNode): readonly Matrix[] => node.copiesFromPose?.(node.pose, node as never) ?? [];
   /** What `node` shows of its children where nothing of its own is written. */
   const childrenOnly = (id: TId, node: SvgKitTreeNode, up: SvgKitInherited, frame: SvgKitPose | null, clip: Path | undefined): SvgNode[] => {

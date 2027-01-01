@@ -15,9 +15,10 @@ import { paintAlpha, paintWithAlpha } from './paintDefaults';
 import { lerpRamps } from './lerpRamps';
 import { placedStops, rampBlend } from './ramp';
 import { lerp } from './scalar';
-import { shortArc } from './shortArc';
+import { lerpAngle } from './shortArc';
 import { scaleVertexWidth, vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
 import type { MarkerRef } from './markerRef';
+import { lerpEllipse, lerpTurned } from './lerpTransform';
 import type { Fill, GradStop, GradientPaint, Paint, ScreenLength, Stroke } from './paint';
 
 type Rgba = [number, number, number, number];
@@ -103,11 +104,6 @@ function mixStopColor(a: string, b: string, t: number, from: number, to: number)
   return p === null || q === null ? null : rgbaToHex(mixStop(p, q, t, from, to));
 }
 
-/** `t` of the way from angle `a` to `b` in radians, the short way round; exactly `b` at `t = 1`. */
-function lerpAngle(a: number, b: number, t: number): number {
-  return t === 1 ? b : a + shortArc(b - a) * t;
-}
-
 function lerpGradient(a: GradientPaint, b: GradientPaint, t: number): Paint | null {
   if (a.kind !== b.kind || a.stops.length !== b.stops.length) return null;
   if ((a.units ?? 'screen') !== (b.units ?? 'screen')) return null;
@@ -131,10 +127,12 @@ function lerpGradient(a: GradientPaint, b: GradientPaint, t: number): Paint | nu
     return { kind: 'linear-gradient', from: pt(a.from, b.from), to: pt(a.to, b.to), ...common };
   }
   if (a.kind === 'radial-gradient' && b.kind === 'radial-gradient') {
-    return { kind: 'radial-gradient', center: pt(a.center, b.center), radius: lerp(a.radius, b.radius, t), ...common };
+    const transform = lerpEllipse(a.transform, b.transform, t);
+    return { kind: 'radial-gradient', center: pt(a.center, b.center), radius: lerp(a.radius, b.radius, t), ...(transform && { transform }), ...common };
   }
   if (a.kind === 'conic-gradient' && b.kind === 'conic-gradient') {
-    return { kind: 'conic-gradient', center: pt(a.center, b.center), angle: lerpAngle(a.angle, b.angle, t), ...common };
+    const transform = lerpTurned(a.transform, b.transform, t);
+    return { kind: 'conic-gradient', center: pt(a.center, b.center), angle: lerpAngle(a.angle, b.angle, t), ...(transform && { transform }), ...common };
   }
   return null;
 }

@@ -12,6 +12,11 @@ describe('isPaint', () => {
     for (const ease of ['ease-in', { steps: 3 }, { bezier: [0, 0, 1, 1] }, { linear: [0, 1] }]) expect(isPaint(ramp({}, { ease }))).toBe(true);
   });
 
+  it('takes a transform of four finite numbers alone', () => {
+    expect(isPaint(ramp({ transform: [2, 0, 0.5, 1] }))).toBe(true);
+    for (const transform of [[1, 0, 0], [1, 0, 0, NaN], null, 'scale(2)']) expect(isPaint(ramp({ transform }))).toBe(false);
+  });
+
   it('takes one naming a space there is none of, which draws through OKLab', () => {
     for (const interpolate of ['srgb', 'toString', 'lab']) expect(isPaint(ramp({ interpolate }))).toBe(true);
   });

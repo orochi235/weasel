@@ -9,6 +9,17 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Gradients that hold an ellipse (2027-01-01)
+
+- 2027-01-01 (my call): a radial or conic gradient in `'bounds'` units now stretches with a box that is not square, as SVG's
+  `objectBoundingBox` and the kit's own linear gradients do. It was a circle, or an even sweep, at the box's mean size. Every such
+  paint already in a document draws differently. Keeping it round, and giving only imported paints a `transform`, was the alternative.
+- 2027-01-01 (my call): in a box with no width or height, such as a straight line's, it stays round, since the stretch would leave nothing.
+- 2027-01-01 (my call): a conic gradient carried through a mirror keeps its stops and takes a mirrored `transform`, where its stops
+  and their easings were reversed.
+- 2027-01-01 (my call): the on-canvas handles move a stretched gradient's center, radius, and angle along the shape it draws. Nothing there
+  edits the `transform` itself.
+
 ## The effect target pool's byte cap (2027-01-01)
 
 - 2027-01-01 (my call): over the cap, a frame drawing the sizes the last one did frees the latest released target first, where the entry said

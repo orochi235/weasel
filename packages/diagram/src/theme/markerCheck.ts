@@ -33,10 +33,8 @@ const ramp = {
   interpolate: maybe(oneOf<ColorSpace>('rgb', 'srgb-linear', 'hsl', 'oklab', 'oklch')),
   hue: maybe(oneOf('shorter', 'longer')),
 };
-const pattern = {
-  opacity, units, origin: maybe(point),
-  transform: maybe((v) => Array.isArray(v) && v.length === 4 && [...v].every(isFiniteNumber)),
-};
+const transform = maybe((v) => Array.isArray(v) && v.length === 4 && [...v].every(isFiniteNumber));
+const pattern = { opacity, units, origin: maybe(point), transform };
 const extent = { width: maybe(isFiniteNumber), height: maybe(isFiniteNumber) };
 const tile = { ...pattern, color: need(isColor), size: maybe(isFiniteNumber) };
 const hatch = { ...tile, lineWidth: maybe(isFiniteNumber) };
@@ -46,8 +44,8 @@ type PaintOf<K extends PaintKind> = K extends 'solid' ? Extract<Paint, { kind?: 
 const paintFields = {
   solid: holds<PaintOf<'solid'>>({ kind: maybe(oneOf('solid')), color: need(isColor), opacity }),
   'linear-gradient': holds<PaintOf<'linear-gradient'>>({ kind: need(oneOf('linear-gradient')), ...ramp, from: need(point), to: need(point) }),
-  'radial-gradient': holds<PaintOf<'radial-gradient'>>({ kind: need(oneOf('radial-gradient')), ...ramp, center: need(point), radius: need(isFiniteNumber) }),
-  'conic-gradient': holds<PaintOf<'conic-gradient'>>({ kind: need(oneOf('conic-gradient')), ...ramp, center: need(point), angle: need(isFiniteNumber) }),
+  'radial-gradient': holds<PaintOf<'radial-gradient'>>({ kind: need(oneOf('radial-gradient')), ...ramp, center: need(point), radius: need(isFiniteNumber), transform }),
+  'conic-gradient': holds<PaintOf<'conic-gradient'>>({ kind: need(oneOf('conic-gradient')), ...ramp, center: need(point), angle: need(isFiniteNumber), transform }),
   hatch: holds<PaintOf<'hatch'>>({ kind: need(oneOf('hatch')), ...hatch }),
   crosshatch: holds<PaintOf<'crosshatch'>>({ kind: need(oneOf('crosshatch')), ...hatch }),
   dots: holds<PaintOf<'dots'>>({ kind: need(oneOf('dots')), ...tile, radius: maybe(isFiniteNumber) }),

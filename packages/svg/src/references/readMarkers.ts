@@ -321,9 +321,9 @@ function drawnMarkerFrom(
   const { style: first, alpha } = parts[0];
   // An outline's cut path is not kept, so a part `drawn` holds is one the viewport left whole.
   const place = { ...parts[0], whole: parts.length === 1 && drawn.includes(parts[0]), unit: unit > 0 ? unit : 1 };
-  const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place, onWarn);
+  const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place);
   const ring = partOutline(parts[0], gradients, onWarn);
-  const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place, onWarn) };
+  const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place) };
   if (parts.some((p) => !deepEqual(p.style, first) || p.alpha !== alpha)) {
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }

@@ -16,7 +16,7 @@ class HeldTextTable extends Map<string, Paint> {
     return paint && held ? ({ ...paint, [HELD]: held } as MappedPaint) : paint;
   }
 
-  settle(node: SvgTextNode, onWarn: (message: string) => void): void {
+  settle(node: SvgTextNode): void {
     let held: Matrix | undefined;
     someTextPaint(node, (paint) => ((held = (paint as MappedPaint)[HELD]) !== undefined));
     if (!held) return;
@@ -29,14 +29,14 @@ class HeldTextTable extends Map<string, Paint> {
       }
       const { [HELD]: _map, ...clean } = marked;
       if (frame.every((v, i) => v === map[i])) return { ...clean, units: 'world' } as Paint;
-      return { ...documentPaintThrough(clean as Paint, map, onWarn), units: 'local' } as Paint;
+      return { ...documentPaintThrough(clean as Paint, map), units: 'local' } as Paint;
     }), { held: frame });
   }
 }
 
 /** The table used while reading one text, and the final placement of the paints the text retained. */
-export function heldTextTable(table: GradientTable, onWarn: (message: string) => void): { gradients: GradientTable; settle: (node: SvgTextNode) => void } {
+export function heldTextTable(table: GradientTable): { gradients: GradientTable; settle: (node: SvgTextNode) => void } {
   if (!gradientsHeld(table)) return { gradients: table, settle: () => {} };
   const own = new HeldTextTable(table);
-  return { gradients: own, settle: (node) => own.settle(node, onWarn) };
+  return { gradients: own, settle: (node) => own.settle(node) };
 }

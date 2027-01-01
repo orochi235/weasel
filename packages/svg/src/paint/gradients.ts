@@ -11,7 +11,8 @@ import { isGradientPaint, type Paint, type PaintUnits } from '@weasel-js/core';
 import { stopsXml } from './gradientStops';
 import { straightened } from './straightStops';
 import { startThroughout, writtenRamp, type WrittenRamp } from './writtenRamp';
-import type { GradientPaint } from '@weasel-js/paint';
+import type { GradientPaint, PatternTransform } from '@weasel-js/paint';
+import { multiply } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX } from '../read/svgTag';
 import { formatMatrix, trimNumber } from '../geometry/transform';
 import type { Matrix } from '../types';
@@ -57,11 +58,21 @@ function gradientUnitsAttr(units: PaintUnits | undefined): string {
  *  into the element's coordinates, and the mark saying its own are the document's, so a reader neither warns of
  *  the transform nor stretches the paint by the element's. */
 export const HELD_ATTR = 'held';
+/** On a held gradient with a `transform` of its own, the part of its `gradientTransform` that is that one. */
+export const OWN_TRANSFORM_ATTR = 'transform';
 
-function heldAttrs(held: Matrix | undefined): string {
-  if (!held) return '';
-  const m = formatMatrix(held);
-  return `${m ? ` gradientTransform="${m}"` : ''} ${WEASEL_NS_PREFIX}:${HELD_ATTR}="true"`;
+/** The `gradientTransform` of a gradient whose own map is `own` and which is held under `held`, and the marks that say so. */
+function transformAttrs(own: Matrix | undefined, held: Matrix | undefined): string {
+  const whole = held && own ? multiply(held, own) : held ?? own;
+  const m = whole && formatMatrix(whole);
+  const mine = held && own ? ` ${WEASEL_NS_PREFIX}:${OWN_TRANSFORM_ATTR}="${formatMatrix(own)}"` : '';
+  return `${m ? ` gradientTransform="${m}"` : ''}${mine}${held ? ` ${WEASEL_NS_PREFIX}:${HELD_ATTR}="true"` : ''}`;
+}
+
+/** Where a radial or conic gradient's element puts its center, and the map that carries it from there. One with a
+ *  `transform` is centered on 0, 0 and moved by the map, whose six written places then never scale a far center. */
+function placedCenter({ center, transform: t }: { center: { x: number; y: number }; transform?: PatternTransform }): { at: { x: number; y: number }; own?: Matrix } {
+  return t === undefined ? { at: center } : { at: { x: 0, y: 0 }, own: [t[0], t[1], t[2], t[3], center.x, center.y] };
 }
 
 const OPENING_TAG = /<([\w:.-]+)((?:[^<>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
@@ -70,7 +81,7 @@ const TRANSFORM_OF: Readonly<Record<string, string>> = {
   linearGradient: 'gradientTransform', radialGradient: 'gradientTransform', [`${WEASEL_NS_PREFIX}:conicGradient`]: 'gradientTransform', pattern: 'patternTransform',
 };
 
-/** `xml`, a def its paint kind wrote under `id`, held as {@link heldAttrs} holds the kit's own, outside any transform of its own. */
+/** `xml`, a def its paint kind wrote under `id`, held as {@link transformAttrs} holds the kit's own, outside any transform of its own. */
 export function heldXml(xml: string, id: string, held: Matrix, onWarn?: (m: string) => void): string {
   let done = false;
   const out = xml.replace(OPENING_TAG, (tag, name: string, attrs: string, close: string) => {
@@ -96,27 +107,29 @@ function attrOf(attrs: string, name: string): string | undefined {
 export function gradientXml(id: string, paint: Paint, held?: Matrix, onWarn?: (m: string) => void): string {
   if (!isGradientPaint(paint)) return '';
   const ramp = rampOf(paint, onWarn);
-  const [attrs, stops] = [rampAttrs(ramp) + heldAttrs(held), stopsXml(ramp.stops)];
+  const stops = stopsXml(ramp.stops);
   if (paint.kind === 'linear-gradient') {
     return (
       `<linearGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +
       `x1="${trimNumber(paint.from.x)}" y1="${trimNumber(paint.from.y)}" ` +
       `x2="${trimNumber(paint.to.x)}" y2="${trimNumber(paint.to.y)}"` +
-      `${attrs}>${stops}</linearGradient>`
+      `${rampAttrs(ramp)}${transformAttrs(undefined, held)}>${stops}</linearGradient>`
     );
   }
+  const { at, own } = placedCenter(paint);
+  const attrs = rampAttrs(ramp) + transformAttrs(own, held);
   if (paint.kind === 'conic-gradient') {
     const P = WEASEL_NS_PREFIX;
     return (
       `<${P}:conicGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +
-      `cx="${trimNumber(paint.center.x)}" cy="${trimNumber(paint.center.y)}" ` +
+      `cx="${trimNumber(at.x)}" cy="${trimNumber(at.y)}" ` +
       `angle="${trimNumber(paint.angle)}"` +
       `${attrs}>${stops}</${P}:conicGradient>`
     );
   }
   return (
     `<radialGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +
-    `cx="${trimNumber(paint.center.x)}" cy="${trimNumber(paint.center.y)}" ` +
+    `cx="${trimNumber(at.x)}" cy="${trimNumber(at.y)}" ` +
     // The kit draws a negative radius as none, and SVG reads one as the default 50%.
     `r="${trimNumber(Math.max(0, paint.radius))}"` +
     `${attrs}>${stops}</radialGradient>`

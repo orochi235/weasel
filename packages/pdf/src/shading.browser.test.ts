@@ -1,5 +1,6 @@
 /** Gradient fills drawn by pdf.js, where the canvas and PDF's own rules for a ramp's ends and breaks differ. */
-import type { CommandPaint, GradStop } from '@weasel-js/paint';
+import { invert, transformPoint } from '@weasel-js/geom';
+import { colorSampler, type CommandPaint, type GradientPaint, type GradStop } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import * as pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs';
@@ -35,6 +36,30 @@ describe('a gradient in a PDF', () => {
       expect(await colorsAt(paint(cliff('#0000ff')), at)).toEqual([[255, 0, 0], [255, 0, 0], [0, 0, 255], [0, 0, 255]]);
       expect(await colorsAt(paint(cliff('transparent')), at)).toEqual([[255, 0, 0], [255, 0, 0], [255, 255, 255], [255, 255, 255]]);
     }
+  });
+
+  it('draws a radial and a conic gradient as their transform shapes them', async () => {
+    const transform = [1.6, 0.3, 0.9, 0.7] as const;
+    const center = { x: 90, y: 45 };
+    const stops = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+    const back = invert([...transform, 0, 0])!;
+    const grid = Array.from({ length: 200 }, (_, i) => [(i * 37) % 200, (i * 23) % 100] as const);
+    /** Each pixel the ramp position `at` answers for, `u` and `v` being where it is before the transform, to within `off` levels. */
+    const expectShaped = async (paint: GradientPaint, off: number, at: (u: number, v: number) => number | null) => {
+      const read = colorSampler(paint);
+      (await colorsAt(paint as CommandPaint, grid)).forEach((color, i) => {
+        const [x, y] = grid[i]!;
+        const t = at(...transformPoint(back, x + 0.5 - center.x, y + 0.5 - center.y));
+        if (t !== null) color.forEach((c, k) => expect(Math.abs(c - read(t)[k]! * 255), `${paint.kind} at ${x}, ${y}`).toBeLessThanOrEqual(off));
+      });
+    };
+    await expectShaped({ kind: 'radial-gradient', center, radius: 50, transform, units: 'local', stops }, 2, (u, v) => Math.min(1, Math.hypot(u, v) / 50));
+    await expectShaped({ kind: 'conic-gradient', center, angle: 0.7, transform, units: 'local', stops }, 6, (u, v) => {
+      const turn = (Math.atan2(v, u) - 0.7) / (2 * Math.PI);
+      const t = turn - Math.floor(turn);
+      // A pixel by the center, or on the ray where the sweep meets itself, spans many colors.
+      return Math.hypot(u, v) < 10 || t < 0.02 || t > 0.98 ? null : t;
+    });
   });
 
   it('reaches full red halfway under a matrix that doubles it', async () => {

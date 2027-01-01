@@ -1115,13 +1115,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   restart its own. Closes when a child under a parent shown at 1 s, and one under a parent that blinks forever, both
   match Chromium.
 
-- **(P2) [agent] Radial and conic gradients cannot hold an ellipse (scour svg.geometry D23, D24, D27).** A radial
-  gradient is a center and one `radius`, so a map that makes its circle an ellipse flattens it. Give both the linear
-  `transform` a pattern paint has, and carry it through `placedPaintThrough`, `paintToLocalUnits` and its inverse,
-  `lerpPaint`, the gradient UVs on both backends, PDF, and SVG `gradientTransform` both ways, which import now warns
-  is not modeled. Closes when a radial gradient under a skew draws the same ellipse on the canvas and in SVG and PDF,
-  on a path, on text, and after a group transform is baked.
-
 - **(P2) [agent] A marker holds several parts, each with its own fill and full outline style (scour svg.references
   D47, D53, D69).** `MarkerDrawing` and `MarkerEntry` hold one path, fill, and outline, so an imported marker's parts
   are joined: overlapping even-odd parts cancel, every part takes the first one's outline width, and butt caps and

@@ -56,7 +56,7 @@ A `Paint` is a color, or a gradient, or a pattern:
 |---|---|
 | A solid color | `{ color: '#9ecae1' }`. `kind` defaults to `'solid'`. |
 | A linear gradient | `{ kind: 'linear-gradient', from, to, stops }`, each stop an `offset` from 0 to 1 and a `color`. |
-| A radial or conic gradient | `'radial-gradient'` with a `center` and `radius`, `'conic-gradient'` with a `center` and `angle`. |
+| A radial or conic gradient | `'radial-gradient'` with a `center` and `radius`, `'conic-gradient'` with a `center` and `angle`. Either takes a `transform` that stretches, skews, or turns it. |
 
 A gradient's `units` say what its points are measured in. `'bounds'` measures them as fractions of the
 painted shape's box, so the gradient travels and stretches with the node; that is what the last box in Stoat
