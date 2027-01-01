@@ -14,7 +14,7 @@ import { inputFlat3d, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
 import { createSnapReach3d, type Lens3d } from './reach3d';
-import type { Point } from '@weasel-js/geom';
+import { lerp, type Point } from '@weasel-js/geom';
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -264,7 +264,7 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId, layerIsP
 function snapDepthOf(vp: Viewport3d, drag: LevelDrag, lens: Lens3d): (probe: Vec3, delta: Vec3) => boolean {
   const { eye, forward } = cameraBasis(vp.camera, vp.up);
   const { near, far } = vp.camera;
-  const limit = (near + (far - near) * drag.reach) * (1 + 1e-9);
+  const limit = lerp(near, far, drag.reach) * (1 + 1e-9);
   const inDragDepth = (at: Vec3): boolean => {
     const depth = dot(sub(at, eye), forward);
     return depth >= near && depth <= limit;

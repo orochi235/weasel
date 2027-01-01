@@ -209,9 +209,10 @@ export function createSnap3dDep<TData, TLayer extends string>(
       if (req.sources?.length) warnGestureSources();
       const omit = new Set(req.omit);
       const sources = listed.filter((s) => !omit.has(s.id));
+      const viewId = req.viewId !== undefined ? req.viewId : opts.viewId;
+      const layerIsPainted = req.layerIsPainted ?? ((viewId ?? null) === (opts.viewId ?? null) ? opts.layerIsPainted : undefined);
       return createSession3d({
-        req, world, sources, store, viewId: req.viewId !== undefined ? req.viewId : opts.viewId,
-        layerIsPainted: req.layerIsPainted ?? (req.viewId === undefined || req.viewId === opts.viewId ? opts.layerIsPainted : undefined),
+        req, world, sources, store, viewId, layerIsPainted,
         reachPx: opts.reachPx ?? opts.kitSettings?.get('targets.snapPx') ?? DEFAULT_SNAP_PX,
       });
     },

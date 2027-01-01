@@ -48,7 +48,9 @@ export interface SceneSessionInputs {
 }
 
 /** A 2D session whose probes are the subject's, read from the scene at press. */
-export function createSceneSession2d(i: SceneSessionInputs): SnapSession {
+export function createSceneSession2d(given: SceneSessionInputs): SnapSession {
+  const layerIsPainted = given.req.layerIsPainted ?? given.layerIsPainted;
+  const i = layerIsPainted === given.layerIsPainted ? given : { ...given, layerIsPainted };
   const geometryAt = i.geometryAt ?? defaultGeometryAt(i);
   const reads = sceneProbeReads({
     scene: i.scene, boxes: i.boxes,
