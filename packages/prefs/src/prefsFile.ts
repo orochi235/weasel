@@ -108,32 +108,32 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
   };
 
   const under = (prefix: string, records: Iterable<[string, unknown]>): [string, unknown][] => structuredClone([...records].filter(([key]) => key.startsWith(prefix)));
-  const listSync = (prefix: string): [string, unknown][] => {
+  const listed = (records: LastSeen['records'], prefix: string, layer?: AmendedLayer): [string, unknown][] => {
+    const owns = layer && layerKeysIn(records, layer.prefix);
+    return under(prefix, owns ? [...records].filter(([key]) => owns(key)) : records);
+  };
+  const listSync = (prefix: string, layer?: AmendedLayer): [string, unknown][] => {
     const text = readText(at);
     // One that is gone may be being saved. Where it is watched, that tells whether it is.
     if (text || !seen.isThere || !stopLooking) seen.now(text)();
-    return under(prefix, seen.records);
+    return listed(seen.records, prefix, layer);
   };
-  const list = async (prefix: string): Promise<[string, unknown][]> => {
+  const list = async (prefix: string, layer?: AmendedLayer): Promise<[string, unknown][]> => {
     let text = readText(at);
     if (!text && seen.isThere) {
       await pause(SETTLE_MS);
       text = readText(at);
     }
     seen.now(text)();
-    return under(prefix, seen.records);
+    return listed(seen.records, prefix, layer);
   };
   const set = createWrites((writes) => writeFile(at, writes, seen));
   /** Its methods, for writes made for `layer`. */
   const storageFor = (layer?: AmendedLayer): SyncStorageAdapter => {
-    const ownOf = (records: [string, unknown][]): [string, unknown][] => {
-      const isOwn = layer && layerKeysIn(seen.records, layer.prefix);
-      return isOwn ? records.filter(([key]) => isOwn(key)) : records;
-    };
     return {
-      listSync: (prefix) => ownOf(listSync(prefix)),
-      list: async (prefix) => ownOf(await list(prefix)),
-      get: async (key) => (await list(key)).find(([each]) => each === key)?.[1],
+      listSync: (prefix) => listSync(prefix, layer),
+      list: (prefix) => list(prefix, layer),
+      get: async (key) => (await list(key, layer)).find(([each]) => each === key)?.[1],
       set: (key, value) => set(key, value, layer),
       delete: (key) => set(key, undefined, layer),
       sameStored,

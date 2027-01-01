@@ -363,3 +363,14 @@ describe('the lock beside the file', () => {
     expect(file.read()).toBe('{}');
   });
 });
+
+it('reads amended records and their ownership from the same snapshot', async () => {
+  const file = fileOf('{"app.color":"blue"}');
+  const adapter = file.open({ watch: false });
+  const root = adapter.amending('', () => []);
+  const before = root.list('');
+  file.write('{"app.$version":0,"app.color":"blue"}');
+  adapter.listSync('');
+  expect(await before).toEqual([['app.color', 'blue']]);
+  expect(await root.get('app.color')).toBeUndefined();
+});
