@@ -41,7 +41,7 @@ export interface System {
   rows: Row[];
   m: number;
   /** Built on first read, so a system whose residuals already hold never pays for it. */
-  readonly normal: NormalSystem;
+  normal(mixed: boolean): NormalSystem;
   pinned: Pick<ReadonlySet<number>, 'has'>;
   mobility: Float64Array;
   /** Coordinates: the points', then a parameter per `onPath`. */
@@ -62,8 +62,7 @@ function residualsOf(sys: System, x: Float64Array, excess?: Excess): Float64Arra
 }
 
 /** Load the analytic Jacobian at `x` into the normal system. */
-function loadJacobian(sys: System, x: Float64Array, excess?: Excess): void {
-  const { normal } = sys;
+function loadJacobian(sys: System, normal: NormalSystem, x: Float64Array, excess?: Excess): void {
   normal.clear();
   const scratch = new Float64Array(2);
   for (const row of sys.rows) {
@@ -87,17 +86,17 @@ function loadJacobian(sys: System, x: Float64Array, excess?: Excess): void {
  * null when it cannot be taken. A parameter at an end of its segment that the
  * step would push past it is held there, and the step taken again without it.
  */
-function stepOf(sys: System, x: Float64Array, r: Float64Array, lambda: number): Float64Array | null {
-  const y = sys.normal.solve(r, lambda);
-  const delta = y && sys.normal.step(y);
+function stepOf(sys: System, normal: NormalSystem, x: Float64Array, r: Float64Array, lambda: number): Float64Array | null {
+  const y = normal.solve(r, lambda);
+  const delta = y && normal.step(y);
   if (!delta) return null;
   const stuck = sys.rows.filter(({ param: p }) =>
     p >= 0 && sys.mobility[p] > 0 && ((x[p] <= 0 && delta[p] < 0) || (x[p] >= 1 && delta[p] > 0)));
   if (stuck.length === 0) return delta;
   const keep = stuck.map(({ param }) => sys.mobility[param]);
   for (const { param } of stuck) sys.mobility[param] = 0;
-  const again = sys.normal.solve(r, lambda);
-  const out = again && sys.normal.step(again);
+  const again = normal.solve(r, lambda);
+  const out = again && normal.step(again);
   stuck.forEach(({ param }, k) => { sys.mobility[param] = keep[k]; });
   return out;
 }
@@ -118,6 +117,17 @@ export function coordinatesOf(c: PathConstraint, count: number, param: number): 
   const out = handleAt(count, c.segment[0]) + 2;
   const inn = handleAt(count, c.segment[1]);
   return [...anchors, out, out + 1, inn, inn + 1, param];
+}
+
+/** Rounding excess may mix both axes into either row. The ordinary solve reads only its own axis. */
+function rowCoordinates(row: Row, count: number, mixed: boolean): Int32Array[] {
+  const vars = coordinatesOf(row.c, count, row.param);
+  if (residualRows(row.c) === 1) return [Int32Array.from(vars)];
+  if (mixed) {
+    const both = Int32Array.from(vars);
+    return [both, both];
+  }
+  return [0, 1].map((axis) => Int32Array.from(vars.filter((v) => v === row.param || v % 2 === axis)));
 }
 
 /**
@@ -173,7 +183,7 @@ export function buildSystem(
   const active = activeIndices.map((i) => constraints[i]);
   const mobility = mobilityOf(points, active, opts, tiers, pinned);
   const rows: Row[] = [];
-  const rowCols: Int32Array[] = [];
+  let m = 0;
   let size = spaceSize(count);
   const frames = new Map<number, ResidualSpace>();
   const spaceAt = (angle: number) => {
@@ -191,18 +201,10 @@ export function buildSystem(
     const param = c.kind === 'onPath' ? size++ : -1;
     const space = spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0);
     const maps = opts.projections?.[i];
-    rows.push({ c, index: i, at: rowCols.length, param, space: maps ? { ...space, maps } : space });
-    const vars = Int32Array.from(coordinatesOf(c, count, param));
-    for (let k = 0; k < height; k++) rowCols.push(vars);
+    rows.push({ c, index: i, at: m, param, space: maps ? { ...space, maps } : space });
+    m += height;
   }
-  let normal: NormalSystem | undefined;
-  return {
-    rows, m: rowCols.length, pinned, mobility, size,
-    get normal() {
-      normal ??= new NormalSystem(rowCols, mobility);
-      return normal;
-    },
-  };
+  return withNormal({ rows, m, pinned, mobility, size }, count);
 }
 
 type OnPathRow = Row & { c: PathConstraint & { kind: 'onPath' } };
@@ -299,8 +301,14 @@ function slidingSystem(sys: System, { anchors, rows }: SlidingGroup, count: numb
   for (const a of anchors) mobility.fill(1, 2 * a, 2 * a + 2);
   for (const { param } of rows) mobility[param] = sys.mobility[param];
   const own = rows.map((row, k) => ({ ...row, at: 2 * k }));
-  const cols = own.flatMap((row) => { const v = Int32Array.from(coordinatesOf(row.c, count, row.param)); return [v, v]; });
-  return { rows: own, m: cols.length, normal: new NormalSystem(cols, mobility), pinned: sys.pinned, mobility, size: sys.size };
+  return withNormal({ rows: own, m: 2 * own.length, pinned: sys.pinned, mobility, size: sys.size }, count);
+}
+
+function withNormal(system: Omit<System, 'normal'>, count: number): System {
+  let own: NormalSystem | undefined;
+  let combined: NormalSystem | undefined;
+  const build = (mixed: boolean) => new NormalSystem(system.rows.flatMap((row) => rowCoordinates(row, count, mixed)), system.mobility);
+  return { ...system, normal: (mixed) => mixed ? combined ??= build(true) : own ??= build(false) };
 }
 
 /** What {@link settle} and its steps end at. */
@@ -347,10 +355,11 @@ function iterate(
   let iterations = 0;
   while (!(worstOf(sys, r) <= stopping) && iterations < maxIterations && lambda < 1e12) {
     iterations++;
-    loadJacobian(sys, y, excess);
+    const normal = sys.normal(excess !== undefined);
+    loadJacobian(sys, normal, y, excess);
     const before = sumSq(r);
     for (; lambda < 1e12; lambda *= 10) {
-      const delta = stepOf(sys, y, r, lambda);
+      const delta = stepOf(sys, normal, y, r, lambda);
       if (!delta) continue;
       const next = y.map((v, i) => v + delta[i]);
       for (const row of sys.rows) {
