@@ -32,7 +32,7 @@ import type { PrefFieldChoice } from '../schemaReads/schema';
 import { dropValuePath, type PrefDrop } from '../drag/drop';
 import { HiddenBadge, marksHidden } from '../schemaReads/hidden';
 import { withRowControl } from '../leafDrawing/surfaceControls';
-import { autoTracked, rowReset } from './reset';
+import { offersReset, autoTracked, rowReset } from './reset';
 import { selectionAttrs } from '../schemaReads/selection';
 import { SplitBody, SplitHead, SplitMarks, SplitToggle, splitRowState } from '../split/SplitRow';
 import type { SplitCtx } from '../split/splitRows';
@@ -171,6 +171,7 @@ export function prefRenderContext(
     setValue: (v) => ctx.onChange(path, v),
     update: (fn) => ctx.source.update(path, fn),
     ...(reset ? { reset } : {}),
+    offersReset: offersReset(ctx),
     mixedAt: (at, below = false) => pathIsMixed(ctx.mixed, from + at.slice(path.length), below),
     setValueAt: ctx.onChange,
     auto: ctx.auto?.has(from) ?? false,

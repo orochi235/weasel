@@ -82,6 +82,7 @@ export function ObjectLeaf({
     },
     // A resettable section resets its fields in each target's own object, as one edit.
     reset: (section) => {
+      if (ctx.offersReset === false) return undefined;
       const due = objectSectionResets(ctx, section, prefValueOrDefault);
       return <ResetControl key="reset" name={section.name || 'all'} disabled={due.length === 0} onReset={() => resetObjectSection(ctx, due)} />;
     },
