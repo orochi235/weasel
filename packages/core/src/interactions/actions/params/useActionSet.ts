@@ -2,7 +2,7 @@
  * The two halves of `useStandardActions`, apart from the action list it
  * defaults to, so a canvas that names its own set never loads the kit's.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { useActionsRegistry, useOptionalActiveToolContext, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
@@ -71,7 +71,7 @@ export function useStandardDeps(deps: StandardDeps): void {
   const { scene, history } = deps;
   useEffect(() => scene?.subscribe(() => depReg?.changed?.()), [scene, depReg]);
   useEffect(() => history?.subscribe(() => depReg?.changed?.()), [history, depReg]);
-  // A provider that says when its ids change is heard between renders; one that does not is keyed below.
+  const followOperands = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     if (!depReg) return;
     let current: DepSchema['operands'] | undefined;
@@ -84,12 +84,14 @@ export function useStandardDeps(deps: StandardDeps): void {
       stop = next?.subscribe?.(() => depReg.changed?.());
     };
     const unsubscribe = depReg.subscribe?.(follow);
-    follow();
+    followOperands.current = follow;
     return () => {
+      followOperands.current = undefined;
       unsubscribe?.();
       stop?.();
     };
   }, [depReg]);
+  useEffect(() => { followOperands.current?.(); });
   const selected = deps.selection?.current;
   // Operands key on the ids they answer, not the provider: a host may build one inline each render.
   const operandsKey = deps.operands === undefined ? NO_OPERANDS : compositeKey(deps.operands.get());
