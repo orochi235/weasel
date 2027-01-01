@@ -43,6 +43,7 @@ export function ingestInput(core: DispatchCore): {
   const preview = dropPreview();
   const self = {};
   let accepted = false;
+  let dragTarget: EventTarget | null = null;
   const dropOver = (on: boolean): void => {
     accepted = on;
     showDropOver(canvas, self, on);
@@ -64,6 +65,7 @@ export function ingestInput(core: DispatchCore): {
   // guarantees the element stays the active drop target and shows the copy
   // cursor on entry rather than waiting for the first dragover tick.
   const onDragOver = (e: DragEvent) => {
+    dragTarget = e.target;
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
     if (!dt || !allowsCopy(dt) || eventTaken(e)) { dropOver(false); preview.end(); return; }
@@ -81,24 +83,19 @@ export function ingestInput(core: DispatchCore): {
     dt.dropEffect = 'copy';
   };
 
-  // Enters less leaves, across the element and its children: some engines give
-  // `dragleave` a null `relatedTarget` as a drag crosses onto a child.
-  let depth = 0;
   const leaveAll = () => {
-    depth = 0;
+    dragTarget = null;
     dropOver(false);
     preview.end();
   };
 
-  const onDragEnter = (e: DragEvent) => {
-    depth++;
-    onDragOver(e);
-  };
-
   const onDragLeave = (e: DragEvent) => {
-    depth = Math.max(0, depth - 1);
-    // A drag moving onto one of the element's own children has not left it.
-    if (depth > 0 || (isNode(e.relatedTarget) && canvas?.contains(e.relatedTarget))) return;
+    if (isNode(e.relatedTarget)) {
+      if (canvas?.contains(e.relatedTarget)) return;
+    } else if (dragTarget !== e.target && isNode(dragTarget) && canvas?.contains(dragTarget)) {
+      // Dragenter reaches the new target before dragleave reaches the old one.
+      return;
+    }
     leaveAll();
   };
 
@@ -122,5 +119,5 @@ export function ingestInput(core: DispatchCore): {
     }
   };
 
-  return { onDragOver, onDragEnter, onDragLeave, onDrop, end: leaveAll };
+  return { onDragOver, onDragEnter: onDragOver, onDragLeave, onDrop, end: leaveAll };
 }

@@ -172,6 +172,25 @@ describe('useGestureDispatcher — ingest channels', () => {
     await flushMicrotasks();
   });
 
+  it('clears drop-over when leaving after a drag target was removed', () => {
+    const action = makeProbeAction({ kind: 'drop' }, vi.fn());
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const child = document.createElement('span');
+    canvas.append(child);
+    const enter = () => makeDropEvent({ dataTransfer: { ...pngDrag } }, 'dragenter');
+    act(() => {
+      canvas.dispatchEvent(enter());
+      child.dispatchEvent(enter());
+      canvas.dispatchEvent(makeDropEvent({ relatedTarget: child }, 'dragleave'));
+      child.remove();
+      canvas.dispatchEvent(enter());
+    });
+    expect(canvas.classList.contains('weasel-dropover')).toBe(true);
+    act(() => { canvas.dispatchEvent(makeDropEvent({}, 'dragleave')); });
+    expect(canvas.classList.contains('weasel-dropover')).toBe(false);
+  });
+
   it('dragover without dataTransfer does nothing', () => {
     const spy = vi.fn();
     const action = makeProbeAction([{ kind: 'drop' }], spy);
