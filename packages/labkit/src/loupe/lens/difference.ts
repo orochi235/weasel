@@ -67,10 +67,8 @@ function slotCapture(capture: LensCapture, factor: number) {
     drawn,
     width,
     height,
-    at: {
-      x: (mirrored?.x ? box.width - at.x : at.x) * drawn.x,
-      y: (mirrored?.y ? box.height - at.y : at.y) * drawn.y,
-    },
+    at: { x: at.x * drawn.x, y: at.y * drawn.y },
+    mirrored,
     density: { x: bitmap.width / width, y: bitmap.height / height },
   };
 }
@@ -89,6 +87,19 @@ function pixelsOf(
     doc,
     shot.capture.mirrored,
   );
+}
+
+function gridPoint(
+  shot: ReturnType<typeof slotCapture>,
+  image: ImageData,
+  density: { x: number; y: number },
+): { x: number; y: number } {
+  const x = Math.round(shot.at.x * density.x);
+  const y = Math.round(shot.at.y * density.y);
+  return {
+    x: shot.mirrored?.x ? image.width - x : x,
+    y: shot.mirrored?.y ? image.height - y : y,
+  };
 }
 
 /** Where a lens draws, and how far it enlarges. */
@@ -163,7 +174,8 @@ export function paintDifference(
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     return null;
   }
-  const aligned = alignedPixels(a, first.at, b, second.at, density);
+  const at = gridPoint(first, a, density);
+  const aligned = alignedPixels(a, at, b, gridPoint(second, b, density), { x: 1, y: 1 });
   if (!aligned) {
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     return 0;
@@ -184,8 +196,8 @@ export function paintDifference(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   const scale = { x: sd / density.x, y: sd / density.y };
-  const baseX = Math.round(first.at.x * density.x) + aligned.left;
-  const baseY = Math.round(first.at.y * density.y) + aligned.top;
+  const baseX = at.x + aligned.left;
+  const baseY = at.y + aligned.top;
   const origX = captureOrigin(width, base.at.x, first.drawn.x * sd, 1);
   const origY = captureOrigin(height, base.at.y, first.drawn.y * sd, 1);
   const x = (base.mirrored?.x ? width - origX - a.width * scale.x : origX) + baseX * scale.x;

@@ -39,10 +39,11 @@ export function watchLabPointers(
 ): () => void {
   const unsubscribe = moves.subscribe(body, listener);
   const schedules = schedulesOf(body);
-  schedules.add(schedule);
+  const ownSchedule: Schedule = (run) => schedule(run);
+  schedules.add(ownSchedule);
   const release = tracked.hold(body);
   return () => {
-    schedules.delete(schedule);
+    schedules.delete(ownSchedule);
     unsubscribe();
     release();
   };

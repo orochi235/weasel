@@ -160,6 +160,7 @@ function showNative(source: HTMLElement, target: HTMLElement): void {
 /** Copies of top-layer elements in the source's client coordinates, above the ordinary copy. */
 export class TopLayerCopies {
   private readonly native = new Map<HTMLElement, HTMLElement>();
+  private orderChanged = true;
   private stacking: HTMLElement[] = [];
   private isolation: { target: HTMLElement; value: string; priority: string }[] = [];
   private readonly lifted = new Map<HTMLElement, Lifted>();
@@ -171,6 +172,7 @@ export class TopLayerCopies {
   private container: Element | null = null;
 
   noteToggle(target: Element, open: boolean): void {
+    this.orderChanged = true;
     if (open) this.order.set(target, ++this.opened);
     else this.order.delete(target);
   }
@@ -239,8 +241,11 @@ export class TopLayerCopies {
   mirror(source: Element, target: Element): void {
     const key = source as HTMLElement;
     if (this.framed) {
-      if (inTopLayer(source)) this.native.set(source, target as HTMLElement);
-      else if (this.native.delete(key)) {
+      if (inTopLayer(source)) {
+        if (!this.native.has(source)) this.orderChanged = true;
+        this.native.set(source, target as HTMLElement);
+      } else if (this.native.delete(key)) {
+        this.orderChanged = true;
         const copy = target as HTMLElement;
         hideNative(copy);
         const popover = source.getAttribute('popover');
@@ -261,9 +266,11 @@ export class TopLayerCopies {
       held.anchor.replaceWith(held.target);
       held.entry.remove();
       this.lifted.delete(key);
+      this.orderChanged = true;
       if (this.lifted.size === 0) this.detachLayer();
       return;
     }
+    if (!held) this.orderChanged = true;
     const lifted = held ?? this.lift(source, target as HTMLElement);
     if (!lifted) return;
     const view = source.ownerDocument.defaultView;
@@ -288,6 +295,8 @@ export class TopLayerCopies {
   }
 
   restack(): void {
+    if (!this.orderChanged) return;
+    this.orderChanged = false;
     if (this.framed) {
       if (this.native.size === 0) return;
       const ordered = this.ordered(this.native);
@@ -337,6 +346,7 @@ export class TopLayerCopies {
     for (const target of this.native.values()) hideNative(target);
     this.native.clear();
     this.stacking = [];
+    this.orderChanged = true;
     this.layer = null;
     this.container = null;
     this.root = null;

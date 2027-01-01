@@ -106,7 +106,7 @@ test.each([
           ...compared,
           box: rescaled ? { width: 1, height: 2 } : compared.box,
           at: rescaled ? { x: 0.5, y: 1 } : compared.at,
-          drawn: rescaled ? { x: 16, y: 8 } : 8,
+          drawn: { x: rescaled ? 16 : 8, y: 8 },
           mirrored: { x: reflected, y: false },
         },
         { size: { width: 40, height: 40 }, factor: 8 },

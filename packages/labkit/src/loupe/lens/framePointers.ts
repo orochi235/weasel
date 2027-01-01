@@ -42,6 +42,9 @@ function trackFrame(
     pending = true;
     schedule(check);
   };
+  const stopWaiting = () => {
+    pending = false;
+  };
   const attach = (doc: Document | null) => {
     if (doc === current) return;
     off?.();
@@ -52,10 +55,12 @@ function trackFrame(
     const move = (e: PointerEvent) => out({ x: e.clientX, y: e.clientY });
     doc.addEventListener('pointermove', move, CAPTURE);
     view?.addEventListener('pagehide', waitForDocument);
+    view?.addEventListener('pageshow', stopWaiting);
     const offNested = trackFramePointers(doc, out, schedule);
     off = () => {
       doc.removeEventListener('pointermove', move, CAPTURE);
       view?.removeEventListener('pagehide', waitForDocument);
+      view?.removeEventListener('pageshow', stopWaiting);
       offNested();
     };
   };
@@ -65,7 +70,10 @@ function trackFrame(
   };
   const first = documentOf(frame);
   attach(first);
-  if (first?.URL === 'about:blank' && (frame.getAttribute('src') || frame.hasAttribute('srcdoc')))
+  if (
+    first?.URL === 'about:blank' &&
+    ((frame.getAttribute('src') && frame.src !== 'about:blank') || frame.hasAttribute('srcdoc'))
+  )
     waitForDocument();
   frame.addEventListener('load', reload);
   return () => {
