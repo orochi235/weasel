@@ -6,8 +6,8 @@ import { releasedOver } from '../surface/pointerHit';
  */
 import {
   createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, nativeMenus, pointerDownEvent, pressButtonOf,
-  pressedElementOf, stylusOf,
-  type ClickMemory, type HeldPress, type LongPressStore, type NativeMenus, type PointerButton, type PointerSample,
+  pressedElementOf,
+  type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample,
   type PressSample,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -21,6 +21,7 @@ import { holdClock } from './holdClock';
 import { heldMoves } from './heldMoves';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
+import { pointerEnding, sampleOf } from './pointerEnding';
 import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
 import type { InputEvent } from '../routes/matcher';
@@ -99,12 +100,6 @@ export interface PointerInput {
   /** Drop every held pointer and timer without dispatching. */
   dispose(): void;
 }
-
-const sampleOf = (e: PointerEvent): PointerSample => ({
-  pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, timeStamp: e.timeStamp,
-  altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-  ...stylusOf(e),
-});
 
 /** Publishes the press being held, with whether holding it to the end would
  *  fire anything: the two dispatches a long-press makes, predicted without invoking.
@@ -241,62 +236,6 @@ function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: Point
   };
 }
 
-function pointerEnding(
-  core: PointerDispatchCore,
-  state: {
-    hover: PointerInputOptions['hover'];
-    endsBy: PointerInputOptions['endsBy'];
-    released: PointerInputOptions['released'];
-    recordPoint: PointerInputOptions['recordPoint'];
-    claims: ReturnType<typeof pressClaims>;
-    drop: (id: number) => void;
-    menus: NativeMenus;
-    doubles: ReturnType<typeof nativeDoubleClicks>;
-    recognizer: ReturnType<typeof createRecognizer>;
-  },
-) {
-  const { routeAt, routeRelease } = core;
-  const { hover, endsBy, claims, drop, menus, doubles, recognizer, released } = state;
-  const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
-    try {
-      // Released before it moved, and the item's own session took the press: it clicks, not this surface.
-      if (claims.yielded(e.pointerId, session)) { onCancel(e.pointerId); return; }
-      const unseen = e.type !== 'pointerup';
-      if (unseen) endsBy?.(e.pointerId, 'missed');
-      routeAt(e.pointerId, e.clientX, e.clientY);
-      if (!unseen) state.recordPoint?.(e.clientX, e.clientY);
-      drop(e.pointerId);
-      menus.ended(e.pointerId, e);
-      try {
-        doubles.released(recognizer.release(unseen ? { ...sampleOf(e), unseen } : sampleOf(e)));
-      } finally {
-        routeRelease(e.pointerId);
-      }
-    } finally {
-      try { hover.released(e); } finally { released?.(); }
-    }
-  };
-
-  // Every way a gesture ends without a release.
-  const onCancel = (pointerId: number): void => {
-    // On teardown every session is canceled at once, and `cancelAll` ends
-    // those gestures: dispatching here would end them twice.
-    if (core.disposed()) return;
-    const at = recognizer.positionOf(pointerId);
-    if (!at) return;
-    drop(pointerId);
-    menus.ended(pointerId);
-    routeAt(pointerId, at.x, at.y);
-    try {
-      recognizer.cancel(pointerId);
-    } finally {
-      routeRelease(pointerId);
-    }
-  };
-
-  return { onUp, onCancel };
-}
-
 export function pointerInput(core: PointerDispatchCore, opts: PointerInputOptions): PointerInput {
   const { canvas, routeAt, routeDown, routeRelease } = core;
   const sessions = new Map<number, PointerSession>();
@@ -322,7 +261,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     opts.hover.moved(e);
   };
 
-  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, released: opts.released, recordPoint: opts.recordPoint, claims, drop, menus, doubles, recognizer });
+  const ending = pointerEnding(core, { sessions, hover: opts.hover, endsBy: opts.endsBy, released: opts.released, recordPoint: opts.recordPoint, claims, drop, menus, doubles, recognizer });
 
   return {
     onPointerDown(e) {
@@ -351,10 +290,10 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // capture phase, ahead of this one on the canvas.
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => {
+        onMove, onEnd: (up) => { ending.onUp(up, session); }, onCancel: (why) => {
           if (sessions.get(e.pointerId) !== session) return;
           opts.endsBy?.(e.pointerId, why);
-          onCancel(e.pointerId);
+          ending.onCancel(e.pointerId);
           if (why === 'pointercancel') opts.hover.canceled(e.pointerId);
         },
       }, {
@@ -391,26 +330,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
     takeNativeHold: (e) => menus.heldFor(e).some((id) => hold.inPressView(() => recognizer.takeHold(id))),
-    cancelHeld(reason = 'aborted') {
-      claims.clearTaken();
-      const canceled = [...sessions];
-      for (const [id, session] of canceled) {
-        drop(id);
-        menus.ended(id);
-        session.cancel();
-      }
-      try {
-        recognizer.cancelAll((id, at, end) => {
-          routeAt(id, at.x, at.y);
-          end();
-        });
-      } finally {
-        for (const [id] of canceled) {
-          if (!sessions.has(id)) routeRelease(id);
-          opts.endsBy?.(id, reason);
-        }
-      }
-    },
+    cancelHeld: ending.all,
     cancel: (id) => { sessions.get(id)?.cancel(); },
     capture(id) {
       claims.captured(id);
