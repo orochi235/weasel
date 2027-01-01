@@ -199,8 +199,9 @@ describe('a paint-server reference with a fallback', () => {
 
   it('keeps the reference under a fallback function it cannot read, but does not honor it', () => {
     expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(true);
-    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 0.2 0.3 0.4)')).toBe(false);
-    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 0.2 0.3 0.4)')).toBe(false);
+    expect(isDeclarationInvalid('fill', 'url(#a) rgb(from red r g b)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) rgb(from red r g b)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 0.2 0.3 0.4)')).toBe(true);
     expect(isDeclarationHonored('fill', 'url(#a) red')).toBe(true);
     expect(isDeclarationHonored('fill', 'url(#a) none')).toBe(true);
   });

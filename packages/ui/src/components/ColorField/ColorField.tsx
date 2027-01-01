@@ -15,7 +15,7 @@ import { FieldScope, useFieldControl } from '../Field/fieldSemantics';
  */
 export interface ColorFieldProps extends HoldProps {
   /** Current color, `#rrggbb`, `#rrggbbaa` or any color CSS writes. Omitted, the field is `unset`. One that cannot be
-   *  read here (`var(…)`, `lab(…)`) is held as given: drawn black, its opacity locked until a color is picked, and
+   *  read here (`var(…)`, `rgb(from …)`) is held as given: drawn black, its opacity locked until a color is picked, and
    *  given back on a cancel. */
   value?: string;
   /** Indeterminate presentation (multi-selection with differing colors):
