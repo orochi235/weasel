@@ -173,9 +173,24 @@ export function boundVariant(action: Action, opts?: BindingOptions<object>): Act
 /** Whether `bound` (a binding's `opts.params`) carries every value in `wanted`, a group (a plain object) by its
  *  leaves, as tunings lay params over each other. */
 export function paramsMatch(bound: unknown, wanted: Readonly<Record<string, unknown>>): boolean {
+  return carriesParams(bound, wanted);
+}
+
+function carriesParams(
+  bound: unknown,
+  wanted: Readonly<Record<string, unknown>>,
+  open?: Map<object, Set<object>>,
+): boolean {
+  if (bound === wanted) return true;
   if (typeof bound !== 'object' || bound === null) return false;
+  const pending = open?.get(bound);
+  if (pending?.has(wanted)) return true;
+  if (pending) pending.add(wanted);
+  else open?.set(bound, new Set([wanted]));
   return Object.entries(wanted).every(([k, v]) => {
     const has = getOwn(bound as Record<string, unknown>, k);
-    return isPlainObject(v) && has !== v ? paramsMatch(has, v) : sameParams(has, v);
+    if (!isPlainObject(v) || has === v) return sameParams(has, v);
+    open ??= new Map([[bound, new Set([wanted])]]);
+    return carriesParams(has, v, open);
   });
 }

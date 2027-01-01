@@ -212,13 +212,24 @@ export function tunedParams(
 }
 
 /** `over` laid on `under`, merging the groups both hold rather than replacing one with the other. */
-function laidOver(under: Record<string, unknown>, over: Record<string, unknown> | undefined): Record<string, unknown> {
-  if (!over) return { ...under };
+type ParamGroup = Record<string, unknown>;
+type MergedGroups = Map<ParamGroup, Map<ParamGroup, ParamGroup>>;
+
+function laidOver(under: ParamGroup, over: ParamGroup | undefined, merged?: MergedGroups): ParamGroup {
+  if (over === under || !over) return { ...under };
+  const byOverlay = merged?.get(under);
+  const prior = byOverlay?.get(over);
+  if (prior) return prior;
   const out = { ...under };
+  if (byOverlay) byOverlay.set(over, out);
+  else merged?.set(under, new Map([[over, out]]));
   for (const key of Object.keys(over)) {
     const was = getOwn(under, key);
     const now = getOwn(over, key);
-    setOwn(out, key, isPlainObject(was) && isPlainObject(now) ? laidOver(was, now) : now);
+    if (isPlainObject(was) && isPlainObject(now) && was !== now) {
+      merged ??= new Map([[under, new Map([[over, out]])]]);
+      setOwn(out, key, laidOver(was, now, merged));
+    } else setOwn(out, key, now);
   }
   return out;
 }
