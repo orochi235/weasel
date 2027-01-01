@@ -138,6 +138,17 @@ describe('hover-cursor pump', () => {
     }
   });
 
+  it.each(['pointerup', 'pointercancel'])('shows a press cursor before the first move and clears it on %s', (end) => {
+    const grabbing: Action = { ...panAction, defaultBinding: { kind: 'pointerDown' }, activeCursor: 'grabbing' };
+    const { container } = render(<Harness><Probe actionDef={grabbing} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const contact = { clientX: 10, clientY: 10, pointerId: 1, pointerType: 'touch' };
+    act(() => { fire(canvas, 'pointerdown', { ...contact, buttons: 1 }); });
+    expect(canvas.style.cursor).toBe('grabbing');
+    act(() => { fire(canvas, end, { ...contact, buttons: 0 }); });
+    expect(canvas.style.cursor).toBe('');
+  });
+
   it('swaps to the in-flight action cursor once the gesture starts', () => {
     const grabbing: Action = { ...panAction, activeCursor: 'grabbing' };
     const { container } = render(

@@ -37,7 +37,7 @@ export interface PointerInputOptions {
   clicks: ClickMemory;
   released?: (() => void) | undefined;
   doubles?: ReturnType<typeof nativeDoubleClicks>;
-  hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
+  hover: Pick<HoverCursorInput, 'pressed' | 'moved' | 'released' | 'canceled' | 'onLeave'>;
   /** See `UseGestureDispatcherOptions.controls`. */
   controls(): 'leave' | 'take';
   /** See `UseGestureDispatcherOptions.presses`. */
@@ -357,6 +357,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       lastSample.set(e.pointerId, sampleOf(e));
       if (late) claims.uncaptured(press);
       touch.pressed();
+      opts.hover.pressed(e);
       recognizer.press(press);
       if (opts.onlyOpened && !opened(core, e.pointerId)) session.cancel();
     },

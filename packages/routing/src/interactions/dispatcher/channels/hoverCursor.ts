@@ -27,6 +27,8 @@ const hoverOf = (e: PointerEvent): PointerHover => ({
 });
 
 export interface HoverCursorInput {
+  /** A press admitted by this surface establishes its position without reporting a hover. */
+  pressed(e: PointerEvent): void;
   /** A pointer moved, and its move has been dispatched. */
   moved(e: PointerEvent): void;
   /** A pointer was released: re-resolve where it let go, or off the canvas, leave as it does. */
@@ -296,7 +298,17 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const stillOutside = (e: PointerEvent): boolean => outside.has(e.pointerId) && core.canvas !== null
     && capturedMoveOf(core.canvas, e) === null && !e.composedPath().includes(core.canvas);
 
+  const remember = (e: PointerEvent): PointerHover => {
+    outside.delete(e.pointerId);
+    last = hoverOf(e);
+    lastPointer = e.pointerId;
+    over.delete(lastPointer);
+    over.set(lastPointer, last);
+    return last;
+  };
+
   return {
+    pressed: remember,
     moved(e) {
       if (stillOutside(e)) return;
       if (capturedMoveOf(core.canvas, e) === 'outside') {
@@ -304,12 +316,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
         outside.add(e.pointerId);
         return;
       }
-      outside.delete(e.pointerId);
-      last = hoverOf(e);
-      lastPointer = e.pointerId;
-      over.delete(lastPointer);
-      over.set(lastPointer, last);
-      reportMove(last);
+      reportMove(remember(e));
     },
     released(e) {
       if (!core.canvas || !releasedOver(core.canvas, e, src.through)) return gone(e.pointerId, e);
