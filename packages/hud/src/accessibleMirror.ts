@@ -105,8 +105,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
  * holds DOM focus, whose references by id reach no further, which owns the mirror (`aria-owns`) and points at its active node
  * (`aria-activedescendant`) for as long as the widget keeps focus. Returns a detach.
  */
-export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
-  const doc = element.ownerDocument;
+export function mirrorFocusedTree(element: HTMLElement, hud: Hud): (() => void) & { place(): void } {
   const prefix = `weasel-hud-a11y-${++mirrors}`;
   let root: HTMLElement | null = null;
   let shape = '';
@@ -143,6 +142,13 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
     unpointActive();
   };
 
+  const place = () => {
+    if (!root) return;
+    const tree = treeRootOf(element);
+    const parent = 'body' in tree ? tree.body : tree;
+    if (root.parentNode !== parent) parent.appendChild(root);
+  };
+
   // A change of highlight alone moves the active descendant and leaves the elements in place, so
   // assistive tech keeps its place in them.
   const render = (w: Widget) => {
@@ -151,15 +157,13 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
     const next = JSON.stringify(withoutActive(node));
     if (!root || next !== shape) {
       clear();
-      root = build(doc, node, prefix);
+      root = build(element.ownerDocument, node, prefix);
       shape = next;
       hideVisually(root);
       const owns = element.getAttribute('aria-owns');
       element.setAttribute('aria-owns', owns ? `${owns} ${root.id}` : root.id);
     }
-    const tree = treeRootOf(element);
-    const parent = 'body' in tree ? tree.body : tree;
-    if (root.parentNode !== parent) parent.appendChild(root);
+    place();
     const mirrored = [root, ...root.querySelectorAll('[id]')];
     for (const el of mirrored) el.removeAttribute('aria-activedescendant');
     const active = node.active ? { id: prefix, container: null } : activeIn(node, prefix);
@@ -186,5 +190,5 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
     try { unsubscribe?.(); } finally { clear(); }
   };
   try { follow(hud.focused); } catch (err) { detach(); throw err; }
-  return detach;
+  return Object.assign(detach, { place });
 }

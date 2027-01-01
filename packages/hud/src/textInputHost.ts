@@ -35,7 +35,7 @@ function hostAround(t: EventTarget | null, el: Element): boolean {
  * where the platform puts its candidate window. Keys on it go to `on`'s handlers, as the canvas's would; composition
  * goes to the widget. Returns the input and a detach.
  */
-export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandlers): { input: HTMLInputElement; detach(): void } {
+export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandlers): { input: HTMLInputElement; place(): void; detach(): void } {
   const doc = element.ownerDocument;
   const input = doc.createElement('input');
   input.type = 'text';
@@ -74,7 +74,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     rect = null;
     layout.stop();
     input.value = '';
-    if (doc.activeElement === input) element.focus({ preventScroll: true });
+    if (input.ownerDocument.activeElement === input) element.focus({ preventScroll: true });
   };
 
   const sync = () => {
@@ -155,12 +155,12 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   };
   const onBlur = (e: FocusEvent) => {
     // A window switch: the input stays the active element and gets DOM focus back on return.
-    if (doc.activeElement === input) return;
+    if (input.ownerDocument.activeElement === input) return;
     target()?.compose('');
     if (e.relatedTarget === element) return;
     // Focus entering the canvas's shadow tree names only its host: where it landed is known once it has.
     if (hostAround(e.relatedTarget, element)) {
-      queueMicrotask(() => { if (!holdsFocus(element) && doc.activeElement !== input) on.blur(); });
+      queueMicrotask(() => { if (!holdsFocus(element) && input.ownerDocument.activeElement !== input) on.blur(); });
       return;
     }
     on.blur();
@@ -192,7 +192,16 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     }
   };
   try { follow(hud.focused); } catch (err) { detach(); throw err; }
-  return { input, detach };
+  return {
+    input, detach,
+    place() {
+      const next = element.ownerDocument;
+      if (input.ownerDocument === next) return;
+      layout.stop();
+      next.body.appendChild(input);
+      sync();
+    },
+  };
 }
 
 /**
@@ -200,7 +209,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
  * or, read once a frame since no event reports it, a move with neither, as when content above it grows.
  */
 function watchLayout(element: HTMLElement, place: () => void): { start(): void; stop(): void } {
-  const win = element.ownerDocument.defaultView;
+  let win: Window | null = null;
   let observer: ResizeObserver | null = null;
   let on = false;
   let frame = 0;
@@ -217,7 +226,9 @@ function watchLayout(element: HTMLElement, place: () => void): { start(): void; 
   };
   return {
     start() {
-      if (on || !win) return;
+      if (on) return;
+      win = element.ownerDocument.defaultView;
+      if (!win) return;
       on = true;
       win.addEventListener('scroll', place, { capture: true, passive: true });
       win.addEventListener('resize', place);

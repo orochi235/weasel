@@ -111,8 +111,14 @@ export function wireFocus(
 
     const region = createLiveRegion(element.ownerDocument);
     scope.add(() => region.remove());
+    const unmirror = mirrorFocusedTree(element, hud);
+    scope.add(unmirror);
     const announce = () => {
+      const doc = element.ownerDocument;
+      if (region.ownerDocument !== doc) doc.body.appendChild(region);
+      text.place();
       liveFocused();
+      unmirror.place();
       const name = hud.focused?.accessibleName ?? '';
       if (region.textContent !== name) region.textContent = name;
     };
@@ -121,7 +127,6 @@ export function wireFocus(
       region.textContent = w?.accessibleName ?? '';
     }));
     scope.add(hud.subscribeFrame(announce));
-    scope.add(mirrorFocusedTree(element, hud));
     announce();
 
     element.addEventListener('pointerdown', onPointerDown);
