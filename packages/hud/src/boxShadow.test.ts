@@ -35,8 +35,8 @@ it('clips an inset shadow to the separate radii of each padding corner', () => {
 it('draws a blurred shadow in an absolute Display P3 color', () => {
   const layers = parseBoxShadow('0 4px 8px color(display-p3 1 0 0 / 50%)');
   const [outer] = boxShadowCommands(box, 2, layers, 'black').under;
-  const [stack] = (outer as { children: { colorMatrix: number[] }[] }).children;
-  expect(stack!.colorMatrix[18]).toBe(0.5);
+  const stack = outer?.kind === 'group' ? outer.children[0] : undefined;
+  expect(stack?.kind === 'group' && stack.colorMatrix?.[18]).toBe(0.5);
 });
 
 describe('an inset box-shadow', () => {

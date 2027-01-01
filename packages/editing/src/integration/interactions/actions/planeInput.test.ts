@@ -457,7 +457,7 @@ describe('admission to a wrapped plane action', () => {
     const run = vi.fn();
     const action = inPlane({
       id: 'place', label: 'Place', defaultBinding: { kind: 'click' },
-      enabled: (_deps, at) => at?.x === 122,
+      enabled: (_deps, at) => at?.x === 122 || 'wrong plane',
       invoker: { timing: 'immediate', run },
     } satisfies Action, (_deps, _affordance, press) => press && press.x < 110.5 ? 'sky' : 'main');
     const dispatcher = createDispatcher();
@@ -470,7 +470,7 @@ describe('admission to a wrapped plane action', () => {
     const start = vi.fn((_ctx: InvocationCtx) => ({ onEnd() {} }));
     const action = inPlane({
       id: 'pull', label: 'Pull', defaultBinding: { kind: 'drag' },
-      enabled: (_deps, at) => at?.x === 120,
+      enabled: (_deps, at) => at?.x === 120 || 'wrong plane',
       invoker: { timing: 'ongoing', start },
     } satisfies Action, selectionLayer);
     const dispatcher = createDispatcher();

@@ -11,7 +11,7 @@ import { fetchAtlasFace } from './fetchAtlasFace';
 import { _clearFallbackWarnings } from './fallback';
 import { variantKey } from './variantKey';
 import {
-  declared, failures, loads, registeredFamilies, registry, type Declared,
+  declared, failures, loads, registeredFamilies, registry, type Declared, type FontLoadResult,
 } from './atlasState';
 
 const followReplacement = new WeakMap<Promise<void>, (load: Promise<void>) => void>();
@@ -95,9 +95,16 @@ export function registerFont(
   return declared.get(family)?.get(key)?.result.promise ?? declareVariant(family, key, metricsUrl, atlasUrl);
 }
 
+function newLoadResult(): FontLoadResult {
+  let resolve!: FontLoadResult['resolve'];
+  let reject!: FontLoadResult['reject'];
+  const promise = new Promise<void>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
 /** Hold a variant's URLs until text first asks for it. */
 function declareVariant(family: string, key: string, metricsUrl: string, atlasUrl: string): Promise<void> {
-  const result = Promise.withResolvers<void>();
+  const result = newLoadResult();
   result.promise.catch(() => {});
   const variants = declared.get(family) ?? new Map<string, Declared>();
   declared.set(family, variants.set(key, { metricsUrl, atlasUrl, result }));
@@ -126,7 +133,7 @@ function loadVariant(
 
   const declarations = declared.get(family);
   const pendingLazy = declarations?.get(key);
-  const { promise: load, resolve, reject } = pendingLazy?.result ?? Promise.withResolvers<void>();
+  const { promise: load, resolve, reject } = pendingLazy?.result ?? newLoadResult();
   if (pendingLazy && declarations) {
     declarations.delete(key);
     if (declarations.size === 0) declared.delete(family);

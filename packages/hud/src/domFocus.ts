@@ -1,3 +1,4 @@
+import { createHolds } from '@weasel-js/registry';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { cleanupScope } from './cleanup';
 import type { Hud } from './hud';
@@ -15,24 +16,13 @@ function keyEvent(e: KeyboardEvent, type: HudKeyEvent['type']): HudKeyEvent {
   };
 }
 
-const applicationRoleUsers = new WeakMap<HTMLElement, { count: number }>();
-
-function holdApplicationRole(element: HTMLElement): () => void {
-  let users = applicationRoleUsers.get(element);
-  if (!users) {
-    if (element.hasAttribute('role')) return () => {};
-    users = { count: 0 };
-    applicationRoleUsers.set(element, users);
-    element.setAttribute('role', 'application');
-  }
-  const held = users;
-  held.count++;
+const applicationRole = createHolds<HTMLElement>((element) => {
+  if (element.hasAttribute('role')) return;
+  element.setAttribute('role', 'application');
   return () => {
-    if (--held.count !== 0) return;
-    applicationRoleUsers.delete(element);
     if (element.getAttribute('role') === 'application') element.removeAttribute('role');
   };
-}
+});
 
 /**
  * The DOM half of HUD focus, on the element that holds the canvas's DOM
@@ -101,7 +91,7 @@ export function wireFocus(
   const leave = () => { origin = null; hud.focus(null); };
   const scope = cleanupScope();
   try {
-    scope.add(holdApplicationRole(element));
+    scope.add(applicationRole.hold(element));
     const text = wireTextInput(element, hud, { canHold, keydown: onKeyDown, keyup: onKeyUp, blur: leave });
     scope.add(text.detach);
     // A window switch blurs the canvas but leaves it the document's active element.
