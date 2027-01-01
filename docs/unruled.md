@@ -11131,6 +11131,8 @@ Calls the lanes made without a ruling:
 - 2027-01-01 (the ruling's direction, scour fix 2657): When a kept element returns through an unobserved shadow root,
   `inertOutside` restores its claims on the next shared placement check, about once a second in a visible document
   (`react.dom-sync` D5).
+- 2027-01-01 (the ruling's direction, scour fix 2657): `@weasel-js/react/kit-settings` exposes the settings store without
+  React. Settings augmentations still target the package root (`react.dom-sync` D29).
 ## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
 
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first

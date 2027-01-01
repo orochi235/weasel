@@ -8,6 +8,10 @@
  */
 export const REACT_FREE_ENTRIES = [
   {
+    spec: '@weasel-js/react/kit-settings',
+    why: 'the kit settings store for programs that do not mount the React provider',
+  },
+  {
     spec: '@weasel-js/icons',
     why: 'names and the registry, read by prefs and routing, which must not pull React in',
   },
