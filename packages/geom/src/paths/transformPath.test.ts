@@ -129,11 +129,18 @@ it('keeps later corner specs indexed to their own anchors after a closing endpoi
   }
 });
 
-it('keeps closing curve endpoints on a collapsed axis', () => {
+it('keeps closing curve endpoints on a collapsed axis, distinct along the other', () => {
   const path = pathFromD('M0 0 L0 20 Q5 10 10 0 Z');
-  const collapsed = transformPath(path, [0, 0, 0, 1, 10000, 0]);
-  expect(collapsed.kind).toBe('polygon');
-  if (collapsed.kind === 'polygon') {
-    expect(Array.from(collapsed.coords)).toEqual([10000, 0, 10000, 20, 10000, 10, 10000, 0]);
-  }
+  const onX = transformPath(path, [0, 0, 0, 1, 10000, 0]) as PolygonPath;
+  expect(Array.from(onX.coords).filter((_, i) => i % 2 === 0)).toEqual([10000, 10000, 10000, 10000]);
+  expect(Array.from(onX.coords).slice(0, 6)).toEqual([10000, 0, 10000, 20, 10000, 10]);
+  expect(onX.coords[7]).toBeCloseTo(0, 30);
+  expect(pathToAnchors(onX).anchors[0]).toHaveLength(3);
+
+  const onY = transformPath(pathFromD('M0 0 L20 0 Q10 5 0 10 Z'), [1, 0, 0, 0, 0, 10000]) as PolygonPath;
+  expect(Array.from(onY.coords).filter((_, i) => i % 2 === 1)).toEqual([10000, 10000, 10000, 10000]);
+  expect(pathToAnchors(onY).anchors[0]).toHaveLength(3);
+
+  const point = transformPath(path, [0, 0, 0, 0, 10000, 5]) as PolygonPath;
+  expect(Array.from(point.coords)).toEqual([10000, 5, 10000, 5, 10000, 5, 10000, 5]);
 });

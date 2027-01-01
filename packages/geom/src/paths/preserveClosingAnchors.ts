@@ -2,8 +2,14 @@ import { forEachSegment, pathCommandCoordCount, PATH_C, PATH_M, PATH_Q, PATH_Z }
 import type { PolygonPath } from '../path';
 import type { Point } from './cubicMath';
 
-/** Keep a distinct closing-curve endpoint from folding onto the opening anchor after mapping. */
-export function preserveClosingAnchors(source: PolygonPath, coords: Float32Array, origin?: Point): Float32Array {
+/** Which output axes a map leaves any extent on. */
+export interface KeptAxes { x: boolean; y: boolean }
+
+/** Keep a distinct closing-curve endpoint from folding onto the opening anchor after mapping. The endpoint moves one
+ *  step along an axis in `kept`, so a collapsed axis stays flat; with both collapsed it folds. */
+export function preserveClosingAnchors(
+  source: PolygonPath, coords: Float32Array, origin?: Point, kept: KeptAxes = { x: true, y: true },
+): Float32Array {
   const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
   let first = -1, end = -1;
   forEachSegment(source.commands, source.coords, (cmd, ci, _x, _y, _i, opens) => {
@@ -15,8 +21,9 @@ export function preserveClosingAnchors(source: PolygonPath, coords: Float32Array
       if (coords[closing] + ox !== x + ox || coords[closing + 1] + oy !== y + oy) return;
       const dx = source.coords[closing] - (first < 0 ? 0 : source.coords[first]);
       const dy = source.coords[closing + 1] - (first < 0 ? 0 : source.coords[first + 1]);
-      if (dx !== 0) stepFloat(coords, closing, dx > 0, ox);
-      else if (dy !== 0) stepFloat(coords, closing + 1, dy > 0, oy);
+      if (dx === 0 && dy === 0) return;
+      if (kept.x && (dx !== 0 || !kept.y)) stepFloat(coords, closing, (dx || dy) > 0, ox);
+      else if (kept.y) stepFloat(coords, closing + 1, (dy || dx) > 0, oy);
       return;
     }
     if (cmd === PATH_M) first = ci;
