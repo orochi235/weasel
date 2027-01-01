@@ -38,7 +38,8 @@ function resized<C>(
     const at = written ?? (drawn ? effectivePose(scene, reticle) : reticle.pose);
     const factor = drawn ? shownSettingsOf(scene, ids.lensId)?.factor : body.data.factor;
     const next = patchAt(pose as RectPose, factor ?? body.data.factor, centerOf(at));
-    if ((drawn && !written) || !sameSize(next, at)) out.push({ id: ids.reticle, pose: next });
+    if (!sameSize(next, at) || (drawn && !written && !sameSize(next, reticle.pose)))
+      out.push({ id: ids.reticle, pose: next });
   }
   return out;
 }
