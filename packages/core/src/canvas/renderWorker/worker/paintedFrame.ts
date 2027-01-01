@@ -30,7 +30,7 @@ export interface Painting {
   /** What this view drew each node as last frame. */
   lodState: LodState;
   size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'ghosts'>> & { extraCommands: FrameInputs['extraCommands'] };
+  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'ghosts' | 'selected'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
 
 /** What the last frame that painted drew, for a read of it: its view, density and inputs. The scene it walked is the
@@ -38,7 +38,7 @@ export interface Painting {
 export interface PaintedFrame {
   view: View;
   size: { width: number; height: number; dpr: number };
-  inputs: Pick<Painting['inputs'], 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'extraCommands' | 'ghosts'>;
+  inputs: Pick<Painting['inputs'], 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'extraCommands' | 'ghosts' | 'selected'>;
   /** An untiled frame's commands, as an id read draws them. A tiled frame's pixels carry no ids for the layers from
    *  tiles, so a read replays it, once, into `replayed`. */
   commands?: DrawCommand[];
@@ -70,12 +70,12 @@ export interface FrameHow {
 function replayFrame(scene: AnyScene, frame: PaintedFrame, lodState: LodState, how: FrameHow, forSample: boolean): DrawCommand[] {
   // As `paint` sets it: two hosts in one worker may paint at two densities.
   (globalThis as { devicePixelRatio?: number }).devicePixelRatio = frame.size.dpr;
-  const { layers, cull, lod, extraCommands } = frame.inputs;
+  const { layers, cull, lod, extraCommands, selected } = frame.inputs;
   return buildSceneViewCommands(
     scene, frame.view, how.drawOne, forSample ? undefined : extraCommands ?? undefined, how.alphaFor,
     forSample ? documentLayers(scene, layers) : layers, how.overrides,
     cull ? { ...frame.size, paintBounds: how.paintBounds } : undefined, frame.size.dpr, frame.view,
-    { state: readingLodState(lodState), ...(lod ? { options: lod } : {}) },
+    { state: readingLodState(lodState), selected, ...(lod ? { options: lod } : {}) },
   );
 }
 
@@ -93,13 +93,13 @@ export function paintNow(painting: Painting, scene: AnyScene, how: FrameHow, tim
  *  painted. Answers whether those tiles, or a change of rung under way, want another frame. */
 function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameHow, timed?: true): { owes: boolean; timing?: WorkerFrameTiming } {
   const { renderer, size } = painting;
-  const { layers, cull, extraCommands, tiles, tileBudget } = painting.inputs;
+  const { layers, cull, extraCommands, tiles, tileBudget, selected } = painting.inputs;
   const lod = painting.inputs.lod ?? undefined;
   const now = performance.now();
   const build = (tiled?: TiledViewLayers) => buildSceneViewCommands(
     scene, view, how.drawOne, extraCommands ?? undefined, how.alphaFor, layers, how.overrides,
     cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view,
-    { state: painting.lodState, clock: { now, reducedMotion: () => painting.inputs.reducedMotion }, ...(lod ? { options: lod } : {}) },
+    { state: painting.lodState, selected, clock: { now, reducedMotion: () => painting.inputs.reducedMotion }, ...(lod ? { options: lod } : {}) },
     tiled && { layers: tiled, size },
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
@@ -128,7 +128,7 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
   } : undefined;
   const { reducedMotion, ghosts } = painting.inputs;
   recordPaintedFrame(painting, {
-    view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts },
+    view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts, selected },
     ...(host && tiles ? {} : { commands }), movedPast: false,
   });
   painting.cleared = false;

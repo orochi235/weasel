@@ -62,7 +62,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | The nodes a gesture would add, which the overrides propose, in saved form | with the pose overrides |
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
-| View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
+| View, size and density, layer visibility and order, `cull`, `lod`, selection | a frame where one changed |
 | Whether the reader asks for reduced motion, which stops a level-of-detail fade | a frame where it changed, and never while it has been off |
 | Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |

@@ -16,7 +16,7 @@ import { useCanvasIngestion } from 'domains/ingestion/useCanvasIngestion';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type React from 'react';
-import { forwardRef, useMemo, useRef } from 'react';
+import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
 import type { TileOptions } from 'core/layers/tiles';
 import { DeviceProfileProvider, useDeviceProfile } from '../../core/device/useDeviceProfile';
 import { Canvas } from '../surface/Canvas';
@@ -116,7 +116,11 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     slops: debug !== undefined && debug !== false && debug.slops === true,
     boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.tiles as Readonly<Record<string, TileOptions>> | undefined, redrawOn: props.redrawOn,
   });
-  const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot, workerLodRef);
+  const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot, workerLodRef, selection);
+  const selected = selection.current;
+  useLayoutEffect(() => {
+    if (workerSurface) canvasApiRef.current?.requestRedraw();
+  }, [workerSurface, canvasApiRef, selected]);
   const redrawOn = useSceneRedrawSources({ props, scene, heldModifiers, departures: layered.departures });
 
   const chrome = useSceneCanvasChrome({

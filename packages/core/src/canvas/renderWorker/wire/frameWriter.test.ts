@@ -187,3 +187,20 @@ describe('a frame whose write throws', () => {
     expect(write().view).toBeUndefined();
   });
 });
+
+it('sends the selection by value, including a clear and a resend after a lost frame', () => {
+  const { page } = pair();
+  const writer = createFrameWriter();
+  const selected = ['a'];
+  const write = () => writer.write({ scene: page as unknown as AnyScene, view: VIEW, width: 10, height: 10, selected });
+  const initial = write();
+  expect(initial.selected).toEqual(['a']);
+  expect(write()).not.toHaveProperty('selected');
+  selected.splice(0, 1, 'g');
+  expect(initial.selected).toEqual(['a']);
+  expect(write().selected).toEqual(['g']);
+  writer.lost();
+  expect(write().selected).toEqual(['g']);
+  selected.length = 0;
+  expect(write().selected).toEqual([]);
+});

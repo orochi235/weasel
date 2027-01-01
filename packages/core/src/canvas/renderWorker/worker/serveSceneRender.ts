@@ -112,7 +112,7 @@ function openPainting(
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null, cleared: false,
     tiles: createSceneViewTiles(), lodState: createLodState(),
-    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, ghosts: null, extraCommands: undefined },
+    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, ghosts: null, selected: [], extraCommands: undefined },
   };
 }
 
@@ -140,6 +140,7 @@ function takeInputs(
       else alphas.set(id, a);
     }
     if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
+    if (msg.selected !== undefined) painting.inputs.selected = msg.selected;
     if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
     if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
   }

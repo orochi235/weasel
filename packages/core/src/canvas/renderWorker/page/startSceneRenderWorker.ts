@@ -53,6 +53,8 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;
+  /** Node ids selected in the view, for level-of-detail rungs that keep selected children. */
+  selected?: readonly string[];
   /** The nodes the page hides from the worker this frame (`alphaFor` answering 0) to paint their ghosts itself, each
    *  with the alpha it has as committed: what a color sample of this frame reads it at. Sent when it changes. */
   ghosts?: readonly (readonly [string, number])[];
