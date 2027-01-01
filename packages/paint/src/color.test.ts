@@ -182,7 +182,7 @@ describe('parseColor', () => {
 
   it('throws on unrecognized input', () => {
     expect(() => parseColor('not-a-color')).toThrow();
-    expect(() => parseColor('lab(50 20 30)')).toThrow();
+    expect(() => parseColor('lab(50 20)')).toThrow();
     expect(() => parseColor('constructor')).toThrow();
     expect(() => parseColor('toString')).toThrow();
   });
