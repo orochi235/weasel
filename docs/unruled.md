@@ -13042,3 +13042,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D13): A browser error
   opening the file picker rejects the promise. Canceling the picker resolves with an empty file list.
+
+## Painted cursors on hidden layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.layers D22): When layer visibility or
+  order omits the painted cursor layer, the active cursor shows its CSS fallback.

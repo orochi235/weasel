@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { resolveCursor, type CursorSink, type ResolvedCursor } from '@weasel-js/cursor';
 import type { ToolsApi } from '../../tools/overlayBinding';
 
@@ -25,14 +25,14 @@ const reported = new WeakSet<object>();
  * Writes the active tool's cursor to `sink` as its base, and `rest` (the
  * element's own cursor) for when the tool declares none. Releases the base on unmount.
  *
- * `element` is what the sink writes to, named so the base is written again
- * when a detached surface's input element arrives a render late.
+ * The element and painted tier are read after refs attach, including after a surface swap.
  */
 export function useToolCursor(
   sink: CursorSink,
   tools: ToolsApi | undefined,
-  element: HTMLElement | null | undefined,
+  element: { readonly current: HTMLElement | null } | null,
   rest: string | undefined,
+  painted = true,
 ): void {
   const tier = tools ? resolveToolsCursor(tools) : undefined;
   // Keyed on the value, not the object: the tier is rebuilt every render.
@@ -41,10 +41,16 @@ export function useToolCursor(
     : tier.kind === 'css'
       ? `css|${tier.css}`
       : `${tier.glyph}|${tier.mark}|${tier.angle}|${tier.size}|${tier.worldRadius}|${tier.fallback}`;
-  useLayoutEffect(() => () => sink.release?.(), [sink]);
+  const previous = useRef<{ key: string; element: HTMLElement | null; rest: string | undefined; painted: boolean } | null>(null);
+  useLayoutEffect(() => () => {
+    previous.current = null;
+    sink.release?.();
+  }, [sink]);
   useLayoutEffect(() => {
+    const input = element?.current ?? null;
+    const last = previous.current;
+    if (last?.key === key && last.element === input && last.rest === rest && last.painted === painted) return;
+    previous.current = { key, element: input, rest, painted };
     sink.setBase(tier ?? null, rest ?? '');
-    // `tier` is a fresh object each render; the key is its identity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sink, key, element, rest]);
+  });
 }

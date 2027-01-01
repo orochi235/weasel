@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { CursorSink, CursorSpec } from '@weasel-js/cursor';
+import { createCursorSink, createPaintedCursorState, type CursorSink, type CursorSpec } from '@weasel-js/cursor';
 import type { ToolsApi } from '../../tools/overlayBinding';
 import { useToolCursor } from './useToolCursor';
 
@@ -8,6 +8,30 @@ const toolsWith = (cursor: CursorSpec): ToolsApi =>
   ({ active: 'brush', routed: 'brush', hotkeyEngaged: null, registry: { brush: { id: 'brush', cursor } } }) as unknown as ToolsApi;
 
 describe('useToolCursor', () => {
+  it('reapplies the current cursor when the element or painted tier changes', () => {
+    const first = document.createElement('canvas');
+    const second = document.createElement('canvas');
+    const element = { current: first };
+    const store = createPaintedCursorState();
+    let paint = true;
+    const sink = createCursorSink({ element: () => element.current, painted: () => paint ? store : undefined });
+    const tools = toolsWith({ glyph: 'brush', worldRadius: 8, fallback: 'crosshair' });
+    const { rerender } = renderHook(() => useToolCursor(sink, tools, element, undefined, paint));
+    expect(first.style.cursor).toBe('none');
+    paint = false;
+    rerender();
+    expect(first.style.cursor).toBe('crosshair');
+    sink.setOverride({ kind: 'css', css: 'grab' });
+    element.current = second;
+    rerender();
+    expect(second.style.cursor).toBe('grab');
+    sink.setOverride(null);
+    expect(second.style.cursor).toBe('crosshair');
+    paint = true;
+    rerender();
+    expect(second.style.cursor).toBe('none');
+  });
+
   it('writes the base again when only a painted cursor\'s mark changes', () => {
     const setBase = vi.fn();
     const sink: CursorSink = { setBase, setOverride: vi.fn() };

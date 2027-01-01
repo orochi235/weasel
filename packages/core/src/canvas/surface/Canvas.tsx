@@ -110,7 +110,7 @@ function CanvasInner<TPose>(
 
   useMountedCanvas(canvasRef, getView);
 
-  const { paintedCursor, paintedCursorLayer, cursorSink } = usePaintedCursor(canvasRef);
+  const { paintedCursor, paintedCursorLayer, cursorSink, cursorLayerPainted } = usePaintedCursor(canvasRef, layerVisibility, layerOrder);
 
   const frame = { viewRef, dimsRef, helpersRef: helpersForLayersRef };
 
@@ -179,7 +179,7 @@ function CanvasInner<TPose>(
   useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, readIdsRef, stackRef);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
-  useToolCursor(cursorSink, tools, detached ? inputElement : null, style?.cursor);
+  useToolCursor(cursorSink, tools, canvasRef, style?.cursor, cursorLayerPainted);
 
   const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
   useSurfaceInput(canvasRef, {
