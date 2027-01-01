@@ -49,7 +49,7 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
   group: groups.path,
   tags: pathOperationTags('command'),
   eligible: { capability: 'shape.create' },
-  requires: ['operands', 'scene', 'applyOps'],
+  requires: ['operands', 'scene', 'applyOps', 'view'],
   invoker: {
     timing: 'immediate',
     run: (deps) => {
@@ -160,7 +160,7 @@ export function createJoinPathsAction(
     group: groups.path,
     tags: pathOperationTags('command'),
     eligible: { capability: 'shape.create' },
-    requires: ['operands', 'scene', 'applyOps', 'editAnchors'],
+    requires: ['operands', 'scene', 'applyOps', 'view', 'editAnchors'],
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {

@@ -232,6 +232,7 @@ export {
   reshapeTo,
   operandPathNodes,
   pathOperandIds,
+  pathNodeInPlane,
   withPath,
   withShownPath,
   type PathNode,

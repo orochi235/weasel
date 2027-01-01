@@ -65,7 +65,7 @@ export const resamplePathAction = defineAction({
   icon: icon('resamplePath'),
   tags: pathOperationTags('command'),
   eligible: { capability: 'shape.create' },
-  requires: ['operands', 'scene', 'applyOps'],
+  requires: ['operands', 'scene', 'applyOps', 'view'],
   params: RESAMPLE_PARAMS,
   invoker: {
     timing: 'immediate',

@@ -48,7 +48,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
   defaultBinding: [{
     spec: { kind: 'key', key: '|', code: 'Backslash', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'releaseCompound.key' },
   }],
-  requires: ['operands', 'scene', 'applyOps'],
+  requires: ['operands', 'scene', 'applyOps', 'view'],
   invoker: {
     timing: 'immediate',
     run: (deps) => {

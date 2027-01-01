@@ -80,7 +80,7 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
     icon: spec.icon,
     tags: pathOperationTags('command'),
     eligible: { capability: 'shape.create' },
-    requires: ['operands', 'scene', 'applyOps'],
+    requires: ['operands', 'scene', 'applyOps', 'view'],
     params: spec.params,
     invoker: {
       timing: 'ongoing',

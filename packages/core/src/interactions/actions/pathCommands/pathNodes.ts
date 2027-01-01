@@ -6,7 +6,7 @@
  * it no longer has, are dropped.
  */
 import type { ActionDeps } from '@weasel-js/routing';
-import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { countPathAnchors, transformPath, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
@@ -17,6 +17,8 @@ import { documentFramesOf, drawnNodeOf, nodeFrameOf, shownIn } from 'domains/pat
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import { withoutGeometryBoundData } from 'domains/paths/pathEditExtension';
 import { anchorDataPatch, withAnchorDataFitting, withoutAnchorData } from 'domains/paths/anchorData';
+import { planeMatrix, planeToPlane, type PlaneMap } from 'core/viewport/parallax';
+import { planeOf } from '../planes/planeInput';
 import { withoutDerivation } from '../defaults/copySubtree';
 
 
@@ -29,6 +31,8 @@ export interface PathNode {
    *  world-space edit is stored against. `node` itself at the root. */
   shown: Node<unknown, string, unknown>;
   path: PolygonPath;
+  /** The path operation's coordinates back into this node's layer. */
+  pathToLayer?(path: PolygonPath): PolygonPath;
   /** A world pose of `shown`'s kind as the pose `node` stores. */
   local(worldPose: unknown): unknown;
   /** The painters of the scene holding it, which `path` was read through and a store goes through too. */
@@ -57,7 +61,25 @@ export function pathOperandIds(scene: Scene<unknown, string, unknown>, ids: read
 /** The operand leaves that hold an editable polygon, in operand order. */
 export function operandPathNodes(deps: ActionDeps | undefined): PathNode[] {
   const scene = deps?.scene as Scene<unknown, string, unknown> | undefined;
-  return scene ? pathNodesOf(scene, pathOperandIds(scene, deps?.operands?.get() ?? [])) : [];
+  if (!scene) return [];
+  const nodes = pathNodesOf(scene, pathOperandIds(scene, deps?.operands?.get() ?? []));
+  const first = nodes.at(0);
+  if (!first || !deps?.view) return nodes;
+  const plane = planeOf(deps.view, first.node.layer);
+  return nodes.map((node) => node.node.layer === first.node.layer ? node : pathNodeInPlane(node, deps.view, plane));
+}
+
+/** Read a node's path in another plane and carry edits back to its own layer on write. */
+export function pathNodeInPlane(node: PathNode, view: unknown, target: PlaneMap | null): PathNode {
+  const source = planeOf(view, node.node.layer);
+  const there = planeToPlane(source, target);
+  if (!there) return node;
+  const back = planeMatrix(planeToPlane(target, source)!);
+  return {
+    ...node,
+    path: transformPath(node.path, planeMatrix(there)) as PolygonPath,
+    pathToLayer: (path) => transformPath(path, back) as PolygonPath,
+  };
 }
 
 /** The leaves among `ids` that hold an editable polygon, in the order given,
@@ -109,7 +131,7 @@ export function withShownPath(target: Pick<PathNode, 'shown' | 'shapes'>, worldP
 export function withPath(target: PathNode, worldPath: PolygonPath): { pose: unknown; data: unknown } | null {
   const held = lastStored.get(target);
   if (held?.path === worldPath) return held.shape;
-  const shown = withShownPath(target, worldPath);
+  const shown = withShownPath(target, target.pathToLayer?.(worldPath) ?? worldPath);
   const shape = shown ? { pose: target.local(shown.pose), data: shown.data } : null;
   lastStored.set(target, { path: worldPath, shape });
   return shape;
