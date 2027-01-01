@@ -48,6 +48,9 @@ function toPoints(flat: readonly number[]): ControlPoint[] {
   return out;
 }
 
+const reflect = (value: number, min: number, max: number): number =>
+  Number((min + (max - value)).toPrecision(15));
+
 type Grid = { min: number; max: number; step: number };
 
 /**
@@ -139,12 +142,12 @@ export function CurveField({
   // range: a vertical flip snaps the heights it moves, a horizontal one moves none. Each is one edit, and one that
   // leaves the curve as it was reports nothing.
   const handleFlip = (): void => {
-    const flipped = points.map((p) => ({ from: p, to: { x: 1 - p.x, y: p.y } })).sort((a, b) => a.to.x - b.to.x);
+    const flipped = points.map((p) => ({ from: p, to: { x: reflect(p.x, 0, 1), y: p.y } })).sort((a, b) => a.to.x - b.to.x);
     edits.step(onGrid(flipped.map((f) => f.to), flipped.map((f) => f.from), { min, max, step }));
   };
 
   const handleFlipVertical = (): void => {
-    edits.step(onGrid(points.map((p) => ({ x: p.x, y: min + max - p.y })), points, { min, max, step }));
+    edits.step(onGrid(points.map((p) => ({ x: p.x, y: reflect(p.y, min, max) })), points, { min, max, step }));
   };
 
   const handleReset = (): void => {

@@ -283,6 +283,18 @@ describe('CurveField edits its flat values, judged from where each edit began', 
     expect(onChange.mock.calls).toEqual([[[0, 0.75, 1, 0.25]]]);
   });
 
+  it.each([
+    { axis: 'horizontally', values: [0, 0.1, 0.2, 0.15, 0.8, 0.15, 1, 0.1] },
+    { axis: 'vertically', values: [0, 0.15, 1, 0.15] },
+  ])('leaves a decimal curve symmetric $axis unchanged', ({ axis, values }) => {
+    const onChange = vi.fn();
+    const onInput = vi.fn();
+    render(<CurveField values={values} min={0.1} max={0.2} step={0.1} width={200} onChange={onChange} onInput={onInput} />);
+    screen.getByRole('button', { name: new RegExp(axis, 'i') }).click();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInput).not.toHaveBeenCalled();
+  });
+
   it('reports nothing for a flip that leaves the curve as it was', () => {
     const onChange = vi.fn();
     const onInput = vi.fn();
