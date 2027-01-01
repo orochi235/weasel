@@ -111,7 +111,7 @@ function walkLayers<TData>(
     const { group } = run;
     const start = out.length;
     const t0 = spans ? clockMs() : 0;
-    if (run.draws) for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error }))) out.push(c);
+    if (run.draws) for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error, stage: 'effects', owner: 'group' }))) out.push(c);
     spans?.push({ id: run.group.id, start, end: out.length, buildMs: run.buildMs + clockMs() - t0, members: run.members });
     if (deferred && spans) {
       for (const span of deferred) {
@@ -123,7 +123,7 @@ function walkLayers<TData>(
     run = null;
   };
 
-  for (const layer of paintedLayers(layers, visibility, order, undefined, (layerId, error) => onLayerError({ layerId, error }))) {
+  for (const layer of paintedLayers(layers, visibility, order, undefined, (layerId, error) => onLayerError({ layerId, error, stage: 'draw', owner: 'layer' }))) {
     const t0 = spans ? clockMs() : 0;
     const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles);
     const buildMs = spans ? clockMs() - t0 : 0;
@@ -210,7 +210,7 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
-  if (!passesLayerGate(layer, (layerId, error) => onLayerError({ layerId, error }))) return [];
+  if (!passesLayerGate(layer, (layerId, error) => onLayerError({ layerId, error, stage: 'draw', owner: 'layer' }))) return [];
   return drawTiledOrLive(layer, data, view, dims, cache, onLayerError, false, tiles) ?? [];
 }
 
@@ -232,7 +232,7 @@ function drawTiledOrLive<TData>(
       : dims.tiles ? { ...dims, tiles: undefined } : dims;
   } catch (error) {
     cache?.delete(layer.id);
-    onLayerError({ layerId: layer.id, error });
+    onLayerError({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
     return;
   }
   if (!deps) cache?.delete(layer.id);
@@ -242,7 +242,7 @@ function drawTiledOrLive<TData>(
   let effectsFailed = false;
   const effects = effectsFor(layer, view, childDims, (error) => {
     effectsFailed = true;
-    onLayerError({ layerId: layer.id, error });
+    onLayerError({ layerId: layer.id, error, stage: 'effects', owner: 'layer' });
   });
 
   const tiled = options !== undefined && space !== 'screen' && tiles !== undefined;
@@ -257,7 +257,7 @@ function drawTiledOrLive<TData>(
     cmds = layerCommands(layer, data, view, childDims, commandCache, deps);
   } catch (error) {
     cache?.delete(layer.id);
-    onLayerError({ layerId: layer.id, error });
+    onLayerError({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
     return;
   }
   if (cmds.length === 0) return [];

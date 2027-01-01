@@ -172,5 +172,5 @@ it('reports a throwing tile gate as a layer draw failure', () => {
   const layer = gateLayer({ layer: { ...makeLayer(), tiles: {} }, visible: () => { throw error; } });
   const report = vi.fn();
   expect(drawLayers([layer], undefined, {}, undefined, stubView, stubDims, undefined, report)).toEqual([]);
-  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error });
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
 });

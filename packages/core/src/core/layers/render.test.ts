@@ -560,7 +560,7 @@ describe('a group whose effects thunk throws', () => {
     );
     expect(out).toEqual([{ kind: 'group', isolate: true, alpha: 0.5, children: [a] }, hud]);
     expect(onLayerError).toHaveBeenCalledTimes(1);
-    expect(onLayerError.mock.calls[0][0].layerId).toBe('g');
+    expect(onLayerError.mock.calls[0][0]).toMatchObject({ layerId: 'g', stage: 'effects', owner: 'group' });
   });
 });
 
@@ -680,7 +680,7 @@ it('composites a visibly empty mask, while hidden and failed masks leave no pass
   expect(draw(mask, { [mask.id]: false })).toEqual([]);
   const error = new Error('mask draw failed');
   expect(draw({ ...mask, draw: () => { throw error; } })).toEqual([]);
-  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error });
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error, stage: 'draw', owner: 'layer' });
 });
 
 it('reports a throwing tile accessor and finishes the frame', () => {
@@ -691,9 +691,9 @@ it('reports a throwing tile accessor and finishes the frame', () => {
   };
   const next = { id: 'next', label: 'Next', draw: vi.fn(() => []) };
   const report = vi.fn();
-  const host = { layerFrame: vi.fn(), endFrame: vi.fn(), setBudget: vi.fn(), dispose: vi.fn() };
+  const host = { layerFrame: vi.fn(), endFrame: vi.fn(), owesFrame: () => false, stats: vi.fn(), setBudget: vi.fn(), dispose: vi.fn() };
   drawLayers([broken, next], null, {}, undefined, VIEW, DIMS, undefined, report, undefined, undefined, false, host);
-  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: broken.id, error });
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: broken.id, error, stage: 'draw', owner: 'layer' });
   expect(next.draw).toHaveBeenCalledOnce();
   expect(host.endFrame).toHaveBeenCalledOnce();
 });
@@ -721,5 +721,5 @@ it('propagates a throwing error handler once on the tiled path', () => {
   const report = vi.fn(() => { throw raised; });
   const layer = { id: 'bad-tiled-effect', label: 'Bad effect', draw: () => [], tiles: {}, effects: () => { throw error; } };
   expect(() => drawOneLayer(layer, null, VIEW, DIMS, undefined, report, { layerFrame: vi.fn() })).toThrow(raised);
-  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error });
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error, stage: 'effects', owner: 'layer' });
 });
