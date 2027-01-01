@@ -901,6 +901,7 @@
     "MoveAdapter": "type",
     "MoveBehavior": "type",
     "MoveEnd": "type",
+    "MoveEntry": "type",
     "MoveOptions": "type",
     "MoveParams": "type",
     "MoveToIndexArgs": "type",

@@ -108,7 +108,8 @@ export function moveNodesOps(
   return moveEachOps(scene, [{ ids, ...delta }], deps, label);
 }
 
-interface MoveEntry {
+/** One step of {@link moveEachOps}: the nodes to move, and the delta to move them by. */
+export interface MoveEntry {
   ids: readonly string[];
   dx: number;
   dy: number;
