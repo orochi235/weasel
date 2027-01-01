@@ -1,6 +1,6 @@
 import { createEmitter, sameList } from '@weasel-js/registry';
 import { each } from './engine/table';
-import { teardownRegistry } from './teardown';
+import { quietRegistry, teardownRegistry } from './teardown';
 import { stateOf, type Target } from './target';
 import { createTargetTable, type TargetTable } from './targetTable';
 
@@ -51,6 +51,7 @@ export class ColorOverrideRegistry {
   private readonly tables = new Map<number, ColorTable>();
   private readonly listeners = createEmitter();
   private _version = 0;
+  private quiet = false;
 
   /** Paints `override` over `id`'s `channel`. An array is kept as it is now: edited in place
    *  afterward, it is set again to repaint. */
@@ -102,22 +103,26 @@ export class ColorOverrideRegistry {
     if (released || removed) this.changed();
   }
 
+  [quietRegistry](run: () => void): void {
+    const quiet = this.quiet;
+    this.quiet = true;
+    try { run(); } finally { this.quiet = quiet; }
+  }
+
   [teardownRegistry](notify: boolean): void {
     const slots = [...this.tables.values()].flatMap((at) => at.rows.flatMap((slot) => slot ?? []));
     const changed = this.map.size > 0 || slots.some(paints);
+    const targets = slots.map((slot) => slot.table.target(slot.row));
+    for (const target of targets) stateOf(target).closed = true;
     each([
-      () => each(slots, (slot) => {
-        const target = slot.table.target(slot.row);
-        stateOf(target).closed = true;
-        target.stop();
-      }),
+      () => each(targets, (target) => target.stop()),
       () => each([...this.tables.values()].flatMap((at) => at.rows.flatMap((slot) => slot ?? [])), (slot) => this.drop(slot)),
       () => {
         this.slots.clear();
         this.map.clear();
         if (changed) {
           this._version++;
-          if (notify) this.listeners.emit();
+          if (notify && !this.quiet) this.listeners.emit();
         }
       },
     ], (step) => step());
@@ -292,7 +297,7 @@ export class ColorOverrideRegistry {
 
   private changed(): void {
     this._version++;
-    this.listeners.emit();
+    if (!this.quiet) this.listeners.emit();
   }
 }
 
