@@ -67,7 +67,7 @@ describe('an alias in a store', () => {
   it('holds no value: the store has one for the target alone', () => {
     expect(prefHoldsValue(alias('view.grid'))).toBe(false);
     const cache = createRecordCache({ storage: createMemoryAdapter(new Map()), prefix: 'p.' });
-    expect(createPrefsStore(SCHEMA, cache).values()).toEqual({ view: { grid: true } });
+    expect(createPrefsStore(SCHEMA, cache).values()).toEqual({ view: { grid: true }, play: {} });
   });
 
   it('is not a path a store reads', () => {
