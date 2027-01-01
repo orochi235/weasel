@@ -177,8 +177,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
 - Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
 - Batch 31g (01f85c61ef, 2026-12-31: CSF `useArgs` and the guide's short pages) landed and was pushed.
-- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed. Their
-  worktrees, `.worktrees/todo-diagram` and `.worktrees/todo-replay`, and branches can go once the two tabs opened in them are closed.
+- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed.
 - Batch 31j (51c25f979e: `blits-three`, with blits 3.3.0) landed and was pushed on 2027-01-01. A checkout that merges it needs `npm install --ignore-scripts`; without the flag npm
   builds every package here.
 - **Still out:** the tab on undeclared preference kinds (`.worktrees/todo-prefs`, `todo/prefs-declared-kinds`). It messages the batch session and this one when ready, and pushes nothing.
