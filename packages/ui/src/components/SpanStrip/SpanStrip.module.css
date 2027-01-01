@@ -218,7 +218,3 @@
   margin-top: var(--wzl-space-1);
   font-size: var(--span-strip-text, var(--wzl-font-size-2xs));
 }
-
-.ruler .endTick > [data-ruler-label] {
-  color: var(--wzl-fg-muted);
-}

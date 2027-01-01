@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
+import { Disabled, ReadOnly } from '../Disabled';
 import { SpanStrip } from './SpanStrip';
 import { SpanStrips, rulerTicks } from './SpanStrips';
 import { atFraction, msAtFraction, placeSpans, spanAt, spokenAt, stripWindow, type SpanStripSpan } from './spanLayout';
@@ -67,6 +69,34 @@ describe('spanLayout', () => {
     const win = { from: 100, to: 200 };
     const placed = placeSpans([{ id: 'a', label: 'before', ms: 100, start: 0 }, { id: 'b', label: 'shown', ms: 100 }], win);
     expect(spokenAt(placed, win, 50)).toBe('shown, 0% through');
+  });
+
+  it('keeps invisible spans out of occupancy and announcements', () => {
+    const win = { from: 0, to: 100 };
+    const review = { id: 'review', label: 'Review', start: 0, ms: 10 };
+    const upload = { id: 'upload', label: 'Upload', start: 50, ms: 0 };
+    const fix = { id: 'fix', label: 'Fix', start: 100, ms: 20 };
+    const placed = placeSpans([review, upload, fix], win);
+    expect(placed[0]!.open).toBe(true);
+    expect(spokenAt(placed, win, 60)).toBe('Review, 60% through');
+    expect(spokenAt(placed, win, 100)).toBe('Review, 100% through');
+  });
+
+  it('has the same label occupancy and lookup after removing invisible spans', async () => {
+    const win = { from: 0, to: 100 };
+    const spans = fc.array(fc.record({
+      start: fc.integer({ min: -30, max: 130 }),
+      ms: fc.nat(40),
+      track: fc.nat(2),
+      trackSpan: fc.integer({ min: 1, max: 2 }),
+    }));
+    await fc.assert(fc.property(spans, fc.integer({ min: 0, max: 100 }), (given, at) => {
+      const placed = placeSpans(given.map((span, i) => ({ ...span, id: String(i), label: String(i) })), win);
+      const visible = placed.filter((p) => p.visible);
+      const onlyVisible = placeSpans(visible.map((p) => p.span), win);
+      expect(spanAt(placed, at)).toBe(spanAt(onlyVisible, at));
+      expect(visible.map((p) => p.open)).toEqual(onlyVisible.map((p) => p.open));
+    }));
   });
 
   it('follows the latest end on a track, not the last span placed on it', () => {
@@ -188,6 +218,18 @@ describe('SpanStrip', () => {
     expect(onSeek).toHaveBeenLastCalledWith(10, false);
   });
 
+  it('leaves pointer and keyboard input to a control in a span', () => {
+    const onSeek = vi.fn();
+    const spans = [{ ...SPANS[0]!, content: <button type="button">Details</button> }];
+    render(<SpanStrip spans={spans} at={150} aria-label="lane" onSeek={onSeek} />);
+    const slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 22, right: 200, bottom: 22, x: 0, y: 0, toJSON: () => ({}) });
+    const details = screen.getByRole('button', { name: 'Details' });
+    fireEvent.pointerDown(details, { clientX: 100, pointerId: 1 });
+    expect(fireEvent.keyDown(details, { key: 'End' })).toBe(true);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
   it('holds while pressed, lets go on release, and goes back where it began on a lost pointer', () => {
     const onSeek = vi.fn();
     render(<SpanStrip spans={SPANS} at={450} aria-label="lane" onSeek={onSeek} />);
@@ -245,6 +287,34 @@ describe('SpanStrip', () => {
     slider.getBoundingClientRect = rect;
     fireEvent.pointerDown(slider, { clientX: 100, pointerId: 2 });
     expect(onSeek).toHaveBeenLastCalledWith(500, true);
+  });
+
+  it.each([
+    { source: 'prop', kind: 'disabled', attr: 'aria-disabled' },
+    { source: 'prop', kind: 'readOnly', attr: 'aria-readonly' },
+    { source: 'scope', kind: 'disabled', attr: 'aria-disabled' },
+    { source: 'scope', kind: 'readOnly', attr: 'aria-readonly' },
+  ] as const)('refuses seeking when held by $kind $source', ({ source, kind, attr }) => {
+    const onSeek = vi.fn();
+    const Scope = kind === 'disabled' ? Disabled : ReadOnly;
+    const strip = (held: boolean) => (
+      <Scope when={source === 'scope' && held}>
+        <SpanStrip spans={SPANS} at={450} aria-label="lane" onSeek={onSeek} {...{ [kind]: source === 'prop' && held }} />
+      </Scope>
+    );
+    const { rerender } = render(strip(false));
+    let slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 22, right: 200, bottom: 22, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+    expect(onSeek.mock.calls).toEqual([[500, true]]);
+    rerender(strip(true));
+    slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute(attr, 'true');
+    expect(slider).not.toHaveAttribute('data-seekable');
+    fireEvent.pointerUp(slider, { clientX: 150, pointerId: 1 });
+    fireEvent.pointerDown(slider, { clientX: 150, pointerId: 2 });
+    fireEvent.keyDown(slider, { key: 'Home' });
+    expect(onSeek.mock.calls).toEqual([[500, true], [450, false]]);
   });
 
   it('seeks only on a primary-button press', () => {
@@ -369,7 +439,7 @@ describe('what the window shows of a span', () => {
     expect(placed.map((p) => p.visible)).toEqual([false, true, false, true, false]);
     expect(placed.map((p) => p.shownFrom)).toEqual([0, 0, 0.6, 0.7, 1]);
     expect(placed[1]!.from).toBeCloseTo(-0.5);
-    expect(placed.map((p) => p.open)).toEqual([false, false, false, false, false]);
+    expect(placed.map((p) => p.open)).toEqual([false, false, false, true, false]);
   });
 
   it('never opens a zero-length span, whatever follows it', () => {

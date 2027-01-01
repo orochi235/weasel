@@ -54,7 +54,7 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   const guard = useSweepGuard(roving.rootRef);
 
   const set = (
-    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-sweeps={sweeps ? '' : undefined}>
+    <div ref={roving.rootRef} onKeyDown={(event) => { if (!guard.refusesKey(event, `.${s.chip}`)) roving.onKeyDown(event); }} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-sweeps={sweeps ? '' : undefined}>
       {items.map((item, i) => {
         const state = model.stateOf(i);
         return (
@@ -84,7 +84,7 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   return (
     <>
       {holdScope(props, set)}
-      {props.sweep && <SegmentSweeper rootRef={roving.rootRef} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} onDraft={draft.onDraft} swept={guard.swept} />}
+      {props.sweep && <SegmentSweeper rootRef={roving.rootRef} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} onDraft={draft.onDraft} swept={guard.swept} started={guard.started} held={held} />}
     </>
   );
 }

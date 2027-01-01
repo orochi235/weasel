@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { OptionKey } from '../../optionKey';
 import { afterDispatch } from '../Checkbox/toggleFormReset';
@@ -27,9 +27,16 @@ interface SelectResetOptions<T extends OptionKey> {
  */
 export function useSelectReset<T extends OptionKey>(trigger: RefObject<HTMLElement | null>, options: SelectResetOptions<T>): {
   dispatching(): boolean;
+  cancel(): void;
 } {
   const latest = useLatest(options);
   const reset = useRef<Event | null>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancel = useCallback(() => {
+    clearTimeout(pending.current);
+    pending.current = undefined;
+    reset.current = null;
+  }, []);
   useEffect(() => {
     const root = trigger.current?.getRootNode();
     if (!root) return;
@@ -37,11 +44,13 @@ export function useSelectReset<T extends OptionKey>(trigger: RefObject<HTMLEleme
     const onReset = (e: Event) => {
       const control = nativeControlOf(trigger.current);
       if (!control || e.target !== control.form) return;
+      cancel();
       reset.current = e;
       const { drawnKey, initialKey, mixed, refuses } = latest.current;
       setNativeDefault(control, refuses || mixed ? drawnKey : initialKey);
       setNativeKey(control, drawnKey);
-      afterDispatch(() => {
+      pending.current = afterDispatch(() => {
+        cancel();
         const after = nativeControlOf(trigger.current);
         if (!after || e.defaultPrevented) return;
         const now = latest.current;
@@ -51,10 +60,13 @@ export function useSelectReset<T extends OptionKey>(trigger: RefObject<HTMLEleme
       });
     };
     root.addEventListener('reset', onReset, true);
-    return () => root.removeEventListener('reset', onReset, true);
-  }, [trigger, latest]);
+    return () => {
+      root.removeEventListener('reset', onReset, true);
+      cancel();
+    };
+  }, [trigger, latest, cancel]);
   // An event's phase is 0 once its dispatch has ended.
-  return { dispatching: () => reset.current !== null && reset.current.eventPhase !== 0 };
+  return { dispatching: () => reset.current !== null && reset.current.eventPhase !== 0, cancel };
 }
 
 /** The option that stands for `key`, or, for none or a key with no row, the empty placeholder React Aria puts first. */

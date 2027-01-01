@@ -118,7 +118,7 @@ describe('view-transition wrapping', () => {
     });
     vtDoc.startViewTransition = startViewTransition;
     const q = createToastQueue();
-    const release = holdRegion(q, () => undefined);
+    const release = holdRegion(q, () => undefined, () => document);
     try {
       q.add('info', 'animated');
       expect(startViewTransition).toHaveBeenCalledTimes(1);
@@ -133,6 +133,34 @@ describe('view-transition wrapping', () => {
     } finally {
       release();
       delete vtDoc.startViewTransition;
+    }
+  });
+
+  it('uses the portal document and leaves its app transition running', async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const portal = frame.contentDocument!;
+    const start = vi.fn((cb: () => void) => {
+      cb();
+      return { finished: Promise.resolve(), ready: Promise.resolve() };
+    });
+    const q = createToastQueue();
+    Object.defineProperty(portal, 'startViewTransition', { value: start });
+    Object.defineProperty(portal, 'activeViewTransition', { configurable: true, value: {} });
+    const release = holdRegion(q, () => undefined, () => portal);
+    try {
+      q.add('info', 'During route change');
+      expect(start).not.toHaveBeenCalled();
+      expect(racQueueOf(q).visibleToasts).toHaveLength(1);
+      Reflect.deleteProperty(portal, 'activeViewTransition');
+      q.add('info', 'After route change');
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(portal.documentElement.classList.contains('wzl-toast-vt')).toBe(true);
+      expect(document.documentElement.classList.contains('wzl-toast-vt')).toBe(false);
+      await Promise.resolve();
+      expect(portal.documentElement.classList.contains('wzl-toast-vt')).toBe(false);
+    } finally {
+      release();
+      frame.remove();
     }
   });
 
@@ -165,7 +193,7 @@ describe('view-transition wrapping', () => {
       return { finished, ready };
     };
     const q = createToastQueue();
-    const release = holdRegion(q, () => undefined);
+    const release = holdRegion(q, () => undefined, () => document);
     try {
       q.add('info', 'animated');
       await new Promise((r) => setTimeout(r, 0));
@@ -185,12 +213,14 @@ describe('view-transition wrapping', () => {
     });
     vtDoc.startViewTransition = startViewTransition;
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+    const q = createToastQueue();
+    const release = holdRegion(q, () => undefined, () => document);
     try {
-      const q = createToastQueue();
       q.add('info', 'instant');
       expect(startViewTransition).not.toHaveBeenCalled();
       expect(racQueueOf(q).visibleToasts).toHaveLength(1);
     } finally {
+      release();
       delete vtDoc.startViewTransition;
       vi.unstubAllGlobals();
     }

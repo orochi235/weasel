@@ -1,5 +1,5 @@
 import {
-  forwardRef, useEffect, useId, useRef, useState,
+  forwardRef, useEffect, useId, useLayoutEffect, useRef, useState,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,6 +10,7 @@ import { ModalStateContext, useOpenState } from './useOpenState';
 import { useContainedDismissal } from './useContainedDismissal';
 import s from './Dialog.module.css';
 import { OverlayOwner, useOverlayMark } from '../../overlays/overlayOwner';
+import { holdContainedToastHost } from '../../overlays/toastModalHost';
 import { ReactAriaPortalProvider } from '../../overlays/portalHost';
 
 /** Props for {@link ContainedModal}. */
@@ -63,6 +64,11 @@ export function ContainedModal(props: ContainedModalProps) {
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const modal = useRef<HTMLDivElement>(null);
   const dismissOnEscape = useContainedDismissal(props, modal, layer, owner, state.isOpen, state.close);
+
+  useLayoutEffect(() => {
+    const content = modal.current;
+    return state.isOpen && content ? holdContainedToastHost(root, content) : undefined;
+  }, [state.isOpen, root]);
 
   useEffect(() => {
     if (!state.isOpen || !overlay.current) return;

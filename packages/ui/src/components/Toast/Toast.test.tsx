@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { screen, fireEvent, act } from '@testing-library/react';
+import { screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
+import { Dialog } from '../Dialog';
+import { OverlayPortalProvider } from '../../overlays/portalHost';
 import { ToastRegion } from './Toast';
 import { createToastQueue } from './queue';
 
@@ -203,5 +205,37 @@ it('consumes a toast action while its dismissal transition is pending', () => {
   } finally {
     Reflect.deleteProperty(document, 'startViewTransition');
     act(() => { for (const update of updates) update(); });
+  }
+});
+
+
+it('keeps the original dismiss timer as a viewport toast moves into a contained dialog', () => {
+  vi.useFakeTimers();
+  const host = document.createElement('div');
+  host.dataset.wzlPortalHost = '';
+  document.body.append(host);
+  const queue = createToastQueue();
+  const setup = (open: boolean) => (
+    <>
+      <OverlayPortalProvider container={host} contained>
+        {open && <Dialog open title="Modal">Work continues</Dialog>}
+      </OverlayPortalProvider>
+      <ToastRegion queue={queue} />
+    </>
+  );
+  try {
+    const { rerender } = renderWithIcons(setup(false), { container: host });
+    act(() => queue.add('info', 'Timed toast', { ttlMs: 1000 }));
+    const title = screen.getByText('Timed toast');
+    act(() => vi.advanceTimersByTime(600));
+    rerender(setup(true));
+    expect(screen.getByText('Timed toast')).toBe(title);
+    expect(title.closest('[data-contained]')).not.toBeNull();
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.queryByText('Timed toast')).toBeNull();
+  } finally {
+    cleanup();
+    host.remove();
+    vi.useRealTimers();
   }
 });

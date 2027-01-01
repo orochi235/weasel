@@ -111,7 +111,9 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
   const recent = useRecentColors(store);
   const recentHeading = useId();
 
-  const [ownPalette, setOwnPalette] = useState(props.defaultPalette);
+  const firstPalette = palettes[0]?.id;
+  const [ownPalette, setOwnPalette] = useState(props.defaultPalette ?? firstPalette);
+  if (props.palette === undefined && ownPalette === undefined && firstPalette !== undefined) setOwnPalette(firstPalette);
   const paletteId = props.palette ?? ownPalette;
   const shown = palettes.find((p) => p.id === paletteId) ?? palettes[0];
   const choosePalette = (id: string): void => {

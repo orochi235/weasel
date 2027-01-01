@@ -261,7 +261,7 @@ describe('CheckboxGroup', () => {
       const { rerender } = render(group(['a']));
       rerender(group(['b'], true));
       await reset(boxes()[0]!.form!);
-      expect(onChange.mock.calls).toEqual([[['a', 'b']]]);
+      expect(onChange.mock.calls).toEqual([[['a', 'b'], []]]);
     });
 
     it('leaves a disabled item as it is', async () => {

@@ -1,0 +1,555 @@
+{
+ "run": 2669,
+ "areas": [
+  {
+   "area": "ui.components.tabs-toast-switch",
+   "ledgerCommit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "77b36e7c5c7e05b0fe77a1f3e9b3714123b9be1d",
+     "defects": [
+      {
+       "id": "D137",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/spanLayout.ts"
+       ]
+      },
+      {
+       "id": "D151",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/spanLayout.ts"
+       ]
+      },
+      {
+       "id": "D138",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/spanLayout.ts"
+       ]
+      },
+      {
+       "id": "D139",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.tsx",
+        "packages/ui/src/components/Tabs/Tabs.module.css"
+       ]
+      },
+      {
+       "id": "D156",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.module.css"
+       ]
+      },
+      {
+       "id": "D149",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.module.css"
+       ]
+      },
+      {
+       "id": "D140",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.tsx"
+       ]
+      },
+      {
+       "id": "D141",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/queue.ts"
+       ]
+      },
+      {
+       "id": "D150",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.tsx"
+       ]
+      },
+      {
+       "id": "D155",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+       ]
+      },
+      {
+       "id": "D142",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+       ]
+      },
+      {
+       "id": "D144",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx",
+        "packages/ui/src/useRovingTabIndex.ts"
+       ]
+      },
+      {
+       "id": "D143",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D152",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+        "packages/ui/src/components/Ruler/Ruler.tsx"
+       ]
+      },
+      {
+       "id": "D147",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/StatRow/StatRow.module.css"
+       ]
+      },
+      {
+       "id": "D148",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+       ]
+      },
+      {
+       "id": "D145",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Checkbox/toggleFormReset.ts"
+       ]
+      },
+      {
+       "id": "D146",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/refusals.ts"
+       ]
+      },
+      {
+       "id": "D154",
+       "recurrent": false,
+       "files": [
+        "packages/ui-input/src/selection.ts",
+        "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D137",
+       "verdict": "fixed",
+       "line": "[D137] Invisible spans block label extension (scour) | fixed `224bf353d0`",
+       "sha": "fff9aaefa7"
+      },
+      {
+       "id": "D151",
+       "verdict": "fixed",
+       "line": "[D151] Zero-length spans are announced (scour) | fixed `224bf353d0`",
+       "sha": "fff9aaefa7"
+      },
+      {
+       "id": "D138",
+       "verdict": "fixed",
+       "line": "[D138] End announces a span outside the window (scour) | fixed `224bf353d0`",
+       "sha": "fff9aaefa7"
+      },
+      {
+       "id": "D139",
+       "verdict": "fixed",
+       "line": "[D139] Curved tabs disagree with their panel layout (scour) | fixed `2af2eabac1`",
+       "sha": "a1926944fa"
+      },
+      {
+       "id": "D156",
+       "verdict": "fixed",
+       "line": "[D156] Tab arrows disagree with vertical writing mode (scour) | fixed `2af2eabac1`. Each tab list watches computed flow so CSS-only changes update keyboard navigation.",
+       "sha": "a1926944fa"
+      },
+      {
+       "id": "D149",
+       "verdict": "fixed",
+       "line": "[D149] Tab borders, markers, and bevels miss the panel edge (scour) | fixed `2af2eabac1`",
+       "sha": "a1926944fa"
+      },
+      {
+       "id": "D140",
+       "verdict": "fixed",
+       "line": "[D140] Toast transitions use the wrong portal document (scour) | fixed `0d47795be5`",
+       "sha": "1635354662"
+      },
+      {
+       "id": "D141",
+       "verdict": "fixed",
+       "line": "[D141] Toasts interrupt app transitions (scour) | fixed `0d47795be5`",
+       "sha": "1635354662"
+      },
+      {
+       "id": "D150",
+       "verdict": "fixed",
+       "line": "[D150] Viewport toast actions become inert over a modal (scour) | fixed `fad5056e7d`, with modal hosting in `eeb743b08b`. Each document with unassigned viewport toast regions watches modal changes until its last region unmounts. Each unassigned region retains one portal host until it unmounts.",
+       "sha": "1279345e2e"
+      },
+      {
+       "id": "D155",
+       "verdict": "fixed",
+       "line": "[D155] Held SpanStrip sliders still seek (scour) | fixed `2e63e3e5a9`",
+       "sha": "1d7111a679"
+      },
+      {
+       "id": "D142",
+       "verdict": "fixed",
+       "line": "[D142] SpanStrip captures input meant for its controls (scour) | fixed `e7979dd1e0`",
+       "sha": "f89d284db8"
+      },
+      {
+       "id": "D144",
+       "verdict": "fixed",
+       "line": "[D144] Keyboard edits slip through during a sweep (scour) | fixed `3e6a3eaec3`",
+       "sha": "9562837c9d"
+      },
+      {
+       "id": "D143",
+       "verdict": "fixed",
+       "line": "[D143] A sweep commits after its control is held (scour) | fixed `3e6a3eaec3`",
+       "sha": "9562837c9d"
+      },
+      {
+       "id": "D152",
+       "verdict": "fixed",
+       "line": "[D152] Ruler labels clip near the right edge (scour) | fixed `537f5e5cde`. Line rulers measure each tick before comparing label boxes, so layout reads grow with the number of ticks.",
+       "sha": "f024e9c435"
+      },
+      {
+       "id": "D147",
+       "verdict": "fixed",
+       "line": "[D147] Clock values overflow narrow StatRows (scour) | fixed `9ed4853e09`",
+       "sha": "e924358dc0"
+      },
+      {
+       "id": "D148",
+       "verdict": "fixed",
+       "line": "[D148] Reordering palettes changes the initial selection (scour) | fixed `756d97569a`",
+       "sha": "d1060ceef7"
+      },
+      {
+       "id": "D145",
+       "verdict": "fixed",
+       "line": "[D145] A deferred reset overwrites a same-task change (scour) | fixed `263132329f` for Select. Switch, Checkbox, and CheckboxGroup already canceled the pending reset.",
+       "sha": "50a633c16e"
+      },
+      {
+       "id": "D146",
+       "verdict": "fixed",
+       "line": "[D146] Refusal precedence changes when a region opts back in (scour) | fixed `5d2dca153a`",
+       "sha": "b7ab49509a"
+      },
+      {
+       "id": "D154",
+       "verdict": "fixed",
+       "line": "[D154] Solo leaves other mixed chips mixed (scour) | fixed `425f55a319`. An edit carries and reports mixed values alongside selected values, growing with the size of the mixed list.",
+       "sha": "8748913b72"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2669-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 87,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1375,
+       "total": 1375
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 3.2013841593750008,
+     "minutes": 37.375988541666665
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Properties.curve",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "77b36e7c5c7e05b0fe77a1f3e9b3714123b9be1d",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/CurveField.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts",
+        "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] An off-grid upper boundary is unreachable (scour) | fixed `8e35603015`",
+       "sha": "1a520d61c0"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Canceling restores an externally removed anchor (scour) | fixed `5106ccd2db`. CurveField keeps point identities for recent values and previews, using space proportional to the number of anchors.",
+       "sha": "544db8b984"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] A symmetric horizontal flip reports an edit (scour) | fixed `e640d49fd8`",
+       "sha": "bdcabccad7"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] A vertical flip moves an unchanged midpoint (scour) | fixed `e640d49fd8`",
+       "sha": "bdcabccad7"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Vertical arrow steps round away (scour) | fixed `26e8872cc6`",
+       "sha": "c2fd9875a0"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2669-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 87,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1375,
+       "total": 1375
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.8424695156250002,
+     "minutes": 9.835786458333333
+    }
+   ]
+  },
+  {
+   "area": "text-dom.domText",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "77b36e7c5c7e05b0fe77a1f3e9b3714123b9be1d",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayHolder.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/publishedRange.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runEmphasis.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Point sizes import as pixel sizes (scour) | fixed `408ae96591`",
+       "sha": "f328723cb7"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] `currentColor` imports as a literal paint (scour) | fixed `408ae96591`",
+       "sha": "f328723cb7"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Normal spacing inherits node tracking after round-trip (scour) | fixed `408ae96591`",
+       "sha": "f328723cb7"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Settling without input strips an authored newline (scour) | fixed `7183f29fbb`",
+       "sha": "0d279dddcf"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Select All counts the caret holder (scour) | fixed `548f319d1a`. Reading the edit selection also walks the overlay to read its source text, growing with the size of the draft.",
+       "sha": "adc7909a5b"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Explicit regular font weight is lost (scour) | fixed `f3e29366a0`",
+       "sha": "f0db0cd545"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2669-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 87,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1375,
+       "total": 1375
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.0109634187500003,
+     "minutes": 11.80294375
+    }
+   ]
+  },
+  {
+   "area": "registry.signals",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "77b36e7c5c7e05b0fe77a1f3e9b3714123b9be1d",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/after.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/changeBatch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Wall-clock corrections change long waits (scour) | fixed `fbb0cc6705` for backward corrections. The recorded sleep rule counts forward clock jumps as elapsed time.",
+       "sha": "1be0bb465c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Batch docs omit announcement errors after a successful callback (scour) | fixed `e23f1e7a53`",
+       "sha": "13dc622c27"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2669-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 87,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1375,
+       "total": 1375
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.3369878062500001,
+     "minutes": 3.9343145833333333
+    }
+   ]
+  }
+ ],
+ "commit": "77b36e7c5c7e05b0fe77a1f3e9b3714123b9be1d",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T17:38:57.007Z"
+}

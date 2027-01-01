@@ -12,6 +12,7 @@ import {
   type TabProps as RACTabProps,
   type TabPanelProps as RACTabPanelProps,
   TabListStateContext,
+  useLocale,
   type Key,
   type TabRenderProps,
 } from 'react-aria-components';
@@ -22,6 +23,9 @@ import { RunScope, useRun } from '../Run';
 import { createRunSlots, slotClass, slotStyle, useRunSlot, type RunSlots } from '../Along/runSlots';
 import { TabListAlong } from './TabListAlong';
 import { tabSlotKey } from './tabSlotKey';
+import { relayRef } from '@weasel-js/react';
+import { useFlowSignal } from '../../useFlowSignal';
+import { TabLayoutContext, tabAxes, tabKeyHandler, type TabFlow } from './tabFlow';
 import s from './Tabs.module.css';
 
 /** The channel a tab list laid along a run hands its tabs their places on. A component that lays tabs along a run
@@ -44,9 +48,23 @@ export type TabsProps = Omit<RACTabsProps, 'className' | 'children' | 'isDisable
  * `Disabled` scope around them leaves them usable, and every panel can still be read. The arrow keys land on a
  * disabled {@link Tab}, which shows its reason, and the user never chooses it.
  */
-export function Tabs({ children, className, disabled, allowDisabledSelected, selectedKey, defaultSelectedKey, onSelectionChange, ...rest }: TabsProps) {
+export function Tabs({ children, className, disabled, allowDisabledSelected, selectedKey, defaultSelectedKey, onSelectionChange, orientation = 'horizontal', ...rest }: TabsProps) {
   const outer = useContext(TabSlotsContext);
   const own = useMemo(() => createRunSlots(), []);
+  const { shape } = useRun();
+  const locale = useLocale().direction;
+  const [flow, setFlow] = useState<TabFlow | null>(null);
+  const report = useCallback((next: TabFlow) => {
+    setFlow((was) => (was?.curved === next.curved && was.writingMode === next.writingMode && was.direction === next.direction ? was : next));
+  }, []);
+  const curved = flow?.curved ?? (outer?.held === true || (shape !== undefined && shape.kind !== 'line'));
+  const axes = tabAxes(orientation, { curved, writingMode: flow?.writingMode ?? '', direction: flow?.direction ?? '' }, locale);
+  const warnedVertical = useRef(false);
+  useLayoutEffect(() => {
+    if (!curved || orientation !== 'vertical' || warnedVertical.current) return;
+    warnedVertical.current = true;
+    console.warn('weasel: Tabs along a curve use horizontal orientation. Set orientation="horizontal" to match the curved layout.');
+  }, [curved, orientation]);
   // Held here, so a disabled tab focus lands on is refused rather than chosen: React Aria selects on focus.
   const [ownKey, setOwnKey] = useState<Key | null>(defaultSelectedKey ?? null);
   const uncontrolled = selectedKey === undefined;
@@ -64,15 +82,17 @@ export function Tabs({ children, className, disabled, allowDisabledSelected, sel
   };
   return (
     <TabSlotsContext.Provider value={outer?.held ? outer : own}>
-      <RACTabs {...rest} selectedKey={shown} onSelectionChange={choose} isDisabled={disabled} className={[s.tabs, className].filter(Boolean).join(' ')}>
-        <StateProbe context={TabListStateContext} intoRef={stateRef} />
-        {uncontrolled && <KeepChosen chosen={ownKey} onFall={(k, moved) => {
-          setOwnKey(k);
-          if (moved && k !== null) onSelectionChange?.(k);
-        }} />}
-        {!uncontrolled && !allowDisabledSelected && <WarnHeldShown shown={selectedKey} />}
-        {children}
-      </RACTabs>
+      <TabLayoutContext.Provider value={{ ...axes, report }}>
+        <RACTabs {...rest} orientation={axes.keyboard} data-layout={axes.layout} selectedKey={shown} onSelectionChange={choose} isDisabled={disabled} className={[s.tabs, className].filter(Boolean).join(' ')}>
+          <StateProbe context={TabListStateContext} intoRef={stateRef} />
+          {uncontrolled && <KeepChosen chosen={ownKey} onFall={(k, moved) => {
+            setOwnKey(k);
+            if (moved && k !== null) onSelectionChange?.(k);
+          }} />}
+          {!uncontrolled && !allowDisabledSelected && <WarnHeldShown shown={selectedKey} />}
+          {children}
+        </RACTabs>
+      </TabLayoutContext.Provider>
     </TabSlotsContext.Provider>
   );
 }
@@ -144,11 +164,31 @@ export const TabList = forwardRef(function TabList<T extends object>(
   const slots = useContext(TabSlotsContext);
   // React Aria renders a tab list twice: once to collect its tabs, with no state, and once for real.
   const real = useContext(TabListStateContext) !== null;
-  if (slots?.held) return <RACTabList<T> {...rest} ref={ref} className={[s.list, s.joined, className].filter(Boolean).join(' ')} />;
-  if (real && slots !== null && enclosing.shape !== undefined && enclosing.shape.kind !== 'line') {
-    return <TabListAlong {...(rest as TabListProps<object>)} ref={ref} className={className} shape={enclosing.shape} align={enclosing.align ?? 'center'} slots={slots} />;
+  const layout = useContext(TabLayoutContext);
+  const root = useRef<HTMLDivElement | null>(null);
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    root.current = el;
+    return relayRef(ref, el, () => { root.current = null; });
+  }, [ref]);
+  const shape = enclosing.shape;
+  const curved = slots?.held === true || (shape !== undefined && shape.kind !== 'line');
+  useFlowSignal(root, (el) => {
+    if (!real || !layout) return;
+    const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+    layout.report({ curved, writingMode: style?.writingMode ?? '', direction: style?.direction ?? '' });
+  }, '::after');
+  if (slots?.held) return <RACTabList<T> {...rest} ref={attach} className={[s.list, s.joined, className].filter(Boolean).join(' ')} />;
+  if (real && slots !== null && shape !== undefined && shape.kind !== 'line') {
+    return <TabListAlong {...(rest as TabListProps<object>)} ref={attach} className={className} shape={shape} align={enclosing.align ?? 'center'} slots={slots} />;
   }
-  return <RACTabList<T> {...rest} ref={ref} className={[s.list, className].filter(Boolean).join(' ')} />;
+  const render: TabListProps<T>['render'] = layout && real && (layout.followsWriting || layout.reverse)
+    ? (dom, state) => {
+      const props = dom.onKeyDown ? { ...dom, onKeyDown: tabKeyHandler(dom.onKeyDown, layout) } : dom;
+      return rest.render ? rest.render(props, state) : <div {...props} />;
+    }
+    : rest.render;
+  return <RACTabList<T> {...rest} render={render} ref={attach} data-layout={layout?.layout} className={[s.list, className].filter(Boolean).join(' ')} />;
+
 }) as <T extends object>(props: TabListProps<T> & RefAttributes<HTMLDivElement>) => ReactElement;
 
 /** Props for {@link Tab}, on top of React Aria's `Tab` props. */

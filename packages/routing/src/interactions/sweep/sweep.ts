@@ -36,6 +36,8 @@ export interface SweepRun<K> {
   /** The sweep ended: released, or canceled (Escape, a lost pointer), when a
    *  run that changed something as it went puts it back. */
   end?(how: 'commit' | 'cancel'): void;
+  /** Whether a control sweep can still run after its surface renders. */
+  live?(): boolean;
 }
 
 /** What {@link createSweepAction} needs from the surface it sweeps. */
@@ -245,6 +247,7 @@ export function createSweepDrag<K>(opts: Omit<SweepOptions<K>, 'binding'>): Cont
       sweeping = true;
       return {
         move: driver.move,
+        live: run.live,
         end: (how, release, why) => {
           sweeping = false;
           driver.end(how, why === 'missed' ? undefined : release?.at);
