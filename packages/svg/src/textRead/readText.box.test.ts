@@ -32,3 +32,9 @@ describe('the box of a text no loaded face measures', () => {
     }
   });
 });
+
+it('estimates fallback width at the run’s script size', () => {
+  const script = node('<text x="100" text-anchor="middle">x<tspan baseline-shift="super">123</tspan></text>');
+  expect(script.width).toBeLessThan(node('<text>x123</text>').width);
+  expect(script.x).toBeCloseTo(100 - script.width / 2);
+});

@@ -3,7 +3,7 @@
 import type { Matrix, SvgNode, SvgTextNode } from '../types';
 import { resolveScreenLength } from '@weasel-js/core';
 import {
-  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
+  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle, runFontSize, type ResolvedTextStyle,
 } from '@weasel-js/text';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
@@ -54,12 +54,12 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
 
 /** The widest line of `runs` at an estimated advance per glyph and its letter spacing, each run at its own size and
  *  spacing over the node's. */
-function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; letterSpacing: number }): number {
+function estimatedWidth(runs: readonly StyledRun[], node: ResolvedTextStyle): number {
   let widest = 0;
   let line = 0;
   const split = splitAtBreaks(runs.map((run) => run.text));
   runs.forEach((run, k) => {
-    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : node.fontSize * (run.fontScale ?? 1);
+    const size = runFontSize(run, node);
     const spacing = run.letterSpacing != null ? resolveScreenLength(run.letterSpacing, 1) : node.letterSpacing;
     split[k]!.lines.forEach((part, i) => {
       if (i > 0) {
