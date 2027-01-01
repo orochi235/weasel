@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from '@weasel-js/svg';
 import type { ColorScheme } from '../colorScheme';
 import { mediaList, type MediaSubscription } from './mediaList';
 
@@ -57,14 +58,19 @@ export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T)
   return Object.assign(set, { listeners });
 }
 
-/** Whether `query` asks for `feature: value`, however it is spaced and cased. */
-const asksFor = (query: string, feature: string, value: string): boolean =>
-  query.toLowerCase().replace(/\s+/g, '').includes(`${feature}:${value}`);
+function preferenceMatches(query: string, preferences: Partial<SvgMediaEnvironment>): boolean {
+  return evaluateMediaQuery(query, {
+    ...DEFAULT_MEDIA_ENVIRONMENT,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    ...preferences,
+  });
+}
 
-/** `prefers-color-scheme` answers `scheme`. */
+/** Evaluate media queries with `scheme` as the preferred color scheme. */
 export const stubColorScheme = (scheme: ColorScheme): MediaSetter<ColorScheme> =>
-  stubMatchMedia(scheme, (query, current) => asksFor(query, 'prefers-color-scheme', current));
+  stubMatchMedia(scheme, (query, current) => preferenceMatches(query, { prefersColorScheme: current }));
 
-/** `(prefers-reduced-motion: reduce)` matches when `reduce` says so. */
+/** Evaluate media queries with reduced motion enabled when `reduce` says so. */
 export const stubReducedMotion = (reduce: boolean): MediaSetter<boolean> =>
-  stubMatchMedia(reduce, (query, current) => current && asksFor(query, 'prefers-reduced-motion', 'reduce'));
+  stubMatchMedia(reduce, (query, current) => preferenceMatches(query, { prefersReducedMotion: current ? 'reduce' : 'no-preference' }));

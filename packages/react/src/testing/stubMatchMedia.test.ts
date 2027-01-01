@@ -128,3 +128,28 @@ describe('stubMatchMedia', () => {
     expect(set.listeners.size).toBe(0);
   });
 });
+
+it.each([
+  'not all and (prefers-color-scheme: dark)',
+  'not (prefers-color-scheme: dark)',
+  '(prefers-color-scheme: light), (prefers-color-scheme: dark) and (max-width: 1px)',
+])('evaluates the whole media query %s', (query) => {
+  const set = stubColorScheme('dark');
+  const list = matchMedia(query);
+  expect(list.matches).toBe(false);
+  set('light');
+  expect(list.matches).toBe(true);
+});
+
+it('reports complementary reduced-motion changes', () => {
+  const set = stubReducedMotion(false);
+  const boolean = matchMedia('(prefers-reduced-motion)');
+  const preference = matchMedia('(prefers-reduced-motion: no-preference)');
+  const changes: boolean[] = [];
+  preference.addEventListener('change', (event) => changes.push(event.matches));
+  expect([boolean.matches, preference.matches]).toEqual([false, true]);
+  set(true);
+  expect([boolean.matches, preference.matches]).toEqual([true, false]);
+  set(false);
+  expect(changes).toEqual([false, true]);
+});
