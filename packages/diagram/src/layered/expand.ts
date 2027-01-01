@@ -182,7 +182,11 @@ export function expand(graph: Graph, nodeRanks: ReadonlyMap<string, number>, bac
   };
 
   const byRank = new Map<number, GraphNode[]>();
-  const add = (r: number, n: GraphNode) => byRank.set(r, [...(byRank.get(r) ?? []), n]);
+  const add = (r: number, n: GraphNode): void => {
+    const row = byRank.get(r);
+    if (row) row.push(n);
+    else byRank.set(r, [n]);
+  };
   for (const node of graph.nodes) add(ranks.get(node.id) ?? 0, node);
 
   const hops: Hop[] = [];
