@@ -99,13 +99,34 @@ describe('target.axisIndexes: names its type carries', () => {
       axes: { count: 2, names: ['x', 'y'], to: (v) => v.slice(), from: (a) => Array.from(a) },
     });
     expect(point.axisIndexes(['y'])).toEqual([1]);
+    let pose = { a: 0, b: 0 };
     const joint = createTarget({
-      get: () => ({ a: 0, b: 0 }), set: () => {},
+      get: () => pose, set: (v) => { pose = v; },
       axes: { count: 2, names: ['arm.x', 'arm.y'], to: (v: { a: number; b: number }) => [v.a, v.b], from: (n) => ({ a: n[0]!, b: n[1]! }) },
     });
     expect(joint.axisIndexes(['arm'])).toEqual([0, 1]);
+    const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+    animator.tween({ target: joint, to: { a: 2, b: 3 }, ms: 100 });
+    animator.spring({ target: point, to: [1, 2] });
+    animator.decay({ target: fade, velocity: 2 });
+    expect(joint.committed()).toEqual({ a: 2, b: 3 });
+    animator.cancelAll();
     // @ts-expect-error custom names replace the fields'
     expect(() => joint.axisIndexes(['a'])).toThrow();
+  });
+
+  it('uses explicit path steps when inferring accepted prefixes', () => {
+    const target = createTarget({
+      get: () => 0, set: () => {},
+      axes: {
+        count: 1, names: ['spine.001.rotation'], paths: [['spine.001', 'rotation']],
+        to: (v: number) => [v], from: (a) => a[0]!,
+      },
+    });
+    expect(target.axisIndexes(['spine.001'])).toEqual([0]);
+    expect(target.axisIndexes(['spine.001.rotation'])).toEqual([0]);
+    // @ts-expect-error a dot inside a path step does not start another path
+    expect(() => target.axisIndexes(['spine'])).toThrow();
   });
 
   it('takes those names in a hold', () => {

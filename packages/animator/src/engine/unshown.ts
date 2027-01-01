@@ -25,7 +25,7 @@ export function createUnshown(table: Pick<Table, 'animations' | 'on'>): Unshown 
       const quiet = new Set<TargetState>();
       for (const id of ids) {
         const s = table.animations.get(id)?.target;
-        if (s && !quiet.has(s) && [...table.on(s)].every((a) => ids.has(a.id))) quiet.add(s);
+        if (s && !s.discard && !quiet.has(s) && [...table.on(s)].every((a) => ids.has(a.id))) quiet.add(s);
       }
       ids.clear();
       for (const s of quiet) s.discard = true;

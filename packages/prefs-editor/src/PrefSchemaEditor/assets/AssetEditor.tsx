@@ -16,7 +16,7 @@ import {
   NO_TYPES, overOf, type PrefTypes, sameRoots, type SchemaRoot, type ShownAsset, shownAssets, VALUE_LINKS, withRoots, type AssetSet,
 } from '@weasel-js/prefs/edit';
 import { ExportPanel, type SubmitChanges } from '../ExportPanel';
-import { PANE_RANGE, usePaneWidths } from '../paneWidths';
+import { usePaneWidths } from '../paneWidths';
 import { Shelf } from '../palette/Shelf';
 import { PreviewPane } from '../preview/PreviewPane';
 import type { PrefSchemaEditorProps } from '../PrefSchemaEditor';
@@ -193,7 +193,7 @@ function ShownAssetEditor(
   const picked = () => { catalog?.clear(); setNotice(null); };
   const treeMark = useRowMarks({ schema, over, changes, actions: actionList, bundles: bundles !== null, rowMark });
   const kindList = useMemo(() => [...BUILTIN_KINDS, ...Object.keys(kindsShown)], [kindsShown]);
-  const widths = usePaneWidths(editorPrefs);
+  const widths = usePaneWidths(editorPrefs, list);
   const keepsSelection = () => dropping.current && !editorPrefs.selectDropped;
   const select = (paths: readonly string[]) => {
     if (keepsSelection()) return;
@@ -229,6 +229,7 @@ function ShownAssetEditor(
   // Capture: React Aria's fields and tree stop a keydown from bubbling past them.
   return annex.editor ?? (
     <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')}
+      ref={widths.ref}
       style={widths.style}
       onFocusCapture={fieldDraft.onFocus}
       onKeyDown={(e) => onEditorKey(e, fieldDraft.in, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
@@ -237,7 +238,7 @@ function ShownAssetEditor(
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}
         expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} links={links} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove} onFiltered={onFiltered}
         toolSlot={toolSlot} shelfSlot={shelfSlot} maxDepth={maxDepth} rowMark={treeMark} readOnly={readOnly} over={over} />
-      <ResizeHandle className={s.structureHandle} {...widths.structure} {...PANE_RANGE.structure} aria-label="Resize structure" />
+      <ResizeHandle className={s.structureHandle} {...widths.structure} aria-label="Resize structure" />
       <div className={s.middle}>
         <EditorNotice notice={notice} onDismiss={() => setNotice(null)} />
         {ofActions ? (
@@ -249,7 +250,7 @@ function ShownAssetEditor(
           changed={selection.paths.length > 1 ? undefined : changedAttrs}
           kinds={kindList} custom={kindsShown} types={types} renderers={renderers} actions={actionList ?? undefined} over={over} readOnly={readOnly || bundles?.locked(selection.paths)} onNotice={setNotice} />}
       </div>
-      <ResizeHandle {...widths.attributes} {...PANE_RANGE.attributes} aria-label="Resize attributes" />
+      <ResizeHandle {...widths.attributes} aria-label="Resize attributes" />
       <PreviewPane assetId={assetId} schema={schema} renderers={renderers} selected={selection.paths}
         onSelect={(path, how) => {
           // The root's own entry names no node to add to a selection.

@@ -19,10 +19,10 @@ afterEach(cleanup);
 
 const codec = assetSetCodec([]);
 let latest: AssetSet = DEMO_ASSET_SET;
-function Live({ start = DEMO_ASSET_SET }: { start?: AssetSet }) {
+function Live({ start = DEMO_ASSET_SET, width = 1460 }: { start?: AssetSet; width?: number }) {
   const [assetSet, setAssetSet] = useState(start);
   latest = assetSet;
-  return <div style={{ width: 1460, height: 700 }}><AssetEditor list assetSet={assetSet} codec={codec} onChange={setAssetSet} /></div>;
+  return <div style={{ width, height: 700 }}><AssetEditor list assetSet={assetSet} codec={codec} onChange={setAssetSet} /></div>;
 }
 
 const box = (el: Element): DOMRect => el.getBoundingClientRect();
@@ -54,6 +54,40 @@ test('the asset list fills the editor\'s far column, beside the preview and the 
   expect(box(within(list()).getByText('Dialogs')).bottom).toBeLessThanOrEqual(box(option('Settings')).top);
   expect(box(within(list()).getByText('Panels')).top).toBeGreaterThanOrEqual(box(option('Settings')).bottom);
   expect(box(within(list()).getByText('Panels')).bottom).toBeLessThanOrEqual(box(option('Canvas')).top);
+});
+
+test('in a narrow editor the panes give way, and each splitter reports the width its pane has', async () => {
+  const { container, rerender } = renderWithIcons(<Live width={1060} />);
+  const editor = container.firstElementChild!.firstElementChild!;
+  const handle = (name: string) => screen.getByRole('separator', { name: `Resize ${name}` });
+  const panes = (): [HTMLElement, Element][] => [
+    [handle('structure'), handle('structure').previousElementSibling!],
+    [handle('attributes'), handle('attributes').previousElementSibling!],
+    [handle('sidebar'), handle('sidebar').nextElementSibling!],
+  ];
+  const agree = () => {
+    for (const [splitter, pane] of panes()) expect(box(pane).width).toBe(Number(splitter.getAttribute('aria-valuenow')));
+    expect(editor.scrollWidth).toBe(editor.clientWidth);
+  };
+  agree();
+  const before = panes().map(([, pane]) => box(pane).width);
+  expect(before[0]).toBeLessThan(300);
+
+  // Widening one takes the room from the others, and never more than they have to give.
+  fireEvent.keyDown(handle('structure'), { key: 'ArrowRight', shiftKey: true });
+  agree();
+  expect(box(panes()[0]![1]).width).toBe(before[0]! + 10);
+  fireEvent.keyDown(handle('structure'), { key: 'End' });
+  agree();
+  expect(box(panes()[1]![1]).width).toBe(220);
+  expect(box(panes()[2]![1]).width).toBe(120);
+
+  // Widened again, it gives them their own widths back; too narrow for every pane's least, it scrolls.
+  rerender(<Live width={1460} />);
+  await expect.poll(() => box(panes()[1]![1]).width).toBe(320);
+  rerender(<Live width={700} />);
+  await expect.poll(() => box(panes()[1]![1]).width).toBe(220);
+  expect(editor.scrollWidth).toBeGreaterThan(editor.clientWidth);
 });
 
 test('every row of the list is one line tall, a lock set after its label and not over it', () => {

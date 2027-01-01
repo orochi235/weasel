@@ -8,6 +8,7 @@ import {
 import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup, useControlAccess } from '@weasel-js/ui';
 import { AttributesPane } from '../PrefSchemaEditor/attributes/AttributesPane';
 import { EditorPrefsProvider, useEditorPrefs, useEditorSize, type PrefSchemaEditorPrefs } from '../PrefSchemaEditor/editorPrefs';
+import { useFittedPanes } from '../PrefSchemaEditor/paneWidths';
 import { useFieldDraft } from '../PrefSchemaEditor/useFieldDraft';
 import { icon } from '../icons.gen';
 import { KindList } from './KindList';
@@ -65,8 +66,10 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   useLayoutEffect(() => { redraw(); }, [value]);
   const fieldDraft = useFieldDraft(leaf, drawn);
   const editorPrefs = useEditorPrefs(prefs);
-  const listWidth = useEditorSize('kindListWidth', editorPrefs, PANE_RANGE.list);
-  const attrWidth = useEditorSize('kindAttributesWidth', editorPrefs, PANE_RANGE.attributes);
+  const { ref: fitted, widths, restMin } = useFittedPanes({
+    list: { size: useEditorSize('kindListWidth', editorPrefs, PANE_RANGE.list), range: PANE_RANGE.list },
+    attributes: { size: useEditorSize('kindAttributesWidth', editorPrefs, PANE_RANGE.attributes), range: PANE_RANGE.attributes },
+  });
   const runs = useMemo(() => {
     const k = benchKinds(kinds, types);
     return [{ title: 'Built in', choices: k.builtin }, { title: 'This app’s', choices: k.custom }, { title: 'Types', choices: k.types }];
@@ -105,12 +108,12 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
     doc.step(to);
   };
   const style = {
-    '--kind-list-w': `${listWidth.value}px`, '--kind-attributes-w': `${attrWidth.value}px`,
+    '--kind-list-w': `${widths.list.value}px`, '--kind-attributes-w': `${widths.attributes.value}px`, '--rest-min': restMin,
   } as CSSProperties;
 
   return (
     <EditorPrefsProvider value={editorPrefs}>
-      <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onFocusCapture={fieldDraft.onFocus} onKeyDown={onKey}>
+      <div ref={fitted} className={[s.editor, className].filter(Boolean).join(' ')} style={style} onFocusCapture={fieldDraft.onFocus} onKeyDown={onKey}>
         <div className={s.bar} role="group" aria-label="Kind tools">
           <div className={s.barLead}>{bar}</div>
           <ToggleChips aria-label="States" items={holdItems} value={canMix ? holds : holds.filter((hold) => hold !== 'mixed')} onChange={(next) => doc.commit((before) => ({
@@ -126,12 +129,12 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
           </div>
         </div>
         <KindList runs={runs} selected={choiceOf(leaf)} onSelect={pick} />
-        <ResizeHandle className={s.listHandle} {...listWidth} {...PANE_RANGE.list} aria-label="Resize kinds" />
+        <ResizeHandle className={s.listHandle} {...widths.list} aria-label="Resize kinds" />
         <div className={s.attributes}>
           <AttributesPane schema={attributeRoot} paths={[SAMPLE_KEY]} onChange={editLeaf} onNotice={ignore}
             kinds={kindList} custom={kinds} types={types} renderers={renderers} />
         </div>
-        <ResizeHandle className={s.attributesHandle} {...attrWidth} {...PANE_RANGE.attributes} aria-label="Resize attributes" />
+        <ResizeHandle className={s.attributesHandle} {...widths.attributes} aria-label="Resize attributes" />
         <div className={s.surfacesPane}>
           <Surfaces leaf={leaf} value={value} setValue={setValue} holds={held} renderers={renderers} extra={surfaces} />
         </div>

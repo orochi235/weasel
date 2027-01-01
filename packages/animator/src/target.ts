@@ -1,5 +1,5 @@
-import { axisIndexes, type AxisName, type AxisPaths, type AxisRef } from './axisNames';
-import { axesOf } from './engine/axes';
+import { axisIndexes, type AxisName, type AxisPaths, type ExplicitAxisPaths, type AxisRef } from './axisNames';
+import { axesFor, axesOf } from './engine/axes';
 import type { HoldStore } from './engine/holdStore';
 import type { LaneColumns, LanePlace, Reader } from './engine/lanes';
 import { rotationBlocks, zeroOffset } from './engine/offsetMath';
@@ -128,6 +128,8 @@ export interface RowTable {
    *  for the table's rows and for its moves, with the table's holds. A row another animator moves
    *  is left as that one's frame filled it: one table may have rows moved by several. */
   fill(owner: TargetOwner): void;
+  /** Stops this owner’s rows after table presentation fails. */
+  stopRows(owner: TargetOwner): void;
   /** An animation's move on row `index`, of which `share` of its voices is the move, per axis.
    *  The pass shows its voices in `place` by how much the row's holds leave of the move. */
   move(index: number, share: readonly number[]): RowMove;
@@ -201,6 +203,7 @@ export interface TargetState<T = unknown> {
   readonly set: (value: T) => void;
   readonly show: ((value: T) => void) | undefined;
   readonly publish: (() => void) | undefined;
+  readonly publishKey: (() => void) | undefined;
   readonly axes: TargetAxes<T>;
   /** Writes the committed value's axes into `out` from `at` with no value built, for a target
    *  that keeps them as numbers already; null where `get` and `axes` are the way. */
@@ -253,7 +256,7 @@ export function discards(s: TargetState): boolean {
 }
 
 /** Whether `x` is a target `createTarget` made. */
-export function isTarget(x: unknown): x is Target<unknown> {
+export function isTarget(x: unknown): x is Target<unknown, string> {
   return typeof x === 'object' && x !== null && states.has(x);
 }
 
@@ -264,24 +267,33 @@ export function stateOf<T, N extends string = AxisName<T>>(target: Target<T, N>)
   return s as unknown as TargetState<T>;
 }
 
+export function checkOpenTarget(s: { readonly closed: boolean }): void {
+  if (s.closed) throw new Error('animator: this target was removed or released');
+}
+
 /** Make a {@link Target} over a value the caller owns. Given `axes`, the target answers to the
  *  names they give and their paths, in place of what `T`'s shape would name; to any name where
  *  their type does not say. */
+export function createTarget<
+  T, const N extends string = string, const P extends readonly (readonly string[])[] = readonly (readonly string[])[],
+>(opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> & { paths: P } }): Target<T, ExplicitAxisPaths<N, P>>;
 export function createTarget<T, const N extends string = string>(
   opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> },
 ): Target<T, AxisPaths<N>>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
+  const inferred = opts.axes === undefined;
   const axes = opts.axes ?? (axesOf(opts.get()) as TargetAxes<T> | null);
   if (!axes) {
     throw new Error('createTarget: `axes` is required for a value that is not a number, an array of numbers, or an object of numeric fields');
   }
   rotationBlocks(axes as TargetAxes<unknown>);
   const s: TargetState<T> = {
-    get: opts.get,
-    set: opts.set,
-    show: opts.show,
-    publish: opts.publish,
+    get: opts.get.bind(opts),
+    set: opts.set.bind(opts),
+    show: opts.show?.bind(opts),
+    publish: opts.publish?.bind(opts),
+    publishKey: opts.publish,
     axes,
     write: null,
     owner: null,
@@ -307,21 +319,27 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     axisCount: axes.count,
     axes,
     axisIndexes: (wanted) => axisIndexes(axes, wanted),
-    committed: opts.get,
+    committed: s.get,
     commit: (value) => {
+      checkOpenTarget(s);
+      if (inferred && Array.isArray(value) && value.length !== axes.count) {
+        throw new Error('animator: commit value is not the target’s shape');
+      }
+      axesFor(axes, value, 'commit value');
       s.handoff?.release();
-      opts.set(value);
+      s.set(value);
       // No frame will show it with nothing moving it, so it is shown here, as one coming to rest.
       if (s.live === 0 && s.handoff === null && s.show) { s.show(readTarget(s)); s.publish?.(); }
     },
     get active() { return s.live > 0 || s.handoff !== null; },
     stop(o) {
       if (!s.owner && !s.handoff) return;
-      s.discard = o?.commit === false;
+      const discard = s.discard;
+      s.discard = discard || o?.commit === false;
       try {
         s.handoff?.stop();
         s.owner?.stop(s as unknown as TargetState);
-      } finally { s.discard = false; }
+      } finally { s.discard = discard; }
     },
   };
   states.set(target, s as unknown as TargetState);

@@ -1,7 +1,7 @@
 import { setBeside } from './offsets';
 import { clearOffset } from './offsetMath';
 import type { HoldStore } from './holdStore';
-import { readTarget, type RowTable, type TargetOwner, type TargetState } from '../target';
+import { checkOpenTarget, readTarget, type RowTable, type TargetOwner, type TargetState } from '../target';
 
 /** The targets one animator is moving. */
 export interface TargetBook {
@@ -70,8 +70,8 @@ function publishTargets(
 ): void {
   const due = [...publishes];
   publishes.clear();
-  for (const [publish, targets] of due) {
-    try { publish(); } catch (error) {
+  for (const [, targets] of due) {
+    try { targets[0]!.publish!(); } catch (error) {
       for (const s of targets) stop(s, 'publish', error);
     }
   }
@@ -102,10 +102,10 @@ function targetPresentation(owner: Omit<TargetOwner, 'adjusted'>, rested: Set<Ta
       stop(s, 'show', error);
       return;
     }
-    if (!s.publish) return;
-    const by = publishes.get(s.publish);
+    if (!s.publishKey) return;
+    const by = publishes.get(s.publishKey);
     if (by) by.push(s);
-    else publishes.set(s.publish, [s]);
+    else publishes.set(s.publishKey, [s]);
   };
   return { shown, publish: () => publishTargets(publishes, stop) };
 }
@@ -127,7 +127,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     return by != null && by !== token;
   };
   const check = (s: TargetState): void => {
-    if (s.closed) throw new Error('animator: this target is a table row that has been removed');
+    checkOpenTarget(s);
     if (elsewhere(s)) throw new Error('animator: this target is being moved by another animator');
   };
   return {
@@ -168,7 +168,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     },
     settle() {
       adjustments.settle();
-      for (const store of stores.keys()) store.frame();
+      for (const store of stores.keys()) store.frame(token);
       for (const t of tables.keys()) t.settle(token);
     },
     releaseDeparted: adjustments.releaseDeparted,
@@ -183,10 +183,13 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       try {
         for (const s of pending) presentation.shown(s, readTarget);
         for (const s of [...rested]) {
-          if (rested.delete(s) && !elsewhere(s)) presentation.shown(s, committedOf);
+          if (rested.delete(s) && !s.closed && !elsewhere(s)) presentation.shown(s, committedOf);
         }
         for (const t of [...tables.keys()]) {
-          t.fill(token);
+          try { t.fill(token); } catch (error) {
+            console.error('useAnimator: a target table show threw; stopping its rows', error);
+            t.stopRows(token);
+          }
           // Read after the fill: a table's `show` may start a row moving.
           if (tables.get(t) === 0) tables.delete(t);
         }

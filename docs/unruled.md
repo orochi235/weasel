@@ -793,6 +793,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `SampledTrack` take a second type parameter, the names a target's axes answer to; `createTarget` infers it from
   `axes.names` and their dotted paths, so custom names replace the ones the value's shape would give
   (`animator.colors` D47, D44).
+
+- 2027-01-01 (the ruling's direction): When a target's axes declare explicit path steps, literal path types give
+  prefixes only at step boundaries. Wide path types allow string names.
+
 ## Audit scour fix 1959 (2026-12-26): CommandPalette and CycleButton
 
 - 2026-12-26 (the ruling's direction, scour fix 1959): `ActionItem.key` keeps its format, under which a plain action
@@ -11066,8 +11070,9 @@ Calls the lanes made without a ruling:
 - 2027-01-01 (scour fix 2671): A delayed kind editor value edit keeps current attributes and holds. It is dropped if
   the editor has switched samples. Applying the edit to the replacement sample was the alternative (prefs-editor.KindEditor D32).
 
-- 2027-01-01 (scour fix 2671): Editor splitters report the actual pane widths. A narrow editor scrolls when the panes
-  do not fit. Measuring the compressed tracks and clamping the handle maxima was the alternative (prefs-editor.KindEditor D39).
+- 2027-01-01 (batch 2027-01-01c): Editor splitters report the actual pane widths, and the panes give way to a narrow editor,
+  the ones dragged last giving way last. Scour fix 2671 had such an editor scroll instead, which draw's `asset-editor`
+  e2e test refuses: it wants every pane on screen at 1100 px (prefs-editor.KindEditor D39).
 
 - 2027-01-01 (scour fix 2671): Menus omit compound rows when the targets disagree on the whole value. Replacing
   the compound with an edited default was the alternative (prefs-editor.KindEditor D31).
@@ -13015,3 +13020,20 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D150): An unassigned viewport
   toast region joins the active native modal or the contained modal that holds its usual host. An explicit portal
   container or provider takes precedence. The queue retains its toasts and dismiss timers as the region moves.
+
+## Removed and released animation targets
+
+- 2027-01-01 (the ruling's direction): A retained target's public commit throws once row removal
+  or override release closes it, and `canMove` reports false. The engine can still commit where
+  an animation stopped during row removal.
+
+## Own keys of tables with optional properties
+
+- 2027-01-01 (the ruling's direction): `hasOwnKey` returns a plain boolean for tables with optional
+  properties. This gives up narrowing on a hit as well as on a miss, which cannot rule out an absent optional key.
+
+## Override motion during animator teardown
+
+- 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
+  motion of its override targets even if another animator is moving them. Override subscribers
+  hear the cleanup once before the owner silently clears any overrides they wrote in reply.
