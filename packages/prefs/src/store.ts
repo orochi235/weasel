@@ -1,3 +1,4 @@
+import { emptyValueGroups } from './valuesTree';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { storeHolds } from './hold';
 import type { PrefsMigration } from './migrated';
@@ -302,7 +303,7 @@ export function createPrefsStore<S extends PrefGroup>(
   const admitted = admittedSelectors(schema);
   const parents = lineageSource(leaves, admitted, lineage);
   const source: SnapshotSource = {
-    leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
+    leaves, emptyGroups: emptyValueGroups(schema), cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
     groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
   };
   const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;

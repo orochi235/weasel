@@ -3,7 +3,8 @@
 
 import { compositeKey, getOwn } from '@weasel-js/registry';
 import type { PrefSelection, PrefWeights } from '@weasel-js/prefs-schema';
-import { assignPrefValueAt, selectionWeights } from '@weasel-js/prefs-schema/internal';
+import { selectionWeights } from '@weasel-js/prefs-schema/internal';
+import { valuesTree } from './valuesTree';
 import { readSelectorsOf } from './selectors';
 import { resolveHeld, resolveSelection, selectionAt, selectorOption, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 
@@ -62,13 +63,13 @@ export function valuesAt(source: Omit<SnapshotSource, 'cache'>, now: Snapshot, a
   const selection = resolveSelection(source, now.selectorsHeld, at);
   const weights = selectionWeights(selection);
   const selectors = readSelectorsOf(source);
-  const tree: Record<string, unknown> = {};
-  const branches = new Set<object>([tree]);
-  for (const [path, leaf] of source.leaves) {
-    const value = selectors.has(path) ? optionUnder(source, now, at, selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
-    assignPrefValueAt(tree, path, value, branches);
-  }
-  for (const branch of branches) Object.freeze(branch);
+  const values = function* () {
+    for (const [path, leaf] of source.leaves) {
+      const value = selectors.has(path) ? optionUnder(source, now, at, selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
+      yield [path, value] as const;
+    }
+  };
+  const tree = valuesTree(values(), source.emptyGroups);
   const ref = new WeakRef(tree);
   now.underAt.set(key, ref);
   unusedTree.register(tree, { cache: new WeakRef(now.underAt), key, tree: ref });

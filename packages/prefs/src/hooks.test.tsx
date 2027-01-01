@@ -187,3 +187,20 @@ describe('usePrefGroup', () => {
     expect(store.get('grp.zoom')).toBe(2);
   });
 });
+
+it('reads stable empty values for nested and action-only groups', () => {
+  const store = openPrefsSync({
+    name: 'Test',
+    children: {
+      help: { name: 'Help', children: {
+        empty: { name: 'Empty', children: {} },
+        run: { name: 'Run', children: { action: { kind: 'action', name: 'Run', description: '' } } },
+      } },
+    },
+  } satisfies PrefGroup, { storage: createMemoryAdapter() });
+  const { result, rerender } = renderHook(() => usePrefGroup(store, 'help'));
+  const values = result.current[0];
+  expect(values).toEqual({ empty: {}, run: {} });
+  rerender();
+  expect(result.current[0]).toBe(values);
+});

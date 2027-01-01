@@ -1,3 +1,4 @@
+import { emptyValueGroups } from './valuesTree';
 import type { PrefsCssSource } from './css';
 import { type PrefGroup, prefHoldsValue, prefLeaves } from '@weasel-js/prefs-schema';
 import { snapshotOf, unsetHeldOf } from './snapshot';
@@ -11,7 +12,7 @@ export function createDefaultsSource(schema: PrefGroup): PrefsCssSource {
   const admitted = admittedSelectors(schema);
   const { chainOf } = lineageSource(leaves, admitted);
   const source = {
-    leaves, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves),
+    leaves, emptyGroups: emptyValueGroups(schema), selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves),
     admitted, groups: prefSelectorGroups(leaves), chainOf,
   };
   const held = new Map([...leaves].map(([path, leaf]) => [path, unsetHeldOf(source, leaf)]));

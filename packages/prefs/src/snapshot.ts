@@ -4,12 +4,13 @@
 
 import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
-import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
+import { setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
 import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
+import { valuesTree } from './valuesTree';
 import { sameHeld } from './sameLeafValue';
 import type { ScopeReach } from './scopeReset';
 import { holdersOf, optionsOf, readSelectorsOf, type SelectorSource, writtenSelectorsOf } from './selectors';
@@ -41,6 +42,7 @@ export interface Snapshot {
 export interface SnapshotSource extends SelectorSource {
   leaves: ReadonlyMap<string, PrefLeaf>;
   cache: StoreCache;
+  emptyGroups?: ReadonlyMap<string, object>;
   /** The options each option of a selector follows; absent where none follows another. */
   chainOf?: PrefChainOf;
   validators?: Readonly<Record<string, PrefValidator>>;
@@ -199,17 +201,14 @@ export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset,
   const byPath = new Map<string, unknown>();
   const splitUnder = new Map<string, string[]>();
   const scopes = new Map<string, PrefScope>();
-  const tree: Record<string, unknown> = {};
-  const branches = new Set<object>([tree]);
   for (const [path, leaf] of source.leaves) {
     const value = held.get(path);
     if (isPrefScope(value)) scopes.set(path, value);
     for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
     const read = readSelectors.has(path) ? selectorOption(source, { held, selectorsHeld }, path, selection) : resolveHeld(source, leaf, value, weights);
     byPath.set(path, read);
-    assignPrefValueAt(tree, path, read, branches);
   }
-  for (const branch of branches) Object.freeze(branch);
+  const tree = valuesTree(byPath, source.emptyGroups);
   return { byPath, held, selectorsHeld, scopes, selection, splitUnder, tree, unset, auto, underAt: new Map() };
 }
 
