@@ -39,7 +39,7 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   if (!hidden) return true;
   if (!at || view.getComputedStyle(at).visibility === 'visible') return false;
   if (typeof at.animate === 'function') {
-    const showing = at.animate({ visibility: 'visible' }, { duration: 1, fill: 'both' });
+    const showing = at.animate([{ visibility: 'visible' }, { visibility: 'visible' }], { duration: 1, fill: 'both' });
     try {
       if (view.getComputedStyle(at).visibility === 'visible') return view.getComputedStyle(el).visibility === 'visible';
     } finally {
