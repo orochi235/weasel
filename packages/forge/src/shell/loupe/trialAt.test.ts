@@ -1,3 +1,4 @@
+import { stubHitTest } from './pixels.fixture';
 import { afterEach, describe, expect, it } from 'vitest';
 import { trialAt } from './trialAt';
 
@@ -16,7 +17,7 @@ function host(id: string, opts: { copy?: boolean; rect: DOMRect; offsetWidth: nu
 }
 
 function stack(...elements: Element[]) {
-  document.elementsFromPoint = () => elements;
+  stubHitTest(() => elements);
 }
 
 afterEach(() => {

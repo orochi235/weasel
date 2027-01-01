@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import type { ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
-import { DragGhost, type LeafRenderer } from '@weasel-js/ui';
+import { DragGhost, type LeafRenderer, useDisabled } from '@weasel-js/ui';
 import { GHOST_WIDTH, NodeGhost } from '../PrefSchemaEditor/structure/NodeGhost';
 import s from './KindEditor.module.css';
 
@@ -20,7 +20,7 @@ export function GhostSurface({ leaf, renderers, value, disabled = false }: {
   const stage = useRef<HTMLDivElement | null>(null);
   const [at, setAt] = useState<{ left: number; top: number; width: number } | null>(null);
   const handle = useRef<HTMLDivElement | null>(null);
-  const blocked = useLatest(disabled);
+  const blocked = useLatest(useDisabled({ disabled }).disabled);
   const [drags] = useState((): ControlDrag[] => {
     let held = false;
     // Offset from the pointer, as the preview's ghost is, so what is under it stays visible.

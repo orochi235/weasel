@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { namedPrefType } from '@weasel-js/prefs';
 import type { CustomKinds } from '@weasel-js/prefs/edit';
-import type { LeafRenderer } from '@weasel-js/ui';
+import { type LeafRenderer, Radio, RadioGroup } from '@weasel-js/ui';
 import { KindEditor } from '@weasel-js/prefs-editor';
 import s from './KindEditor.stories.module.css';
 
@@ -22,15 +22,18 @@ const KINDS: CustomKinds = {
   },
 };
 
-const rating: LeafRenderer = ({ value, pref, setValue, disabled }) => {
+const rating: LeafRenderer = ({ value, pref, setValue, disabled, readOnly, mixed }) => {
   const max = Number((pref as { max?: number }).max ?? 5);
+  const selected = Math.min(max, Math.max(0, Number(value)));
   return (
-    <span className={s.stars} role="radiogroup" aria-label={pref.name}>
-      {Array.from({ length: max }, (_, i) => (
-        <button key={i} type="button" className={s.star} aria-label={`${i + 1}`} aria-checked={i + 1 === Number(value)} role="radio"
-          disabled={disabled} onClick={() => setValue(i + 1)}>{i < Number(value) ? '★' : '☆'}</button>
+    <RadioGroup orientation="horizontal" aria-label={pref.name} value={mixed ? null : String(selected)}
+      disabled={disabled} readOnly={readOnly} onChange={(next) => setValue(Number(next))}>
+      {Array.from({ length: max + 1 }, (_, i) => (
+        <Radio key={i} value={String(i)} className={s.star} aria-label={String(i)}>
+          {i === 0 ? '0' : !mixed && i <= selected ? '★' : '☆'}
+        </Radio>
       ))}
-    </span>
+    </RadioGroup>
   );
 };
 

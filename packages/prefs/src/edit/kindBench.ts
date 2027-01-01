@@ -1,8 +1,8 @@
 import { deepEqual, isPlainObject } from '@weasel-js/registry';
 import {
-  prefChildrenOf, prefLeafLacks, prefQuantityShown, prefQuantityWith,
+  prefDecodedValue, prefStoredReset, repairPrefValue, prefChildrenOf, prefLeafLacks, prefQuantityShown, prefQuantityWith,
   prefObjectField, prefObjectWithField, prefVariantDefault, prefVariantOf,
-  type PrefEnum, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefQuantity,
+  type PrefBoolean, type PrefEnum, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefQuantity,
   type PrefSection, type PrefUnion,
 } from '../index';
 import { sectionLeavesUnchecked } from '@weasel-js/prefs-schema/internal';
@@ -75,50 +75,80 @@ export function sampleLeafOf(choice: string, types: PrefTypes = NO_TYPES, custom
  */
 export function differingValue(leaf: PrefLeaf, value: unknown): unknown {
   if (prefLeafLacks(leaf) !== undefined) return undefined;
+  const shown = prefDecodedValue(leaf, value);
+  for (const candidate of alternates(leaf, value, shown)) {
+    if (candidate !== undefined && deepEqual(candidate, repairPrefValue(leaf, candidate))
+      && !deepEqual(shown, prefDecodedValue(leaf, candidate))) return candidate;
+  }
+  return undefined;
+}
+
+function* alternates(leaf: PrefLeaf, value: unknown, shown: unknown): Generator<unknown> {
   switch (leaf.kind) {
     case 'number': {
       const { step = 1, min, max } = leaf as PrefNumber;
       const n = typeof value === 'number' ? value : 0;
-      return [n + step, n - step, min, max].find((next) =>
-        next !== undefined && Number.isFinite(next) && next !== n
-          && (min === undefined || next >= min) && (max === undefined || next <= max));
+      for (const next of [n + step, n - step, min, max]) if (Number.isFinite(next)) yield next;
+      return;
     }
     case 'quantity': {
       const quantity = leaf as PrefQuantity;
       const { value: n = 0, unit } = prefQuantityShown(quantity, value);
       const { step = 1 } = quantity;
-      return [n + step, n - step].map((next) => prefQuantityWith(quantity, value, next, unit))
-        .find((next) => prefQuantityShown(quantity, next).value !== n);
+      yield prefQuantityWith(quantity, value, n + step, unit);
+      yield prefQuantityWith(quantity, value, n - step, unit);
+      return;
     }
-    case 'boolean': return !value;
-    case 'string': return value === 'other' ? 'another' : 'other';
-    case 'enum': return (leaf as PrefEnum).options.find((o) => o.value !== value)?.value;
-    case 'color': return value === '#ffffff' ? '#000000' : '#ffffff';
-    case 'paint': {
-      const white = { color: '#ffffff' };
-      return deepEqual(value, white) ? { color: '#000000' } : white;
+    case 'boolean': {
+      const { encoding } = leaf as PrefBoolean;
+      yield encoding ? encoding.write(!shown, undefined) : !shown;
+      return;
     }
-    case 'list': return Array.isArray(value) && value.length ? value.slice(0, -1) : [(leaf as PrefList).item.default];
+    case 'string': yield 'a'; yield 'b'; yield ''; return;
+    case 'enum': {
+      const { options, encoding } = leaf as PrefEnum;
+      for (const option of options) {
+        if (!option.disabled && option.value !== shown) yield encoding ? encoding.write(option.value, undefined) : option.value;
+      }
+      return;
+    }
+    case 'color': yield '#ffffff'; yield '#000000'; return;
+    case 'paint': yield { color: '#ffffff' }; yield { color: '#000000' }; return;
+    case 'list': {
+      const { item } = leaf as PrefList;
+      const entries: unknown[] = Array.isArray(value) ? value : [];
+      if (entries.length) yield entries.slice(0, -1);
+      yield [...entries, prefStoredReset(item)];
+      for (const [index, entry] of entries.entries()) {
+        const other = differingValue(item, entry);
+        if (other !== undefined) yield entries.map((entry, at) => at === index ? other : entry);
+      }
+      return;
+    }
     case 'map': {
       const entries = Object.entries(isPlainObject(value) ? value : {});
-      return entries.length ? Object.fromEntries(entries.slice(0, -1)) : { sample: (leaf as PrefMap).item.default };
+      yield Object.fromEntries(entries.slice(0, -1));
+      yield { ...Object.fromEntries(entries), sample: prefStoredReset((leaf as PrefMap).item) };
+      return;
     }
     case 'object': {
       const object = leaf as PrefObject;
       for (const [key, field] of sectionLeavesUnchecked(prefChildrenOf(object))) {
         const current = isPlainObject(value) ? prefObjectField(value, key) : undefined;
-        const other = differingValue(field, current === undefined ? field.default : current);
-        if (other !== undefined) return prefObjectWithField(object, value, key, other);
+        const other = differingValue(field, current === undefined ? prefStoredReset(field) : current);
+        if (other !== undefined) yield prefObjectWithField(object, value, key, other);
       }
-      return undefined;
+      return;
     }
     case 'union': {
       const union = leaf as PrefUnion;
       const [current, variant] = prefVariantOf(union, value) ?? [];
-      const other = Object.keys(union.variants).find((key) => key !== current);
-      if (other !== undefined) return prefVariantDefault(union, other);
-      return variant && differingValue(variant, value);
+      for (const key of Object.keys(union.variants)) {
+        if (key !== current) yield prefVariantDefault(union, key);
+      }
+      if (variant) yield differingValue(variant, value);
+      return;
     }
-    default: return undefined;
+    default: return;
   }
 }

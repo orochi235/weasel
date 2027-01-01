@@ -17,7 +17,7 @@ import type { ClockHandle } from '@weasel-js/clock';
 import { BorrowedClockContext, ClockContext } from '../../timeline/context';
 import { GLOBALS_KEY } from '../globals';
 import { StoryBody, type StoryBodyProps } from '../StoryBody';
-import { usePinnedGlobals } from '../StoryGlobalsContext';
+import { useTrialGlobals } from '../StoryGlobalsContext';
 import { TrialHost } from '../TrialHost';
 import { resolveComparison, withArgs } from './conditions';
 import { type LiveLenses, LiveLensesContext, type LiveRequest } from './liveLenses';
@@ -100,8 +100,8 @@ function AfterCommit({ sync }: { sync: () => void }) {
 }
 
 /** The globals a lens's copy renders under: the comparison resolved over the trial's own, pins included. */
-function useCopyGlobals(request: LiveRequest, trialConfig: unknown): StoryGlobals {
-  const own = usePinnedGlobals((trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
+function useCopyGlobals(request: LiveRequest, trialConfig: unknown, storyGlobals?: StoryGlobals): StoryGlobals {
+  const own = useTrialGlobals((trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], storyGlobals);
   const { compare, ctx } = request;
   return useMemo<StoryGlobals>(() => resolveComparison(compare, own, ctx).globals, [own, compare, ctx]);
 }
@@ -147,7 +147,7 @@ function useRequests(lenses: LiveLenses, trialId: string): readonly LiveRequest[
 }
 
 function LensCopy({ request, trialId, layout, setup, trialConfig, storyGlobals, children }: LiveCopiesProps & { request: LiveRequest; trialId: string }) {
-  const globals = useCopyGlobals(request, trialConfig);
+  const globals = useCopyGlobals(request, trialConfig, storyGlobals);
   const id = copyId(trialId, request);
   const copy = useMemo(() => ({ id, globals }), [id, globals]);
 
@@ -204,12 +204,13 @@ export interface LiveFrameCopiesProps {
   trialId: string | null;
   /** The trial's whole config, read for its `$globals` pins. */
   trialConfig: unknown;
+  storyGlobals?: StoryGlobals | undefined;
   /** The trial's frame view in copy mode. */
   children: (copy: LensFrameCopy) => ReactNode;
 }
 
-function FrameLensCopy({ request, trialId, trialConfig, children }: Omit<LiveFrameCopiesProps, 'trialId'> & { request: LiveRequest; trialId: string }) {
-  const globals = useCopyGlobals(request, trialConfig);
+function FrameLensCopy({ request, trialId, trialConfig, storyGlobals, children }: Omit<LiveFrameCopiesProps, 'trialId'> & { request: LiveRequest; trialId: string }) {
+  const globals = useCopyGlobals(request, trialConfig, storyGlobals);
   const id = copyId(trialId, request);
   const { args } = request;
   const { x: fx, y: fy } = request.factor;

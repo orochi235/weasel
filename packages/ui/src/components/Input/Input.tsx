@@ -15,6 +15,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { FieldScope, shows } from '../Field/fieldSemantics';
+import { passHistoryKeys } from '../Field/passHistoryKeys';
 import f from '../Field/Field.module.css';
 import s from './Input.module.css';
 
@@ -87,6 +88,7 @@ export const Input = forwardRef(function Input(
   return hold.wrap(
     <TextField
       {...textFieldProps}
+      onKeyDown={passHistoryKeys(textFieldProps.onKeyDown)}
       {...hold.rac}
       {...field}
       spellCheck={spellCheck === undefined ? undefined : String(spellCheck)}

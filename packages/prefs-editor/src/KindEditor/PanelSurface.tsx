@@ -40,7 +40,7 @@ export function PanelSurface({ leaf, value, mixed, renderers, onValue }: {
 }) {
   const schema = useMemo(() => benchSchemas(leaf).panel, [leaf]);
   const [scene] = useState(() => {
-    const made: BenchScene = createScene<Record<string, unknown>, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    const made: BenchScene = createScene<Record<string, unknown>, 'default', unknown>({ historyLimit: 1, composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
     for (const id of [FIRST, SECOND]) made.add({ id, kind: 'mark', layer: 'default', pose: {}, data: {} });
     return made;
   });
