@@ -180,9 +180,9 @@ export class LastOperationKeeper implements LastOperationStore {
       if (undid && stack === held.history) releaseBranches = held.history.deferBranchLimit?.();
       const back = held.restore ? held.takeSelection() : null;
       if (undid) stack.undo();
-      held.restore?.();
       const watched = soleEntry(stack, () => {
         try {
+          held.restore?.();
           ran = held.rerun(values);
         } catch (err) {
           ran = false;
