@@ -1,6 +1,6 @@
 /** What a WGSL program's bind groups hold, and the layout entry of each binding. */
 import type { WgpuProgramHost } from './wgpuProgram';
-import type { WgpuTexture } from './wgpuResources';
+import { samplingKey, type WgpuTexture } from './wgpuResources';
 import { ShaderStage } from './flags';
 import type { WgslBinding, WgslReflection } from './wgslReflect';
 import type { UniformBlock } from './wgslUniforms';
@@ -71,7 +71,7 @@ export class WgpuGroupBindings {
   }
 
   bind(group: number, textures: readonly WgpuTexture[]): GPUBindGroup {
-    const key = textures.map((t) => `${t.id}.${t.version}.${t.sampling.min}${t.sampling.mag}${t.sampling.mipmap ? 1 : 0}${t.sampling.wrapS}${t.sampling.wrapT}`).join('|');
+    const key = textures.map((t) => `${t.id}.${t.version}.${samplingKey(t.sampling)}`).join('|');
     const cacheKey = `${group}:${key}`;
     const cached = this.groups.get(cacheKey);
     if (cached) return cached;
