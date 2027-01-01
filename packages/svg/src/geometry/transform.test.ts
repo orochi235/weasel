@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { invert } from '@weasel-js/geom';
 import { placeNode } from './placeBox';
 import { boundsOfPath } from '@weasel-js/core';
 import { decomposeRotation, formatMatrix, parseTransform } from './transform';
@@ -139,4 +140,8 @@ describe('placing small and degenerate boxes', () => {
     placeNode(node, [2, 0, 0, 1, 0, 0], false);
     expect(node.transform).toBeDefined();
   });
+});
+
+it('writes nearly dependent invertible matrix columns without making them singular', () => {
+  expect(invert(parseTransform(formatMatrix([1, 1, 1, 1.0000004, 0, 0])!))).not.toBeNull();
 });

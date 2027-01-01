@@ -4,7 +4,7 @@
  * geometry at parse time.
  */
 
-import { type Rect, DEG_TO_RAD, transformPoint, invert, multiply, trimNumber } from '@weasel-js/geom';
+import { type Rect, DEG_TO_RAD, SINGULAR_RATIO, transformPoint, invert, multiply, trimNumber } from '@weasel-js/geom';
 import type { Matrix } from '../types';
 import { IDENTITY_MATRIX } from '../types';
 import { getOwn } from '@weasel-js/registry';
@@ -211,8 +211,18 @@ const placesOf = (n: number): number =>
 
 const trimCoefficient = (n: number): string => trimNumber(n, placesOf(n));
 
-/** How far off `n`, a coefficient of a written matrix, can be read back. */
-export const coefficientSlack = (n: number): number => 0.5 * 10 ** -placesOf(n);
+/** How far off a rounded coefficient can be read back. */
+export const coefficientSlack = (n: number): number => n === 0 ? 0 : 0.5 * 10 ** -Math.min(100, placesOf(n));
+
+/** Whether coefficient rounding risks losing a significant part of the matrix's smallest stretch. */
+export function needsFullPrecision(m: Matrix): boolean {
+  const [a, b, c, d] = m;
+  const det = Math.abs(a * d - b * c);
+  if (!(det > 0)) return false;
+  const magnitude = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
+  const error = Math.max(coefficientSlack(a), coefficientSlack(b), coefficientSlack(c), coefficientSlack(d));
+  return (det <= 16 * magnitude * error || det <= 16 * magnitude * magnitude * SINGULAR_RATIO) && invert(m) !== null;
+}
 
 /** Format a matrix as an SVG `matrix(a b c d e f)` value, or `null` when `m`
  *  is (effectively) the identity, so the caller can omit the attribute. Its
@@ -220,7 +230,8 @@ export const coefficientSlack = (n: number): number => 0.5 * 10 ** -placesOf(n);
  *  coordinates draws at a visible size. */
 export function formatMatrix(m: Matrix): string | null {
   if (isIdentity(m)) return null;
-  return `matrix(${m.map((n, i) => (i < 4 ? trimCoefficient(n) : trimNumber(n))).join(' ')})`;
+  const full = needsFullPrecision(m);
+  return `matrix(${m.map((n, i) => (i >= 4 ? trimNumber(n) : full ? String(n) : trimCoefficient(n))).join(' ')})`;
 }
 
 export { trimNumber };

@@ -3,7 +3,7 @@
  * and a `matrix(…)` has its coefficients rounded, which moves a point by as much as the coordinates they multiply.
  */
 import type { Rect } from '@weasel-js/geom';
-import { coefficientSlack } from './transform';
+import { coefficientSlack, needsFullPrecision } from './transform';
 import type { Matrix } from '../types';
 
 /** Two numbers rounded to six decimals each. */
@@ -24,8 +24,9 @@ export function writtenSlack(box: Rect, frame?: Matrix | null): AxisSlack {
   const ly = Math.max(Math.abs(box.y), Math.abs(box.y + box.height));
   if (!frame) return { x: storedSlack(lx), y: storedSlack(ly) };
   const [a, b, c, d, e, f] = frame;
+  const full = needsFullPrecision(frame);
   const axis = (p: number, q: number, move: number): number => storedSlack(Math.abs(p) * lx + Math.abs(q) * ly + Math.abs(move))
-    + (coefficientSlack(p) + Math.abs(p) * FLOAT32) * lx + (coefficientSlack(q) + Math.abs(q) * FLOAT32) * ly
+    + ((full ? 0 : coefficientSlack(p)) + Math.abs(p) * FLOAT32) * lx + ((full ? 0 : coefficientSlack(q)) + Math.abs(q) * FLOAT32) * ly
     + (Math.abs(p) + Math.abs(q)) * PLACES;
   return { x: axis(a, c, e), y: axis(b, d, f) };
 }
