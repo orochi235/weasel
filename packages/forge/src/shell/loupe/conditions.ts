@@ -3,7 +3,7 @@ import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigNode, type ConfigSchema, isConfigBranch, withConfigValueAt } from '@weasel-js/labkit/config';
 import { systemColorScheme } from '@weasel-js/react';
 import type { StoryGlobals } from '../../protocol/messages';
-import { effectiveGlobals, followApp, GLOBALS_KEY, type GlobalDeclarations } from '../globals';
+import { effectiveGlobals, followApp, GLOBALS_KEY, type GlobalDeclarations, withStoryGlobals } from '../globals';
 import { createPart, getOwn } from '@weasel-js/registry';
 
 /** What a lens compares the story against: the opposite color mode, or globals, args and a DPR of its own. */
@@ -215,8 +215,8 @@ export function describeLens(
   pixels: boolean,
 ): string {
   const pins = (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
-  const base = effectiveGlobals(lab.labValues, pins, lab.declarations);
   const { storyGlobals, schema } = trial;
+  const base = withStoryGlobals(effectiveGlobals(lab.labValues, pins, lab.declarations), storyGlobals);
   return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), storyGlobals, pixels, schema });
 }
 
