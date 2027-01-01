@@ -1,6 +1,6 @@
 import { asNodeId, effectsShowing, type Scene } from '@weasel-js/core';
 
-type ScopeScene = Pick<Scene<unknown, string, unknown>, 'get' | 'renderOrderNodes' | 'getVersion'>;
+type ScopeScene = Scene<unknown, string, unknown>;
 
 /**
  * The nodes the current mode leaves lit and reachable: the one node it is on, or none. Path edit on

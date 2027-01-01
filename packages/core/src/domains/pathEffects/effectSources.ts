@@ -17,10 +17,11 @@ export type EffectSourceRole = 'items' | 'path';
  * (`NodeShapeEntry.effectItems`, as text's does); `'path'`, the
  * path it lays along — the second source of an along kind, a tween's spine.
  * `null` otherwise. The one answer every edit route asks. It takes a source
- * hidden before the effect was made too: either way the effect is what shows it.
+ * hidden before the effect was made too. Pass the scene, a session, or a reading of it so
+ * item sources resolve through that scene's registered painters.
  */
 export function effectSourceFor<TData, TLayer extends string, TPose>(
-  scene: Pick<Scene<TData, TLayer, TPose>, 'get'>,
+  scene: Scene<TData, TLayer, TPose>,
   id: NodeId,
   role: EffectSourceRole,
 ): NodeId | null {
@@ -42,7 +43,7 @@ export function effectSourceFor<TData, TLayer extends string, TPose>(
  * scoped to a hidden source lights, since the effect is what draws it.
  */
 export function effectsShowing<TData, TLayer extends string, TPose>(
-  scene: Pick<Scene<TData, TLayer, TPose>, 'get' | 'renderOrderNodes'>,
+  scene: Scene<TData, TLayer, TPose>,
   source: NodeId,
   role: EffectSourceRole,
 ): NodeId[] {

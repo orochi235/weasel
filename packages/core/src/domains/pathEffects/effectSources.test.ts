@@ -152,3 +152,11 @@ describe('hiddenSourcesTakenWith', () => {
     expect(hiddenSourcesTakenWith(scene, [FX])).toEqual([T, G]);
   });
 });
+
+it('requires the scene that owns the item painter', () => {
+  const scene = sceneWith({ kind: 'textAlong', hideSources: true }, ['t', 'p']);
+  const adapter = { get: (id: typeof FX) => scene.get(id) };
+  // @ts-expect-error Node lookup alone does not identify the scene's painter registry.
+  expect(effectSourceFor(adapter, FX, 'items')).toBeNull();
+  expect(effectSourceFor(scene, FX, 'items')).toBe(T);
+});
