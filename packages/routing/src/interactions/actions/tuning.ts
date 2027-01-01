@@ -230,38 +230,43 @@ export function tunedParams(
   tunings: readonly ActionTuning[],
   given?: Record<string, unknown>,
 ): Record<string, unknown> {
-  let out: Record<string, unknown> = {};
+  let out: Record<string, unknown> | undefined;
   const resolved = given && RESOLVED.get(given);
   if (given && resolved && tunings.every((t) => !t.params || resolved.has(t.params))) return given;
   for (const t of tunings) {
     if (!t.params || resolved?.has(t.params)) continue;
-    out = laidOver(out, resolveParams(t.params as Params));
+    const next = resolveParams(t.params as Params);
+    out = out ? laidOver(out, next) : next;
   }
-  return laidOver(out, given);
+  return laidOver(out ?? {}, given);
 }
 
-interface MergePair {
-  under: Record<string, unknown>;
-  over: Record<string, unknown>;
-  out: Record<string, unknown>;
-  parent: MergePair | undefined;
-}
+type MergedPairs = WeakMap<Record<string, unknown>, WeakMap<Record<string, unknown>, Record<string, unknown>>>;
 
 /** `over` laid on `under`, merging the groups both hold rather than replacing one with the other. */
 function laidOver(
   under: Record<string, unknown>, over: Record<string, unknown> | undefined,
-  parent?: MergePair,
+  pairs?: MergedPairs,
 ): Record<string, unknown> {
   if (!over) return { ...under };
-  for (let pair = parent; pair; pair = pair.parent) {
-    if (pair.under === under && pair.over === over) return pair.out;
-  }
+  const seen = pairs?.get(under)?.get(over);
+  if (seen) return seen;
   const out = { ...under };
-  let pair: MergePair | undefined;
+  let outputs: WeakMap<Record<string, unknown>, Record<string, unknown>> | undefined;
   for (const key of Object.keys(over)) {
     const was = getOwn(under, key);
     const now = getOwn(over, key);
-    setOwn(out, key, isPlainObject(was) && isPlainObject(now) ? laidOver(was, now, pair ??= { under, over, out, parent }) : now);
+    if (isPlainObject(was) && isPlainObject(now)) {
+      if (!outputs) {
+        pairs ??= new WeakMap();
+        outputs = pairs.get(under) ?? new WeakMap();
+        outputs.set(over, out);
+        pairs.set(under, outputs);
+      }
+      setOwn(out, key, laidOver(was, now, pairs));
+    } else {
+      setOwn(out, key, now);
+    }
   }
   return out;
 }
