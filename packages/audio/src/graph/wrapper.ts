@@ -2,7 +2,7 @@ import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from '..
 import type { Timers } from '../audioTime';
 import { claim } from './claims';
 import { createFader, type Fader } from './fader';
-import { createRun, releaseRun, runEach, startRun, stopRun, type Run } from './run';
+import { createRun, releaseRun, runEach, startRun, type Run } from './run';
 import type { GraphNodeDef } from './types';
 
 export { runEach } from './run';
@@ -107,11 +107,6 @@ export function tapWrapper(ctx: BaseAudioContext, w: NodeWrapper, opts?: Analyse
 /** Start the live def's source; see `startRun`. */
 export function startWrapper(w: NodeWrapper, when: number): void {
   startRun(w.run, when);
-}
-
-/** Stops the def and any a `replace` is still fading out, each marked stopped as its own stop is called. */
-export function stopWrapper(w: NodeWrapper, when: number): void {
-  runEach([...[...w.outgoing].map((o) => o.run), w.run], (r) => stopRun(r, when));
 }
 
 /** Stop, cut and dispose a def leaving; cutting its faders cancels their closes. */

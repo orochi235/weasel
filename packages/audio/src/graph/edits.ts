@@ -152,12 +152,13 @@ export function createEdits(deps: EditsDeps) {
       ], (step) => step());
     },
     /** Crossfade `id` into `def`; edges into a port `def` lacks close with it. */
-    replace(id: string, def: GraphNodeDef, playing: boolean): void {
+    replace(id: string, def: GraphNodeDef): void {
       const w = live(id);
       checkFree(id, def);
       checkAttach(ctx, id, def);
       try {
-        replaceDef(ctx, timers, w, def, fade(), playing, {
+        replaceDef(ctx, timers, w, def, fade(), {
+          start: () => deps.onAdd(w),
           closePorts: (ports) => {
             // A deferred edge goes first and at once, so no sweep a close runs wires it into a port that is gone.
             const doomed = edges.filter((x) => x.to === w && ports.includes(x.port));

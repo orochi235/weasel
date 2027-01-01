@@ -2,9 +2,10 @@ import type { Timers } from '../audioTime';
 import { claim } from './claims';
 import { createRun } from './run';
 import type { GraphNodeDef } from './types';
-import { buildFaders, releaseOutgoing, runEach, startWrapper, type NodeWrapper, type Outgoing } from './wrapper';
+import { buildFaders, releaseOutgoing, runEach, type NodeWrapper, type Outgoing } from './wrapper';
 
 export interface ReplaceHooks {
+  start(): void;
   /** Close every edge into any of `ports`, which `w` has just dropped. */
   closePorts(ports: readonly string[]): void;
   /** Called when the old def has faded out and been disposed, to wake `settled`. */
@@ -27,7 +28,6 @@ export function replaceDef(
   w: NodeWrapper,
   next: GraphNodeDef,
   ms: number,
-  playing: boolean,
   hooks: ReplaceHooks,
 ): void {
   const { ins, inFaders, outFader } = buildFaders(ctx, timers, next, w.ins, w.out);
@@ -67,6 +67,6 @@ export function replaceDef(
         hooks.onSettle();
       }
     }, now),
-    () => { if (playing) startWrapper(w, ctx.currentTime); },
+    hooks.start,
   ], (step) => step());
 }

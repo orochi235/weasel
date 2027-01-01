@@ -1,7 +1,8 @@
 import { createLatest } from '@weasel-js/registry';
 import { afterRamp, atAudioTime, type Timers } from '../audioTime';
 import { writeParam } from '../param';
-import { runEach, startWrapper, stopWrapper, type NodeWrapper } from './wrapper';
+import { stopRun } from './run';
+import { runEach, startWrapper, type NodeWrapper } from './wrapper';
 
 export interface TransportDeps {
   ctx: BaseAudioContext;
@@ -74,7 +75,10 @@ export function createTransport(deps: TransportDeps) {
       fadeOutput(0, () => {
         // Before each source: no start has come since; one that has leaves the rest running.
         runEach(deps.all(), (w) => {
-          if (mine()) stopWrapper(w, ctx.currentTime);
+          if (!mine()) return;
+          runEach([...w.outgoing].map((o) => o.run).concat(w.run), (run) => {
+            if (mine()) stopRun(run, ctx.currentTime);
+          });
         });
       });
     },

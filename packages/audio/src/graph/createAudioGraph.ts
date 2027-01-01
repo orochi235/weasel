@@ -48,7 +48,7 @@ export function createAudioGraph(
 
   const edits = createEdits({
     ctx, timers, fade, output, onSettle,
-    onAdd: (w) => { if (transport.playing()) startWrapper(w, ctx.currentTime); },
+    onAdd: (w) => { if (transport.playing() && edits.isLive(w)) startWrapper(w, ctx.currentTime); },
   });
   const transport = createTransport({
     ctx, timers, fade, output, onSettle, live: edits.liveNodes, all: edits.allNodes, isLive: edits.isLive,
@@ -61,9 +61,7 @@ export function createAudioGraph(
   const graph: AudioGraph = {
     add: guard(edits.add),
     remove: guard(edits.remove),
-    replace: guard((id: string, def: GraphNodeDef): void => {
-      edits.replace(id, def, transport.playing());
-    }),
+    replace: guard(edits.replace),
     connect: guard(edits.connect),
     disconnect: guard(edits.disconnect),
     set: guard(edits.set),
