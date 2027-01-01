@@ -99,6 +99,8 @@ interface Held {
   /** Whether a tool's gesture made it, not a UI control, so leaving the tool that bound that gesture ends it. */
   gesture: boolean;
   entry: number | null;
+  version: number;
+  historyVersion: number;
   /** The stack the operation's entry is on. */
   stack: EditStack;
   /** The history that stack belongs to, any change on which ends the operation. */
@@ -123,6 +125,13 @@ function patchedLeaves(patch: Readonly<Record<string, unknown>>, values: Readonl
   const out: Record<string, unknown> = {};
   for (const [path, value] of Object.entries(patch)) if (Object.hasOwn(values, path)) setOwn(out, path, value);
   return out;
+}
+
+function stillAdjustable(held: Omit<Held, 'unobserve'>): boolean {
+  const { stack, history, entry } = held;
+  return editStackOf(history) === stack
+    && (stack === history || history.getVersion() === held.historyVersion)
+    && (entry === null ? stack.getVersion() === held.version : stack.entries().undo.at(-1)?.id === entry);
 }
 
 let nextRunId = 0;
@@ -176,8 +185,8 @@ export class LastOperationKeeper implements LastOperationStore {
   private adjustHeld(held: Held, patch: Readonly<Record<string, unknown>>): Held | null {
     const { stack } = held;
     // The scope may have been handed another history since, whose entries the held one's undo would not reach.
-    const moved = held.host.history(held.origin) !== held.history || editStackOf(held.history) !== stack;
-    if (moved || (held.entry !== null && stack.entries().undo.at(-1)?.id !== held.entry)) {
+    const moved = held.host.history(held.origin) !== held.history;
+    if (moved || !stillAdjustable(held)) {
       this.dismiss();
       return null;
     }
@@ -212,6 +221,8 @@ export class LastOperationKeeper implements LastOperationStore {
         const replaced = held.entry;
         ({ entry: held.entry, clean } = watched);
         if (replaced !== null) retireReplaced(stack, held.history, replaced, watched);
+        held.version = stack.getVersion();
+        held.historyVersion = held.history.getVersion();
       }
     } finally {
       try { releaseBranches?.(); } finally { this.busy = false; }
@@ -295,18 +306,8 @@ export class LastOperationKeeper implements LastOperationStore {
       const registered = history ? host.registered(id) : undefined;
       // Read before `start`, which may open a journal of its own that lands on this stack as one entry.
       const stack = history ? editStackOf(history) : null;
-      // Only an edit made inside the gesture's own start, onMove, onWheel, or onEnd is its own: a command run mid-drag is not.
-      let inside = 0;
-      const within = <T>(run: () => T): T => {
-        inside++;
-        try {
-          return run();
-        } finally {
-          inside--;
-        }
-      };
-      // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
-      const watch = stack ? watchEntry(stack, () => inside > 0) : null;
+      const watch = stack ? watchEntry(stack) : null;
+      const within = <T>(run: () => T): T => watch ? watch.within(run) : run();
       const uiDriven = ctx.params !== undefined;
       let observed: { params: Record<string, unknown> | undefined } | undefined;
       let recording = true;
@@ -374,13 +375,15 @@ export class LastOperationKeeper implements LastOperationStore {
     return invokerWithStart(invoker, start);
   }
 
-  private hold(held: Omit<Held, 'unobserve'>): void {
+  private hold(run: Omit<Held, 'unobserve' | 'version' | 'historyVersion'>): void {
+    const held = { ...run, version: run.stack.getVersion(), historyVersion: run.history.getVersion() };
+    if (!stillAdjustable(held)) return;
     this.held?.unobserve();
     const ended = () => {
-      if (!this.busy) this.dismiss();
+      if (!this.busy && this.held && !stillAdjustable(this.held)) this.dismiss();
     };
     const offs = [held.stack.observe(ended)];
-    const journalChanged = () => { if (editStackOf(held.history) !== held.stack) ended(); };
+    const journalChanged = ended;
     const offHistoryJournal = held.history.observeJournal?.(journalChanged);
     if (offHistoryJournal) offs.push(offHistoryJournal);
     if (held.stack !== held.history) {
