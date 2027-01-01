@@ -118,7 +118,7 @@ export function stopWrapper(w: NodeWrapper, when: number): void {
 export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void {
   w.outgoing.delete(o);
   releaseRun(o.run, when, () => {
-    for (const f of o.faders) f.cut();
+    runEach(o.faders, (f) => f.cut());
   });
 }
 
@@ -128,10 +128,15 @@ export function releaseWrapper(w: NodeWrapper, when: number): void {
   runEach([
     () => runEach([...w.outgoing], (o) => releaseOutgoing(w, o, when)),
     () => releaseRun(w.run, when, () => {
-      for (const f of w.inFaders.values()) f.cut();
-      w.outFader.cut();
-      for (const t of w.taps) t.dispose();
-      w.taps.clear();
+      try {
+        runEach([
+          () => runEach(w.inFaders.values(), (f) => f.cut()),
+          () => w.outFader.cut(),
+          () => runEach(w.taps, (t) => t.dispose()),
+        ], (step) => step());
+      } finally {
+        w.taps.clear();
+      }
     }),
   ], (step) => step());
 }

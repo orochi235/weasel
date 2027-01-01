@@ -50,7 +50,7 @@ export function createFader(
     cancel = null;
     if (cutDone) return;
     cutDone = true;
-    from.disconnect(gain);
+    try { from.disconnect(gain); } catch { /* already disconnected by the source */ }
     gain.disconnect();
   };
 
