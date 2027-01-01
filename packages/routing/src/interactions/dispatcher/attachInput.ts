@@ -186,14 +186,7 @@ function bindInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  const wheel = channels.wheel
-    ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), src.wheelFirst)
-    : undefined;
-  if (wheel) listenWheel(listeners, canvas, wheel);
-  if (channels.pinch) listenPinch(listeners, canvas, pinch);
-  if (channels.contextMenu) {
-    listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
-  }
+  const wheel = bindAuxiliaryPointerChannels(listeners, canvas, win, channels, core, pinch, pointer, src.wheelFirst);
   if (paste) listenIngest(listeners, canvas, ingest, win, paste.onPaste);
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
@@ -306,6 +299,19 @@ function listenIngest(
   listeners.on(canvas, 'dragleave', ingest.onDragLeave);
   listeners.on(canvas, 'drop', ingest.onDrop);
   listeners.on(win, 'paste', onPaste);
+}
+
+function bindAuxiliaryPointerChannels(
+  listeners: ListenerSet, canvas: HTMLElement | null, win: Window, channels: InputChannels,
+  core: DispatchCore, pinch: WebkitPinchInput, pointer: PointerInput, wheelFirst: InputSources['wheelFirst'],
+): BoundInput['wheel'] {
+  const wheel = channels.wheel ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), wheelFirst) : undefined;
+  if (wheel) listenWheel(listeners, canvas, wheel);
+  if (channels.pinch) listenPinch(listeners, canvas, pinch);
+  if (channels.contextMenu) {
+    listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
+  }
+  return wheel;
 }
 
 /** The WebKit pinch channel's listeners, with the page's own ahead of them: a gesture that starts or ends where this
