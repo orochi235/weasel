@@ -116,9 +116,9 @@ function rewrite(path: string, file: string, writes: readonly FileWrite[], seen:
   } catch (why) {
     return { tell: seen.now(found), refusal: { why } };
   }
-  const isStill = (): boolean => isHeld() && (path === file || linkedFrom(path).at(-1) === file) && isUnchanged(read);
-  if (text === undefined) return isStill() ? { tell: seen.now(found), refused } : undefined;
-  if (!replaceFile(file, text, isStill)) return undefined;
+  const isTarget = (): boolean => path === file || linkedFrom(path).at(-1) === file;
+  if (text === undefined) return isTarget() ? { tell: seen.now(found), refused } : undefined;
+  if (!replaceFile(file, text, () => isHeld() && isTarget() && isUnchanged(read))) return undefined;
   syncDirectory(dirname(file), firstCreated);
   return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.filter(isTaken(refused)).map(({ key }) => key)) }), refused };
 }
