@@ -160,28 +160,27 @@ export function registerContentHandler(entry: ContentHandlerEntry, options: { re
   const live = HANDLERS.get(entry.id);
   const displaces = live !== undefined && live !== entry;
   if (displaces && !options.replace) throw new ExtensionConflictError('content handler', entry.id);
-  const release = HANDLERS.batch(() => {
-    // A displaced registration is retired whole, its admissions with it; its disposer then does nothing.
+  return HANDLERS.batch(() => {
     if (displaces) for (const retire of [...(BY_ID.get(entry.id) ?? [])]) retire();
-    return HANDLERS.push(entry.id, entry);
+    const admits = namedMimes(entry).map(admitIngestMime);
+    const release = HANDLERS.push(entry.id, entry);
+    let removed = false;
+    const remove = (): void => {
+      if (removed) return;
+      removed = true;
+      REGISTERED.delete(remove);
+      const held = BY_ID.get(entry.id);
+      held?.delete(remove);
+      if (held?.size === 0) BY_ID.delete(entry.id);
+      for (const unadmit of admits) unadmit();
+      release();
+    };
+    REGISTERED.add(remove);
+    const held = BY_ID.get(entry.id) ?? new Set<() => void>();
+    BY_ID.set(entry.id, held);
+    held.add(remove);
+    return remove;
   });
-  const admits = namedMimes(entry).map(admitIngestMime);
-  let removed = false;
-  const remove = (): void => {
-    if (removed) return;
-    removed = true;
-    REGISTERED.delete(remove);
-    const held = BY_ID.get(entry.id);
-    held?.delete(remove);
-    if (held?.size === 0) BY_ID.delete(entry.id);
-    release();
-    for (const r of admits) r();
-  };
-  REGISTERED.add(remove);
-  const held = BY_ID.get(entry.id) ?? new Set<() => void>();
-  BY_ID.set(entry.id, held);
-  held.add(remove);
-  return remove;
 }
 
 function byPriority(handlers: readonly ContentHandlerEntry[]): ContentHandlerEntry[] {

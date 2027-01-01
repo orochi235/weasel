@@ -45,6 +45,34 @@ describe('registerContentHandler', () => {
     expect(contentHandlerRegistry.has('app:csv')).toBe(false);
   });
 
+  it('retires a handler replaced from its registration notice', () => {
+    const first = { id: 'reentrant', match: 'application/x-original', handle: () => {} };
+    const second = { ...first, match: 'application/x-replacement' };
+    let disposeSecond: (() => void) | undefined;
+    const unsubscribe = contentHandlerRegistry.subscribe(() => {
+      if (contentHandlerRegistry.get(first.id) === first) {
+        disposeSecond = registerContentHandler(second, { replace: true });
+      }
+    });
+    const disposeFirst = registerContentHandler(first);
+    unsubscribe();
+    expect(disposeSecond).toBeDefined();
+    disposeSecond?.();
+    expect(contentHandlerRegistry.has(first.id)).toBe(false);
+    expect(itemTypesFromDataTransfer(dragOf(first.match, second.match))).toEqual([]);
+    disposeFirst();
+  });
+
+  it('publishes removal after releasing the last MIME admission', () => {
+    const mime = 'application/x-removal';
+    const dispose = registerContentHandler({ id: 'removal', match: mime, handle: () => {} });
+    const seen = vi.fn(() => itemTypesFromDataTransfer(dragOf(mime)));
+    const unsubscribe = contentHandlerRegistry.subscribe(seen);
+    dispose();
+    unsubscribe();
+    expect(seen).toHaveReturnedWith([]);
+  });
+
   it('returns a disposer that removes the entry; double-call is safe', () => {
     const off = registerContentHandler({ id: 't', match: 'text/plain', handle: () => {} });
     expect(getContentHandlers().some((h) => h.id === 't')).toBe(true);
