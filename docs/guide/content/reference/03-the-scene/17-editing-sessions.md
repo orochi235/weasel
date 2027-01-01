@@ -91,7 +91,8 @@ change the document:
 
 - **The document still changes under it** when another session edits, and its subscribers hear that.
 - **`setReadOnly` turns a session either way** and tells its subscribers. Turned on partway through a drag, it
-  refuses the drag's commit. A journal already open is left to finish.
+  refuses the drag's commit. A journal already open is left to finish. A retained history session's
+  `discard()` throws while its editing session is read-only. Its `end()` can still close it.
 - **A session opened from a read-only session is read-only too,** unless its options say otherwise.
 - **It is not a security boundary.** `session.document` is the scene, and code that reaches for it can write.
 

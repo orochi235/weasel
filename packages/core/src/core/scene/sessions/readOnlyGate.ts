@@ -3,7 +3,7 @@
  * `readOnlyGate.test.ts` fails when a scene or history method is in none of
  * these lists, so a new one has to be placed.
  */
-import type { Journal } from '@weasel-js/history';
+import type { HistorySession, Journal } from '@weasel-js/history';
 import { setOwn } from '@weasel-js/registry';
 import type { SceneEditPass, SceneEditPassOptions } from './editPass';
 import { standingFor } from '../undoRecording/sceneJournals';
@@ -49,6 +49,8 @@ const HISTORY_ANSWERS = {
 /** Methods of a journal the session handed out that edit through it. Closing one is not among them, since its edits are
  *  already in the document. */
 export const JOURNAL_WRITES = ['applyOps', 'recordEntry', 'dropRedo', 'beginJournal', 'resumeJournal'] as const satisfies readonly (keyof Journal)[];
+
+export const HISTORY_SESSION_WRITES = ['discard'] as const satisfies readonly (keyof HistorySession)[];
 
 const JOURNAL_ANSWERS = {
   undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false,
@@ -109,6 +111,12 @@ function gatedJournals(history: SceneHistory, readOnly: () => boolean): SceneHis
       },
     },
     openJournals: { value: () => history.openJournals().map(gated) },
+    beginSession: {
+      value: () => {
+        const handle = history.beginSession();
+        return Object.create(handle, gates(handle, readOnly, throwing('HistorySession', HISTORY_SESSION_WRITES))) as HistorySession;
+      },
+    },
   }) as SceneHistory;
 }
 

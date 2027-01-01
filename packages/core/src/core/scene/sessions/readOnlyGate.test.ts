@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { createScene } from '../scene';
 import { createEditingSession } from './editingSession';
 import { useEditingSession } from './useEditingSession';
-import { GATED_HISTORY_METHODS, GATED_JOURNAL_METHODS, GATED_SCENE_METHODS, HISTORY_WRITES, JOURNAL_WRITES, SCENE_WRITES } from './readOnlyGate';
+import { GATED_HISTORY_METHODS, GATED_JOURNAL_METHODS, GATED_SCENE_METHODS, HISTORY_SESSION_WRITES, HISTORY_WRITES, JOURNAL_WRITES, SCENE_WRITES } from './readOnlyGate';
 import { effectivePose } from '../posing/effectivePose';
 import { createSetPoseOp } from '../../ops';
 import { sceneMutators } from '../store/sceneMutators';
@@ -42,10 +42,14 @@ const methodsOf = (o: object): string[] =>
   Object.getOwnPropertyNames(o).filter((k) => typeof (o as Record<string, unknown>)[k] === 'function');
 
 describe('what a read-only session refuses', () => {
-  it('places every scene, history, and journal method', () => {
+  it('places every scene, history, journal, and history session method', () => {
     const { scene } = makeScene();
     expect(methodsOf(scene).filter((k) => !GATED_SCENE_METHODS.includes(k) && !SCENE_OPEN.includes(k))).toEqual([]);
     expect(methodsOf(scene.history).filter((k) => !GATED_HISTORY_METHODS.includes(k) && !HISTORY_OPEN.includes(k))).toEqual([]);
+    const historySession = scene.history.beginSession();
+    const open = ['end', 'isOpen', 'holdsEdits'];
+    expect(methodsOf(historySession).filter((k) => k !== HISTORY_SESSION_WRITES[0] && !open.includes(k))).toEqual([]);
+    historySession.end();
     const journal = scene.history.beginJournal({ label: 'j' });
     expect(methodsOf(journal).filter((k) => !GATED_JOURNAL_METHODS.includes(k) && !JOURNAL_OPEN.includes(k))).toEqual([]);
   });
@@ -144,6 +148,23 @@ describe('turning a session read-only', () => {
     heard.mockClear();
     session.setReadOnly(true);
     expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('refuses to discard shared edits through a retained history session while read-only', () => {
+    const { scene, id } = makeScene();
+    const owner = createEditingSession(scene);
+    const editor = createEditingSession(scene);
+    const handle = owner.history.beginSession();
+    editor.setPose(id, box(5));
+    owner.setReadOnly(true);
+
+    expect(() => handle.discard()).toThrow(/read-only/);
+    expect(scene.get(id)?.pose).toEqual(box(5));
+    expect(handle.isOpen()).toBe(true);
+
+    owner.setReadOnly(false);
+    handle.discard();
+    expect(scene.get(id)?.pose).toEqual(box(0));
   });
 
   it('lets a journal already open finish, and opens no other', () => {
