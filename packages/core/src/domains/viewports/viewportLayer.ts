@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/renderer';
+import { readsBackdrop, type DrawCommand } from '@weasel-js/renderer';
 import { liveSources, type Dims, type RenderLayer } from 'core/layers/render';
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { normalizeView, type View } from 'core/viewport/view';
@@ -154,13 +154,14 @@ export function createViewportLayer<TData, TSource = TData>(
       const placement = { id, ...frame(outerView, dims), view: viewAt(outerView, dims) };
       const content = contentAt(data, outerView, dims, placement.rect, placement);
       sources.reconcile(content.layers);
-      return placeViewport(placement, layerStackCommands(content, dims.dpr));
+      const commands = layerStackCommands(content, dims.dpr);
+      return placeViewport(placement, commands, readsBackdrop(commands));
     },
   };
 }
 
 /** Place commands already projected into the viewport's local screen space. */
-export function placeViewport(placement: ResolvableView, commands: DrawCommand[]): DrawCommand[] {
+export function placeViewport(placement: ResolvableView, commands: DrawCommand[], isolate = false): DrawCommand[] {
   const { rect: b, shape, clip, within = [] } = placement;
   const outlines = shape === 'round' ? [...within, b] : within;
   const children = outlines.reduceRight<DrawCommand[]>(
@@ -168,7 +169,7 @@ export function placeViewport(placement: ResolvableView, commands: DrawCommand[]
     commands,
   );
   const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
-  return [{ kind: 'group', transform, clip: clipWithin(b, clip ?? b), children }];
+  return [{ kind: 'group', transform, clip: clipWithin(b, clip ?? b), ...(isolate ? { isolate: true } : {}), children }];
 }
 
 

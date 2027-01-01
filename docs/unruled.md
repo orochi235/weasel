@@ -12766,3 +12766,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): A closed gate is a hidden layer for painting and input, even on
   an always-on layer. Nested gates all have to be open. A failed visibility predicate hides the layer and is
   reported by the layer walk. A hidden layer can still receive hover leave to clear its previous hover.
+
+## Viewport backdrop
+
+- 2027-01-01 (the ruling's direction): A viewport whose layers blend with their backdrop composites its
+  own clipped surface over the canvas, matching a standalone raster of its stack.
