@@ -50,5 +50,6 @@ export function declaredIn(style: CSSStyleDeclaration, property: string, written
   const shown = shownIn(style, property);
   if (shown || !lost(style, property)) return shown;
   const block = written();
-  return block === null ? null : shorthandIn(block, SHORTHANDS[property]!);
+  const shorthand = getOwn(SHORTHANDS, property);
+  return block === null || shorthand === undefined ? null : shorthandIn(block, shorthand);
 }

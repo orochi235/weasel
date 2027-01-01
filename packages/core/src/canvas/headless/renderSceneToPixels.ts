@@ -23,6 +23,7 @@
  *   curve tessellation runs at an output-scale tolerance (`flattenTolerancePx`, default 0.25
  *   output px).
  */
+import { getOwn } from '@weasel-js/registry';
 import { getProgramSource, paintDrawKindRegistry, readWebGlRgba, WeaselRenderer } from '@weasel-js/renderer';
 import { registerShaders } from '../backend/registerShaders';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
@@ -228,7 +229,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   const target = rasterTarget(options);
   const report = options.report;
   const onProgramUnavailable = report && ((id: string, paintKind?: string) => {
-    const source = paintKind === undefined ? getProgramSource(id) : paintDrawKindRegistry.get(paintKind)?.programs?.[id];
+    const source = paintKind === undefined ? getProgramSource(id) : getOwn(paintDrawKindRegistry.get(paintKind)?.programs, id);
     const name = paintKind === undefined ? `"${id}"` : `"${id}" of paint kind "${paintKind}"`;
     report({
       kind: 'shader', subject: id,
