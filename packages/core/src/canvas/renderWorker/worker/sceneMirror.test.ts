@@ -136,6 +136,24 @@ describe('the render worker scene copy', () => {
     expect(copy().overrides.ids()).toEqual([]);
   });
 
+  it('preserves worker plies when page overrides change or leave', () => {
+    const mirror = createSceneMirror();
+    mirror.apply({ reset: structuredClone(sceneOf().toJSON()) as never });
+    const overrides = mirror.scene!.overrides;
+    const worker = overrides.hold();
+    const pose = { x: 30, y: 0, width: 10, height: 10 };
+    worker.set([[id('a'), pose]]);
+    mirror.setOverrides([{ id: 'b', alpha: 0.5 }]);
+    expect(overrides.read(id('a'))?.pose).toEqual(pose);
+    worker.set([[id('a'), pose], [id('b'), pose]]);
+    mirror.setOverrides([{ id: 'b', alpha: 0.75 }]);
+    expect(overrides.read(id('b'))).toMatchObject({ pose, alpha: 0.75 });
+    mirror.setOverrides([]);
+    expect(overrides.read(id('a'))?.pose).toEqual(pose);
+    expect(overrides.read(id('b'))?.pose).toEqual(pose);
+    expect(overrides.read(id('b'))?.alpha).toBeUndefined();
+  });
+
   it('carries scroll offsets', () => {
     const { page, copy } = pair();
     page.scroll.set(id('g'), { x: 5, y: -2 });
