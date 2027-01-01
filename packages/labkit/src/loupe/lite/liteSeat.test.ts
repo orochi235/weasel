@@ -56,6 +56,7 @@ describe('liteSeatOf', () => {
     ['closed', '', false],
   ] as const)('checks the default slot of a %s shadow portal host (%s)', (mode, html, stays) => {
     const { themed, host } = page();
+    host.setAttribute('data-wzl-portal-host', '');
     host.setAttribute('data-wzl-density', 'roomy');
     const root = host.attachShadow({ mode });
     root.innerHTML = html;
