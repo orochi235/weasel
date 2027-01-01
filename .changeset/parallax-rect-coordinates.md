@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": major
 ---
 
 Parallax rectangle mapping returns numeric coordinates and dimensions while preserving metadata types.
