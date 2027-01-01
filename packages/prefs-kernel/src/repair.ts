@@ -27,7 +27,12 @@ export function repairPrefValue(
   validators?: Readonly<Record<string, PrefValidator>>,
 ): unknown {
   if (leaf.kind === 'number') {
-    if (stored === 'Infinity') stored = Infinity;
+    if ((leaf as PrefNumber).encoding) {
+      if (isPlainObject(stored) && Object.keys(stored).length === 1) {
+        if (stored.$infinity === 1) stored = Infinity;
+        else if (stored.$infinity === -1) stored = -Infinity;
+      }
+    } else if (stored === 'Infinity') stored = Infinity;
     else if (stored === '-Infinity') stored = -Infinity;
   }
   if (prefIsClearable(leaf) && prefValueAbsent(leaf, stored)) return undefined;

@@ -2,14 +2,17 @@
 // what a record can keep of it.
 
 import { setOwn } from '@weasel-js/registry';
-import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefMap, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
+import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefMap, type PrefNumber, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER } from '@weasel-js/prefs-schema/internal';
 import { emptyMemberOf } from './leafRecord';
 import { proposes } from './repairedOverrides';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
 export const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
-  if (leaf.kind === 'number') return value === Infinity || value === -Infinity ? String(value) : value;
+  if (leaf.kind === 'number') {
+    if (value !== Infinity && value !== -Infinity) return value;
+    return (leaf as PrefNumber).encoding ? { $infinity: Math.sign(value) } : String(value);
+  }
   // A list or map that declares no item (an app's validator reads it) holds entries nothing here describes.
   const { item } = leaf as Partial<PrefList | PrefMap>;
   if (leaf.kind === 'list' && Array.isArray(value)) return item ? value.map((entry) => encodeInfinity(item, entry)) : value;

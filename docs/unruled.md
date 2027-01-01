@@ -12675,3 +12675,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2647): Scope and tree containers returned by a preference store
   are frozen, so assignments in strict mode throw. Values owned by the app stay as supplied. Returning a fresh
   copy on every call would break the stable identity required by external-store subscribers (prefs.store-core D23).
+
+## Stored infinity in encoded preferences
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): An encoded number stores numeric infinities using
+  a reserved object marker, leaving the strings `'Infinity'` and `'-Infinity'` available to encodings. Old
+  ambiguous strings on an encoded leaf are read as strings (prefs.css-defaults D19).
