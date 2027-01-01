@@ -107,6 +107,12 @@ describe('scenePickIndex freshness', () => {
     expect(pick(scene, at(10, 10))).toEqual([]);
   });
 
+  it('boxes the stroke outside a flipped rectangle under a stretch', () => {
+    const pose = { x: 10, y: 0, width: -20, height: 20, transform: [2, 0, 0, 1] };
+    const scene = sceneWith(pose, { data: { stroke: { paint: { color: '#000' }, width: 10 } } });
+    expect(pick(scene, at(28, 10))).toEqual(['a']);
+  });
+
   it('boxes the stroke a data override shows, as the full walk meets it', () => {
     const stroke = (width: number) => ({ paint: { color: '#000' }, width });
     const scene = sceneWith({ x: 0, y: 0, width: 20, height: 20 }, { data: { path: rectPath(0, 0, 20, 20), stroke: stroke(2) } });

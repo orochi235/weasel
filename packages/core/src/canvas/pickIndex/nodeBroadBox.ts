@@ -39,8 +39,9 @@ function framedBox(out: Box2, pose: unknown, d: PoseDescriptor<unknown>, by: num
     grow(out, local, by);
     return;
   }
-  const x0 = local.x - by, y0 = local.y - by;
-  const x1 = local.x + local.width + by, y1 = local.y + local.height + by;
+  const endX = local.x + local.width, endY = local.y + local.height;
+  const x0 = Math.min(local.x, endX) - by, y0 = Math.min(local.y, endY) - by;
+  const x1 = Math.max(local.x, endX) + by, y1 = Math.max(local.y, endY) + by;
   for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as const) {
     const [wx, wy] = transformPoint(frame, x, y);
     grow(out, { x: wx, y: wy, width: 0, height: 0 }, 0);
