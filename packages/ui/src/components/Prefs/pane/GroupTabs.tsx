@@ -34,9 +34,9 @@ export function GroupTabs({ tabs, picked, onPick, className }: GroupTabsProps) {
   const [own, setOwn] = useState(tabs[0]?.id);
   // A tab gone since it was picked falls back to the first still here.
   const open = tabs.find((t) => t.id === (picked ?? own)) ?? tabs[0];
-  if (open === undefined) return null;
   // The fallback becomes the pick, so the gone tab coming back does not take the reader off it.
-  if (picked === undefined && own !== open.id) setOwn(open.id);
+  if (picked === undefined && own !== open?.id) setOwn(open?.id);
+  if (open === undefined) return null;
   return (
     <Tabs
       className={className}
