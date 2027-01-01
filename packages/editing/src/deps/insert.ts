@@ -13,7 +13,7 @@ import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator, StarGenerator } from '@weasel-js/core/engine';
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { createLayerPlaneLookup, insertSite, minSizeOf, type LayerPlaneOf } from '@weasel-js/core';
-import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
+import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertExtrasInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
 import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
@@ -280,7 +280,7 @@ function insertPlacement(
     const factories = readFactories() as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined;
     const factory = factories ? getOwn(factories, kind) : undefined;
     if (factory) {
-      const built = factory(box, extras);
+      const built = factory(box, across ? insertExtrasInPlane(extras, across) : extras, across ?? undefined);
       if (built === null) return null;
       return { parent, layer, pose: local(built.pose ?? pose), data: built.data, batch: built.batch, inserted: built.inserted };
     }
