@@ -1,6 +1,5 @@
 // Imports a schema module in Node as the app's client loads it, for the stylesheet plugin.
 
-import { readFile } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRunnableDevEnvironment, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
@@ -10,11 +9,20 @@ import { CommonJsGraph, isCommonJs } from './commonJs';
 
 /** What `config` substitutes in the app's modules: its `define`, and every `import.meta.env` variable. The runner reads
  *  no env files and is always a dev server, so it would work these out differently. */
-const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
-  ...Object.fromEntries(Object.entries(config.env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
-  ...config.define,
-  ...config.environments.client?.define,
-});
+const appDefines = (config: ResolvedConfig): Record<string, unknown> => {
+  const env: Record<string, unknown> = { ...config.env, SSR: false };
+  const define = { ...config.define, ...config.environments.client?.define };
+  const fields = new Map(Object.entries(env).map(([key, value]) => [key, JSON.stringify(value)]));
+  for (const [key, value] of Object.entries(define)) {
+    if (key.startsWith('import.meta.env.')) fields.set(key.slice(16), typeof value === 'string' ? value : JSON.stringify(value));
+  }
+  delete define['import.meta.env.SSR'];
+  return {
+    ...Object.fromEntries(Object.entries(env).filter(([key]) => key !== 'SSR').map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
+    'import.meta.env': `{${[...fields].map(([key, value]) => `${JSON.stringify(key)}:${value}`).join(',')}}`,
+    ...define,
+  };
+};
 
 const trackFiles = (read: Set<string>): Plugin => ({
   name: 'weasel-prefs-css-watch-imports',
@@ -92,7 +100,7 @@ async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin
     resolve: { alias: config.resolve.alias, preserveSymlinks },
     environments: {
       client: {
-        consumer: 'client',
+        consumer: 'server',
         dev: { moduleRunnerTransform: true, preTransformRequests: false },
         optimizeDeps: { noDiscovery: true, include: [] },
         resolve: { ...client, external: [], noExternal: true },
@@ -118,10 +126,8 @@ export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Pl
   const evaluator = new BlamingEvaluator(commonJs, graph);
   const environment = await clientLikeEnvironment(config, own, trackFiles(read), captureCommonJs(commonJs), evaluator);
   const loadRequired = async (id: string): Promise<string | undefined> => {
-    const loaded = await environment.pluginContainer.load(id);
-    const code = (typeof loaded === 'string' ? loaded : loaded?.code) ?? await readFile(id, 'utf8');
-    const transformed = await environment.pluginContainer.transform(code, id);
-    return commonJs.get(id) ?? (await isCommonJs(id, transformed.code) ? transformed.code : undefined);
+    await environment.transformRequest(id);
+    return commonJs.get(id);
   };
   const fetchModule = environment.fetchModule.bind(environment);
   environment.fetchModule = async (...args) => {
