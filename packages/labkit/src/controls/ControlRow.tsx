@@ -18,6 +18,7 @@ import {
   withRowControl,
 } from '@weasel-js/ui/components/Prefs';
 import {
+  BareRow,
   PropertyControl,
   type PropertyControlProps,
   PropertyField,
@@ -388,7 +389,9 @@ function FieldRow({
   if (block)
     return spanned(
       <RowScope {...state}>
-        <PropertyControl {...field} name={row.label} />
+        <BareRow error={state.error}>
+          <PropertyControl {...field} name={row.label} />
+        </BareRow>
       </RowScope>,
     );
   switch (field.kind) {
