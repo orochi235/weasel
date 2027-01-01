@@ -13,19 +13,13 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 
 Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**In flight: batch 2027-01-01c**, branch `batch/2027-01-01c` in this worktree. It carries 15307fe5d1 from the todo pass: a canvas past the GPU's size limit draws at a density that fits.
-- Its second whole run, on be92db7f3c, went red on one thing: draw's `asset-editor` e2e, "in a narrower window the panes give way". The browser part passed (1,695 tests). The jsdom part was
-  stopped by that failure, so **no jsdom run of this batch has finished since `main` was merged in**.
-- The cause was scour's 3851d28191, which came in with `main` and is on local `main` now: a narrow editor scrolled rather than its panes giving way. d5ad226fc9 fixes it on the batch
-  (`fitPanes.ts`, `paneWidths.ts` in prefs-editor) and keeps what scour's fix was for, a splitter that reports the width its pane has. This session's call, in `docs/unruled.md`; Mike was told.
-- d5ad226fc9 counted the shelf's horizontal splitter in the room it took off; 87a51a2406 fixes that, and all of prefs-editor's browser tests pass on it.
-- The third whole run is out, on the sha in `~/.local/state/weasel-batch-0101c/sha`, into `batch.log` there (checks first, then the run; `batch-exit:` ends it). It carries `main` and scour's
-  `land/scour2679-group-b1` (faf765bd03), merged ahead of its landing: if scour's own run of that went red, take its repair before landing. Green, land it as below and send the todo pass the
-  landed sha, the tested sha, and the job ids: it is waiting to push.
-- The first run, on d663bd9102, timed out in four browser files (labkit's `LabLightbox`, guide-stoat's `26-text`, chart's `pipeline` and `audio`) on a busy teitou; all four passed in the second.
+**In flight: batch 2027-01-01d**, branch `batch/2027-01-01d` in this worktree. It carries 1d5fba94b6 from the todo pass (effect targets not in use are held to 256 MB within a frame) and this
+session's fix to `scripts/vitest-overlap.mjs`: onto called a run red whose only timeouts had passed alone, because the count of tests went out before the rerun.
+- The run is out on the sha in `~/.local/state/weasel-batch-0101d/sha`, into `batch.log` there (checks first, then the run; `batch-exit:` ends it). Green, land it as below and send the todo pass
+  the landed sha, the tested sha, and the job ids. `animator`'s `loop.passes.test.ts` will likely time out and pass alone; with the fix, the run should then exit 0.
 
-**Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, and 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children, and site's tests
-get a 20 s limit). `git rev-list --count origin/main..main` says what is unpushed.
+**Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, 2027-01-01b (e247a80e27), and 2027-01-01c (e52fe7b8fc, tested as
+0d401bcda1: a canvas past the GPU's size limit, the schema editors' panes giving way, and scour's 2669 and 2679). The todo pass is pushing 01c. Its job reads "2 failed" in onto: `loop.passes` timed out, and passed alone. `git rev-list --count origin/main..main` says what is unpushed.
 
 **The blits fix is on blits' local `main`** (cdbec0962, 2027-01-01), unpushed and unreleased. Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about
 its subject, so N ending in one frame cost N squared, and `packages/animator/src/loop.passes.test.ts` fails in most full runs. 5,000 ending in one frame now take 17.5 ms in blits alone, from 1,034. A
