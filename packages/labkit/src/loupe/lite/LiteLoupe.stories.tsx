@@ -95,6 +95,7 @@ function HollowHost() {
     else
       ctx.ellipse(lens.center.x, lens.center.y, lens.width / 2, lens.height / 2, 0, 0, Math.PI * 2);
     ctx.clip();
+    ctx.clearRect(0, 0, w / dpr, h / dpr);
     ctx.translate(lens.center.x, lens.center.y);
     ctx.scale(lens.factor, lens.factor);
     ctx.translate(-lens.shows.x, -lens.shows.y);
