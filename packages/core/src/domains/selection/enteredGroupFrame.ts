@@ -5,6 +5,8 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
 import { poseFrameOf, multiply, transformPath, translatePath, viewRectToScreen, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from 'core/viewport/view';
+import type { DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { NodeId, Scene } from 'core/scene/types';
 import { enteredOperandOutlines } from './enteredOperands';
 
@@ -22,7 +24,7 @@ export function createEnteredGroupFrameLayer(opts: {
   /** The box to frame, in world units. */
   boundsOf: (id: string) => Bounds | null;
   /** The world outlines to draw while `id` is entered: `enteredOperandOutlines`. */
-  outlinesOf?: (id: string) => readonly Path[];
+  outlinesOf?: (id: string, view: View) => readonly Path[];
   /** Hears that `outlinesOf` may answer differently: a scene edit or a pose override. */
   outlinesChanged?: (fn: () => void) => () => void;
 }): RenderLayer<unknown> {
@@ -41,7 +43,7 @@ export function createEnteredGroupFrameLayer(opts: {
       const b = opts.boundsOf(id);
       const paint = { kind: 'solid', color: chromeColorFrom(data, CHROME_COLORS.enteredGroup) } as const;
       const scale = [view.scale.x, 0, 0, view.scale.y, 0, 0] as const;
-      const outlines: DrawCommand[] = (opts.outlinesOf?.(id) ?? []).map((p) => ({
+      const outlines: DrawCommand[] = (opts.outlinesOf?.(id, view) ?? []).map((p) => ({
         kind: 'path',
         path: transformPath(translatePath(p, -view.x, -view.y), scale),
         stroke: { paint, width: FRAME_WIDTH },
@@ -63,12 +65,14 @@ export function useEnteredGroupFrameLayer(
   entered: EnteredGroupApi,
   boundsOf: (id: string) => Bounds | null,
   scene?: Scene<unknown, string, unknown>,
+  outlineReader?: DrawnOutlineReader<unknown>,
 ): RenderLayer<unknown> {
   return useMemo(
     () => createEnteredGroupFrameLayer({
       entered, boundsOf,
       ...(scene ? {
-        outlinesOf: (id: string) => enteredOperandOutlines(scene, id as NodeId),
+        outlinesOf: (id: string, view: View) => enteredOperandOutlines(scene, id as NodeId,
+          outlineReader ? { reader: outlineReader, view } : undefined),
         outlinesChanged: (fn: () => void) => {
           const whileEntered = () => { if (entered.get() !== null) fn(); };
           const offScene = scene.subscribe(whileEntered);
@@ -77,6 +81,6 @@ export function useEnteredGroupFrameLayer(
         },
       } : {}),
     }),
-    [entered, boundsOf, scene],
+    [entered, boundsOf, scene, outlineReader],
   );
 }

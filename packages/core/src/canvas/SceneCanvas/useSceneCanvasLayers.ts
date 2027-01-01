@@ -8,7 +8,8 @@ import type { Dispatcher } from '@weasel-js/routing';
 import type { Affordance } from 'affordances/types';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { PlaneMap } from 'core/viewport/parallax';
+import { planeMatrix, planeToPlane, type PlaneMap } from 'core/viewport/parallax';
+import { transformPath } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
 import type { PathEditState } from 'domains/paths/pathEditState';
 import { usePathEditOverlayLayer } from 'domains/paths/usePathEdit';
@@ -27,12 +28,12 @@ import type { EnabledPresets } from './features';
 import { useDispatcherOverlayLayer } from './useDispatcherOverlayLayer';
 import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
-import { useEffectSourcesLayer } from 'domains/pathEffects/useEffectSourcesLayer';
+import { useEffectSourcesLayer, type DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Departures } from '../../animation/departures';
 import { useCanvasPoseTransitions } from '../../animation/poseTransition';
 import { useSceneSlotLayers } from './useSceneSlotLayers';
 import { useSelectionOverlayLayer } from './useSelectionOverlayLayer';
-import { drawnBoundsScene } from '../nodeDraw/derivedPath';
+import { drawnBoundsScene, sceneDepLookup } from '../nodeDraw/derivedPath';
 import { useEnteredGroupFrameLayer } from 'domains/selection/enteredGroupFrame';
 import { drawnNodeOf, nodeFrameOf } from 'domains/paths/nodeFrame';
 import type { EnteredGroupApi } from '../deps/enteredGroup';
@@ -136,7 +137,16 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const { poseTransition, reflowTransition } = args.props;
   const departures = useCanvasPoseTransitions(scene, poseTransition, reflowTransition);
   const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures, capture: poseTransition?.exit !== undefined });
-  const effectSourcesLayer = useEffectSourcesLayer(scene);
+  const toPose = isCustomEntry(merged.scene) ? undefined : merged.scene?.toPose;
+  const { planeOfNode } = args;
+  const outlineReader = useMemo<DrawnOutlineReader<TPose>>(() => ({
+    depOf: sceneDepLookup(scene, toPose),
+    project: (path, owner, view) => {
+      const map = planeToPlane(planeOfNode(owner, view), null);
+      return map ? transformPath(path, planeMatrix(map), { expandCorners: true }) : path;
+    },
+  }), [scene, toPose, planeOfNode]);
+  const effectSourcesLayer = useEffectSourcesLayer(scene, outlineReader);
   const gestureSlot = merged.dispatcherOverlay;
   const gestureStyle = gestureSlot && !isCustomEntry(gestureSlot) ? gestureSlot.style : undefined;
   const dispatcherOverlay = useDispatcherOverlayLayer({ dispatcher, ...(gestureStyle ? { style: gestureStyle } : {}) });
@@ -183,7 +193,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     args.selectionChrome,
   );
 
-  const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, scene as never);
+  const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, scene as never, outlineReader);
   const layers = useMemo<CanvasLayers>(() => ({
     ...builtLayersOf(merged),
     scene: sceneLayers,
