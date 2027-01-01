@@ -26,7 +26,7 @@ import {
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
 import { exceedsVectorTextureSide, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
-import { nextToDrop } from './imageBudget';
+import { createImageBudget } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
@@ -51,19 +51,9 @@ interface Entry {
   readAt: number;
 }
 
-let budgetPass = 0;
-
-/** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
-const DEFAULT_BUDGET_BYTES = 256 * 1024 * 1024;
-
 const cache = new Map<string, Entry>();
-let budgetBytes = DEFAULT_BUDGET_BYTES;
 let reads = 0;
-/** `reads` as the last {@link enforceBudget} left it. */
-let readsAtLastPass = 0;
-/** The sources that landed since the {@link enforceBudget} pass running began. */
-const landing = new Set<string>();
-let dropping = false;
+const budget = createImageBudget(cache, () => reads, forgetImages);
 
 let loader: ImageLoader = loadImageBitmap;
 
@@ -81,46 +71,13 @@ export function imageLoader(): ImageLoader {
 }
 
 /**
- * Drop least recently read images until the cache fits its budget. Run when a
- * bitmap lands, which is the only time the total grows.
- *
- * Two kinds of image are never dropped, so the budget is a target and a scene
- * showing more than it holds stays over: one a live renderer drew in its
- * latest frame, and one read since the previous pass. Without the first a
- * static canvas would lose what it is showing; without the second a reader
- * that never draws through GL would reload on every pass.
- */
-function enforceBudget(landed: string): void {
-  landing.add(landed);
-  // Dropping an image tells the texture registry's subscribers, who may land another: the pass running spares it
-  // and weighs it, since it looks at the cache afresh for each image it drops.
-  if (dropping) return;
-  dropping = true;
-  try {
-    for (;;) {
-      const sources = nextToDrop(cache, budgetBytes, landing, readsAtLastPass);
-      if (sources === undefined) break;
-      // What waited on an abandoned re-raster hears of it from the caller's notify, after this loop.
-      forgetImages(sources);
-    }
-  } finally {
-    dropping = false;
-    landing.clear();
-  }
-  readsAtLastPass = reads;
-  budgetPass++;
-}
-
-/**
  * Set how many bytes of decoded RGBA the cache may hold, and return the
  * previous value. Default 256MB; `Infinity` never drops anything. Takes
  * effect when the next image lands. A dropped image loads again on its next
  * {@link getImageBitmap}, as one never requested does.
  */
 export function setImageCacheBudget(bytes: number): number {
-  const previous = budgetBytes;
-  budgetBytes = bytes;
-  return previous;
+  return budget.set(bytes);
 }
 
 function startLoad(src: string): void {
@@ -146,7 +103,7 @@ function startLoad(src: string): void {
         natural,
         vector,
       });
-      enforceBudget(src);
+      budget.enforce(src);
       notifyImageReady();
     },
     () => {
@@ -161,7 +118,7 @@ function startLoad(src: string): void {
 
 function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize, side: number): void {
   if (v.pending !== undefined) return;
-  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass, side);
+  const target = rasterTarget(v, drawnAt, entry.bitmap, budget.pass, side);
   if (target === undefined) return;
 
   const inFlight = v.pending = beginBitmapLoad();
@@ -181,7 +138,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
           carryLatestDraw(old, bitmap);
           closeDropped(old);
         }
-        enforceBudget(src);
+        budget.enforce(src);
       }
       notifyImageReady();
     },
@@ -266,7 +223,7 @@ export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
     carryLatestDraw(old, bitmap);
     closeDropped(old);
   }
-  enforceBudget(src);
+  budget.enforce(src);
   notifyImageReady();
 }
 
@@ -432,10 +389,7 @@ export function _resetImageCacheForTests(): void {
   trackedImagePatterns.clear();
   _resetImageReadyForTests();
   loader = loadImageBitmap;
-  budgetBytes = DEFAULT_BUDGET_BYTES;
+  budget.reset();
   reads = 0;
-  readsAtLastPass = 0;
-  budgetPass = 0;
-  landing.clear();
   _resetBitmapHoldsForTests();
 }
