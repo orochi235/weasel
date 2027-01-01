@@ -19,15 +19,16 @@ interface SurfaceProps {
   pinch?: boolean;
   wheel?: boolean;
   onKey?: () => void;
+  enabled?: Action['enabled'];
 }
 
 const NO_ENTRIES = new Map();
 
-function Bound({ name, onStep, onWheel, spec, children, pinch = true, wheel = true, onKey }: SurfaceProps): ReactNode {
+function Bound({ name, onStep, onWheel, spec, children, pinch = true, wheel = true, onKey, enabled }: SurfaceProps): ReactNode {
   const registry = useActionsRegistry()!;
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => (onStep ? registry.register({
-    id: 'test.pinch', label: 'pinch', defaultBinding: spec ?? { kind: 'pinch' },
+    id: 'test.pinch', label: 'pinch', defaultBinding: spec ?? { kind: 'pinch' }, enabled,
     invoker: {
       timing: 'immediate',
       run: (_deps, params) => {
@@ -35,7 +36,7 @@ function Bound({ name, onStep, onWheel, spec, children, pinch = true, wheel = tr
         return onStep([Number(scale.toFixed(6)), rotation]);
       },
     },
-  }) : undefined), [registry, onStep, spec]);
+  }) : undefined), [registry, onStep, spec, enabled]);
   useEffect(() => (onWheel ? registry.register({
     id: 'test.wheel', label: 'wheel', defaultBinding: { kind: 'wheel', mods: { ctrl: true } },
     invoker: { timing: 'immediate', run: () => { onWheel(); } },
@@ -291,4 +292,41 @@ it('keeps the pinch surface holding the keys when an outer surface discards its 
   act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', code: 'KeyX', bubbles: true })); });
   expect(innerKey).toHaveBeenCalledOnce();
   expect(outerKey).not.toHaveBeenCalled();
+});
+
+it.each([false, true])('hands an expired nested halt to the outer surface after a claim: %s', (claimed) => {
+  const pass = clock();
+  const outer = vi.fn();
+  const inner = vi.fn();
+  const tree = (pinch: boolean) => <Surface name="outer" onStep={outer} pinch={pinch}>
+    <Surface name="inner" onStep={inner} spec={OUTWARD} />
+  </Surface>;
+  const { getByTestId, rerender } = render(tree(false));
+  const target = getByTestId('inner');
+  gesture(target, 'gesturestart');
+  if (claimed) gesture(target, 'gesturechange', 2);
+  act(() => { window.dispatchEvent(new Event('blur')); });
+  pass(251);
+  rerender(tree(true));
+  gesture(target, 'gesturechange', 0.75);
+  expect(gesture(target, 'gesturechange', 0.5)).toBe(true);
+  expect(outer).toHaveBeenCalledOnce();
+  expect(inner).toHaveBeenCalledTimes(claimed ? 1 : 0);
+});
+
+it.each(['gesturestart', 'gesturechange'] as const)('leaves a %s the enclosing widget prevents after the inner hold', (type) => {
+  const outer = vi.fn();
+  const enabled = vi.fn(() => true as const);
+  const { getByTestId } = render(<Surface name="outer" onStep={outer} enabled={enabled}>
+    <div data-testid="widget"><Surface name="inner" onStep={vi.fn()} spec={OUTWARD} /></div>
+  </Surface>);
+  const target = getByTestId('inner');
+  const widget = getByTestId('widget');
+  const claim = vi.fn((e: Event) => { e.preventDefault(); });
+  widget.addEventListener(type, claim);
+  gesture(target, 'gesturestart');
+  if (type === 'gesturestart') expect(enabled).not.toHaveBeenCalled();
+  else gesture(target, 'gesturechange', 0.5);
+  expect(claim).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
 });

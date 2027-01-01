@@ -169,3 +169,31 @@ it('shares one tuning read between admission and an imperative invocation', () =
   expect(node.registry.begin(id)).not.toBeNull();
   expect(seen).toEqual([1, 1, 2, 2, 3, 3]);
 });
+
+it('diagnoses undeclared deps for standalone trigger, preview, and begin', () => {
+  const node = new ActionsNode(null, true, () => null);
+  node.registry.setDispatcher(createDispatcher());
+  const id = dynamicActionId('test.deps');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const read: NonNullable<Action['preview']> = (deps) => { void deps.activeTool; };
+  try {
+    const off = node.registry.register({
+      id, label: 'Deps', preview: read,
+      invoker: { timing: 'immediate', run: (deps) => { read(deps); } },
+    });
+    expect(node.registry.trigger(id)).toBe(false);
+    node.registry.preview(id)();
+    off();
+    node.registry.register({
+      id, label: 'Deps',
+      invoker: { timing: 'ongoing', start: (ctx) => { read(ctx.deps); return {}; } },
+    });
+    expect(node.registry.begin(id)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('did not declare it'));
+  } finally {
+    warn.mockRestore();
+    error.mockRestore();
+  }
+});

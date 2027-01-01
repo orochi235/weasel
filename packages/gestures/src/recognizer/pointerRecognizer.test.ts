@@ -822,3 +822,15 @@ describe('an inferred release', () => {
     expect(h.kinds()).not.toContain('contextmenu');
   });
 });
+
+it.each([3, 4])('cancels a %i-finger hand and its neighboring pen without opening another gesture', (count) => {
+  const h = harness();
+  for (let i = 1; i <= count; i++) h.down(i, i * 40, { pointerType: 'touch' });
+  h.down(count + 1, 0, { pointerType: 'pen' });
+  const before = h.events.length;
+  h.recognizer.cancelAll();
+  const endings = h.events.slice(before);
+  expect(endings[0]).toMatchObject({ kind: 'multitouch', end: 'cancel', fingers: count });
+  expect(endings.slice(1).map((event) => event.kind)).toEqual(Array.from({ length: count + 1 }, () => 'pointercancel'));
+  expect(h.recognizer.heldCount()).toBe(0);
+});

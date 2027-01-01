@@ -155,10 +155,10 @@ function splitViews() {
   };
 }
 
-function pointer(pane: Element, type: string, clientX: number, pointerId = 1, pointerType = 'mouse'): void {
+function pointer(pane: Element, type: string, clientX: number, pointerId = 1, pointerType = 'mouse', buttons = type === 'pointerdown' ? 1 : 0): void {
   act(() => {
     pane.dispatchEvent(new PointerEvent(type, {
-      clientX, pointerId, pointerType, button: 0, buttons: type === 'pointerdown' ? 1 : 0, bubbles: true,
+      clientX, pointerId, pointerType, button: 0, buttons, bubbles: true,
     }));
   });
 }
@@ -234,7 +234,32 @@ it('keeps the release view after the pointer pin ends', () => {
   const { getByTestId } = render(<Root><Pane /></Root>);
   const pane = getByTestId('pane');
   pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointermove', 150, 1, 'mouse', 1);
   pointer(pane, 'pointerup', 150);
   expect(paste().defaultPrevented).toBe(true);
   expect(run).toHaveBeenCalledOnce();
+});
+
+it('leaves a paste in a shadow field that moves focus during its handler', () => {
+  const run = vi.fn();
+  render(<Root><Bound run={run} /></Root>);
+  const host = document.createElement('div');
+  document.body.append(host);
+  try {
+    const root = host.attachShadow({ mode: 'open' });
+    const field = document.createElement('input');
+    const button = document.createElement('button');
+    root.append(field, button);
+    field.focus();
+    field.addEventListener('paste', () => { button.focus(); });
+    const event = Object.assign(new Event('paste', { bubbles: true, composed: true, cancelable: true }), {
+      clipboardData: { files: [new File(['x'], 'a.png', { type: 'image/png' })], getData: () => '' },
+    });
+    act(() => { field.dispatchEvent(event); });
+    expect(root.activeElement).toBe(button);
+    expect(event.defaultPrevented).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+  } finally {
+    host.remove();
+  }
 });
