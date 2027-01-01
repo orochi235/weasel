@@ -36,7 +36,7 @@ export interface LoupeSurface {
   covers(p: LoupePoint): boolean;
   /** Hex color at a surface point, or `null` where nothing is drawn there or the surface cannot say.
    *  Answered at once: a sampler that answers with a promise drives an eyedropper, not a loupe. */
-  sample(p: LoupePoint): string | null;
+  sample(p: LoupePoint, throughLens?: boolean): string | null;
   /**
    * Whether `sample` answers for the content at a point the lens covers, as a surface that draws the content again
    * can, rather than for what the lens put there. The aim is then sampled, and picked, under the lens too; `covers`
@@ -143,8 +143,8 @@ export interface LoupeModel {
 }
 
 /** `surface`'s color at `p`, refusing a surface that answers later. */
-function sampleNow(surface: LoupeSurface, p: LoupePoint): string | null {
-  const hex: unknown = surface.sample(p);
+function sampleNow(surface: LoupeSurface, p: LoupePoint, throughLens?: boolean): string | null {
+  const hex: unknown = throughLens ? surface.sample(p, true) : surface.sample(p);
   if (typeof (hex as { then?: unknown } | null)?.then === 'function') {
     (hex as PromiseLike<unknown>).then(undefined, () => {});
     throw new TypeError(
@@ -289,7 +289,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel & Required
     let at: LoupePoint | null = aim.now();
     if (p) at = throughLens(surface, p, at, factor);
     if (!at || hides(surface, at)) return null;
-    const hex = sampleNow(surface, at);
+    const hex = sampleNow(surface, at, p !== undefined);
     return life.ended() ? null : hex;
   };
 
