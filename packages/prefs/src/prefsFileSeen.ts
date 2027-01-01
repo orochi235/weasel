@@ -3,7 +3,7 @@
 
 import { createEmitter, inOrder } from '@weasel-js/registry';
 import { sameStored, type StorageChange } from '@weasel-js/storage';
-import { recordsIn } from './prefsFileRecords';
+import { isVersionKey, recordsIn } from './prefsFileRecords';
 import { type FileText, NEW_TEXT } from './prefsFileText';
 
 export const valuesOf = ({ entries }: FileText): Map<string, unknown> => new Map([...entries].map(([key, { value }]) => [key, value]));
@@ -45,10 +45,11 @@ export function createLastSeen(): LastSeen {
         .map((key): StorageChange => [key, (by?.written.has(key) ? theirs : next).get(key)])
         .filter(([key, record]) => !sameStored(records.get(key), record));
       const before = records;
+      const ownershipChanged = by && [...by.written].some((key) => isVersionKey(key) && before.has(key) !== next.has(key));
       records = next;
       isThere = found !== undefined || by !== undefined;
       return () => {
-        if (changes.length > 0) emit(changes, before, next);
+        if (changes.length > 0 || ownershipChanged) emit(changes, before, next);
       };
     },
   };

@@ -5,7 +5,7 @@ import { VERSION_RECORD } from '@weasel-js/prefs-schema';
 import type { StorageChange } from '@weasel-js/storage';
 import { isAutoRecord, isEmptyRecord, isStampedRecord, stampRecord } from './stamp';
 
-const isVersionKey = (key: string): boolean => key.endsWith(VERSION_RECORD);
+export const isVersionKey = (key: string): boolean => key.endsWith(VERSION_RECORD);
 const isVersion = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
 /** Whether `value` says itself what version it is at. */
 const saysVersion = (value: unknown): boolean => isStampedRecord(value) || isAutoRecord(value) || isEmptyRecord(value);
