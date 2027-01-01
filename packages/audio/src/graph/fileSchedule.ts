@@ -74,7 +74,11 @@ export function fileSchedule(ctx: BaseAudioContext, buffer: AudioBuffer, loop: b
       if (schedule.live()) return;
       const now = ctx.currentTime;
       const at = Math.max(when, now);
-      const prior = schedule.runs.findLast((r) => r.start < at || r.start === now);
+      let prior: (typeof schedule.runs)[number] | undefined;
+      for (const run of schedule.runs) {
+        if (run.start >= at && run.start !== now) break;
+        prior = run;
+      }
       const offset = resume(
         prior && prior.start >= checkpoint.start
           ? positionAt(prior.data, Math.min(prior.stop, at))

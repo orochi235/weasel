@@ -173,7 +173,7 @@ describe('the file source playhead', () => {
           terminate(now + c.lead);
         } else if (voices.at(-1)?.until !== Infinity) {
           const at = now + c.lead;
-          const prior = voices.findLast((v) => v.from < at || v.from === now);
+          const prior = voices.filter((v) => v.from < at || v.from === now).at(-1);
           const want = prior ? resume(prior, at) : 0;
           terminate(at);
           source.start!(at);
