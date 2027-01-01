@@ -14,7 +14,7 @@
   --wzl-fg: var(--wzl-fg-muted);
 }
 
-:is([data-bar-item], span[data-pref-leaf])[data-pref-unused] :is(input, button, select) {
+:is([data-bar-item], span[data-pref-leaf])[data-pref-unused] :is(input, button, select, textarea) {
   text-decoration: line-through;
 }
 
