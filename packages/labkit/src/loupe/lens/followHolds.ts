@@ -119,7 +119,7 @@ export function createFollowHolds<C>(
       const { client, aim } = captured;
       return () => {
         if (holds.get(lensId) === captured && settingsOf(scene, lensId)?.aim === aim)
-          api.follow(client, lensId);
+          api.follow(lensId, client);
       };
     },
     release,

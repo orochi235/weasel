@@ -1,5 +1,5 @@
 import { subscribePortalHosts } from '@weasel-js/gestures';
-import { watchDevicePixelRatio } from '@weasel-js/react';
+import { useCommittedElement, watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
@@ -121,19 +121,19 @@ export function useLitePlacement(
   const [density, setDensity] = useState<number | null>(null);
   const [moves, moved] = useReducer((n: number) => n + 1, 0);
   useHostMoves(host, visible, moved);
+  const el = useCommittedElement(host);
   const { x: cx, y: cy } = center;
   const { x: sx, y: sy } = shows;
   useEffect(() => {
     if (!visible) return;
-    const view = host.current?.ownerDocument.defaultView;
+    const view = el?.ownerDocument.defaultView;
     const off = watchDevicePixelRatio(setDensity, view);
     return () => {
       off();
       setDensity(null);
     };
-  }, [host, visible]);
+  }, [el, visible]);
   useEffect(() => {
-    const el = host.current;
     if (!visible || !el) return;
     const off = subscribePortalHosts(el, moved);
     // The host may itself be what the lens carries its theme from, on axes that make no element a portal host.
@@ -145,16 +145,15 @@ export function useLitePlacement(
       off();
       own.disconnect();
     };
-  }, [host, visible]);
+  }, [el, visible]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves and theme changes, each of which re-places the lens
   useLayoutEffect(() => {
-    const el = host.current;
     const placed =
       visible && el
         ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused === el)
         : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, density, refused, moves]);
+  }, [el, visible, cx, cy, sx, sy, density, refused, moves]);
   return placement;
 }
