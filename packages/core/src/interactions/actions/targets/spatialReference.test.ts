@@ -64,6 +64,21 @@ describe('movesKey', () => {
     expect(movesKey(scene as never, { node: edge }, other)).toBe(false);
   });
 
+  it('keeps endpoints still when a key reads their connector through a derivation chain', () => {
+    const { scene, a, b, other, edge } = connector();
+    const label = scene.add({
+      kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 1, height: 1 },
+      dependsOn: [edge], derivePose: () => ({ x: 0, y: 0, width: 1, height: 1 }),
+    });
+    const badge = scene.add({
+      kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 1, height: 1 },
+      dependsOn: [label], derivePath: () => null,
+    });
+    expect(movesKey(scene as never, { node: label }, a)).toBe(true);
+    expect(movesKey(scene as never, { node: badge }, b)).toBe(true);
+    expect(movesKey(scene as never, { node: badge }, other)).toBe(false);
+  });
+
   it('leaves a connector when an endpoint is the key', () => {
     const { scene, a, edge } = connector();
     expect(movesKey(scene as never, { node: a }, edge)).toBe(false);

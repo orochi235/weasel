@@ -72,23 +72,21 @@ export function movesKey(scene: AnyScene, ref: SpatialReference | unknown, item:
   return reached.has(key) || [...drawnFrom(scene, key)].some((id) => id === item || reached.has(id));
 }
 
-/** Every node whose pose `key`'s drawing reads: what its pose or its path derives from, and what those poses derive
- *  from in turn. A connector drawn between two endpoints reads both, though its own pose derives from neither. */
+/** Every node whose pose or path the key reads through its derivation chain. */
 function drawnFrom(scene: AnyScene, key: NodeId): Set<string> {
   const out = new Set<string>();
-  const visit = (id: string, isKey: boolean): void => {
+  const visit = (id: string): void => {
     const node = scene.get(id as NodeId);
     if (node === undefined) return;
-    // The key's drawing reads its sources whether they shape its pose or its path; a source's own path is not read.
-    if (node.derivePose === undefined && !(isKey && node.derivePath !== undefined)) return;
+    if (node.derivePose === undefined && node.derivePath === undefined) return;
     const deps = node.dependsOn === 'children' ? scene.childrenOf(id as NodeId) : node.dependsOn ?? [];
     for (const dep of deps) {
       if (out.has(dep)) continue;
       out.add(dep);
-      visit(dep, false);
+      visit(dep);
     }
   };
-  visit(key, true);
+  visit(key);
   return out;
 }
 
