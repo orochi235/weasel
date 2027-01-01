@@ -38,7 +38,7 @@ const ALLOWED = new Map([
   ['apps/chart/src/testing/pointer.ts', 'test helper, not a loop: waits a given number of frames for a dispatched pointer event to paint'],
   ['apps/guide-stoat/src/steps/37-views/testing/seamDirection.tsx', 'test helper, not a loop: waits one frame for a seam to settle on its side after the row\'s direction changes'],
   ['packages/hud/src/textInputHost.ts', 'not React-owned: while a HUD text edit runs, its hidden input reads the canvas\'s rect once a frame to follow a move no event reports, and stops with the edit'],
-  ['packages/replay/src/replay.ts', ['not a loop: a recording replays one event per frame, and finishes', 2]],
+  ['packages/replay/src/replayWaits.ts', ['not a loop: a recording replays one event per frame, and finishes', 2]],
 ]);
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-examples', 'examples']);
