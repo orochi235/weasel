@@ -27,9 +27,13 @@ export function useListEdits<T>({ entries, write, draft, focus, canAdd, canRemov
   };
   // A drawn control may call its setter long after the render that gave it, on a list that has changed since.
   const latest = useLatest({ entries, write });
-  const set = (id: EntryId, next: T): void => {
+  const edit = (id: EntryId, change: (rows: readonly T[], at: number) => T, preview?: (rows: readonly T[]) => void): void => {
     const { entries: now, write: report } = latest.current;
-    if (now.ids.includes(id)) report(now.value.map((v, j) => (now.ids[j] === id ? next : v)), now.ids);
+    const at = now.ids.indexOf(id);
+    if (at < 0) return;
+    const next = now.value.map((v, i) => i === at ? change(now.value, at) : v);
+    if (preview) preview(next);
+    else report(next, now.ids);
   };
 
   /** The entry Enter opened the add menu from; the menu's own button leaves none. */
@@ -55,5 +59,5 @@ export function useListEdits<T>({ entries, write, draft, focus, canAdd, canRemov
       if (at >= 0 && add && (activeNear(add) === add || focusIsNowhere(add))) focus.inputs.current[at]?.focus();
     },
   };
-  return { insert, remove, set, menu };
+  return { insert, remove, edit, menu };
 }

@@ -24,7 +24,8 @@ export interface ListEditorProps<T = string> extends HoldProps {
   onChange: (next: T[]) => void;
   /** Draws one entry's control, named `name` for assistive tech. Without it
    *  the entries are strings, each a text field. */
-  renderEntry?: (entry: T, set: (next: T) => void, name: string, index: number) => ReactNode;
+  renderEntry?: (entry: T, set: (next: T) => void, name: string, index: number,
+    edit: (change: (rows: readonly T[], at: number) => T, preview?: (rows: readonly T[]) => void) => void) => ReactNode;
   /** What an added entry starts as. Several kinds make the add button a menu of them, each by its
    *  label, which Enter in a text entry opens too. */
   newEntry?: (() => T) | readonly ListEntryKind<T>[];
@@ -115,7 +116,7 @@ export function ListEditor<T>({
   const entries = useEntryDraft(held, write, settleWhenIdle, disabled || entryReadOnly);
   const list = entries.typed;
 
-  const { insert, remove, set, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
+  const { insert, remove, edit, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
   const { drag, move } = useEntryMoves(list, ids, entries.write, focus, reorder && !disabled);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>, at: number): void => {
     if (imeKey(e.nativeEvent)) return;
@@ -159,7 +160,7 @@ export function ListEditor<T>({
                 />
               )}
               {renderEntry ? (
-                <div className={s.control}>{renderEntry(entry, (next) => set(ids[i]!, next), name(i), i)}</div>
+                <div className={s.control}>{renderEntry(entry, (next) => edit(ids[i]!, () => next), name(i), i, (change, preview) => edit(ids[i]!, change, preview))}</div>
               ) : (
                 <input
                   ref={(el) => {
