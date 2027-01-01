@@ -121,8 +121,10 @@ function liftInline(tree: Element | ShadowRoot): Restore {
   }
   return () => {
     for (const [el, style] of lifted) {
+      // Written before it is removed: Chromium holds an inline write back from the attribute, and removing one it has
+      // not written yet leaves an empty `style` behind.
+      el.setAttribute('style', style ?? '');
       if (style === null) el.removeAttribute('style');
-      else el.setAttribute('style', style);
     }
   };
 }
