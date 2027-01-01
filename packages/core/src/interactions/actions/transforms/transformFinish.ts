@@ -169,6 +169,8 @@ export interface TransformPreview {
    *  answering the stored pose of a node nothing else poses pins nothing, so a
    *  derived node keeps deriving. */
   poses(): ReadonlyMap<NodeId, unknown>;
+  /** Publish the current poses, even when a follower fails and its error is propagated. */
+  publish(set: (poses: ReadonlyMap<NodeId, unknown>) => void): void;
   /** The handle's `previewIds`: the frame's ids, then the followers'. */
   previewIds(): Iterable<string>;
   /** The handle's `previewData`: what the grid rule and followers preview for `id`, `null` included, or `undefined` where none
@@ -232,6 +234,13 @@ export function createTransformPreview(
     poses: () => {
       read();
       return posed;
+    },
+    publish: (set) => {
+      try {
+        read();
+      } finally {
+        set(posed);
+      }
     },
     previewIds: () => {
       const more = read().others;

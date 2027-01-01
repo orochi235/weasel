@@ -172,7 +172,9 @@ describe('createTransformPreview', () => {
     expect(preview.previewData('kid')).toEqual({ shown: true });
     fail = true;
     frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 10 }]]);
-    expect(() => preview.poses()).toThrow('follower');
+    let published: ReadonlyMap<NodeId, unknown> | undefined;
+    expect(() => preview.publish((poses) => { published = poses; })).toThrow('follower');
+    expect(published).toEqual(frame);
     expect([...preview.poses()]).toEqual([['a', { x: 10 }]]);
     expect(preview.previewData('kid')).toBeUndefined();
     expect([...preview.previewIds()]).toEqual(['a']);
