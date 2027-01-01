@@ -34,7 +34,7 @@ export function useFittedPanes<K extends string>(panes: Record<K, SizedPane>): {
       // Nothing is laid out while it is hidden, and the widths it had still hold.
       if (editor.clientWidth === 0) return;
       const { columnGap, paddingLeft, paddingRight } = getComputedStyle(editor);
-      const handles = [...editor.querySelectorAll<HTMLElement>(':scope > [role="separator"]')];
+      const handles = [...editor.querySelectorAll<HTMLElement>(':scope > [role="separator"][aria-orientation="vertical"]')];
       setRoom(editor.clientWidth - REST_MIN - 2 * count * (parseFloat(columnGap) || 0)
         - parseFloat(paddingLeft) - parseFloat(paddingRight) - handles.reduce((sum, handle) => sum + handle.offsetWidth, 0));
     };
