@@ -1,6 +1,5 @@
-import { getOwn } from '@weasel-js/registry';
 import { useStableByContent } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { type RedrawSource, type RenderLayer } from 'core/layers/render';
@@ -116,11 +115,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const callerLayers = useStandInLayers(scene, args.canvasRef, givenLayers);
   const baseSizes = useTargetBasePx();
   const merged = useMemo(
-    () => {
-      const combined = layersOverPresets(args.presetLayers, callerLayers);
-      for (const key of STANDARD_SLOTS) validateFixedLayer(key, getOwn(combined, key));
-      return mergeLayersWithDefaults(combined, targetScale, baseSizes);
-    },
+    () => mergeLayersWithDefaults(checkedLayersOverPresets(args.presetLayers, callerLayers), targetScale, baseSizes),
     [callerLayers, args.presetLayers, targetScale, baseSizes],
   );
 
@@ -226,4 +221,12 @@ export function readoutEntries(args: {
     ...(args.snapReadout ? { snapReadout: { layer: args.snapReadout, after: anchor } } : {}),
     ...(args.slops ? { slopsDebug: { layer: args.slops, after: args.snapReadout ? 'snapReadout' : anchor } } : {}),
   };
+}
+
+function checkedLayersOverPresets<L extends Record<string, unknown>>(
+  presetLayers: EnabledPresets['layers'], callerLayers: L | undefined,
+) {
+  const combined = layersOverPresets(presetLayers, callerLayers);
+  for (const key of STANDARD_SLOTS) validateFixedLayer(key, getOwn(combined, key));
+  return combined;
 }

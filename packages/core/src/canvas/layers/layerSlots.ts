@@ -117,7 +117,6 @@ export type LayersMap<
    *  brush, and insert preview in flight: the config it builds the layer from, a pre-built layer, or `null`. */
   dispatcherOverlay?: DispatcherOverlaySlotConfig | CustomLayerEntry | null;
 } & {
-  [sceneKey: `scene:${string}`]: never;
   [customKey: string]: LayerSlotValue<TNode, TPose> | TSceneSlot | undefined;
 };
 
@@ -135,7 +134,6 @@ export type CanvasLayers = {
   scene?: SceneSlotLayers | null;
   selectionOverlay?: FixedLayerEntry | null;
 } & {
-  [sceneKey: `scene:${string}`]: never;
   [customKey: string]: CustomLayerEntry | SceneSlotLayers | null | undefined;
 };
 
