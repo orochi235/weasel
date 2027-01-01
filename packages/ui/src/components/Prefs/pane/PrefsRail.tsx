@@ -9,6 +9,7 @@ import { prefRailAbove, type PrefRailItem } from '../schemaReads/schema';
 import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../../useAttachRef';
 import s from '../Prefs.module.css';
+import { offTitle } from './offTitle';
 
 /** Props for {@link PrefsRail}. */
 export interface PrefsRailProps {
@@ -35,6 +36,8 @@ export interface PrefsRailProps {
   dropInto?: string | null;
   /** Paths a `showIf` hides, in a form given `markHidden`: each one's entry is dimmed, and the outermost carries the badge. */
   hidden?: ReadonlySet<string>;
+  /** Pages whose titles are dimmed while their settings are disabled. */
+  disabled?: ReadonlySet<string>;
 }
 
 /**
@@ -106,7 +109,7 @@ export function PrefsRail(props: PrefsRailProps) {
           {...hiddenAttrs(hidden?.has(item.path) === true)}
           onClick={() => onOpen(item.path)}
         >
-          <RailName className={s.railName}>{item.name}</RailName>
+          <RailName className={s.railName}>{offTitle(item.name, props.disabled?.has(item.path) === true)}</RailName>
           {marksHidden(hidden, item.path) && <HiddenBadge gapped />}
           {showCounts ? <span className={s.railCount}>{item.matches}</span> : null}
         </RailItem>

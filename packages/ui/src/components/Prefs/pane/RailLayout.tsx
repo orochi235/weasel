@@ -98,7 +98,7 @@ export function RailLayout(props: PrefsFormProps & {
         aria-label={schema.name}
         header={filterField}
         showCounts={query.trim() !== ''}
-        foldable={props.foldable === true} hidden={props.ctx.hidden}
+        foldable={props.foldable === true} hidden={props.ctx.hidden} disabled={props.ctx.disabled}
         dropInto={drop?.rail && drop.where === 'into' ? drop.path : null}
       />
       {props.resizableRail === true && <RailResizer width={rail} />}
