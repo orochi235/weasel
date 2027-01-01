@@ -6,6 +6,7 @@
  */
 import { it } from 'vitest';
 import { linear } from '@weasel-js/geom';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { createHostedAnimator } from './createHostedAnimator';
 import { createTargetTable, type TargetTable } from './targetTable';
 
@@ -24,42 +25,42 @@ const median = (xs: number[]): number => {
   return (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2;
 };
 
-type Case = (table: TargetTable) => ((t: number) => void);
+function makeFrame(table: TargetTable, animatorCount: number, held: boolean): (t: number) => void {
+  const size = ROWS / animatorCount;
+  const hosts = Array.from({ length: animatorCount }, () => hosted());
+  for (const [i, host] of hosts.entries()) {
+    const first = i * size;
+    if (held) {
+      const rows = Array.from({ length: size }, (_, k) => first + k);
+      host.animator.holdRows({ table, rows, weight: 0.5 });
+    }
+    for (let row = first; row < first + size; row++) {
+      host.animator.tween({ target: table.target(row), to: [row + 100, row], ms: 1e9, easing: linear });
+    }
+  }
+  return (t) => { for (const host of hosts) host.at(t); };
+}
 
-const cases: Record<string, Case> = {
-  'one animator, no holds': (table) => {
-    const a = hosted();
-    for (let r = 0; r < ROWS; r++) a.animator.tween({ target: table.target(r), to: [r + 100, r], ms: 1e9, easing: linear });
-    return (t) => a.at(t);
-  },
-  'one animator, every row held': (table) => {
-    const a = hosted();
-    const h = a.animator.holdRows({ table, weight: 0.5 });
-    for (let r = 0; r < ROWS; r += 2) a.animator.tween({ target: table.target(r), to: [r + 100, r], ms: 1e9, easing: linear });
-    return (t) => { h.touch(); a.at(t); };
-  },
-  'two animators, half the rows held each': (table) => {
-    const a = hosted();
-    const b = hosted();
-    const half = Array.from({ length: ROWS / 2 }, (_, k) => k);
-    const ha = a.animator.holdRows({ table, rows: half, weight: 0.5 });
-    const hb = b.animator.holdRows({ table, rows: half.map((k) => k + ROWS / 2), weight: 0.5 });
-    for (let r = 0; r < ROWS; r += 2) (r < ROWS / 2 ? a : b).animator.tween({ target: table.target(r), to: [r + 100, r], ms: 1e9, easing: linear });
-    return (t) => { ha.touch(); hb.touch(); a.at(t); b.at(t); };
-  },
-};
+const cases = [
+  { name: 'one animator, no holds', animatorCount: 1, held: false },
+  { name: 'one animator, every row held', animatorCount: 1, held: true },
+  { name: 'two animators, half the rows held each', animatorCount: 2, held: true },
+];
 
 it('times the target table pass', () => {
   const results: Record<string, number[]> = {};
   for (let run = 0; run < RUNS; run++) {
-    for (const [name, make] of Object.entries(cases)) {
+    for (const { name, animatorCount, held } of cases) {
       const table = createTargetTable({ axes: 2, capacity: ROWS });
       for (let r = 0; r < ROWS; r++) table.add([r, r]);
-      const frame = make(table);
+      const frame = makeFrame(table, animatorCount, held);
       for (let f = 0; f < 30; f++) frame(f * 16);
       const t0 = performance.now();
       for (let f = 30; f < 30 + FRAMES; f++) frame(f * 16);
-      (results[name] ??= []).push((performance.now() - t0) / FRAMES);
+      const elapsed = (performance.now() - t0) / FRAMES;
+      const runs = getOwn(results, name);
+      if (runs) runs.push(elapsed);
+      else setOwn(results, name, [elapsed]);
     }
   }
   for (const [name, runs] of Object.entries(results)) {

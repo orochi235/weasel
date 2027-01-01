@@ -66,3 +66,5 @@ before-3: targetTable bench | two animators, half the rows held each   | median 
 tip-3: targetTable bench | one animator, no holds                   | median 0.936 ms/frame | runs 0.936 1.268 1.091 0.603 0.650
 tip-3: targetTable bench | one animator, every row held             | median 2.415 ms/frame | runs 1.884 2.752 2.656 2.415 2.083
 tip-3: targetTable bench | two animators, half the rows held each   | median 3.325 ms/frame | runs 4.299 4.932 3.296 3.325 3.320
+
+The cases now start the same number of tweens and time only frame ticks. The figures above used fewer tweens in the held cases and included extra table refills.
