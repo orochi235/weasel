@@ -4,6 +4,7 @@
 
 import { getOwn } from '@weasel-js/registry';
 import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefChainOf, type PrefOverridesLookup, type PrefScope, type PrefSelection } from '@weasel-js/prefs-schema';
+import { proposes } from './repairedOverrides';
 import { PREF_NO_MEMBER, prefScopeSupplier, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 
 /** The options a reset reaches. */
@@ -210,7 +211,14 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     let out = scope;
     const visit = (option: string, below: boolean): void => {
       const was = ownMemberOf(scope, by, option);
-      const next = walk(was, givenMemberOf(from, by, option, overridesOf), [...path, { by, option, below }]);
+      const nextPath = [...path, { by, option, below }];
+      const given = givenMemberOf(from, by, option, overridesOf);
+      const list = overridesOf(by);
+      const proposal = !layer && given === PREF_NO_MEMBER && proposes(list) && Object.hasOwn(list, option)
+        ? getOwn(list, option) : PREF_NO_MEMBER;
+      const partial = unmet(nextPath).some(isApart);
+      const restored = walk(was, partial ? (given === PREF_NO_MEMBER ? proposal : given) : given, nextPath);
+      const next = partial && proposal !== PREF_NO_MEMBER && same(restored, proposal) ? PREF_NO_MEMBER : restored;
       if (next !== was) out = withMember(out, option, next);
     };
     if (canHold(by, target)) visit(target, false);
