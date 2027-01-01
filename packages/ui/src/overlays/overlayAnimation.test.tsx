@@ -15,13 +15,13 @@ class FakeTransition {
   });
 }
 
-/** Gives jsdom's elements `getAnimations`, answering `running` filtered to what is still running. */
+/** Gives jsdom's elements `getAnimations`, answering `running` without canceled animations. */
 function animate(running: (el: Element) => FakeTransition[]): void {
   vi.stubGlobal('CSSTransition', FakeTransition);
   Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
     configurable: true,
     value(this: HTMLElement) {
-      return running(this).filter((a) => a.playState === 'running');
+      return running(this).filter((a) => a.playState !== 'idle');
     },
   });
 }
@@ -98,4 +98,24 @@ it('waits for a finite animation started by the exit styles', () => {
   const view = render(<Exiting open />);
   view.rerender(<Exiting open={false} />);
   expect(view.getByTestId('overlay').hasAttribute('data-exiting')).toBe(true);
+});
+
+it('waits for a paused animation resumed by the exit styles', () => {
+  const exit = new FakeTransition(200);
+  animate((el) => {
+    exit.playState = el.hasAttribute('data-exiting') ? 'running' : 'paused';
+    return [exit];
+  });
+  const view = render(<Exiting open />);
+  view.rerender(<Exiting open={false} />);
+  expect(view.getByTestId('overlay')).toHaveAttribute('data-exiting');
+});
+
+it('does not wait for a highlight already running before placement', () => {
+  const highlight = new FakeTransition(2000);
+  animate(() => [highlight]);
+  vi.stubGlobal('CSSTransition', class {});
+  const view = render(<Entering ready={false} />);
+  view.rerender(<Entering ready />);
+  expect(view.getByTestId('overlay')).not.toHaveAttribute('data-entering');
 });

@@ -11,19 +11,26 @@ import { flushSync } from 'react-dom';
 export function useEnterAnimation(ref: RefObject<HTMLElement | null>, ready = true): boolean {
   const [entering, setEntering] = useState(true);
   const active = entering && ready;
+  const prior = useRef<WeakSet<Animation>>(undefined);
   // A transition started before `ready` (while the overlay was still unplaced) would run from the wrong place. Those
   // are read with `data-entering` lifted, so the transitions the entry styles start are left to run.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!active || !el || !('getAnimations' in el)) return;
+    if (!entering || !el) return;
+    if (!ready) {
+      prior.current = endingAnimations(el);
+      return;
+    }
     const Transition = el.ownerDocument.defaultView?.CSSTransition;
-    if (!Transition) return;
     const mark = el.getAttribute('data-entering');
     if (mark !== null) el.removeAttribute('data-entering');
-    for (const animation of el.getAnimations()) if (animation instanceof Transition) animation.cancel();
+    prior.current ??= endingAnimations(el);
+    if (Transition) {
+      for (const animation of animationsOf(el)) if (animation instanceof Transition) animation.cancel();
+    }
     if (mark !== null) el.setAttribute('data-entering', mark);
-  }, [ref, active]);
-  useAnimationEnd(ref, active, useCallback(() => setEntering(false), []));
+  }, [ref, entering, ready]);
+  useAnimationEnd(ref, active, useCallback(() => setEntering(false), []), prior);
   return active;
 }
 
@@ -35,7 +42,7 @@ export function useExitAnimation(ref: RefObject<HTMLElement | null>, open: boole
   const exiting = !open && state === 'exiting';
   useLayoutEffect(() => {
     if (open || state !== 'open') return;
-    beforeExit.current = new WeakSet(animationsOf(ref.current));
+    beforeExit.current = endingAnimations(ref.current);
     // The DOM snapshot must precede exit styles, and both commits must happen before paint.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState('exiting');
@@ -73,3 +80,5 @@ function useAnimationEnd(
 /** Whether `animation` will finish by itself: running, and not repeating forever, as a spinner's does. */
 const ends = (animation: Animation): boolean =>
   animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime ?? 0));
+
+const endingAnimations = (el: HTMLElement | null): WeakSet<Animation> => new WeakSet(animationsOf(el).filter(ends));
