@@ -14,6 +14,7 @@ export type Records = Record<string, unknown>;
 /** One layer's cache, and a write to it by `write`: another writer's where the layer is `remote`. */
 export interface TestLayer {
   cache: OwnedRecordCache;
+  readOnly: boolean;
   write(name: string, value: unknown): void;
 }
 
@@ -22,10 +23,20 @@ export function layerOf(records: Records = {}, remote = false, writable = true):
   let send: (changes: StorageChange[]) => void = () => {};
   const storage = { ...createMemoryAdapter(), subscribe: (_: string, on: typeof send) => { send = on; return () => { send = () => {}; }; } };
   const cache = createRecordCache({ storage, writable, prefix: '', initial: Object.entries(records) });
-  return { cache, write: (name, value) => (remote ? send([[name, value]]) : cache.set(name, value)) };
+  return {
+    cache,
+    readOnly: !writable,
+    write: (name, value) => {
+      if (!writable) throw new Error('cannot write a read-only fixture layer');
+      if (remote) send([[name, value]]);
+      else cache.set(name, value);
+    },
+  };
 }
 
 /** A store over `layers`, nearest first, any of which may lock. */
-export const storeOver = (schema: PrefGroup, layers: readonly TestLayer[]): PrefsStore<PrefGroup> => createPrefsStore(
-  schema, { layers: layers.map(({ cache }, i) => ({ name: `l${i}`, cache, canLock: true })), writes: 'l0' }, undefined, undefined, 0, undefined, WHERE,
-) as PrefsStore<PrefGroup>;
+export function storeOver(schema: PrefGroup, layers: readonly TestLayer[]): PrefsStore<PrefGroup> {
+  const named = layers.map(({ cache, readOnly }, i) => ({ name: `l${i}`, cache, readOnly, canLock: true }));
+  const writes = named.find(({ readOnly }) => !readOnly)?.name;
+  return createPrefsStore(schema, { layers: named, ...(writes === undefined ? {} : { writes }) }, undefined, undefined, 0, undefined, WHERE);
+}
