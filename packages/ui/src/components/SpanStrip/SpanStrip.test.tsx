@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { Disabled, ReadOnly } from '../Disabled';
 import { SpanStrip } from './SpanStrip';
@@ -79,6 +80,23 @@ describe('spanLayout', () => {
     expect(placed[0]!.open).toBe(true);
     expect(spokenAt(placed, win, 60)).toBe('Review, 60% through');
     expect(spokenAt(placed, win, 100)).toBe('Review, 100% through');
+  });
+
+  it('has the same label occupancy and lookup after removing invisible spans', () => {
+    const win = { from: 0, to: 100 };
+    const spans = fc.array(fc.record({
+      start: fc.integer({ min: -30, max: 130 }),
+      ms: fc.nat(40),
+      track: fc.nat(2),
+      trackSpan: fc.integer({ min: 1, max: 2 }),
+    }));
+    fc.assert(fc.property(spans, fc.integer({ min: 0, max: 100 }), (given, at) => {
+      const placed = placeSpans(given.map((span, i) => ({ ...span, id: String(i), label: String(i) })), win);
+      const visible = placed.filter((p) => p.visible);
+      const onlyVisible = placeSpans(visible.map((p) => p.span), win);
+      expect(spanAt(placed, at)).toBe(spanAt(onlyVisible, at));
+      expect(visible.map((p) => p.open)).toEqual(onlyVisible.map((p) => p.open));
+    }));
   });
 
   it('follows the latest end on a track, not the last span placed on it', () => {

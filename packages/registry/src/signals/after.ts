@@ -13,7 +13,7 @@ export function after(ms: number, fn: () => void, keepsAlive = true): () => void
     // A browser's is a number.
     if (!keepsAlive) (timer as { unref?: () => void }).unref?.();
   };
-  if (ms <= LONGEST_TIMER_MS) {
+  if (!(ms > LONGEST_TIMER_MS)) {
     start(ms, fn);
     return () => clearTimeout(timer);
   }
