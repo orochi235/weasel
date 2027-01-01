@@ -145,11 +145,8 @@ export function createSceneOverrides<TPose, TData = unknown>(
     },
     commit() {
       for (const [id, stack] of plies) {
-        const held = reads.get(id);
-        if (held !== undefined) {
-          if (held.carried !== undefined) markOverridePathEdited(held.carried.path);
-          delete held.carried;
-        }
+        const carried = reads.get(id)?.carried;
+        if (carried !== undefined) carried.stale = true;
         for (const entry of stack) if (entry.path !== undefined) markOverridePathEdited(entry.path);
         invalidate(id);
       }

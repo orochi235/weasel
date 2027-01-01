@@ -199,7 +199,7 @@ export function carryPathBy(path: Path, m: Affine): Path {
   if (hit !== undefined) return hit;
   const parts = derivedPartsOf(path);
   const out = parts === undefined
-    ? transformPath(path, m, PAINTED_CARRY)
+    ? detached(transformPath(path, m, PAINTED_CARRY))
     : pathFromParts(parts.map((part) => ({ ...part, path: transformPath(part.path, m, PAINTED_CARRY) })))!;
   if (held === undefined) {
     held = new Map();
@@ -209,6 +209,16 @@ export function carryPathBy(path: Path, m: Affine): Path {
   }
   held.set(key, out);
   return out;
+}
+
+/** `path` with commands and corners of its own: a transform shares its source's, and an in-place edit there would
+ *  change a copy already handed out. */
+function detached(path: Path): Path {
+  if (path.kind !== 'polygon') return path;
+  const commands = path.commands.slice();
+  return path.corners === undefined
+    ? { ...path, commands }
+    : { ...path, commands, corners: path.corners.map((c) => (c ? { ...c } : null)) };
 }
 
 /** Copies kept per source path, one per matrix: readers in different frames each keep theirs, and a path carried
