@@ -231,6 +231,7 @@ export {
   reshapeOps,
   reshapeTo,
   operandPathNodes,
+  pathOperandIds,
   withPath,
   withShownPath,
   type PathNode,

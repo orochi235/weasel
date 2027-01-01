@@ -37,10 +37,27 @@ export interface PathNode {
 
 const asStored = (pose: unknown): unknown => pose;
 
+/** Expand group operands depth first, preserving each visible descendant once in operand order. */
+export function pathOperandIds(scene: Scene<unknown, string, unknown>, ids: readonly string[]): NodeId[] {
+  const visited = new Set<NodeId>();
+  const leaves: NodeId[] = [];
+  function visit(id: NodeId): void {
+    if (visited.has(id)) return;
+    visited.add(id);
+    if (scene.get(id)?.kind !== 'group') {
+      leaves.push(id);
+      return;
+    }
+    for (const child of scene.childrenOf(id)) if (!scene.isHidden(child)) visit(child);
+  }
+  for (const id of ids) visit(id as NodeId);
+  return leaves;
+}
+
 /** The operand leaves that hold an editable polygon, in operand order. */
 export function operandPathNodes(deps: ActionDeps | undefined): PathNode[] {
   const scene = deps?.scene as Scene<unknown, string, unknown> | undefined;
-  return scene ? pathNodesOf(scene, deps?.operands?.get() ?? []) : [];
+  return scene ? pathNodesOf(scene, pathOperandIds(scene, deps?.operands?.get() ?? [])) : [];
 }
 
 /** The leaves among `ids` that hold an editable polygon, in the order given,

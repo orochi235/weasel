@@ -5,7 +5,7 @@
  */
 import {
   type AnyScene, commitOps, type NodeId, pathCopy, type PathNode, pathOperationTags, reshapeOps,
-  operandPathNodes, scenePoseFrame, withPath,
+  operandPathNodes, pathOperandIds, scenePoseFrame, withPath,
 } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
@@ -60,7 +60,7 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
       const made = new Map(cut.map(({ node, pieces }) => [node.id, {
         nodes: pieces.flatMap(({ path, origins }) => pathCopy(scene, node, path, origins) ?? []),
       }]));
-      const selected = deps.operands?.get() ?? [];
+      const selected = pathOperandIds(scene, deps.operands?.get() ?? []);
       commitOps(deps, replaceOps(scene, plan, made, CUT_LABEL), CUT_LABEL, {
         select: selected.flatMap((id) => made.get(id as NodeId)?.nodes.map((n) => n.id) ?? [id]),
       });

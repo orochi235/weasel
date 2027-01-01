@@ -4,7 +4,8 @@ import type { Op } from 'core/ops/types';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
-import { pathCopy, pathNodesOf, reshapeOps, withPath } from './pathNodes';
+import { operandPathNodes, pathCopy, pathNodesOf, reshapeOps, withPath } from './pathNodes';
+import type { ActionDeps } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 
 const line = (x0: number, y0: number, x1: number, y1: number): PolygonPath =>
@@ -23,6 +24,17 @@ function crossing(gx = 90, rotation = 0) {
 const apply = (scene: AnyScene) => (ops: Op[], label: string) => { scene.applyBatch(ops, label, defaultCommitAdapter(scene)); };
 
 describe('path nodes inside a frame', () => {
+  it('expands nested group operands and reads each visible mark once', () => {
+    const { scene, group, inner } = crossing();
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const nested = scene.add({ kind: 'group', parent: group, layer: 'main', data: {}, pose });
+    const locked = scene.add({ kind: 'mark', parent: nested, layer: 'main', data: { path: line(0, 0, 10, 10) }, pose, locked: true });
+    scene.add({ kind: 'mark', parent: nested, layer: 'main', data: { path: line(0, 0, 10, 10) }, pose, hidden: true });
+    scene.add({ kind: 'mark', parent: inner, layer: 'main', data: { path: line(0, 0, 10, 10) }, pose });
+    const deps = { scene, operands: { get: () => [group, inner] } } as ActionDeps;
+    expect(operandPathNodes(deps).map(({ id }) => id)).toEqual([inner, locked]);
+  });
+
   it('reads a framed node’s path in world', () => {
     const { scene, inner } = crossing();
     const [node] = pathNodesOf(scene, [inner]);
