@@ -46,8 +46,9 @@ export function useSceneHover(args: {
   const subscribeChanges = useCallback((changed: () => void) => {
     const offScene = scene.subscribe(changed);
     const offView = subscribeView(changed);
-    return () => { offScene(); offView(); };
-  }, [scene, subscribeView]);
+    const offViews = surfaceViewRegistry?.subscribe(changed);
+    return () => { offScene(); offView(); offViews?.(); };
+  }, [scene, subscribeView, surfaceViewRegistry]);
   const nodeAtClientPoint = useCallback((clientX: number, clientY: number) => {
     const api = canvasApiRef.current;
     if (!api) return null;
@@ -62,8 +63,8 @@ export function useSceneHover(args: {
         : target?.view ?? viewRef.current,
     );
     return hit ? { id: hit.id as NodeId } : null;
-  // Surface gates and the live picker can change without a scene or camera event.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Surface gates and the live picker can change without a scene or camera event.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canvasApiRef, nodeAtPointRef, surfaceViewRegistry, viewRef, picker, layerVisibility, layerOrder]);
   return useHoverTracking({
     subscribeChanges,
