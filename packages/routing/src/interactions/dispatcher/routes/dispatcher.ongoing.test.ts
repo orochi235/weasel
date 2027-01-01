@@ -68,10 +68,10 @@ describe('createDispatcher', () => {
 
       it('publishes synchronous handle changes once per input', () => {
         let signal = () => {};
-        const action = ongoingAction('drag-action', { kind: 'drag' }, () => ({
-          subscribe(changed) { signal = changed; changed(); return () => {}; },
+        const action = ongoingAction('drag-action', { kind: 'drag' }, vi.fn(() => ({
+          subscribe(changed: () => void) { signal = changed; changed(); return () => {}; },
           onMove() { signal(); },
-        }));
+        })));
         const ctx = makeCtx({ actions: makeRegistry([action]) });
         const dispatcher = createDispatcher();
         const listener = vi.fn();

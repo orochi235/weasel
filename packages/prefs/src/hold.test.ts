@@ -1,14 +1,16 @@
 import { expect, it } from 'vitest';
 import { storeHolds } from './hold';
+import { createRecordCache, createMemoryAdapter } from '@weasel-js/storage';
 import type { Snapshot, SnapshotSource } from './snapshot';
 
 it('releases detached layers when an installing write throws', () => {
   let detached = false;
   const snapshot = {} as Snapshot;
-  const source = {
-    leaves: new Map([['density', { kind: 'number', default: 5 }]]),
+  const source: SnapshotSource = {
+    leaves: new Map([['density', { kind: 'number', name: 'Density', description: '', default: 5 }]]),
     selectors: new Map(),
-  } as SnapshotSource;
+    cache: createRecordCache({ storage: createMemoryAdapter(), prefix: '' }),
+  };
   const holds = storeHolds({
     source,
     opened: {

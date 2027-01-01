@@ -189,9 +189,9 @@ it('does not dispatch or resubscribe when reconciliation disposes the surface', 
     requestRedraw: () => {},
   }, () => {}, () => disposed);
   const context = makeCtx({ actions: makeRegistry([
-    ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, () => ({
+    ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, vi.fn(() => ({
       onEnd: () => { disposed = true; tracked.stop(); },
-    })),
+    }))),
   ]) });
   const core = createDispatchCore({
     canvas: null,
@@ -219,7 +219,7 @@ it('measures drag and wheel points in the same pixels on a scaled surface', () =
   const dispatcher = createDispatcher();
   const move = vi.fn();
   const context = makeCtx({ actions: makeRegistry([
-    ongoingAction('drag', { kind: 'drag' }, () => ({ onMove: move })),
+    ongoingAction('drag', { kind: 'drag' }, vi.fn(() => ({ onMove: move }))),
   ]) });
   const core = createDispatchCore({
     canvas,
