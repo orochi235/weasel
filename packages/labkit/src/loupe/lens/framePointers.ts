@@ -59,9 +59,11 @@ function trackFrame(
     const offNested = trackFramePointers(doc, out, schedule);
     off = () => {
       doc.removeEventListener('pointermove', move, CAPTURE);
+      offNested();
+      // `view` follows the frame's navigations, and throws on any use once the frame shows another origin.
+      if (!documentOf(frame)) return;
       view?.removeEventListener('pagehide', waitForDocument);
       view?.removeEventListener('pageshow', stopWaiting);
-      offNested();
     };
   };
   const reload = () => {
