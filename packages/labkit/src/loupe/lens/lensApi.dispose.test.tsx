@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { requireValue } from '../../testing/require';
 import { createCloneSource } from './cloneSource';
@@ -77,6 +77,22 @@ describe('a disposed lens api', () => {
 });
 
 describe('useLensApi', () => {
+  it('gives layout effects the API for a replacement scene', () => {
+    const first = createLensScene<null>();
+    const second = createLensScene<null>();
+    const inputs = refs();
+    const { rerender } = renderHook(
+      (scene) => {
+        const api = useLensApi(scene, inputs);
+        useLayoutEffect(() => {
+          expect(api.scene).toBe(scene);
+        }, [api, scene]);
+      },
+      { initialProps: first },
+    );
+    rerender(second);
+  });
+
   it('disposes its api on unmount, and hands back a live one under StrictMode', () => {
     const { scene, open } = countedScene();
     const { result, unmount } = renderHook(() => useLensApi(scene, refs()), {
