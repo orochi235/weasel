@@ -40,7 +40,7 @@ export function selectionMoveBindings<TPose>(
   // Shared move-binding opts (params + behaviors). Applied to
   // both the selected-body and unselected-body move bindings so a
   // first-touch drag and a re-drag commit identically.
-  const moveOpts: BindingOptions<MoveParams> = (() => {
+  const moveOpts = (() => {
     const move = options.move ?? {};
     const params: MoveParams = runLifecycleParams(move);
     if (options.reparentOnDrop && options.reparentOnDrop !== 'off') params.reparentOnDrop = options.reparentOnDrop;
@@ -54,7 +54,7 @@ export function selectionMoveBindings<TPose>(
   const cloneBehaviors = (options.move?.behaviors ?? []).flatMap((b) => (b.clone ? [b.clone] : []));
   // The threshold is the press's, not the move's: an Alt-press on the same
   // body waits as far as a plain one before it drops a copy.
-  const cloneOpts = (id: string): Omit<BindingOptions, 'params'> => ({
+  const cloneOpts = (id: string): Pick<BindingOptions, 'id' | 'dragThresholdPx' | 'behaviors'> => ({
     id,
     ...(options.move?.dragThresholdPx !== undefined ? { dragThresholdPx: options.move.dragThresholdPx } : {}),
     ...(cloneBehaviors.length ? { behaviors: cloneBehaviors as BindingOptions['behaviors'] } : {}),
@@ -128,11 +128,11 @@ export function selectionRotateBindings<TPose>(
   const rotate = options.rotate ?? {};
   const params: RotateParams = runLifecycleParams({ ...rotate, label: rotate.rotateLabel });
   if (rotate.pivot) params.pivot = rotate.pivot;
-  const opts: BindingOptions<RotateParams> = {
+  const opts = {
     id: 'selection.rotate.handle',
     ...(Object.keys(params).length > 0 ? { params } : {}),
     ...(rotate.behaviors?.length ? { behaviors: rotate.behaviors as BindingOptions['behaviors'] } : {}),
-  };
+  } satisfies BindingOptions<RotateParams>;
   return [{
     spec: { kind: 'drag' as const, target: { kindOf: isRotateHandle }, mods: SNAP_ROLE_MODS },
     actionId: 'rotate',
