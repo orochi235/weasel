@@ -15,35 +15,26 @@ export type MediaSetter<T> = ((next: T) => void) & { listeners: Set<MediaSubscri
 export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T) => boolean): MediaSetter<T> {
   let current = initial;
   const listeners = new Set<MediaSubscription>();
-  const active = new Map<ReturnType<typeof mediaList>, { answer: boolean; created: number }>();
-  let lists = 0;
+  const lists: { list: ReturnType<typeof mediaList>; answer: boolean }[] = [];
   vi.stubGlobal('matchMedia', (query: string) => {
-    let count = 0;
-    const created = lists++;
     const list = mediaList(query, () => matches(query, current), (subscription, added) => {
-      if (added) {
-        listeners.add(subscription);
-        if (++count === 1) active.set(list, { answer: matches(query, current), created });
-      } else {
-        listeners.delete(subscription);
-        if (--count === 0) active.delete(list);
-      }
+      if (added) listeners.add(subscription);
+      else listeners.delete(subscription);
     });
+    lists.push({ list, answer: matches(query, current) });
     return list;
   });
   const update = (next: T) => {
     current = next;
-    const changed: { list: ReturnType<typeof mediaList>; answer: boolean; created: number }[] = [];
-    for (const [list, was] of active) {
-      const answer = matches(list.media, current);
-      if (answer === was.answer) continue;
-      was.answer = answer;
-      changed.push({ list, answer, created: was.created });
+    const changed: typeof lists = [];
+    for (const entry of lists) {
+      const answer = matches(entry.list.media, current);
+      if (answer === entry.answer) continue;
+      entry.answer = answer;
+      changed.push(entry);
     }
-    // A browser tells its lists in the order `matchMedia` made them, whenever each was subscribed to.
-    changed.sort((a, b) => a.created - b.created);
     for (const { list, answer } of changed) {
-      if (active.has(list)) list.dispatchEvent(Object.assign(new Event('change'), { media: list.media, matches: answer }));
+      list.dispatchEvent(Object.assign(new Event('change'), { media: list.media, matches: answer }));
     }
   };
   const queued: T[] = [];

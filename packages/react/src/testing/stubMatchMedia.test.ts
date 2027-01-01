@@ -80,6 +80,17 @@ describe('stubMatchMedia', () => {
     expect(heard).toEqual(['first', 'second']);
   });
 
+  it('delivers the change to an existing list first subscribed during dispatch', () => {
+    const set = stubReducedMotion(false);
+    const query = '(prefers-reduced-motion: reduce)';
+    const first = matchMedia(query);
+    const second = matchMedia(query);
+    const heard = vi.fn();
+    first.addEventListener('change', () => second.addEventListener('change', heard));
+    set(true);
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
   it.each(['(prefers-color-scheme:dark)', '( Prefers-Color-Scheme : DARK )'])('answers %s', (query) => {
     const set = stubColorScheme('dark');
     expect(matchMedia(query).matches).toBe(true);
