@@ -12516,3 +12516,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (the ruling's direction, scour fix 2636): A standalone preference control writes its own value
   through its value callback. Actions can read the supplied values and write another setting only through the
   explicit path callback.
+
+## Preference layer origins
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A layer's name identifies it in preference origins and
+  reset previews. Display labels can be shared by distinct layers.
