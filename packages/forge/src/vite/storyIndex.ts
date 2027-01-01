@@ -8,7 +8,7 @@ import type { ResolveImport } from './componentGraph.ts';
 import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
 import type { OnRead } from './outsideWatch.ts';
-import { isStoryFile } from './storyGlob.ts';
+import { isStoryFile, nodeGlob } from './storyGlob.ts';
 import { importBase } from './trace.ts';
 import { warnShared } from './titleReport.ts';
 import { createWrapperResolver, sameResolution, type WrapperResolution } from './wrappers.ts';
@@ -57,7 +57,7 @@ const unreadMessage = (what: UnreadExport, file: string): string =>
 /** The files the story globs match under `root`, each once. */
 function storyFilesIn(root: string, stories: readonly string[]): string[] {
   const files = stories.flatMap((pattern) =>
-    globSync(pattern, { cwd: root, exclude: (name) => basename(String(name)) === 'node_modules' })
+    globSync(nodeGlob(pattern), { cwd: root, exclude: (name) => basename(String(name)) === 'node_modules' })
       .map((f) => posixResolve(root, f))
       // A failed story run leaves `__screenshots__/<file>.stories.tsx/` directories that match the globs.
       .filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile() === true)
