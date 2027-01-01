@@ -260,12 +260,7 @@ export interface LayerSnapshots extends Snapshots, LayersView, Pick<LayerNotices
   supposing(index: number, path: string, record: unknown): LayersView;
 }
 
-/** The snapshots of the layers `layersNow` answers, whose joined cache is `source.cache`. It reads them at once, so the
- *  first change it hears of has something to be told apart from. */
-export function createLayerSnapshots(source: SnapshotSource, layersNow: () => readonly StoreLayer[]): LayerSnapshots {
-  const { leaves, cache } = source;
-  const readHoldings = holdingsReader(source, layersNow());
-  const changedLists = watchOverrideLists(leaves);
+function layerLeafReader(source: SnapshotSource) {
   const unsetHeld = new Map<PrefLeaf, unknown>();
   const autoHeld = new Map<PrefLeaf, unknown>();
   const heldDefault = (leaf: PrefLeaf, isAuto: boolean): unknown => {
@@ -273,9 +268,6 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     if (!cache.has(leaf)) cache.set(leaf, isAuto ? autoHeldOf(source, leaf) : pinnedUnsetHeld(source, leaf));
     return cache.get(leaf);
   };
-
-  const askedOf = ({ all, lock }: LeafHoldings, index: number): readonly LayerHolding[] =>
-    all.filter((each) => each.index >= Math.max(index, lock) && each.is !== 'unset');
   const readLeaf = (leaf: PrefLeaf, asked: readonly LayerHolding[]): LeafRead => {
     const [nearest] = asked;
     const isAuto = nearest ? nearest.is === 'auto' : prefStartsAuto(leaf);
@@ -284,6 +276,26 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     const values = asked.filter(({ is }) => is === 'value').map(({ value }) => value);
     return { is: 'value', value: foldLayers(values, heldDefault(leaf, false), repairedOverridesOf(leaf, source), source.chainOf, prefStoredDefault(leaf)) };
   };
+  const invalidateDefaults = (paths: ReadonlySet<string>): void => {
+    for (const path of paths) {
+      const leaf = source.leaves.get(path)!;
+      unsetHeld.delete(leaf);
+      autoHeld.delete(leaf);
+    }
+  };
+  return { readLeaf, invalidateDefaults };
+}
+
+/** The snapshots of the layers `layersNow` answers, whose joined cache is `source.cache`. It reads them at once, so the
+ *  first change it hears of has something to be told apart from. */
+export function createLayerSnapshots(source: SnapshotSource, layersNow: () => readonly StoreLayer[]): LayerSnapshots {
+  const { leaves, cache } = source;
+  const readHoldings = holdingsReader(source, layersNow());
+  const changedLists = watchOverrideLists(leaves);
+  const { readLeaf, invalidateDefaults } = layerLeafReader(source);
+
+  const askedOf = ({ all, lock }: LeafHoldings, index: number): readonly LayerHolding[] =>
+    all.filter((each) => each.index >= Math.max(index, lock) && each.is !== 'unset');
   const leavesFrom = (holdings: Holdings, index: number): LeavesHeld => {
     const held = new Map<string, unknown>();
     const unset = new Set<string>();
@@ -312,11 +324,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     const changedScopes = changedLists();
     const at = cache.revision;
     if (reading && revision === at && !changedScopes) return reading;
-    if (changedScopes) for (const path of changedScopes) {
-      const leaf = leaves.get(path)!;
-      unsetHeld.delete(leaf);
-      autoHeld.delete(leaf);
-    }
+    if (changedScopes) invalidateDefaults(changedScopes);
     reading = read(records(), reading, changedScopes);
     revision = at;
     return reading;
