@@ -13035,3 +13035,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the fixer's call): structural edits, parameter writes, and nested batches requested by a hook
   during `apply` run in request order after the batch's patches. Transport calls take effect immediately.
   Disposing the graph ends the batch and drops its queued edits. Refusing hook edits was the alternative.
+
+## Reusing released audio graph definitions
+
+- 2027-01-01 (the fixer's call): a graph can take a released definition again. A definition may supply an
+  `attach` hook to restore resources that its `dispose` released, paired with one disposal per attachment.
+  Making a released definition single-use was the alternative.

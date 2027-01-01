@@ -180,8 +180,14 @@ export function createDelayEffect(ctx: BaseAudioContext, opts: DelayEffectOption
   const delay = ctx.createDelay(maxTime / 1000);
   const loop = ctx.createGain();
   const m = wetDry(ctx, delay, delay, opts.mix ?? 0.35);
-  delay.connect(loop);
-  loop.connect(delay);
+  let attached = false;
+  const attach = (): void => {
+    if (attached) return;
+    delay.connect(loop);
+    loop.connect(delay);
+    attached = true;
+  };
+  attach();
   initParam(ctx, delay.delayTime, time / 1000);
   initParam(ctx, loop.gain, fb);
   return {
@@ -194,7 +200,10 @@ export function createDelayEffect(ctx: BaseAudioContext, opts: DelayEffectOption
       writeParam(ctx, loop.gain, checkFeedback(value), rampMs);
       fb = value;
     },
+    attach,
     dispose() {
+      if (!attached) return;
+      attached = false;
       // Targeted, not bare: `delay` is the consumer's, and may be wired to things besides this effect (an analyser
       // watching the repeats). Guarded, since a second dispose finds the edge already cut.
       try { delay.disconnect(loop); } catch { /* already cut */ }

@@ -15,7 +15,9 @@ export interface GraphNodeDef {
   start?(when: number, ended?: () => void): void;
   /** Sources only. Stop at `when` (context seconds). */
   stop?(when: number): void;
-  /** Called once, after the node has faded out of the graph. */
+  /** Reconnect resources released by `dispose` when a graph takes this definition. */
+  attach?(): void;
+  /** Called once per attachment, after the node has faded out of the graph. */
   dispose?(): void;
 }
 

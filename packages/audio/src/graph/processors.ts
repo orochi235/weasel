@@ -58,6 +58,7 @@ export function createInsertNode(
     output: effect.output,
     params,
     ...(checkParam ? { checkParam } : {}),
+    ...(effect.attach ? { attach: () => effect.attach!() } : {}),
     ...(effect.dispose ? { dispose: () => effect.dispose!() } : {}),
   };
 }

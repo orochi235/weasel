@@ -1,8 +1,7 @@
 import type { Timers } from '../audioTime';
-import { claim } from './claims';
 import { createRun } from './run';
 import type { GraphNodeDef } from './types';
-import { buildFaders, releaseOutgoing, runEach, type NodeWrapper, type Outgoing } from './wrapper';
+import { attachFaders, releaseOutgoing, runEach, type NodeWrapper, type Outgoing } from './wrapper';
 
 export interface ReplaceHooks {
   start(): void;
@@ -30,8 +29,7 @@ export function replaceDef(
   ms: number,
   hooks: ReplaceHooks,
 ): void {
-  const { ins, inFaders, outFader } = buildFaders(ctx, timers, next, w.ins, w.out);
-  claim(next);
+  const { ins, inFaders, outFader } = attachFaders(ctx, timers, next, w.ins, w.out);
 
   const old: Outgoing = { run: w.run, faders: [...w.inFaders.values(), w.outFader] };
   w.outgoing.add(old);

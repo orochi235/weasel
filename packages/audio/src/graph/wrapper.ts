@@ -1,6 +1,6 @@
 import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from '../analyser';
 import type { Timers } from '../audioTime';
-import { claim } from './claims';
+import { claim, unclaim } from './claims';
 import { createFader, type Fader } from './fader';
 import { createRun, releaseRun, runEach, startRun, type Run } from './run';
 import type { GraphNodeDef } from './types';
@@ -78,6 +78,31 @@ export function buildFaders(
   }
 }
 
+/** Claim a definition and restore its resources before publishing its wrapper. */
+export function attachFaders(
+  ctx: BaseAudioContext,
+  timers: Timers,
+  def: GraphNodeDef,
+  ins: ReadonlyMap<string, GainNode>,
+  out: GainNode,
+): DefFaders {
+  const faders = buildFaders(ctx, timers, def, ins, out);
+  claim(def);
+  try {
+    def.attach?.();
+    return faders;
+  } catch (error) {
+    runEach([
+      () => { throw error; },
+      () => runEach(faders.inFaders.values(), (f) => f.cut()),
+      () => faders.outFader.cut(),
+      () => def.dispose?.(),
+      () => unclaim(def),
+    ], (step) => step());
+    throw error;
+  }
+}
+
 export function createWrapper(
   ctx: BaseAudioContext,
   timers: Timers,
@@ -85,10 +110,9 @@ export function createWrapper(
   def: GraphNodeDef,
 ): NodeWrapper {
   const out = ctx.createGain();
-  const { ins, inFaders, outFader } = buildFaders(ctx, timers, def, new Map(), out);
+  const { ins, inFaders, outFader } = attachFaders(ctx, timers, def, new Map(), out);
   for (const f of inFaders.values()) f.open(0);
   outFader.open(0);
-  claim(def);
   return { id, run: createRun(def), ins, inFaders, out, outFader, taps: new Set(), outgoing: new Set() };
 }
 
