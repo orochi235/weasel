@@ -56,6 +56,46 @@ describe('useInsertDepSource: the insertInto dep', () => {
 });
 
 describe('useInsertDepSource: an insert drawn in one parallax plane, landing on a layer of another', () => {
+  it('hands kit factories bounds and geometry in the same plane', () => {
+    const scene = createScene<unknown, 'far' | 'main', RectPose>({
+      systemLayers: [{ id: 'far', parallax: { pan: 1, zoom: 0 } }, { id: 'main' }],
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    let reg!: DepRegistry;
+    function Wire() {
+      useDepSource('view', () => ({ get: () => ({ x: 0, y: 0, scale: { x: 2, y: 2 } }) }) as never);
+      useDepSource('insertInto', () => ({ get: () => group }));
+      useInsertDepSource(scene as never, { applyOps: () => {} }, {
+        line: (bounds, extras, across) => ({ data: { bounds, extras, across } }),
+        polygon: (bounds, extras) => ({ data: { bounds, extras } }),
+        pencil: (bounds, extras) => ({ data: { bounds, extras } }),
+      });
+      reg = useDepRegistry();
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /></DepRegistryProvider>);
+    const insert = reg.get('insert')!;
+    const bounds = { x: 40, y: 40, width: 40, height: 40 };
+    const start = { x: 40, y: 40 }, end = { x: 80, y: 80 };
+    const ends = { start, end, plane: { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } } };
+    const half = { x: 20, y: 20, width: 20, height: 20 };
+    const line = { kind: 'line' as const, a: start, b: end };
+    expect(insert.peek!(bounds, line, ends)?.data).toMatchObject({
+      bounds: half, extras: { a: { x: 20, y: 20 }, b: { x: 40, y: 40 } }, across: { scale: { x: 0.5, y: 0.5 } },
+    });
+    expect(line.a).toEqual({ x: 40, y: 40 });
+    expect(insert.peek!(bounds, {
+      kind: 'polygon', center: { x: 60, y: 60 }, radius: 20, sides: 5, rotation: 0.5,
+    }, ends)?.data).toMatchObject({
+      bounds: half, extras: { center: { x: 30, y: 30 }, radius: 10, sides: 5, rotation: 0.5 },
+    });
+    expect(insert.peek!(bounds, {
+      kind: 'pencil', samples: [{ ...start, pressure: 0.5 }, { ...end, pressure: 1 }],
+    }, ends)?.data).toMatchObject({
+      bounds: half, extras: { samples: [{ x: 20, y: 20, pressure: 0.5 }, { x: 40, y: 40, pressure: 1 }] },
+    });
+  });
+
   it('stores the shape in the plane of the layer it lands on', () => {
     const scene = createScene<unknown, 'far' | 'main', RectPose>({
       systemLayers: [{ id: 'far', parallax: { pan: 1, zoom: 0 } }, { id: 'main' }],
