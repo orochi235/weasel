@@ -12697,3 +12697,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2647): Bridge attributes follow stylesheet mount order. Updating an
   older bridge leaves a newer bridge's claim in effect, including for a name the older bridge starts setting after
   mount. Writes taking precedence was the alternative (prefs.css-defaults D13).
+
+## Portal hosts with shadow roots
+
+- 2027-01-01 (scour fix 2652): An overlay can use a shadow host when an ordinary appended child goes to its default slot. Menus, popovers, drag ghosts, and lite loupes use the next eligible ancestor when the shadow host cannot draw that child. The lite loupe carries the skipped host's theme.
