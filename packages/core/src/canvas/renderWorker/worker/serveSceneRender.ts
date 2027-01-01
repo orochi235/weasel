@@ -6,13 +6,13 @@
  */
 import { subscribeShaderSources } from '../../backend/subscribeShaderSources';
 import {
-  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady, subscribeTileReady,
+  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer,
   type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
 import type { AnyNode } from '../../../core/scene/anyScene';
 import { CANVAS_CONTEXT_ATTRIBUTES } from '../../backend/contextAttributes';
 import { defaultDrawOne, paintBoundsFor } from '../../nodeDraw/defaultDrawOne';
-import { subscribeNodeShapes } from '../../shapeTrait/NodeShape';
+import { subscribeLateContent } from '../../frame/lateContent';
 import type { SceneViewDrawOne } from '../../shapeTrait/nodeShapeTypes';
 import type { PaintBoundsFn } from '../../nodeDraw/paintCull';
 import { registerShaders } from '../../backend/registerShaders';
@@ -207,7 +207,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
-  const offs = [subscribeImageReady(dirty), subscribeTileReady(dirty), subscribeGlyphReady(dirty), subscribeNodeShapes(dirty),
+  const offs = [subscribeLateContent(dirty),
     subscribeShaderSources(options.shaders?.map((shader) => shader.id) ?? [], dirty)];
   let painting: Painting | null = null;
   const alphas = new Map<string, number>();
