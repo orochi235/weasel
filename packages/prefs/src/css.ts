@@ -6,7 +6,7 @@ import { trimNumber } from '@weasel-js/geom';
 import { type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefValueAt, isPrefScope, type PrefChainOf, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER, prefScopeMember } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
-import { admittedSelectors, prefSelectors } from './splitCheck';
+import { admittedSelectors, prefReadSelectors, prefSelectorGroups, prefSelectors } from './splitCheck';
 import { unsetHeldOf } from './snapshot';
 import { compositeKey, createWarnOnce, isFiniteNumber } from '@weasel-js/registry';
 
@@ -162,7 +162,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
   const leaves = new Map([...prefLeaves(store.schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
   const selectors = prefSelectors(leaves);
   const admitted = admittedSelectors(store.schema);
-  const source = { selectors, admitted };
+  const source = { selectors, admitted, readSelectors: prefReadSelectors(leaves), groups: prefSelectorGroups(leaves) };
   const defaults = Object.fromEntries([...selectors.keys()].map((path) => {
     const leaf = leaves.get(path)!;
     const held = unsetHeldOf(source, leaf);

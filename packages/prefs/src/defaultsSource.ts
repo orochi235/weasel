@@ -4,7 +4,7 @@ import { type PrefGroup, prefHoldsValue, prefLeaves, isPrefScope, type PrefSelec
 import { assignPrefValueAt, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { resolveHeld, selectionAt, unsetHeldOf } from './snapshot';
 import { lineageSource } from './lineageSource';
-import { prefSelectors, prefSelectorGroups, admittedSelectors } from './splitCheck';
+import { prefSelectors, prefReadSelectors, prefSelectorGroups, admittedSelectors } from './splitCheck';
 
 /**
  * A schema's defaults read the way a store at defaults reads them, a split
@@ -17,7 +17,8 @@ export function createDefaultsSource(schema: PrefGroup): PrefsCssSource {
   const admitted = admittedSelectors(schema);
   const groups = prefSelectorGroups(leaves);
   const { chainOf } = lineageSource(leaves, admitted);
-  const held = new Map([...leaves].map(([path, leaf]) => [path, unsetHeldOf({ selectors, admitted, groups }, leaf)]));
+  const source = { selectors, admitted, groups, readSelectors: prefReadSelectors(leaves), chainOf };
+  const held = new Map([...leaves].map(([path, leaf]) => [path, unsetHeldOf(source, leaf)]));
   const own: PrefSelection = Object.fromEntries([...selectors.keys()].map((path) => [path, held.get(path) as string]));
 
   const read = (path: string, selection: PrefSelection): unknown => {
@@ -26,7 +27,7 @@ export function createDefaultsSource(schema: PrefGroup): PrefsCssSource {
     const option = getOwn(selection, path);
     // A read under a group or the shared value, which no selector is set to, leaves the selector as it is.
     if (selectors.has(path)) return option !== undefined && selectors.get(path)!.includes(option) ? option : getOwn(own, path);
-    return resolveHeld({ selectors, admitted, chainOf }, leaf, held.get(path), selectionWeights(selection));
+    return resolveHeld(source, leaf, held.get(path), selectionWeights(selection));
   };
 
   return {
