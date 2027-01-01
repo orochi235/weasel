@@ -11058,8 +11058,9 @@ Calls the lanes made without a ruling:
 - 2027-01-01 (scour fix 2671): A delayed kind editor value edit keeps current attributes and holds. It is dropped if
   the editor has switched samples. Applying the edit to the replacement sample was the alternative (prefs-editor.KindEditor D32).
 
-- 2027-01-01 (scour fix 2671): Editor splitters report the actual pane widths. A narrow editor scrolls when the panes
-  do not fit. Measuring the compressed tracks and clamping the handle maxima was the alternative (prefs-editor.KindEditor D39).
+- 2027-01-01 (batch 2027-01-01c): Editor splitters report the actual pane widths, and the panes give way to a narrow editor,
+  the ones dragged last giving way last. Scour fix 2671 had such an editor scroll instead, which draw's `asset-editor`
+  e2e test refuses: it wants every pane on screen at 1100 px (prefs-editor.KindEditor D39).
 
 - 2027-01-01 (scour fix 2671): Menus omit compound rows when the targets disagree on the whole value. Replacing
   the compound with an edited default was the alternative (prefs-editor.KindEditor D31).

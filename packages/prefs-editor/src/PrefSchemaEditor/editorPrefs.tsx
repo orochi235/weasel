@@ -76,12 +76,15 @@ export const EditorPrefsProvider = EditorPrefsContext.Provider;
 /** A pane size the editor keeps in its settings. */
 export type EditorSize = keyof typeof PREF_SCHEMA_EDITOR_PREFS.children.layout.children;
 
+/** A size, and what a `ResizeHandle` calls to change it. */
+export interface EditorSizeEdits { value: number; onInput(next: number): void; onChange(next: number): void }
+
 /**
  * One of the editor's sizes as a `ResizeHandle` takes it: it follows the drag, and is written to the settings once
  * when the drag ends. The settings are `given`, or else the ones a provider above holds; with neither the size
  * lasts as long as the pane is mounted.
  */
-export function useEditorSize(key: EditorSize, given?: EditorPrefs, range?: { min: number; max: number }): { value: number; onInput(next: number): void; onChange(next: number): void } {
+export function useEditorSize(key: EditorSize, given?: EditorPrefs, range?: { min: number; max: number }): EditorSizeEdits {
   const above = useContext(EditorPrefsContext);
   const prefs = given ?? above;
   const path = `layout.${key}`;

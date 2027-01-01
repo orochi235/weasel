@@ -23,7 +23,7 @@ export function EmptyAssetEditor({ assetSet, base, emptied, editorPrefs, codec, 
   emptied: boolean;
   editorPrefs: EditorPrefs;
 }) {
-  const widths = usePaneWidths(editorPrefs);
+  const widths = usePaneWidths(editorPrefs, list === true);
   const annex = useKindsAnnex({ bar, kinds, types, renderers, prefs, className });
   const { ids } = useAssetChanges(base, assetSet, same, onChangedAssets, sends);
   useEffect(() => {
@@ -32,7 +32,7 @@ export function EmptyAssetEditor({ assetSet, base, emptied, editorPrefs, codec, 
     else codec.saveDraft(draftKey, assetSet, base, createHistory(null).serialize(), Date.now(), draftStorage);
   }, [emptied, draftKey, draftStorage, codec, same, assetSet, base]);
   return annex.editor ?? (
-    <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')} style={widths.style}>
+    <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')} ref={widths.ref} style={widths.style}>
       <EditorBar lead={annex.lead} toolSlot={nothing} canUndo={false} canRedo={false} onStep={nothing} draftSavedAt={null} onDiscard={nothing}
         prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <p className={`${s.storedEmpty} ${s.noAsset}`} role="status">There is no asset to edit.</p>
