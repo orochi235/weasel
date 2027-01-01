@@ -52,3 +52,14 @@ it('one that fails after the watch stopped is not told of', () => {
   opened[0]!.emit('error', new Error('EPERM'));
   expect(changed).not.toHaveBeenCalled();
 });
+
+it('forgets former filenames while keeping the directory watcher', () => {
+  const old = path;
+  path = join(directory, 'active.json');
+  watched.follow();
+  expect(opened).toHaveLength(1);
+  opened[0]!.emit('change', 'change', old.slice(directory.length + 1));
+  expect(changed).not.toHaveBeenCalled();
+  opened[0]!.emit('change', 'change', 'active.json');
+  expect(changed).toHaveBeenCalledOnce();
+});

@@ -233,6 +233,7 @@ describe('an alias whose target shares its path with a layout leaf', () => {
     const source = createValuesSource(LAYOUT, () => ({ size: 20 }), vi.fn(), { over: OVER });
     expect(sourceResetPlan(source, ['sizeControl'])).toMatchObject([{ path: 'size', value: 10 }]);
     expect(sourceResetPlan(source, ['size'])).toEqual([]);
+    expect(sourceResetPlan(source, [''])).toEqual([]);
   });
 
   const number = (value: number) => ({ kind: 'number', name: 'Size', description: '', default: value });
@@ -286,4 +287,39 @@ describe('record source fields', () => {
     source.reset(['width']);
     expect(write).toHaveBeenCalledExactlyOnceWith('width', 8);
   });
+});
+
+it('uses a supplied alias leaf for reads, relative edits, and resets', () => {
+  const own = { kind: 'number', name: 'Size', description: '', default: 10 } as const;
+  const leaf = { ...own, default: 20 };
+  const write = vi.fn();
+  const reset = vi.fn();
+  const selection = createSelectionSource({ leaves: { size: own }, read: () => [undefined], write: () => {}, reset });
+  const values = createValuesSource({ name: 'Layout', children: { size: own } }, () => ({}), write);
+  for (const source of [selection, values]) {
+    expect(source.valueAt('size', leaf).value).toBe(20);
+    expect(source.isAtReset?.('size', leaf)).toBe(true);
+  }
+  values.update('size', (value) => Number(value) + 2, { leaf });
+  expect(write).toHaveBeenCalledWith('size', 22);
+  const held = createSelectionSource({ leaves: { size: own }, read: () => [10], write: () => {}, reset });
+  held.reset([{ path: 'size', leaf }]);
+  expect(reset).toHaveBeenCalledWith([{ path: 'size', leaf, value: 20 }], 'Size');
+});
+
+it('removes an explicit encoding of the default on reset', () => {
+  const leaf = {
+    kind: 'boolean', name: 'Visible', description: '', default: true,
+    encoding: { read: (held: unknown) => held !== 'hidden', write: (visible: boolean) => visible ? undefined : 'hidden' },
+  } as const;
+  const reset = vi.fn();
+  const selection = createSelectionSource({ leaves: { visible: leaf }, read: () => [true], write: () => {}, reset });
+  const write = vi.fn();
+  const values = createValuesSource({ name: 'Settings', children: { visible: leaf } }, () => ({ visible: true }), write);
+  for (const source of [selection, values]) {
+    expect(source.isAtReset?.('visible')).toBe(false);
+    source.reset(['visible']);
+  }
+  expect(reset).toHaveBeenCalledWith([{ path: 'visible', leaf, value: undefined }], 'Visible');
+  expect(write).toHaveBeenCalledWith('visible', undefined);
 });

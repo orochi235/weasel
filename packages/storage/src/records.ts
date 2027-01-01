@@ -1,10 +1,9 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, inOrder } from '@weasel-js/registry';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead, type FirstRead } from './firstRead';
 import { heldValues, HeldRecords } from './heldRecords';
 import { createLocalWrites, type RecordEdit } from './localWrites';
 import { onLeave } from './onLeave';
-import { inOrder } from './recordChanges';
 import { createRemote, stillHeld } from './remote';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 import { createWriteQueue } from './writeQueue';

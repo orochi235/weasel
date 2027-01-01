@@ -6,7 +6,8 @@ import { trimNumber } from '@weasel-js/geom';
 import { type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefValueAt, isPrefScope, type PrefChainOf, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER, prefScopeMember } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
-import { admittedSelectors, prefReadSelectors, prefSelectors } from './splitCheck';
+import { admittedSelectors, prefReadSelectors, prefSelectorGroups, prefSelectors } from './splitCheck';
+import type { SelectorSource } from './selectors';
 import { unsetHeldOf } from './snapshot';
 import { compositeKey, createWarnOnce, isFiniteNumber } from '@weasel-js/registry';
 
@@ -129,14 +130,16 @@ function toldApart(held: unknown, selectors: ReadonlyMap<string, readonly string
   return out;
 }
 
-function cssSelectors(store: Pick<PrefsCssSource, 'scope'>, leaves: ReadonlyMap<string, PrefLeaf>): Map<string, readonly string[]> {
-  const declared = prefSelectors(leaves);
-  const read = prefReadSelectors(leaves);
-  const split = new Set(declared.keys());
+const cssSource = (schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>) => ({
+  selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), groups: prefSelectorGroups(leaves),
+}) satisfies SelectorSource;
+
+function cssSelectors(store: Pick<PrefsCssSource, 'scope'>, leaves: ReadonlyMap<string, PrefLeaf>, source: ReturnType<typeof cssSource>): Map<string, readonly string[]> {
+  const split = new Set(source.selectors.keys());
   for (const [path, leaf] of leaves) {
-    for (const selector of selectorsReadBy(store.scope(path), repairedOverridesOf(leaf))) split.add(selector);
+    for (const selector of selectorsReadBy(store.scope(path), repairedOverridesOf(leaf, source))) split.add(selector);
   }
-  return new Map([...read].filter(([path]) => split.has(path)));
+  return new Map([...source.readSelectors].filter(([path]) => split.has(path)));
 }
 
 /**
@@ -163,11 +166,11 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
   const property = options.property ?? ((path: string): string => `--${kebab(path)}`);
   const attribute = options.attribute ?? ((selector: string): string => `data-${kebab(selector)}`);
   const leaves = new Map([...prefLeaves(store.schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
-  const selectors = cssSelectors(store, leaves);
-  const admitted = admittedSelectors(store.schema);
+  const source = cssSource(store.schema, leaves);
+  const selectors = cssSelectors(store, leaves, source);
   const defaults = Object.fromEntries([...selectors.keys()].map((path) => {
     const leaf = leaves.get(path)!;
-    const held = unsetHeldOf({ selectors, admitted }, leaf);
+    const held = unsetHeldOf(source, leaf);
     return [path, typeof held === 'string' ? held : leaf.default as string];
   }));
   const base = store.values({ at: defaults });
@@ -195,7 +198,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     if (own) for (const option of own) declare([[path, option]], path, leaf, option, supplied);
     const held = store.scope(path);
     if (!held) continue;
-    const choices = toldApart(held, selectors, repairedOverridesOf(leaf), store.chainOf);
+    const choices = toldApart(held, selectors, repairedOverridesOf(leaf, source), store.chainOf);
     for (const under of choices.sort((a, b) => a.length - b.length)) {
       const at = { ...defaults, ...Object.fromEntries(under) };
       declare(under, path, leaf, store.get(path, { at }), supplied);
@@ -223,6 +226,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
  */
 export function prefsCssAttributes(store: Pick<PrefsCssSource, 'schema' | 'get' | 'scope'>, options: Pick<PrefsCssOptions, 'attribute'> = {}): Record<string, string> {
   const attribute = options.attribute ?? ((selector: string): string => `data-${kebab(selector)}`);
-  const attributes = claimNames(cssSelectors(store, prefLeaves(store.schema)).keys(), attribute);
+  const leaves = prefLeaves(store.schema);
+  const attributes = claimNames(cssSelectors(store, leaves, cssSource(store.schema, leaves)).keys(), attribute);
   return Object.fromEntries([...attributes].flatMap(([path, name]) => (name === null ? [] : [[name, store.get(path) as string]])));
 }

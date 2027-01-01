@@ -5,7 +5,9 @@ import { sameStored } from '@weasel-js/storage';
 
 /** One key and its value, as they stand in the text. */
 interface TextEntry {
+  key: string;
   value: unknown;
+  after: string;
   /** The white space before the key. */
   lead: string;
   /** From the key's opening quote to the end of the value. */
@@ -14,7 +16,8 @@ interface TextEntry {
 
 /** The text of a file holding one JSON object, taken apart. */
 export interface FileText {
-  /** By key, in the order they stand. */
+  ordered: readonly TextEntry[];
+  /** The last entry of each key, in file order. */
   entries: ReadonlyMap<string, TextEntry>;
   /** What comes before the object, such as a byte-order mark. */
   head: string;
@@ -23,7 +26,7 @@ export interface FileText {
 }
 
 /** The text of a file not made yet. */
-export const NEW_TEXT: FileText = { entries: new Map(), head: '', tail: '\n' };
+export const NEW_TEXT: FileText = { ordered: [], entries: new Map(), head: '', tail: '\n' };
 
 const STRING = String.raw`"[^"\\]*(?:\\.[^"\\]*)*"`;
 const TOKEN = new RegExp(String.raw`${STRING}|[{}[\]:,]|[^\s{}[\]:,"]+`, 'g');
@@ -37,6 +40,7 @@ export function parseFileText(text: string): FileText {
   const held = new Map(Object.entries(values));
 
   const entries = new Map<string, TextEntry>();
+  const ordered: TextEntry[] = [];
   let depth = 0;
   /** Where the last comma, or the opening brace, ended; where the entry being read starts, -1 before it does; and the end of its last token. */
   let [after, start, end] = [0, -1, 0];
@@ -55,10 +59,12 @@ export function parseFileText(text: string): FileText {
       const key = JSON.parse(entry.slice(0, KEY.exec(entry)![0].lastIndexOf('"') + 1)) as string;
       // Of two alike the last counts, as `JSON.parse` has it.
       entries.delete(key);
-      entries.set(key, { value: held.get(key), lead: text.slice(after, start), text: entry });
+      const part = { key, value: held.get(key), lead: text.slice(after, start), text: entry, after: depth === 0 ? '' : text.slice(end, at) };
+      entries.set(key, part);
+      ordered.push(part);
       start = -1;
     }
-    if (depth === 0) return { entries, head, tail: text.slice(end > after ? end : after, at) };
+    if (depth === 0) return { ordered, entries, head, tail: text.slice(end > after ? end : after, at) };
     after = at + 1;
   }
   throw new SyntaxError('it ends too soon');
@@ -68,7 +74,7 @@ export function parseFileText(text: string): FileText {
  *  change nothing. It is laid out as the file is, and ends in a new line. */
 export function withEntries(file: FileText, changes: ReadonlyMap<string, unknown>): string | undefined {
   const entries = new Map(file.entries);
-  const last = [...entries.values()].at(-1);
+  const last = file.ordered.at(-1);
   const newLine = /\r?\n/.exec(last?.lead ?? '')?.[0] ?? '\n';
   const isOneLine = last !== undefined && !last.lead.includes('\n');
   const indent = last ? /[^\n]*$/.exec(last.lead)![0] : '  ';
@@ -82,9 +88,15 @@ export function withEntries(file: FileText, changes: ReadonlyMap<string, unknown
     if (sameStored(was?.value, value)) continue;
     isChanged = true;
     if (value === undefined) entries.delete(key);
-    else entries.set(key, { value, lead: was?.lead ?? (isOneLine ? indent : newLine + indent), text: `${JSON.stringify(key)}${colon}${printed(value)}` });
+    else entries.set(key, { key, value, after: was?.after ?? '', lead: was?.lead ?? (isOneLine ? indent : newLine + indent), text: `${JSON.stringify(key)}${colon}${printed(value)}` });
   }
   if (!isChanged) return undefined;
-  const body = [...entries.values()].map(({ lead, text }) => lead + text).join(',');
+  const kept = file.ordered.flatMap((entry) => {
+    const winner = entries.get(entry.key);
+    if (!winner) return [];
+    return file.entries.get(entry.key) === entry ? [winner] : [entry];
+  });
+  for (const [key, entry] of entries) if (!file.entries.has(key)) kept.push(entry);
+  const body = kept.map(({ lead, text, after }) => lead + text + after).join(',');
   return `${file.head}{${body}${last || entries.size === 0 ? file.tail : '\n'}}${newLine}`;
 }

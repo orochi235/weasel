@@ -12,6 +12,7 @@ const at = (option: string, by = 'mode') => ({ at: { [by]: option } });
 const make = (gap: object, stored?: unknown, extra: object = {}, layered = false) => {
   const schema = {
     name: 'Test',
+    admits: ['document'],
     children: {
       mode: enumOf('dark', 'light'),
       density: enumOf('compact', 'roomy'),
@@ -279,4 +280,43 @@ it('reads marker-shaped defaults and proposed values as encoded preference value
   expect(defaults.get('gap', at('light'))).toEqual(marker);
   const proposed = make({ ...leaf, scopes: [{ selector: 'mode', overrides: { light: marker } }] }).store;
   expect(proposed.get('gap', at('light'))).toEqual(marker);
+});
+
+it.each([undefined, byMode({})])('refreshes ordinary reads after a scoped override list is replaced', (stored) => {
+  const scope = { selector: 'mode', overrides: { dark: 8 } };
+  const { store } = make({ scopes: [scope] }, stored);
+  expect(store.get('gap')).toBe(8);
+  scope.overrides = { dark: 12 };
+  expect([store.get('gap'), store.values().gap, store.get('gap', at('dark'))]).toEqual([12, 12, 12]);
+});
+
+it('returns a held scoped tree after reading other selections', () => {
+  const { store } = make({ scopes: [{ selector: 'document' }] }, undefined, {});
+  const held = store.values(at('original', 'document'));
+  for (let i = 0; i < 32; i++) store.values(at(String(i), 'document'));
+  expect(store.values(at('original', 'document'))).toBe(held);
+});
+
+it.each([false, true])('preserves stored null for an encoded scope with clearable=%s', (clearable) => {
+  const { store, reopened } = make({
+    ...enumOf('System'),
+    default: undefined,
+    clearable,
+    encoding: { read: (held: unknown) => held === null ? 'System' : undefined, write: () => null },
+  });
+  store.set('gap', null, at('dark'));
+  store.set('gap', undefined, at('light'));
+  for (const s of [store, reopened()]) {
+    expect([s.get('gap', at('dark')), s.get('gap', at('light'))]).toEqual([null, undefined]);
+  }
+});
+
+it('reads the default for an unreadable proposal before and after an option write', () => {
+  const { store } = make({
+    default: 10,
+    scopes: [{ selector: 'mode', overrides: { dark: { $by: 'retired', $in: {}, $else: 30 } } }],
+  }, byMode({}));
+  expect(store.get('gap', at('dark'))).toBe(10);
+  store.set('gap', 12, at('light'));
+  expect(store.get('gap', at('dark'))).toBe(10);
 });

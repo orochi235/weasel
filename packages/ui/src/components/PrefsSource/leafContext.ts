@@ -1,4 +1,4 @@
-import { readingIsAtReset, createRecordSource, prefValueAt, nestPrefValues, prefIsCompound, type PrefLeaf, type PrefsSource } from '@weasel-js/prefs';
+import { sourceLeafIsAtReset, createRecordSource, prefValueAt, nestPrefValues, prefIsCompound, type PrefLeaf, type PrefsSource } from '@weasel-js/prefs';
 import type { LeafContext } from './types';
 
 /**
@@ -6,9 +6,9 @@ import type { LeafContext } from './types';
  * and the reset. A surface spreads its own extras over it.
  */
 export function sourceLeafContext(source: PrefsSource, path: string, pref: PrefLeaf): LeafContext {
-  const reading = source.valueAt(path);
+  const reading = source.valueAt(path, pref);
   const state = source.stateAt(path);
-  const atReset = (pref as { readout?: boolean }).readout === true || readingIsAtReset(pref, reading);
+  const atReset = sourceLeafIsAtReset(source, path, pref);
   return {
     ...reading,
     unset: !reading.mixed && reading.value === undefined,
@@ -19,11 +19,11 @@ export function sourceLeafContext(source: PrefsSource, path: string, pref: PrefL
     hidden: !state.shown,
     active: state.active,
     setValue: (value) => source.write(path, value),
-    update: (fn) => source.update(path, fn),
+    update: (fn) => source.update(path, fn, { leaf: pref }),
     setAuto: (next) => {
       if (reading.auto !== undefined) source.setAuto?.(path, next);
     },
-    ...(atReset ? {} : { reset: () => source.reset([path]) }),
+    ...(atReset ? {} : { reset: () => source.reset([{ path, leaf: pref }]) }),
   };
 }
 

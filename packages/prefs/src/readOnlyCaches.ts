@@ -32,7 +32,7 @@ export interface MigratedView extends OwnedRecordCache {
 
 export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]): MigratedView {
   const held = createRecordCache({ storage: noneAdapter, prefix: raw.prefix, writable: false });
-  const changed = createEmitter<[RecordChange[]]>();
+  const changed = createEmitter<[RecordChange[], writer?: unknown]>();
   /** What changed in `held` since the last notice. */
   const untold = new Map<string, unknown>();
   const warned = new Set<string>();
@@ -55,13 +55,13 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
   };
   upToDate();
   untold.clear();
-  const tell = (origin: RecordChange['origin']): void => {
+  const tell = (origin: RecordChange['origin'], writer?: unknown): void => {
     upToDate();
     const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin }));
     untold.clear();
-    changed.emit(changes);
+    changed.emit(changes, writer);
   };
-  const listen = () => raw.subscribe(([first]) => tell(first?.origin ?? 'remote'));
+  const listen = () => raw.subscribe(([first], writer) => tell(first?.origin ?? 'remote', writer));
   let stop = listen();
   let offset = 0;
   let switching = false;

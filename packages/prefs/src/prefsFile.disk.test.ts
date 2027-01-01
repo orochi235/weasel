@@ -1,7 +1,9 @@
 /** What `prefsFile` asks of the disk, and what happens between its reading a file and replacing it. */
-import { existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, readFileSync, renameSync, rmSync, symlinkSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StorageChange } from '@weasel-js/storage';
+import { replaceFile, sweepLeft } from './prefsFileDisk';
+import { locked } from './prefsFileLock';
 import { FILE_TEST_MS, pause, tempFile, type TempFile, until } from './prefsFile.fixture';
 
 vi.setConfig({ testTimeout: FILE_TEST_MS });
@@ -15,14 +17,29 @@ const disk = vi.hoisted(() => ({
   made: [] as unknown[],
   /** Called once a new file is written, before it takes the old one's place. */
   isMade: (): void => {},
+  aboutToRename: (): void => {},
+  afterRead: (): void => {},
+  release: (_path: string, remove: () => void): void => remove(),
+  synced: 0,
 }));
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>();
   return {
     ...fs,
+    fsyncSync: (fd: number) => {
+      fs.fsyncSync(fd);
+      disk.synced++;
+    },
+    rmSync: (...args: Parameters<typeof fs.rmSync>) => disk.release(String(args[0]), () => fs.rmSync(...args)),
     readFileSync: (...args: Parameters<typeof fs.readFileSync>) => {
       if (typeof args[0] === 'number' || String(args[0]).endsWith('prefs.json')) disk.reads++;
-      return fs.readFileSync(...args);
+      const text = fs.readFileSync(...args);
+      if (typeof args[0] === 'number') disk.afterRead();
+      return text;
+    },
+    renameSync: (...args: Parameters<typeof fs.renameSync>) => {
+      disk.aboutToRename();
+      fs.renameSync(...args);
     },
     writeFileSync: (...args: Parameters<typeof fs.writeFileSync>) => {
       fs.writeFileSync(...args);
@@ -36,7 +53,11 @@ vi.mock('node:fs', async (original) => {
 let file: TempFile;
 afterEach(() => {
   disk.isMade = () => {};
+  disk.aboutToRename = () => {};
+  disk.afterRead = () => {};
   disk.made = [];
+  disk.synced = 0;
+  disk.release = (_path, remove) => remove();
   file.clean();
 });
 /** Does `once` between the reading and the replacing that `run` brings about, the first time. */
@@ -52,6 +73,7 @@ it('a new file is on the disk before it takes the place of the old one', async (
   file = tempFile('{ "a": 1 }');
   await file.open().set('a', 2);
   expect(disk.made).toEqual([expect.objectContaining({ flush: true, flag: 'wx' })]);
+  if (process.platform !== 'win32') expect(disk.synced).toBe(1);
 });
 
 describe('a save made between a write\'s reading of the file and its replacing it', () => {
@@ -156,4 +178,78 @@ describe('a watched file', () => {
     await until(() => heard.length === 2, 'the second');
     expect(heard).toEqual([['a', 2], ['a', 3]]);
   });
+});
+
+it('retries a replacement after another writer takes over at the rename', async () => {
+  file = tempFile('{"a":1}');
+  const lock = `${file.path}.lock`;
+  disk.aboutToRename = () => {
+    disk.aboutToRename = () => {};
+    const then = (Date.now() - 61_000) / 1000;
+    utimesSync(lock, then, then);
+    expect(locked(lock, () => {
+      sweepLeft(file.path);
+      file.write('{"a":1,"b":2}');
+      return true;
+    })?.answer).toBe(true);
+  };
+  await file.open({ watch: false }).set('c', 3);
+  expect(file.json()).toEqual({ a: 1, b: 2, c: 3 });
+});
+
+it('keeps a save that replaces the file during its final reread', async () => {
+  file = tempFile('{"a":1}');
+  await partway(() => {
+    disk.afterRead = () => {
+      disk.afterRead = () => {};
+      const saved = `${file.path}.saved`;
+      writeFileSync(saved, '{"a":1,"b":2}');
+      renameSync(saved, file.path);
+    };
+  }, () => file.open({ watch: false }).set('c', 3));
+  expect(file.json()).toEqual({ a: 1, b: 2, c: 3 });
+});
+
+it('retries a write when its settings link is retargeted during preparation', async () => {
+  file = tempFile();
+  const old = `${file.path}.old`;
+  const next = `${file.path}.next`;
+  writeFileSync(old, '{"old":1}');
+  writeFileSync(next, '{"next":1}');
+  symlinkSync(old, file.path);
+  await partway(() => {
+    symlinkSync(next, `${file.path}.link`);
+    renameSync(`${file.path}.link`, file.path);
+  }, () => file.open({ watch: false }).set('c', 3));
+  expect(JSON.parse(readFileSync(old, 'utf8'))).toEqual({ old: 1 });
+  expect(file.json()).toEqual({ next: 1, c: 3 });
+});
+
+it('fences a writer whose lock was removed by a stale release', async () => {
+  file = tempFile('{}');
+  const lock = `${file.path}.lock`;
+  disk.release = (path, release) => {
+    if (path !== lock) return release();
+    disk.release = (_path, remove) => remove();
+    const then = (Date.now() - 61_000) / 1000;
+    utimesSync(lock, then, then);
+    const interrupted = locked(lock, (hold) => {
+      sweepLeft(file.path);
+      disk.aboutToRename = () => {
+        disk.aboutToRename = () => {};
+        release();
+        expect(locked(lock, () => {
+          sweepLeft(file.path);
+          file.write('{"first":1,"third":3}');
+          return true;
+        })?.answer).toBe(true);
+      };
+      return replaceFile(file.path, '{"first":1,"second":2}', hold.isHeld);
+    });
+    expect(interrupted?.answer).toBe(false);
+  };
+  const adapter = file.open({ watch: false });
+  await adapter.set('first', 1);
+  await adapter.set('second', 2);
+  expect(file.json()).toEqual({ first: 1, second: 2, third: 3 });
 });

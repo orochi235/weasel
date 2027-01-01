@@ -1,7 +1,7 @@
 // The one reset policy every params surface runs: what a reset reaches, and whether a leaf already is at it.
 // `resetPlans` says what the reset writes; a source says what it reads.
 
-import { prefNodeAt, prefResets, readingIsAtReset, resetPlan, type LeafReading, type ResetWrite } from '../autoReset';
+import { prefNodeAt, prefResets, readingIsAtReset, resetEntries, type LeafReading, type ResetWrite } from '../autoReset';
 import { isPrefLeaf, prefAliasTarget, prefLeafAt, type PrefAlias, type PrefGroup, type PrefLeaf, type PrefSection } from '@weasel-js/prefs-schema';
 import type { PrefResetTarget, PrefsSource } from './prefsSource';
 
@@ -28,12 +28,12 @@ export function sourceResetPlan(source: Pick<PrefsSource, 'schema' | 'over' | 's
     ? prefAliasTarget(leaf as PrefAlias, (path) => prefLeafAt(over ?? schema, path))
     : undefined;
   const plan = targets.flatMap((target) => {
-    if (typeof target !== 'string') return resetPlan(target.leaf, target.path, read, atReset, targetOf);
+    if (typeof target !== 'string') return prefResets(target.leaf, target.path, targetOf);
     const node = prefNodeAt(sourceRootAt(schema, over, target), target) ?? prefNodeAt(schema, target);
-    return node ? resetPlan(node, target, read, atReset, targetOf) : [];
+    return node ? prefResets(node, target, targetOf) : [];
   });
   const seen = new Set<string>();
-  return plan.filter(({ path }) => !seen.has(path) && seen.add(path));
+  return resetEntries(plan.filter(({ path }) => !seen.has(path) && seen.add(path)), read, atReset);
 }
 
 /** Whether every leaf at or under `path` already is as a reset leaves it. */

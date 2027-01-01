@@ -94,7 +94,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
   const unsharedOf = (leaf: PrefLeaf): unknown => encodeMember(leaf, prefStoredDefault(leaf));
   /** The leaf's override lists, each value one proposes as a record holds it: a write into one stores its others. */
   const storedOverridesOf = (leaf: PrefLeaf): PrefOverridesLookup => {
-    return (selector) => mapProposed(leaf, selector, prefOverridesOf(leaf, selector), (value) => encodeMember(leaf, value), (value) => readableScope(source, leaf, value) !== undefined);
+    return (selector) => mapProposed(source, leaf, selector, prefOverridesOf(leaf, selector), (value) => encodeMember(leaf, value));
   };
   // Nothing held is no record, which a stamp would turn into one.
   const recordOf = (held: unknown): unknown => (held === undefined ? undefined : stampRecord(held, version));

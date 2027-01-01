@@ -98,7 +98,7 @@ export function storeResets({ source, cache, current, version, migrations, write
   const heldAfter = (now: Snapshot, path: string, { of }: ResetReach): AfterReset | undefined => {
     const leaf = leaves.get(path)!;
     const reach = now.auto.has(path) ? undefined : of(leaf);
-    return reach && afterReset(leaf, now.held.get(path), scopeGivenBy(source, leaf), { ...reach, overridesOf: repairedOverridesOf(leaf, source.validators) });
+    return reach && afterReset(leaf, now.held.get(path), scopeGivenBy(source, leaf), { ...reach, overridesOf: repairedOverridesOf(leaf, source) });
   };
 
   /** What a reset leaves the leaf storing, where its record is `record`. */

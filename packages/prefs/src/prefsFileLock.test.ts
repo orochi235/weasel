@@ -60,15 +60,15 @@ it('is stale when its process is dead, when it is empty or names this process an
 });
 
 it('one held so long that another took it over is held no more, and the other keeps its own', () => {
-  const inside = locked(lock, ({ isHeld, isTakenOver }) => {
+  const inside = locked(lock, ({ isHeld }) => {
     const before = isHeld();
     backdate(lock, 61_000);
-    const other = locked(lock, (hold) => [hold.isHeld(), hold.isTakenOver, isHeld()]);
+    const other = locked(lock, (hold) => [hold.isHeld(), isHeld()]);
     rmSync(lock, { force: true });
     writeFileSync(lock, String(process.ppid));
-    return { before, isTakenOver, other, after: isHeld() };
+    return { before, other, after: isHeld() };
   });
-  expect(inside).toEqual({ answer: { before: true, isTakenOver: false, other: { answer: [true, true, false] }, after: false } });
+  expect(inside).toEqual({ answer: { before: true, other: { answer: [true, false] }, after: false } });
   expect(readFileSync(lock, 'utf8')).toBe(String(process.ppid));
 });
 

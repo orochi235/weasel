@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { NEW_TEXT, parseFileText, withEntries } from './prefsFileText';
 
@@ -28,10 +29,25 @@ describe('the text of a settings file, changed', () => {
   it('keys are own keys, whatever their name, and the last of two alike counts', () => {
     const text = '{ "__proto__": 1, "a": 1, "a": 2, "constructor": 3 }';
     expect([...parseFileText(text).entries].map(([key, { value }]) => [key, value])).toEqual([['__proto__', 1], ['a', 2], ['constructor', 3]]);
-    expect(withEntries(parseFileText(text), new Map([['__proto__', { b: 1 }]]))).toBe('{ "__proto__": {"b":1}, "a": 2, "constructor": 3 }\n');
+    expect(withEntries(parseFileText(text), new Map([['__proto__', { b: 1 }]]))).toBe('{ "__proto__": {"b":1}, "a": 1, "a": 2, "constructor": 3 }\n');
   });
 
   it.each(['', '\uFEFF', '[1]', 'null', '1', '{', '{"a":}', '{"a":1}}'])('%j is refused', (text) => {
     expect(() => parseFileText(text)).toThrow();
   });
+});
+
+it('keeps whitespace and duplicate entries until the duplicated key is deleted', () => {
+  const text = '{"a":1  ,\t"a":2 , "b":3 }';
+  expect(changed(text, { b: 4 })).toBe('{"a":1  ,\t"a":2 , "b":4 }\n');
+  expect(changed(text, { a: 4 })).toBe('{"a":1  ,\t"a":4 , "b":3 }\n');
+  expect(changed(text, { a: undefined })).toBe('{ "b":3 }\n');
+});
+
+it('preserves every untouched duplicate with its whitespace', async () => {
+  const whitespace = fc.array(fc.constantFrom(' ', '\t', '\r', '\n'), { maxLength: 8 }).map((chars) => chars.join(''));
+  await fc.assert(fc.property(whitespace, whitespace, whitespace, fc.jsonValue(), fc.jsonValue(), (lead, between, after, first, last) => {
+    const entries = `${lead}"a":${JSON.stringify(first)}${between}, "a":${JSON.stringify(last)}${after}`;
+    expect(changed(`{${entries}, "b":0 }`, { b: 1 })).toBe(`{${entries}, "b":1 }\n`);
+  }));
 });

@@ -9,7 +9,7 @@ import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefS
 import { leafRecordOf, readableScope, repairDeclaredMember, repairMember, unescapeEmptyMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
-import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
+import { repairedOverridesOf, selectorsReadBy, watchOverrideLists } from './repairedOverrides';
 import { sameHeld } from './sameLeafValue';
 import type { ScopeReach } from './scopeReset';
 import { holdersOf, optionsOf, readSelectorsOf, type SelectorSource, writtenSelectorsOf } from './selectors';
@@ -119,11 +119,10 @@ const frozenScope = createPart((scope: PrefScope): PrefScope => {
 });
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
-export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators' | 'chainOf'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
+export function resolveHeld(source: SelectorSource & Pick<SnapshotSource, 'blends' | 'validators' | 'chainOf'>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
   if (!isPrefScope(held)) return held;
-  const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
-  const order = selectors && ((path: string) => optionsOf(selectors, path));
-  return blendPref(leaf, weighScope(held, weights, autoScopes.has(held) ? undefined : prefStoredDefault(leaf), repairedOverridesOf(leaf, source.validators), order, source.chainOf), source.blends);
+  const order = (path: string) => optionsOf(source, path);
+  return blendPref(leaf, weighScope(held, weights, autoScopes.has(held) ? undefined : prefStoredDefault(leaf), repairedOverridesOf(leaf, source), order, source.chainOf), source.blends);
 }
 
 /** The option the selector at `path` itself reads in `now` with the selectors at `selection`, or weighing `weights`. It is the one `selection`
@@ -210,7 +209,7 @@ export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset,
   for (const [path, leaf] of source.leaves) {
     const value = held.get(path);
     if (isPrefScope(value)) scopes.set(path, value);
-    for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
+    for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
     const read = readSelectors.has(path) ? selectorOption(source, { held, selectorsHeld }, path, selection) : resolveHeld(source, leaf, value, weights);
     byPath.set(path, read);
     assignPrefValueAt(tree, path, read, branches);
@@ -225,6 +224,7 @@ export function createSnapshots(source: SnapshotSource, warnLocks?: () => void):
   let announced: Snapshot | null = null;
   let revision = -1;
   let records: LeafRecords = new Map();
+  const changedLists = watchOverrideLists(leaves);
   const unsetScopes = new Map<string, unknown>();
   const unsetHeld = (path: string, leaf: PrefLeaf): unknown => {
     if (!unsetScopes.has(path)) unsetScopes.set(path, pinnedUnsetHeld(source, leaf));
@@ -237,12 +237,12 @@ export function createSnapshots(source: SnapshotSource, warnLocks?: () => void):
   };
 
   /** The snapshot of `next`, keeping what `last`, the snapshot of `previous`, read from the records still the same. */
-  const build = (next: LeafRecords, previous: LeafRecords, last: Snapshot | null): Snapshot => {
+  const build = (next: LeafRecords, previous: LeafRecords, last: Snapshot | null, changedScopes?: ReadonlySet<string>): Snapshot => {
     const held = new Map<string, unknown>();
     const unset = new Set<string>();
     const auto = new Set<string>();
     for (const [path, leaf] of leaves) {
-      if (last && previous.get(path) === next.get(path)) {
+      if (last && !changedScopes?.has(path) && previous.get(path) === next.get(path)) {
         held.set(path, last.held.get(path));
         if (last.unset.has(path)) unset.add(path);
         if (last.auto.has(path)) auto.add(path);
@@ -262,12 +262,18 @@ export function createSnapshots(source: SnapshotSource, warnLocks?: () => void):
   };
 
   const current = (): Snapshot => {
-    if (snapshot && revision === cache.revision) return snapshot;
-    revision = cache.revision;
-    warnLocks?.();
-    const next = new Map([...leaves.keys()].filter((path) => cache.has(path)).map((path) => [path, cache.get(path)]));
-    if (!snapshot || !sameRecords(next, records)) {
-      snapshot = build(next, records, snapshot);
+    const changedScopes = changedLists();
+    if (changedScopes) for (const path of changedScopes) {
+      unsetScopes.delete(path);
+      autoValues.delete(path);
+    }
+    const nextRevision = cache.revision;
+    if (snapshot && revision === nextRevision && !changedScopes) return snapshot;
+    const next = revision === nextRevision ? records : new Map([...leaves.keys()].filter((path) => cache.has(path)).map((path) => [path, cache.get(path)]));
+    if (revision !== nextRevision) warnLocks?.();
+    revision = nextRevision;
+    if (!snapshot || changedScopes || !sameRecords(next, records)) {
+      snapshot = build(next, records, snapshot, changedScopes);
       announced ??= snapshot;
     }
     records = next;
@@ -326,7 +332,7 @@ export function resolveSelection(source: Omit<SnapshotSource, 'cache'>, held: Re
       return;
     }
     visiting.add(path);
-    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) if (getOwn(weights, dependency) === undefined) resolve(dependency);
+    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source))) if (getOwn(weights, dependency) === undefined) resolve(dependency);
     const read = resolveHeld(source, leaf, value, weightsUnder(selectors, selection, weights, source.admitted));
     if (!Object.hasOwn(selection, path)) select(path, options.includes(read as string) ? read : leaf.default);
     visiting.delete(path);

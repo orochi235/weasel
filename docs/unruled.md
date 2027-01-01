@@ -669,7 +669,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
   default (the fixer's call). A kind that counts `null` as a value, a paint, stores one as `{ $empty: true }` instead
   (scour fix 2059, `prefs.store` D116). `null` in an option of an unclearable pref whose default
-  is `undefined` now reads as empty, whatever its kind or `encoding`.
+  is `undefined` reads as empty when its kind treats null as absent and it has no encoding. Encoded leaves
+  preserve stored null and use `{ $empty: true }` for empty members (scour fix 2649).
 - 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
   does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
   reads as nothing stored (`prefs.store` D112).
@@ -12744,3 +12745,18 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Coordinates on transformed canvases
 
 - 2027-01-01 (scour fix 2652): Canvas point conversion uses both axes of an affine CSS transform, including rotation, skew, and reflection. Scalar client scale still describes the size of the bounding box.
+## Concurrent preference file edits
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): Preference writes keep atomic replacement and check for edits immediately before renaming. Moving the old file aside to validate it would leave a gap in which readers could see no settings file, including after a crash.
+
+## Preference file version keys
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): A version key is either the root `$version`, separated from its prefix by a non-identifier character, or belongs to a prefix explicitly opened by that adapter. Ordinary preference names can end in `$version`. Use a separator so other readers recognize the layer.
+
+## Overlapping preference reset targets
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): When multiple leaves in a reset name one storage path, the first leaf in walk order defines its reset value. Repeating the reset leaves that value in place.
+
+## Empty notices from read-only preference layers
+
+- 2027-01-01 (scour fix 2649): A migrated view can discover changes from a silent seed when the underlying cache sends an empty notice. The view reports those changes as remote when the notice has no record origin.

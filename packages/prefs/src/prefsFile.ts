@@ -15,9 +15,12 @@ export interface PrefsFileAdapter extends SyncStorageAdapter {
   readonly handEdited: true;
   /** This storage, for writes that also bring the records under `prefix` up to date. As each is made, `amend` is given the
    *  records there at that moment and those being written, by their names after the prefix, and answers what to change,
-   *  `undefined` deleting one. What it answers for one being written is stored in its place. All of it lands together or
+   *  `undefined` deleting one. The last accepted write to each key wins. An amendment can replace that write when it
+   * belongs to the same adapter. It can change an unwritten key only within its own layer, using the batch's version
+   * marker writes to determine ownership. All of it lands together or
    *  not at all: where it throws, none of the writes made for it are, and each is refused. What else it changes is told of as
-   *  another's change is. What it lists and tells of leaves out the records of a longer prefix that has a `$version` of its own. */
+   *  another's change is. What it lists and tells of leaves out the records of a longer prefix that has a `$version` of its own. End a
+   * layer prefix with a separator so adapters that have not opened that layer also recognize its version marker. */
   amending(prefix: string, amend: (found: ReadonlyMap<string, unknown>, written: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>): SyncStorageAdapter;
   /** Stop watching the file, for good. Reading and writing it still work, and a write still tells of the changes it finds. */
   close(): void;
@@ -85,7 +88,8 @@ function lookWhenChanged(path: string, seen: LastSeen): () => void {
  * with its version beside it.
  *
  * Each write reads the file again, changes its own keys, and puts a new file in its place, under a lock file beside it, so
- * two processes lose none of each other's keys, nor any a person saves meanwhile. Keys it doesn't know stay, as do the order
+ * two processes retain each other's keys, along with edits observed by the final file check. An editor that saves without
+ * taking the lock between that check and the rename can have its save overwritten. Unrelated keys stay, as do the order
  * and the layout. A linked file stays a link. The first write makes a missing one, and its directory. A read-only one is left
  * alone, and the write refused.
  *
@@ -99,7 +103,8 @@ function lookWhenChanged(path: string, seen: LastSeen): () => void {
  */
 export function prefsFile(path: string, options: { watch?: boolean } = {}): PrefsFileAdapter {
   const at = resolve(path);
-  const seen = createLastSeen();
+  const prefixes = new Set<string>();
+  const seen = createLastSeen(prefixes);
   let isWatching = options.watch ?? true;
   let stopLooking: (() => void) | undefined;
   const stop = (): void => {
@@ -107,33 +112,34 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
     stopLooking = undefined;
   };
 
-  const under = (prefix: string, records: Iterable<[string, unknown]>): [string, unknown][] => structuredClone([...records].filter(([key]) => key.startsWith(prefix)));
-  const listSync = (prefix: string): [string, unknown][] => {
+  const under = (prefix: string, records: Iterable<[string, unknown]>, owns?: (key: string) => boolean): [string, unknown][] =>
+    structuredClone([...records].filter(([key]) => key.startsWith(prefix) && (!owns || owns(key))));
+  const listed = (records: LastSeen['records'], prefix: string, layer?: AmendedLayer): [string, unknown][] => {
+    const owns = layer && layerKeysIn(records, layer.prefix, prefixes);
+    return under(prefix, records, owns);
+  };
+  const listSync = (prefix: string, layer?: AmendedLayer): [string, unknown][] => {
     const text = readText(at);
     // One that is gone may be being saved. Where it is watched, that tells whether it is.
     if (text || !seen.isThere || !stopLooking) seen.now(text)();
-    return under(prefix, seen.records);
+    return listed(seen.records, prefix, layer);
   };
-  const list = async (prefix: string): Promise<[string, unknown][]> => {
+  const list = async (prefix: string, layer?: AmendedLayer): Promise<[string, unknown][]> => {
     let text = readText(at);
     if (!text && seen.isThere) {
       await pause(SETTLE_MS);
       text = readText(at);
     }
     seen.now(text)();
-    return under(prefix, seen.records);
+    return listed(seen.records, prefix, layer);
   };
-  const set = createWrites((writes) => writeFile(at, writes, seen));
+  const set = createWrites((writes) => writeFile(at, writes, seen, prefixes));
   /** Its methods, for writes made for `layer`. */
   const storageFor = (layer?: AmendedLayer): SyncStorageAdapter => {
-    const ownOf = (records: [string, unknown][]): [string, unknown][] => {
-      const isOwn = layer && layerKeysIn(seen.records, layer.prefix);
-      return isOwn ? records.filter(([key]) => isOwn(key)) : records;
-    };
     return {
-      listSync: (prefix) => ownOf(listSync(prefix)),
-      list: async (prefix) => ownOf(await list(prefix)),
-      get: async (key) => (await list(key)).find(([each]) => each === key)?.[1],
+      listSync: (prefix) => listSync(prefix, layer),
+      list: (prefix) => list(prefix, layer),
+      get: async (key) => (await list(key, layer)).find(([each]) => each === key)?.[1],
       set: (key, value) => set(key, value, layer),
       delete: (key) => set(key, undefined, layer),
       sameStored,
@@ -148,7 +154,7 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
           } catch { /* what a read of it that follows says */ }
         }
         const unsubscribe = seen.subscribe((changes, before, now) => {
-          const own = under(prefix, layer ? layerChanges(changes, before, now, layer.prefix) : changes);
+          const own = under(prefix, layer ? layerChanges(changes, before, now, layer.prefix, prefixes) : changes);
           if (own.length > 0) on(own);
         });
         return () => {
@@ -162,7 +168,10 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
   return {
     ...storageFor(),
     handEdited: true,
-    amending: (prefix, amend) => storageFor({ prefix, amend }),
+    amending: (prefix, amend) => {
+      if (prefix !== '' && /[$\u200c\u200d\p{ID_Continue}]$/u.test(prefix)) prefixes.add(prefix);
+      return storageFor({ prefix, amend });
+    },
     close: () => {
       isWatching = false;
       stop();
