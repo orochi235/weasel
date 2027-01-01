@@ -1,0 +1,536 @@
+{
+ "run": 2656,
+ "areas": [
+  {
+   "area": "hud.host",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts",
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/hud.ts",
+        "packages/hud/src/loupe/loupeRoutes.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts",
+        "packages/hud/src/hover.ts",
+        "packages/hud/src/focusState.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts",
+        "packages/hud/src/attach.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts",
+        "packages/hud/src/hud.ts",
+        "packages/hud/src/focusState.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts",
+        "packages/hud/src/hud.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hover.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/layerDeps.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/boxShadow.ts",
+        "packages/renderer/src/dropShadow.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/boxShadow.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/dropShadow.ts",
+        "packages/paint/src/color.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/accessibleMirror.test.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/registerFont.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SurfaceCanvas.tsx",
+        "packages/hud/src/accessibleMirror.ts",
+        "packages/hud/src/domFocus.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/tool.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts",
+        "packages/hud/src/layerDeps.ts",
+        "packages/hud/src/layerDraw.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasExtension.ts",
+        "packages/core/src/canvas/useCanvasHandle.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts",
+        "packages/hud/src/tool.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts",
+        "packages/hud/src/tool.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hudEdits.fixture.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/layerDraw.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Failed attachment leaves a live layer (scour) | fixed 541dea2bcb",
+       "sha": "541dea2bcb"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Hidden HUD can reenter attachment (scour) | fixed 541dea2bcb",
+       "sha": "541dea2bcb"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Old detach unbinds a replacement host (scour) | fixed 541dea2bcb",
+       "sha": "541dea2bcb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Throwing hover-leave blocks detach (scour) | fixed 541dea2bcb",
+       "sha": "541dea2bcb"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Throwing focus callback skips mirror updates (scour) | fixed ce90c4884e",
+       "sha": "ce90c4884e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Throwing blur strands the old host (scour) | fixed 541dea2bcb",
+       "sha": "541dea2bcb"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Excluded HUD can take focus (scour) | fixed 0a08d453b8. Focus admission is recorded in `docs/unruled.md`.",
+       "sha": "0a08d453b8"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Reentrant hover delivers stale coordinates (scour) | fixed b2bf7af21f",
+       "sha": "b2bf7af21f"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Removed widget can retain focus (scour) | fixed 253ced1dce",
+       "sha": "253ced1dce"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Blur can reinsert a widget during disposal (scour) | fixed 253ced1dce",
+       "sha": "253ced1dce"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Removing a painter leaves stale drawing (scour) | fixed 24269b7a45",
+       "sha": "24269b7a45"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Outer shadow darkens a translucent face (scour) | fixed b79d69b3b9. Each outer shadow builds and renders a clipping outline.",
+       "sha": "b79d69b3b9"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Inset shadows use the left border for every corner (scour) | fixed ee153cab7b. The clip and each blur ring compute two radii per corner. The geometry choice is recorded in `docs/unruled.md`.",
+       "sha": "ee153cab7b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Wide CSS color throws in a blurred shadow (scour) | fixed c8b13af533. The sRGB gamut mapping choice is recorded in `docs/unruled.md`.",
+       "sha": "c8b13af533"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Mirror stays in the old shadow root (scour) | fixed 8f57b83a3c. The frame subscription checks the accessibility DOM against the canvas tree and document.",
+       "sha": "8f57b83a3c"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] One lazy font failure logs twice (scour) | fixed 2114e5b74c",
+       "sha": "2114e5b74c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Grouped option points from the wrong owner (scour) | fixed 66cbbc4b1b",
+       "sha": "66cbbc4b1b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Author-named leaf loses its accessible name (scour) | fixed 66cbbc4b1b",
+       "sha": "66cbbc4b1b"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Default canvas role fails to expose active descendants (scour) | fixed d97440910b. The `application` role choice is recorded in `docs/unruled.md`.",
+       "sha": "d97440910b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Wheel delivery and hit testing disagree on the point (scour) | fixed a3194b4dca",
+       "sha": "a3194b4dca"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Disposed widget intercepts input (scour) | fixed 9f7b8ab35e. Drawing and dependency collection read each visible widget’s disposal state.",
+       "sha": "9f7b8ab35e"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Wheel-only overlay hides the button cursor (scour) | fixed c5c1f27873",
+       "sha": "c5c1f27873"
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] View marker takes a press after HUD focus moves (scour) | question (May `CanvasExtensionApi` expose the dispatcher’s resolved primary press before the action runs?) The proposed observer changes a published type, and the current HUD listener cannot see marker routing.",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "question",
+       "line": "[D59] HUD focus moves on a DOM control press (scour) | question (May the same canvas observer report only admitted presses?) The dispatcher can leave the press to the control after the HUD’s raw listener has already acted.",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "question",
+       "line": "[D64] Second touch moves focus during a pinch (scour) | question (May the same canvas observer run after gesture recognition?) The raw listener sees a second touch even when the recognizer withholds its press.",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Edit fixture sends local points as client coordinates (scour) | fixed fa0441d4e8",
+       "sha": "fa0441d4e8"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Reused dependency array freezes drawing (scour) | fixed 359ea0c983. Caches retain one snapshot per entry and copy changed lists. HUD comparisons also run when another input has already invalidated the drawing.",
+       "sha": "359ea0c983"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2656-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6257,
+       "total": 6257
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.8344757793103446,
+     "minutes": 32.519365517241376
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.planes",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Earlier trail points use current parallax factors (scour) | fixed d5454ef588. Sampling after scene changes can scan the layer stack and retain a map per distinct factor configuration for the drag. The sample-time rule is recorded in `docs/unruled.md`.",
+       "sha": "d5454ef588"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Enabling parallax rebases the press (scour) | fixed d5454ef588. Shares D16’s drag-scoped snapshots.",
+       "sha": "d5454ef588"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Live trail samples keep the old map (scour) | fixed d5454ef588. Shares D16’s drag-scoped snapshots.",
+       "sha": "d5454ef588"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Gate checks a different plane from the action (scour) | fixed 3dd6f74e82",
+       "sha": "3dd6f74e82"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2656-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6257,
+       "total": 6257
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6390792965517241,
+     "minutes": 5.419894252873562
+    }
+   ]
+  },
+  {
+   "area": "kernel3d.test-fixtures",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/pbt.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Fractional property run count is accepted (scour) | fixed 6edf955a83. Throwaway probe pass.",
+       "sha": "6edf955a83"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2656-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6257,
+       "total": 6257
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.15976982413793103,
+     "minutes": 1.3549735632183906
+    }
+   ]
+  }
+ ],
+ "commit": "1e99f7e2a383c076ccd79b9254579ab8358bcb8b",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T12:00:53.072Z"
+}
