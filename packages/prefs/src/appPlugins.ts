@@ -1,6 +1,6 @@
 // The app's own Vite plugins, for an environment that loads a module as the app's client does.
 
-import type { Plugin, PluginContext, PluginOption, ResolvedConfig } from 'vite';
+import type { Plugin, PluginOption, ResolvedConfig } from 'vite';
 
 /** The plugins `option` holds, however nested. */
 export async function flatPlugins(option: PluginOption): Promise<Plugin[]> {
@@ -17,7 +17,7 @@ export function trackClientPlugin(plugin: Plugin): void {
   const apply = plugin.applyToEnvironment;
   if (!apply || tracked.has(plugin)) return;
   tracked.add(plugin);
-  const track: NonNullable<Plugin['applyToEnvironment']> = function (environment) {
+  const track: NonNullable<Plugin['applyToEnvironment']> = function (this: Plugin, environment) {
     if (environment.name !== 'client') return apply.call(this, environment);
     return remember(apply.call(this, environment));
   };
@@ -32,16 +32,19 @@ export function trackClientPlugin(plugin: Plugin): void {
 }
 
 type LoadingHook = NonNullable<Plugin['resolveId' | 'load' | 'transform']>;
+type HookHandler<H> = H extends { handler: infer Handler } ? Handler : H;
+type LoadingContext = ThisParameterType<HookHandler<LoadingHook>>;
 
 function clientHook<H extends LoadingHook>(hook: H | undefined, config: ResolvedConfig): H | undefined {
   if (hook === undefined) return undefined;
   const handler = typeof hook === 'function' ? hook : hook.handler;
+  const clientConfig = { ...config, ...config.environments.client };
   const wrapped = new Proxy(handler, {
-    apply(target, context: PluginContext, args: unknown[]) {
+    apply(target, context: LoadingContext, args: unknown[]) {
       const environment = new Proxy(context.environment, {
         get(inline, key) {
           if (key === 'name') return 'client';
-          if (key === 'config') return { ...config, ...config.environments.client };
+          if (key === 'config') return clientConfig;
           if (key === 'getTopLevelConfig') return () => config;
           const value: unknown = Reflect.get(inline, key, inline);
           return typeof value === 'function' ? value.bind(inline) : value;

@@ -282,10 +282,12 @@ export function createPrefsStore<S extends PrefGroup>(
   };
   const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;
   const warnLocks = ignoredLocksWarning();
-  const snapshots = several ?? createSnapshots(source, () => {
-    const layer = layersNow()[0]!;
+  const warnSingleLayer = (): void => {
+    const layer = opened.layers[0]!;
     warnLocks(layer, layer.cache);
-  });
+  };
+  if (!several) warnSingleLayer();
+  const snapshots = several ?? createSnapshots(source, warnSingleLayer);
   const { current } = snapshots;
   const layered = layerQueries(source, snapshots, layersNow);
   const seenBy = (read: { layer?: string } | undefined) => (read?.layer === undefined ? current() : layered.from(read.layer));

@@ -240,7 +240,7 @@ it('uses legacy selector options and the store’s repaired proposals in scoped 
   const schema = pref.group('Prefs', {
     mode: pref.enum('Mode', 'dark', ['dark', 'light']),
     legacy: pref.enum('Legacy', 'a', ['a', 'b']),
-    gap: pref.number('Gap', 4, { scopes: [{ selector: 'mode', overrides: { light: 20 } }] }),
+    gap: pref.number('Gap', 4, { scopes: [{ selector: 'mode', overrides: { dark: 4, light: 20 } }] }),
   });
   const initial: [string, unknown][] = [['gap', { $by: 'mode', $in: {
     dark: { $by: 'legacy', $in: { a: 5, b: 6 } },
