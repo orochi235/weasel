@@ -11,7 +11,7 @@
  * and hands it to `step` as pinned so the producer can hold its neighbors
  * against it.
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLatest, useVisibleRaf, type VisibleRaf } from '@weasel-js/react';
 import type { NodeId, PoseHold, Scene } from '../../core/scene/types';
 
@@ -210,6 +210,11 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     requestFrame: opts.requestFrame,
     cancelFrame: opts.cancelFrame,
   });
+
+  useLayoutEffect(() => {
+    const run = current.current;
+    if (run?.held && run.held.scene !== opts.scene) release(run);
+  }, [opts.scene]);
 
   useEffect(() => {
     mounted.current = true;
