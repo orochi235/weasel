@@ -2,6 +2,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { liveSources, subscribeToSources } from './redrawSource';
 
 describe('subscribeToSources', () => {
+  it('keeps each listener on the sources read when it subscribed', () => {
+    const first = vi.fn(() => vi.fn());
+    const second = vi.fn(() => vi.fn());
+    let source = { subscribe: first };
+    const subscribe = subscribeToSources(() => [source]);
+    const one = vi.fn();
+    const two = vi.fn();
+    const offOne = subscribe(one);
+    source = { subscribe: second };
+    const offTwo = subscribe(two);
+    expect(first).toHaveBeenCalledExactlyOnceWith(one);
+    expect(first.mock.results[0]?.value).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledExactlyOnceWith(two);
+    offOne();
+    offTwo();
+  });
+
   it('undoes the subscriptions it made when a later source throws on subscribe', () => {
     const live = new Set<string>();
     const source = (id: string) => ({ subscribe: () => { live.add(id); return () => live.delete(id); } });

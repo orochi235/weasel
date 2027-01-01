@@ -16,7 +16,11 @@ export type MaybeRedrawSource = { subscribe?: RedrawSource['subscribe'] };
 export function subscribeToSources(
   sources: readonly MaybeRedrawSource[] | (() => readonly MaybeRedrawSource[]),
 ): RedrawSource['subscribe'] {
-  return typeof sources === 'function' ? liveSources(sources).subscribe : liveSources(() => sources).subscribe;
+  return (listener) => {
+    const entry: Listening = { listener, offs: new Map() };
+    attach(entry, new Set(typeof sources === 'function' ? sources() : sources));
+    return () => close(entry);
+  };
 }
 
 /** A subscription that follows a layer's sources as they change. */
@@ -43,6 +47,12 @@ function offAll(offs: Iterable<() => void>): void {
     try { off(); } catch (error) { failure ??= { error }; }
   }
   if (failure) throw failure.error;
+}
+
+function close(entry: Listening): void {
+  const offs = [...entry.offs.values()];
+  entry.offs.clear();
+  offAll(offs);
 }
 
 /** Subscribe `to`'s sources that `entry` does not hold yet; a throw undoes
@@ -108,9 +118,7 @@ export function liveSources(read: () => readonly MaybeRedrawSource[]): LiveSourc
       return () => {
         if (!listening.delete(entry)) return;
         if (listening.size === 0) attached = null;
-        const offs = [...entry.offs.values()];
-        entry.offs.clear();
-        offAll(offs);
+        close(entry);
       };
     },
     reconcile,
