@@ -6,6 +6,7 @@
  * and widens to take in any other.
  */
 import { maxOf, minOf } from '@weasel-js/geom';
+import { crossInset } from '../cluster';
 import type { Graph, GraphCluster } from '../graph';
 import { extent, type LayoutAxes } from '../layout';
 import { clusterSpans } from './clusterSpans';
@@ -81,65 +82,108 @@ export function settleAcross(input: AcrossInput): Map<string, number> | undefine
  * pin moves as one to put its first pin in place, and is laid out inside the
  * same way, so a second pin elsewhere widens it.
  */
-function settleLevel(ctx: Context, ids: readonly string[], depth: number, pref: ReadonlyMap<string, number>, out: Map<string, number>, ordered?: readonly string[]): boolean {
-  const { held, nodeGap: gap } = ctx.input;
+function settleLevel(
+  ctx: Context, ids: readonly string[], depth: number, pref: ReadonlyMap<string, number>,
+  out: Map<string, number>, ordered?: readonly string[], window = OPEN,
+): boolean {
+  const { nodeGap: gap } = ctx.input;
   const { items, byRank } = itemsAt(ctx, ids, depth, pref);
-  for (const item of items) {
-    const pin = item.members.find((id) => held.has(id));
-    if (pin === undefined) continue;
-    if (item.cluster === undefined) {
-      item.fixed = held.get(pin)!;
-      continue;
-    }
-    const shift = held.get(pin)! - pref.get(pin)!;
-    const shifted = new Map(pref);
-    for (const id of item.members) shifted.set(id, pref.get(id)! + shift);
-    if (!settleLevel(ctx, item.members, depth + 1, shifted, out, item.cluster.ordered)) return false;
-    Object.assign(item, spanOf(ctx, item.cluster, item.members, out));
-    item.fixed = item.pref;
-  }
-  const xs = items.map((it) => it.fixed ?? it.pref);
+  if (!settlePinnedItems(ctx, items, byRank, depth, pref, out, window)) return false;
+  const xs = items.map((it) => it.fixed ?? Math.min(window.hi - it.width, Math.max(window.lo, it.pref)));
   const center = (i: number) => xs[i]! + items[i]!.width / 2;
   const position = new Map(ordered?.map((id, i) => [id, i]));
   const priority = (i: number) => position.get(items[i]!.cluster?.id ?? items[i]!.members[0]!) ?? Infinity;
   const order = byRank.map((list) => [...list].sort((p, q) => (priority(p) - priority(q)) || center(p) - center(q) || p - q));
-  squeeze(items, order, xs, gap);
+  squeeze(items, order, xs, gap, window);
   if (ordered === undefined) {
-    placeTall(items, order, xs, gap);
+    placeTall(items, order, xs, gap, window);
   }
   for (const list of order) {
-    if (ordered === undefined && !clear(items, list, xs, gap)) jump(items, list, xs, gap);
+    if (ordered === undefined && (!clear(items, list, xs, gap) || !list.every((i) => fits(window, xs[i]!, items[i]!.width)))) {
+      jump(items, list, xs, gap, window);
+    }
     if (!clear(items, list, xs, gap)) return false;
     if (ordered !== undefined && list.some((i, k) => k > 0 && center(i) < center(list[k - 1]!) - EPS)) return false;
   }
   for (const [i, item] of items.entries()) {
+    if (!fits(window, xs[i]!, item.width)) return false;
     if (item.fixed !== undefined && item.cluster !== undefined) continue;
     for (const id of item.members) out.set(id, item.fixed !== undefined ? item.fixed : pref.get(id)! + xs[i]! - item.pref);
   }
   return true;
 }
 
-function placeTall(items: readonly Item[], order: readonly number[][], xs: number[], gap: number): void {
+const OPEN: Block = { lo: -Infinity, hi: Infinity };
+
+function fits(window: Block, lo: number, width: number): boolean {
+  return lo >= window.lo - EPS && lo + width <= window.hi + EPS;
+}
+
+/** A pinned column can use the room on its side of every outside pin it shares a rank with. */
+function settlePinnedItems(
+  ctx: Context, items: Item[], byRank: readonly number[][], depth: number, pref: ReadonlyMap<string, number>,
+  out: Map<string, number>, window: Block,
+): boolean {
+  const { held, nodeGap: gap, axes } = ctx.input;
+  const hulls = new Map<number, Block>();
+  for (const [i, item] of items.entries()) {
+    const pins = item.members.filter((id) => held.has(id));
+    if (pins.length === 0) continue;
+    if (!item.cluster) item.fixed = held.get(pins[0]!)!;
+    const { pref: lo, width } = spanOf(ctx, item.cluster, pins, held);
+    hulls.set(i, { lo, hi: lo + width });
+  }
+  for (const [i, hull] of hulls) {
+    const item = items[i]!;
+    const cluster = item.cluster;
+    if (!cluster) continue;
+    let { lo, hi } = window;
+    const neighbors = new Set(byRank.filter((rank) => rank.includes(i)).flat());
+    for (const j of neighbors) {
+      if (i === j) continue;
+      const other = hulls.get(j);
+      if (!other) continue;
+      if (other.hi + gap <= hull.lo + EPS) lo = Math.max(lo, other.hi + gap);
+      else if (other.lo - gap >= hull.hi - EPS) hi = Math.min(hi, other.lo - gap);
+      else return false;
+    }
+    const pin = item.members.find((id) => held.has(id))!;
+    const shift = held.get(pin)! - pref.get(pin)!;
+    const shifted = new Map(pref);
+    for (const id of item.members) shifted.set(id, pref.get(id)! + shift);
+    const inset = crossInset(cluster.inset, axes);
+    if (!settleLevel(ctx, item.members, depth + 1, shifted, out, cluster.ordered, { lo: lo + inset.lo, hi: hi - inset.hi })) return false;
+    Object.assign(item, spanOf(ctx, cluster, item.members, out));
+    if (!fits({ lo, hi }, item.pref, item.width)) return false;
+    item.fixed = item.pref;
+    hulls.set(i, { lo: item.pref, hi: item.pref + item.width });
+  }
+  return true;
+}
+
+function placeTall(items: readonly Item[], order: readonly number[][], xs: number[], gap: number, window: Block): void {
   for (const [i, item] of items.entries()) {
     if (item.fixed !== undefined || !item.tall) continue;
     const neighbors = new Set(order.filter((rank) => rank.includes(i)).flat());
     neighbors.delete(i);
     const blocks = blocksOf(items, [...neighbors], xs, gap);
-    const lo = jumpPast(xs[i]!, item.width, blocks, -1);
-    const hi = jumpPast(xs[i]!, item.width, blocks, 1);
-    xs[i] = Math.abs(lo - item.pref) < Math.abs(hi - item.pref) ? lo : hi;
+    const lo = jumpPast(Math.min(xs[i]!, window.hi - item.width), item.width, blocks, -1);
+    const hi = jumpPast(Math.max(xs[i]!, window.lo), item.width, blocks, 1);
+    if (!fits(window, lo, item.width)) xs[i] = hi;
+    else if (!fits(window, hi, item.width) || Math.abs(lo - item.pref) < Math.abs(hi - item.pref)) xs[i] = lo;
+    else xs[i] = hi;
   }
 }
 
 /** Pushed clear of what comes before, then pulled clear of what comes after,
  *  past every held item's far edge rather than only the neighbor's. A column
  *  takes the furthest any of its ranks asks for, so repeat until none moves. */
-function squeeze(items: readonly Item[], order: readonly number[][], xs: number[], gap: number): void {
+function squeeze(items: readonly Item[], order: readonly number[][], xs: number[], gap: number, window: Block): void {
   const free = (i: number) => items[i]!.fixed === undefined;
   for (let moved = true, pass = 0; moved && pass <= items.length; pass++) {
     moved = false;
     for (const list of order) {
-      let edge = -Infinity;
+      let edge = window.lo;
       for (const i of list) {
         if (free(i) && xs[i]! < edge - EPS) [xs[i], moved] = [edge, true];
         edge = Math.max(edge, xs[i]! + items[i]!.width + gap);
@@ -149,7 +193,7 @@ function squeeze(items: readonly Item[], order: readonly number[][], xs: number[
   for (let moved = true, pass = 0; moved && pass <= items.length; pass++) {
     moved = false;
     for (const list of order) {
-      let edge = Infinity;
+      let edge = window.hi + gap;
       for (const i of [...list].reverse()) {
         const most = edge - items[i]!.width - gap;
         if (free(i) && xs[i]! > most + EPS) [xs[i], moved] = [most, true];
@@ -234,13 +278,13 @@ function jumpPast(start: number, width: number, blocks: readonly Block[], dir: 1
 }
 
 /** Place the free items in this rank past its fixed items and spanning columns. */
-function jump(items: readonly Item[], list: readonly number[], xs: number[], gap: number): void {
+function jump(items: readonly Item[], list: readonly number[], xs: number[], gap: number, window: Block): void {
   const movable = (i: number) => items[i]!.fixed === undefined && !items[i]!.tall;
   const blocks = blocksOf(items, list.filter((i) => !movable(i)), xs, gap);
   const free = list.filter(movable);
   const along = (dir: 1 | -1): number[] => {
     const out: number[] = [];
-    let cursor = dir * -Infinity;
+    let cursor = dir === 1 ? window.lo : window.hi;
     for (const i of dir === 1 ? free : [...free].reverse()) {
       const width = items[i]!.width;
       const start = dir === 1 ? Math.max(items[i]!.pref, cursor) : Math.min(items[i]!.pref, cursor - width);
@@ -250,7 +294,8 @@ function jump(items: readonly Item[], list: readonly number[], xs: number[], gap
     }
     return out;
   };
-  const cost = (ys: number[]) => free.reduce((sum, i) => sum + Math.abs(ys[i]! - items[i]!.pref), 0);
+  const cost = (ys: number[]) => free.reduce((sum, i) =>
+    fits(window, ys[i]!, items[i]!.width) ? sum + Math.abs(ys[i]! - items[i]!.pref) : Infinity, 0);
   const up = along(1);
   const down = along(-1);
   const best = cost(up) <= cost(down) ? up : down;

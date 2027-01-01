@@ -64,3 +64,14 @@ it('keeps authored cluster order when placing pinned and free members', () => {
   expect(settle(nodes, clusters, { a: 0, b: -100 })).toBeUndefined();
   expect(settle(nodes, clusters, { b: -100 })?.get('a')).toBeLessThan(-100);
 });
+
+it.each([1, -1])('moves a free member away from an outside pin on side %i', (direction) => {
+  const c = node('c', 0, 'C');
+  const d = node('d', direction * 100, 'C');
+  const p = node('p', direction * 150);
+  const clusters = [{ id: 'C', members: ['c', 'd'], inset: INSET }];
+  const out = settle([c, d, p], clusters, { c: 0, p: p.bounds.x });
+  expect(out?.get('c')).toBe(0);
+  expect(out?.get('p')).toBe(p.bounds.x);
+  expect(out?.get('d')).toBe(-direction * 100);
+});
