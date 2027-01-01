@@ -486,7 +486,7 @@
    column's controls start at one x. */
 :is(.railLayout, .columnsLayout)[data-across='2'] .row > :first-child {
   flex: 1 0 40%;
-  min-inline-size: max-content;
+  min-inline-size: fit-content;
   max-inline-size: 100%;
 }
 
