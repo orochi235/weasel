@@ -234,6 +234,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     slept: false,
     rated: false,
     written: at && at.duration !== undefined ? duration : null,
+    durationOverridden: false,
     wakeFired: false,
     seekable,
     owed: null,

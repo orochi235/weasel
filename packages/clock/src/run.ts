@@ -27,6 +27,7 @@ export interface Run {
   /** The duration last written to `Clock.duration`, or a reopened record's, which an override naming no duration and
    *  a declaration keeping its duration leave in force; null for none since the declaration. */
   written: number | null;
+  durationOverridden: boolean;
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
@@ -109,7 +110,7 @@ export function change(run: Run, hub: Hub): void {
 export function setDuration(run: Run, hub: Hub, next: number): void {
   checkDuration(next);
   run.written = next;
-  if (next === run.duration) return;
+  if (run.durationOverridden || next === run.duration) return;
   if (run.seekable && Number.isFinite(run.duration) && Number.isFinite(next)) {
     const ended = run.elapsed >= run.span;
     const pass = passAt(run);
@@ -181,6 +182,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
     run.refit();
     standAt(run, to, was);
   }
+  run.durationOverridden = override?.duration !== undefined;
   commit();
   change(run, hub);
   hub.subs.emit();

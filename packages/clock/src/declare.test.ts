@@ -300,3 +300,14 @@ it.each(['loop write', 'declaration'])('keeps a rounded pass end exact after a %
   expect(h.clock.elapsed).toBe(2 * duration);
   expect(h.clock.ended).toBe(true);
 });
+
+it('keeps the effective duration until the duration override is lifted', () => {
+  const h = createClock({ duration: 100 });
+  h.override({ duration: 200 });
+  h.clock.duration = 300;
+  expect(h.clock.duration).toBe(200);
+  h.declare({ duration: 100 });
+  expect(h.clock.duration).toBe(200);
+  h.override(null);
+  expect(h.clock.duration).toBe(300);
+});

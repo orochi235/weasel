@@ -13048,3 +13048,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
   motion of its override targets even if another animator is moving them. Override subscribers
   hear the cleanup once before the owner silently clears any overrides they wrote in reply.
+
+## Duration writes under clock overrides
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, clock D54): A duration write stays underneath an active
+  duration override until the override is lifted. A write that ends the override was the alternative.
