@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { PropertyField, PropertyList, RowScope } from '@weasel-js/ui/components/Properties';
+import { PropertyField, PropertyList, PropertyRow, RowScope } from '@weasel-js/ui/components/Properties';
 
 // Where a row's message lands is a layout question, so only a real browser can answer it.
 
@@ -62,4 +62,11 @@ test.each([
   const parts = [...row.querySelectorAll('input')];
   expect(parts.length).toBeGreaterThan(1);
   for (const part of parts) expect(box(message).top).toBeGreaterThanOrEqual(box(part).bottom - 0.5);
+});
+
+test('a native control keeps the row name and receives its error as a description', () => {
+  render(<RowScope error="Needs a name"><PropertyRow label="Name"><input /></PropertyRow></RowScope>);
+  const control = screen.getByRole('textbox', { name: 'Name' });
+  expect(control).toHaveAccessibleDescription('Needs a name');
+  expect(control).toHaveAttribute('aria-invalid', 'true');
 });

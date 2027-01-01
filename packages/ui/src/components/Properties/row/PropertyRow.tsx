@@ -6,6 +6,7 @@ import { RowPropertyHelp } from '../rowParts/PropertyHelp';
 import { drawn } from '../../MotifFrame/root';
 import { buttonKeys, ResetControl } from '../rowParts/ResetControl';
 import { useRowError } from '../rowParts/rowError';
+import { useNativeRowError } from '../rowParts/useNativeRowError';
 import { ROW_READOUT_ATTR } from '../rowParts/rowHelp';
 import { NOT_THE_CONTROL } from '../rowParts/resetFocus';
 import { InsideRow, useRowState } from '../rowParts/rowScope';
@@ -161,6 +162,7 @@ export function PropertyRow(props: PropertyRowProps) {
   );
   const { invalid, describedBy, message } = useRowError(error);
   const told = joined(note ? helpId : undefined, describedBy);
+  useNativeRowError(rowEl, labelEl, `[${ROW_ATTR}]`, labelId, group ? undefined : describedBy);
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
   const { target, claim, arrived } = useRowLabelTarget(rowEl, group ? undefined : htmlFor);
   const field = useMemo(
