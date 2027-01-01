@@ -130,7 +130,7 @@ function bindInput(
   });
   const accepts = (event: Event) => acceptsSurfaceInput(canvas, event);
   const listeners = listenerSet(accepts);
-  const last = lastInputPoint(core, listeners, channels.wheel);
+  const last = lastInputPoint(core, listeners, { wheel: !channels.wheel, move: !channels.pointer || channels.hover === false });
   const atLastPoint = last.run;
   const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
   const pinch = webkitPinchInput(core, last.record);
@@ -169,11 +169,7 @@ function bindInput(
     src.context().keymaps?.closeAll();
   };
 
-  const unregisterReset = canvas ? registerSurfaceReset(canvas, () => {
-    onWindowBlur();
-    held?.clear();
-    presence?.clear();
-  }) : null;
+  const unregisterReset = bindInputReset(canvas, onWindowBlur, held, presence);
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core, atLastPoint) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
@@ -222,6 +218,18 @@ function bindInput(
     src.context().keymaps?.closeAll();
   };
   return { reach: tracked.reach, detach, wheel };
+}
+
+function bindInputReset(
+  canvas: HTMLElement | null, onWindowBlur: () => void,
+  held: ReturnType<typeof heldPointers> | null, presence: PointerPresence | undefined,
+): (() => void) | null {
+  if (!canvas) return null;
+  return registerSurfaceReset(canvas, () => {
+    onWindowBlur();
+    held?.clear();
+    presence?.clear();
+  });
 }
 
 /** The key channel's listeners: keydown where `keyboard` says, keyup on the window. */

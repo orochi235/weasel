@@ -7,7 +7,7 @@ export type RecordInputPoint = (
   clientX: number, clientY: number, route?: SavedRoute,
 ) => void;
 
-export function lastInputPoint(core: DispatchCore, listeners: ListenerSet, wheel: boolean) {
+export function lastInputPoint(core: DispatchCore, listeners: ListenerSet, fallback: { wheel: boolean; move: boolean }) {
   let point: InputPoint | undefined;
   const record: RecordInputPoint = (clientX, clientY, route = core.saveRoute()) => {
     point = { clientX, clientY, route };
@@ -23,8 +23,10 @@ export function lastInputPoint(core: DispatchCore, listeners: ListenerSet, wheel
       core.restoreRoute(route, true);
     }
   };
-  for (const type of ['pointerover', 'pointerdown', 'pointermove']) listeners.on(core.canvas, type, sample, true);
-  if (!wheel) listeners.on(core.canvas, 'wheel', sample, true);
+  listeners.on(core.canvas, 'pointerover', sample, true);
+  listeners.on(core.canvas, 'pointerdown', sample, true);
+  if (fallback.move) listeners.on(core.canvas, 'pointermove', sample, true);
+  if (fallback.wheel) listeners.on(core.canvas, 'wheel', sample, true);
 
   return {
     record,
