@@ -41,6 +41,10 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
     if (layer!.cache.writable) settleLateLocks(layer!.cache, version);
     return layer;
   };
+  const mayLockPath = (name: string, path: string): boolean => {
+    const leaf = leaves.get(path);
+    return leaf ? mayHold(leaf, name) : leavesUnder(leaves.keys(), path).some((each) => mayHold(leaves.get(each), name));
+  };
   const editFile = ({ cache }: StoreLayer, paths: readonly string[], isLocked: boolean): boolean => {
     const edit = (cache as FileLockEdits)[EDIT_FILE_LOCKS];
     if (!edit) return false;
@@ -60,7 +64,7 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
       if (!layer) return;
       const had = locksIn(layer.cache);
       const eligible = listOf(paths).filter((path) => {
-        if (leavesUnder(leaves.keys(), path).some((each) => mayHold(leaves.get(each), name))) return true;
+        if (mayLockPath(name, path)) return true;
         warn(`there is no leaf at or under "${path}" that the layer "${name}" may hold; ignoring the lock`);
         return false;
       });
@@ -78,8 +82,7 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
       if (!editFile(layer, given, false) && (!layer.cache.writable || had.some((path) => given.includes(path)))) store(layer, left, given);
       for (const path of given) {
         const over = left.find((lock) => isLockedBy([lock], path));
-        if (over !== undefined && !leavesUnder(leaves.keys(), path).some((each) => mayHold(leaves.get(each), name))) continue;
-        if (over !== undefined) warn(`"${path}" stays locked by the layer "${name}", which locks ${over === '' ? 'every leaf' : `"${over}"`}`);
+        if (over !== undefined && mayLockPath(name, path)) warn(`"${path}" stays locked by the layer "${name}", which locks ${over === '' ? 'every leaf' : `"${over}"`}`);
       }
     },
   };
