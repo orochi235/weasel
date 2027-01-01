@@ -402,6 +402,8 @@ describe('createPixelsSource', () => {
     });
 
     it('once the story is edited, which closes the shot, and drops a capture still being taken', async () => {
+      vi.useFakeTimers();
+
       const { posts, rev, source } = start();
       const got = source.capture!(request(50));
       await settle();
