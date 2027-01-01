@@ -136,12 +136,13 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     if (!edit) return null;
     let drawn = false;
     return editRun(edit, (at, { modifiers }) => {
+      const to = at.x === press.at.x ? edit.from : place(at.x, modifiers.alt);
+      if (to === null) return null;
+      const next = 'range' in to && 'bands' in to ? rangeOf(to) : to;
+      if (!drawn && deepEqual(next, edit.from)) return null;
       if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: edge === 'min' ? min : max }, axis: [min, max] });
       drawn = true;
-      // Back at the press is back at the start, however far off the end's own place the press landed.
-      if (at.x === press.at.x) return edit.from;
-      const to = place(at.x, modifiers.alt);
-      return to && rangeOf(to);
+      return next;
     });
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
