@@ -236,3 +236,16 @@ it('tries the next binding after a required dep throws', () => {
     report.mockRestore();
   }
 });
+
+it('keeps the hold’s own grouped tuning through the release of a UI hold, read afresh', () => {
+  let size = 1;
+  const run = vi.fn();
+  const preview = vi.fn();
+  const r = rig(immediate(run, { preview }));
+  r.registry.tune(holdPreviewId('a'), { params: () => ({ brush: { size } }) });
+  const control = r.registry.begin(holdPreviewId('a'), { brush: { op: 'union' } })!;
+  expect(preview.mock.calls[0]?.[1]).toEqual({ brush: { size: 1, op: 'union' } });
+  size = 2;
+  control.end('commit');
+  expect(run.mock.calls[0]?.[1]).toEqual({ brush: { size: 2, op: 'union' } });
+});

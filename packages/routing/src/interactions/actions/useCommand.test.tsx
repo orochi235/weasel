@@ -110,6 +110,22 @@ describe('useCommand', () => {
     expect((node.child as { parent: unknown }).parent).toBe(node);
   });
 
+  it('registers a new binding when the topology of a cyclic param changes', () => {
+    type Link = { next?: Link };
+    const short: Link = {};
+    short.next = short;
+    const long: Link = { next: { next: undefined } };
+    long.next!.next = long;
+    const options = (node: Link): CommandOptions => ({
+      keys: { spec: { kind: 'key', key: 'c' }, opts: { params: { node } } },
+    });
+    const { found, rerender } = mount({ label: 'A', run: () => {}, options: options(short) });
+    rerender({ label: 'A', run: () => {}, options: options(long) });
+    const { node } = actionBindings(found()!).at(0)?.opts?.params as { node: Link };
+    expect(node.next).not.toBe(node);
+    expect(node.next?.next).toBe(node);
+  });
+
   it('does not re-register for an inline icon with a mark, equal by value', () => {
     const { found, rerender } = mount({ label: 'A', run: () => {}, options: { icon: { name: toIconRef('ui:layers')!, mark: toIconRef('ui:markAdd')! } } });
     const before = found();

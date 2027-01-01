@@ -9,7 +9,7 @@ import { validateActionBindings, validateActionId, validateActionDefaultBinding,
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
-import { keepsParams, tuneAction, tunedParams, underFirst, withRunSnapshot, type ActionTuning } from './tuning';
+import { keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
@@ -17,7 +17,7 @@ import { heldActionId, holdingLive } from './holdPreview';
 import { eligibleNow } from '../dispatcher/routes/ranking';
 import { createScopeOperationHost, depsFor } from './scopeOperationHost';
 import type { ActionEnabledResult } from './actionEnabled';
-import { eligibleViewFor, enabledFor } from './runGates';
+import { eligibleViewFor, enabledFor, withRunParams } from './runGates';
 
 /**
  * One node of the actions tree: the actions registered at it, over its
@@ -230,7 +230,12 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   }
 
   runState(action: Action, params?: Readonly<Record<string, unknown>>): ActionEnabledResult & { ineligible?: true } {
-    return this.start().readRun(action, params).state;
+    try {
+      return withRunParams(action, params, (resolved) => this.start().readRun(action, resolved).state);
+    } catch (err) {
+      console.error(`weasel ActionsRegistry: action "${action.id}" threw during admission`, err);
+      return { enabled: false };
+    }
   }
 
   private readRun(action: Action, params?: Readonly<Record<string, unknown>>, preview = false): {
@@ -250,7 +255,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     try {
       const action = leaf.resolve(id);
       if (action?.invoker?.timing !== 'ongoing') return null;
-      return withRunSnapshot(action, params, (resolved) => {
+      return withRunParams(action, params, (resolved) => {
         const { state, deps, dispatcher } = leaf.readRun(action, resolved);
         return state.enabled && deps && dispatcher ? { action, deps, dispatcher, startParams: resolved === params ? undefined : resolved } : null;
       });
@@ -298,9 +303,9 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const leaf = this.start();
       try {
         const a = leaf.resolve(id);
-        if (a?.invoker?.timing !== 'immediate') return false;
-        const { invoker } = a;
-        return withRunSnapshot(a, params, (resolved) => {
+        const invoker = a?.invoker;
+        if (!a || invoker?.timing !== 'immediate') return false;
+        return withRunParams(a, params, (resolved) => {
           const { state, deps } = leaf.readRun(a, resolved);
           return state.enabled && deps !== undefined && invoker.run(deps, resolved) !== 'pass';
         });
@@ -312,11 +317,15 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     preview: <Id extends string>(id: Id, given?: InvokeParams<Id>) => {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
-      const action = leaf.resolve(id);
-      return showPreview(action, (show, live) => withRunSnapshot(live, params, (resolved) => {
-        const { state, deps } = leaf.readRun(live, resolved, true);
-        return state.enabled && deps ? show(deps, resolved) : undefined;
-      }));
+      try {
+        return showPreview(leaf.resolve(id), (show, live) => withRunParams(live, params, (resolved) => {
+          const { state, deps } = leaf.readRun(live, resolved, true);
+          return state.enabled && deps ? show(deps, resolved) : undefined;
+        }));
+      } catch (err) {
+        console.error(`weasel ActionsRegistry: preview of "${id}" threw`, err);
+        return () => {};
+      }
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),

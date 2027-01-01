@@ -271,3 +271,17 @@ describe('invokedParams', () => {
       .toEqual({ fill: { color: 'red', opacity: 0.5 }, by: 1 });
   });
 });
+
+
+it('merges cyclic branches without splitting their shared pointers', () => {
+  type Link = { next?: Link; below?: number; above?: number };
+  const lower: Link = { below: 1 };
+  const upper: Link = { above: 2 };
+  lower.next = lower;
+  upper.next = upper;
+  const values = tunedParams([{ params: { node: lower, alias: lower } }], { node: upper, alias: upper });
+  const merged = values.node as Link;
+  expect(merged).toMatchObject({ below: 1, above: 2 });
+  expect(merged.next).toBe(merged);
+  expect(values.alias).toBe(merged);
+});

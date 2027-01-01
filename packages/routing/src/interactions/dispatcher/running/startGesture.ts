@@ -82,7 +82,8 @@ function openWatch(action: OngoingAction, record: GestureRecord, pressCtx: Invoc
   tellWatch(record.facts);
 }
 
-const originFor = (run: GestureRun, event: InputEvent) => ({
+const originFor = (run: GestureRun, event: InputEvent, match: MatchResult) => ({
+  ownerId: match.ownerId, dispatcher: run.inFlight.handles,
   at: gatePointOf(event), carried: carriedBy(event), viewId: run.viewId(), scope: run.scope(),
 });
 
@@ -102,7 +103,7 @@ function startGesture(
     if (!endGesture(run, gestureId, where, 'commit', previous) || spent()) return 'fired';
   }
   const record = recordFor(run, event, match, action, routed, taken);
-  const origin = originFor(run, event);
+  const origin = originFor(run, event, match);
   const pressCtx = withOrigin(withPressScope(ctxFor(run, event, deps, record.facts), origin.scope), origin);
   if (spent()) return 'fired';
   if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
@@ -164,7 +165,7 @@ export function invokeAction(
   const { invoker } = action;
   if (invoker?.timing === 'immediate') {
     try {
-      if (withImmediateOrigin(deps, originFor(run, event), () => invoker.run(deps, params)) === 'pass') return 'empty-handle';
+      if (withImmediateOrigin(deps, originFor(run, event, match), () => invoker.run(deps, params)) === 'pass') return 'empty-handle';
     } catch (err) {
       console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
     }

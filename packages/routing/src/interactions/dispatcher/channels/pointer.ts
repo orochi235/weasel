@@ -5,24 +5,24 @@ import { releasedOver } from '../surface/pointerHit';
  * and does for it what needs a DOM — sessions, timers, haptics.
  */
 import {
-  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, nativeMenus, pointerDownEvent, pressButtonOf,
+  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, nativeMenus, pointerDownEvent, pressButtonOf,
   pressedElementOf,
-  type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample,
+  type ClickMemory, type PointerButton, type PointerSample,
   type PressSample,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
-import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
+import { heldWithin, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, sameRoute, type PointerDispatchCore, type SavedRoute } from '../dispatchCore';
-import { pointerGestureId } from '../surface/gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
-import { pressOpens } from '../records/pressOpens';
 import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
+import { holdPublisher } from './holdPublisher';
 import { heldMoves } from './heldMoves';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { pointerEnding, sampleOf } from './pointerEnding';
 import { pressClaims } from './pressClaims';
+import { opened, pressSessionStarter } from './pressSession';
 import { touchView } from './touchView';
 import type { InputEvent } from '../routes/matcher';
 
@@ -101,45 +101,37 @@ export interface PointerInput {
   dispose(): void;
 }
 
-/** Publishes the press being held, with whether holding it to the end would
- *  fire anything: the two dispatches a long-press makes, predicted without invoking.
- *  The press ends in the store it was published to, though the options have named another since. */
-export function holdPublisher(core: PointerDispatchCore, longPress: PointerInputOptions['longPress']) {
-  let published: LongPressStore | null = null;
-  return (pending: HeldPress | null): void => {
-    const store = longPress()?.state ?? null;
-    if (published !== null && (!pending || published !== store)) published.set(null);
-    published = pending ? store : null;
-    if (!store || !pending) return;
-    const { press } = pending;
-    const local = core.toCanvasLocal(press.clientX, press.clientY);
-    if (!local) { store.set(null); return; }
-    const evs = longPressEvents(press);
-    const d = core.dispatcherNow();
-    store.set({
-      pointerId: pending.pointerId,
-      pointerType: pending.pointerType,
-      client: { x: press.clientX, y: press.clientY },
-      local,
-      world: { ...press.world },
-      viewId: core.target().id,
-      startedAt: pending.startedAt,
-      duration: pending.duration,
-      armed: d.resolveOnly(evs.longpress, core.ctxNow()) !== null
-        || d.resolveOnly(evs.contextmenu, core.ctxNow()) !== null,
-    });
-  };
-}
-
-/** Whether the routed view's dispatcher has a gesture of this pointer's in flight. */
-const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
-  core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
-
-/** Whether a binding would open a gesture on `press`: a drag, or an ongoing action the press itself starts. */
-function resolves(core: PointerDispatchCore, press: PressSample, button: PointerButton): boolean {
+/** A press that might fall through to an ongoing action takes capture only once an action opens. */
+function pressRoute(core: PointerDispatchCore, press: PressSample, button: PointerButton): 'capture' | 'wait' | 'leave' {
   const ev = pointerDownEvent(press);
   const d = core.dispatcherNow();
-  return d.resolveOnly(ev, core.ctxNow()) !== null || (button === 'primary' && pressOpens(d, ev, core.ctxNow()) !== null);
+  const ctx = core.ctxNow();
+  if (d.resolveOnly(ev, ctx)) return 'capture';
+  if (button !== 'primary') return 'leave';
+  const staged = { ...ev, stage: 'press' } as const;
+  const timing = d.resolveOnly(staged, ctx)?.action.invoker?.timing;
+  if (timing === 'ongoing') return 'capture';
+  if (timing !== 'immediate') return 'leave';
+  const canOpen = d.resolveAll(staged, ctx, { evaluateShadowed: true }).some(
+    ({ action, verdict }) => action.invoker?.timing === 'ongoing'
+      && (verdict.kind === 'would-fire' || verdict.kind === 'shadowed'),
+  );
+  return canOpen ? 'wait' : 'leave';
+}
+
+/** Finish a deferred claim once dispatch has shown whether the press opened a gesture. */
+function settlePress(
+  session: PointerSession, press: PressSample, core: PointerDispatchCore, onlyOpened: boolean,
+  fallthrough: boolean, onControl: boolean, claims: ReturnType<typeof pressClaims>,
+): void {
+  if (!fallthrough && !onlyOpened) return;
+  const { pointerId } = press;
+  if (!opened(core, pointerId)) {
+    if (onlyOpened || !core.dispatcherNow().resolveOnly(pointerDownEvent(press), core.ctxNow())) session.cancel();
+  } else if (!onControl && !onlyOpened) {
+    claims.captured(pointerId);
+    session.capture();
+  }
 }
 
 /** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `hold`, its thresholds
@@ -262,6 +254,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   };
 
   const ending = pointerEnding(core, { sessions, hover: opts.hover, endsBy: opts.endsBy, released: opts.released, recordPoint: opts.recordPoint, claims, drop, menus, doubles, recognizer });
+  const startSession = pressSessionStarter(core, opts, sessions, onMove, ending);
 
   return {
     onPointerDown(e) {
@@ -276,40 +269,23 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       routeDown(e.pointerId, e.clientX, e.clientY);
       const press = pressSampleOf(core, e, button);
       // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
-      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !resolves(core, press, button))) {
+      const route = press && (button !== 'primary' || opts.presses() === 'resolved')
+        ? pressRoute(core, press, button) : 'capture';
+      if (!press || route === 'leave') {
         routeRelease(e.pointerId);
         return;
       }
       opts.recordPoint?.(e.clientX, e.clientY);
       if (button === 'middle') e.preventDefault();
       menus.pressed(e, button === 'secondary');
-      // The session owns the rest of this pointer: capture, the moves, the
-      // release, and recovery from a release that never arrives. A press on a
-      // pointer one is already open for cancels that stale gesture before this
-      // handler runs: its `pointerdown` listener is on the document, in the
-      // capture phase, ahead of this one on the canvas.
-      const late = onControl || opts.onlyOpened === true;
-      const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { ending.onUp(up, session); }, onCancel: (why) => {
-          if (sessions.get(e.pointerId) !== session) return;
-          opts.endsBy?.(e.pointerId, why);
-          ending.onCancel(e.pointerId);
-          if (why === 'pointercancel') opts.hover.canceled(e.pointerId);
-        },
-      }, {
-        capture: !late,
-        blur: !opts.bulkBlur,
-        missedRelease: () => {
-          routeAt(e.pointerId, e.clientX, e.clientY);
-          return opened(core, e.pointerId) || e.pointerType === 'touch' ? 'end' : 'cancel';
-        },
-      });
+      const late = onControl || opts.onlyOpened === true || route === 'wait';
+      const session = startSession(canvas, e, late);
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));
       if (late) claims.uncaptured(press);
       touch.pressed();
       recognizer.press(press);
-      if (opts.onlyOpened && !opened(core, e.pointerId)) session.cancel();
+      settlePress(session, press, core, opts.onlyOpened === true, route === 'wait', onControl, claims);
     },
     onHoverMove(e) {
       if (sessions.has(e.pointerId)) return;

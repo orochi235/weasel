@@ -36,8 +36,8 @@ describe('createTraceRing', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps, records, and announces nothing at a limit of zero', () => {
-    const ring = createTraceRing<number>(0, true);
+  it.each([0, 0.5])('keeps, records, and announces nothing at capacity zero (%s)', (limit) => {
+    const ring = createTraceRing<number>(limit, true);
     const heard = vi.fn();
     ring.subscribe(heard);
     expect(ring.recording()).toBe(false);

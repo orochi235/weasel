@@ -9,13 +9,13 @@ import { useLatest } from '@weasel-js/react';
  * slider or a swatch drives the action through, the way a drag drives one
  * through a gesture.
  *
- * - `input(params)` opens the action on the first call and moves it on every
+ * - `input(params?)` opens the action on the first call and moves it on every
  *   later one: the live preview. Returns whether an edit is open after the
  *   call, `false` when no action is reachable or the action refused to open,
  *   so a control draws the input only where an action took it.
  * - `commit(params?)` moves it to `params`, if given, and ends it as one
  *   undoable edit. With nothing open, a commit carrying params is a whole edit
- *   on its own — a click on a swatch, a switch of paint kind.
+ *   on its own — a click on a swatch, a switch of paint kind. For a parameterless edit, call `input()` then `commit()`.
  * - `cancel()` ends an open edit without keeping it.
  *
  * An edit the dispatcher ended first — a tool switch, Escape, another control
@@ -26,7 +26,7 @@ import { useLatest } from '@weasel-js/react';
  * same with or without a canvas in scope.
  */
 export interface OngoingAction<P = Record<string, unknown>> {
-  input(params: P): boolean;
+  input(params?: P): boolean;
   commit(params?: P): void;
   cancel(): void;
 }
@@ -73,7 +73,7 @@ export function useOngoingAction<Id extends string>(
     /** Move the open edit to `params`, or open one there: the dispatcher may
      *  have ended the one this control held, and one opened on an earlier id
      *  or in an earlier registry is committed rather than handed the new action's params. */
-    const drive = (params: InvokeParams<Id>): UiOngoingControl<InvokeParams<Id>> | null => {
+    const drive = (params: InvokeParams<Id> | undefined): UiOngoingControl<InvokeParams<Id>> | null => {
       const now: Source = { id: idRef.current, reg: regRef.current };
       const open = ctrlRef.current;
       if (open?.ctrl.active && sameSource(open, now)) {

@@ -1,4 +1,3 @@
-import { withUiStartSnapshot } from '../../actions/tuning';
 /**
  * Ongoing handles a UI control drives instead of a gesture: a slider scrubbing
  * a value opens one, updates it, and ends it. They sit in flight beside the
@@ -7,10 +6,11 @@ import { withUiStartSnapshot } from '../../actions/tuning';
 import { createKeyedEmitter } from '@weasel-js/registry';
 import type { Action } from '../../actions/action';
 import type { ActionDeps, OngoingHandle, OngoingInvoker } from '../../actions/invoker';
+import { withResolvedParams } from '../../actions/tuning';
 import type { UiOngoingControl, UiOngoingStart } from '../contract/dispatcherApi';
 import { uiGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from '../running/inFlightGestures';
-import { uiInvocationCtx } from '../running/invocationCtx';
+import { uiInvocationCtx, withUiSourceParams } from '../running/invocationCtx';
 
 export interface UiOngoing {
   begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: (committed: boolean) => UiOngoingStart | null): UiOngoingControl | null;
@@ -25,12 +25,16 @@ function cancelQuietly(actionId: string, handle: OngoingHandle, deps: ActionDeps
   catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
 }
 
-function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDeps, params?: Record<string, unknown>, snapshot = params): OngoingHandle | undefined {
+function startUiHandle(
+  invoker: OngoingInvoker, actionId: string, deps: ActionDeps,
+  given: Record<string, unknown> | undefined, snapshot = given,
+): OngoingHandle | undefined {
   let starting = snapshot;
-  const opts = snapshot === params ? { params } : { params: () => starting ?? params ?? {} };
+  // The snapshot is the start's alone: a later read of the params resolves them afresh.
+  const opts = snapshot === given ? { params: given } : { params: () => starting ?? given ?? {} };
   try {
     // Even empty context params distinguish UI-driven starts from gesture-driven ones.
-    return invoker.start(uiInvocationCtx(deps, snapshot ?? {}), opts);
+    return invoker.start(withUiSourceParams(uiInvocationCtx(deps, snapshot ?? {}), given), opts);
   } catch (e) {
     console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
     return undefined;
@@ -44,7 +48,7 @@ function startAdmitted(
 ): OngoingHandle | undefined {
   const { action, deps, startParams } = admitted;
   if (startParams === undefined) return startUiHandle(invoker, actionId, deps, params);
-  return withUiStartSnapshot(action, startParams, params, () => startUiHandle(invoker, actionId, deps, params, startParams));
+  return withResolvedParams(action, startParams, () => startUiHandle(invoker, actionId, deps, params, startParams));
 }
 
 export function createUiOngoing(
@@ -141,7 +145,7 @@ export function createUiOngoing(
 
     let open: boolean;
     try {
-      open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => {
+      open = inFlight.open(gestureId, handle, null, { action, params: () => admitted.startParams ?? params, left: () => {
         endedListeners.emit(gestureId);
         endedListeners.clear(gestureId);
       } });

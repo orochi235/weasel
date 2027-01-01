@@ -17,6 +17,18 @@ export function uiInvocationCtx(deps: ActionDeps, params?: Record<string, unknow
   };
 }
 
+const UI_SOURCE_PARAMS = Symbol('UI source params');
+type UiSourceCtx = InvocationCtx & { [UI_SOURCE_PARAMS]?: Record<string, unknown> };
+
+export function withUiSourceParams(ctx: InvocationCtx, params: Record<string, unknown> | undefined): InvocationCtx {
+  return { ...ctx, [UI_SOURCE_PARAMS]: params ?? {} } as UiSourceCtx;
+}
+
+/** A UI hold resolves its original control input afresh when it releases. */
+export function uiSourceParams(ctx: InvocationCtx): Record<string, unknown> | undefined {
+  return (ctx as UiSourceCtx)[UI_SOURCE_PARAMS] ?? ctx.params;
+}
+
 // The pointer in client pixels, where the event carries it. Not every kind
 // does, which is why `ctx.screen` is optional.
 export function clientPoint(ev: InputEvent): Point2 | undefined {

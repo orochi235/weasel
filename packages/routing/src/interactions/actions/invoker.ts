@@ -384,9 +384,8 @@ export interface OngoingHandle<P = Record<string, unknown>> {
  *  each pass what they pass. */
 export interface ImmediateInvoker<P = Record<string, unknown>> {
   timing: 'immediate';
-  /** `params` carries the matched binding's opts.params. Invoked from the
-   *  command palette, or anywhere else with no per-binding context, `params`
-   *  is undefined; descriptors should default to a sensible variant.
+  /** `params` can come from a matched binding, a command palette variant, an explicit
+   *  registry call, or a tuning. Supply sensible defaults for omitted values.
    *
    *  Return `'pass'` when, having looked at the event, there is nothing to do
    *  with it — a scroll already at the end of its range — and the dispatcher
@@ -403,6 +402,8 @@ export interface ImmediateInvoker<P = Record<string, unknown>> {
  *  has nothing to pump, so its handle's `onEnd` commits right after `start`. */
 export interface OngoingInvoker<P = Record<string, unknown>> {
   timing: 'ongoing';
+  /** This invoker may return a handle with `replay`. Last Operation seals history before its start. */
+  replays?: true;
   start(ctx: InvocationCtx<P>, opts?: BindingOptions<Partial<P>>): OngoingHandle<P>;
   /**
    * Screen travel, in CSS pixels, a pointer drag makes before the dispatcher calls `start`; a

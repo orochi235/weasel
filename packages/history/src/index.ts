@@ -4,7 +4,7 @@ export { _heldOpsInternal } from './history';
 /** @internal */
 export { _journalUnclosedInternal } from './journal';
 /** @internal */
-export { _ownJournalInternal, _standingForInternal } from './journalHandles';
+export { _journalMarkerInternal, _journalOpenedSinceInternal, _ownJournalInternal, _standingForInternal } from './journalHandles';
 export { commitJournalsWithin } from './journal';
 export type {
   HistoryRecovery,

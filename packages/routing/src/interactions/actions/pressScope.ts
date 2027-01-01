@@ -37,6 +37,8 @@ export function pressScopeOf(ctx: InvocationCtx): PressScope | undefined {
 export interface InvocationOrigin extends GestureWhere {
   /** `undefined` where no dispatcher routed the press. */
   scope: PressScope | undefined;
+  ownerId?: string | null;
+  dispatcher?: object;
 }
 
 const ORIGIN = Symbol('weasel.invocationOrigin');

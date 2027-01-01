@@ -16,3 +16,24 @@ export function _ownJournalInternal(handle: Journal): Journal {
   for (let next = STANDS_FOR.get(at); next !== undefined; next = STANDS_FOR.get(at)) at = next;
   return at;
 }
+
+const OPENED_AT = new WeakMap<Journal, number>();
+let journalSequence = 0;
+
+export function registerOpenJournal(journal: Journal): void {
+  OPENED_AT.set(journal, ++journalSequence);
+}
+
+export function unregisterOpenJournal(journal: Journal): void {
+  OPENED_AT.delete(journal);
+}
+
+/** A marker for journals opened during a caller's operation. */
+export function _journalMarkerInternal(): number {
+  return journalSequence;
+}
+
+/** Whether this journal is still open and was opened after the marker. */
+export function _journalOpenedSinceInternal(journal: Journal, marker: number): boolean {
+  return (OPENED_AT.get(_ownJournalInternal(journal)) ?? 0) > marker;
+}

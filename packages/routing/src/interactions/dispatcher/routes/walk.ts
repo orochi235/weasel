@@ -164,7 +164,7 @@ interface Judged {
 }
 
 /** The variants a walk has asked, shared by every pass one input is walked in, so none is asked twice: `enabled`
- *  answers per variant, so a binding is a duplicate only of one with the same action and params. */
+ *  answers per variant (action and params), and remembers invocation options tried before the variant settled. */
 export interface WalkMemo {
   get(actionId: string, params: unknown): Judged | undefined;
   set(actionId: string, params: unknown, judged: Judged): void;

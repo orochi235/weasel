@@ -37,7 +37,7 @@ const heldGrow = (grow: (by: number) => void, over: Partial<Action> = {}, handle
   id: 'grow', label: 'Grow', params: PARAMS,
   defaultBinding: { kind: 'keyHeld', key: 'k' },
   invoker: {
-    timing: 'ongoing',
+    timing: 'ongoing', replays: true,
     start: () => ({ onEnd: (_c, reason) => { if (reason === 'commit') grow(1); }, replay: (p) => { grow(byOf(p)); }, ...handle }),
   },
   ...over,
