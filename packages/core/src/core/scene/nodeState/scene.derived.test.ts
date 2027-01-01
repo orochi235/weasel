@@ -790,3 +790,56 @@ describe('a derivation reading a flag', () => {
     cycle(scene, flag, kid, () => effectivePose(scene, scene.get(box)!).x);
   });
 });
+
+function childListFixture() {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const spec = { layer: 'main' as const, pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} };
+  const group = (dependsOn?: 'children') => scene.add({ ...spec, kind: 'group', dependsOn });
+  const mark = (parent?: NodeId) => scene.add({ ...spec, kind: 'mark', parent });
+  const read = (id: NodeId, value: (children: readonly NodeId[]) => number) => {
+    const reader = scene.add({
+      ...spec, kind: 'mark', dependsOn: [id],
+      derivePose: (node, deps) => ({ ...node.pose, x: value(deps[0]?.node.children ?? []) }),
+    });
+    return () => effectivePose(scene, scene.get(reader)!).x;
+  };
+  return { scene, group, mark, read };
+}
+
+it('refreshes explicit readers after child membership and order change', () => {
+  const { scene, group, mark, read } = childListFixture();
+  const a = group();
+  const b = group();
+  const child = mark(a);
+  const readA = read(a, (children) => children.length + (children[0] === child ? 10 : 0));
+  const readB = read(b, (children) => children.length);
+  expect([readA(), readB()]).toEqual([11, 0]);
+  scene.move(child, b, 0);
+  expect([readA(), readB()]).toEqual([0, 1]);
+  scene.undo();
+  expect([readA(), readB()]).toEqual([11, 0]);
+  scene.redo();
+  expect([readA(), readB()]).toEqual([0, 1]);
+  const other = mark(a);
+  expect(readA()).toBe(1);
+  scene.move(child, a, 0);
+  expect(readA()).toBe(12);
+  scene.move(other, a, 0);
+  expect(readA()).toBe(2);
+  scene.removeMany([other, child]);
+  expect(readA()).toBe(0);
+  scene.undo();
+  expect(readA()).toBe(2);
+});
+
+it('undoing an add refreshes readers of its actual parent after an untracked move', () => {
+  const { scene, group, mark, read } = childListFixture();
+  const parent = group('children');
+  mark(parent);
+  const count = read(parent, (children) => children.length);
+  const child = mark();
+  scene.untracked(() => scene.move(child, parent, 0));
+  expect(count()).toBe(2);
+  scene.undo();
+  expect(count()).toBe(1);
+});
