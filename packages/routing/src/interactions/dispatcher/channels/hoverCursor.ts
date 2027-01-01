@@ -18,7 +18,10 @@ import { hoverReports, type Hover } from './hoverFacts';
 type Mods = Pick<Hover, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;
 const NO_MODS: Mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 
-const hoverOf = (e: Hover): Hover => ({
+type PointerHover = Hover & Pick<PointerEvent, 'pointerType'>;
+
+const hoverOf = (e: PointerEvent): PointerHover => ({
+  pointerType: e.pointerType,
   clientX: e.clientX, clientY: e.clientY,
   altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
 });
@@ -221,9 +224,9 @@ function reportLeave(core: DispatchCore, reports: ReturnType<typeof hoverReports
 
 export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): HoverCursorInput {
   const { pointersHeld } = src;
-  let last: Hover | null = null;
+  let last: PointerHover | null = null;
   let lastPointer: number | null = null;
-  const over = new Map<number, Hover>();
+  const over = new Map<number, PointerHover>();
   /** Held pointers that left the canvas: what one does outside shows nothing until it is back. */
   const outside = new Set<number>();
   const reports = hoverReports(core, pointersHeld);
@@ -330,7 +333,15 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       leave(e?.pointerId, e);
     },
     onKey: remod,
-    blurred: () => { remod(NO_MODS); },
+    blurred() {
+      for (const [id, at] of over) {
+        if (at.pointerType !== 'touch' || id === lastPointer) continue;
+        over.delete(id);
+        outside.delete(id);
+      }
+      if (last?.pointerType === 'touch' && lastPointer !== null) gone(lastPointer, NO_MODS);
+      else remod(NO_MODS);
+    },
     changed: paint.changed,
     clear() {
       outside.clear();

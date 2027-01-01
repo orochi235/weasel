@@ -36,8 +36,8 @@ function setup(painted?: ReturnType<typeof createPaintedCursorState>) {
     paintedCursor: () => painted, pointersHeld: () => held, dispatchers: () => [],
   });
   /** The event `type`, as the canvas hears it. */
-  const pointer = (type: string, clientX: number, pointerId = 1, shiftKey = false) => {
-    const e = new PointerEvent(type, { clientX, pointerId, shiftKey });
+  const pointer = (type: string, clientX: number, pointerId = 1, shiftKey = false, pointerType = 'mouse') => {
+    const e = new PointerEvent(type, { clientX, pointerId, shiftKey, pointerType });
     e.composedPath = () => [canvas];
     return e;
   };
@@ -136,6 +136,24 @@ describe('hoverCursorInput', () => {
       vi.useRealTimers();
     }
   });
+  it('clears a lone touch contact’s hover on blur', () => {
+    const { input, sent, pointer } = setup();
+    input.moved(pointer('pointermove', 10, 1, false, 'touch'));
+    input.blurred();
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true } });
+  });
+
+  it('drops a blurred touch contact without losing a resting mouse hover', () => {
+    const { input, sent, pointer, begin } = setup();
+    input.moved(pointer('pointermove', 10));
+    begin();
+    input.moved(pointer('pointermove', 20, 2, false, 'touch'));
+    input.blurred();
+    expect(sent).toHaveLength(1);
+    input.onLeave(pointer('pointerleave', 210));
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, clientX: 10 } });
+  });
+
   it('keeps the resting hover through another pointer’s release and leave', () => {
     vi.useFakeTimers();
     try {
