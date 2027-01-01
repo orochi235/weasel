@@ -114,6 +114,20 @@ describe('target.axisIndexes: names its type carries', () => {
     expect(() => joint.axisIndexes(['a'])).toThrow();
   });
 
+  it('uses explicit path steps when inferring accepted prefixes', () => {
+    const target = createTarget({
+      get: () => 0, set: () => {},
+      axes: {
+        count: 1, names: ['spine.001.rotation'], paths: [['spine.001', 'rotation']],
+        to: (v: number) => [v], from: (a) => a[0]!,
+      },
+    });
+    expect(target.axisIndexes(['spine.001'])).toEqual([0]);
+    expect(target.axisIndexes(['spine.001.rotation'])).toEqual([0]);
+    // @ts-expect-error a dot inside a path step does not start another path
+    expect(() => target.axisIndexes(['spine'])).toThrow();
+  });
+
   it('takes those names in a hold', () => {
     const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
     const axes: TargetAxes<number[], 'x' | 'y'> = { count: 2, names: ['x', 'y'], to: (v) => v.slice(), from: (a) => Array.from(a) };

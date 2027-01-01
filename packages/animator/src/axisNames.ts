@@ -14,6 +14,15 @@ export type AxisName<T> = T extends number | readonly unknown[]
  *  reaches `knee.rotation`. A plain `string` stays `string`. */
 export type AxisPaths<N extends string> = N | (N extends `${infer H}.${infer R}` ? H | `${H}.${AxisPaths<R>}` : never);
 
+type StepPrefixes<P extends readonly string[]> =
+  number extends P['length'] ? string
+    : P extends readonly [infer Head extends string, ...infer Tail extends readonly string[]]
+      ? Tail extends readonly [] ? never : Head | `${Head}.${StepPrefixes<Tail>}`
+      : never;
+
+/** Full axis names and prefixes ending at a boundary between explicit path steps. */
+export type ExplicitAxisPaths<N extends string, P extends readonly (readonly string[])[]> = N | StepPrefixes<P[number]>;
+
 /** One of a target's axes: its index, or a name its axes answer to. `N` is those names; by
  *  default, what {@link AxisName} reads from `T`. */
 export type AxisRef<T = unknown, N extends string = AxisName<T>> = number | N;

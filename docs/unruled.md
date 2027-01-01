@@ -785,6 +785,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `SampledTrack` take a second type parameter, the names a target's axes answer to; `createTarget` infers it from
   `axes.names` and their dotted paths, so custom names replace the ones the value's shape would give
   (`animator.colors` D47, D44).
+
+- 2027-01-01 (the ruling's direction): When a target's axes declare explicit path steps, literal path types give
+  prefixes only at step boundaries. Wide path types allow string names.
+
 ## Audit scour fix 1959 (2026-12-26): CommandPalette and CycleButton
 
 - 2026-12-26 (the ruling's direction, scour fix 1959): `ActionItem.key` keeps its format, under which a plain action

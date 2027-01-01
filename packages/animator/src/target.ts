@@ -1,4 +1,4 @@
-import { axisIndexes, type AxisName, type AxisPaths, type AxisRef } from './axisNames';
+import { axisIndexes, type AxisName, type AxisPaths, type ExplicitAxisPaths, type AxisRef } from './axisNames';
 import { axesFor, axesOf } from './engine/axes';
 import type { HoldStore } from './engine/holdStore';
 import type { LaneColumns, LanePlace, Reader } from './engine/lanes';
@@ -274,6 +274,9 @@ export function checkOpenTarget(s: { readonly closed: boolean }): void {
 /** Make a {@link Target} over a value the caller owns. Given `axes`, the target answers to the
  *  names they give and their paths, in place of what `T`'s shape would name; to any name where
  *  their type does not say. */
+export function createTarget<
+  T, const N extends string = string, const P extends readonly (readonly string[])[] = readonly (readonly string[])[],
+>(opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> & { paths: P } }): Target<T, ExplicitAxisPaths<N, P>>;
 export function createTarget<T, const N extends string = string>(
   opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> },
 ): Target<T, AxisPaths<N>>;

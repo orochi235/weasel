@@ -1,4 +1,4 @@
-import type { AxisPaths } from './axisNames';
+import type { AxisPaths, ExplicitAxisPaths } from './axisNames';
 import { createTarget, stateOf, type Target, type TargetAxes, type TargetState } from './target';
 
 /** CSS for one value, by property as `Element.animate` takes a keyframe's: camelCase
@@ -121,6 +121,9 @@ function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>):
  * and whose CSS is all compositor properties, is handed to `Element.animate` and runs off the
  * main thread. Given `axes` with `names`, the target answers to those names, as `createTarget`'s does.
  */
+export function createElementTarget<
+  T, const N extends string = string, const P extends readonly (readonly string[])[] = readonly (readonly string[])[],
+>(opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> & { paths: P } }): Target<T, ExplicitAxisPaths<N, P>>;
 export function createElementTarget<T, const N extends string = string>(
   opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> },
 ): Target<T, AxisPaths<N>>;
