@@ -21,8 +21,8 @@ export interface OpenCell {
  * The control a cell opens. An enum draws the control it asks for, except that
  * one which would open a popup of its own lists its options as radios instead
  * (`PARAMS_ENUM_PLACES`).
- * Choosing one is the whole edit, so it closes the popover. A setting with an
- * editor of its own, a `.render` or `.dialog`, draws that one instead.
+ * Arrow keys can change the selection while the editor stays open. Activating
+ * a choice closes it. A setting with a `.render` or `.dialog` draws its own editor.
  */
 export function MatrixEditor({
   open,
@@ -62,25 +62,46 @@ export function MatrixEditor({
     : null;
   if (field?.kind === 'enum' && !drawsOwnCell(schema, path, open.cell)) {
     return (
-      <FieldRow
-        block={shown.block === true}
-        pack="one-up"
-        row={{
-          label: shown.name,
-          description: shown.description,
-          layout: undefined,
-          readout: undefined,
-        }}
-        state={{}}
-        field={{
-          ...field,
-          control: enumControlAt(field.control, 'popover'),
-          onChange: (next) => {
-            field.onChange(next);
+      <div
+        onClick={(event) => {
+          if (!(event.target instanceof Element)) return;
+          const option = event.target.closest(
+            'input[type="radio"], button[role="radio"], button[aria-pressed]',
+          );
+          if (
+            !disabled &&
+            option &&
+            !option.matches(':disabled, [aria-disabled="true"], [data-readonly] *')
+          )
             close();
-          },
         }}
-      />
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            event.target instanceof HTMLInputElement &&
+            event.target.type === 'radio'
+          ) {
+            event.preventDefault();
+            event.target.click();
+          }
+        }}
+      >
+        <FieldRow
+          block={shown.block === true}
+          pack="one-up"
+          row={{
+            label: shown.name,
+            description: shown.description,
+            layout: undefined,
+            readout: undefined,
+          }}
+          state={{}}
+          field={{
+            ...field,
+            control: enumControlAt(field.control, 'popover'),
+          }}
+        />
+      </div>
     );
   }
   return (
