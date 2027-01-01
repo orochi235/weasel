@@ -308,7 +308,7 @@ export function colorAt(client: LoupePoint, within: HTMLElement): ColorAt | Unde
 /** What a composite of paints came to, or why it cannot be told. */
 type Composite = { rgba: Rgba } | { unreadable: string } | { undetermined: true };
 
-const UNKNOWN: Composite = { undetermined: true };
+const UNKNOWN = { undetermined: true } satisfies Composite;
 
 /** `top` laid over `under`: an opaque color hides whatever is not known beneath it. */
 function lay(top: Composite, under: Composite): Composite {
