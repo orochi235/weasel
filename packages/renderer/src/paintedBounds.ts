@@ -42,6 +42,8 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceSc
   return acc;
 }
 
+/** The box `cmd` can paint in, in the space `m` maps into: empty (min past max) where it paints nothing, and infinite
+ *  where nothing bounds it. `scale` is as {@link listBox} takes it. */
 export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, lookup: ProgramLookup = getProgramSource): ScreenBox {
   switch (cmd.kind) {
     case 'group': {
