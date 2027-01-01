@@ -245,3 +245,20 @@ test('keeps the body and both seams of a narrow band reachable', () => {
   expect(document.elementFromPoint(box.left + 0.5, y)?.closest('[role=slider]')).toHaveAttribute('aria-label', 'Seam 1');
   expect(document.elementFromPoint(box.right + 0.5, y)?.closest('[role=slider]')).toHaveAttribute('aria-label', 'Seam 2');
 });
+
+test('gives a control in a band its own hit target', () => {
+  const presses: string[] = [];
+  const { container } = render(
+    <div style={{ width: 400 }}>
+      <BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={() => {}}
+        renderBand={({ data }) => <button type="button" onClick={() => presses.push(data)}>{data}</button>} />
+    </div>,
+  );
+  const control = container.querySelector<HTMLButtonElement>('[data-band-slot="1"] button:not([data-band-index])')!;
+  const bounds = control.getBoundingClientRect();
+  const hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  expect(hit).toBe(control);
+  expect(control.closest('[data-band-index]')).toBeNull();
+  fireEvent.click(control);
+  expect(presses).toEqual(['b']);
+});
