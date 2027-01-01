@@ -12866,3 +12866,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): In a group whose composite changes uncovered pixels, tiled layers
   draw live until their on-screen tiles are ready and finished fading. The same rule applies within a
   container in the group. Baking continues under the normal frame budget.
+
+## Input after canvas adoption
+
+- 2027-01-01 (scour fix 2659): When a canvas moves to another document, its page input follows as soon as the
+  existing root observer sees the move. If the canvas was detached before adoption and no observed root sees
+  the move, its next canvas event reattaches page input. Adoption cancels held input from the previous document
+  (routing.interactions.dispatcher.attach-input D37).

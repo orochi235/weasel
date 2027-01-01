@@ -122,12 +122,13 @@ export interface WebkitPinchInput {
   /** Give up the WebKit gesture this surface claimed, as a surface going away: the surfaces around it may take the
    *  rest of it. */
   release(): void;
+  rehome(page: Document): void;
 }
 
 export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
   const { canvas, dispatch, dispatcherNow, ctxNow } = core;
   const target = pinchTarget(core);
-  const page = canvas?.ownerDocument ?? document;
+  let page = canvas?.ownerDocument ?? document;
 
   const channel = {};
   let released = false;
@@ -146,6 +147,13 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     }
     if (!surface.halted || stream.owner === surface || !stream.owner) surface.heardAt = performance.now();
     return { stream, surface };
+  };
+
+  const forget = (): void => {
+    const stream = streams.get(page);
+    if (!stream) return;
+    if (stream.owner === stream.surfaces.get(channel)) delete stream.owner;
+    stream.surfaces.delete(channel);
   };
 
   const binds = (e: Event, scale: number): boolean => {
@@ -214,10 +222,12 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     },
     release() {
       released = true;
-      const stream = streams.get(page);
-      if (!stream) return;
-      if (stream.owner === stream.surfaces.get(channel)) delete stream.owner;
-      stream.surfaces.delete(channel);
+      forget();
+    },
+    rehome(next) {
+      forget();
+      target.reset();
+      page = next;
     },
   };
 }

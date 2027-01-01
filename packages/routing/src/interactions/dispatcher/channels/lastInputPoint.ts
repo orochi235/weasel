@@ -11,7 +11,7 @@ export function lastInputPoint(core: DispatchCore, listeners: ListenerSet) {
   for (const type of ['pointerover', 'pointerdown', 'pointermove', 'wheel']) {
     listeners.on(core.canvas, type, record, true);
   }
-  return <T>(run: () => T): T => {
+  const at = <T>(run: () => T): T => {
     if (!point) return run();
     const route = core.routedView();
     core.routeAt(point.pointerId, point.clientX, point.clientY);
@@ -21,4 +21,5 @@ export function lastInputPoint(core: DispatchCore, listeners: ListenerSet) {
       core.setRoutedView(route);
     }
   };
+  return { at, clear: () => { point = undefined; } };
 }

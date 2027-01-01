@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { useGestureDispatcher, type DispatcherViewTarget } from '../useGestureDispatcher';
+import { heldPointers } from '@weasel-js/gestures';
+import { useGestureDispatcher, type DispatcherViewTarget, type UseGestureDispatcherOptions } from '../useGestureDispatcher';
 import { createDispatcher } from '../dispatcher';
 import { ActiveToolContextProvider } from '../../actions/activeToolContext';
 import { DepRegistryProvider } from '../../actions/depRegistry';
@@ -440,4 +441,215 @@ it('moves a held over key into the inset when the pointer is released there', ()
   press('pointerup', 150);
   expect(ended).toHaveBeenCalledOnce();
   expect(inset).toHaveBeenCalledOnce();
+});
+
+
+function adoptable(
+  definitions: readonly Action[], views?: UseGestureDispatcherOptions['views'], observe?: (canvas: HTMLElement) => () => void,
+) {
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  const stopObserving = observe?.(canvas);
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  function Adopted() {
+    const surface = useRef(canvas);
+    const actions = useActionsRegistry()!;
+    useEffect(() => {
+      const releases = definitions.map((definition) => actions.register(definition));
+      return () => { for (const release of releases) release(); };
+    }, [actions]);
+    useGestureDispatcher({ canvasRef: surface, actions, entriesById: NO_ENTRIES, claimKeys: true, views });
+    return null;
+  }
+  const { unmount } = render(<Root><Adopted /></Root>);
+  const page = iframe.contentDocument!;
+  return {
+    canvas, page,
+    adopt: () => { page.body.append(page.adoptNode(canvas)); },
+    dispose: () => {
+      unmount();
+      stopObserving?.();
+      iframe.remove();
+      canvas.remove();
+    },
+  };
+}
+
+function adoptionPaste(win: Window): Event {
+  const event = new Event('paste', { cancelable: true });
+  const file = new File(['x'], 'a.png', { type: 'image/png' });
+  Object.assign(event, { clipboardData: { files: [file], getData: () => '' } });
+  win.dispatchEvent(event);
+  return event;
+}
+
+it('moves page keys, paste, and blur in the observer microtask', async () => {
+  const key = vi.fn();
+  const release = vi.fn();
+  const paste = vi.fn();
+  const surface = adoptable([
+    {
+      id: 'test.adopted-key', label: 'Adopted key', defaultBinding: heldKeySpec('Alt'),
+      invoker: { timing: 'ongoing', start: () => { key(); return { onEnd: release }; } },
+    },
+    {
+      id: 'test.adopted-paste', label: 'Adopted paste', defaultBinding: { kind: 'paste' },
+      invoker: { timing: 'immediate', run: () => { paste(); } },
+    },
+  ]);
+  const win = surface.page.defaultView!;
+  try {
+    await act(async () => {
+      surface.adopt();
+      await Promise.resolve();
+      win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', code: 'AltLeft', altKey: true }));
+      expect(key).toHaveBeenCalledOnce();
+      win.dispatchEvent(new Event('blur'));
+      expect(release).toHaveBeenCalledOnce();
+      expect(adoptionPaste(win).defaultPrevented).toBe(true);
+    });
+    expect(paste).toHaveBeenCalledOnce();
+  } finally {
+    surface.dispose();
+  }
+});
+
+it('remembers the first pointerover in the adopted document for paste routing', async () => {
+  const paste = vi.fn();
+  const target: DispatcherViewTarget = {
+    id: 'inset', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
+  };
+  const at = (_id: number | null, x: number) => ({ id: x >= 100 ? 'inset' : null });
+  const surface = adoptable([{
+    id: 'test.adopted-paste', label: 'Adopted paste',
+    defaultBinding: [{ spec: { kind: 'paste' }, opts: { views: ['inset'] } }],
+    invoker: { timing: 'immediate', run: () => { paste(); } },
+  }], { targets: () => [target], resolver: { at, begin: at, end: () => {} } });
+  try {
+    await act(async () => {
+      surface.adopt();
+      surface.canvas.dispatchEvent(new PointerEvent('pointerover', { pointerId: 1, bubbles: true, clientX: 150 }));
+      const drag = Object.assign(new Event('dragenter', { bubbles: true }), { clientX: 5, clientY: 5, dataTransfer: { items: [] } });
+      surface.canvas.dispatchEvent(drag);
+      expect(adoptionPaste(surface.page.defaultView!).defaultPrevented).toBe(true);
+    });
+    expect(paste).toHaveBeenCalledOnce();
+  } finally {
+    surface.dispose();
+  }
+});
+
+it('tracks the first press on an adopted canvas through its release', () => {
+  const surface = adoptable([]);
+  try {
+    surface.adopt();
+    act(() => {
+      surface.canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, bubbles: true, buttons: 1 }));
+    });
+    const held = heldPointers(surface.canvas);
+    try {
+      expect(held.count()).toBe(1);
+      pointer(surface.canvas, 'pointerup', 1);
+      expect(held.count()).toBe(0);
+    } finally {
+      held.release();
+    }
+  } finally {
+    surface.dispose();
+  }
+});
+
+it('follows page gesture boundaries when the first event after adoption is a pinch', () => {
+  const pinch = vi.fn();
+  const surface = adoptable([{
+    id: 'test.adopted-pinch', label: 'Adopted pinch', defaultBinding: { kind: 'pinch' },
+    invoker: { timing: 'immediate', run: (_deps, params) => { pinch(params?.scale); } },
+  }]);
+  const gesture = (target: EventTarget, type: string, scale = 1) => {
+    const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, clientX: 5, clientY: 5 });
+    target.dispatchEvent(event);
+    return event;
+  };
+  try {
+    act(() => {
+      gesture(surface.canvas, 'gesturestart');
+      gesture(surface.canvas, 'gesturechange', 2);
+      surface.adopt();
+      gesture(surface.canvas, 'gesturestart');
+      gesture(surface.canvas, 'gesturechange', 3);
+      expect(gesture(surface.page.body, 'gestureend').defaultPrevented).toBe(true);
+      gesture(surface.canvas, 'gesturechange', 4);
+    });
+    expect(pinch.mock.calls).toEqual([[2], [3]]);
+  } finally {
+    surface.dispose();
+  }
+});
+
+it('moves the page listeners on the first dragenter after adoption', async () => {
+  const drop = vi.fn();
+  const paste = vi.fn();
+  const surface = adoptable([
+    {
+      id: 'test.adopted-drop', label: 'Adopted drop', defaultBinding: { kind: 'drop' },
+      invoker: { timing: 'immediate', run: () => { drop(); } },
+    },
+    {
+      id: 'test.adopted-paste', label: 'Adopted paste', defaultBinding: { kind: 'paste' },
+      invoker: { timing: 'immediate', run: () => { paste(); } },
+    },
+  ]);
+  const file = new File(['x'], 'a.png', { type: 'image/png' });
+  const dataTransfer = { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }], files: [file], types: ['Files'] };
+  const drag = (type: string) => {
+    const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer, clientX: 5, clientY: 5 });
+    surface.canvas.dispatchEvent(event);
+    return event;
+  };
+  try {
+    await act(async () => {
+      surface.adopt();
+      expect(drag('dragenter').defaultPrevented).toBe(true);
+      expect(drag('drop').defaultPrevented).toBe(true);
+      expect(adoptionPaste(surface.page.defaultView!).defaultPrevented).toBe(true);
+    });
+    expect(paste).toHaveBeenCalledOnce();
+    expect(drop).toHaveBeenCalledOnce();
+  } finally {
+    surface.dispose();
+  }
+});
+
+it('handles the first wheel after adoption in the nonpassive wheel listener', () => {
+  let hearing: boolean | AddEventListenerOptions | undefined;
+  const handled = vi.fn();
+  const surface = adoptable([{
+    id: 'test.adopted-wheel', label: 'Adopted wheel', defaultBinding: { kind: 'wheel' },
+    invoker: { timing: 'immediate', run: () => { handled(hearing); } },
+  }], undefined, (element) => {
+    const add = element.addEventListener.bind(element);
+    const remove = element.removeEventListener.bind(element);
+    const wrapped = new Map<EventListenerOrEventListenerObject, EventListener>();
+    const on = vi.spyOn(element, 'addEventListener').mockImplementation((type, listener, options) => {
+      if (type !== 'wheel' || typeof listener !== 'function') return add(type, listener, options);
+      const hear: EventListener = (event) => {
+        hearing = options;
+        try { listener.call(element, event); } finally { hearing = undefined; }
+      };
+      wrapped.set(listener, hear);
+      add(type, hear, options);
+    });
+    const off = vi.spyOn(element, 'removeEventListener').mockImplementation((type, listener, options) => {
+      remove(type, wrapped.get(listener) ?? listener, options);
+    });
+    return () => { on.mockRestore(); off.mockRestore(); };
+  });
+  try {
+    surface.adopt();
+    const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 1, clientX: 5, clientY: 5 });
+    act(() => { surface.canvas.dispatchEvent(wheel); });
+    expect(handled.mock.calls).toEqual([[expect.objectContaining({ passive: false })]]);
+    expect(wheel.defaultPrevented).toBe(true);
+  } finally {
+    surface.dispose();
+  }
 });
