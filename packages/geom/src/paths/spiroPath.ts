@@ -195,7 +195,7 @@ function fitContours(
  * The spiro points `path` holds, given the kind of each and the anchor each
  * became. Null when `kinds` and `at` do not describe `path`: the counts
  * differ, an index is not a whole number, out of order or out of range, or a
- * subpath does not start on a point.
+ * subpath does not start on a point or an open subpath does not end on one.
  */
 export function spiroContoursOf(
   path: PolygonPath,
@@ -224,6 +224,7 @@ export function spiroContoursOf(
       points.push({ x: a.x, y: a.y, kind: kinds[k] });
       k++;
     }
+    if (!closed[s] && at[k - 1] !== flat + sub.length - 1) return null;
     contours.push({ points, closed: closed[s] });
     flat += sub.length;
   }
