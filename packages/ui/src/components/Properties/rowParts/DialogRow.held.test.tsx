@@ -91,3 +91,20 @@ describe('DialogRow held while its dialog is open', () => {
     expect(screen.getByRole('dialog')).toHaveFocus();
   });
 });
+
+
+it('makes native footer actions inert and moves their focus to the dialog', () => {
+  const view = (disabled: boolean) => (
+    <DialogRow label="Globs" summary="a" disabled={disabled} footer={<button type="button">Save</button>}>
+      <input />
+    </DialogRow>
+  );
+  const { rerender } = renderWithIcons(view(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Globs' }));
+  const save = screen.getByRole('button', { name: 'Save' });
+  act(() => save.focus());
+  expect(save.closest('[inert]')).toBeNull();
+  rerender(view(true));
+  expect(save.closest('[inert]')).not.toBeNull();
+  expect(screen.getByRole('dialog')).toHaveFocus();
+});

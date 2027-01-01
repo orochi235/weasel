@@ -94,13 +94,6 @@ export function DialogRow({
     setSession(opening);
     onOpen?.();
   };
-  const body = useRef<HTMLDivElement | null>(null);
-  // Focus in the body would be dropped to the page as the body goes inert; it goes to the dialog instead.
-  useLayoutEffect(() => {
-    const el = body.current;
-    if (!held || !el?.contains(el.ownerDocument.activeElement)) return;
-    el.closest<HTMLElement>('[role="dialog"]')?.focus();
-  }, [held]);
   return (
     <PropertyRow
       label={label}
@@ -137,29 +130,36 @@ export function DialogRow({
                 </Button>
               </>
             ) : (
-              footer === null ? undefined : <Disabled when={held} reason={reason}>{footer}</Disabled>
+              footer === null ? undefined : <DialogRegion held={held} reason={reason}>{footer}</DialogRegion>
             )
           }
         >
-          {/* Drawn inert while held, so a native editor takes no input either; the same tree either way, so a
-              flip does not remount the body. */}
-          <div
-            ref={(el) => {
-              body.current = el;
-              inertWhen(held)(el);
-            }}
-            className={s.dialogBody}
-          >
-            <Disabled when={held} reason={reason}>
-              <ReadOnly when={readOnly} reason={readOnlyReason}>
-                {typeof children === 'function' ? session && <DialogBody render={children} close={session.close} /> : children}
-              </ReadOnly>
-            </Disabled>
-          </div>
+          <DialogRegion held={held} reason={reason} className={s.dialogBody}>
+            <ReadOnly when={readOnly} reason={readOnlyReason}>
+              {typeof children === 'function' ? session && <DialogBody render={children} close={session.close} /> : children}
+            </ReadOnly>
+          </DialogRegion>
         </Dialog>
       </Unheld>
     </PropertyRow>
   );
+}
+
+function DialogRegion({ held, reason, className = s.dialogFooterRegion, children }: {
+  held: boolean;
+  reason: string | undefined;
+  className?: string;
+  children: ReactNode;
+}) {
+  const region = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = region.current;
+    if (held && el?.contains(el.ownerDocument.activeElement)) {
+      el.closest<HTMLElement>('[role="dialog"]')?.focus();
+    }
+    inertWhen(held)(el);
+  }, [held]);
+  return <div ref={region} className={className}><Disabled when={held} reason={reason}>{children}</Disabled></div>;
 }
 
 /** The button that opens the dialog, drawn inside the row so it reads the row's label and hold: named "Edit" and
