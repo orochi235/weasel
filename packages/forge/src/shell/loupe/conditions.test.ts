@@ -1,5 +1,6 @@
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
+import { argsToSchema } from '../../csf/argsToSchema';
 import { FOLLOW_APP, type GlobalDeclarations, type LabChrome } from '../globals';
 import {
   argsFor,
@@ -191,6 +192,12 @@ describe('a comparison’s args over a story other than the one it was chosen on
     expect(resolveComparison(custom, { mode: 'light' }, ctx(), bare).args).toEqual({});
     expect(argsFor({ 'grid.spacing': 12, size: 's' }, spaced)).toEqual({ 'grid.spacing': 12, size: 's' });
     expect(argsFor({ 'grid.spacing': 'wide' }, spaced)).toEqual({});
+  });
+
+  it('rejects values of the wrong scalar kind even without defaults', () => {
+    const schema = argsToSchema({}, { size: { control: 'number' }, label: { control: 'text' }, grid: { control: 'boolean' } });
+    expect(argsFor({ size: 'large', label: 5, grid: 'on' }, schema)).toEqual({});
+    expect(argsFor({ size: 5, label: 'Large', grid: true }, schema)).toEqual({ size: 5, label: 'Large', grid: true });
   });
 
   it('leaves the args as they are where the schema is unknown', () => {

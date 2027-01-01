@@ -55,8 +55,13 @@ const sameValue = (a: unknown, b: unknown): boolean =>
 /** Whether `leaf` takes `value`: one of its options where it lists them, else a value of its kind. */
 function takes(leaf: ConfigNode, value: unknown): boolean {
   const options = leaf.annotations.options;
-  if (options && options.length > 0) return options.some((o) => sameValue(o.value, value));
-  if (leaf.kind === 'boolean') return typeof value === 'boolean';
+  if (options) return options.some((o) => !o.disabled && sameValue(o.value, value));
+  switch (leaf.kind) {
+    case 'boolean': return typeof value === 'boolean';
+    case 'number': return typeof value === 'number';
+    case 'color':
+    case 'string': return typeof value === 'string';
+  }
   const like = leaf.default;
   if (like === undefined || like === null) return true;
   return typeof like === typeof value && Array.isArray(like) === Array.isArray(value) && value !== null;
