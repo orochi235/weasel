@@ -49,6 +49,14 @@ const rerunsOf = (plan) => [
 
 const codeOf = ({ code, signal }) => (signal ? 1 : (code ?? 1));
 
+/** The processes whose failures all passed when their files ran again, by index: their own exit codes are read as 0. */
+export function settledBy({ runs, reruns }) {
+  if ([...runs, ...reruns].some(stopOf)) return [];
+  const plan = rerunPlan(runs.map((r) => r.report));
+  return plan.settles.filter((i) =>
+    rerunsOf(plan).every((r, k) => (r.process !== undefined && r.process !== i) || (k < reruns.length && codeOf(reruns[k]) === 0)));
+}
+
 /**
  * What the run does next, given how its processes and the reruns so far ended: the lines to print, and either the next
  * `rerun` or the exit `status`.
@@ -81,7 +89,7 @@ export function nextStep({ runs, reruns, toldToStop }) {
     const left = planned.slice(reruns.length).flatMap((r) => r.files);
     print.push(`vitest-overlap: told to stop, so ${left.length} file(s) are not run again`);
   }
-  const passedAgain = (i) => planned.every((r, k) => (r.process !== undefined && r.process !== i) || (k < reruns.length && codeOf(reruns[k]) === 0));
-  const codes = runs.map((run, i) => (plan.settles.includes(i) && passedAgain(i) ? 0 : codeOf(run)));
+  const settled = settledBy({ runs, reruns });
+  const codes = runs.map((run, i) => (settled.includes(i) ? 0 : codeOf(run)));
   return { print, status: [...codes, ...reruns.map(codeOf)].find((c) => c !== 0) ?? 0 };
 }

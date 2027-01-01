@@ -37,6 +37,25 @@ describe('mergeProgress', () => {
     expect(m.finish()).toEqual([]);
   });
 
+  it('counts a settled child\'s failures as passes, and withdraws them', () => {
+    const run = () => {
+      const m = mergeProgress(2);
+      for (const l of [...tally(8, 2, 0), 'onto: fail a.test.ts > slow\ttimed out\ttimeout', 'onto: fail a.test.ts > after']) m.line(0, l);
+      for (const l of [...tally(4, 1, 0), 'onto: fail b.test.ts > b\tboom']) m.line(1, l);
+      return m;
+    };
+    expect(run().finish([0])).toEqual([
+      'onto: withdraw a.test.ts > slow',
+      'onto: withdraw a.test.ts > after',
+      'onto: plan 0/15 tests',
+      'onto: progress 15/15 tests',
+      'onto: failed 1/15 tests',
+      'onto: tests 14 passed 1 failed 0 skipped',
+    ]);
+    // The bar showed a failure, so it is told there is none left.
+    expect(run().finish([0, 1]).slice(-2)).toEqual(['onto: failed 0/15 tests', 'onto: tests 15 passed 0 failed 0 skipped']);
+  });
+
   it('tallies the children that ran a test, and nothing when none did', () => {
     expect(mergeProgress(2).finish()).toEqual([]);
     const m = mergeProgress(2);
