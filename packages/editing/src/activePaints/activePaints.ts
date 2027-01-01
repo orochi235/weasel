@@ -220,8 +220,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   const savedPaintsForWrite = (slots: readonly PaintSlot[], paint: ActivePaint | undefined): void => {
     const pair = saved.current();
     for (const slot of slots) {
-      if (paint === undefined) delete pair[slot];
-      else setOwn(pair, slot, paint);
+      setOwn(pair, slot, paint);
     }
     saved.update();
   };

@@ -280,7 +280,7 @@ function insertPlacement(
     const factories = readFactories() as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined;
     const factory = factories ? getOwn(factories, kind) : undefined;
     if (factory) {
-      const built = factory(box, across ? insertExtrasInPlane(extras, across) : extras, across ?? undefined);
+      const built = across ? factory(box, insertExtrasInPlane(extras, across), across) : factory(box, extras);
       if (built === null) return null;
       return { parent, layer, pose: local(built.pose ?? pose), data: built.data, batch: built.batch, inserted: built.inserted };
     }

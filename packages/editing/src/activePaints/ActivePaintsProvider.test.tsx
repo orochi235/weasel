@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { ActivePaintsProvider, useActivePaints } from './ActivePaintsProvider';
 import { createActivePaints, DEFAULT_ACTIVE_PAINTS } from './activePaints';
 import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/routing';
@@ -11,6 +11,46 @@ function Consumer() {
 }
 
 describe('ActivePaintsProvider', () => {
+  it('seeds replacement stores from current props and releases the old subscription', () => {
+    const tracked = () => {
+      const base = createToolOptionValues();
+      const active = new Set<() => void>();
+      const values = {
+        ...base,
+        subscribe(fn: () => void) {
+          active.add(fn);
+          const off = base.subscribe(fn);
+          return () => { active.delete(fn); off(); };
+        },
+      };
+      return { values, active };
+    };
+    const a = tracked(), b = tracked();
+    let paints!: ReturnType<typeof useActivePaints>;
+    function ReadPaints() {
+      paints = useActivePaints();
+      return null;
+    }
+    const tree = (store: typeof a, fill: string, focus: 'fill' | 'stroke' = 'fill') => (
+      <StrictMode>
+        <ActivePaintsProvider values={store.values} initialFill={{ color: fill }} initialStroke={null} initialFocus={focus}>
+          <ReadPaints />
+        </ActivePaintsProvider>
+      </StrictMode>
+    );
+    const view = render(tree(a, 'red'));
+    act(() => { paints.toggleNone('fill'); });
+    expect(a.active.size).toBe(2);
+    view.rerender(tree(a, 'green', 'stroke'));
+    expect(paints).toMatchObject({ fill: null, focused: 'fill' });
+    view.rerender(tree(b, 'blue', 'stroke'));
+    expect(a.active.size).toBe(0);
+    expect(paints).toMatchObject({ fill: { color: 'blue' }, stroke: null, focused: 'stroke' });
+    act(() => { paints.toggleNone('fill'); });
+    view.unmount();
+    expect(b.active.size).toBe(0);
+  });
+
   it('useActivePaints reads the focus from the surrounding provider', () => {
     const { getByTestId } = render(<ActivePaintsProvider initialFocus="stroke"><Consumer /></ActivePaintsProvider>);
     expect(getByTestId('focus').textContent).toBe('stroke');

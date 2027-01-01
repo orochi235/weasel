@@ -65,6 +65,51 @@ describe('applyBooleanOp: trim and merge', () => {
     expect(h.made.map((piece) => piece.span)).toEqual(['0..10', '20..30']);
   });
 
+  it('merge: compares the strokes a resulting contour will wear', () => {
+    for (const [color, expected] of [['#0000ff', 1], ['red', 2]] as const) {
+      const h = harness([
+        { id: 'a', path: rect(0, 0, 10, 10), paint: { fill: { paint: RED }, stroke: { paint: BLUE, width: 2 } } },
+        { id: 'b', path: rect(20, 0, 10, 10), paint: { fill: { paint: RED }, stroke: { width: 2, paint: { color } } } },
+      ]);
+      expect(applyBooleanOp(h.adapter, 'merge').kind).toBe('applied');
+      expect(h.made).toHaveLength(expected);
+    }
+  });
+
+  it('trim: leaves the bounds gradient at its original placement', () => {
+    const paint: Paint = {
+      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }],
+    };
+    const h = harness([
+      { id: 'a', path: rect(0, 0, 100, 10), paint: { fill: { paint } } },
+      { id: 'b', path: rect(50, 0, 50, 10) },
+    ]);
+    expect(applyBooleanOp(h.adapter, 'trim').kind).toBe('applied');
+    expect(h.made[0]?.span).toBe('0..50');
+    expect(h.made[0]?.paint?.fill?.paint).toMatchObject({ units: 'bounds', to: { x: 2, y: 0 } });
+  });
+
+  it('trim: keeps the paints of the visible outline parts', () => {
+    const first = rect(0, 0, 10, 10), second = rect(20, 0, 10, 10);
+    const h = harness([
+      { id: 'text', path: rect(0, 0, 30, 10) },
+      { id: 'mask', path: rect(25, 0, 10, 10) },
+    ]);
+    const world = h.adapter.getWorldPath;
+    h.adapter.getWorldPath = (id) => id === 'text' ? undefined : world(id);
+    h.adapter.getOutline = (id) => id === 'text' ? {
+      stroked: false,
+      path: () => pathFromD('M0 0H10V10H0Z M20 0H30V10H20Z'),
+      parts: () => [{ path: first, fill: { paint: RED } }, { path: second, fill: { paint: BLUE } }],
+      load: async () => {},
+    } : undefined;
+    expect(applyBooleanOp(h.adapter, 'trim').kind).toBe('applied');
+    expect(h.made.slice(0, 2).map(({ span, paint }) => [span, paint?.fill?.paint])).toEqual([
+      ['0..10', RED], ['20..25', BLUE],
+    ]);
+  });
+
   it('reports when the adapter refuses the batch', () => {
     const h = harness([
       { id: 'a', path: rect(0, 0, 10, 10) },
