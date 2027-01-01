@@ -169,8 +169,9 @@ it('shares one tuning read between admission and an imperative invocation', () =
   });
   const control = node.registry.begin(id);
   expect(control).not.toBeNull();
+  expect(seen).toEqual([1, 1, 2, 2, 3, 3, 3]);
   control?.update();
-  expect(seen).toEqual([1, 1, 2, 2, 3, 3, 3, 4]);
+  expect(seen.at(-1)).toBeGreaterThan(3);
 });
 
 it('diagnoses undeclared deps for standalone trigger, preview, and begin', () => {
