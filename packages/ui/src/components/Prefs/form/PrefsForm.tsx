@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyPrefConditions, createAliasTargets, prefJudge, prefReader, visiblePrefSubtree, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import { Input } from '../../Input';
 import { MotifFrame } from '../../MotifFrame';
@@ -216,6 +216,11 @@ function PrefsFormBody(props: PrefsFormProps) {
   const isScoped = props.scope !== undefined;
   const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped), [held, isScoped, props.renderers]);
   const [query, setQuery] = useState('');
+  const filterInput = useRef<HTMLInputElement>(null);
+  const clearFilter = () => {
+    setQuery('');
+    filterInput.current?.focus();
+  };
   // With no field to clear it in, a query left behind would hold the form filtered.
   if (!filterable && query !== '') setQuery('');
   // The whole schema, as for `fields`: an alias may show a leaf the filter or `showHidden` left out.
@@ -283,9 +288,9 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
   const source = useValuesSource(place.schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
   const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: whole ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, notes, settles, textWaitMs };
-  const field = filterable ? <FilterField name={schema.name} query={query} onChange={setQuery} /> : null;
+  const field = filterable ? <FilterField name={schema.name} query={query} onChange={setQuery} inputRef={filterInput} /> : null;
 
-  const noMatches = <NoMatches query={query} onClear={() => setQuery('')} />;
+  const noMatches = <NoMatches query={query} onClear={clearFilter} />;
   // By the schema, not the filtered root, so a filter matching nothing keeps the layout and its field.
   const body = schema.as === 'bar' ? (
     <BarRootLayout root={root} ctx={ctx} drop={props.drop} selection={rootProps} orientation={props.orientation}
@@ -298,7 +303,7 @@ function PrefsFormBody(props: PrefsFormProps) {
       query={query}
       selection={rootProps}
       filterField={field}
-      onClearFilter={() => setQuery('')}
+      onClearFilter={clearFilter}
     />
   ) : (
     <FlatLayout root={root} ctx={ctx} drop={props.drop} list={layout === 'list'} across={layout === 'list' && props.rowsAcross === 2}
@@ -314,10 +319,15 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
 }
 
-function FilterField({ name, query, onChange }: { name: string; query: string; onChange: (query: string) => void }) {
+function FilterField({ name, query, onChange, inputRef }: {
+  name: string;
+  query: string;
+  onChange: (query: string) => void;
+  inputRef: React.Ref<HTMLInputElement>;
+}) {
   return (
     <div className={s.filter}>
-      <Input value={query} onChange={onChange} aria-label={`Filter ${name}`} placeholder="Filter settings" />
+      <Input ref={inputRef} value={query} onChange={onChange} aria-label={`Filter ${name}`} placeholder="Filter settings" />
     </div>
   );
 }
