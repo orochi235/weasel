@@ -83,12 +83,25 @@ export function scopeReachOf(
   return { selectors, under: selection, named, cascade: along, overridesOf: prefOverridesLookup(leaf), holdersOf: (path) => holdersOf(source, path), chainOf: source.chainOf, same: (a, b) => sameHeld(leaf, a, b) };
 }
 
+const autoScopes = new WeakSet<PrefScope>();
+
+function completeAutoScope(value: unknown): unknown {
+  if (!isPrefScope(value)) return value;
+  const completed: PrefScope = {
+    $by: value.$by,
+    $in: Object.fromEntries(Object.entries(value.$in).map(([key, member]) => [key, completeAutoScope(member)])),
+    [PREF_ELSE]: completeAutoScope(value[PREF_ELSE]),
+  };
+  autoScopes.add(completed);
+  return completed;
+}
+
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
 export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators' | 'chainOf'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
   if (!isPrefScope(held)) return held;
   const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
   const order = selectors && ((path: string) => optionsOf(selectors, path));
-  return blendPref(leaf, weighScope(held, weights, prefStoredDefault(leaf), repairedOverridesOf(leaf, source.validators), order, source.chainOf), source.blends);
+  return blendPref(leaf, weighScope(held, weights, autoScopes.has(held) ? undefined : prefStoredDefault(leaf), repairedOverridesOf(leaf, source.validators), order, source.chainOf), source.blends);
 }
 
 /** The option the selector at `path` itself reads in `now` with the selectors at `selection`, or weighing `weights`. It is the one `selection`
@@ -110,7 +123,7 @@ export function pinnedUnsetHeld(source: HeldSource, leaf: PrefLeaf): unknown {
 /** What an auto leaf holds: its `auto.value`, repaired. A store computes nothing else, so else `undefined`. */
 export function autoHeldOf(source: HeldSource, leaf: PrefLeaf): unknown {
   const declared = leaf.auto?.value;
-  return declared === undefined ? undefined : readStored(source, leaf, declared, () => undefined);
+  return declared === undefined ? undefined : completeAutoScope(readStored(source, leaf, declared, () => undefined));
 }
 
 /** What a leaf with nothing stored holds: auto where its schema starts it so, else pinned. */

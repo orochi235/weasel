@@ -50,7 +50,7 @@ export function pinnedOf(source: SnapshotSource, leaf: PrefLeaf, held: unknown):
   const lists = repairedOverridesOf(leaf, source.validators);
   const filled = (value: unknown, schema: unknown): unknown => {
     if (value === PREF_NO_MEMBER) return encodeMember(leaf, prefStoredDefault(leaf));
-    if (value === undefined) return emptyOf(leaf);
+    if (value === undefined) return canPinEmpty(leaf) ? emptyOf(leaf) : encodeMember(leaf, prefStoredDefault(leaf));
     if (!isPrefScope(value)) return encodeInfinity(leaf, value);
     const by = value.$by;
     return [...new Set([...Object.keys(value.$in), ...stopsOf(schema, by, lists), PREF_ELSE])].reduce<PrefScope>((out, option) =>

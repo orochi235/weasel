@@ -338,7 +338,8 @@ export function readingOf(w: World, now: Now, at: PrefSelection, from = 0): Read
   const nearest = held[0];
   const read = (v: unknown): unknown => (v === NONE ? defaultOf(w) : v === null ? undefined : v);
   if (nearest ? nearest.held === 'auto' : w.auto?.on) {
-    return { value: w.auto!.value === undefined ? undefined : read(walk(w, given(w, w.auto!.value), at, undefined).value), isAuto: true, layer: nearest?.i };
+    const value = w.auto!.value === undefined ? NONE : walk(w, given(w, w.auto!.value), at, undefined).value;
+    return { value: value === NONE ? undefined : read(value), isAuto: true, layer: nearest?.i };
   }
   const schema = walk(w, schemaScope(w), at, undefined);
   for (const each of held) {

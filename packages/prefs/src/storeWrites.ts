@@ -115,7 +115,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     if (record.is === 'unset' && !prefStartsAuto(leaf)) return unsetScope(leaf);
     const held = autoHeldOf(source, leaf);
     if (held === undefined && !canPinEmpty(leaf)) return unsetScope(leaf);
-    return mapScopeValues(held, (member) => encodeMember(leaf, member));
+    return mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member));
   };
   /** The record of a split leaf stored as `record` once the value `under` names is `value`, already encoded, and the options
    *  below it that `reach` cascades to are put back. */
@@ -156,7 +156,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     unsharedOf,
     pin: (path, leaf, held) => {
       if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
-      else cache.set(path, recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member))));
+      else cache.set(path, recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member))));
     },
   };
 }
