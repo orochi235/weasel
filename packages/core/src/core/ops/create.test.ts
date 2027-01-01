@@ -11,14 +11,15 @@ import type { Op } from './types';
 
 interface Obj { id: string; value: number }
 
-function makeAdapter() {
+function makeAdapter(initial?: Obj) {
+  const nodes = new Map(initial ? [[initial.id, initial]] : []);
   const inserts: Obj[] = [];
   const removes: string[] = [];
   return {
-    getNode: (): Obj | undefined => undefined,
+    getNode: (id: string) => nodes.get(id),
     getChildren: (): string[] => [],
-    insertNode: (o: Obj) => inserts.push(o),
-    removeNode: (id: string) => removes.push(id),
+    insertNode: (o: Obj) => { nodes.set(o.id, o); inserts.push(o); },
+    removeNode: (id: string) => { nodes.delete(id); removes.push(id); },
     inserts,
     removes,
   };
@@ -34,7 +35,7 @@ describe('createInsertOp', () => {
 
   it('inverts to a remove', () => {
     const obj: Obj = { id: 'a', value: 1 };
-    const adapter = makeAdapter();
+    const adapter = makeAdapter(obj);
     createInsertOp<Obj>({ node: obj }).invert().apply(adapter as any);
     expect(adapter.removes).toEqual(['a']);
   });

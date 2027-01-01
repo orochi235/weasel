@@ -160,7 +160,7 @@ describe('createDeleteOp', () => {
     op.apply(adapter as never);
     expect((op.args as { cascaded?: unknown }).cascaded).toEqual([]);
     op.invert().apply(adapter as never);
-    expect(insertNode.mock.calls).toEqual([[node, 0]]);
+    expect(insertNode).not.toHaveBeenCalled();
   });
 });
 
@@ -192,7 +192,7 @@ describe('createDeleteOp over nodes that store no parent', () => {
     const adapter = {
       getNode: (id: string) => nodes.get(id),
       getChildren: (parentId: string | null) => (order[parentId ?? 'ROOT'] ?? []).slice(),
-      removeNode: () => {},
+      removeNode: () => { nodes.clear(); },
     };
     const op = createDeleteOp<{ id: string }>({ node: { id: 'g' } });
     op.apply(adapter);
@@ -286,11 +286,27 @@ describe('createDeleteOp — slot anchoring', () => {
     expect([...adapter.nodes.keys()]).toEqual(['a']);
   });
 
-  it('still removes through an adapter that reads no cascade, whatever its getNode says', () => {
-    const removes: string[] = [];
-    const adapter = { getNode: () => undefined, getChildren: () => [], removeNode: (id: string) => { removes.push(id); } };
-    createDeleteOp<Obj>({ node: leaf('a', 1), index: 0 }).apply(adapter as never);
-    expect(removes).toEqual(['a']);
+  it('leaves the seed alone when the alternate root is absent', () => {
+    const node = leaf('a', 1);
+    const adapter = makeAdapter([node]);
+    const op = createDeleteOp({ node, roots: ['b'] });
+    expect(op.apply(adapter)).toBe('noop');
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.invert().apply(adapter);
+    expect(adapter.removes).toEqual([]);
+    expect([...adapter.nodes.values()]).toEqual([node]);
+  });
+
+  it.each(['missing', 'kept', 'already removed'] as const)('undoes a %s root to nothing, including after serialization', (state) => {
+    const node = leaf('a', 1);
+    const adapter = makeAdapter(state === 'missing' ? [] : [node]);
+    const op = createDeleteOp({ node, ...(state === 'kept' ? { keep: ['a'] } : {}) });
+    if (state === 'already removed') op.apply(adapter);
+    adapter.removes.length = 0;
+    expect(op.apply(adapter)).toBe('noop');
+    expect(adapter.removes).toEqual([]);
+    op.invert().apply(adapter);
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.invert().apply(adapter);
+    expect([...adapter.nodes.keys()]).toEqual(state === 'kept' ? ['a'] : []);
   });
 
   it('deletes a dependent its anchor\'s delete already took, in one batch, and undo brings both back', () => {
