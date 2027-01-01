@@ -16,6 +16,7 @@ import { DEFAULT_BODY_GAP, headerBand, labelSize, measureRow, portSlots } from '
 import { DEFAULT_BODY_PADDING, rowSlot, splitHeader, stackRows } from './bodyStack';
 export { headerBandBox } from './bodyStack';
 import { boxForContent, outlinePath, type Bounds, type Outline } from './outline';
+import { specContextOf } from './outlineContext';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
 import type { DiagramNode, HeaderBand, PortSpec } from './types';
@@ -153,7 +154,7 @@ export function measureBody(spec: BodySpec, measure?: MeasureRowText): BodyFloor
   const content = bodyNeedOf(spec, measure);
   // The rows fit the *content* box; the node's own box has to be whatever
   // contains that, or a diamond's label lands outside the diamond.
-  const box = content === undefined ? { width: 0, height: 0 } : boxForContent(spec.outline, content);
+  const box = content === undefined ? { width: 0, height: 0 } : boxForContent(spec.outline, content, specContextOf(spec));
   return { minWidth: box.width, minHeight: box.height };
 }
 
@@ -239,8 +240,8 @@ export function bodyTrait(spec: BodySpec, bounds: Bounds, measure?: MeasureRowTe
   const outline = spec.outline;
   const compass = withLabels(spec.ports ?? DEFAULT_PORTS, spec.portLabels);
   const band = headerOf(spec, measure);
-  const header = band === undefined ? {} : { header: band };
-  if (bounds.height <= 0) return { outline, ports: compass, ...header };
+  const held = { ...(spec.rows.length > 0 ? { labeled: true } : {}), ...(band === undefined ? {} : { header: band }) };
+  if (bounds.height <= 0) return { outline, ports: compass, ...held };
 
   const rowPorts: PortSpec[] = [];
   let hasLeft = false;
@@ -259,7 +260,7 @@ export function bodyTrait(spec: BodySpec, bounds: Bounds, measure?: MeasureRowTe
   }
   const kept = spec.ports !== undefined ? compass : compass.filter((p) =>
     !(p.id === 'w' && hasLeft) && !(p.id === 'e' && hasRight));
-  const trait: DiagramNode = { outline, ports: [...kept, ...rowPorts], ...header };
+  const trait: DiagramNode = { outline, ports: [...kept, ...rowPorts], ...held };
   // The margin is measured on the upright box, whatever rotation a pose passed as `bounds` carries.
   const { x, y, width, height } = bounds;
   const margin = marginOf(bounds, portLabelsOf(trait, { x, y, width, height }, labelSize(measure)).map((l) => l.box));
@@ -273,5 +274,5 @@ function withType(spec: PortSpec, type: string | undefined): PortSpec {
 /** The outline path for a built body at `bounds` — what paints it, and what a
  *  perimeter-hugging port will eventually be placed on. */
 export function bodyOutline(spec: BodySpec, bounds: Bounds): Path {
-  return outlinePath(spec.outline, bounds);
+  return outlinePath(spec.outline, bounds, specContextOf(spec));
 }

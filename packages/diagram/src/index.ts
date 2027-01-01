@@ -334,7 +334,8 @@ export { boxForContent, contentBox, outlineDetail, outlineFromD, outlinePath, ou
 export { diagramShape, registerDiagramShape } from './shape';
 export type { DiagramShapeOptions } from './shape';
 export { CONTAINER_LADDER_PX } from './containerLadder';
-export type { Bounds, BuiltinOutline, Outline, OutlineDef } from './outline';
+export type { Bounds, BuiltinOutline, Outline, OutlineContext, OutlineDef } from './outline';
+export { outlineContextOf } from './outlineContext';
 export { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf, siteToward } from './ports';
 export type { PlacedPort } from './ports';
 export type { PortsOptions } from './ports';

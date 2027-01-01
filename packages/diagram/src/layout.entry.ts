@@ -91,7 +91,8 @@ export {
   untilSettled,
 } from './layout';
 export { outlinePolyline, outlineRings, portsOnOutline, rayHit } from './onOutline';
-export type { Bounds, BuiltinOutline, Outline, OutlineDef } from './outline';
+export type { Bounds, BuiltinOutline, Outline, OutlineContext, OutlineDef } from './outline';
+export { outlineContextOf } from './outlineContext';
 export { boxForContent, contentBox, outlineDetail, outlineFromD, outlinePath, outlineRegistry, outlineSolid, registerOutline } from './outline';
 export type { PortsOptions } from './ports';
 export { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf, siteToward } from './ports';

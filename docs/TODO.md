@@ -996,12 +996,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
   group and a press between two corner badges ranks the child on top.
 
-- **(P2) [agent] A diagram outline knows whether its node is labeled (scour diagram.body D24).** Ruled 2026-12-25: a tall
-  labeled bar gets a strip for its label and an unlabeled one keeps its full length, which needs `labeled` passed in the
-  outline's context (not a `~labeled:` variant name) to every place that draws, measures or picks an outline in
-  packages/diagram (painting, body layout, `growToFit`, connector picking; about 12 sites). Its own arc. Closes when a
-  tall labeled bar fits with nonzero content space and an unlabeled one keeps its length.
-
 - **(P2) [agent] Rasterize mesh paints on the GPU at device resolution (scour renderer.paints D67, D68, D70).** Ruled
   2026-12-25: stop baking a mesh into a bitmap of at most `MESH_BAKE_MAX` texels with one color per texel; rasterize the
   subdivided patches on the GPU at the device resolution of the visible region, composited in patch order, on both

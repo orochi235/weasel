@@ -15,6 +15,7 @@ import { diagramClusterOf } from './clusterBox';
 import { diagramEdgeOf } from './edgeTrait';
 import { diagramLabelOf } from './labelTrait';
 import { outlinePath } from './outline';
+import { outlineContextOf } from './outlineContext';
 import { diagramNodeOf } from './trait';
 import { slotsAlong, type ReorderGap } from './reorder';
 import { membersOf, orderAlong } from './reorderModel';
@@ -77,10 +78,9 @@ function itemBodyAt(scene: DiagramScene, at: Vec2): string | null {
     const box = frame.world(node.id) as RectPose;
     const point = worldToLocal(targetTransformOf(box), at.x, at.y);
     if (point === null) continue;
-    const outline = region === null ? trait?.outline : undefined;
-    const inside = outline === undefined
+    const inside = region !== null || trait?.outline === undefined
       ? rectContainsPoint(box, point.x, point.y)
-      : pathContainsPoint(outlinePath(outline, box), point.x, point.y);
+      : pathContainsPoint(outlinePath(trait.outline, box, outlineContextOf(trait)), point.x, point.y);
     if (inside && clipsAbove(node.id).every((clip) => pathContainsPoint(clip, at.x, at.y))) hit = node.id;
   }
   return hit;

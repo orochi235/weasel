@@ -12,6 +12,7 @@ import type { MeasureRowText } from '../body';
 import { withColors } from '../dataColors';
 import type { DiagramSceneData, DiagramSpec, NodeStyle } from '../dataTypes';
 import { contentBox, type Outline } from '../outline';
+import { LABELED } from '../outlineContext';
 import { diagramThemeFrom, roleEdgeStyle, roleStyle, themeFont } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
 import { sequenceLayout, type SequenceLayout } from './layout';
@@ -123,7 +124,7 @@ function headSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, t
     const style = withColors(roleStyle(theme, p.style), p.colors);
     const outline = p.outline ?? 'rect';
     out.body(seqPartId('head', p.id), 'head', p.id, h.box, outline, style);
-    out.text(seqPartId('head', p.id, '/text'), contentBox(outline, h.box), p.label ?? p.id, style.text, { participant: p.id });
+    out.text(seqPartId('head', p.id, '/text'), contentBox(outline, h.box, LABELED), p.label ?? p.id, style.text, { participant: p.id });
   }
 }
 
@@ -178,7 +179,7 @@ function noteSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLa
     const at = s.kind === 'note' ? byId.get(s.id) : undefined;
     if (at === undefined || s.kind !== 'note') continue;
     out.body(seqPartId('note', s.id), 'note', s.id, at.box, 'note', style);
-    out.text(seqPartId('note', s.id, '/text'), contentBox('note', at.box), s.text, style.text, { step: s.id });
+    out.text(seqPartId('note', s.id, '/text'), contentBox('note', at.box, LABELED), s.text, style.text, { step: s.id });
   }
 }
 

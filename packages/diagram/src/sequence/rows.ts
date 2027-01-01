@@ -6,6 +6,7 @@
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import { boxForContent, contentBox } from '../outline';
+import { LABELED } from '../outlineContext';
 import { createdHeads, drawnOn, type Columns } from './columns';
 import type {
   SeqActivationPlace, SeqFragmentPlace, SeqHeadPlace, SeqMessagePlace, SeqNotePlace, SeqSlot,
@@ -36,9 +37,9 @@ type Lifeline = { id: string; x: number; y0: number; y1: number | null; destroye
  * outline's own conservative inverse, since the fold grows with the box.
  */
 function noteHeight(width: number, content: number): number {
-  const fits = (h: number) => contentBox('note', { x: 0, y: 0, width, height: h }).height >= content;
+  const fits = (h: number) => contentBox('note', { x: 0, y: 0, width, height: h }, LABELED).height >= content;
   let lo = content;
-  let hi = Math.max(content, boxForContent('note', { width, height: content }).height);
+  let hi = Math.max(content, boxForContent('note', { width, height: content }, LABELED).height);
   if (fits(lo)) return lo;
   for (let i = 0; i < 40 && hi - lo > 1e-3; i++) {
     const mid = (lo + hi) / 2;
