@@ -203,6 +203,9 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   15307fe5d1, which is in batch 2027-01-01c; leave that branch as it is until it lands. Later work goes on `todo/2027-01-01`.
   Logs are in `~/.local/state/weasel-canvas-limit/`. Passed on the fleet: core's `src/canvas`, renderer, editing, minimap, hud, path-tools' constraints, the new WebGL and WebGPU browser test,
   both typechecks, unnameable, part-caches, and engine-boundary. Not run: labkit, ui, and the apps, which the batch covers. Once it lands green, push and delete this bullet.
+- **Sent for the batch after that, 2027-01-01: effect targets not in use are held to 256 MB within a frame** (renderer.effects D21, retired from `docs/PERF.md`), 1d5fba94b6 on
+  `todo/2027-01-01`. Passed on the fleet: all of renderer, its WebGPU, effects, and retain browser tests, both typechecks, eslint, unnameable, part-caches, and engine-boundary.
+  Logs are in `~/.local/state/weasel-effect-pool/`; the two calls made are at the top of `docs/unruled.md`. Once it lands green, push and delete this bullet.
 - The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
 - **Next after that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
