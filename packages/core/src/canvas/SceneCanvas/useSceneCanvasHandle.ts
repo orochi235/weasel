@@ -1,3 +1,4 @@
+import { registerPresentationCanvas, registerPresentationOwner } from 'domains/presentation/presentationStep';
 import { useCallback, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react';
 import { relayRef } from '@weasel-js/react';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
@@ -70,6 +71,8 @@ export function useSceneCanvasHandle(args: {
   resolveAll: SceneCanvasApi['resolveAll'];
   viewAnimation: Pick<ViewAnimationApi, 'animate' | 'animateToBounds' | 'stop' | 'isAnimating' | 'target'>;
   camera: SceneCanvasApi['camera'];
+  writable: () => boolean;
+  presentationOwner: object;
   addView: SceneCanvasApi['addView'];
   viewAt: SceneCanvasApi['viewAt'];
   aimOf: SceneCanvasApi['aimOf'];
@@ -81,7 +84,7 @@ export function useSceneCanvasHandle(args: {
    *  keys off this instead of assuming when React attaches it. */
   ready: boolean;
 } {
-  const { ref, elementRef, apiRef, onElement, ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit } = args;
+  const { ref, elementRef, apiRef, onElement, ingest, resolveAll, viewAnimation, camera, writable, presentationOwner, addView, viewAt, aimOf, setAim, setPathEdit } = args;
   const [ready, setReady] = useState(false);
   const adopt = useCallback(
     (node: CanvasExtensionApi | null): SceneCanvasApi | null => {
@@ -108,11 +111,15 @@ export function useSceneCanvasHandle(args: {
             setPathEdit,
           }
         : null;
+      if (extended) {
+        registerPresentationCanvas(extended, writable);
+        registerPresentationOwner(extended, presentationOwner);
+      }
       apiRef.current = extended;
       setReady(extended !== null);
       return extended;
     },
-    [elementRef, apiRef, ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit, onElement],
+    [elementRef, apiRef, ingest, resolveAll, viewAnimation, camera, writable, presentationOwner, addView, viewAt, aimOf, setAim, setPathEdit, onElement],
   );
   const handleRef = useCallback(
     (node: CanvasExtensionApi | null) => relayRef(ref, adopt(node), () => { adopt(null); }),

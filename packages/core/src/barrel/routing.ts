@@ -284,7 +284,7 @@ export type {
 export type {
   AffordanceClaim, Bounds as RoutingBounds, Condition as RoutingCondition, Contribution as RoutingContribution,
   ContributionChrome as RoutingContributionChrome, InvocationOrigin, PressScope, SnapDebugCandidate, SnapDebugWriter,
-  StatedParamsMatch, Tool as RoutingTool, ToolDef, ToolScopes,
+  StatedParamsMatch, Tool as RoutingTool, ToolDef as RoutingToolDef, ToolScopes,
 } from '@weasel-js/routing';
 export type { ScopeTree as RoutingScopeTree, ToolsApi as RoutingToolsApi, UseToolsOptions as RoutingUseToolsOptions } from '@weasel-js/routing/react';
 export type { ToolsApi, UseToolsOptions } from '../tools/overlayBinding';

@@ -33,7 +33,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/core/src/interactions/actions/pathCommands/pathNodes.ts', 'the entry turns on the world path and is replaced on every miss'],
   ['packages/core/src/interactions/actions/transform-again/memory.ts', 'replaced on each record and deleted on clear'],
   ['packages/core/src/interactions/gestures/pointerDrag/dropZones.ts', 'set to the closed root a mounted zone is reached through, deleted when the last zone holding it goes, and read without being made'],
-  ['packages/core/src/domains/presentation/presentationStep.ts', ['`cameraOwners` is set at creation from the canvas or view a camera was made over, and read with a fallback; `arrivedAt` is overwritten with the page each step reaches, and read without being made', 2]],
+  ['packages/core/src/domains/presentation/presentationStep.ts', ['`cameraOwners` is set at creation from the canvas or view a camera was made over, and read with a fallback; `presentationOwners` is set by the canvas to the root camera an adapter moves, and read with a fallback; `canvasWriters` is set by the canvas to the test its handle answers by, and read without being made; `arrivedAt` is overwritten with the page each step reaches, and read without being made', 4]],
   ['packages/core/src/debug/debugViews.ts', 'set by each debug sink to the views it was created with, and read with a fallback without being made'],
   // the rest
   ['packages/animator/src/elementTarget.ts', 'set at creation from creation arguments, and read without being made'],

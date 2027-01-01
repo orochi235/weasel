@@ -1470,6 +1470,7 @@
     "RoutingContributionChrome": "type",
     "RoutingScopeTree": "type",
     "RoutingTool": "type",
+    "RoutingToolDef": "type",
     "RoutingToolsApi": "type",
     "RoutingUseToolsOptions": "type",
     "RowsHoldHandle": "type",

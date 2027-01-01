@@ -12776,3 +12776,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2651): an absolute x with an upward baseline shift stays on
   its line even when a tspan supplies the x. The tspan's explicit line count still controls recorded line
   breaks (`svg.textRead` D67).
+## Audit scour fix 2654: View marker geometry and drags
+
+- 2027-01-01 (the ruling's direction, scour fix 2654): Draw and press pass the same projection space to a marker aim. The visible frame is a separate marker hit-test input.
+- 2027-01-01 (the ruling's direction, scour fix 2654): Every marker move reads the live aim. The aim decides whether it still describes the same view apart from panning. A temporarily missing writer skips the move, and a missing or incompatible aim ends the grab.
+
+## Audit scour fix 2654: Path-edit affordance geometry
+
+- 2027-01-01 (the ruling's direction, scour fix 2654): Anchor state provides the editable and drawn paths in their own plane. The affordance maps presses inward and carries drawn geometry out after resolving corners in that plane.

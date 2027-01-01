@@ -29,7 +29,7 @@ export function readEffectSource(dep: DerivedDep<unknown>): EffectSource | null 
   const source = readShape(dep, entry, shapes, paint, data);
   const items = entry?.effectItems;
   if (!items) return source;
-  return { ...(source ?? { world: null, ...paint }), items: () => items(withInheritedData(dep), dep.pose) };
+  return { ...(source ?? { world: null, ...paint }), items: () => items.call(entry, withInheritedData(dep), dep.pose) };
 }
 
 function withInheritedData(dep: DerivedDep<unknown>): DerivedDep<unknown>['node'] {

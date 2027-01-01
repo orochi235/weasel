@@ -9,7 +9,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
-import { createElement, StrictMode, useEffect } from 'react';
+import { createElement, StrictMode, useEffect, useLayoutEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { createScene } from '../../core/scene/scene';
 import type { NodeId, RectPose } from '../../core/scene/types';
@@ -88,6 +88,63 @@ it('does not call the producer when releasing the old scene cancels the run', ()
   act(() => { clock.frame(); });
   off();
   expect(step).toHaveBeenCalledTimes(1);
+});
+
+it('releases previews as soon as the scene changes, before another frame', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const next = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+  const clock = makeClock();
+  const { result, rerender } = renderHook(({ currentScene }) => usePoseRun({
+    scene: currentScene, step: marching(id, 10), requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame,
+  }), { initialProps: { currentScene: scene } });
+  act(() => { result.current.start(); clock.frame(); });
+  expect(scene.overrides.ids()).toEqual([id]);
+  rerender({ currentScene: next });
+  expect(scene.overrides.ids()).toEqual([]);
+  expect(result.current.isRunning()).toBe(true);
+});
+
+it('preserves an intervening document edit and commits the other previews', () => {
+  const s = setup(() => ({ poses: [[s.a, box(10, 0)], [s.b, box(60, 0)]], done: false }));
+  act(() => { s.run().start(); s.clock.frame(); });
+  act(() => { s.scene.setPose(s.a, box(40, 0)); s.run().stop(); });
+  expect(s.scene.get(s.a)?.pose).toEqual(box(40, 0));
+  expect(s.scene.get(s.b)?.pose).toEqual(box(60, 0));
+  expect(s.onCommit).toHaveBeenCalledWith(1);
+});
+
+it('reports zero writes for a final pose equal to the document pose', () => {
+  const s = setup(() => ({ poses: [[s.a, box(0, 0)]], done: true }));
+  act(() => { s.run().start(); s.clock.frame(); });
+  expect(s.onCommit).toHaveBeenCalledWith(0);
+});
+
+it('reports completion when an observer stops the run during its final publication', () => {
+  const commit = vi.fn();
+  const s = setup(() => ({ poses: [[s.a, box(10, 0)]], done: true }), undefined, commit);
+  const off = s.scene.overrides.subscribe(() => { s.run().stop(); });
+  act(() => { s.run().start(); s.clock.frame(); });
+  off();
+  expect(commit).toHaveBeenCalledWith(true);
+});
+
+it.each([false, true])('starts during Strict Mode layout replay (child: %s)', (fromChild) => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+  const clock = makeClock();
+  function Child({ run }: { run: PoseRun }) {
+    useLayoutEffect(() => { run.start(); }, [run]);
+    return null;
+  }
+  function Parent() {
+    const run = usePoseRun({ scene, step: marching(id, 1), requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame });
+    useLayoutEffect(() => { if (!fromChild) run.start(); }, [run]);
+    return fromChild ? createElement(Child, { run }) : null;
+  }
+  render(createElement(StrictMode, null, createElement(Parent)));
+  act(() => { clock.frame(); });
+  expect(scene.get(id)?.pose).toEqual(box(10, 0));
 });
 
 it('leaves a pose pinned during frame production to the new owner', () => {
