@@ -6,7 +6,7 @@ const VERT = '#version 300 es\nvoid main() { gl_Position = vec4(0.0); }';
 const HEAD = '#version 300 es\nprecision highp float;\n';
 
 function compile(source: string): { ok: boolean; log: string | null } {
-  const gl = document.createElement('canvas').getContext('webgl2')!;
+  const gl = document.createElement('canvas').getContext('webgl2', { stencil: true })!;
   const shader = gl.createShader(gl.FRAGMENT_SHADER)!;
   try {
     gl.shaderSource(shader, source);
