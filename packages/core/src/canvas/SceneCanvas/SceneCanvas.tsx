@@ -50,7 +50,7 @@ import { useMagnificationCheck } from './useMagnificationCheck';
 import { CHILD_DEP_RANK, PresetComponents } from './PresetComponents';
 import { useSceneViewSampling, useSurfaceViewInputs } from './useSurfaceViewInputs';
 import type { CanvasExtensionApi, SceneCanvasApi } from '../extension/canvasExtension';
-import { ViewRegistryProvider } from '../subviews/viewRegistry';
+import { useOptionalViewRegistry, ViewRegistryProvider } from '../subviews/viewRegistry';
 export { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 export { rotateAboutAabbCenter } from '../shapeTrait/poseRotation';
 
@@ -119,7 +119,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot, workerLodRef, selection, canvasApiRef);
   const redrawOn = useSceneRedrawSources({ props, scene, heldModifiers, departures: layered.departures });
 
+  const viewRegistry = useOptionalViewRegistry();
   const chrome = useSceneCanvasChrome({
+    getMultiActive: () => viewRegistry?.surface()?.chromeState().multiActive ?? false,
     source: {
       getMode: getActiveMode, getFocused: props.getFocused, getModifiers: heldModifiers.get,
       resizable: selectToolOpts?.resize?.resizable,

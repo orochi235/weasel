@@ -111,6 +111,7 @@ export function useSurfaceChromeCaps(args: {
   /** The selection as rendered. `SelectionApi.current` can be a live getter
    *  that runs ahead of the commit the painted chrome was built from. */
   selection: readonly NodeId[];
+  getMultiActive?: (() => boolean) | undefined;
   viewRef: { readonly current: View };
   dispatcher: Pick<Dispatcher, 'getActiveAction'>;
 }): {
@@ -118,14 +119,15 @@ export function useSurfaceChromeCaps(args: {
   getIsVisible: () => (id: string) => boolean;
   getRuleCtx: () => RuleCtx | undefined;
 } {
-  const { viewRef, dispatcher } = args;
+  const { viewRef, dispatcher, getMultiActive } = args;
   const chromeCaps = useChromeCaps(args.source);
   const committedSelectionRef = useLatest(args.selection);
   const currentRuleInputs = useCallback((): ViewRuleInputs => ({
     selection: committedSelectionRef.current,
+    multiActive: getMultiActive?.() ?? false,
     view: viewRef.current,
     action: dispatcher.getActiveAction(),
-  }), [dispatcher, committedSelectionRef, viewRef]);
+  }), [dispatcher, committedSelectionRef, viewRef, getMultiActive]);
   const getIsVisible = useCallback(
     (): ((id: string) => boolean) => chromeCaps.isVisible(currentRuleInputs()),
     [chromeCaps, currentRuleInputs],
@@ -146,6 +148,7 @@ export function useSceneCanvasChrome(args: {
   rules: Parameters<typeof useChromeRules>[0];
   hover: Omit<Parameters<typeof useSceneHover>[0], 'viewRef'>;
   selection: readonly NodeId[];
+  getMultiActive?: (() => boolean) | undefined;
   viewRef: { readonly current: View };
   dispatcher: Pick<Dispatcher, 'getActiveAction'>;
 }) {
@@ -156,6 +159,7 @@ export function useSceneCanvasChrome(args: {
   const caps = useSurfaceChromeCaps({
     source: { rules: chromeRules.rules, getHover, ...args.source },
     selection: args.selection,
+    getMultiActive: args.getMultiActive,
     viewRef,
     dispatcher: args.dispatcher,
   });

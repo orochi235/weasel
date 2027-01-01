@@ -13066,3 +13066,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.layers D18): The low-level canvas
   receives built scene passes through `sceneLayers`. Every custom key in `CanvasLayers` takes an
   individual custom layer entry.
+
+## Selection handle mode in view rules
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D25): `multiActive`
+  follows the handles the view draws. Selection rules still see the full selection.

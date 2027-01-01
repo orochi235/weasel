@@ -211,7 +211,9 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef, canSetAim);
 
-  const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera, inputs?.scene);
+  const helpersRef = useRef<CanvasViewHelpers<unknown>>(null!);
+  const getMultiActive = useCallback(() => helpersRef.current?.getChromeState().multiActive ?? false, []);
+  const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera, getMultiActive, inputs?.scene);
   const inputsRef = useLatest(inputs);
   const { boundsOf, boundsOfPose } = useCameraBounds(inputs, camera);
 
@@ -230,7 +232,7 @@ export function CanvasView(props: CanvasViewProps): null {
     chromeColor,
     getIsVisible: () => inputsRef.current?.chromeCaps?.isVisible(ruleInputs()) ?? ALWAYS_VISIBLE,
   });
-  const helpersRef = useLatest(helpers);
+  useInsertionEffect(() => { helpersRef.current = helpers; });
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
