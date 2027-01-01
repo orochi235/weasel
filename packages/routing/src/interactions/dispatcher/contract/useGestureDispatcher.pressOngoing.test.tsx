@@ -132,6 +132,19 @@ describe('an ongoing action bound to pointerDown, on a surface', () => {
     expect(log).toEqual(['hold start', 'hold commit']);
   });
 
+  it.each([true, false])('tries a lower ongoing press binding when an immediate action passes (%s)', (passes) => {
+    const { log, hold, named } = heard();
+    const immediate: Action = {
+      ...named('before', 'pointerDown', 'immediate'),
+      invoker: { timing: 'immediate', run: () => { log.push('before'); return passes ? 'pass' : undefined; } },
+    };
+    const { fire, capture } = mount([immediate, hold], { presses: 'resolved' });
+    fire('pointerdown', 0);
+    fire('pointerup', 0);
+    expect(log).toEqual(passes ? ['before', 'hold start', 'hold commit'] : ['before']);
+    if (!passes) expect(capture).not.toHaveBeenCalled();
+  });
+
   it('shows its cursor over a pointer that rests, ahead of the drag it outranks', () => {
     const { hold, rest } = heard();
     const { fire, surface } = mount([{ ...hold, cursor: 'ew-resize' }, { ...rest[0]!, cursor: 'move' }]);

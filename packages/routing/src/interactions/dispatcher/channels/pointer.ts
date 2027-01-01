@@ -136,11 +136,19 @@ export function holdPublisher(core: PointerDispatchCore, longPress: PointerInput
 const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
   core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
 
-/** Whether a binding would open a gesture on `press`: a drag, or an ongoing action the press itself starts. */
-function resolves(core: PointerDispatchCore, press: PressSample, button: PointerButton): boolean {
+/** A press that might fall through to an ongoing action takes capture only once an action opens. */
+function pressRoute(core: PointerDispatchCore, press: PressSample, button: PointerButton): 'capture' | 'wait' | 'leave' {
   const ev = pointerDownEvent(press);
   const d = core.dispatcherNow();
-  return d.resolveOnly(ev, core.ctxNow()) !== null || (button === 'primary' && pressOpens(d, ev, core.ctxNow()) !== null);
+  const ctx = core.ctxNow();
+  if (d.resolveOnly(ev, ctx)) return 'capture';
+  if (button !== 'primary') return 'leave';
+  if (pressOpens(d, ev, ctx)) return 'capture';
+  const canOpen = d.resolveAll({ ...ev, stage: 'press' }, ctx, { evaluateShadowed: true }).some(
+    ({ action, verdict }) => action.invoker?.timing === 'ongoing'
+      && (verdict.kind === 'would-fire' || verdict.kind === 'shadowed'),
+  );
+  return canOpen ? 'wait' : 'leave';
 }
 
 /** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `hold`, its thresholds
@@ -328,7 +336,9 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       routeDown(e.pointerId, e.clientX, e.clientY);
       const press = pressSampleOf(core, e, button);
       // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
-      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !resolves(core, press, button))) {
+      const route = press && (button !== 'primary' || opts.presses() === 'resolved')
+        ? pressRoute(core, press, button) : 'capture';
+      if (!press || route === 'leave') {
         routeRelease(e.pointerId);
         return;
       }
@@ -339,7 +349,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // pointer one is already open for cancels that stale gesture before this
       // handler runs: its `pointerdown` listener is on the document, in the
       // capture phase, ahead of this one on the canvas.
-      const late = onControl || opts.onlyOpened === true;
+      const late = onControl || opts.onlyOpened === true || route === 'wait';
       const session = openPointerSession(canvas, e, {
         onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => {
           opts.endsBy?.(e.pointerId, why);
@@ -358,7 +368,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       if (late) claims.uncaptured(press);
       touch.pressed();
       recognizer.press(press);
-      if (opts.onlyOpened && !opened(core, e.pointerId)) session.cancel();
+      if ((opts.onlyOpened || route === 'wait') && !opened(core, e.pointerId)) session.cancel();
     },
     onHoverMove(e) {
       if (sessions.has(e.pointerId)) return;
