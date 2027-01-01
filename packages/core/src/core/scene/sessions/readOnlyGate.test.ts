@@ -47,8 +47,8 @@ describe('what a read-only session refuses', () => {
     expect(methodsOf(scene).filter((k) => !GATED_SCENE_METHODS.includes(k) && !SCENE_OPEN.includes(k))).toEqual([]);
     expect(methodsOf(scene.history).filter((k) => !GATED_HISTORY_METHODS.includes(k) && !HISTORY_OPEN.includes(k))).toEqual([]);
     const historySession = scene.history.beginSession();
-    const open = ['end', 'isOpen', 'holdsEdits'];
-    expect(methodsOf(historySession).filter((k) => k !== HISTORY_SESSION_WRITES[0] && !open.includes(k))).toEqual([]);
+    const placed: readonly string[] = [...HISTORY_SESSION_WRITES, 'end', 'isOpen', 'holdsEdits'];
+    expect(methodsOf(historySession).filter((k) => !placed.includes(k))).toEqual([]);
     historySession.end();
     const journal = scene.history.beginJournal({ label: 'j' });
     expect(methodsOf(journal).filter((k) => !GATED_JOURNAL_METHODS.includes(k) && !JOURNAL_OPEN.includes(k))).toEqual([]);
@@ -165,6 +165,11 @@ describe('turning a session read-only', () => {
     owner.setReadOnly(false);
     handle.discard();
     expect(scene.get(id)?.pose).toEqual(box(0));
+
+    const next = owner.history.beginSession();
+    owner.setReadOnly(true);
+    next.end();
+    expect(next.isOpen()).toBe(false);
   });
 
   it('lets a journal already open finish, and opens no other', () => {
