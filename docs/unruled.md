@@ -12522,3 +12522,18 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (my call): `inherit`, `unset`, and a `var()` with nothing to give list their own step, then the parent's, so a property can
   appear twice in a row, as `color ← color` already did for `currentColor`.
 - 2026-12-31 (my call): text whose own color the browser sets, as a link's or a button's, has an empty chain. It used to name the nearest ancestor's rule.
+
+## Recorded text (2026-12-31)
+
+- 2026-12-31 (my call): a recording keeps typing as the whole content of the edit after each change, not as keystrokes or differences.
+  That covers input methods, pastes, styling, and the edit's own undo with one event type, at the cost of repeating a long
+  label's text once per change.
+- 2026-12-31 (my call): the edit's opening state is an event too, so a replay can open the edit by its node where no replayed input does, as
+  for a recording started mid-edit.
+- 2026-12-31 (my call): a replay starting over an open edit commits it, before the baseline loads, and one that ends or is stopped inside a
+  replayed edit commits that.
+- 2026-12-31 (my call): presses, wheels, and context menus inside a text field are left out of a recording while a label edit is open, when
+  the recorder listens on the whole document. Replayed on the canvas they would end the edit.
+- 2026-12-31 (my call): each replayed change is its own step in the edit's undo, where live typing joins a run of keys into one.
+- 2026-12-31 (my call): the recording's format version stays 1, so an older package refuses the file by its unknown event type, as it did
+  for pastes and pinches.

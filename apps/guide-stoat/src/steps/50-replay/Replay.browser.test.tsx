@@ -6,7 +6,7 @@ import { WeaselProvider, useMenuHost, useSceneAdapter, viewWorldToScreen, worldP
 import { buildWeaselClipboardText } from '@weasel-js/editing';
 import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { deserializeRecording, serializeRecording, type RecordedEvent, type Recording } from '@weasel-js/replay';
+import { createInputRecorder, deserializeRecording, serializeRecording, type RecordedEvent, type Recording } from '@weasel-js/replay';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { ICONS } from '../36-large/icons';
 import { baselineOf, playBack, type ReplayTarget } from './baseline';
@@ -76,6 +76,15 @@ function mount() {
     send('pointerup', to);
     return sent;
   };
+  /** Double-clicks `at`, in client pixels. */
+  const doubleClick = (at: At) => {
+    for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup']) {
+      canvas().element!.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+        button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: at.x, clientY: at.y,
+      }));
+    }
+  };
   const bar = () => app.getByRole('toolbar', { name: 'Replay' });
   const readout = () => app.getByRole('group', { name: 'Readout' });
   const entry = (name: string) => within(app.getByRole('listbox', { name: 'History' })).getByRole('option', { name });
@@ -101,11 +110,11 @@ function mount() {
     /** Hands the example another document. */
     show: (next: typeof scene) => app.rerender(example(next)),
     /** Records what `input` sends, then stops. */
-    record: async (input: () => void) => {
+    record: async (input: () => unknown) => {
       await expect.poll(() => enabled('Record')).toBe(true);
       press('Record');
       await expect.poll(() => enabled('Stop')).toBe(true);
-      input();
+      await input();
       press('Stop');
       await expect.poll(() => enabled('Replay')).toBe(true);
     },
@@ -119,6 +128,9 @@ function mount() {
     },
     client,
     drag,
+    doubleClick,
+    /** The open label's editor, or `null`. */
+    editor: () => app.container.querySelector('[contenteditable="true"]'),
     /** Resolves once the canvas has painted the document. */
     painted: () => expect.poll(() => read()?.canvas.getPaintedVersion() ?? 0).toBeGreaterThan(0),
     getBar: bar,
@@ -438,6 +450,55 @@ it('replays a pasted image, from the recording and from the file it is saved as'
   const loaded = await deserializeRecording(await serializeRecording(recording)) as Recording<View>;
   await playBack(loaded, app.target(), { mode: 'flush' });
   await expect.poll(count).toBe(opened + 1);
+});
+
+/** What Start's label says. */
+function startLabel(scene: ReturnType<typeof createFirstScene>): string {
+  const label = scene.toJSON().nodes.find((node) => node.parent === ID.start && node.data !== undefined && 'text' in node.data);
+  return (label!.data as { text: string }).text;
+}
+
+/** Opens Start's label by a double-click and types `keys` in it, as a person does. */
+async function typeInStart(app: ReturnType<typeof mount>, keys: string): Promise<void> {
+  app.doubleClick(app.client(startDrag(app.scene).from));
+  await expect.poll(app.editor).not.toBeNull();
+  await userEvent.keyboard(keys);
+  await expect.poll(app.editor).toBeNull();
+}
+
+it('replays a label typed while recording, and one typed and then given up with Escape', async () => {
+  const app = mount();
+  await app.painted();
+  const opened = startLabel(app.scene);
+  await app.record(() => typeInStart(app, '{End}ed{Backspace}{Shift>}{Enter}{/Shift}now{Enter}'));
+  expect(startLabel(app.scene)).toBe(`${opened}e\nnow`);
+  act(() => app.scene.undo());
+  expect(startLabel(app.scene)).toBe(opened);
+  await app.replay();
+  expect(startLabel(app.scene)).toBe(`${opened}e\nnow`);
+  expect(app.editor()).toBeNull();
+
+  act(() => app.scene.undo());
+  await app.record(() => typeInStart(app, '{End}lost{Escape}'));
+  await app.replay();
+  expect(startLabel(app.scene)).toBe(opened);
+});
+
+it('replays a typed label from the file its recording is saved as', async () => {
+  const app = mount();
+  await app.painted();
+  const opened = startLabel(app.scene);
+  const element = () => app.canvas().element;
+  const recorder = createInputRecorder<View>({ canvas: element, surface: element });
+  recorder.start({ snapshotScene: () => baselineOf(app.target()) });
+  await typeInStart(app, '{End} here{Enter}');
+  const file = await serializeRecording(recorder.stop());
+  expect(startLabel(app.scene)).toBe(`${opened} here`);
+
+  act(() => app.scene.undo());
+  expect(startLabel(app.scene)).toBe(opened);
+  await playBack(await deserializeRecording(file) as Recording<View>, app.target(), { mode: 'realtime' });
+  await expect.poll(() => startLabel(app.scene)).toBe(`${opened} here`);
 });
 
 it('holds the history while a recording runs, and lets it go after', async () => {

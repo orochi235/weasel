@@ -4,9 +4,9 @@
  */
 import { runsToPlainText, type TextStyle } from '@weasel-js/text';
 import { domToRuns, type OverlayRunBase } from '../domText/domRuns';
-import { overlayHistory, type HistorySteps, type OverlayHistory, type OverlayState } from './overlayHistory';
+import { overlayHistory, sameContent, type HistorySteps, type OverlayHistory, type OverlayState } from './overlayHistory';
 import type { CaretHolder } from './overlaySeed';
-import { readSelectionOffsets, writeRunsPreservingSelection } from '../domText/overlaySelection';
+import { readSelectionOffsets, sameSelection, selectOffsets, writeRunsPreservingSelection } from '../domText/overlaySelection';
 import { typingHandlers, type TypingHost } from './overlayTyping';
 import type { TextEditSelection } from '../textEditTypes';
 
@@ -28,11 +28,18 @@ export interface OverlayEditsHost extends Pick<TypingHost, 'pending' | 'base' | 
   readonly steps?: HistorySteps;
 }
 
-/** `overlay`'s undo history, and the typing listeners that record every input in it. */
+/** The whole of what an overlay holds, read and put back. */
+export interface OverlayContent {
+  read(): OverlayState;
+  /** Make the overlay hold `next`, as one step of its undo. */
+  write(next: OverlayState): void;
+}
+
+/** `overlay`'s undo history, the typing listeners that record every input in it, and its content as a whole. */
 export function createOverlayEdits(
   overlay: HTMLElement,
   host: OverlayEditsHost,
-): { history: OverlayHistory; typing: ReturnType<typeof typingHandlers> } {
+): { history: OverlayHistory; typing: ReturnType<typeof typingHandlers>; content: OverlayContent } {
   const { holder } = host;
   const written = (range: TextEditSelection) => {
     holder.wrote(overlay, range.start === range.end ? range.end : null);
@@ -48,21 +55,44 @@ export function createOverlayEdits(
     history.after();
     host.sendDraft(overlay);
   };
+  const selected = () => readSelectionOffsets(overlay) ?? host.lastRange();
+  const stateAt = (at: TextEditSelection | null): OverlayState => {
+    const runs = domToRuns(overlay);
+    const own = holder.trim(runs);
+    const length = runsToPlainText(own).length;
+    return {
+      runs: own, selection: at ?? { start: length, end: length }, style: host.nodeStyle(),
+      holder: length < runsToPlainText(runs).length,
+    };
+  };
+  const put = ({ runs, selection: at, style: held, holder: holds }: OverlayState): void => {
+    const base = host.restyle(held);
+    holder.reseed(holds === true);
+    writeRunsPreservingSelection(overlay, runs, at, base);
+    written(at);
+    edited();
+  };
   const history = overlayHistory({
-    read: (): OverlayState | null => {
-      const at = readSelectionOffsets(overlay) ?? host.lastRange();
-      const runs = domToRuns(overlay);
-      const own = holder.trim(runs);
-      return at && { runs: own, selection: at, style: host.nodeStyle(), holder: runsToPlainText(own).length < runsToPlainText(runs).length };
+    read: () => {
+      const at = selected();
+      return at && stateAt(at);
     },
-    write: ({ runs, selection: at, style: held, holder: holds }) => {
-      const base = host.restyle(held);
-      holder.reseed(holds === true);
-      writeRunsPreservingSelection(overlay, runs, at, base);
-      written(at);
-      edited();
-    },
+    write: put,
   }, host.steps);
+  const content: OverlayContent = {
+    read: () => stateAt(selected()),
+    write(next) {
+      const now = stateAt(selected());
+      if (sameContent(now, next) && !now.holder === !next.holder) {
+        if (sameSelection(now.selection, next.selection)) return;
+        selectOffsets(overlay, next.selection);
+        host.publishRange(overlay, next.selection);
+        return;
+      }
+      history.before('other');
+      put(next);
+    },
+  };
   const typing = typingHandlers(overlay, {
     pending: host.pending,
     base: host.base,
@@ -73,5 +103,5 @@ export function createOverlayEdits(
     onEdited: edited,
     history,
   });
-  return { history, typing };
+  return { history, typing, content };
 }
