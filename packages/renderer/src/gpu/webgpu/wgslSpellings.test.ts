@@ -8,6 +8,7 @@ import { WebGPUDevice } from './WebGPUDevice';
 import type { WgpuProgram } from './wgpuProgram';
 import { reflectEntries } from './wgslEntries';
 import { liftDirectives } from './wgslLexical';
+import { wgslTextureArrays } from './wgslNames';
 import { reflectWgsl } from './wgslReflect';
 import { assembleCustomWgsl } from './wgsl/customPrelude';
 
@@ -87,6 +88,19 @@ describe('bindings', () => {
     program.setTexture('色', texture);
     const bound = program.boundTextures(1, new Set());
     expect([bound.length, bound.every((t) => t === texture)]).toEqual([2, true]);
+  });
+
+  it('writes a uniform by a path of Unicode names, and counts a texture array of one', () => {
+    const { gpu } = device();
+    const program = gpu.createProgram({ wgsl: `
+      struct 光 { 色: vec4f, é: f32 }
+      struct Params { 灯: array<光, 2> }
+      @group(1) @binding(0) var<uniform> params: Params;
+      ${VS} ${FS}` }) as WgpuProgram;
+    program.lookupUniforms(['灯']);
+    expect(program.has('灯[1].é')).toBe(true);
+    expect(program.has('灯[2].é')).toBe(false);
+    expect([...wgslTextureArrays(new Set(['色_0', '色_1']))]).toEqual([['色', 2]]);
   });
 });
 
