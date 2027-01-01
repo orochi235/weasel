@@ -41,16 +41,33 @@ export interface BandEditInputs<T> {
   onRangeChange?: (min: number, max: number, bands: Band<T>[]) => void;
 }
 
+function writeSeams<T>({ bands, min, max }: BandState<T>, moved: readonly number[], seams: number[]): Band<T>[] {
+  let lower = min;
+  let upper = max;
+  let nextFixed = 0;
+  return bands.map((band, i) => {
+    const at = moved.indexOf(i - 1);
+    if (at < 0) {
+      lower = band.from;
+      return band;
+    }
+    if (nextFixed <= i) {
+      nextFixed = i + 1;
+      while (nextFixed < bands.length && moved.includes(nextFixed - 1)) nextFixed++;
+      upper = bands[nextFixed]?.from ?? max;
+    }
+    lower = Math.max(lower, Math.min(upper, seams[at]!));
+    return { ...band, from: lower };
+  });
+}
+
 /** The seams named in `moved`, each by its place in the list of seams. Gone once the number of bands changes. */
 function seamsPart<T>(count: number, moved: readonly number[]): EditPart<BandState<T>, number[]> {
   return {
     read: ({ bands }) => (bands.length === count ? moved.map((k) => bands[k + 1]!.from) : undefined),
     write: (state, seams) => ({
       ...state,
-      bands: state.bands.map((band, i) => {
-        const at = moved.indexOf(i - 1);
-        return at < 0 ? band : { ...band, from: seams[at]! };
-      }),
+      bands: writeSeams(state, moved, seams),
     }),
   };
 }
