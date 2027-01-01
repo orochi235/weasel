@@ -3,14 +3,14 @@
 
 import { createEmitter, createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
-import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefScope } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefScope, repairPrefValue } from '@weasel-js/prefs-schema';
 import { mapScopeValues, prefStoredDefault, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
 import { type JoinedCache, joinLayers } from './joinedCache';
 import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRecords, withRecords } from './layerNotices';
 import { canWriteTo, fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
-import { leafRecordOf, readableScope, repairMember } from './leafRecord';
+import { leafRecordOf, readableScope, repairMember, unescapeEmptyMember } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
 import { readSelectorsOf } from './selectors';
 import { recordValue } from './stamp';
@@ -55,14 +55,15 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
   const { layers, writes: chosen } = storeLayersOf(given);
   // A store with no layer to write to when it opened writes to the first given storage, from then on.
   let writes = chosen;
+  let storedWrites = chosen;
   const nowhere = new Set([...leaves].filter(([, leaf]) => !layers.some(({ name }) => mayHold(leaf, name))).map(([path]) => path));
   for (const path of nowhere) {
     console.warn(`[prefs] "${path}" may be held only in layers the store does not have (${leaves.get(path)!.layers!.join(', ')}), so it reads as its schema starts it`);
   }
   const isPlain = layers.length === 1 && !layers[0]!.readOnly && nowhere.size === 0;
   const stored = [...layers];
-  const join = (each: readonly StoreLayer[]) => (isPlain ? undefined : joinLayers(each, () => writes, (layer, record) => mayHold(leaves.get(record), layer)));
-  const [joined, joinedStored] = [join(layers), join(stored)];
+  const join = (each: readonly StoreLayer[], target: () => number) => (isPlain ? undefined : joinLayers(each, target, (layer, record) => mayHold(leaves.get(record), layer)));
+  const [joined, joinedStored] = [join(layers, () => writes), join(stored, () => storedWrites)];
   let isHeld = false;
   const replacing = createEmitter<[index: number]>();
   /** The last notice of each layer's cache that was heard, by its number. */
@@ -73,8 +74,11 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
   };
   const put = (index: number, layer: StoreLayer, writesTo: number): void => {
     stored[index] = layer;
-    writes = writesTo;
-    if (!isHeld) read(index, layer);
+    storedWrites = writesTo;
+    if (!isHeld) {
+      writes = writesTo;
+      read(index, layer);
+    }
   };
   return {
     layers,
@@ -109,18 +113,20 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
     isAwaited: () => (layers.length === 1 && !layers[0]!.cache.notices ? undefined
       : layers.some(({ cache: { notices } }, index) => notices !== undefined && notices.raised > Math.max(notices.told, heard[index] ?? 0))),
     replace: (index, { cache, readOnly, isEmpty, source, stop }) => {
-      const [was, wroteTo] = [stored[index]!, writes];
+      const [was, wroteTo] = [stored[index]!, storedWrites];
       const next = { ...was, cache, readOnly, isEmpty, source, stop };
-      put(index, next, writes < 0 && canWriteTo(next) ? index : writes);
+      put(index, next, storedWrites < 0 && canWriteTo(next) ? index : storedWrites);
       return () => put(index, was, wroteTo);
     },
     hold: () => {
       isHeld = true;
+      writes = storedWrites;
       stored.forEach((layer, index) => read(index, { ...layer, cache: layer.cache.detached() }));
     },
     release: () => {
       if (!isHeld) return;
       isHeld = false;
+      writes = storedWrites;
       stored.forEach((layer, index) => read(index, layer));
     },
     isHeld: () => isHeld,
@@ -166,8 +172,11 @@ export function keptOf(source: SnapshotSource, leaf: PrefLeaf, stored: unknown, 
 
 /** What `stored` holds for `leaf`, repaired, with what does not fit it left out: {@link FOLD_NOTHING} where that is no value. */
 export function fittingValue(source: SnapshotSource, leaf: PrefLeaf, stored: unknown): unknown {
-  const kept = keptOf(source, leaf, stored, (value) =>
-    (fitsPrefLeaf(leaf, value, source.validators) ? repairMember(leaf, value, source.validators) : FOLD_NOTHING));
+  const scoped = isPrefScope(stored);
+  const kept = keptOf(source, leaf, stored, (value) => {
+    if (!fitsPrefLeaf(leaf, value, source.validators, scoped)) return FOLD_NOTHING;
+    return scoped ? repairMember(leaf, value, source.validators) : repairPrefValue(leaf, unescapeEmptyMember(leaf, value), source.validators);
+  });
   return holdsValue(kept) ? kept : FOLD_NOTHING;
 }
 
@@ -219,7 +228,7 @@ function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): 
         const held = was?.all[i];
         return held && Object.is(held.record, records[index]!.get(path)) ? held : holdingOf(source, index, records[index]!, path, leaf);
       });
-      const lock = Math.max(0, lockerOf(layers, path, leaf, (index) => locks[index]!));
+      const lock = lockerOf(layers, path, leaf, (index) => locks[index]!);
       if (was && was.lock === lock && all.every((held, i) => held === was.all[i])) return [path, was];
       return [path, { all, lock, reads: new Map() }];
     }));
@@ -247,7 +256,7 @@ export interface LayersView {
   holdings(path: string): readonly LayerHolding[];
   /** Those of them with something to say that a read from the layer at `index` on asks. */
   asked(path: string, index: number): readonly LayerHolding[];
-  /** The nearest layer a read of the leaf at `path` may ask: the farthest that locks it, else 0. */
+  /** The farthest layer that locks the leaf at `path`, or -1 when none does. */
   lock(path: string): number;
 }
 
@@ -353,7 +362,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
       const held = readingNow().holdings.get(path);
       return held ? askedOf(held, index) : [];
     },
-    lock: (path) => readingNow().holdings.get(path)?.lock ?? 0,
+    lock: (path) => readingNow().holdings.get(path)?.lock ?? -1,
   });
 
   return {

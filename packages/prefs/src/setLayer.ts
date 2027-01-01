@@ -26,7 +26,7 @@ export interface LayerReplacing extends Pick<StoreCache, 'read' | 'whenRead' | '
 }
 
 const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boolean =>
-  a !== undefined && 'storage' in a && 'storage' in b && a.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
+  a?.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
 
 function followRead<T>(promise: Promise<T>, wait: { hear?: (result: T) => void; fail?: (error: unknown) => void }): void {
   void promise.then((result) => wait.hear?.(result), (error: unknown) => wait.fail?.(error));

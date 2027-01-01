@@ -7,6 +7,10 @@ import { locksIn } from './layers';
 import { unlockedIn } from './lateLocks';
 import { stampRecord } from './stamp';
 
+/** The cache capability for recording lock intent against a file at write time. */
+export const EDIT_FILE_LOCKS = Symbol('edit file locks');
+export type FileLockEdits = { [EDIT_FILE_LOCKS]?(paths: readonly string[], isLocked: boolean): void };
+
 type Records = Pick<ReadonlyMap<string, unknown>, 'get'>;
 /** By path, whether it was locked or unlocked: an object of its own for each time it was. */
 type Changes = ReadonlyMap<string, { readonly isLocked: boolean }>;
@@ -25,6 +29,9 @@ export function createLockChanges(version: number) {
   const waiting = new Map<string, { readonly isLocked: boolean }>();
   let sent: { changes: Changes; record: unknown } | undefined;
   return {
+    request(paths: readonly string[], isLocked: boolean): void {
+      for (const path of paths) waiting.set(path, { isLocked });
+    },
     /** Take note that the app replaces the locks in `held` with `record`, `undefined` for none. */
     made(held: Records, record: unknown): void {
       const [before, after] = [held, new Map([[LOCKS_RECORD, record]])].map((records) => locksIn({ get: (name) => records.get(name) }));

@@ -46,3 +46,8 @@ describe('mergePrefGroups', () => {
     expect(mergePrefGroups('Kit', ui, core)).not.toHaveProperty('admits');
   });
 });
+
+it('refuses a leaf at a path another group admits as a selector', () => {
+  const first = { ...ui, admits: ['view.animationMs'] };
+  expect(() => mergePrefGroups('Kit', first, core)).toThrow('"view.animationMs"');
+});

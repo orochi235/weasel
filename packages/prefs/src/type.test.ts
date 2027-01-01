@@ -30,3 +30,21 @@ describe('namedPrefType', () => {
     expect(repairPrefValue(Stop, { at: 7 })).toEqual({ at: 1 });
   });
 });
+
+it('keeps storage-bound and fixed-value layer options exclusive', () => {
+  type Layer = import('./layers').PrefLayer;
+  type SetLayer = import('./store').PrefsStore<import('@weasel-js/prefs-schema').PrefGroup>['setLayer'];
+  type Source = Exclude<Parameters<SetLayer>[1], undefined>;
+  type Storage = { storage: NonNullable<Layer['storage']> };
+  type Fixed = { values: Record<string, unknown> };
+  expectTypeOf<Storage & Fixed & { name: string }>().not.toExtend<Layer>();
+  expectTypeOf<Storage & { locks: string[]; name: string }>().not.toExtend<Layer>();
+  expectTypeOf<Storage & { version: number; name: string }>().not.toExtend<Layer>();
+  expectTypeOf<Fixed & { readOnly: true; name: string }>().not.toExtend<Layer>();
+  expectTypeOf<Fixed & { prefix: string; name: string }>().not.toExtend<Layer>();
+  expectTypeOf<Storage & Fixed>().not.toExtend<Source>();
+  expectTypeOf<Storage & { locks: string[] }>().not.toExtend<Source>();
+  expectTypeOf<Storage & { version: number }>().not.toExtend<Source>();
+  expectTypeOf<Fixed & { readOnly: true }>().not.toExtend<Source>();
+  expectTypeOf<Fixed & { prefix: string }>().not.toExtend<Source>();
+});

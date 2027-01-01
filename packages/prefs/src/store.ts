@@ -303,7 +303,7 @@ export function createPrefsStore<S extends PrefGroup>(
   const parents = lineageSource(leaves, admitted, lineage);
   const source: SnapshotSource = {
     leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
-    groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
+    groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, lineageRevision: parents.revisionOf, validators, blends,
   };
   const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;
   const warnLocks = ignoredLocksWarning();

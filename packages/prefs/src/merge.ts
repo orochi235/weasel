@@ -2,6 +2,8 @@ import { type PrefGroup, isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs-sche
 import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
 import { getOwn } from '@weasel-js/registry';
 
+import { admittedSelectors } from './splitCheck';
+
 type Child = PrefLeaf | PrefGroup;
 
 function mergeChildren(into: Record<string, Child>, from: Record<string, Child>, at: string): void {
@@ -31,5 +33,11 @@ export function mergePrefGroups(name: string, ...groups: readonly PrefGroup[]): 
   const children: Record<string, Child> = {};
   for (const group of groups) mergeChildren(children, group.children, '');
   const admits = [...new Set(groups.flatMap((group) => group.admits ?? []))];
-  return admits.length > 0 ? { name, children, admits } : { name, children };
+  if (admits.length === 0) return { name, children };
+  const merged = { name, children, admits };
+  const admitted = admittedSelectors(merged);
+  for (const path of admits) {
+    if (!admitted.has(path)) throw new Error(`mergePrefGroups: the admitted selector "${path}" is also a leaf`);
+  }
+  return merged;
 }

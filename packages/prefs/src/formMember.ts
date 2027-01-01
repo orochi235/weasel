@@ -98,9 +98,24 @@ function optionsIn({ over, leaf }: Target, held: readonly unknown[]): Map<string
   return named;
 }
 
-/** Every choice of one option for each selector of `named`. */
-const choicesOf = (named: ReadonlyMap<string, ReadonlySet<string>>): PrefSelection[] =>
-  [...named].reduce<PrefSelection[]>((all, [by, options]) => all.flatMap((at) => [...options].map((option) => withOption(at, by, option))), [{}]);
+/** Walks the choices with a single selection, which is valid until the next step. */
+function* choicesOf(named: ReadonlyMap<string, ReadonlySet<string>>): Iterable<PrefSelection> {
+  const selectors = [...named];
+  const at: Record<string, string> = {};
+  function* choose(depth: number): Iterable<PrefSelection> {
+    const axis = selectors[depth];
+    if (axis === undefined) {
+      yield at;
+      return;
+    }
+    const [by, options] = axis;
+    for (const option of options) {
+      setOwn(at, by, option);
+      yield* choose(depth + 1);
+    }
+  }
+  yield* choose(0);
+}
 
 function withOption(at: PrefSelection, by: string, option: string): PrefSelection {
   const out: Record<string, string> = { ...at };
@@ -129,12 +144,13 @@ function readsApart(store: PrefsStore<PrefGroup>, places: FormPlaces, target: Ta
   const { from, at: came, layer: supplier } = store.origin(path as never, { at, layer });
   if (isPast(getOwn(came, selector))) {
     if (from === 'auto') return true;
-    if (layer === undefined || supplier !== undefined) return supplier === layer;
+    if (!places.layered) return true;
+    if (supplier !== undefined) return supplier === layer;
     // The schema's value, at an option that a layer behind may be the only one to name.
     return isPastIn([]) || isPastIn([stored]);
   }
   if (from !== 'auto') return false;
-  if (layer !== undefined) return isPastIn([]);
+  if (places.layered) return isPastIn([]);
   // One layer's first write keeps a plain auto value only at an option a list proposes one for.
   const auto = leaf.auto?.value;
   const list = lists(selector);
@@ -150,8 +166,9 @@ function readsApart(store: PrefsStore<PrefGroup>, places: FormPlaces, target: Ta
  */
 export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, { place, held }: FormLeaf, at: PrefSelection): boolean {
   const { selector, option, layer } = places;
+  if (selector !== undefined && ((held && held.why !== 'selector') || (getOwn(at, selector) ?? option) !== option)) return false;
+  if (store.blocked(path as never, { layer: layer?.name })) return false;
   if (selector === undefined) return true;
-  if ((held && held.why !== 'selector') || (getOwn(at, selector) ?? option) !== option || store.blocked(path as never, { layer: layer?.name })) return false;
   const target = targetOf(store, places, path, place.leaf);
   if (!target) return false;
   const { source } = target.over;
@@ -164,10 +181,12 @@ export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, 
   if (reading(after, asked) !== TRIED) return false;
   const named = optionsIn(target, [...before.held, after]);
   named.set(selector, new Set([...(named.get(selector) ?? [PREF_ELSE])].filter((id) => id !== option)));
-  return choicesOf(named).every((each) => {
+  for (const each of choicesOf(named)) {
     const [was, is] = [reading(before.held[0], each), reading(after, each)];
-    return deepEqual(was, is) || (isBelow(source.chainOf, selector, getOwn(each, selector)!, option) && !readsApart(store, places, target, before.stored, each));
-  });
+    if (deepEqual(was, is)) continue;
+    if (!isBelow(source.chainOf, selector, getOwn(each, selector)!, option) || readsApart(store, places, target, before.stored, each)) return false;
+  }
+  return true;
 }
 
 /**
@@ -188,8 +207,7 @@ export function memberGrounds(store: PrefsStore<PrefGroup>, places: FormPlaces, 
   const selectors = new Set([...(declaredSelectorsOf(leaf) ?? []), ...splits.flatMap((each) => [...prefStoredSelectors(each)])]);
   if (!mayBlank && [...selectors].every((by) => by === places.selector)) return isBlocked;
   const { stored, held } = heldNow(target);
-  const chainOf = store.chainOf;
-  const followed = [...optionsIn(target, held)].map(([by, options]) => [by, [...options, ...(by === places.selector ? [places.option] : [])].map((id) => [id, chainOf?.(by, id)])]);
+  const followed = [...selectors].map((by) => [by, over.source.lineageRevision?.(by)]);
   const current = [...selectors].map((by) => [by, isLeafSelector(store.schema, by) ? store.get(by as never) : undefined]);
   return [isBlocked, stored, held[0], behind(target), now.auto.has(path), followed, current];
 }

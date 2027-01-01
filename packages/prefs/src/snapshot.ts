@@ -6,7 +6,7 @@ import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { leafRecordOf, readableScope, repairMember } from './leafRecord';
+import { leafRecordOf, readableScope, repairDeclaredMember, repairMember, unescapeEmptyMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
 import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
@@ -43,6 +43,7 @@ export interface SnapshotSource extends SelectorSource {
   cache: StoreCache;
   /** The options each option of a selector follows; absent where none follows another. */
   chainOf?: PrefChainOf;
+  lineageRevision?(selector: string): number;
   validators?: Readonly<Record<string, PrefValidator>>;
   blends?: Readonly<Record<string, PrefBlend>>;
 }
@@ -52,18 +53,22 @@ export interface SnapshotSource extends SelectorSource {
  * the value repaired. A scope by any selector of the schema reads, not only
  * one the pref declares, so a value stored before its scopes changed reads as
  * it did until its first write rebuilds it. A scope split by a selector the
- * schema lacks, or by one twice, reads as `unreadable`.
+ * schema lacks, or by one twice, reads as `unreadable`. `as` is `followed` to
+ * drop the groups that repair emptied, and `declared` for a schema's own value,
+ * which carries no storage marks.
  */
 export function readStored(
   source: HeldSource,
   leaf: PrefLeaf,
   stored: unknown,
   unreadable: () => unknown = () => prefStoredDefault(leaf),
-  followSaved = false,
+  as: 'stored' | 'followed' | 'declared' = 'stored',
 ): unknown {
-  if (!isPrefScope(stored)) return repairPrefValue(leaf, stored, source.validators);
-  const read = readableScope(source, leaf, stored, followSaved);
-  return read === undefined ? unreadable() : mapScopeValues(read, (member) => repairMember(leaf, member, source.validators));
+  const declared = as === 'declared';
+  if (!isPrefScope(stored)) return repairPrefValue(leaf, declared ? stored : unescapeEmptyMember(leaf, stored), source.validators);
+  const read = readableScope(source, leaf, stored, as === 'followed');
+  const repair = declared ? repairDeclaredMember : repairMember;
+  return read === undefined ? unreadable() : mapScopeValues(read, (member) => repair(leaf, member, source.validators));
 }
 
 /** What reading a stored value takes. */
@@ -134,13 +139,13 @@ export function selectorOption(source: Omit<SnapshotSource, 'cache'>, now: Pick<
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else what it stores at its default. */
 export function pinnedUnsetHeld(source: HeldSource, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
-  return scope === undefined ? prefStoredDefault(leaf) : readStored(source, leaf, scope);
+  return scope === undefined ? prefStoredDefault(leaf) : readStored(source, leaf, scope, undefined, 'declared');
 }
 
 /** What an auto leaf holds: its `auto.value`, repaired. A store computes nothing else, so else `undefined`. */
 export function autoHeldOf(source: HeldSource, leaf: PrefLeaf): unknown {
   const declared = leaf.auto?.value;
-  return declared === undefined ? undefined : completeAutoScope(readStored(source, leaf, declared, () => undefined));
+  return declared === undefined ? undefined : completeAutoScope(readStored(source, leaf, declared, () => undefined, 'declared'));
 }
 
 /** What a leaf with nothing stored holds: auto where its schema starts it so, else pinned. */

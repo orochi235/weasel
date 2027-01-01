@@ -75,7 +75,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
           }
           if (ended) return;
           frame = next;
-          hold.set(preview.poses());
+          preview.publish(hold.set);
         };
         session.gestureCtx.refresh = () => {
           if (!lastMove) return;

@@ -4,7 +4,7 @@
 import { isPlainObject, setOwn } from '@weasel-js/registry';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefMap, type PrefNumber, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER } from '@weasel-js/prefs-schema/internal';
-import { emptyMemberOf } from './leafRecord';
+import { emptyMemberOf, escapeEmptyMember } from './leafRecord';
 import { proposes } from './repairedOverrides';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
@@ -35,8 +35,10 @@ export const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
   return out;
 };
 
+export const encodeValue = (leaf: PrefLeaf, value: unknown): unknown => escapeEmptyMember(leaf, encodeInfinity(leaf, value));
+
 /** How `member`, one option's value, is stored: an infinity by name, and an option held empty as such. */
-export const encodeMember = (leaf: PrefLeaf, member: unknown): unknown => (member === undefined ? emptyMemberOf(leaf) : encodeInfinity(leaf, member));
+export const encodeMember = (leaf: PrefLeaf, member: unknown): unknown => (member === undefined ? emptyMemberOf(leaf) : encodeValue(leaf, member));
 
 /** An option of the leaf's held empty, as stored; `PREF_NO_MEMBER` for a leaf that may not hold one. */
 export const emptyOf = (leaf: PrefLeaf): unknown => {

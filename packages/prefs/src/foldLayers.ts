@@ -78,6 +78,25 @@ function foldPlaces(held: readonly unknown[], schema: unknown, lists: PrefOverri
   return asked.length === 0 || placesIn(asked[0]).some((place) => reached.has(place)) ? folded : foldPlaces(asked.slice(1), schema, lists, chainOf, isOutermost);
 }
 
+/** Share branch results by the identities of their stored members. */
+function memoBranch<Result>(compute: (parts: readonly unknown[]) => Result): (parts: readonly unknown[]) => Result {
+  interface Branch {
+    next?: Map<unknown, Branch>;
+    result?: { value: Result };
+  }
+  const root: Branch = {};
+  return (parts) => {
+    let at = root;
+    for (const part of parts) {
+      const next = at.next ??= new Map();
+      let branch = next.get(part);
+      if (!branch) next.set(part, (branch = {}));
+      at = branch;
+    }
+    return (at.result ??= { value: compute(parts) }).value;
+  };
+}
+
 /** {@link foldPlaces}, split by `by` first. */
 function foldSplit(
   by: string, asked: readonly unknown[], schema: unknown, lists: PrefOverridesLookup, chainOf: PrefChainOf | undefined, isOutermost: boolean,
@@ -87,19 +106,31 @@ function foldSplit(
   const proposals = list && !Array.isArray(list) ? (list as Readonly<Record<string, unknown>>) : undefined;
   const isGiven = (option: string): boolean => isPrefScope(schema) && Object.hasOwn(schema.$in, option);
 
-  /** What `value` holds with every split of it by `by` read at `option`. */
-  const readAt = (value: unknown, option: string): unknown => {
-    if (!isPrefScope(value)) return value;
-    if (value.$by === by) return layerStep(value, option, isGiven, lists, chainOf).value;
-    if (!prefStoredSelectors(value).has(by)) return value;
-    // An option left holding nothing stays named: a walk that comes to it goes no further.
-    const $in: Record<string, unknown> = {};
-    for (const [other, member] of Object.entries(value.$in)) setOwn($in, other, readAt(member, option));
-    return { $by: value.$by, $in, [PREF_ELSE]: readAt(restOf(value), option) };
+  /** Read every split by this selector, sharing rebuilt nested scopes that contain the same members. */
+  const readerOf = (value: unknown): ((option: string) => unknown) => {
+    if (!isPrefScope(value)) return () => value;
+    if (value.$by === by) return (option) => layerStep(value, option, isGiven, lists, chainOf).value;
+    if (!prefStoredSelectors(value).has(by)) return () => value;
+    const members = Object.entries(value.$in);
+    const readers = [...members.map(([, member]) => readerOf(member)), readerOf(restOf(value))];
+    const rebuild = memoBranch((parts) => {
+      // An option left holding nothing stays named: a walk that comes to it goes no further.
+      const $in: Record<string, unknown> = {};
+      for (const [i, [option]] of members.entries()) setOwn($in, option, parts[i]);
+      return { $by: value.$by, $in, [PREF_ELSE]: parts.at(-1) };
+    });
+    return (option) => rebuild(readers.map((read) => read(option)));
   };
+  const readers = asked.map(readerOf);
+  let foldBranch: ((parts: readonly unknown[]) => unknown) | undefined;
   const foldAt = (option: string): unknown => {
     const last = isPrefScope(schema) ? prefScopeSupplier(schema, option, lists, chainOf).value : schema;
-    return foldPlaces(asked.map((value) => readAt(value, option)), last, lists, chainOf);
+    const values = readers.map((read) => read(option));
+    const first = values.find((value) => value !== FOLD_NOTHING);
+    // Terminal branches are cheaper to read through directly.
+    if (!isPrefScope(first) && !isPrefScope(last)) return foldPlaces(values, last, lists, chainOf);
+    foldBranch ??= memoBranch(([given, ...held]) => foldPlaces(held, given, lists, chainOf));
+    return foldBranch([last, ...values]);
   };
 
   const named = new Set([...[...asked, schema].flatMap((value) => optionsHeld(value, by)), ...(listed ?? [])]);
@@ -113,7 +144,10 @@ function foldSplit(
     return above === undefined ? rest : reads.get(above);
   };
   const $in: Record<string, unknown> = {};
-  for (const [option, read] of reads) if (!readsSame(read, without(option))) setOwn($in, option, read);
+  for (const [option, read] of reads) {
+    if (readsSame(read, without(option))) reads.delete(option);
+    else setOwn($in, option, read);
+  }
   return { $by: by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
 }
 

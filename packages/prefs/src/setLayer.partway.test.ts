@@ -7,6 +7,7 @@ import { createOpenCaches } from './openCaches';
 import { settle, testStorage } from './openLayers.fixture';
 import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
 import { group, number } from './store.notices.fixture';
+import { alone, at, make, scoped, where } from './store.layerWrites.fixture';
 
 const leaves = group({ n: number({ layers: ['near', 'user'] }), m: number({ layers: ['near', 'user'] }), far: number({ layers: ['far', 'user'] }) });
 const SCHEMA: PrefGroup = { ...leaves, children: { ...leaves.children, g: group({ a: number(), b: number() }) } };
@@ -31,7 +32,7 @@ const onFirst = (subscribe: (listener: () => void) => unknown, then: () => void)
 };
 
 describe('a reset whose layer is replaced by a subscriber hearing its first leaf', () => {
-  const alone = () => {
+  const openAlone = () => {
     const [a, b] = [testStorage(OLD), testStorage(NEW)];
     const store = openPrefsSync(SCHEMA, { storage: a.storage, prefix: '' }) as Store;
     const heard: PrefChange[][] = [];
@@ -39,7 +40,7 @@ describe('a reset whose layer is replaced by a subscriber hearing its first leaf
   };
 
   it('puts back what it began on, and leaves the new storage alone', async () => {
-    const { a, b, store, heard, listen } = alone();
+    const { a, b, store, heard, listen } = openAlone();
     onFirst(store.subscribe, () => store.setLayer('user', { storage: b.storage }));
     listen();
     store.reset();
@@ -51,7 +52,7 @@ describe('a reset whose layer is replaced by a subscriber hearing its first leaf
   });
 
   it('so does one of a group', async () => {
-    const { a, b, store } = alone();
+    const { a, b, store } = openAlone();
     onFirst(store.subscribe, () => store.setLayer('user', { storage: b.storage }));
     store.reset('g');
     expect(read(store)).toEqual(NEW);
@@ -59,7 +60,7 @@ describe('a reset whose layer is replaced by a subscriber hearing its first leaf
   });
 
   it.each<[string, PrefLayerSource | undefined]>([['fixed values', { values: NEW }], ['nothing', undefined]])('given %s, nothing is written to it', async (_, source) => {
-    const { a, store } = alone();
+    const { a, store } = openAlone();
     onFirst(store.subscribe, () => store.setLayer('user', source));
     store.reset();
     expect(read(store)).toEqual(source ? NEW : { n: 0, m: 0, far: 0, 'g.a': 0, 'g.b': 0 });
@@ -67,7 +68,7 @@ describe('a reset whose layer is replaced by a subscriber hearing its first leaf
   });
 
   it('given other storage and then its own back, all of it is put back', async () => {
-    const { a, b, store } = alone();
+    const { a, b, store } = openAlone();
     onFirst(store.subscribe, () => {
       store.setLayer('user', { storage: b.storage });
       store.setLayer('user', { storage: a.storage });
@@ -78,7 +79,7 @@ describe('a reset whose layer is replaced by a subscriber hearing its first leaf
   });
 
   it('what the subscriber itself writes goes to the new storage', async () => {
-    const { a, b, store } = alone();
+    const { a, b, store } = openAlone();
     onFirst(store.subscribe, () => {
       store.setLayer('user', { storage: b.storage });
       store.set('m', 9);
@@ -88,14 +89,14 @@ describe('a reset whose layer is replaced by a subscriber hearing its first leaf
   });
 
   it('tells once of each leaf where nothing is replaced', () => {
-    const { store, heard, listen } = alone();
+    const { store, heard, listen } = openAlone();
     listen();
     store.reset();
     expect(heard.map((changes) => changes.map(({ path, value }) => [path, value]))).toEqual(PATHS.map((path) => [[path, 0]]));
   });
 
   it('reads as reset where the store is closed instead', async () => {
-    const { store } = alone();
+    const { store } = openAlone();
     onFirst(store.subscribe, () => void store.close());
     store.reset();
     expect(store.unset().size).toBe(PATHS.length);
@@ -142,4 +143,21 @@ it.each([true, false])('a layer replaced between two writes of a batch keeps the
   expect(read(store)).toEqual({ ...NEW, m: 7 });
   expect(heard.map((changes) => Object.fromEntries(changes.map(({ path, value }) => [path, value])))).toEqual([{ ...NEW, m: 7 }]);
   expect([await store.flush(), heldIn(a), heldIn(b)]).toEqual([true, { ...OLD, n: 6 }, { ...NEW, m: 7 }]);
+});
+
+it.each([false, true])('keeps a sibling option written during a scoped reset (cascade %s)', (cascade) => {
+  const initial = where({ ui: 1, core: 2 });
+  const schema = group({ n: scoped(), m: scoped() });
+  for (const layered of [false, true]) {
+    const { store, cache } = layered
+      ? (() => {
+        const { store, caches } = make(schema, { user: { n: initial, m: initial } });
+        return { store, cache: caches.user };
+      })()
+      : alone(schema, { n: initial, m: initial });
+    onFirst(cache.subscribe, () => store.set('m', 3, at('core')));
+    store.reset('', { ...at('ui'), cascade });
+    expect(store.get('m', at('core'))).toBe(3);
+    expect(store.get('m', at('ui'))).toBe(0);
+  }
 });

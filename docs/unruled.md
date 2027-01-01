@@ -12705,3 +12705,30 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   whichever selector the saved value splits by first (prefs.scope-reset D28).
 - 2027-01-01 (the ruling's direction): A read-only preference layer keeps following storage after a writer sharing
   its cache stops persisting. It then reads the stored records through its own subscription (prefs.migrate-open D37).
+
+## Whole scopes passed to preference form edits
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A form edit targeting a selection refuses a whole
+  scope value. To replace the whole scope, call the store's `set` directly.
+
+## Live selector parents in preference forms
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A change to a live selector's parents invalidates
+  member editability for forms that use the selector, including queries for options the form never lists.
+
+## Lock requests against hand-edited preference files
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): Explicit lock and unlock requests apply to the
+  paths named by the caller against the file as it exists when the write lands.
+
+## Empty scope members in preference storage
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A scope recognizes the empty marker only for a leaf
+  that uses that marker. Escaped values use `{ $empty: false, value }` for values shaped like the marker
+  or the escape itself. A bare `{ $empty: true }` outside a scope is an ordinary value.
+
+## Preference option counts across outer selections
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A preference contributes once to an option's
+  count if it holds its own value there under any outer selection. The form's rows still describe the
+  options they currently read.

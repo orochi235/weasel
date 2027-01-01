@@ -1,14 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type PrefGroup, type PrefLeaf, PREF_ELSE } from '@weasel-js/prefs-schema';
+import { type PrefEnum, type PrefGroup, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { prefScopeCounts } from './index';
 import { usePrefsState } from './react';
 import type { PrefsScopeOptions } from './react';
 import { at, gates, make, numberOf, SHARED, usual } from './store.origin.fixture';
 import { MODE } from './store.notices.fixture';
 
-const MODES = { ...MODE, options: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] } as PrefLeaf;
+const MODES = { ...MODE, options: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] } as PrefEnum;
 const by = ($by: string) => ($in: Record<string, unknown>, ...rest: [unknown?]) => ({ $by, $in, ...(rest.length ? { [PREF_ELSE]: rest[0] } : {}) });
 const [where, mode] = [by('where'), by('mode')];
 /** A pref split by an enum of the schema's and then by the selector the form is on, and one split the other way round. */
@@ -342,4 +342,27 @@ describe('the form staying the same object', () => {
     act(() => result.current.form.onChange('max', 3));
     expect(result.current.form.values.max).toBe(3);
   });
+});
+
+it('keeps unsplit siblings when resetting a form on a missing option', () => {
+  const schema = gates({ mode: MODES, plain: numberOf({ scopes: undefined }), max: numberOf({ scopes: [{ selector: 'mode' }] }) });
+  const { store } = make(schema, [['plain', 7]]);
+  const { form } = bind({ store }, 'removed', { selector: 'mode' });
+  act(() => form().onReset(''));
+  expect(store.get('plain')).toBe(7);
+});
+
+it('reports an empty option ID as the source of its stored value', () => {
+  const modeWithEmpty = { ...MODE, options: [...MODES.options, { value: '', label: 'None' }] };
+  const schema = gates({ mode: modeWithEmpty, max: numberOf({ scopes: [{ selector: 'mode' }] }) });
+  const { store } = make(schema, [['max', mode({ '': 17 }, 4)]]);
+  const { row } = bind({ store }, '', { selector: 'mode' });
+  expect(row()?.from).toBe('');
+});
+
+it('counts a stored option even when an outer selector reads a different branch', () => {
+  const { store } = make(outer(), [['mode', 'light'], ['max', mode({ dark: where({ weasel: 8 }) })]]);
+  expect(prefScopeCounts(store, { selector: 'where' }).get('weasel')).toBe(1);
+  store.set('mode', 'dark');
+  expect(prefScopeCounts(store, { selector: 'where' }).get('weasel')).toBe(1);
 });
