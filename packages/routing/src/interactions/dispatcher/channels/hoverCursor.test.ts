@@ -147,6 +147,7 @@ describe('hoverCursorInput', () => {
     try {
       const { canvas, input, pointer, begin, end, hideHandle } = setup();
       input.moved(pointer('pointermove', 10));
+      begin();
       input.moved(pointer('pointermove', 20));
       end();
       input.released(pointer('pointerup', 20));
