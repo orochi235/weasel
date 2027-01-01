@@ -1,3 +1,4 @@
+import { isIdReadReplay } from '../canvas/pixelReads/idReadFrame';
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
@@ -49,7 +50,8 @@ export function createDebugOverlayLayer({
     alwaysOn: true,
     // Mounted is subscribed: the overlay's face is held for as long as a stack shows the layer. It never notifies.
     subscribe: () => holdDebugFont(),
-    draw: (_data, view, dims) => {
+    draw: (data, view, dims) => {
+      if (isIdReadReplay(data)) return [];
       const snapshot = sink.snapshot();
       if (snapshot.paints) return buildDebugOverlayCommands(snapshot, config, view, dims, snapshot.paints);
       if (config.fps) stampPaint(fpsHistory, typeof performance !== 'undefined' ? performance.now() : Date.now());
