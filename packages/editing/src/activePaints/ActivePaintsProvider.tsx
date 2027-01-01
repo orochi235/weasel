@@ -52,6 +52,8 @@ export function ActivePaintsProvider({
   useLayoutEffect(() => {
     if (paints === given) return;
     paints.seed();
+    paints.connect();
+    return () => paints.release();
   }, [paints, given]);
   return <ActivePaintsContext.Provider value={paints}>{children}</ActivePaintsContext.Provider>;
 }

@@ -1,3 +1,4 @@
+import { setOwn } from '@weasel-js/registry';
 /**
  * The active fill and stroke: what the next shape is painted with, and which of the two a color pick, the
  * none toggle or an alpha slider edits. The paints are the shape tools' shared `fill` and `stroke` options, held
@@ -62,6 +63,10 @@ export interface ActivePaints {
   reset(to?: Partial<ActivePaintPair>): ActivePaintPair;
   /** Writes the starting paints into each slot `values` holds none of. Done when made, unless `seed` is false. */
   seed(): void;
+  /** Resumes tracking external paint writes after a release. */
+  connect(): void;
+  /** Stops tracking external paint writes until the next connection. */
+  release(): void;
 }
 
 /** Options for {@link createActivePaints}. */
@@ -157,9 +162,10 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   const wrote = createEmitter();
   // The paint each slot's none toggle took from it. Any other write to the slot drops it.
   const beforeNone: Partial<Record<PaintSlot, ActivePaint>> = {};
+  let connected = true;
   let offSaved: (() => void) | undefined;
   const listenWhileSaved = (): void => {
-    if (beforeNone.fill !== undefined || beforeNone.stroke !== undefined) {
+    if (connected && (beforeNone.fill !== undefined || beforeNone.stroke !== undefined)) {
       offSaved ??= values.subscribe(heard);
     } else if (offSaved) {
       const off = offSaved;
@@ -168,9 +174,12 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     }
   };
   const BOTH: readonly PaintSlot[] = ['fill', 'stroke'];
-  const write = (next: ActivePaintPair, slots = BOTH): ActivePaintPair => {
+  const write = (next: ActivePaintPair, slots = BOTH, saved?: ActivePaint): ActivePaintPair => {
     const cur = paints();
-    for (const slot of slots) delete beforeNone[slot];
+    for (const slot of slots) {
+      if (saved === undefined) delete beforeNone[slot];
+      else setOwn(beforeNone, slot, saved);
+    }
     listenWhileSaved();
     writing = true;
     try {
@@ -193,9 +202,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   const toggleNone = (slot: PaintSlot, restore?: ActivePaint): ActivePaint => {
     const now = paints()[slot];
     if (now !== null) {
-      setSlot(slot, null);
-      beforeNone[slot] = now;
-      listenWhileSaved();
+      write({ ...paints(), [slot]: null }, [slot], now);
       return null;
     }
     const back = restore !== undefined ? restore : beforeNone[slot] ?? defaults()[slot];
@@ -226,6 +233,14 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   };
 
   return {
+    connect() {
+      connected = true;
+      heard();
+    },
+    release() {
+      connected = false;
+      listenWhileSaved();
+    },
     get,
     subscribe: (listener) => subscribeTo(values, { wrote, focusChanged }, () => writing, listener),
     setFill: (paint) => { setSlot('fill', spelled(paint)); },
