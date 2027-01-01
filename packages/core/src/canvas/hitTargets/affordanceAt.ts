@@ -146,11 +146,6 @@ export function buildAffordanceAt(
   };
 }
 
-/**
- * Region hit → `AffordanceHit`. The scratch fields named by
- * {@link CommonAffordanceScratch} are lifted onto the hit because the actions
- * that consume them read them there; the whole scratch rides along as `payload`.
- */
 function commonScratchFields(value: unknown): Pick<AffordanceHit, 'targetIds' | 'anchor' | 'fixedPoint'> {
   if (value === null || typeof value !== 'object') return {};
   const scratch = value as CommonAffordanceScratch;
@@ -161,6 +156,11 @@ function commonScratchFields(value: unknown): Pick<AffordanceHit, 'targetIds' | 
   };
 }
 
+/**
+ * Region hit → `AffordanceHit`. The scratch fields named by
+ * {@link CommonAffordanceScratch} are lifted onto the hit because the actions
+ * that consume them read them there; the whole scratch rides along as `payload`.
+ */
 function toAffordanceHit(hit: AffordanceRegionHit): AffordanceHit {
   return {
     kind: hit.region.hitKind ?? `${hit.affordanceId}:${hit.regionId}`,

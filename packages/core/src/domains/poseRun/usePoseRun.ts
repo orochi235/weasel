@@ -65,13 +65,6 @@ export interface PoseRun {
   isRunning(): boolean;
 }
 
-/** Whether a run may write `id`'s pose: the one rule for the frame it shows
- *  and the commit it makes, so a node locked mid-run stops moving at once
- *  rather than snapping back when the run lands. */
-function mayWrite<TPose>(scene: Scene<unknown, string, TPose>, id: NodeId, pinned: ReadonlyMap<NodeId, unknown>): boolean {
-  return scene.get(id) !== undefined && !scene.isLocked(id) && !pinned.has(id);
-}
-
 /** `step(ctx)`'s poses, read into `into`; `onThrow` runs before a throw from either goes on. */
 function stepOrElse<TPose>(
   step: UsePoseRunOptions<TPose>['step'],
@@ -131,6 +124,37 @@ function holdForScene<TPose>(
   return run.held = { scene, hold: scene.overrides.hold() };
 }
 
+function writableNode<TPose>(scene: Scene<unknown, string, TPose>, id: NodeId, pinned: ReadonlyMap<NodeId, unknown>) {
+  const node = scene.get(id);
+  return node && !scene.isLocked(id) && !pinned.has(id) ? node : undefined;
+}
+
+function commitRun<TPose>(run: Run<TPose>, opts: { readonly current: UsePoseRunOptions<TPose> }): void {
+  const { scene, commitWith } = opts.current;
+  if (run.held && run.held.scene !== scene) {
+    release(run);
+    return;
+  }
+  let moved = 0;
+  try {
+    if (run.previews.size > 0 || commitWith !== undefined) {
+      const pinned = run.held?.hold.others() ?? NONE_PINNED;
+      scene.batch(opts.current.label ?? 'Layout', () => {
+        for (const [id, pose] of run.previews) {
+          const before = writableNode(scene, id, pinned);
+          if (!before || !samePoseValue(run.documentPoses.get(id), before.pose)) continue;
+          scene.setPose(id, pose);
+          if (scene.get(id)?.pose !== before.pose) moved++;
+        }
+        commitWith?.(run.finished);
+      });
+    }
+  } finally {
+    release(run);
+  }
+  opts.current.onCommit?.(moved);
+}
+
 /**
  * Drive node poses frame by frame through `scene.overrides`, committing them as
  * one undo entry when `step` reports done or `stop` is called. Idle until
@@ -151,35 +175,6 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     loop.cancel();
   };
 
-  const commit = (run: Run<TPose>, finished: boolean): void => {
-    const scene = optsRef.current.scene;
-    if (run.held && run.held.scene !== scene) {
-      release(run);
-      return;
-    }
-    const also = optsRef.current.commitWith;
-    let moved = 0;
-    try {
-      if (run.previews.size > 0 || also !== undefined) {
-        // A gesture may have taken a node, or a lock landed, since the last frame.
-        const pinned = run.held?.hold.others() ?? NONE_PINNED;
-        scene.batch(optsRef.current.label ?? 'Layout', () => {
-          for (const [id, pose] of run.previews) {
-            if (!mayWrite(scene, id, pinned)) continue;
-            const before = scene.get(id);
-            if (!before || !samePoseValue(run.documentPoses.get(id), before.pose)) continue;
-            scene.setPose(id, pose);
-            if (scene.get(id)?.pose !== before?.pose) moved++;
-          }
-          also?.(finished);
-        });
-      }
-    } finally {
-      release(run);
-    }
-    optsRef.current.onCommit?.(moved);
-  };
-
   const tick = (loop: VisibleRaf): void => {
     const run = current.current;
     if (!mounted.current || run === null) return;
@@ -194,8 +189,8 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     const pinnedNow = hold.others();
     run.documentPoses.clear();
     for (const id of run.next.keys()) {
-      const node = scene.get(id);
-      if (!node || scene.isLocked(id) || pinnedNow.has(id)) run.next.delete(id);
+      const node = writableNode(scene, id, pinnedNow);
+      if (!node) run.next.delete(id);
       else run.documentPoses.set(id, node.pose);
     }
     [run.previews, run.next] = [run.next, run.previews];
@@ -206,7 +201,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     if (current.current !== run) return;
     if (done) {
       halt(run, loop);
-      commit(run, true);
+      commitRun(run, optsRef);
       return;
     }
     loop.request();
@@ -260,7 +255,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
       const run = current.current;
       if (!run) return;
       halt(run, loop);
-      commit(run, run.finished);
+      commitRun(run, optsRef);
     },
     cancel() {
       pendingStart.current = false;

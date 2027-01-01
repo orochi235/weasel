@@ -137,15 +137,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const { poseTransition, reflowTransition } = args.props;
   const departures = useCanvasPoseTransitions(scene, poseTransition, reflowTransition);
   const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures, capture: poseTransition?.exit !== undefined });
-  const toPose = isCustomEntry(merged.scene) ? undefined : merged.scene?.toPose;
-  const { planeOfNode } = args;
-  const outlineReader = useMemo<DrawnOutlineReader<TPose>>(() => ({
-    depOf: sceneDepLookup(scene, toPose),
-    project: (path, owner, view) => {
-      const map = planeToPlane(planeOfNode(owner, view), null);
-      return map ? transformPath(path, planeMatrix(map), { expandCorners: true }) : path;
-    },
-  }), [scene, toPose, planeOfNode]);
+  const outlineReader = useDrawnOutlineReader(scene, merged.scene, args.planeOfNode);
   const effectSourcesLayer = useEffectSourcesLayer(scene, outlineReader);
   const gestureSlot = merged.dispatcherOverlay;
   const gestureStyle = gestureSlot && !isCustomEntry(gestureSlot) ? gestureSlot.style : undefined;
@@ -231,4 +223,20 @@ export function readoutEntries(args: {
     ...(args.snapReadout ? { snapReadout: { layer: args.snapReadout, after: anchor } } : {}),
     ...(args.slops ? { slopsDebug: { layer: args.slops, after: args.snapReadout ? 'snapReadout' : anchor } } : {}),
   };
+}
+
+
+function useDrawnOutlineReader<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  slot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'],
+  planeOfNode: SceneCanvasLayersArgs<TData, TLayer, TPose>['planeOfNode'],
+): DrawnOutlineReader<TPose> {
+  const toPose = isCustomEntry(slot) ? undefined : slot?.toPose;
+  return useMemo<DrawnOutlineReader<TPose>>(() => ({
+    depOf: sceneDepLookup(scene, toPose),
+    project: (path, owner, view) => {
+      const map = planeToPlane(planeOfNode(owner, view), null);
+      return map ? transformPath(path, planeMatrix(map), { expandCorners: true }) : path;
+    },
+  }), [scene, toPose, planeOfNode]);
 }
