@@ -19,6 +19,7 @@ import {
 import { useLatest } from '@weasel-js/react';
 import { type RefObject, useEffect, useMemo } from 'react';
 import { useLabAmbient } from '../../lab/labAmbient';
+import { useFrameSchedule } from '../sources/useFrameSchedule';
 import { watchLabPointers } from './labPointers';
 import {
   createLensActions,
@@ -69,6 +70,7 @@ function FollowDispatch({
     channels: CHANNELS,
     keyboard: false,
   });
+  const schedule = useFrameSchedule();
   const boundBody = bodyRef.current;
   useEffect(() => {
     const body = boundBody ?? bodyRef.current;
@@ -76,8 +78,8 @@ function FollowDispatch({
     // Moves inside a frame cannot reach the outer hover dispatcher.
     return watchLabPointers(body, ({ x, y }, insideFrame) => {
       if (insideFrame) registry.trigger(LENS_ACTION_IDS.followMove, { clientX: x, clientY: y });
-    });
-  }, [bodyRef, registry, boundBody]);
+    }, schedule);
+  }, [bodyRef, registry, boundBody, schedule]);
   return null;
 }
 
