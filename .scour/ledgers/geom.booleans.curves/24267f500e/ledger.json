@@ -4,6 +4,7 @@
  "files": [
   "packages/geom/src/booleans/adapter.ts",
   "packages/geom/src/booleans/arrangement.ts",
+  "packages/geom/src/booleans/chordContacts.ts",
   "packages/geom/src/booleans/clipper.ts",
   "packages/geom/src/booleans/contourSegments.ts",
   "packages/geom/src/booleans/contours.ts",
@@ -80,6 +81,30 @@
    "costUsd": 0.3567244,
    "minutes": 1.2926,
    "at": "2026-12-22T22:13:44.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5347516000000001,
+   "minutes": 3.0436,
+   "at": "2026-12-27T10:01:47.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5560798,
+   "minutes": 3.135883333333333,
+   "at": "2026-12-27T10:05:01.267Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
   }
@@ -223,14 +248,16 @@
     2,
     4,
     5,
-    6
+    6,
+    8
    ],
    "sources": {
     "codex": [
      2,
      4,
      5,
-     6
+     6,
+     8
     ]
    },
    "fix": [
@@ -251,17 +278,20 @@
    "sightings": [
     2,
     3,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      2,
      3,
-     6
+     6,
+     7
     ]
    },
    "fix": [
-    "packages/geom/src/booleans/curveFaces.ts"
+    "packages/geom/src/booleans/curveFaces.ts",
+    "packages/geom/src/booleans/contours.ts"
    ]
   },
   {
@@ -374,6 +404,183 @@
      6
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A zero-area MultiPolygon shell can turn its hole into filled geometry",
+   "where": "packages/geom/src/booleans/adapter.ts:302 (alignedRings)",
+   "severity": "low",
+   "scenario": "Call the exported `multiPolygonToPath` with a polygon whose shell has collapsed to the closed ring `[[0,0],[0,0],[0,0],[0,0]]` and whose hole is a square. The shell passes the length check and contributes zero winding. The square contributes nonzero winding by itself and renders filled. The documented treatment of a degenerate shell is to drop its entire polygon.",
+   "size": "function",
+   "cause": "ring length used as the only shell degeneracy check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Dividing coincident curves can produce one-source slivers after an anchor is inserted",
+   "where": "packages/geom/src/booleans/curveFaces.ts:98 (flatten)",
+   "severity": "medium",
+   "scenario": "Divide `M0 0 Q500 100 1000 0 Z` and its exact subdivision `M0 0 Q250 50 500 50 Q750 50 1000 0 Z` with `pathDividePieces`. The full curve gets 71 chords at the default tolerance and the two halves get 36 each. Their grids interleave, so the arrangement alternately places one outline outside the other and gives the intervening faces a single source. Around the middle these gaps approach 0.01, wider than the float32 rounding allowance. Inserting the midpoint anchor preserves the filled region exactly, so only the piece covered by both inputs should exist.",
+   "size": "design",
+   "cause": "coincident spans with different segment boundaries are flattened independently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A distant triangle can erase resolved vertices of a nearby triangle in coverage",
+   "where": "packages/geom/src/booleans/coverageBoundary.ts:98 (samePointWithin)",
+   "severity": "low",
+   "scenario": "Call `trianglesToPath` on Float32 vertices for `[(0,0),(1,0),(0,1/512)]` and `[(1048576,0),(1048584,0),(1048576,8)]`, with indices `[0,1,2,3,4,5]`. Both triangles have positive area and their vertices are exactly representable. The two triangles set a global merge distance of roughly 1/256. That merges the nearby triangle's two vertices on x = 0, and its remaining edges cancel. The union should include both disconnected triangles.",
+   "size": "design",
+   "cause": "vertex merge distance depends on the separation of disconnected components",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/coverageBoundary.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A hole tangent at the sampled point can make Knife drop the entire outer boundary",
+   "where": "packages/geom/src/booleans/contours.ts:230 (orientBoundaries)",
+   "severity": "medium",
+   "scenario": "Split the nonzero path `M0 0 H100 V20 H0 Z M65 5 Q50 -5 35 5 V10 H65 Z` with the vertical knife from (10,−5) to (10,25). The clockwise hole touches the outer bottom edge at (50,0). The default intersection check samples the quadratic with nine chords, all strictly above the bottom edge, so it takes the orientation shortcut. The shortcut samples the outer bottom edge at its midpoint, exactly at the touch. The hole's top cancels the shell's top in the ray winding, and the two bottom edges cancel at the station. It drops the outer contour and the knife returns null. The knife crosses filled material from bottom to top and should divide it into two pieces.",
+   "fix": [
+    "packages/geom/src/booleans/contours.ts",
+    "packages/geom/src/booleans/splitBySegment.ts"
+   ],
+   "size": "function",
+   "cause": "a single winding probe can land on a contact missed by the flattening",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A collapsed rectangle produces a polygon even though its fill is empty",
+   "where": "packages/geom/src/booleans/adapter.ts:48 (pathToMultiPolygon)",
+   "severity": "low",
+   "scenario": "Convert a zero-width rectangle of height 20 positioned at (10,10), then convert the equivalent path `M10 10 V30 Z`. The rect fast path returns a polygon containing a doubled vertical edge. The equivalent command path returns an empty MultiPolygon. A rectangle collapsed by resizing has no filled area, so both conversions should be empty.",
+   "size": "line",
+   "cause": "rectangle fast path bypasses degenerate-ring handling",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/adapter.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Face division can erase a narrow rectangle translated along its long axis",
+   "where": "packages/geom/src/booleans/arrangement.ts:186 (arrangeLines)",
+   "severity": "low",
+   "scenario": "Pass a rectangle at (0, 1000000000) with width 2^-20 and height 64 to `pathDividePieces`. The flattening supplies each line's larger axis rounding as one scalar, about 3.55e-6 on account of y. The vertex pool uses that scalar on x as well as y, merges the two exact x coordinates at each end, and reduces the outline to oppositely directed copies of one edge. There is no face, although translating along y has no effect on the rectangle's representable width or area.",
+   "fix": [
+    "packages/geom/src/booleans/curveFaces.ts",
+    "packages/geom/src/booleans/planarArrangement.ts"
+   ],
+   "size": "design",
+   "cause": "vertex welding applies the large axis's rounding to both coordinates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Knife cuts miss the smaller lobe of a self-crossing cubic",
+   "where": "packages/geom/src/booleans/contours.ts:126 (contoursIntersect)",
+   "severity": "medium",
+   "scenario": "Split `M0 0 C0 1 1 -2 1 0 Z` with a vertical knife from (0.104,-1) to (0.104,1) and flattenTolerance 2. The cubic crosses the closing line at t=1/3 and bounds two oppositely wound lobes. The intersection precheck samples the cubic with only two chords, making a triangle with no nonadjacent edges to check. The contour is then oriented using the larger lobe at t=1/2. In the smaller lobe the knife sees an exit followed by an entry, so it cuts no chord even though it passes completely through filled area.",
+   "fix": [
+    "packages/geom/src/booleans/contours.ts",
+    "packages/geom/src/booleans/splitBySegment.ts"
+   ],
+   "size": "design",
+   "cause": "sampled intersection precheck gates exact fill-boundary resolution",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The line arrangement skips a shallow crossing it can distinguish",
+   "where": "packages/geom/src/booleans/arrangement.ts:102 (cutPair)",
+   "severity": "low",
+   "scenario": "In pathFaceArrangement, use two closed strips whose lower edges are (0,0) to (10000,0) and (0,-2^-28) to (10000,2^-28), for example with upper edges at y=10 and y=20 respectively. Their lower edges swap order at (5000,0), and both pairs of endpoints differ by more than the computed noise. The relative determinant is below 1e-12, so the arrangement skips the crossing, and endpoint checks do not insert it. The coverage regions should meet at a vertex where the lower edges cross.",
+   "fix": [
+    "packages/geom/src/booleans/arrangement.ts"
+   ],
+   "size": "function",
+   "cause": "fixed angular cutoff ignores resolvable interior crossings",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -396,7 +603,7 @@
   "lines": 4155
  },
  "firstArea": "geom.booleans_1",
- "reviewAt": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+ "reviewAt": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
  "fixMoves": [
   {
    "run": 681,
@@ -410,6 +617,13 @@
    "after": 4,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
+   "changed": true
+  },
+  {
+   "run": 1127,
+   "after": 6,
+   "from": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "to": "5cb872a09d6a779d7d9e23ece7f0f9f9befb586c",
    "changed": true
   }
  ],
@@ -425,6 +639,13 @@
    "from": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
    "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
    "kept": 1
+  },
+  {
+   "after": 6,
+   "from": "5cb872a09d6a779d7d9e23ece7f0f9f9befb586c",
+   "to": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
+   "kept": 0.727,
+   "gained": 1
   }
  ],
  "lines": 2071,
@@ -436,6 +657,15 @@
    "after": 6,
    "from": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
    "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
+   "to": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
    "changed": false
   }
  ]

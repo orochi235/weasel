@@ -12,6 +12,7 @@
   "packages/geom/src/tessellate/mesh.ts",
   "packages/geom/src/tessellate/nearPairs.ts",
   "packages/geom/src/tessellate/nesting.ts",
+  "packages/geom/src/tessellate/offsetJoins.ts",
   "packages/geom/src/tessellate/outlineEdges.ts",
   "packages/geom/src/tessellate/polyline.ts",
   "packages/geom/src/tessellate/repeats.ts",
@@ -1137,7 +1138,7 @@
   }
  ],
  "lines": 1412,
- "reviewAt": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+ "reviewAt": "c740e1978cce0baa8c4a8d28898ea4859e170a6c",
  "fixMoves": [
   {
    "run": 426,
@@ -1151,6 +1152,13 @@
    "after": 15,
    "from": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
    "to": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "changed": true
+  },
+  {
+   "run": 2615,
+   "after": 15,
+   "from": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "to": "c740e1978cce0baa8c4a8d28898ea4859e170a6c",
    "changed": true
   }
  ],
