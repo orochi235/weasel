@@ -36,7 +36,7 @@ export function useCanvasCamera(opts: SceneCameraProps & {
     onViewChange,
     // Every write to the view is heard here, so it is the runner's one
     // interrupt feed; kept off `onViewChange`, whose absence says a controlled write goes nowhere.
-    onWrite: () => { animationRef.current?.stopIfExternal(); },
+    onWrite: (next) => { animationRef.current?.stopIfExternal(next); },
     viewBounds: sceneViewBounds(opts.viewBounds, () => contentBoundsRef.current()),
     dims,
     requestRedraw,

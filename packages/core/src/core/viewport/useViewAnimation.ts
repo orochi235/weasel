@@ -56,8 +56,8 @@ export interface ViewAnimationApi {
   /** Where the in-flight animation is heading, or null when none is. */
   target(): View | null;
   /** Cancel unless the write that prompted this came from the runner's own
-   *  per-frame write. Feed it from every channel that can move the camera. */
-  stopIfExternal(): void;
+   *  per-frame write. A clamping channel can report the view it accepted. */
+  stopIfExternal(accepted?: View): void;
   /**
    * The view as a {@link Target}, for running another animation on it: a shake
    * or a nudge adds to a camera animation in flight, and neither cancels the
@@ -130,12 +130,13 @@ export function useViewAnimationOn(view: ViewChannel, animator: Animator): ViewA
 }
 
 /** The view as a target, and the committed view its animations add to. */
-function createLiveView(viewRef: { readonly current: ViewChannel }, write: (v: View) => void) {
+function createLiveView(viewRef: { readonly current: ViewChannel }, write: (v: View) => View) {
   // The value the target's animations add to. While any is in flight it is kept here, apart
   // from the channel, which holds the folded view; null says to work it out from the channel.
   let committed: View | null = null;
   /** What the animations in flight added to the channel's view when `committed` was dropped. */
   let offset: number[] | null = null;
+  let shown: View | null = null;
   const base = (): View => {
     if (committed) return committed;
     const live = viewRef.current.get();
@@ -148,12 +149,12 @@ function createLiveView(viewRef: { readonly current: ViewChannel }, write: (v: V
     show: (v) => {
       if (target.active) {
         if (!committed) { committed = base(); offset = null; }
-        write(v);
+        shown = write(v);
         return;
       }
       // At rest. A stop or an outside write left the view as it stands; a finish lands it.
       const landed = committed;
-      committed = offset = null;
+      committed = offset = shown = null;
       if (landed) write(landed);
     },
   });
@@ -162,15 +163,14 @@ function createLiveView(viewRef: { readonly current: ViewChannel }, write: (v: V
     /** The view under what is still in flight. */
     base,
     /** Drops the committed view once nothing is in flight, leaving the channel's. */
-    settle: (): void => { if (!target.active) committed = offset = null; },
+    settle: (): void => { if (!target.active) committed = offset = shown = null; },
     /** Takes the channel's view as written from outside. Its writer read the folded view, so what
      *  is still in flight stays on top of the write. */
     rebase: (): void => {
-      if (target.active) {
-        const shown = viewAxes.to(target.read());
-        const under = viewAxes.to(base());
-        offset = shown.map((n, i) => n - under[i]!);
-      } else {
+      if (target.active && committed && shown) {
+        const under = viewAxes.to(committed);
+        offset = viewAxes.to(shown).map((n, i) => n - under[i]!);
+      } else if (!target.active) {
         offset = null;
       }
       committed = null;
@@ -189,9 +189,18 @@ function createViewAnimation(
   msRef: { readonly current: number },
   unmountedRef: { readonly current: boolean },
 ): ViewAnimationApi {
-  const write = (v: View): void => {
+  let accepted: View | undefined;
+  const write = (v: View): View => {
+    const next = normalizeView(v);
+    accepted = undefined;
     writingRef.current = true;
-    try { viewRef.current.set(normalizeView(v)); } finally { writingRef.current = false; }
+    try {
+      viewRef.current.set(next);
+      return accepted ?? next;
+    } finally {
+      writingRef.current = false;
+      accepted = undefined;
+    }
   };
   const { target: viewTarget, base, settle, rebase } = createLiveView(viewRef, write);
 
@@ -274,8 +283,11 @@ function createViewAnimation(
     stop,
     isAnimating,
     target,
-    stopIfExternal: () => {
-      if (writingRef.current) return;
+    stopIfExternal: (written) => {
+      if (writingRef.current) {
+        if (written) accepted = written;
+        return;
+      }
       cancel();
       rebase();
     },
