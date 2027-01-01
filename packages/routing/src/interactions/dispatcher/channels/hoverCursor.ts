@@ -162,6 +162,7 @@ function hoverPainting(
     }
     const local = core.toCanvasLocal(at.clientX, at.clientY);
     if (local) painted.setPointer(local.x, local.y);
+    else painted.clearPointer();
   };
 
   const showFlying = (on: Dispatcher): void => {

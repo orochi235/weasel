@@ -1,9 +1,10 @@
+import { createPaintedCursorState } from '@weasel-js/cursor';
 import { describe, expect, it, vi } from 'vitest';
 import type { DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../routes/matcher';
 import { hoverCursorInput } from './hoverCursor';
 
-function setup() {
+function setup(painted?: ReturnType<typeof createPaintedCursorState>) {
   const canvas = document.createElement('canvas');
   canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   let held = 0;
@@ -21,6 +22,7 @@ function setup() {
       id: routed, dispatcher,
       affordanceAt: () => showHandle ? { kind: 'handle:min-min', cursor: 'copy' } : null,
     }),
+    toCanvasLocal: (x: number, y: number) => x === 90 ? null : ({ x, y }),
     toWorld: (x: number, y: number) => x === 90 ? null : ({ x: routed === 'B' ? x - 100 : x, y }),
     routeAt: (_pointerId: number | null, x: number) => { routed = x < 100 ? 'A' : 'B'; },
     routedView: () => routed,
@@ -31,7 +33,7 @@ function setup() {
     disposed: () => false,
   } as unknown as DispatchCore;
   const input = hoverCursorInput(core, {
-    paintedCursor: () => undefined, pointersHeld: () => held, dispatchers: () => [],
+    paintedCursor: () => painted, pointersHeld: () => held, dispatchers: () => [],
   });
   /** The event `type`, as the canvas hears it. */
   const pointer = (type: string, clientX: number, pointerId = 1, shiftKey = false) => {
@@ -51,6 +53,17 @@ function setup() {
 }
 
 describe('hoverCursorInput', () => {
+  it('clears the painted position when the next point cannot map to the canvas', () => {
+    const painted = createPaintedCursorState();
+    painted.setBase({ kind: 'painted', glyph: 'brush', angle: 0, worldRadius: 5 });
+    const { input, pointer, hideHandle } = setup(painted);
+    hideHandle();
+    input.moved(pointer('pointermove', 10));
+    expect(painted.current()?.at).toEqual({ x: 10, y: 0 });
+    input.moved(pointer('pointermove', 90));
+    expect(painted.current()).toBeNull();
+  });
+
   it('withdraws the cursor and prediction at an unmappable point', () => {
     const { canvas, input, pointer, setLive } = setup();
     input.moved(pointer('pointermove', 10));
