@@ -2,6 +2,41 @@ import { describe, it, expect, vi } from 'vitest';
 import { openFilePicker } from './openFilePicker';
 
 describe('openFilePicker', () => {
+  it.each(['change', 'cancel', 'focus'])('settles on %s after detachment', async (event) => {
+    vi.useFakeTimers();
+    try {
+      const pending = openFilePicker();
+      const input = document.querySelector('input[type=file]')!;
+      const settled = vi.fn();
+      void pending.then(settled);
+      input.remove();
+      (event === 'focus' ? window : input).dispatchEvent(new Event(event));
+      await vi.runAllTimersAsync();
+      expect(settled).toHaveBeenCalledWith([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cleans up and rejects when the browser blocks the picker', async () => {
+    const error = new DOMException('A user gesture is required', 'NotAllowedError');
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'showPicker');
+    Object.defineProperty(HTMLInputElement.prototype, 'showPicker', {
+      configurable: true,
+      value() { throw error; },
+    });
+    try {
+      const rejected = vi.fn();
+      void openFilePicker().catch(rejected);
+      await Promise.resolve();
+      expect(rejected).toHaveBeenCalledWith(error);
+      expect(document.querySelector('input[type=file]')).toBeNull();
+    } finally {
+      if (descriptor) Object.defineProperty(HTMLInputElement.prototype, 'showPicker', descriptor);
+      else Reflect.deleteProperty(HTMLInputElement.prototype, 'showPicker');
+    }
+  });
+
   it('resolves the chosen files and removes its input', async () => {
     const p = openFilePicker({ accept: 'image/*', multiple: true });
     const input = document.querySelector('input[type=file]') as HTMLInputElement;

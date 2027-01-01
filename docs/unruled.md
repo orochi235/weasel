@@ -13037,3 +13037,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
   motion of its override targets even if another animator is moving them. Override subscribers
   hear the cleanup once before the owner silently clears any overrides they wrote in reply.
+
+## File picker opening failures
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D13): A browser error
+  opening the file picker rejects the promise. Canceling the picker resolves with an empty file list.
