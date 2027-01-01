@@ -31,30 +31,16 @@ function followRead<T>(promise: Promise<T>, wait: { hear?: (result: T) => void; 
   void promise.then((result) => wait.hear?.(result), (error: unknown) => wait.fail?.(error));
 }
 
-export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
-  /** The caches of replaced layers, each until it has nothing left to send. */
-  const left = new Set<{ cache: LayerCache }>();
-  /** Whether one of them was left with a write that will never land. */
-  let isLost = false;
-  /** What waits on layers that may be replaced before it is done. */
-  const askedAgain = createEmitter();
-  const replacing = createKeyedEmitter<undefined>();
-  const closed = createEmitter();
-  let notifying = false;
-
-  const leave = ({ cache, stop }: LayerState): void => {
-    // An emptied layer was sent nothing.
-    if (!stop) return;
-    const leaving = { cache };
-    left.add(leaving);
-    stop(() => void cache.flush().then((landed) => {
-      isLost ||= !landed;
-      left.delete(leaving);
-    }));
-  };
-  const allLanded = async (answers: Promise<boolean>[]): Promise<boolean> => (await Promise.all(answers)).every(Boolean) && !isLost;
-
-  const ofLayersNow = <T, R>(ask: (cache: LayerCache) => Promise<T>, answer: (results: T[]) => R, afterClose?: () => R): Promise<R> => new Promise((resolve, reject) => {
+function waitForLayers<T, R>(
+  { stored }: OpenedLayers,
+  afterReplace: (listener: () => void) => () => void,
+  onClose: (listener: () => void) => () => void,
+  isClosed: () => boolean,
+  ask: (cache: LayerCache) => Promise<T>,
+  answer: (results: T[]) => R,
+  afterClose?: () => R,
+): Promise<R> {
+  return new Promise((resolve, reject) => {
     type Wait = { done: false; hear?: (result: T) => void; fail?: (error: unknown) => void } | { done: true; result: T };
     const pending = new Map<LayerCache, Wait>();
     const forget = (wait: Wait): void => {
@@ -78,9 +64,11 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       finish();
       resolve(answer(results));
     };
+    let generation = 0;
     const again = (): void => {
       if (isClosed()) return;
-      const caches = new Set(opened.stored.map(({ cache }) => cache));
+      const current = ++generation;
+      const caches = new Set(stored.map(({ cache }) => cache));
       for (const [cache, wait] of pending) {
         if (caches.has(cache)) continue;
         forget(wait);
@@ -102,16 +90,41 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         };
         pending.set(cache, wait);
         followRead(ask(cache), wait);
+        if (isClosed() || current !== generation) return;
       }
       settle();
     };
-    const stop = askedAgain.subscribe(again);
-    const stopClose = closed.subscribe(() => {
+    const stop = afterReplace(again);
+    const stopClose = onClose(() => {
       finish();
       if (afterClose) resolve(afterClose());
     });
     again();
   });
+}
+
+export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
+  /** The caches of replaced layers, each until it has nothing left to send. */
+  const left = new Set<{ cache: LayerCache }>();
+  /** Whether one of them was left with a write that will never land. */
+  let isLost = false;
+  /** What waits on layers that may be replaced before it is done. */
+  const askedAgain = createEmitter();
+  const replacing = createKeyedEmitter<undefined>();
+  const closed = createEmitter();
+  let notifying = false;
+
+  const leave = ({ cache, stop }: LayerState): void => {
+    // An emptied layer was sent nothing.
+    if (!stop) return;
+    const leaving = { cache };
+    left.add(leaving);
+    stop(() => void cache.flush().then((landed) => {
+      isLost ||= !landed;
+      left.delete(leaving);
+    }));
+  };
+  const allLanded = async (answers: Promise<boolean>[]): Promise<boolean> => (await Promise.all(answers)).every(Boolean) && !isLost;
 
   /** Why the layer called `name` can't be replaced. */
   const refusalOf = (name: string): string | undefined => {
@@ -173,8 +186,8 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       askedAgain.emit();
       if (changed) tell(changed, before);
     },
-    read: () => ofLayersNow((cache) => cache.read(), (results) => results.every(Boolean), () => false),
-    whenRead: () => ofLayersNow((cache) => cache.whenRead(), () => undefined),
+    read: () => waitForLayers(opened, askedAgain.subscribe, closed.subscribe, isClosed, (cache) => cache.read(), (results) => results.every(Boolean), () => false),
+    whenRead: () => waitForLayers(opened, askedAgain.subscribe, closed.subscribe, isClosed, (cache) => cache.whenRead(), () => undefined),
     flush: () => allLanded([opened.storedNow().flush(), ...[...left].map(({ cache }) => cache.flush())]),
     close: () => {
       replacing.clear(undefined);

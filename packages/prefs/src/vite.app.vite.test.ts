@@ -95,9 +95,11 @@ describe('weaselPrefsCss in an app', () => {
   it('uses client defines, environment flags, and hook context', async () => {
     const plugin: Plugin = {
       name: 'client-gap',
-      resolveId(id) { if (id === 'virtual:client-gap') return '\0client-gap'; },
+      resolveId: (id) => id === 'virtual:client-gap' ? '\0client-gap' : undefined,
       load(id) {
-        if (id === '\0client-gap') return `export const gap = ${this.environment.name === 'client' ? 5 : 50};`;
+        return id === '\0client-gap'
+          ? `export const gap = ${this.environment.name === 'client' && this.environment.config.consumer === 'client' ? 5 : 50};`
+          : undefined;
       },
     };
     const app = appWith("import { gap } from 'virtual:client-gap';", 'import.meta.env.SSR ? 99 : gap + APP_GAP', [plugin]);
@@ -108,8 +110,8 @@ describe('weaselPrefsCss in an app', () => {
     write({ 'hooked.cjs': "module.exports = require('./hooked-inner.cjs') + STEP;", 'hooked-inner.cjs': 'module.exports = 1;' });
     const plugin: Plugin = {
       name: 'commonjs-gap',
-      load(id) { if (id.endsWith('/hooked-inner.cjs')) return 'module.exports = STEP;'; },
-      transform(code, id) { if (id.endsWith('.cjs')) return code.replace('STEP', '4'); },
+      load: (id) => id.endsWith('/hooked-inner.cjs') ? 'module.exports = STEP;' : undefined,
+      transform: (code, id) => id.endsWith('.cjs') ? code.replace('STEP', '4') : undefined,
     };
     expect(await built(appWith("import gap from './hooked.cjs';", 'gap', [plugin]))).toContain('--gap:8');
   });

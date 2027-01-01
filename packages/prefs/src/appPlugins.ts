@@ -23,9 +23,9 @@ const loadingHooksOf = ({ name, enforce, resolveId, load, transform }: Plugin): 
 
 type Hook<Handler> = Handler | { handler: Handler };
 type LoadingContext = { environment: AppliesTo };
-type LoadingHandler = (this: LoadingContext, ...args: never[]) => unknown;
+type LoadingHandler = (...args: never[]) => unknown;
 
-function forClient<Handler extends LoadingHandler, Configured extends Hook<Handler>>(
+function forClient<Configured extends Hook<LoadingHandler>>(
   hook: Configured | undefined, clientFor: (actual: AppliesTo) => AppliesTo,
 ): Configured | undefined {
   if (!hook) return undefined;
@@ -39,7 +39,7 @@ function forClient<Handler extends LoadingHandler, Configured extends Hook<Handl
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
-    return handler.apply(context, args);
+    return Reflect.apply(handler, context, args) as unknown;
   };
   return (typeof hook === 'function' ? wrapped : { ...hook, handler: wrapped }) as Configured;
 }
