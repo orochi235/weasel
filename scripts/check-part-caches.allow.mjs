@@ -78,6 +78,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/font/src/outline/registering/localFonts.ts', 'set to the release of the registration a shared request just made, and read without being made'],
   ['packages/font/src/registerFont.ts', 'set to the resolver of a load when the load is made, and read by the load replacing it without being made'],
   ['packages/geom/src/paths/anchorCopies.ts', 'set to the object a copy was made from, walked as a chain of reads'],
+  ['packages/geom/src/paths/corners.ts', 'deleted when a caller says it edited the path in place'],
   ['packages/geom/src/warp/pinWarp.ts', 'the rig turns on the pins and is replaced when their key changes'],
   ['packages/renderer/src/batchClip.ts', 'keeps the last result per matrix, replaced when it changes'],
   ['packages/renderer/src/batchHull.ts', 'keeps the last result per matrix and map, replaced when they change'],
