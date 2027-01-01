@@ -6,8 +6,8 @@ import { buildFaders, releaseOutgoing, runEach, type NodeWrapper, type Outgoing 
 
 export interface ReplaceHooks {
   start(): void;
-  /** Close every edge into any of `ports`, which `w` has just dropped. */
-  closePorts(ports: readonly string[]): void;
+  /** Retire edges into dropped ports and return their cleanup. */
+  retirePorts(ports: readonly string[]): (() => void) | undefined;
   /** Called when the old def has faded out and been disposed, to wake `settled`. */
   onSettle(): void;
 }
@@ -57,7 +57,7 @@ export function replaceDef(
   // Every close and the start are tried whatever a hook run along the way throws, then the first error is rethrown:
   // at a zero fade a close runs its cleanup at once, and it must not leave `next` silent.
   runEach([
-    () => hooks.closePorts(dropped),
+    () => { old.cutEdges = hooks.retirePorts(dropped); },
     // The old def's input faders are cut with the rest once its output has closed.
     () => oldOut.close(ms, () => {
       if (!w.outgoing.has(old)) return;

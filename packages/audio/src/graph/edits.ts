@@ -165,11 +165,27 @@ export function createEdits(deps: EditsDeps) {
       try {
         replaceDef(ctx, timers, w, def, fade(), {
           start: () => deps.onAdd(w),
-          closePorts: (ports) => {
-            // A deferred edge goes first and at once, so no sweep a close runs wires it into a port that is gone.
-            const doomed = edges.filter((x) => x.to === w && ports.includes(x.port));
-            for (const e of doomed) if (e.state === 'deferred') drop(edges, e);
-            runEach(doomed.filter((e) => e.state !== 'deferred'), close);
+          retirePorts: (ports) => {
+            if (ports.length === 0) return;
+            const retiring: Edge[] = [];
+            for (const e of edges.filter((x) => x.to === w && ports.includes(x.port))) {
+              if (e.state === 'deferred') drop(edges, e);
+              else if (e.state === 'open') {
+                e.state = 'closing';
+                retiring.push(e);
+              }
+            }
+            if (retiring.length === 0) return;
+            return () => {
+              try {
+                runEach(retiring, (e) => {
+                  drop(edges, e);
+                  e.fader?.cut();
+                });
+              } finally {
+                sweep();
+              }
+            };
           },
           onSettle: deps.onSettle,
         });

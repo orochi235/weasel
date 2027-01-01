@@ -32,6 +32,7 @@ export interface NodeWrapper {
 export interface Outgoing {
   readonly run: Run;
   readonly faders: readonly Fader[];
+  cutEdges?: () => void;
 }
 
 /** A def's faders: one per input port, from that port's stable gain into the def, and one from its output. */
@@ -113,7 +114,10 @@ export function startWrapper(w: NodeWrapper, when: number): void {
 export function releaseOutgoing(w: NodeWrapper, o: Outgoing, when: number): void {
   w.outgoing.delete(o);
   releaseRun(o.run, when, () => {
-    runEach(o.faders, (f) => f.cut());
+    runEach([
+      () => runEach(o.faders, (f) => f.cut()),
+      () => o.cutEdges?.(),
+    ], (step) => step());
   });
 }
 
