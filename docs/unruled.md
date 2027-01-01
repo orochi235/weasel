@@ -12549,3 +12549,12 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (my call): each replayed change is its own step in the edit's undo, where live typing joins a run of keys into one.
 - 2026-12-31 (my call): the recording's format version stays 1, so an older package refuses the file by its unknown event type, as it did
   for pastes and pinches.
+
+## Audit scour fix 2642 (2026-12-31): callout anchors and Escape
+
+- 2026-12-31 (the ruling's direction, scour fix 2642): a programmatic callout's positioning anchor can dismiss the
+  callout on an outside click. When the anchor also holds a toggle, that click gets to update the open state first
+  (ui.components.callout-checkbox-code D96).
+- 2026-12-31 (the ruling's direction, scour fix 2642): editable descendants and descendants with open popups handle
+  Escape before the callout. An enclosing React handler can also hear that Escape. Taking it at the anchor instead
+  would prevent the inner control from handling Escape (ui.components.callout-checkbox-code D83).

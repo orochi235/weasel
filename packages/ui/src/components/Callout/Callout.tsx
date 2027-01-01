@@ -132,7 +132,8 @@ export function Callout(props: CalloutProps) {
     onDismiss,
     modal,
     popover,
-    trigger: anchorRect !== undefined ? undefined : (triggerRef ?? (composed ? triggerOfComposed : undefined)),
+    trigger: composed ? triggerOfComposed : undefined,
+    anchor: !composed && anchorRect === undefined ? triggerRef : undefined,
     isKeyboardDismissDisabled,
     shouldCloseOnInteractOutside,
   });

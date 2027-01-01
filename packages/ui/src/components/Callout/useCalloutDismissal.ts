@@ -7,8 +7,8 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { onPointerEnd } from '@weasel-js/gestures';
-import { useLatest } from '@weasel-js/react';
+import { isEditableTarget, onPointerEnd } from '@weasel-js/gestures';
+import { useLatest, useListenOn } from '@weasel-js/react';
 import type { OverlayTriggerStateContext } from 'react-aria-components';
 
 type OverlayTriggerState = NonNullable<ContextType<typeof OverlayTriggerStateContext>>;
@@ -23,6 +23,8 @@ export interface CalloutDismissalOptions {
   popover: HTMLElement | null;
   /** The element it opens from, whose own press toggles it. */
   trigger: RefObject<Element | null> | undefined;
+  /** An element used to position a programmatic callout. */
+  anchor: RefObject<Element | null> | undefined;
   /** The caller's: Escape leaves the callout up. */
   isKeyboardDismissDisabled: boolean | undefined;
   /** The caller's: an outside press on an element it refuses leaves the callout up. */
@@ -46,7 +48,7 @@ export interface CalloutDismissal {
  * in React's tree, so content the callout portals elsewhere counts as inside it.
  */
 export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDismissal {
-  const { state, modal, popover } = options;
+  const { state, modal, popover, trigger, anchor } = options;
   const latest = useLatest(options);
   // Every close the popover makes, by any path, so a press whose blur already closed it closes it only once.
   const closes = useRef(0);
@@ -82,7 +84,7 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
   }), [latest, latestWatched]);
 
   const isOpen = state.isOpen;
-  useTriggerEscape(!modal && isOpen && popover !== null, latest, latestWatched);
+  useTriggerEscape(trigger ?? anchor, !modal && isOpen && popover !== null, latest, latestWatched);
 
   // React Aria's non-modal popover closes only as focus leaves it, and the callout leaves focus where it was when it
   // opened; so it hears an outside press itself, in its own document.
@@ -91,6 +93,7 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
     const doc = popover.ownerDocument;
     // The stop of each pointer's press in progress, by pointer.
     const presses = new Map<number, () => void>();
+    let pending: ReturnType<typeof setTimeout> | undefined;
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
       const pressed = { event: e, target: e.composedPath()[0] ?? e.target, closes: closes.current };
@@ -105,15 +108,23 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
     // or not. A press canceled, or one whose release the document never saw, closes nothing.
     const release = (pressed: { event: Event; target: EventTarget | null; closes: number }) => {
       if (inside.current.has(pressed.event) || closes.current !== pressed.closes) return;
-      const { trigger, shouldCloseOnInteractOutside } = latest.current;
+      const { trigger, anchor, shouldCloseOnInteractOutside } = latest.current;
       const target = pressed.target;
       if (!isElement(target) || popover.contains(target) || trigger?.current?.contains(target)) return;
       if (shouldCloseOnInteractOutside && !shouldCloseOnInteractOutside(target)) return;
-      latestWatched.current.close();
+      if (anchor?.current?.contains(target)) {
+        clearTimeout(pending);
+        pending = setTimeout(() => {
+          if (latest.current.state.isOpen && closes.current === pressed.closes) latestWatched.current.close();
+        }, 0);
+      } else {
+        latestWatched.current.close();
+      }
     };
     doc.addEventListener('pointerdown', down, true);
     return () => {
       doc.removeEventListener('pointerdown', down, true);
+      clearTimeout(pending);
       for (const stop of presses.values()) stop();
       presses.clear();
     };
@@ -124,23 +135,38 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
 
 /** Closes the callout on an Escape pressed on its trigger while `on`: a non-modal callout leaves focus there, outside its
  *  own tree. */
+const noTrigger: RefObject<Element | null> = { current: null };
+
 function useTriggerEscape(
+  trigger: RefObject<Element | null> | undefined,
   on: boolean,
   latest: { readonly current: CalloutDismissalOptions },
   latestWatched: { readonly current: OverlayTriggerState },
 ): void {
-  useEffect(() => {
-    const el = latest.current.trigger?.current;
-    if (!on || !el) return;
-    const onKeyDown = (e: Event) => {
+  useListenOn(trigger ?? noTrigger, on ? (el) => {
+    const ownsEscape = (target: EventTarget | null): boolean =>
+      target !== el && isElement(target) &&
+      (isEditableTarget(target) || target.closest('[aria-expanded="true"]') !== null);
+    const dismiss = (e: Event) => {
       const { isKeyboardDismissDisabled, onDismiss } = latest.current;
       if (!takesEscape(e as KeyboardEvent, isKeyboardDismissDisabled)) return;
       latestWatched.current.close();
       onDismiss?.();
     };
-    el.addEventListener('keydown', onKeyDown);
-    return () => el.removeEventListener('keydown', onKeyDown);
-  }, [on, latest, latestWatched]);
+    const onTriggerKey = (e: Event) => {
+      if (!ownsEscape(e.target)) dismiss(e);
+    };
+    const onDocumentKey = (e: Event) => {
+      if (isElement(e.target) && el.contains(e.target) && ownsEscape(e.target)) dismiss(e);
+    };
+    const doc = el.ownerDocument;
+    el.addEventListener('keydown', onTriggerKey);
+    doc.addEventListener('keydown', onDocumentKey);
+    return () => {
+      el.removeEventListener('keydown', onTriggerKey);
+      doc.removeEventListener('keydown', onDocumentKey);
+    };
+  } : null);
 }
 
 /** Whether the callout takes `e`, an Escape that would dismiss it; a taken one is stopped and its default prevented. */
