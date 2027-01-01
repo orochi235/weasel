@@ -151,6 +151,7 @@ function bindInput(
     ...src.takeClicks(canvas),
     hover,
     recordPoint: last.record,
+    bulkBlur: true,
     released: presence?.refresh,
     controls: src.controls,
     presses: src.presses,
@@ -162,7 +163,7 @@ function bindInput(
   // Nor can a drag trust the release it may or may not see later.
   const onWindowBlur = (): void => {
     pinch.end();
-    pointer.cancelHeld();
+    pointer.cancelHeld('blur');
     keys.releaseAll();
     hover.blurred();
     src.context().keymaps?.closeAll();

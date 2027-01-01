@@ -37,6 +37,8 @@ export interface PointerInputOptions {
   /** Outlives this listener set: a re-bind between two clicks must not drop the double click. */
   clicks: ClickMemory<SavedRoute>;
   recordPoint?: RecordInputPoint;
+  /** The surface handles blur for the entire hand. */
+  bulkBlur?: boolean;
   released?: (() => void) | undefined;
   doubles?: ReturnType<typeof nativeDoubleClicks>;
   hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
@@ -79,7 +81,7 @@ export interface PointerInput {
    *  took, which opens the menu itself if it never becomes a drag. */
   takeNativeMenu(e: MouseEvent): boolean;
   /** Cancel every held pointer, each through its session, which reports once. */
-  cancelHeld(): void;
+  cancelHeld(reason?: PointerSessionCancelReason): void;
   /** Cancel one held pointer, as `cancelHeld` does. */
   cancel(pointerId: number): void;
   /** Capture a held pointer left uncaptured until it traveled. */
@@ -350,12 +352,14 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
         onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => {
+          if (sessions.get(e.pointerId) !== session) return;
           opts.endsBy?.(e.pointerId, why);
           onCancel(e.pointerId);
           if (why === 'pointercancel') opts.hover.canceled(e.pointerId);
         },
       }, {
         capture: !late,
+        blur: !opts.bulkBlur,
         missedRelease: () => {
           routeAt(e.pointerId, e.clientX, e.clientY);
           return opened(core, e.pointerId) || e.pointerType === 'touch' ? 'end' : 'cancel';

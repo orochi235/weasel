@@ -87,6 +87,8 @@ export interface PointerRecognizer {
   release(sample: PointerSample): ReleaseOutcome;
   /** A held pointer ended without a release. */
   cancel(pointerId: number): void;
+  /** Cancel the entire hand without opening a gesture for the remaining fingers. A host may route each pointer's end. */
+  cancelAll(route?: (pointerId: number, at: Point, end: () => void) => void): void;
   /**
    * Whether a touch or pen that armed a long-press is still held. One still
    * pending fires here, ahead of its timer: a platform that reports the hold
@@ -381,6 +383,24 @@ export function createPointerRecognizer<Place = unknown>(opts: PointerRecognizer
       else if (before === 2) openingOwed = false;
       if (rec.touch) touches.abandon();
       sink.dispatch({ kind: 'pointercancel', pointerId, ...modifiersOf(rec.down) });
+    },
+
+    cancelAll(route) {
+      const canceled = [...held];
+      if (canceled.length === 0) return;
+      const hand = fingers();
+      const first = hand.values().next().value;
+      held.clear();
+      openingOwed = false;
+      clicks.last = null;
+      touches.abandon();
+      hold.cancel();
+      if (hand.size >= 2 && first) sink.dispatch(multiTouchEvent(hand.size, first.down, { end: 'cancel' }));
+      for (const [pointerId, rec] of canceled) {
+        const end = () => { sink.dispatch({ kind: 'pointercancel', pointerId, ...modifiersOf(rec.down) }); };
+        if (route) route(pointerId, rec.pos, end);
+        else end();
+      }
     },
 
     takeHold: (pointerId) => takeHolds(held, hold, (id, rec) => { fireLongPress(held, id, rec, sink, observer, clicks); }, pointerId),
