@@ -161,7 +161,7 @@ export const JoinKey: Story = {
   },
 };
 
-/** `joins: 'none'` — no separator at all; chips abut. */
+/** `joins: 'none'` — no separator between chips. */
 export const JoinNone: Story = {
   args: {
     keys: [{ label: '⌘' }, { label: '⇧' }, { label: 'K' }],
