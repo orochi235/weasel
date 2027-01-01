@@ -13,6 +13,15 @@ function ring(spread: number): Path {
   return child.path;
 }
 
+it.each([0, 6])('keeps the outer shadow outside the rounded border box with blur %s', (blur) => {
+  const [outer] = boxShadowCommands(box, 2, [{ ...shadow(4), inset: false, blur }], 'black').under;
+  expect(outer?.kind).toBe('group');
+  const clip = (outer as { clip?: Path }).clip;
+  expect(clip).toBeDefined();
+  expect(pathContainsPoint(clip!, 5, 5)).toBe(false);
+  expect(pathContainsPoint(clip!, -2, 5)).toBe(true);
+});
+
 describe('an inset box-shadow', () => {
   it('leaves the box less its spread unshadowed', () => {
     const path = ring(2);

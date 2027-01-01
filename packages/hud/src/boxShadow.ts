@@ -1,4 +1,4 @@
-import { dropShadowCommand, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
+import { dropShadowLayers, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
 import { pathFromD, roundRectPath, type Path } from '@weasel-js/geom';
 import { resolveCurrentColor, type BoxShadow } from '@weasel-js/theme';
 import type { WidgetBounds } from './widget';
@@ -12,8 +12,16 @@ function roundRectD(x: number, y: number, w: number, h: number, r: number): stri
     + `V ${y + k} A ${k} ${k} 0 0 1 ${x + k} ${y} Z`;
 }
 
+function evenOddPath(outside: string, hole: string): Path {
+  const path = pathFromD(`${outside} ${hole}`);
+  return path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
+}
+
 function outer(b: WidgetBounds, radius: number, s: BoxShadow, color: string): DrawCommand {
-  return dropShadowCommand(b, radius, s, color);
+  const margin = Math.max(Math.abs(s.x), Math.abs(s.y)) + Math.max(0, s.spread + s.blur / 2) + 1;
+  const outside = roundRectD(b.x - margin, b.y - margin, b.width + 2 * margin, b.height + 2 * margin, 0);
+  const clip = evenOddPath(outside, roundRectD(b.x, b.y, b.width, b.height, radius));
+  return { ...shadowStackCommand(dropShadowLayers(b, radius, s).paths, color), clip };
 }
 
 /**
@@ -33,8 +41,7 @@ function inset(b: WidgetBounds, radius: number, s: BoxShadow, color: string): Dr
     const hole = w > 0 && h > 0
       ? roundRectD(b.x + s.x + reach, b.y + s.y + reach, w, h, holeRadius - (reach - s.spread))
       : '';
-    const path = pathFromD(`${outerD} ${hole}`);
-    return path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
+    return evenOddPath(outerD, hole);
   };
   return {
     kind: 'group',
