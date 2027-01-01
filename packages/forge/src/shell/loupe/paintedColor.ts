@@ -309,18 +309,20 @@ function closed(group: Element, content: Composite): Composite {
  * opacity or an effect, is drawn on its own and then faded or found undetermined as a whole. A stacking context keeps
  * its group's paints together in the order, so a group closes once a paint outside it comes up.
  */
-function composite(paints: readonly Paint[]): Composite {
+function composite(paints: readonly Paint[], relativeTo: readonly Element[] = TOP.groups, end = paints.length): Composite {
   const open: { group: Element | null; content: Composite }[] = [{ group: null, content: { rgba: CLEAR } }];
   const close = () => {
     const { group, content } = open.pop()!;
     const parent = open.at(-1)!;
     parent.content = lay(closed(group!, content), parent.content);
   };
-  for (let i = paints.length - 1; i >= 0; i -= 1) {
+  for (let i = end - 1; i >= 0; i -= 1) {
     const paint = paints[i] as Paint;
-    let shared = 0;
-    while (shared < paint.groups.length && open[shared + 1]?.group === paint.groups[shared]) shared += 1;
-    while (open.length > shared + 1) close();
+    let outer = 0;
+    while (outer < relativeTo.length && paint.groups[outer] === relativeTo[outer]) outer += 1;
+    let shared = outer;
+    while (shared < paint.groups.length && open[shared - outer + 1]?.group === paint.groups[shared]) shared += 1;
+    while (open.length > shared - outer + 1) close();
     for (const group of paint.groups.slice(shared)) open.push({ group, content: { rgba: CLEAR } });
     const top = open.at(-1)!;
     top.content = lay(shownBy(paint), top.content);
@@ -348,7 +350,7 @@ export function paintedText(paints: readonly Paint[]): PaintedText | null {
   const text = paints[at];
   if (!text || text.kind !== 'text') return null;
   if (!text.rgba) return { unreadable: text.value };
-  const cover = composite(paints.slice(0, at));
+  const cover = composite(paints, text.groups, at);
   if (!('rgba' in cover)) return cover;
   if (cover.rgba[3] === 1) return null;
   const drawn = composite(paints);
