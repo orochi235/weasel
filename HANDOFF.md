@@ -148,9 +148,6 @@ or the maintainer stops the run. A brief to an agent in this run carries a speed
 From kouhai's weasel list on 2026-12-26, left open: t-1211 (sortable guide tables), t-1218 (API links in the guide), and t-1220 (compact declarations in the
 API reference), docs-site work that fits one lane; and t-1448 (split `text.layout`, `packages/text/src/layout`, into topic folders).
 
-**`fix/stroke-tiny-dash`** (2026-12-26, msb account) is ready but unmerged: reapply the stroke half of 1917df7704 (the dash merge, taken out in f830f5d50e) on a
-new branch and land it. Not started.
-
 **A pass over the `[agent]` P2s is open on `todo/2026-12-31`** (worktree `.worktrees/todo-backlog`, msb account). The maintainer, 2026-12-31, about 16:50: "also
 spawn a new tab to work through some of our todo backlog". Starting at the `[agent]` P2s was a session's choice, from the 2026-12-14 order above. The number it
 moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (`[agent]` P2s: 41 and 2). Skulkr is on hiatus: no queues, rounds, or fix runs.
