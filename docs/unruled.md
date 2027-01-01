@@ -12701,3 +12701,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Portal hosts with shadow roots
 
 - 2027-01-01 (scour fix 2652): An overlay can use a shadow host when an ordinary appended child goes to its default slot. Menus, popovers, drag ghosts, and lite loupes use the next eligible ancestor when the shadow host cannot draw that child. The lite loupe carries the skipped host's theme.
+
+## Lite loupe input handoff
+
+- 2027-01-01 (scour fix 2652): When another lite loupe takes over a camera's input registration, the displaced loupe clears both hover and peek. If its registration becomes active again, the next hover can raise it.
