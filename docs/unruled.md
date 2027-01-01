@@ -12582,3 +12582,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2644): Both backends recognize only canonical decimal indices in uniform names.
   A write with an invalid index on a looked-up sampler throws the same range error as an out-of-bounds write.
+
+## Outline glyph stroke coverage
+
+- 2027-01-01 (scour fix 2644): Overlapping outline stroke triangles paint a pixel once per text paint group.
+  Aligned glyphs still clip against their own outlines.

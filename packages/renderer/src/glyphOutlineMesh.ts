@@ -36,7 +36,35 @@ export function outlineGroupMesh(group: LaidOutGroup, dx: number, dy: number): M
  * shear included, so it is that many pixels wide in every direction.
  * `stroke` is the group's own unless given.
  */
+interface StrokeRibbonCache {
+  dx: number;
+  dy: number;
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  mesh: Mesh | null;
+}
+
+const strokeRibbons = new WeakMap<LaidOutGroup, StrokeRibbonCache>();
+
 export function outlineGroupStrokeMesh(
+  group: LaidOutGroup, dx: number, dy: number, transform: GlMat3, given?: Stroke, reuse = false,
+): Mesh | null {
+  if (!reuse || given) return buildGroupStrokeMesh(group, dx, dy, transform, given);
+  const px = typeof group.stroke?.width === 'object';
+  const a = px ? transform[0] : 0, b = px ? transform[1] : 0;
+  const c = px ? transform[3] : 0, d = px ? transform[4] : 0;
+  const cached = strokeRibbons.get(group);
+  if (cached && cached.dx === dx && cached.dy === dy && cached.a === a && cached.b === b && cached.c === c && cached.d === d) {
+    return cached.mesh;
+  }
+  const mesh = buildGroupStrokeMesh(group, dx, dy, transform);
+  strokeRibbons.set(group, { dx, dy, a, b, c, d, mesh });
+  return mesh;
+}
+
+function buildGroupStrokeMesh(
   group: LaidOutGroup,
   dx: number,
   dy: number,
