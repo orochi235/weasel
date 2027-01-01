@@ -9,7 +9,7 @@ it('marks a leaf holding nothing unset, so its control does not show the default
 });
 
 it('reads and writes another setting without changing its own value', () => {
-  const pref: PrefLeaf = { kind: 'action', name: 'Reset', description: '', default: undefined };
+  const pref: PrefLeaf = { kind: 'action', name: 'Reset', description: '', default: undefined, run: () => {} };
   const own: unknown[] = [];
   const writes: unknown[] = [];
   const options = { values: { zoom: 2 }, onChangeAt: (path: string, value: unknown) => writes.push([path, value]) };
