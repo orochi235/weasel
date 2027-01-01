@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import polygonClipping from 'polygon-clipping';
 import { pathToMultiPolygon, type MultiPolygon, type Ring } from './adapter';
-import { pathFacePieces } from './ops';
+import { pathDividePieces, pathFaceArrangement, pathFacePieces } from './ops';
 import type { Path, PolygonPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
 
@@ -156,4 +156,12 @@ describe('pathFacePieces against subset clipping', () => {
     expect(pathFacePieces()).toEqual([]);
     expect(pathFacePieces(polygonPath([]))).toEqual([]);
   });
+});
+
+it('preserves thin faces translated along their long axes', () => {
+  const vertical = { kind: 'rect', x: 0, y: 1e9, width: 2 ** -20, height: 64 } as const;
+  const horizontal = { kind: 'rect', x: 1e9, y: 0, width: 64, height: 2 ** -20 } as const;
+  expect(pathDividePieces(vertical)).toHaveLength(1);
+  expect(pathDividePieces(horizontal)).toHaveLength(1);
+  expect(pathFaceArrangement([vertical, horizontal]).faces).toHaveLength(2);
 });

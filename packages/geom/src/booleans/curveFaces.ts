@@ -110,7 +110,7 @@ function flatten(operands: readonly Contour[][], frames: readonly Point[], tol: 
       outline.push(contour);
       const r = roundingOf(s, frames[k]);
       rounding.push(r);
-      const noise = Math.max(r.computed.x, r.computed.y);
+      const noise = r.computed;
       const n = chords(s, tolerance[id]);
       let p = s[0];
       for (let i = 1; i <= n; i++) {
