@@ -78,6 +78,66 @@
    "at": "2026-12-24T05:38:41.253Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6258728,
+   "minutes": 3.1933166666666666,
+   "at": "2026-12-27T21:39:20.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.510486,
+   "minutes": 2.7642833333333336,
+   "at": "2026-12-27T21:42:12.175Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5126447999999999,
+   "minutes": 2.6311166666666663,
+   "at": "2026-12-27T21:44:52.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5502602999999999,
+   "minutes": 3.0582833333333332,
+   "at": "2026-12-27T21:48:01.903Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.45424590000000004,
+   "minutes": 2.0535833333333335,
+   "at": "2026-12-27T21:50:11.214Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -345,7 +405,12 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -353,7 +418,12 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    }
   },
@@ -392,11 +462,15 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7,
+     8
     ]
    }
   },
@@ -564,17 +638,478 @@
      6
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "The rating radio group has no arrow-key operation",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx:30 (rating)",
+   "severity": "medium",
+   "scenario": "Tab into an editable rating on the HostKind story and press Right Arrow → focus and selection stay on the same star. Each star is a separate Tab stop, even though the accessibility tree advertises one radio group, whose options should be navigable and selectable with arrow keys.",
+   "size": "function",
+   "cause": "ARIA radio roles are applied to plain buttons without radio-group keyboard behavior",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Writing a field of a mixed object in the form surface replaces the whole sample with a scalar",
+   "where": "packages/prefs-editor/src/KindEditor/Surfaces.tsx:43 (KIT_SURFACES form draw)",
+   "severity": "medium",
+   "scenario": "Use a named object type with editable fields, enable Mixed, and edit a field that the form reports at sample.field. PrefsForm's setValueAt forwards the dotted path and field value, but the bench discards the path and stores the scalar as the entire object. Object repair then falls back to the default for an ordinary object without fromScalar. Other fields should survive the edit. The bar and popover callbacks also discard the path.",
+   "size": "function",
+   "cause": "callbacks treat descendant writes as whole-leaf replacements",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A disabled scope around the editor leaves the drag ghost draggable",
+   "where": "packages/prefs-editor/src/KindEditor/GhostSurface.tsx:23 (GhostSurface)",
+   "severity": "medium",
+   "scenario": "Mount KindEditor inside the kit's Disabled scope. The ghost's inner form sees the inherited scope, but dragging its wrapper still picks up a ghost unless the bench's own Disabled chip is active. The drag should refuse the press and cancel an active carry when the enclosing scope becomes disabled.",
+   "size": "line",
+   "cause": "the drag guard sees only a local prop",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Clearing a clearable number immediately restores its default",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:62 (KindEditor)",
+   "severity": "medium",
+   "scenario": "Open a named number type with clearable enabled and a default of 8, set it to 10, then use the number control's Clear command. The control writes undefined, which the bench uses as its reset sentinel, so the surfaces show 8 instead of an empty value. The Reset value button should be distinct from a value edit that clears the control.",
+   "fix": [
+    "packages/prefs-editor/src/KindEditor/useBench.ts"
+   ],
+   "size": "design",
+   "cause": "explicit absence and reset-to-default share the same stored state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Changing an unrelated state silently clears a temporarily unavailable Mixed hold",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:108 (KindEditor)",
+   "severity": "low",
+   "scenario": "Turn on Mixed for a number, then set Min and Max both to 0 so there is no alternate. Turn on Error and widen the range again. Mixed stays off because ToggleChips receives the filtered array and the callback replaces the stored holds with that array. Widening without the unrelated Error toggle restores Mixed automatically.",
+   "size": "line",
+   "cause": "filtered display state is written back as the complete hold state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Extra surfaces can still write through the bench while it is disabled or read-only",
+   "where": "packages/prefs-editor/src/KindEditor/Surfaces.tsx:95 (Surfaces)",
+   "severity": "medium",
+   "scenario": "Mount the extra surface pattern used by KindEditor.test.tsx, a native button calling the context's setValue, and turn on Disabled or Read-only. Clicking that button still changes every surface's value. holdScope gates kit controls through context, but the exported draw callback receives an unrestricted setter and the native button does not consume that context.",
+   "size": "function",
+   "cause": "custom surfaces receive a write callback outside the hold gate",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Re-selecting the current rating can add an undo step with no change",
+   "where": "packages/prefs-editor/src/KindEditor/useBench.ts:45 (useBench)",
+   "severity": "low",
+   "scenario": "In HostKind choose four stars, wait past the history coalescing window, and click the fourth star again. The renderer emits 4 again, KindEditor constructs a fresh bench object, and useBench records it because the object reference changed. The first Undo leaves the rating at four despite there having been only one value change.",
+   "size": "line",
+   "cause": "whole-object reference comparison fails to detect repeated writes of the same value",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Changing a number bound repairs an explicit value but leaves an identical default out of range",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:62 (KindEditor)",
+   "severity": "medium",
+   "scenario": "Start on number with its default of 0, leave the sample unedited, and set Min to 5 in Attributes. The value passed to extra surfaces and the menu remains 0 because the default path bypasses repair. If the sample had an explicit 0 before the same Min edit, the bench would pass 5. Resetting that explicit value then reintroduces the below-minimum sample.",
+   "size": "function",
+   "cause": "value repair runs only for explicit values, skipping defaults changed indirectly by constraints",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The editor's history shortcut captures undo before a host bar control can handle it",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:105 (KindEditor)",
+   "severity": "medium",
+   "scenario": "Supply a host bar control with its own undo handler, such as a focused button inside a custom list with undoable reorder operations. Press Mod+Z there after editing the bench. The editor capture handler sees no text draft, prevents the event's default, and steps bench history before the bar control's own handler can claim it. The defaultPrevented check cannot see the descendant's later decision.",
+   "size": "line",
+   "cause": "document history runs in ancestor capture ahead of the focused control",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The rating story omits its supported zero value",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx:28 (rating)",
+   "severity": "low",
+   "scenario": "Open HostKind, whose rating default can be set to 0 in Attributes. The row shows five empty stars with no checked radio, and after choosing a star the control offers no way back to 0.",
+   "size": "function",
+   "cause": "radio options start at one",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Adding a list entry from the mixed menu discards existing entries",
+   "where": "packages/prefs-editor/src/KindEditor/Surfaces.tsx:81 (KIT_SURFACES menu draw)",
+   "severity": "medium",
+   "scenario": "Select list, add an entry in Preferences form, and set its text. Turn on Mixed and choose Add Entry from Menu. The menu supplies undefined to the list resolver, so it appends to the empty sample default. Every surface now holds only the new entry. The menu should append to the current list.",
+   "size": "function",
+   "cause": "display state substitutes for the menu's edit base",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A delayed custom surface write can revert newer bench edits",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:91 (KindEditor)",
+   "severity": "medium",
+   "scenario": "A host surface uses its provided setValue callback to apply a debounced numeric edit. Turn on Error before the callback fires. The write spreads the bench snapshot from before Error was enabled and silently turns Error back off. A value write should preserve the current holds and should never restore a sample the user has since switched away from.",
+   "fix": [
+    "packages/prefs-editor/src/KindEditor/useBench.ts"
+   ],
+   "size": "design",
+   "cause": "delayed value callback commits a captured whole bench",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The rating story keeps accepting clicks in Read-only mode",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx:31 (rating)",
+   "severity": "medium",
+   "scenario": "Open HostKind, turn on Read-only, and click a different star. The custom renderer checks only disabled and calls setValue, so the sample changes instead of remaining fixed.",
+   "size": "line",
+   "cause": "custom renderer ignores readOnly",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Named types with an encoding feed their display default back into the decoder",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:62 (KindEditor)",
+   "severity": "medium",
+   "scenario": "Open a named version of the encoded boolean used in packages/prefs-schema/src/judge.test.ts, whose default is true and whose decoder reads undefined or 'on' as true. The bench feeds the decoder true as though it were a stored value, so the toggle starts off and Reset value puts it back off. An encoded default should be read from the missing stored value.",
+   "size": "line",
+   "cause": "display default used as stored input",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A mixed boolean silently reads as off in the menu",
+   "where": "packages/prefs-editor/src/KindEditor/Surfaces.tsx:81 (KIT_SURFACES menu)",
+   "severity": "medium",
+   "scenario": "Turn a boolean sample on, enable Mixed, and open the menu. The menu has no mixed representation and receives undefined, which it renders as unchecked. Activating that item writes true again instead of letting the menu toggle the bench's current true value to false.",
+   "size": "line",
+   "cause": "missing value coerces to unchecked",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Mixed can give the two inspector nodes the same decoded boolean, so the node-properties card stays uniform",
+   "where": "packages/prefs-editor/src/KindEditor/PanelSurface.tsx:47 (PanelSurface)",
+   "severity": "medium",
+   "scenario": "Use a named type with the Grid encoding from packages/prefs-schema/src/judge.test.ts, turn the value off so it stores 'off', then enable Mixed. The alternate is false because differingValue negates the truthy stored string. Both 'off' and false decode to off, so the inspector has no disagreement to display while the form is explicitly mixed.",
+   "fix": [
+    "packages/prefs/src/edit/kindBench.ts",
+    "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "alternate value computed in the wrong representation",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Mixed can give the inspector a second value outside the sample's constraints",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.tsx:75 (KindEditor)",
+   "severity": "medium",
+   "scenario": "Offer a named list type with default [1], a number item, and minItems and maxItems both 1. Mixed is enabled because differingValue returns [], which PanelSurface writes directly into its second node. The bench should choose an alternate one-element list or leave Mixed unavailable.",
+   "fix": [
+    "packages/prefs/src/edit/kindBench.ts",
+    "packages/prefs-editor/src/KindEditor/PanelSurface.tsx"
+   ],
+   "size": "function",
+   "cause": "alternate values are tested for presence without checking leaf constraints",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The scratch inspector retains every committed edit for its lifetime",
+   "where": "packages/prefs-editor/src/KindEditor/PanelSurface.tsx:42 (PanelSurface)",
+   "severity": "medium",
+   "scenario": "Keep the editor mounted and repeatedly edit a sample from Node properties. The scratch scene retains each edit and its before and after data in its unbounded history, even across sample changes. The panel only uses that history to detect commits, and each scene notification also copies and scans the accumulated entries to find the last ID.",
+   "size": "function",
+   "cause": "scratch scene uses unbounded undo history as a commit signal",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Pane resize handles can report growth while the panes stay still",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.module.css:5 (editor)",
+   "severity": "medium",
+   "scenario": "Mount the editor in a narrow host, such as 760px, where the three minimum tracks fit but their preferred widths do not. Drag the attributes splitter toward the end after its track has used the remaining space. The resized width and the separator's aria-valuenow continue to increase, while the grid allocates no more space to the track. The splitter should represent and change the actual pane width.",
+   "fix": [
+    "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "saved widths are CSS growth limits while the splitters treat them as actual widths",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Lowering Max leaves the rating story with no selected star",
+   "where": "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx:26 (rating)",
+   "severity": "low",
+   "scenario": "In HostKind, leave the default at 3 and change Max from 5 to 2. Both remaining stars are filled, and neither reports aria-checked because the current rating is still 3. The sample should keep the effective rating within the displayed scale so the visual and accessible selection agree.",
+   "size": "function",
+   "cause": "the renderer limits the number of options without bounding the displayed rating",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
   }
  ],
  "target": null,
  "lines": 535,
- "reviewAt": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+ "reviewAt": "3d65ac25aa1435c8f680495ace764df6964bb305",
  "fixMoves": [
   {
    "run": 814,
    "after": 5,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+   "changed": true
+  },
+  {
+   "run": 1997,
+   "after": 6,
+   "from": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "to": "65b88fef6c5a8daa48d2b4c744431c6af817b7bf",
    "changed": true
   }
  ],
@@ -648,6 +1183,12 @@
    "after": 5,
    "from": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
    "to": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "kept": 1
+  },
+  {
+   "after": 6,
+   "from": "65b88fef6c5a8daa48d2b4c744431c6af817b7bf",
+   "to": "3d65ac25aa1435c8f680495ace764df6964bb305",
    "kept": 1
   }
  ]

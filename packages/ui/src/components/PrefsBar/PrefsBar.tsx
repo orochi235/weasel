@@ -78,7 +78,7 @@ export function PrefsBar(props: PrefsBarProps) {
   const draw: Draw = { schema, values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
-  const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over, disabledAt: (path: string) => disabled.has(path) };
+  const menu = { mixedAt: (path: string) => mixed?.has(path) === true, values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over, disabledAt: (path: string) => disabled.has(path) };
   const nodes = shown === null ? [] : shownBarNodes(groupBarNodes(shown, '', open, menu), (node) => shownNode(node, draw));
   return (
     <Bar

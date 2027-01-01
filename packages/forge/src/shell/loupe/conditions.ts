@@ -3,7 +3,7 @@ import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigNode, type ConfigSchema, isConfigBranch, withConfigValueAt } from '@weasel-js/labkit/config';
 import { systemColorScheme } from '@weasel-js/react';
 import type { StoryGlobals } from '../../protocol/messages';
-import { effectiveGlobals, followApp, GLOBALS_KEY, type GlobalDeclarations } from '../globals';
+import { effectiveGlobals, followApp, GLOBALS_KEY, type GlobalDeclarations, withStoryGlobals } from '../globals';
 import { createPart, getOwn } from '@weasel-js/registry';
 
 /** What a lens compares the story against: the opposite color mode, or globals, args and a DPR of its own. */
@@ -55,8 +55,13 @@ const sameValue = (a: unknown, b: unknown): boolean =>
 /** Whether `leaf` takes `value`: one of its options where it lists them, else a value of its kind. */
 function takes(leaf: ConfigNode, value: unknown): boolean {
   const options = leaf.annotations.options;
-  if (options && options.length > 0) return options.some((o) => sameValue(o.value, value));
-  if (leaf.kind === 'boolean') return typeof value === 'boolean';
+  if (options) return options.some((o) => !o.disabled && sameValue(o.value, value));
+  switch (leaf.kind) {
+    case 'boolean': return typeof value === 'boolean';
+    case 'number': return typeof value === 'number';
+    case 'color':
+    case 'string': return typeof value === 'string';
+  }
   const like = leaf.default;
   if (like === undefined || like === null) return true;
   return typeof like === typeof value && Array.isArray(like) === Array.isArray(value) && value !== null;
@@ -210,8 +215,8 @@ export function describeLens(
   pixels: boolean,
 ): string {
   const pins = (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
-  const base = effectiveGlobals(lab.labValues, pins, lab.declarations);
   const { storyGlobals, schema } = trial;
+  const base = withStoryGlobals(effectiveGlobals(lab.labValues, pins, lab.declarations), storyGlobals);
   return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), storyGlobals, pixels, schema });
 }
 

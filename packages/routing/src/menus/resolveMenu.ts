@@ -122,7 +122,7 @@ function settingsOf(
     entry: undefined,
     inside: new Set(),
     forms: new Set([...ctx.forms, it.action.id]),
-    src: { ...ctx.src, values, onChange, over: settings.schema },
+    src: { ...ctx.src, values, mixedAt: (path) => mixed.has(path), onChange, over: settings.schema },
     roots: [settings.schema],
     read: prefRootConditionReader((path, from) => (from === 'item' ? undefined : values(path))),
   };
@@ -196,10 +196,10 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
     case 'quantity': return quantityRows(ctx.src, leaf as PrefQuantity, key, path, off);
     case 'color': return colorRows(ctx.src, leaf as PrefColor, key, path, off);
     case 'string': return stringRows(ctx.src, leaf as PrefString, key, path, off);
-    case 'object': return compound((draw) => objectRows(draw, leaf as PrefObject, key, path));
-    case 'list': return compound((draw) => listRows(draw, leaf as PrefList, key, path));
-    case 'map': return compound((draw) => mapRows(draw, leaf as PrefMap, key, path));
-    case 'union': return compound((draw) => unionRows(draw, leaf as PrefUnion, key, path));
+    case 'object': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => objectRows(draw, leaf as PrefObject, key, path));
+    case 'list': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => listRows(draw, leaf as PrefList, key, path));
+    case 'map': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => mapRows(draw, leaf as PrefMap, key, path));
+    case 'union': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => unionRows(draw, leaf as PrefUnion, key, path));
     case 'field': return compound((draw) => fieldRows(draw, leaf as PrefField, key, path));
     case 'paint': return compound((draw) => paintRows(draw, leaf as PrefPaint, key, path));
     case 'separator': return [sep(key)];

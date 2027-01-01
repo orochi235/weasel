@@ -81,7 +81,7 @@ export type EditorSize = keyof typeof PREF_SCHEMA_EDITOR_PREFS.children.layout.c
  * when the drag ends. The settings are `given`, or else the ones a provider above holds; with neither the size
  * lasts as long as the pane is mounted.
  */
-export function useEditorSize(key: EditorSize, given?: EditorPrefs): { value: number; onInput(next: number): void; onChange(next: number): void } {
+export function useEditorSize(key: EditorSize, given?: EditorPrefs, range?: { min: number; max: number }): { value: number; onInput(next: number): void; onChange(next: number): void } {
   const above = useContext(EditorPrefsContext);
   const prefs = given ?? above;
   const path = `layout.${key}`;
@@ -93,8 +93,10 @@ export function useEditorSize(key: EditorSize, given?: EditorPrefs): { value: nu
     setSeen(kept);
     setLive(null);
   }
+  const initial = PREF_SCHEMA_EDITOR_PREFS.children.layout.children[key].default;
+  const size = live ?? (typeof kept === 'number' && Number.isFinite(kept) ? kept : initial);
   return {
-    value: live ?? (typeof kept === 'number' ? kept : PREF_SCHEMA_EDITOR_PREFS.children.layout.children[key].default),
+    value: range ? Math.min(range.max, Math.max(range.min, size)) : size,
     onInput: setLive,
     onChange: (next) => (prefs ? prefs.set(path, next) : setLive(next)),
   };

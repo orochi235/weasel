@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Input } from './Input';
+import { isApplePlatform } from '@weasel-js/gestures';
+import { TextArea } from '../TextArea/TextArea';
 import { Field } from '../Field/Field';
 import { Select } from '../Select/Select';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -111,5 +113,17 @@ describe('Input', () => {
     );
     expect(container.querySelectorAll('[data-wzl-subordinate]')).toHaveLength(0);
   });
-});
 
+  it.each([['Input', Input], ['TextArea', TextArea]] as const)('%s lets undo and redo on to what holds it, and keeps its other keys', (_name, Text) => {
+    const own = vi.fn();
+    const outer = vi.fn();
+    render(<div onKeyDown={(e) => outer(e.key)}><Text label="Name" onKeyDown={(e) => own(e.key)} /></div>);
+    const mod = isApplePlatform() ? { metaKey: true } : { ctrlKey: true };
+    const box = screen.getByLabelText('Name');
+    fireEvent.keyDown(box, { key: 'z', ...mod });
+    fireEvent.keyDown(box, { key: 'z', shiftKey: true, ...mod });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(own.mock.calls.flat()).toEqual(['z', 'z', 'Enter']);
+    expect(outer.mock.calls.flat()).toEqual(['z', 'z']);
+  });
+});

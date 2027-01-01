@@ -8826,6 +8826,10 @@ Calls the lanes made without a ruling:
   onto both the text and its background, as the eye sees them through it, rather than reading only what lies beneath
   the text. Where what lies over the text is opaque, it reports no text.
 
+- 2027-01-01 (scour fix 2671): Color readouts include backdrop filters and text owned by boxless elements. When the
+  browser draws native input text and exposes no glyph bounds, the control's content box reads as undetermined.
+  Reading the background through unmeasurable text was the alternative (forge.shell.loupe.lenses D52, D56, D62).
+
 ## The loupe's comparisons
 
 - 2026-12-25 (the ruling's direction, scour fix 1904): a comparison's arg applies only where the story under the lens
@@ -11047,6 +11051,18 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 1997): a sample value `KindEditor`'s edited attributes no longer allow is
   shown repaired and kept as it was, so widening the attribute brings it back. Writing the repaired value into the
   attribute's undo step was the alternative (`prefs-editor.KindEditor` D16).
+
+- 2027-01-01 (scour fix 2671): Clearing a clearable kind editor sample pins it empty. Reset and choosing a different
+  kind return the sample to its default. Treating a clear as a reset was the alternative (prefs-editor.KindEditor D24).
+
+- 2027-01-01 (scour fix 2671): A delayed kind editor value edit keeps current attributes and holds. It is dropped if
+  the editor has switched samples. Applying the edit to the replacement sample was the alternative (prefs-editor.KindEditor D32).
+
+- 2027-01-01 (scour fix 2671): Editor splitters report the actual pane widths. A narrow editor scrolls when the panes
+  do not fit. Measuring the compressed tracks and clamping the handle maxima was the alternative (prefs-editor.KindEditor D39).
+
+- 2027-01-01 (scour fix 2671): Menus omit compound rows when the targets disagree on the whole value. Replacing
+  the compound with an edited default was the alternative (prefs-editor.KindEditor D31).
 
 ## Audit scour fix 2026 (2026-12-26): react hooks
 

@@ -1,3 +1,4 @@
+import { stubHitTest } from './pixels.fixture';
 import { LabContextProvider, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import type { LensSourceHandle, LensSourceRequest } from '@weasel-js/labkit/loupe';
@@ -115,10 +116,10 @@ function attach(
 beforeEach(() => {
   lenses = createLiveLenses();
   slot = document.body.appendChild(document.createElement('div'));
-  document.elementsFromPoint = (x: number) => {
+  stubHitTest((x: number) => {
     const host = document.querySelector('[data-fg-host="t1"]');
     return x < 500 && host ? [host, document.body] : [document.body];
-  };
+  });
 });
 
 afterEach(() => {

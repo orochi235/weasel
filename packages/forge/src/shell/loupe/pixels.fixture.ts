@@ -39,6 +39,15 @@ export const payload = (story: string): CapturePayload => ({
   colorScheme: 'light',
 });
 
+export function stubHitTest(hitTest: Document['elementsFromPoint']): void {
+  const before = Object.getOwnPropertyDescriptor(document, 'elementsFromPoint');
+  document.elementsFromPoint = hitTest;
+  onTestFinished(() => {
+    if (before) Object.defineProperty(document, 'elementsFromPoint', before);
+    else delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+  });
+}
+
 /** Two trial hosts side by side, each 100 px wide, found by the x of a client point until the test ends. */
 export function hosts() {
   const a = document.createElement('div');
@@ -51,13 +60,7 @@ export function hosts() {
     Object.defineProperty(el, 'offsetWidth', { value: 100 });
     Object.defineProperty(el, 'offsetHeight', { value: 100 });
   }
-  // Put back when the test ends, however it ends: a stub left behind answers the next test with detached hosts.
-  const before = Object.getOwnPropertyDescriptor(document, 'elementsFromPoint');
-  document.elementsFromPoint = (x: number) => (x < 100 ? [a] : x < 200 ? [b] : []);
-  onTestFinished(() => {
-    if (before) Object.defineProperty(document, 'elementsFromPoint', before);
-    else delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
-  });
+  stubHitTest((x) => (x < 100 ? [a] : x < 200 ? [b] : []));
   return { a, b };
 }
 
@@ -92,7 +95,7 @@ export function resizableHost(width: number) {
   Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => size.width });
   Object.defineProperty(host, 'offsetHeight', { value: 100 });
   host.getBoundingClientRect = () => new DOMRect(0, 0, size.width, 100);
-  document.elementsFromPoint = () => [host];
+  stubHitTest(() => [host]);
   return { host, size };
 }
 
@@ -141,10 +144,15 @@ export const request = (x: number): LensSourceRequest<ForgeComparison> => ({
 
 export const shown = (slot: HTMLElement) => slot.querySelector('canvas')?.hasAttribute('data-shown') ?? false;
 
-/** Decodes a fake capture to a stand-in bitmap naming it; undo with `vi.unstubAllGlobals()`. */
+let stubbed = 0;
+
+/** Decodes a fake capture to a stand-in bitmap naming it; undo with `vi.unstubAllGlobals()`. A bitmap is closed on a
+ *  later timer turn, so one left by an earlier test can close during this one: `closed` lists only this stubbing's. */
 export function stubBitmaps() {
   closed.length = 0;
+  stubbed += 1;
+  const mine = stubbed;
   vi.stubGlobal('createImageBitmap', async (blob: { label: string }) => ({
-    width: 100, height: 100, from: blob.label, close: () => { closed.push(blob.label); },
+    width: 100, height: 100, from: blob.label, close: () => { if (mine === stubbed) closed.push(blob.label); },
   }) satisfies Bitmap);
 }

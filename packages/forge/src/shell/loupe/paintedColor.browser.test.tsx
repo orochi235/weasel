@@ -114,3 +114,62 @@ describe('what the probe reaches', () => {
     expect(overlay.getAttribute('style')).toBe(style);
   });
 });
+
+describe('paint without an ordinary element box', () => {
+  it.each([1, 0.5])('reads nested boxless text in a group at opacity %s', (opacity) => {
+    const root = story();
+    const caption = q(root, '.fg-pc-caption');
+    caption.style.opacity = String(opacity);
+    caption.innerHTML = '<span style="display: contents"><span style="display: contents; color: black">Save</span></span>';
+    const text = caption.querySelector('span > span') as HTMLElement;
+    expect(colorAt(textCenter(text), root)).toMatchObject({ element: text, property: 'color' });
+    expect(contrastAt('live', { within: root, point: textCenter(text) })).toHaveProperty('ratio');
+  });
+
+  it.each([1, 0.5])('includes a transparent backdrop filter at opacity %s', (opacity) => {
+    const root = story();
+    const caption = q(root, '.fg-pc-caption');
+    const overlay = root.appendChild(document.createElement('div'));
+    overlay.style.cssText = `inset: 0; backdrop-filter: invert(1); opacity: ${opacity}`;
+    const point = textCenter(caption);
+    expect(colorAt(point, root)).toMatchObject({ element: overlay, undetermined: true });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('unavailable');
+  });
+
+  it.each([1, 0.5])('accounts for native input text at opacity %s and reads the background when empty', (opacity) => {
+    const root = story();
+    const input = root.appendChild(document.createElement('input'));
+    input.style.cssText = `inset: 0 auto auto 0; background: white; opacity: ${opacity}`;
+    input.value = 'Save';
+    const point = inBox(input, 12, 8);
+    expect(colorAt(point, root)).toMatchObject({ element: input, undetermined: true });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('unavailable');
+    input.value = '';
+    expect(colorAt(point, root)).toMatchObject({ element: input, property: 'background-color' });
+  });
+});
+
+it('includes a painted overlay with an important ID rule and restores its absent style attribute', () => {
+  const root = story();
+  const css = root.appendChild(document.createElement('style'));
+  css.textContent = '#probe-cover { inset: 0; background: green; pointer-events: none !important; }';
+  const overlay = root.appendChild(document.createElement('div'));
+  overlay.id = 'probe-cover';
+  expect(colorAt(inBox(root, 10, 10), root)).toMatchObject({ element: overlay, property: 'background-color' });
+  expect(overlay.hasAttribute('style')).toBe(false);
+});
+
+it('decides text occlusion before applying a group fade', () => {
+  const root = story();
+  const caption = q(root, '.fg-pc-caption');
+  const group = root.appendChild(document.createElement('div'));
+  group.style.cssText = 'inset: 0; opacity: 0.5';
+  caption.style.cssText = 'position: absolute; top: 20px; left: 20px; margin: 0';
+  const cover = document.createElement('div');
+  cover.style.cssText = 'position: absolute; inset: 0; background: white';
+  group.append(caption, cover);
+  const point = textCenter(caption);
+  expect(contrastAt('live', { within: root, point })).toEqual({ unavailable: 'No text under the aim' });
+  cover.style.opacity = '0.5';
+  expect(contrastAt('live', { within: root, point })).toHaveProperty('ratio');
+});

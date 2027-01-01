@@ -1,0 +1,490 @@
+{
+ "run": 2671,
+ "areas": [
+  {
+   "area": "prefs-editor.KindEditor",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "282e2791164db713dfca7ef060e4994d5ac1d310",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/useBench.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/edit/kindBench.ts",
+        "packages/prefs-editor/src/KindEditor/PanelSurface.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/edit/kindBench.ts",
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/useBench.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/PanelSurface.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/GhostSurface.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/Surfaces.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/Surfaces.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/Surfaces.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Splitter width mismatch (scour) — fixed `a2edf199b2`",
+       "sha": "3851d28191"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Cleared values reset to default (scour) — fixed `fc6b4bbcb9`, with the clear-versus-reset ruling recorded in `docs/unruled.md`.",
+       "sha": "579a25d8df"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Defaults bypass bound repair (scour) — fixed `fc6b4bbcb9`",
+       "sha": "579a25d8df"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Encoded defaults enter the decoder as stored values (scour) — fixed `fc6b4bbcb9`",
+       "sha": "579a25d8df"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Mixed samples violate list constraints (scour) — fixed `8a43619913`",
+       "sha": "d0e2ef8ac8"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Mixed encoded booleans decode identically (scour) — fixed `8a43619913`",
+       "sha": "d0e2ef8ac8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Delayed writes revert newer edits (scour) — fixed `15359aab05`, with the delayed-write ruling recorded in `docs/unruled.md`.",
+       "sha": "c1489dcfe4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Unavailable Mixed hold is lost (scour) — fixed `15359aab05`",
+       "sha": "c1489dcfe4"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Equal writes create undo steps (scour) — fixed `15359aab05`",
+       "sha": "c1489dcfe4"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Editor claims undo before host controls (scour) — fixed `2f2f9180c0`",
+       "sha": "5b30f78e35"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Scratch inspector history grows indefinitely (scour) — fixed `c00c805473`",
+       "sha": "24f1b54f13"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Lowering Max leaves no rating selected (scour) — fixed `a232ea0809`",
+       "sha": "9f004b39fc"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Rating omits zero (scour) — fixed `a232ea0809`",
+       "sha": "9f004b39fc"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Rating lacks arrow-key navigation (scour) — fixed `a232ea0809`",
+       "sha": "9f004b39fc"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Rating ignores Read-only (scour) — fixed `a232ea0809`",
+       "sha": "9f004b39fc"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Ghost drag ignores inherited Disabled (scour) — fixed `a5e238033d`",
+       "sha": "b981c70f87"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Mixed object field edits replace the sample (scour) — fixed `ee7e40cfdd`",
+       "sha": "4472c899ee"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Mixed menu edits discard existing entries (scour) — fixed `b9fe9b1135`, with the mixed-menu ruling recorded in `docs/unruled.md`.",
+       "sha": "1ee5bd27ed"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Custom surfaces write while held (scour) — fixed `aa5c128bc7`",
+       "sha": "ef81b12999"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2671-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 28,
+       "total": 28
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.02540355483871,
+     "minutes": 21.149625268817204
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.loupe.lenses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "282e2791164db713dfca7ef060e4994d5ac1d310",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/conditions.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/conditions.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/capturePayload.ts",
+        "packages/forge/src/shell/loupe/LiveCopies.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixels.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Stylesheet rules hide painted overlays from the probe (scour) — fixed `c1358bc7a8`. Each probe reads computed pointer events across the story and its reached shadow trees, scaling with their element counts.",
+       "sha": "ac28926b9e"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Native input text is absent from the readout (scour) — fixed `dcad8b7b5a`. Native text with unavailable glyph bounds is reported as undetermined. The shared paint scan also inspects children of hit elements and descends through boxless branches.",
+       "sha": "a035edcaf4"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Boxless text is absent from the readout (scour) — fixed `dcad8b7b5a`. The paint scan inspects children of hit elements and descends through boxless branches.",
+       "sha": "a035edcaf4"
+      },
+      {
+       "id": "D57",
+       "verdict": "question",
+       "line": "[D57] Generated boxes are missing from the paint stack (scour) — question (Can the proposed pseudo-only hit test be verified on a browser node? Headless Chrome could not launch here, so generated-box handling remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Transparent backdrop filters disappear from the stack (scour) — fixed `dcad8b7b5a`. The shared paint scan inspects children of hit elements and descends through boxless branches.",
+       "sha": "a035edcaf4"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Contrast includes text hidden inside a translucent group (scour) — fixed `ae9def0541`",
+       "sha": "3dbc6fed89"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Carried comparison accepts disabled options (scour) — fixed `9e63578f57`",
+       "sha": "86480faef3"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Scalar args without defaults accept the wrong kind (scour) — fixed `9e63578f57`",
+       "sha": "86480faef3"
+      },
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "[D58] Reflected lenses reverse screen orientation (scour) — not a defect (no longer applies). The frozen tree already mirrors Live and Pixels, and Difference and Pixel Grid consume the capture’s reflection metadata.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Pixels watches the wrong window’s density (scour) — fixed `6f1630f962`",
+       "sha": "c360dfbfdc"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A cached capture can arrive closed (scour) — fixed `056a98afa2`. Retired captures keep their bitmap memory until the next timer task.",
+       "sha": "7dca4723f8"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Opposite mode misses story-declared globals (scour) — fixed `e5a71ac8d5`",
+       "sha": "b87327b2b6"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Hit-test fixtures leak into later tests (scour) — fixed `b9a10d51ae`",
+       "sha": "8ebc128737"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2671-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 28,
+       "total": 28
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.2792022451612906,
+     "minutes": 13.35765806451613
+    }
+   ]
+  }
+ ],
+ "commit": "282e2791164db713dfca7ef060e4994d5ac1d310",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T17:42:40.467Z"
+}

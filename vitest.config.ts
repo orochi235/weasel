@@ -182,6 +182,8 @@ export default defineConfig({
           pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
+          // A test that mounts a whole lab demo takes ~0.6 s alone and blows the 5 s default under a full fleet run.
+          testTimeout: 20_000,
           include: ['apps/site/**/*.test.{ts,tsx}'],
           exclude: ['**/*.smoke.test.{ts,tsx}', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },

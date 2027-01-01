@@ -144,7 +144,7 @@ describe('lets go of the captures a source holds once the hook is done with it',
     expect(at.listening.size).toBe(1);
 
     at[how]();
-    expect(closed).toEqual(['png ui-a--b #1']);
+    expect(closed).toEqual([]);
     expect(at.listening.size).toBe(0);
     at.posts[1]!.answer();
     // Who asked still reads it, and it is closed after their turn.
