@@ -217,8 +217,8 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Batch 2027-01-01c (e52fe7b8fc: a canvas past the GPU's size limit draws at a density that fits) landed and was pushed on 2027-01-01.
 - Batch 2027-01-01d (b2ee9dd951: effect targets not in use are held to 256 MB within a frame) landed and was pushed on 2027-01-01. No batch of this pass is waiting.
 - The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
-- **Batch 2027-01-01e is pushed** (50d33134de, 2027-01-01): radial and conic gradients that hold an ellipse. It moves the pixels of 'bounds' gradients on boxes that are not square, so read GitHub's Visual Regression
-  run on that commit; a changed baseline there is expected only for such a gradient. Run `check:property-awaits` before sending a branch with property tests: this one went red on it.
+- **Batch 2027-01-01e is pushed** (50d33134de, 2027-01-01): radial and conic gradients that hold an ellipse. It moves
+  the pixels of 'bounds' gradients on boxes that are not square. GitHub's visual baselines passed on that commit, on both backends. Run `check:property-awaits` before sending a branch with property tests: this one went red on it.
 - **Typecheck a branch with `node scripts/fleet-test.mjs <sha> --tests typecheck`, never `onto do -- npm run typecheck`:** by hand it read teitou's stale `~/src/blits` and reported exports missing that exist
   (`docs/fleet.md` says why).
 - **Next:** gradient ramps that lose a band narrower than a texel (`docs/TODO.md`, "Gradient ramps point-sample their stops"), not started. It changes the atlas row format and the shaders on both backends, so
