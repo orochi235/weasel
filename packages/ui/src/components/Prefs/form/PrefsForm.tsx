@@ -1,26 +1,20 @@
-import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyPrefConditions, createAliasTargets, prefJudge, prefReader, visiblePrefSubtree, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import type { PrefDrop } from '../drag/drop';
+import type { MarkHiddenProps } from '../schemaReads/hidden';
+import { FlatLayout } from './FlatLayout';
 import { Input } from '../../Input';
-import { MotifFrame } from '../../MotifFrame';
-import { withDrop, type PrefDrop } from '../drag/drop';
 import { entryApplier } from '../entries/entry';
-import { FORM_FRAMES, headingInline } from '../frames';
-import { groupHeading } from '../pane/groupHeading';
-import { offAttrs } from '../pane/offTitle';
-import { useDropMotion } from '../drag/dropMotion';
-import { formAttrs, useDropFrame } from '../drag/dropTarget';
-import { HiddenBadge, marksHidden, type MarkHiddenProps } from '../schemaReads/hidden';
 import { NoMatches } from '../pane/NoMatches';
 import { filterPrefRoot, prefFieldChoices, type PrefFieldChoice } from '../schemaReads/schema';
 import { heldRenderers } from '../leafDrawing/heldRenderers';
 import type { LeafRenderer, WalkCtx } from '../row/PrefsRow';
 import { useValuesSource } from '../../PrefsSource/hooks';
 import { PrefsSource } from '../../PrefsSource/PrefsSource';
-import { paneChildren } from '../pane/PrefsPane';
 import { BarRootLayout } from './BarRootLayout';
 import type { BarOrientation } from '../../Bar/Bar';
 import { RailLayout } from '../pane/RailLayout';
-import { selectionAttrs, shownPath, useSelectedRow, type PrefSelectHow, type SelectionRoot } from '../schemaReads/selection';
+import { shownPath, useSelectedRow, type PrefSelectHow } from '../schemaReads/selection';
 import { useSplitRows, type PrefSplitProps } from '../split/splitRows';
 import { useParamsPolicy } from './useParamsPolicy';
 import type { PrefPlaceProps } from './useFormNotes';
@@ -200,6 +194,18 @@ export function PrefsForm(props: PrefsFormProps) {
   return holdScope(props, <PrefsFormBody {...props} />);
 }
 
+function useFormAccess(props: PrefsFormProps) {
+  const access = useControlAccess();
+  const { onChange, onAutoChange, onReset, onChangeAt } = useHeldCallbacks(access)({
+    onChange: props.onChange, onAutoChange: props.onAutoChange, onReset: props.onReset, onChangeAt: props.onChangeAt,
+  });
+  const held = access.state !== 'enabled';
+  const readOnly = access.state === 'readOnly';
+  const isScoped = props.scope !== undefined;
+  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped, readOnly), [held, isScoped, readOnly, props.renderers]);
+  return { renderers, onChange, onAutoChange, onReset, onChangeAt };
+}
+
 function PrefsFormBody(props: PrefsFormProps) {
   const {
     schema,
@@ -212,14 +218,7 @@ function PrefsFormBody(props: PrefsFormProps) {
     markHidden = false,
     className,
   } = props;
-  const access = useControlAccess();
-  const { onChange, onAutoChange, onReset, onChangeAt } = useHeldCallbacks(access)({
-    onChange: props.onChange, onAutoChange: props.onAutoChange, onReset: props.onReset, onChangeAt: props.onChangeAt,
-  });
-  const held = access.state !== 'enabled';
-  const readOnly = access.state === 'readOnly';
-  const isScoped = props.scope !== undefined;
-  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped, readOnly), [held, isScoped, readOnly, props.renderers]);
+  const { renderers, onChange, onAutoChange, onReset, onChangeAt } = useFormAccess(props);
   const [query, setQuery] = useState('');
   const filterInput = useRef<HTMLInputElement>(null);
   const clearFilter = () => {
@@ -337,80 +336,3 @@ function FilterField({ name, query, onChange, inputRef }: {
     </div>
   );
 }
-
-/** The columns and list layouts: every group drawn at once, a column each or one under another. */
-function FlatLayout(props: {
-  root: PrefGroup | null;
-  /** Everything the rows read but the drop, which the layout settles. */
-  ctx: WalkCtx;
-  drop?: PrefDrop | null;
-  list: boolean;
-  /** The list layout's `rowsAcross={2}`. */
-  across: boolean;
-  selection: SelectionRoot;
-  filterField: ReactNode;
-  noMatches: ReactNode;
-  className?: string;
-}) {
-  const { root, list, selection } = props;
-  const drop = useDropFrame(selection.ref, props.drop, root, '');
-  useDropMotion(selection.ref, props.drop !== undefined, drop, root, '');
-  const drawn = useMemo(() => (root !== null && drop ? withDrop(root, drop) : root), [root, drop]);
-  const ctx: WalkCtx = { ...props.ctx, drop };
-  const depth = list ? 1 : 0;
-  const children = drawn === null ? [] : paneChildren(ctx, Object.entries(drawn.children), '', depth, (key, child, path) => (
-    <GroupBody key={key} ctx={ctx} group={child} path={path} depth={depth} />
-  ));
-  return (
-    <div className={[s.columnsLayout, props.className].filter(Boolean).join(' ')} data-across={props.across ? 2 : undefined}
-      {...formAttrs(drop, props.drop != null)} {...selection}>
-      {props.filterField}
-      {drawn === null ? props.noMatches : list ? (
-        <div className={s.rows}>{children}</div>
-      ) : (
-        // A column per top-level child; a run of tabs shares one.
-        <div className={s.columns} data-pref-scroll="">
-          {children.map((child, i) => <div key={columnKey(child, i)} className={s.column}>{child}</div>)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** A column's key: its child's, so a column appearing before another does not remount it. */
-const columnKey = (child: ReactNode, i: number): string | number =>
-  (isValidElement(child) && child.key !== null ? child.key : i);
-
-function GroupBody({ ctx, group, path, depth }: {
-  ctx: WalkCtx;
-  group: PrefGroup;
-  path: string;
-  depth: number;
-}) {
-  const marked = marksHidden(ctx.hidden, path);
-  const head = groupHeading(ctx, group, path);
-  const named = group.name !== '';
-  return (
-    <MotifFrame
-      kind={depth === 0 ? 'group' : 'subpanel'}
-      motif={group.motif}
-      fallback={depth === 0 ? FORM_FRAMES.column : FORM_FRAMES.nested}
-      // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
-      title={named ? head.name : undefined}
-      inline={named ? headingInline(marked, head.control) : undefined}
-      note={group.description || undefined}
-      level={3}
-      className={depth === 0 ? s.panel : s.subpanel}
-      attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
-    >
-      {!named && marked && <HiddenBadge lead />}
-      {!named && head.control && <div className={s.tabReset}>{head.control}</div>}
-      <div className={s.rows}>
-        {paneChildren(ctx, head.entries, path, depth + 1, (key, child, childPath) => (
-          <GroupBody key={key} ctx={ctx} group={child} path={childPath} depth={depth + 1} />
-        ))}
-      </div>
-    </MotifFrame>
-  );
-}
-

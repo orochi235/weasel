@@ -167,11 +167,12 @@ export function Tab({ children, className, disabled, disabledReason, href, inert
   const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : tabSlotKey(rest.id));
   const el = useRef<HTMLElement | null>(null);
   // React Aria disables a tab only by passing over it; this marks it held, read back by `isHeldKey`.
-  const held = { ...(disabled ? { 'aria-disabled': true } : {}), ref: useHeldAriaRef(disabled, disabledReason, el) };
+  const markHeld = useHeldAriaRef(disabled, disabledReason, el);
+  const held = disabled ? { 'aria-disabled': true } : {};
   const ref = useCallback((node: HTMLElement | null) => {
-    if (node) node.inert = inert === true;
-    return held.ref(node);
-  }, [held.ref, inert]);
+    if (node && inert !== undefined) node.inert = inert;
+    return markHeld(node);
+  }, [markHeld, inert]);
   const tipId = useId();
   const tip = disabled && disabledReason
     ? tooltipContent({ label: children, ariaLabel: rest['aria-label'], reason: disabledReason })
