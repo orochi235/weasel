@@ -154,6 +154,7 @@
       "@weasel-js/prefs-schema/testing/*": ["./packages/prefs-schema/src/testing/*"],
       "@weasel-js/quantity": ["./packages/quantity/src/index.ts"],
       "@weasel-js/react": ["./packages/react/src/index.ts"],
+      "@weasel-js/react/kit-settings": ["./packages/react/src/kit-settings.ts"],
       "@weasel-js/react/test-seams": ["./packages/react/src/test-seams.ts"],
       "@weasel-js/react/testing/*": ["./packages/react/src/testing/*"],
       "@weasel-js/registry": ["./packages/registry/src/index.ts"],
