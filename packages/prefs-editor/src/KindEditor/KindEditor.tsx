@@ -102,7 +102,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
 
   return (
     <EditorPrefsProvider value={editorPrefs}>
-      <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onFocusCapture={fieldDraft.onFocus} onKeyDownCapture={onKey}>
+      <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onFocusCapture={fieldDraft.onFocus} onKeyDown={onKey}>
         <div className={s.bar} role="group" aria-label="Kind tools">
           <div className={s.barLead}>{bar}</div>
           <ToggleChips aria-label="States" items={holdItems} value={canMix ? holds : holds.filter((hold) => hold !== 'mixed')} onChange={(next) => doc.commit({ ...doc.bench, holds: next })} />

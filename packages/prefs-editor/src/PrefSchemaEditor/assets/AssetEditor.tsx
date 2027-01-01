@@ -48,7 +48,7 @@ const TEXT_ENTRY = 'input, textarea, select, [contenteditable]';
  *  undo, and Delete or Backspace calls `remove`, given while anything is selected. */
 function onEditorKey(e: KeyboardEvent<HTMLDivElement>, drafts: (target: EventTarget) => boolean, step: (to: 'undo' | 'redo') => void, remove: (() => void) | null): void {
   // A key pressed in a dialog of the editor's reaches here through React's tree, and is the dialog's.
-  if (!e.currentTarget.contains(e.target as Node)) return;
+  if (e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
   const to = historyKey(e);
   if (to) {
     if (drafts(e.target)) return;
@@ -231,7 +231,7 @@ function ShownAssetEditor(
     <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')}
       style={widths.style}
       onFocusCapture={fieldDraft.onFocus}
-      onKeyDownCapture={(e) => onEditorKey(e, fieldDraft.in, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
+      onKeyDown={(e) => onEditorKey(e, fieldDraft.in, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
       <EditorBar lead={annex.lead} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}

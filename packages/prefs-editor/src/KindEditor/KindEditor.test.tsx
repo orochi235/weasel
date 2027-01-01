@@ -89,6 +89,19 @@ describe('KindEditor', () => {
     expect(screen.getByText('Holds a')).toBeInTheDocument();
   });
 
+  it('lets a host control claim the history key before the bench', () => {
+    const bar = <button data-claim="true" onKeyDown={(event) => { if (event.target === event.currentTarget && event.currentTarget.dataset.claim === 'true') event.preventDefault(); }}>Host</button>;
+    renderWithIcons(<KindEditor startOn="string" bar={bar} />);
+    const field = card('Preferences form').getByRole('textbox', { name: 'Sample string' });
+    settle(field, 'hello');
+    const host = screen.getByRole('button', { name: 'Host' });
+    fireEvent.keyDown(host, { key: 'z', ...MOD });
+    expect(field).toHaveValue('hello');
+    delete host.dataset.claim;
+    fireEvent.keyDown(host, { key: 'z', ...MOD });
+    expect(field).toHaveValue('');
+  });
+
   it('leaves the history keys to a field holding typing the bench has not taken', () => {
     renderWithIcons(<KindEditor startOn="string" />);
     const field = card('Preferences form').getByRole('textbox', { name: 'Sample string' });
