@@ -48,6 +48,19 @@ describe('a disposed lens api', () => {
     expect(lensesOf(scene)).toHaveLength(2);
   });
 
+  it('retires the compare menu callback with the API', () => {
+    const open = vi.fn();
+    const api = createLensApi(createLensScene<null>(), { ...refs(), compare: { current: open } });
+    const compare = requireValue(api.openCompareMenu);
+    compare('lens');
+    expect(open).toHaveBeenCalledWith('lens');
+    open.mockClear();
+    api.dispose();
+    compare('lens');
+    expect(open).not.toHaveBeenCalled();
+    expect(api.openCompareMenu).toBeUndefined();
+  });
+
   it('writes and holds nothing after', () => {
     const scene = createLensScene<null>();
     const api = createLensApi(scene, refs());

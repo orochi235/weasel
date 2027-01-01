@@ -285,8 +285,10 @@ export function createLensApiBinding<C>(scene: LensScene<C>, refsOf: () => LensA
       readoutStatus(readout, refsOf().readouts ?? false, refsOf().sources.current, aimOf()),
     // Read on each use: a host's menu ref is null while its menu is unmounted.
     get openCompareMenu() {
-      return refsOf().compare?.current
-        ? (lensId: string) => refsOf().compare?.current?.(lensId)
+      return !disposed && refsOf().compare?.current
+        ? (lensId: string) => {
+            if (!disposed) refsOf().compare?.current?.(lensId);
+          }
         : undefined;
     },
     latched: latch.latched,
