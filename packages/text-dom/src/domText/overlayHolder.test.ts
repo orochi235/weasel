@@ -4,6 +4,7 @@ import { domToRuns, runsToDom } from './domRuns';
 import { createOverlayEdits } from '../textEntry/overlayEdits';
 import { sourceText } from './overlayBreaks';
 import { seedOverlay } from '../textEntry/overlaySeed';
+import { createHolderRecord } from './overlayHolder';
 import { selectOffsets } from './overlaySelection';
 
 /** An open edit of `text`, whose native inputs are `input`'s to make: jsdom makes none. */
@@ -124,4 +125,11 @@ it('puts back a seeded trailing break on undo', () => {
   e.native('insertText', 'a\nx', 'x');
   e.history.undo();
   expect(e.own()).toBe('a\n');
+});
+
+it('keeps the authored break when an edit settles without input', () => {
+  const holder = createHolderRecord();
+  holder.set('null\n', false);
+  holder.settle('null\n');
+  expect(holder.endsIn('null\n')).toBe(false);
 });
