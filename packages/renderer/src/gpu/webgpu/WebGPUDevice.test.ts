@@ -858,6 +858,24 @@ describe('a WebGPU resource deleted', () => {
     expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true]);
   });
 
+  it.each([0, 4])('keeps a deleted %s-sample target attached across readback', async (samples) => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const viewport = { x: 0, y: 0, width: 2, height: 2 };
+    gpu.beginPass({ target: null, viewport });
+    gpu.endPass();
+    const before = fake.textures.length;
+    const target = gpu.createTarget({ width: 2, height: 2, samples, stencil: true, ids: samples === 0 });
+    const attachments = fake.textures.slice(before);
+    gpu.beginPass({ target, viewport });
+    gpu.deleteTarget(target);
+    await gpu.readCanvas(viewport);
+    expect(attachments.every((texture) => !texture.destroyed)).toBe(true);
+    gpu.endPass();
+    expect(attachments.every((texture) => texture.destroyed)).toBe(true);
+  });
+
   it('still waits for the pass to end before freeing what a deletion during it retires', () => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });

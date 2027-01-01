@@ -128,8 +128,12 @@ export class Frame implements ResourceHost {
       if (this.encoder) this.device.queue.submit([this.encoder.finish()]);
       this.encoder = null;
       this.serial++;
-      for (const object of this.retired) object.destroy();
-      this.retired = [];
+      let keep = 0;
+      for (const object of this.retired) {
+        if (open?.target.usesAttachment(object)) this.retired[keep++] = object;
+        else object.destroy();
+      }
+      this.retired.length = keep;
     } finally {
       if (open) this.resume(open);
     }
