@@ -263,6 +263,11 @@ export interface LayerEnumerableAdapter<TLayer extends string = string> {
  * top).
  */
 export interface OrderedAdapter {
+  /** Parent of a child, or null for a root or a flat store. */
+  getParent(id: string): string | null;
+  /** The child's paint layer, where sibling order is partitioned by layer. */
+  getNode?(id: string): { layer?: string } | undefined;
+
   /** Ordered children of `parentId` (or root siblings if null), in z-order:
    *  index 0 is bottom, last index is top. The same contract
    *  {@link MoveAdapter.getChildren} declares — one method, two readers. */

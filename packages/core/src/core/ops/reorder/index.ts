@@ -1,3 +1,4 @@
+import type { OrderedAdapter } from 'core/adapters/types';
 import { writeWithRollback } from '../writeWithRollback';
 import { sameList } from '@weasel-js/registry';
 import type { Op } from '../types';
@@ -15,13 +16,6 @@ import { serialIndex } from '../slot';
 
 export { canBringForward, canSendBackward } from './algorithms';
 export { createSetChildOrderOp, type ChildOrder, type SetChildOrderArgs } from './setChildOrder';
-
-interface ReorderAdapter {
-  getParent(id: string): string | null;
-  getChildren(parentId: string | null): string[];
-  setChildOrder(parentId: string | null, ids: string[]): void;
-  getNode?(id: string): { layer?: string } | undefined;
-}
 
 type ReorderFn = (list: string[], ids: string[]) => string[];
 
@@ -87,7 +81,7 @@ function createPartitionedReorderOp(args: ReorderArgs): Op {
     args: argsForSerial,
     label,
     apply(adapter) {
-      const a = adapter as ReorderAdapter;
+      const a = adapter as OrderedAdapter;
       const layerOf = (id: string): string | undefined => a.getNode?.(id)?.layer;
       // Partition ids by current parent.
       const byParent = new Map<string | null, string[]>();
@@ -184,7 +178,7 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
     args: argsForSerial,
     label: label ?? 'Move to index',
     apply(adapter) {
-      const a = adapter as ReorderAdapter;
+      const a = adapter as OrderedAdapter;
       // Filter to ids whose current parent matches target parent.
       const eligible = ids.filter((id) => a.getParent(id) === parentId);
       const current = a.getChildren(parentId).slice();

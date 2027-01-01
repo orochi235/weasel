@@ -12916,3 +12916,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2664): an adapter with single-node removal must support insertion
   before a delete can issue multiple removals or temporarily remove nodes it must keep. Refusal leaves the tree
   intact so history never records half a delete (`core.core.ops.create-arrange` D37, D45).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): reorder adapters supply a child's parent through `getParent`.
+  Flat stores return `null`. Finding a parent by scanning the tree on every reorder would add work to each edit
+  (`core.core.ops.create-arrange` D46).

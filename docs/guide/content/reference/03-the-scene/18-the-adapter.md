@@ -41,7 +41,7 @@ slice it uses, so a hand-written adapter implements only the slices its features
 | `InsertAdapter<TNode>` | Insert, and editing's `useClipboardOps` | `getNode`, `getParent`, `getChildren`, `insertNode`, `getSelection`, `setSelection` | `commitInsert`, `commitPaste`, `snapshotSelection`, `getPasteOffset`, `pasteRunOwner`, `applyOps` |
 | `AreaSelectAdapter` | Area selection over a bare adapter | None | `hitTestArea`, `getSelection`, `setSelection`, `applyOps` |
 | `LassoSelectAdapter` | Lasso selection; extends `AreaSelectAdapter` | None | `hitTestLasso` |
-| `OrderedAdapter` | The reorder ops | `getChildren`, `setChildOrder` | |
+| `OrderedAdapter` | The reorder ops | `getParent`, `getChildren`, `setChildOrder` | `getNode` for layered ordering |
 | `LayerEnumerableAdapter<TLayer>` | The scene slot, and a pick reading parallax planes | None | `getLayers`, `subscribeLayers` |
 
 ### `MoveAdapter`
@@ -102,6 +102,9 @@ which the canvas builds from the scene and the selection, so implementing them n
 nor changes what it picks.
 
 ### Order and layers
+
+`OrderedAdapter.getParent(id)` supplies the child list to reorder. Flat stores return `null`. If `getNode` supplies a
+layer, reorder works within that layer.
 
 `OrderedAdapter.setChildOrder(parentId, ids)` rewrites the order of a parent's children. Its `ids` must be the
 existing children: it reorders and never adds or removes.
