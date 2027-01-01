@@ -22,6 +22,7 @@ import s from './overlayFrame.module.css';
  */
 const FRAMES = createPart((container: Element) => createFrame(container.ownerDocument));
 const SIZES = new WeakMap<HTMLElement, { width: number; height: number }>();
+const VISIBLE_BOUNDS = new WeakMap<HTMLElement, DOMRect>();
 const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 
 const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
@@ -95,9 +96,15 @@ function measureAsFrame(el: HTMLElement, frame: HTMLElement): void {
   Object.defineProperty(el, 'getBoundingClientRect', {
     configurable: true,
     value: () => {
-      const { width, height } = SIZES.get(frame)!;
+      const bounds = el === frame ? undefined : VISIBLE_BOUNDS.get(frame);
+      const { width, height } = bounds ?? SIZES.get(frame)!;
       const root = frame.ownerDocument.documentElement;
-      return new DOMRect(root.clientLeft - root.scrollLeft, root.clientTop - root.scrollTop, width, height);
+      return new DOMRect(
+        root.clientLeft - root.scrollLeft + (bounds?.x ?? 0),
+        root.clientTop - root.scrollTop + (bounds?.y ?? 0),
+        width,
+        height,
+      );
     },
   });
 }
@@ -190,7 +197,24 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   frame.style.width = `${size.width}px`;
   frame.style.height = `${size.height}px`;
   SIZES.set(frame, size);
+  measureVisibleBoundary(frame, seen, block, local, exact.x - corner.x, exact.y - corner.y);
   return rectInFrame(rect, getComputedStyle(target).position === 'fixed', frame, block);
+}
+
+function measureVisibleBoundary(
+  frame: HTMLElement, seen: Region, block: BlockFrame, local: DOMRect, insetX: number, insetY: number,
+): void {
+  const viewport = frame.ownerDocument.defaultView?.visualViewport;
+  if (!viewport || viewport.scale === 1) {
+    VISIBLE_BOUNDS.delete(frame);
+    return;
+  }
+  const x = Math.max(seen.left, viewport.offsetLeft);
+  const y = Math.max(seen.top, viewport.offsetTop);
+  const width = Math.max(0, Math.min(seen.right, viewport.offsetLeft + viewport.width) - x);
+  const height = Math.max(0, Math.min(seen.bottom, viewport.offsetTop + viewport.height) - y);
+  const bounds = rectInLocalUnits(new DOMRect(x, y, width, height), block.left, block.top, block);
+  VISIBLE_BOUNDS.set(frame, new DOMRect(bounds.x - local.x + insetX, bounds.y - local.y + insetY, bounds.width, bounds.height));
 }
 
 /** `el`'s client `rect` in `frame`'s px, as React Aria's placement reads a rect: the page's scroll added to one that
