@@ -84,30 +84,8 @@ const FUNCTIONS = new Map<string, Signature>([
   ['log', numeric(NUMBER, 1, 2)],
 ]);
 
-/** Reads a math function whose name is next. */
-function mathFunction(t: CssTokens, name: string, signature: Signature): CssType | undefined {
-  t.take('function');
-  const strategy = t.peek();
-  if (name === 'round' && strategy?.kind === 'ident' && ROUNDING.has(strategy.value)) {
-    t.take('ident');
-    if (!t.take(',')) return undefined;
-  }
-  const args: (CssType | null)[] = [];
-  do {
-    if (name === 'clamp' && t.take('ident', 'none')) {
-      args.push(null);
-      continue;
-    }
-    const type = sum(t);
-    if (!type) return undefined;
-    args.push(type);
-  } while (t.take(','));
-  return t.take(')') ? signature(args) : undefined;
-}
-
-function operand(t: CssTokens): CssType | undefined {
-  const next = t.peek();
-  switch (next?.kind) {
+function literal(t: CssTokens, next: CssToken): CssType | undefined {
+  switch (next.kind) {
     case 'number':
       t.take('number');
       return NUMBER;
@@ -119,47 +97,101 @@ function operand(t: CssTokens): CssType | undefined {
       return unitType(next.value);
     case 'ident':
       return CONSTANTS.has(next.value) && t.take('ident') ? NUMBER : undefined;
-    case '(': {
-      t.take('(');
-      const type = sum(t);
-      return t.take(')') ? type : undefined;
-    }
-    case 'function': {
-      const signature = FUNCTIONS.get(next.value);
-      return signature && mathFunction(t, next.value, signature);
-    }
     default:
       return undefined;
   }
 }
 
-/** Typed arithmetic: `*` adds the operands' exponents and `/` subtracts them, so an intermediate may hold any type
- *  and only the value's final type is checked. */
-function product(t: CssTokens): CssType | undefined {
-  let type = operand(t);
-  while (type) {
-    const divides = t.take('/');
-    if (!divides && !t.take('*')) return type;
-    const right = operand(t);
-    if (!right) return undefined;
-    const left: CssType = type;
-    type = left.map((e, i) => (divides ? e - right[i]! : e + right[i]!));
-  }
-  return undefined;
+const parenthesized = same(1);
+
+interface Frame {
+  readonly signature: Signature;
+  readonly clamp: boolean;
+  readonly args: (CssType | null)[];
+  sum?: CssType;
+  product?: CssType;
+  operator?: '*' | '/';
 }
 
-const isSign = (token: CssToken | undefined): token is CssToken => token?.kind === '+' || token?.kind === '-';
-
-function sum(t: CssTokens): CssType | undefined {
-  const type = product(t);
-  for (let sign = t.peek(); type && isSign(sign); sign = t.peek()) {
-    t.take(sign.kind);
-    // CSS wants whitespace on both sides, or `1 -2` would be a difference.
-    if (!sign.spaced || !t.peek()?.spaced) return undefined;
-    const right = product(t);
-    if (!right || !sameType(right, type)) return undefined;
+function openFrame(t: CssTokens, next: CssToken): Frame | undefined {
+  const signature = next.kind === '(' ? parenthesized : FUNCTIONS.get(next.value);
+  if (!signature) return undefined;
+  t.take(next.kind);
+  const strategy = t.peek();
+  if (next.value === 'round' && strategy?.kind === 'ident' && ROUNDING.has(strategy.value)) {
+    t.take('ident');
+    if (!t.take(',')) return undefined;
   }
-  return type;
+  return { signature, clamp: next.value === 'clamp', args: [] };
+}
+
+/** Typed products add or subtract exponents. Sums require matching types. */
+function finishProduct(frame: Frame): boolean {
+  if (!frame.product || (frame.sum && !sameType(frame.sum, frame.product))) return false;
+  frame.sum = frame.product;
+  delete frame.product;
+  return true;
+}
+
+function finishArgument(frame: Frame, type: CssType | null): void {
+  frame.args.push(type);
+  delete frame.sum;
+}
+
+function mathType(t: CssTokens, first: CssToken): CssType | undefined {
+  const root = openFrame(t, first);
+  if (!root) return undefined;
+  const frames = [root];
+  let frame = root;
+  let operand: CssType | undefined;
+  while (true) {
+    const next = t.peek();
+    if (!next) return undefined;
+    if (!operand) {
+      if (next.kind === '(' || next.kind === 'function') {
+        const child = openFrame(t, next);
+        if (!child) return undefined;
+        frames.push(child);
+        frame = child;
+        continue;
+      }
+      if (frame.clamp && !frame.sum && !frame.product && t.take('ident', 'none')) {
+        finishArgument(frame, null);
+      } else {
+        operand = literal(t, next);
+        if (!operand) return undefined;
+      }
+    }
+    if (operand) {
+      const right = operand;
+      frame.product = frame.product?.map((e, i) => frame.operator === '/' ? e - right[i]! : e + right[i]!) ?? right;
+      operand = undefined;
+      const op = t.peek();
+      if (op?.kind === '*' || op?.kind === '/') {
+        frame.operator = op.kind;
+        t.take(op.kind);
+        continue;
+      }
+      if (!finishProduct(frame)) return undefined;
+      if (op?.kind === '+' || op?.kind === '-') {
+        t.take(op.kind);
+        if (!op.spaced || !t.peek()?.spaced) return undefined;
+        continue;
+      }
+      finishArgument(frame, frame.sum!);
+    }
+    if (t.take(',')) {
+      if (frame.signature === parenthesized) return undefined;
+      continue;
+    }
+    if (!t.take(')')) return undefined;
+    operand = frame.signature(frame.args);
+    if (!operand) return undefined;
+    frames.pop();
+    const parent = frames.at(-1);
+    if (!parent) return operand;
+    frame = parent;
+  }
 }
 
 /**
@@ -173,6 +205,6 @@ export function readCssValue(t: CssTokens, want: 'number' | 'resolution'): 'vali
   if (!starts) return 'absent';
   // A literal resolution cannot be negative; a calculated one is clamped.
   if (want === 'resolution' && (next.number ?? 0) < 0) return 'invalid';
-  const type = operand(t);
+  const type = next.kind === 'function' ? mathType(t, next) : literal(t, next);
   return type && sameType(type, want === 'number' ? NUMBER : RESOLUTION) ? 'valid' : 'invalid';
 }

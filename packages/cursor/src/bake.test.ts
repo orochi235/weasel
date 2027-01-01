@@ -405,3 +405,11 @@ describe('math in a fallback', () => {
     }
   });
 });
+
+it.each(['(', 'calc('])('reads deeply nested math starting with %s', (opener) => {
+  const math = opener.repeat(20_000) + '1' + ')'.repeat(20_000);
+  const fallback = `url(a.cur) calc(${math}) 0, pointer`;
+  expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
+  expect(() => bakeCursor(PENCIL, { fallback: `url(a.cur) calc(${math.slice(0, -2)}) 0, pointer` }))
+    .toThrow('is not a cursor value');
+});
