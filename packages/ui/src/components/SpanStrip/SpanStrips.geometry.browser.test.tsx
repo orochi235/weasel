@@ -95,10 +95,24 @@ it('aligns the stack playhead and ruler with both strip edges', async () => {
   expect(container.querySelector('[data-tick-at="0"]')!.getBoundingClientRect().left).toBeCloseTo(left, 1);
   rerender(stack(1000));
   expect(headX()).toBeCloseTo(right, 1);
-  const end = container.querySelector('[data-ruler-mark="1000"]')!;
+  const end = container.querySelector('[data-tick-at="1000"]')!;
   expect(end.getBoundingClientRect().right).toBeCloseTo(right, 1);
-  const label = end.querySelector('[data-ruler-label]')!;
+  const label = end.firstElementChild!;
   expect(label.textContent).toBe('1000');
   expect(label.getBoundingClientRect().left).toBeGreaterThan(left);
   expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+});
+
+it('hangs a tick label inward when its line is just short of the ruler end', async () => {
+  const rows = [{ id: 'r', 'aria-label': 'r', spans: [{ id: 'a', label: 'a', ms: 1000 }] }];
+  const { container } = render(
+    <div style={{ width: 320 }}>
+      <SpanStrips window={{ from: 0, to: 1000 }} ruler={{ steps: [1000], origin: 990, format: String }} rows={rows} />
+    </div>,
+  );
+  const tick = () => container.querySelector<HTMLElement>('[data-tick-at="990"]');
+  await expect.poll(() => tick()?.dataset.side).toBe('end');
+  const label = tick()!.firstElementChild!;
+  expect(label).not.toHaveAttribute('data-crowded');
+  expect(label.getBoundingClientRect().right).toBeLessThan(tick()!.parentElement!.getBoundingClientRect().right);
 });
