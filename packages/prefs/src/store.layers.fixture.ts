@@ -168,7 +168,7 @@ const overridesOf = ({ list }: Selector) => {
 export const defaultOf = (w: World): number | undefined => (w.noDefault ? undefined : DEFAULT);
 
 /** A store of `w`, over `bare` alone where given. */
-export function storeOf(w: World, bare?: OwnedRecordCache): { store: PrefsStore<PrefGroup>; caches: OwnedRecordCache[] } {
+export function storeOf(w: World, bare?: OwnedRecordCache): { store: PrefsStore<PrefGroup>; caches: OwnedRecordCache[]; close(): void } {
   const where = w.selectors.find(({ by }) => by === 'where');
   const mode = w.selectors.find(({ by }) => by === 'mode');
   const n = {
@@ -185,7 +185,11 @@ export function storeOf(w: World, bare?: OwnedRecordCache): { store: PrefsStore<
   } as unknown as PrefGroup;
   const caches = bare ? [bare] : w.layers.map(({ records }) => createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: Object.entries(records) }));
   const given = bare ?? { layers: w.layers.map(({ name, readOnly, canLock }, i) => ({ name, readOnly, canLock, cache: caches[i]! })), ...(w.writes ? { writes: w.writes } : {}) };
-  return { store: createPrefsStore(schema, given, undefined, undefined, 0, undefined, where && { where: (id) => where.parents.get(id) }) as PrefsStore<PrefGroup>, caches };
+  const store = createPrefsStore(schema, given, undefined, undefined, 0, undefined, where && { where: (id) => where.parents.get(id) }) as PrefsStore<PrefGroup>;
+  return { store, caches, close: () => {
+    for (const cache of caches) cache.stopWriting();
+    void store.close();
+  } };
 }
 
 /* ---- The reference ---- */
