@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import type { PaintSlot } from '@weasel-js/paint';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import {
-  createActivePaints, type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsState,
+  createActivePaints, DEFAULT_ACTIVE_PAINTS, type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsState,
 } from './activePaints';
 
 /** What {@link useActivePaints} answers: the active paints now, and every edit to them. */
@@ -40,8 +40,8 @@ export function ActivePaintsProvider({
     () => given ?? createActivePaints({
       values, focus: initialFocus,
       initial: {
-        fill: initialFill === undefined ? defaults?.fill : initialFill,
-        stroke: initialStroke === undefined ? defaults?.stroke : initialStroke,
+        fill: initialFill !== undefined ? initialFill : defaults?.fill === undefined ? DEFAULT_ACTIVE_PAINTS.fill : defaults.fill,
+        stroke: initialStroke !== undefined ? initialStroke : defaults?.stroke === undefined ? DEFAULT_ACTIVE_PAINTS.stroke : defaults.stroke,
       },
       defaults: () => defaultsRef.current,
       seed: false,

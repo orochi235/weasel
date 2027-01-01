@@ -85,15 +85,10 @@ None takes params.
 `applyBooleanOp` commits one batch through the adapter's `applyOps`, else `applyOpsTo` (`dispatchApplyBatch`),
 labeled with the undo label above:
 
-1. **Every operand is deleted**, each delete capturing the whole node from `getNode` so undo restores every field.
-   The deletes run from the highest sibling index down, so undo re-inserts each at the right index.
-2. **Each piece is inserted**, minted by `createPathNode(path, producedBy, sourceId, paint?)` from the operand it
-   stands in for.
-3. **The pieces take their sources' slots.** Pieces are grouped by their source's parent, and each group lands as
-   one block, in piece order, in the slot of the topmost source in that parent (`ops.moveToIndex`). A piece whose
-   source its parent does not list stays where the insert put it.
-4. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the selection just before the
-   commit.
+1. **Each piece is inserted** immediately below its source, in piece order. A piece whose source has no listed slot
+   stays where the insert places it.
+2. **Every operand is deleted.** Each delete captures the node and its slot so undo can restore the original order.
+3. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the selection just before the commit.
 
 ## The adapter and the pure core
 
@@ -111,7 +106,7 @@ registers after the presets' components. `useBooleansAdapter` does nothing outsi
 | `getStrokeFrame?(id)` | The matrix taking the frame the node's stroke is drawn in to world, or null for one drawn straight. A counted world-width stroke is skewed and stretched with it; absent, every stroke is outlined in world. |
 | `getLocalPath?(id)` | The node's path before that frame turns it. With it, a counted aligned stroke on a turned rect is outlined as the canvas draws it. |
 | `compareZ(a, b)` | Paint order: negative when `a` is behind `b`. |
-| `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent, or the reorder cannot find it. When `paint` is passed the source's stroke is part of `path` now, and the node wears `paint` as given; without it, the source's paint. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
+| `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent. It wears `paint` as given, or the source's paint when the argument is omitted. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
 | `getNode(id)` | The full object, which a delete captures. |
 | `getParent(id)`, `getChildren(parentId)`, `setChildOrder(parentId, ids)` | The tree. `defaultCommitAdapter` supplies these and `getNode`. |
 | `applyOps(ops, label?)` | The commit. An adapter without it has the next row instead. |
@@ -159,16 +154,16 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 | `'unfilled'` | The region its stroke covers when it has no fill; its path when it is filled. |
 | `'include'` | What it paints: fill and stroke united, or the stroke alone when it has no fill. |
 
-- **A stroke with no paint draws nothing** and counts as no stroke.
+- **A stroke with no ribbon paint** can still contribute independently painted marker heads.
 - **An operand that paints nothing**, with no fill and no stroke that covers anything, is no operand under
   `'include'`. Under `'unfilled'` it keeps its path, since only a stroke that inks something stands in for one.
-- **A stroke that went into the geometry moves into the fill.** The piece wears `{ fill }`, the operand's fill or
-  else its stroke's paint, so the stroke is not drawn a second time.
+- **Counted stroke parts become filled regions.** Trim, Crop, Divide, Merge, and custom pieces can retain
+  ribbon and marker paints on separate paths. Union, Intersect, Exclude, and Subtract wear the topmost source's main
+  paint.
 - **The defaults differ.** The pure functions and `useBooleans` default to `'ignore'`; the Pathfinder actions and
   the Shape Builder use `'unfilled'`.
-- **A text operand** gives its outline: the whole of it under `'ignore'`, else the ink of each of its parts, united. An outline that
-  inks nothing is no operand. One that cannot be built throws `NodeOutlineError` inside the resolve, which the
-  functions below answer as `failed`.
+- **A text operand** gives the united region of its outline parts. Pieces retain each part's paint. An outline that
+  inks nothing is no operand. If an outline cannot be built, the functions below answer as `failed`.
 
 ### The functions
 
