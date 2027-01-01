@@ -132,8 +132,13 @@ describe('panelCommands', () => {
   it('rounds the panel by --wzl-radius-md and casts a shadow in --wzl-shadow beneath it', () => {
     const e: MenuEntry = { kind: 'item', key: 'a', label: 'A', run };
     const cmds = panelCommands(ctx, b, [e], null);
-    const shadow = cmds[0]!;
+    const clipped = cmds[0]!;
     const panel = cmds[1]!;
+    // Clipped to the outside of the panel's box, so a translucent face shows no shadow through it.
+    expect(clipped).toMatchObject({ kind: 'group', clip: { fillRule: 'evenodd' } });
+    if (clipped.kind !== 'group') return;
+    expect(clipped.children).toHaveLength(1);
+    const shadow = clipped.children[0]!;
     // The token's rgba(0, 0, 0, 0.6): opaque layers, given its black and its alpha once, by the stack's color matrix.
     const inShadowColor = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6, 0];
     expect(shadow).toMatchObject({ kind: 'group', isolate: true, colorMatrix: inShadowColor });
