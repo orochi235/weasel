@@ -33,6 +33,7 @@ export interface NodeWrapper {
 export interface Outgoing {
   readonly run: Run;
   readonly faders: readonly Fader[];
+  readonly fade: { readonly from: number; readonly start: number; readonly end: number };
   cutEdges?: () => void;
 }
 

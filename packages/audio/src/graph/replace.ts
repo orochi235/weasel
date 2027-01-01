@@ -1,3 +1,4 @@
+import type { GainPoint } from './fader';
 import type { Timers } from '../audioTime';
 import { createRun } from './run';
 import type { GraphNodeDef } from './types';
@@ -9,6 +10,30 @@ export interface ReplaceHooks {
   retirePorts(ports: readonly string[]): (() => void) | undefined;
   /** Called when the old def has faded out and been disposed, to wake `settled`. */
   onSettle(): void;
+}
+
+/** Open against the sum of outgoing ramps, whose slopes change only at their deadlines. */
+function openingAgainst(outgoing: ReadonlySet<Outgoing>, now: number): GainPoint[] {
+  const slopes = new Map<number, number>();
+  let value = 1;
+  let slope = 0;
+  for (const { fade } of outgoing) {
+    if (fade.end <= now || fade.from === 0) continue;
+    const rate = fade.from / (fade.end - fade.start);
+    value -= rate * (fade.end - now);
+    slope += rate;
+    slopes.set(fade.end, (slopes.get(fade.end) ?? 0) + rate);
+  }
+  const points: GainPoint[] = [{ at: now, value: Math.max(0, value) }];
+  let previous = now;
+  for (const at of [...slopes.keys()].sort((a, b) => a - b)) {
+    value += slope * (at - previous);
+    slope -= slopes.get(at)!;
+    points.push({ at, value: Math.min(1, Math.max(0, value)) });
+    previous = at;
+  }
+  if (points.length > 1) points[points.length - 1] = { at: previous, value: 1 };
+  return points;
 }
 
 /**
@@ -31,7 +56,12 @@ export function replaceDef(
 ): void {
   const { ins, inFaders, outFader } = attachFaders(ctx, timers, w.id, next, w.ins, w.out);
 
-  const old: Outgoing = { run: w.run, faders: [...w.inFaders.values(), w.outFader] };
+  // Read the clock once for every gain that participates in the crossfade.
+  const now = ctx.currentTime;
+  const oldOut = w.outFader;
+  const from = oldOut.gain.gain.value;
+  const fade = { from, start: now, end: now + ms / 1000 };
+  const old: Outgoing = { run: w.run, faders: [...w.inFaders.values(), oldOut], fade };
   w.outgoing.add(old);
 
   const dropped = [...w.ins.keys()].filter((port) => !ins.has(port));
@@ -43,13 +73,10 @@ export function replaceDef(
     w.ins.set(port, gain);
     w.inFaders.set(port, inFaders.get(port)!);
   }
-  const oldOut = w.outFader;
   w.outFader = outFader;
-  // One clock reading for both sides of the crossfade: read apart, the clock can cross a render
-  // quantum between them, and the two faders would sum below unity for most of the fade.
-  const now = ctx.currentTime;
   for (const f of inFaders.values()) f.open(0, undefined, now);
-  outFader.open(ms, undefined, now);
+  if (w.outgoing.size === 1) outFader.open(ms, undefined, now);
+  else outFader.openAlong(openingAgainst(w.outgoing, now));
   w.run = createRun(next);
 
   // Every close and the start are tried whatever a hook run along the way throws, then the first error is rethrown:
@@ -64,7 +91,7 @@ export function replaceDef(
       } finally {
         hooks.onSettle();
       }
-    }, now),
+    }, now, from),
     hooks.start,
   ], (step) => step());
 }
