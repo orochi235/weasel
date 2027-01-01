@@ -129,8 +129,8 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
   const placing = stagedPlacing(sc, tree, layouts, reads, lock);
   const resolveLayout: SceneMutators<unknown, string, unknown>['resolveLayout'] =
     (key) => sc.registry.layout ? getOwn(sc.registry.layout, key) : undefined;
-  const removeNodes = (ids: readonly string[], keep?: readonly string[]) => {
-    placing.remove(ids, keep).forEach(content.forget);
+  const removeNodes = (ids: readonly string[], keep?: readonly string[], undoInsert?: boolean) => {
+    placing.remove(ids, keep, undoInsert).forEach(content.forget);
     narrow();
   };
   const adapter: SceneMutators<unknown, string, unknown> & {
@@ -180,6 +180,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     setSelection: (ids) => { selection = legal(ids); },
     removeNode: (id) => removeNodes([id]),
     removeNodes,
+    insertNodes: placing.insertNodes,
     insertNode: placing.insert,
   };
   return { adapter, written: content.written, metLock: lock.met, settle: content.settle, getNode, update, orders };

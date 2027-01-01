@@ -53,6 +53,8 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;
+  /** Node ids selected in the view, for level-of-detail rungs that keep selected children. */
+  selected?: readonly string[];
   /** The nodes the page hides from the worker this frame (`alphaFor` answering 0) to paint their ghosts itself, each
    *  with the alpha it has as committed: what a color sample of this frame reads it at. Sent when it changes. */
   ghosts?: readonly (readonly [string, number])[];
@@ -204,6 +206,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const due = createEmitter();
   let stopped = false;
   let timing: import('../wire/protocol').WorkerFrameTiming | undefined;
+  let sceneEpoch = 0;
   let skips: ReturnType<typeof createLodSkips> | null = null;
   const warnOnce = onceEach();
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
@@ -258,7 +261,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       // Even from a frame that timed out: what it took in need not go again.
       if (msg.taken !== undefined) frameSync.taken(msg.taken);
       // Only a frame that painted says what the worker drew: before one, there is no record.
-      if (msg.painted) (skips ??= createLodSkips()).apply(msg.lod);
+      if (msg.painted && (msg.sceneEpoch ?? 0) === sceneEpoch) (skips ??= createLodSkips()).apply(msg.lod);
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
       if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
@@ -290,7 +293,10 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       const clockMoved = 'clock' in next && next.clock !== inputs.clock;
       inputs = { ...inputs, ...next };
       if (!inputs.timed || sceneMoved) timing = undefined;
-      if (sceneMoved) frames.forgetScene();
+      if (sceneMoved) {
+        sceneEpoch = frames.replaceScene();
+        skips = null;
+      }
       if (sceneMoved || clockMoved) watch();
       // The last frame's time stands on the old clock's timeline, or the page's.
       if (clockMoved) frameSync.resume(stampOf(timeNow));

@@ -50,6 +50,16 @@ describe('planLayerSample', () => {
     expect(plan.commands.flatMap((c) => (c.kind === 'group' ? c.children : [c]))).toEqual([near]);
   });
 
+  it('uses the rounded backing-store density along each axis', () => {
+    const plan = planLayerSample({
+      layers: [screenLayer([])],
+      ...at(80.1, 4.75),
+      dims: { width: 101, height: 10, dpr: 1.25 },
+    })!;
+    expect(plan.window.x + plan.center.x).toBe(99);
+    expect(plan.window.y + plan.center.y).toBe(6);
+  });
+
   it('samples the last backing column for a point in the last CSS pixel when the backing size rounds down', () => {
     const plan = planLayerSample({
       layers: [screenLayer([])],

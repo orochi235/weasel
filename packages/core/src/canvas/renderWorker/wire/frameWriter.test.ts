@@ -187,3 +187,37 @@ describe('a frame whose write throws', () => {
     expect(write().view).toBeUndefined();
   });
 });
+
+it('sends the selection by value, including a clear and a resend after a lost frame', () => {
+  const { page } = pair();
+  const writer = createFrameWriter();
+  const selected = ['a'];
+  const write = () => writer.write({ scene: page as unknown as AnyScene, view: VIEW, width: 10, height: 10, selected });
+  const initial = write();
+  expect(initial.selected).toEqual(['a']);
+  expect(write()).not.toHaveProperty('selected');
+  selected.splice(0, 1, 'g');
+  expect(initial.selected).toEqual(['a']);
+  expect(write().selected).toEqual(['g']);
+  writer.lost();
+  expect(write().selected).toEqual(['g']);
+  selected.length = 0;
+  expect(write().selected).toEqual([]);
+});
+
+it('identifies a scene replacement on reset and retains its identity after a lost reply', () => {
+  const writer = createFrameWriter();
+  const first = pair().page as unknown as AnyScene;
+  const replacement = pair().page as unknown as AnyScene;
+  const write = (scene: AnyScene) => writer.write({ scene, view: VIEW, width: 10, height: 10 });
+  expect(write(first).sceneEpoch).toBeUndefined();
+  writer.lost();
+  expect(write(first).sceneEpoch).toBeUndefined();
+  const epoch = writer.replaceScene();
+  const reset = write(replacement);
+  expect(reset.scene?.reset).toBeTruthy();
+  expect(reset.sceneEpoch).toBe(epoch);
+  expect(write(replacement).sceneEpoch).toBeUndefined();
+  writer.lost();
+  expect(write(replacement).sceneEpoch).toBe(epoch);
+});

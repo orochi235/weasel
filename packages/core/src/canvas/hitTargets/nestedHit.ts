@@ -151,7 +151,7 @@ function nestedSource<TNode extends { id: string }, TPose>(
     layerIsPainted,
     derivedPathOf: (node, pose) => {
       const path = pathOf(node.id);
-      return path === null || pose === undefined ? path : withoutInheritedFrame(path, pose, getPose(node.id));
+      return path == null || pose === undefined ? path : withoutInheritedFrame(path, pose, getPose(node.id));
     },
   };
   return { source, gates };

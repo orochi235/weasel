@@ -3,7 +3,7 @@ import type { Stroke } from '@weasel-js/paint';
 import type { NodeInkCtx } from 'canvas/shapeTrait/NodeShape';
 import type { RectPose } from 'core/scene/types';
 import { SHAPE_PAINTER } from './shapePainter';
-import { groupBoxDrawnBounds } from './groupBoxPainter';
+import { groupBoxDrawnBounds, paintGroupBox, paintsGroupBox } from './groupBoxPainter';
 
 const PAINT = { color: '#000' };
 const BOX: RectPose = { x: 0, y: 0, width: 100, height: 60 };
@@ -12,6 +12,22 @@ const shapeBox = (shape: string, stroke: Stroke, ctx: NodeInkCtx = { scale: 1 },
   SHAPE_PAINTER.drawnBounds!({ data: { shape, stroke } } as never, pose, ctx)!;
 
 describe('a group box border', () => {
+  const marker = { key: 'group-box-head', size: 5, drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: { color: '#f00' } } };
+  const cases: [Stroke, boolean][] = [
+    [{ width: 4, markerStart: marker }, false],
+    [{ width: 4, markerEnd: marker }, false],
+    [{ width: 4, markerMid: marker }, true],
+    [{ width: 4, markerMid: { key: 'missing-group-box-head', size: 5 } }, false],
+    [{ paint: PAINT, width: 4, dash: [Infinity, 1] }, false],
+    [{ paint: PAINT, width: 4, align: 'inner' }, true],
+  ];
+  it.each(cases)('agrees on whether a border has ink (%j)', (border, visible) => {
+    const node = { data: { border } };
+    expect(paintsGroupBox(node.data, BOX)).toBe(visible);
+    expect(paintGroupBox(node, BOX).length > 0).toBe(visible);
+    expect(groupBoxDrawnBounds(node, BOX, { scale: 1 }) !== null).toBe(visible);
+  });
+
   it('reaches as far as the same stroke on a rect shape, marker heads included', () => {
     const border: Stroke = { paint: PAINT, width: 2, markerMid: { key: 'dot', size: 6 } };
     const group = groupBoxDrawnBounds({ data: { border } }, BOX, { scale: 1 })!;

@@ -31,8 +31,9 @@ function makeAdapter(nodes: { id: NodeId; path: Path }[]): {
   let nextId = 1;
   const idx = new Map(nodes.map((n, i) => [n.id, i]));
   const paths = new Map(nodes.map((n) => [n.id, n.path]));
+  const live = new Map<string, { id: string }>(nodes.map((n) => [n.id, n]));
   const adapter: BooleansAdapter = {
-    ...rootsTree(),
+    ...rootsTree([], (id) => live.get(id)),
     getSelection: () => nodes.map((n) => n.id),
     getWorldPath: (id) => paths.get(id),
     compareZ: (a, b) => (idx.get(a) ?? 0) - (idx.get(b) ?? 0),
@@ -43,8 +44,8 @@ function makeAdapter(nodes: { id: NodeId; path: Path }[]): {
       (node as any).producedBy = producedBy;
       return node;
     },
-    insertNode: (node) => state.inserted.push(node as any),
-    removeNode: (id) => state.removed.push(id),
+    insertNode: (node) => { live.set(node.id, node); state.inserted.push(node as any); },
+    removeNode: (id) => { live.delete(id); state.removed.push(id); },
     setSelection: (ids) => { state.selection = ids; },
     applyOps: (ops, label) => {
       state.batches.push({ ops, label: label ?? '' });
@@ -78,7 +79,7 @@ describe('applyBooleanOp', () => {
       { id: fullA.id, path: fullA.path },
       { id: fullB.id, path: fullB.path },
     ]);
-    h.adapter.getNode = (id) => (id === fullA.id ? fullA : id === fullB.id ? fullB : undefined);
+    h.adapter.getNode = (id) => (h.state.removed.includes(id) ? undefined : id === fullA.id ? fullA : id === fullB.id ? fullB : undefined);
     applyBooleanOp(h.adapter, 'union');
     const deleteOps = h.state.batches[0].ops.filter((o) => o.label === undefined || !('insert' in o));
     // Invert each delete op and apply — should restore the full object.

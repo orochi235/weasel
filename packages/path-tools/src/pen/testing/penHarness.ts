@@ -107,7 +107,7 @@ function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void, layer
   // this, the way the scene would.
   const inserted: Array<{ id: string; pose: Pose }> = [];
   const opTarget = {
-    ...rootsTree(),
+    ...rootsTree([], (id) => scene.get(asNodeId(id))),
     insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); putPath(scene, node.id, node.pose.path); },
     removeNode: (id: string) => { scene.remove(asNodeId(id)); },
     setSelection,

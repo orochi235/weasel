@@ -80,7 +80,7 @@ function buildSceneIndex(scene: SnapScene, also?: SnapGeometry): SceneSnapIndex 
     drawnBoundsScene(scene).derivedPathOf?.(node.id, pose) ?? null;
   let clipPathOf: ReturnType<typeof scenePaintPathOf<unknown, string, unknown>> | undefined;
   const placementsOf = snapPlacementsOf(scene, poseOf, (node, pose) =>
-    showsComputedPath(scene, node) ? (clipPathOf ??= scenePaintPathOf(scene))(node, pose) : null, shapes);
+    showsComputedPath(scene, node) ? (clipPathOf ??= scenePaintPathOf(scene))(node, pose) : undefined, shapes);
 
   const add = (id: NodeId, g: NodeSnapGeometry, placement?: SnapPlacement): void => {
     const n = paths.length;

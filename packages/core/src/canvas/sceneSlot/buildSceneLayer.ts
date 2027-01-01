@@ -48,7 +48,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  it imposes on its subtree — `drawOne`'s `ctx` carries the derived path a
    *  node *paints*, this one the clip it *imposes*. A scene-aware caller
    *  supplies it; left out, both are resolved off the adapter. */
-  derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
+  derivedPathOf?: (obj: TNode, pose: TPose) => Path | null | undefined;
   /** The clip the scene shows at the node's painted pose and layer scale. */
   clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
   /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */

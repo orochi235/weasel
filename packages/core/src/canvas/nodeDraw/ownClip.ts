@@ -19,7 +19,7 @@ export function clipOutline<TPose>(
   shapes?: NodeShapes,
   scale?: number,
 ): Path | null {
-  return clipOutlineBy(node, pose, () => findShapeSilhouette(node, pose, { derivedPath: derived?.() ?? null, shapes, scale }));
+  return clipOutlineBy(node, pose, () => findShapeSilhouette(node, pose, { derivedPath: derived?.(), shapes, scale }));
 }
 
 /** The clip a node imposes on its children, or null when it imposes none:

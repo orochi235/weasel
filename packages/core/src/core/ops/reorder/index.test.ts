@@ -1,3 +1,4 @@
+import type { OrderedAdapter } from 'core/adapters/types';
 import { describe, expect, it } from 'vitest';
 import { createReorderOp, createMoveToIndexOp, type ReorderDirection } from './index';
 import { createSetChildOrderOp, fitOrder } from './setChildOrder';
@@ -280,4 +281,17 @@ describe('reorder inverses restore the order they replaced', () => {
     expect(fitOrder(['a', 'b'], ['y', 'b', 'a'])).toEqual(['y', 'a', 'b']);
     expect(fitOrder(['a', 'b', 'c'], ['c', 'a'])).toEqual(['a', 'c']);
   });
+});
+
+it('reorders a flat store using the OrderedAdapter methods', () => {
+  let order = ['a', 'b'];
+  const adapter: OrderedAdapter = {
+    getParent: () => null,
+    getChildren: () => order.slice(),
+    setChildOrder: (_parent, ids) => { order = ids; },
+  };
+  createReorderOp({ ids: ['a'], direction: 'forward' }).apply(adapter);
+  expect(order).toEqual(['b', 'a']);
+  createMoveToIndexOp({ ids: ['b'], parentId: null, index: 1 }).apply(adapter);
+  expect(order).toEqual(['a', 'b']);
 });

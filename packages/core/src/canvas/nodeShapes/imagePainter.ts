@@ -1,5 +1,5 @@
 import {
-  linePath, poseLinearOf, type Rect, type Scale2
+  linePath, poseFrameOf, type Rect, type Scale2
 } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
@@ -31,7 +31,7 @@ export function drawnSize(
   viewScale?: Scale2,
 ): ImageRasterSize | undefined {
   if (!(pixelScale && pixelScale > 0)) return undefined;
-  const [a, b, c, d] = poseLinearOf(pose) ?? [1, 0, 0, 1];
+  const [a, b, c, d] = poseFrameOf(pose) ?? [1, 0, 0, 1];
   const largest = viewScale && Math.max(Math.abs(viewScale.x), Math.abs(viewScale.y));
   const x = largest && viewScale ? pixelScale * (viewScale.x / largest) : pixelScale;
   const y = largest && viewScale ? pixelScale * (viewScale.y / largest) : pixelScale;

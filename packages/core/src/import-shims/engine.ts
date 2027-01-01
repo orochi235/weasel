@@ -37,7 +37,7 @@ export type { Dims, LayerDims } from '../core/layers/dims';
 export type { HeldModifiers } from '../core/modifierState';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { PlacedNode } from '../core/ops/cascade';
-export type { InsertArgs, InsertOp } from '../core/ops/create';
+export type { InsertArgs, InsertBatch, InsertOp } from '../core/ops/create';
 export { createHistory } from '../core/ops/createHistory';
 export type { CreateHistoryOptions } from '../core/ops/createHistory';
 export type { DeleteArgs } from '../core/ops/delete';

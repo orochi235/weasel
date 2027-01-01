@@ -36,10 +36,10 @@ function makeScene(op?: string) {
   return { scene, group, back, front };
 }
 
-const pathOf = (scene: Scene<Data, 'main', RectPose>, id: NodeId): Path | null =>
+const pathOf = (scene: Scene<Data, 'main', RectPose>, id: NodeId): Path | null | undefined =>
   sceneDerivedPathOf(scene)(scene.get(id)!);
 
-const covers = (path: Path | null, x: number, y: number) => path !== null && pathContainsPoint(path, x, y);
+const covers = (path: Path | null | undefined, x: number, y: number) => path != null && pathContainsPoint(path, x, y);
 
 function paths(cmds: readonly DrawCommand[]): Path[] {
   const out: Path[] = [];

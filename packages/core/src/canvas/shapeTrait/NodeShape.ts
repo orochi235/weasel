@@ -141,10 +141,8 @@ export function findShapeSilhouette<TData, TPose>(
   // `SILHOUETTE_SLOT`'s key is (node, pose, data) and cannot see
   // `ctx.derivedPath` — the same reason `kit:derived` skips the paint memo.
   // Memoizing here would serve one caller's silhouette to a caller that
-  // passed a different path. Only an actual path skips it: a scene-backed
-  // source answers `null` for every ordinary node, and treating that as a
-  // reason to bypass would retire the memo for the whole scene.
-  if (ctx?.derivedPath != null) return build();
+  // passed a different path or the empty result of a derivation.
+  if (ctx?.derivedPath !== undefined) return build();
   // A painter whose outline moves with something the node does not show — faces landing, the
   // view scale — has its silhouette checked against each as it was built.
   const shapes = ctx?.shapes ?? defaultNodeShapes;
@@ -197,7 +195,7 @@ export function findShapeOverflow<TData, TPose>(
   pose: TPose,
   ctx?: NodeSilhouetteCtx,
 ): Bounds | null {
-  if (node.kind === 'group' || ctx?.derivedPath != null) return null;
+  if (node.kind === 'group' || ctx?.derivedPath !== undefined) return null;
   const painter = findNodeShape(node, ctx?.shapes);
   if (!mayOverflow(painter)) return null;
   if (painter!.overflowBounds === undefined) {

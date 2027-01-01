@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { removeKeeping } from './cascade';
+import { createInsertOp } from './create';
 import { createDeleteOp } from './delete';
 import { defaultOpRegistry } from './registry';
 import { createHistory } from './createHistory';
@@ -160,7 +162,7 @@ describe('createDeleteOp', () => {
     op.apply(adapter as never);
     expect((op.args as { cascaded?: unknown }).cascaded).toEqual([]);
     op.invert().apply(adapter as never);
-    expect(insertNode.mock.calls).toEqual([[node, 0]]);
+    expect(insertNode).not.toHaveBeenCalled();
   });
 });
 
@@ -186,13 +188,33 @@ describe('createDeleteOp over nodes that store no parent', () => {
     expect(children).toEqual(['a', 'b', 'c']);
   });
 
+  it('passes the captured parent to a store that keeps parent links outside the node record', () => {
+    const g = { id: 'g' }, c = { id: 'c' };
+    const nodes = new Map([['g', g], ['c', c]]);
+    const parents = new Map<string, string | null>([['g', null], ['c', 'g']]);
+    const adapter = {
+      getNode: (id: string) => nodes.get(id),
+      getChildren: (parent: string | null) => [...parents].filter(([, p]) => p === parent).map(([id]) => id),
+      removeNode: () => { nodes.clear(); parents.clear(); },
+      insertNode: (node: { id: string }, _index?: number, _fnKeys?: unknown, parent?: string | null) => {
+        nodes.set(node.id, node);
+        parents.set(node.id, parent ?? null);
+      },
+    };
+    const op = createDeleteOp({ node: g });
+    op.apply(adapter);
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.invert().apply(adapter);
+    expect(adapter.getChildren(null)).toEqual(['g']);
+    expect(adapter.getChildren('g')).toEqual(['c']);
+  });
+
   it('captures the subtree once, parent first', () => {
     const order: Record<string, string[]> = { ROOT: ['g'], g: ['c1', 'c2'] };
     const nodes = new Map(['g', 'c1', 'c2'].map((id) => [id, { id }]));
     const adapter = {
       getNode: (id: string) => nodes.get(id),
       getChildren: (parentId: string | null) => (order[parentId ?? 'ROOT'] ?? []).slice(),
-      removeNode: () => {},
+      removeNode: () => { nodes.clear(); },
     };
     const op = createDeleteOp<{ id: string }>({ node: { id: 'g' } });
     op.apply(adapter);
@@ -286,11 +308,27 @@ describe('createDeleteOp — slot anchoring', () => {
     expect([...adapter.nodes.keys()]).toEqual(['a']);
   });
 
-  it('still removes through an adapter that reads no cascade, whatever its getNode says', () => {
-    const removes: string[] = [];
-    const adapter = { getNode: () => undefined, getChildren: () => [], removeNode: (id: string) => { removes.push(id); } };
-    createDeleteOp<Obj>({ node: leaf('a', 1), index: 0 }).apply(adapter as never);
-    expect(removes).toEqual(['a']);
+  it('leaves the seed alone when the alternate root is absent', () => {
+    const node = leaf('a', 1);
+    const adapter = makeAdapter([node]);
+    const op = createDeleteOp({ node, roots: ['b'] });
+    expect(op.apply(adapter)).toBe('noop');
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.invert().apply(adapter);
+    expect(adapter.removes).toEqual([]);
+    expect([...adapter.nodes.values()]).toEqual([node]);
+  });
+
+  it.each(['missing', 'kept', 'already removed'] as const)('undoes a %s root to nothing, including after serialization', (state) => {
+    const node = leaf('a', 1);
+    const adapter = makeAdapter(state === 'missing' ? [] : [node]);
+    const op = createDeleteOp({ node, ...(state === 'kept' ? { keep: ['a'] } : {}) });
+    if (state === 'already removed') op.apply(adapter);
+    adapter.removes.length = 0;
+    expect(op.apply(adapter)).toBe('noop');
+    expect(adapter.removes).toEqual([]);
+    op.invert().apply(adapter);
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.invert().apply(adapter);
+    expect([...adapter.nodes.keys()]).toEqual(state === 'kept' ? ['a'] : []);
   });
 
   it('deletes a dependent its anchor\'s delete already took, in one batch, and undo brings both back', () => {
@@ -309,6 +347,19 @@ describe('createDeleteOp — slot anchoring', () => {
 });
 
 describe('createDeleteOp anchors every detached node it takes', () => {
+  it('restores a root before a sibling already put back by another edit', () => {
+    const s = makeScene();
+    const a = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'a' } });
+    const b = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'b' }, dependsOn: [a] });
+    const c = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'c' } });
+    const m = sceneMutators(s);
+    const op = createDeleteOp({ node: m.getNode(a)! });
+    op.apply(m);
+    s.add({ id: b, index: 0, kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'b' }, dependsOn: [a] });
+    op.invert().apply(m);
+    expect(s.roots).toEqual([a, b, c]);
+  });
+
   it('puts a cascaded dependent back before the sibling that followed it, after another root left', () => {
     const s = makeScene();
     const add = (label: string, dependsOn?: string[]) => s.add({
@@ -387,5 +438,48 @@ describe('createDeleteOp on an adapter that removes only the subtree', () => {
     expect(second.apply(adapter as never)).toBe('noop');
     history.undo();
     expect(adapter.getChildren('g')).toEqual(['c', 'd']);
+  });
+});
+
+describe('single-node cascade removal', () => {
+  it('undoes every explicitly inserted node even where removal leaves children', () => {
+    const adapter = makeAdapter();
+    adapter.removeNode = (id) => { adapter.nodes.delete(id); };
+    const group = leaf('g', 0);
+    const child = leaf('c', 1, 'g');
+    const op = createInsertOp({ node: group, cascaded: [{ node: group, index: 0 }, { node: child, index: 0 }] });
+    op.apply(adapter);
+    op.invert().apply(adapter);
+    expect([...adapter.nodes.keys()]).toEqual([]);
+  });
+
+  it('restores earlier removals when a later root refuses', () => {
+    const adapter = makeAdapter([leaf('a', 0), leaf('b', 1)]);
+    const remove = adapter.removeNode;
+    adapter.removeNode = (id) => {
+      if (id === 'a') throw new Error('locked');
+      remove(id);
+    };
+    expect(() => removeKeeping(adapter, ['a', 'b'], new Set())).toThrow('locked');
+    expect(adapter.getChildren(null)).toEqual(['a', 'b']);
+  });
+
+  it('puts back the full kept branch and forwards its function keys', () => {
+    const adapter = makeAdapter([leaf('source', 0), leaf('g', 1), leaf('c', 2, 'g')]);
+    const store = {
+      ...adapter,
+      getRemovalClosure: (_ids: readonly string[], keep?: readonly string[]) =>
+        keep?.includes('g') ? ['source'] : ['source', 'g', 'c'],
+      removeNode(id: string) { adapter.removeNode(id); adapter.removeNode('g'); },
+      insertNode: vi.fn(adapter.insertNode),
+      getFnKeys: () => [{ id: 'g' }],
+    };
+    const keep = new Set(['g']);
+    expect(() => removeKeeping({ ...store, insertNode: undefined }, ['source'], keep)).toThrow('insertNode');
+    expect(adapter.removes).toEqual([]);
+    removeKeeping(store, ['source'], keep);
+    expect(adapter.getChildren(null)).toEqual(['g']);
+    expect(adapter.getChildren('g')).toEqual(['c']);
+    expect(store.insertNode).toHaveBeenCalledWith(leaf('g', 1), undefined, { id: 'g' }, null);
   });
 });
