@@ -144,10 +144,15 @@ export const request = (x: number): LensSourceRequest<ForgeComparison> => ({
 
 export const shown = (slot: HTMLElement) => slot.querySelector('canvas')?.hasAttribute('data-shown') ?? false;
 
-/** Decodes a fake capture to a stand-in bitmap naming it; undo with `vi.unstubAllGlobals()`. */
+let stubbed = 0;
+
+/** Decodes a fake capture to a stand-in bitmap naming it; undo with `vi.unstubAllGlobals()`. A bitmap is closed on a
+ *  later timer turn, so one left by an earlier test can close during this one: `closed` lists only this stubbing's. */
 export function stubBitmaps() {
   closed.length = 0;
+  stubbed += 1;
+  const mine = stubbed;
   vi.stubGlobal('createImageBitmap', async (blob: { label: string }) => ({
-    width: 100, height: 100, from: blob.label, close: () => { closed.push(blob.label); },
+    width: 100, height: 100, from: blob.label, close: () => { if (mine === stubbed) closed.push(blob.label); },
   }) satisfies Bitmap);
 }
