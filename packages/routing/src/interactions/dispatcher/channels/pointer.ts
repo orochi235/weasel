@@ -152,7 +152,7 @@ function createRecognizer(
   /** The pointer whose press, just dispatched, opened a keymap level: a leader, which spends its press. */
   let leaderPress: number | null = null;
   const dispatch = (ev: InputEvent): 'handled' | 'unhandled' => {
-    if (hold.viewClosed()) return 'unhandled';
+    if (ev.kind === 'longpress' || ev.kind === 'contextmenu') return hold.inFiringView(() => touch.dispatch(ev));
     if (ev.kind !== 'pointerdown' || !('stage' in ev) || ev.stage !== 'press') return touch.dispatch(ev);
     const before = core.keymaps()?.openings?.();
     const result = touch.dispatch(ev);

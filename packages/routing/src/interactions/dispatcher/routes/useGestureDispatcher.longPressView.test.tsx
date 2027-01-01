@@ -3,6 +3,7 @@
  * another view. It still belongs to the view its press went down in.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createLongPressStore } from '@weasel-js/gestures';
 import { act, render } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
 import { useGestureDispatcher, type DispatcherViewTarget } from '../useGestureDispatcher';
@@ -34,7 +35,7 @@ function pinningResolver() {
   };
 }
 
-function mount(rootTakesDrags = false): { canvas: Element; pastedOn: () => string[]; held: () => { on: string; kind: string; viewId: string | null | undefined }[] } {
+function mount(rootTakesDrags = false): { canvas: Element; closePanel: () => void; longPress: ReturnType<typeof createLongPressStore>; pastedOn: () => string[]; held: () => { on: string; kind: string; viewId: string | null | undefined }[] } {
   const root = createDispatcher();
   const panel = createDispatcher();
   const seen: { on: string; ev: InputEvent; ctx: DispatcherContext }[] = [];
@@ -50,12 +51,15 @@ function mount(rootTakesDrags = false): { canvas: Element; pastedOn: () => strin
     affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
   };
   const resolver = pinningResolver();
+  const longPress = createLongPressStore();
+  let panelOpen = true;
   function Mount(): ReactNode {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const registry = useActionsRegistry();
     useGestureDispatcher({
       canvasRef, actions: registry!, entriesById: new Map(), dispatcher: root,
-      views: { targets: () => [target], resolver },
+      views: { targets: () => panelOpen ? [target] : [], resolver },
+      longPress: { state: longPress },
     });
     return <canvas ref={canvasRef} data-testid="c" />;
   }
@@ -69,6 +73,8 @@ function mount(rootTakesDrags = false): { canvas: Element; pastedOn: () => strin
   const canvas = document.querySelector('[data-testid="c"]')!;
   return {
     canvas,
+    closePanel: () => { panelOpen = false; },
+    longPress,
     pastedOn: () => seen.filter((s) => s.ev.kind === 'paste').map((s) => s.on),
     held: () => seen
       .filter((s) => s.ev.kind === 'longpress' || s.ev.kind === 'contextmenu')
@@ -94,6 +100,22 @@ const IN_PANEL = [
 ];
 
 describe('a long-press that fires after another pointer moved in a different view', () => {
+  it.each([false, true])('rechecks the press view after notifying the hold store, closed: %s', (closed) => {
+    const { canvas, held, longPress, closePanel } = mount();
+    pressInPanelThenHoverRoot(canvas);
+    const unsubscribe = longPress.subscribe(() => {
+      if (longPress.get()) return;
+      if (closed) closePanel();
+      canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 2, pointerType: 'mouse', clientX: 50 }));
+    });
+    try {
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(held()).toEqual(closed ? [] : IN_PANEL);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it('dispatches on the view the press went down in when its timer fires', () => {
     const { canvas, held } = mount();
     pressInPanelThenHoverRoot(canvas);
