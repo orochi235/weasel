@@ -171,11 +171,8 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
   live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
-  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way. `todo/wgsl-parser` is merged and can be deleted.
-- **Sent for a batch on 2026-12-31, about 21:25, from `todo/2026-12-31`:** the theme editor's two Inspect fixes, the loupe's Token chain with its lost-shorthand fix
-  (f52b96077c: the source reader is now `writtenBlock` in `@weasel-js/svg`, which the theme editor uses too), and the paint-kind programs branch, reviewed and merged in
-  946ffa7375. Root typecheck, eslint, their unit and browser tests, `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed. `WeaselRenderer.ts` is at 508
-  lines, over the size limit, which is advisory. When it lands, push the landed sha and delete `todo/paint-kind-programs` with `.worktrees/todo-agent`.
+  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
+- Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
 - **The next batch, `todo/ready-31g`** (2026-12-31): the CSF `useArgs` entry (1fba8015d3) and the guide's short pages no longer scrolling (773e812211). Forge's unit and browser
   tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
   pages with the rule injected, and shows on the site once `main` is pushed.
