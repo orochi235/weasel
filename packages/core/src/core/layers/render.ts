@@ -146,19 +146,21 @@ function walkLayers<TData>(
       continue;
     }
     if (!run) {
-      if (bracketed.has(group)) {
-        warnLayersOnce(
-          `[weasel] layer group "${group.id}" is not one run — another layer is drawn ` +
-          'between its members, so it composites as more than one pass over more than ' +
-          'one buffer. Move its members together in the layer order.',
-        );
-      }
-      bracketed.add(group);
       run = { group, children: [], buildMs: 0, draws: false };
     }
     run.buildMs += buildMs;
     if (spans) (run.members ??= []).push({ id: layer.id, buildMs });
     if (draws) {
+      if (!run.draws) {
+        if (bracketed.has(group)) {
+          warnLayersOnce(
+            `[weasel] layer group "${group.id}" is not one run — another layer is drawn ` +
+            'between its members, so it composites as more than one pass over more than ' +
+            'one buffer. Move its members together in the layer order.',
+          );
+        }
+        bracketed.add(group);
+      }
       run.draws = true;
       for (const c of cmds) run.children.push(c);
     }
