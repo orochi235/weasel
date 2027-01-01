@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { PropertyControl, PropertyField } from '../PropertyField';
 
+import type { PropertyEnumFieldProps } from '../controls/fieldTypes';
+import { PropertyReadout } from './PropertyReadout';
+
 afterEach(cleanup);
 
 const noop = () => {};
@@ -90,4 +93,17 @@ describe('a read-only field', () => {
     render(<PropertyControl kind="font-weight" name="Weight" value={700} readOnly onChange={noop} />);
     expect(shown('Weight')).toBe('700 Bold');
   });
+});
+
+
+it('accepts typed enum fields and can display an enum without an edit handler', () => {
+  const align: PropertyEnumFieldProps<'left' | 'right'> = {
+    kind: 'enum',
+    value: 'right',
+    options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }],
+    onChange: (_next) => {},
+  };
+  render(<><PropertyReadout {...align} name="Align" /><PropertyReadout kind="boolean" value={true} name="Snap" /></>);
+  expect(shown('Align')).toBe('Right');
+  expect(shown('Snap')).toBe('On');
 });

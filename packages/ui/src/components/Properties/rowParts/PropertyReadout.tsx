@@ -11,6 +11,9 @@ import s from './PropertyReadout.module.css';
 import { attachesUnit, UnitSuffix } from '../controls/unitSuffix';
 import { useFieldControl } from '../../Field/fieldSemantics';
 
+type EditCallback = 'onChange' | 'onInput' | 'onCancel' | 'onClear' | 'onOffset' | 'onUnitChange' | 'onAlphaChange' | 'onAlphaInput';
+type ReadoutProps<P> = P extends unknown ? Omit<P, EditCallback> & Partial<Pick<P, Extract<keyof P, EditCallback>>> : never;
+
 /**
  * A field shown as its value and nothing to edit it with: what a `readOnly`
  * field draws in place of its control. The words are the ones the control
@@ -18,7 +21,8 @@ import { useFieldControl } from '../../Field/fieldSemantics';
  * a color as a swatch beside its hex — so it reads as a value, not a control
  * someone switched off.
  */
-export function PropertyReadout(p: PropertyControlProps) {
+export function PropertyReadout<T extends string = string>(props: ReadoutProps<PropertyControlProps<T>>) {
+  const p = props as unknown as ReadoutProps<PropertyControlProps>;
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const base = p.kind === 'number' || p.kind === 'quantity' ? `${s.readout} ${s.number}` : s.readout;
   return (
@@ -28,7 +32,7 @@ export function PropertyReadout(p: PropertyControlProps) {
   );
 }
 
-function readoutBody(p: PropertyControlProps): ReactNode {
+function readoutBody(p: ReadoutProps<PropertyControlProps>): ReactNode {
   if (p.mixed) return <span className={s.none}>Mixed</span>;
   if (p.unset) return none();
   switch (p.kind) {
@@ -73,7 +77,7 @@ function none(): ReactNode {
 }
 
 /** A number as its editable field would show it, in the same locale. */
-function NumberText(p: PropertyNumberFieldProps): ReactNode {
+function NumberText(p: ReadoutProps<PropertyNumberFieldProps>): ReactNode {
   const locale = useFieldLocale();
   if (typeof p.value !== 'number' || Number.isNaN(p.value)) return none();
   // `format` is a slider readout's text; a typed field never reads it.
