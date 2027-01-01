@@ -13,8 +13,9 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 
 Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**In flight: batch 2027-01-01c**, branch `batch/2027-01-01c` in this worktree, whole run on d663bd9102 (the commit in `~/.local/state/weasel-batch-0101c/sha`; later commits on the
-branch are this file). It carries 15307fe5d1 from the todo pass: a canvas past the GPU's size limit draws at a density that fits. `run.sh` there runs the checks, then the whole run, detached;
+**In flight: batch 2027-01-01c**, branch `batch/2027-01-01c` in this worktree, whole run on be92db7f3c (the commit in `~/.local/state/weasel-batch-0101c/sha`; later commits on the
+branch are this file). It is the second run: the first, on d663bd9102, timed out in four browser files (labkit's `LabLightbox`, guide-stoat's `26-text`, chart's `pipeline` and `audio`) on teitou while a
+scour landing ran there, and each passed alone on that commit. If one fails again on a quiet node, suspect the batch. It carries 15307fe5d1 from the todo pass: a canvas past the GPU's size limit draws at a density that fits. `run.sh` there runs the checks, then the whole run, detached;
 `batch.log` ends with `batch-exit:`. Green, land it as below and send the todo pass the landed sha, the tested sha, and the job ids: it is waiting to push. Red, fix it here.
 
 **Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, and 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children, and site's tests
