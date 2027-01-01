@@ -12,8 +12,9 @@ export interface FramePoint {
 
 /** Where a point on a shadow host lands in its open shadow tree, or null with nothing nearer to land on. */
 function intoShadow(host: Element, x: number, y: number): Element | null {
-  const inner = host.shadowRoot?.elementFromPoint?.(x, y) ?? null;
-  return inner === host ? null : inner;
+  const root = host.shadowRoot;
+  const inner = root?.elementFromPoint?.(x, y);
+  return inner && inner.getRootNode() === root ? inner : null;
 }
 
 /**
