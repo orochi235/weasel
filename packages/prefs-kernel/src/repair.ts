@@ -18,7 +18,7 @@ export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 const unwrappedNumbers = new WeakSet<object>();
 
 function storedNumber(stored: unknown): unknown {
-  if (!isPlainObject(stored) || unwrappedNumbers.has(stored)) return stored;
+  if (!isPlainObject(stored) || !Object.hasOwn(stored, '$infinity') || unwrappedNumbers.has(stored)) return stored;
   const keys = Object.keys(stored).length;
   if (keys === 1 && stored.$infinity === 1) return Infinity;
   if (keys === 1 && stored.$infinity === -1) return -Infinity;
