@@ -52,6 +52,16 @@ describe('hoverReports', () => {
     expect(sent[1]).toMatchObject({ view: 'A', ev: { off: true, crossed: true } });
   });
 
+  it('ends the hover at the last mapped point when mapping fails in the same view', () => {
+    const { reports, sent, at } = twoViews();
+    reports.hover(at(110));
+    reports.hover(at(199));
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ view: 'B', ev: { off: true, clientX: 110 } });
+    reports.hover(at(120));
+    expect(sent[2]!.ev).not.toHaveProperty('from');
+  });
+
   it('restores the current route when closing the old view reenters routing', () => {
     const { reports, sent, at, core, open } = twoViews();
     reports.hover(at(10));

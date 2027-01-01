@@ -78,7 +78,11 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     hover(at: Hover): boolean {
       const handled = settleCrossing(at);
       const next = factsAt(at);
-      if (!next) return handled;
+      if (!next) {
+        const ended = settle(at, null);
+        forget();
+        return handled || ended;
+      }
       const w = next.world;
       const from = sample && sameRoute(sample.view, next.view) ? { from: whereOf(sample.where) } : {};
       const held = pointersHeld() > 0 ? { held: true } : {};
