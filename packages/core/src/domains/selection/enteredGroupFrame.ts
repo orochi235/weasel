@@ -45,7 +45,7 @@ export function createEnteredGroupFrameLayer(opts: {
       const scale = [view.scale.x, 0, 0, view.scale.y, 0, 0] as const;
       const outlines: DrawCommand[] = (opts.outlinesOf?.(id, view) ?? []).map((p) => ({
         kind: 'path',
-        path: transformPath(translatePath(p, -view.x, -view.y), scale),
+        path: transformPath(translatePath(p, -view.x, -view.y), scale, { expandCorners: true }),
         stroke: { paint, width: FRAME_WIDTH },
       }));
       if (b === null) return outlines;

@@ -27,6 +27,13 @@ export interface DrawnOutlineReader<TPose> {
  *  reads them, in a one-screen-pixel stroke of the `'chrome'` overlay color at 40% opacity. The selection comes off the draw envelope. */
 export function useEffectSourcesLayer<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
+): RenderLayer<unknown> {
+  return useDrawnEffectSourcesLayer(scene);
+}
+
+/** @internal */
+export function useDrawnEffectSourcesLayer<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
   reader?: DrawnOutlineReader<TPose>,
 ): RenderLayer<unknown> {
   const sceneRef = useLatest(scene);

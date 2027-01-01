@@ -28,7 +28,7 @@ import type { EnabledPresets } from './features';
 import { useDispatcherOverlayLayer } from './useDispatcherOverlayLayer';
 import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
-import { useEffectSourcesLayer, type DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
+import { useDrawnEffectSourcesLayer, type DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Departures } from '../../animation/departures';
 import { useCanvasPoseTransitions } from '../../animation/poseTransition';
 import { useSceneSlotLayers } from './useSceneSlotLayers';
@@ -138,7 +138,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const departures = useCanvasPoseTransitions(scene, poseTransition, reflowTransition);
   const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures, capture: poseTransition?.exit !== undefined });
   const outlineReader = useDrawnOutlineReader(scene, merged.scene, args.planeOfNode);
-  const effectSourcesLayer = useEffectSourcesLayer(scene, outlineReader);
+  const effectSourcesLayer = useDrawnEffectSourcesLayer(scene, outlineReader);
   const gestureSlot = merged.dispatcherOverlay;
   const gestureStyle = gestureSlot && !isCustomEntry(gestureSlot) ? gestureSlot.style : undefined;
   const dispatcherOverlay = useDispatcherOverlayLayer({ dispatcher, ...(gestureStyle ? { style: gestureStyle } : {}) });

@@ -209,7 +209,7 @@ answer:
 3. **The kit's chrome**: the selection chrome's affordances, then the path anchors and their controls above them,
    walked with `hitAffordanceRegions` under the canvas's chrome-caps predicate.
 
-A kit chrome hit becomes this `AffordanceHit`:
+A kit chrome hit becomes this `AffordanceHit`. Registered-layer hits also lift the common scratch fields and carry the whole scratch as `payload`.
 
 | Field | Value |
 |---|---|
