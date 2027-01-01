@@ -6,9 +6,10 @@
 import type { Path } from '@weasel-js/geom';
 import { NodeOutlineError, type PathPaint, type NodeId } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
-import { resolveEntries, type BooleanEntry, type BooleanOpResult, type BooleansAdapter, type BooleansReads } from './booleans';
+import { resolveEntries, type BooleanEntry, type BooleanPreviewPiece, type BooleanOpResult, type BooleansAdapter, type BooleansReads } from './booleans';
+import { splitPiece } from './piecePaint';
 import { commitPieces, type BooleanCommitPiece } from './commit';
-import { resolveOperand, type BooleanOperand, type BooleanOpOptions } from './operands';
+import { resolveOperand, type BooleanOperand, type BooleanOpOptions, type BooleanPaintPart } from './operands';
 
 /** One selected node's operand. */
 export interface BooleanSource {
@@ -19,6 +20,10 @@ export interface BooleanSource {
   /** Set when a stroke went into `path`: what a piece standing in for this
    *  source wears. */
   paint?: PathPaint;
+  /** The source's painted regions, back to front, when it draws more than one paint. */
+  parts?: readonly BooleanPaintPart[];
+  paintBox?: BooleanOperand['paintBox'];
+  paintMap?: BooleanOperand['paintMap'];
 }
 
 /** What {@link resolveBooleanOperands} answers. */
@@ -48,7 +53,7 @@ export function resolveBooleanOperands(
   return {
     selection,
     options: { ...opts },
-    sources: entries.map(({ id, operand: { path, paint } }) => (paint ? { id, path, paint } : { id, path })),
+    sources: entries.map(({ id, operand }) => ({ id, ...operand })),
   };
 }
 
@@ -78,17 +83,31 @@ export function commitBooleanPieces(
     if (err instanceof NodeOutlineError) return { kind: 'failed', reason: 'outlines', error: err };
     throw err;
   }
-  const entries = operands.sources.map(({ id, path, paint }): BooleanEntry => ({
-    id,
-    operand: paint ? { path, paint } : { path },
-  }));
+  const entries = operands.sources.map(({ id, ...operand }): BooleanEntry => ({ id, operand }));
   if (!entries.every((e, i) => sameOperand(e.operand, current[i]))) return { kind: 'noop', reason: 'operands-changed' };
-  const resultIds = commitPieces(adapter, entries, pieces, label);
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const painted = pieces.flatMap((piece) => splitPiece(adapter, byId.get(piece.sourceId)!, piece.path, true)
+    .map((part) => ({ ...part, producedBy: piece.producedBy })));
+  const resultIds = commitPieces(adapter, entries, painted, label);
   return resultIds ? { kind: 'applied', resultIds } : { kind: 'noop', reason: 'refused' };
 }
 
+/** Paint-bearing pieces a custom Boolean commit makes from a path and its source. */
+export function previewBooleanPiece(adapter: BooleansReads, source: BooleanSource, path: Path): BooleanPreviewPiece[] {
+  const { id, ...operand } = source;
+  return splitPiece(adapter, { id, operand }, path, true);
+}
+
 function sameOperand(was: BooleanOperand, now: BooleanOperand | undefined): boolean {
-  return now !== undefined && samePath(was.path, now.path) && deepEqual(was.paint, now.paint, { undefinedAsAbsent: true });
+  if (now === undefined || !samePaintedPath(was, now)) return false;
+  return was.parts?.length === now.parts?.length &&
+    (was.parts?.every((part, i) => samePaintedPath(part, now.parts![i]!)) ?? true);
+}
+
+function samePaintedPath<T extends { path: Path }>(a: T, b: T): boolean {
+  const { path: ap, parts: _a, ...ar } = a as T & Pick<BooleanOperand, 'parts'>;
+  const { path: bp, parts: _b, ...br } = b as T & Pick<BooleanOperand, 'parts'>;
+  return samePath(ap, bp) && deepEqual(ar, br, { undefinedAsAbsent: true });
 }
 
 function samePath(a: Path, b: Path): boolean {

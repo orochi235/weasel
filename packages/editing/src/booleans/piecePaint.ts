@@ -1,7 +1,8 @@
 import { boundsOfPath, invert, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
-import { paintToBoundsUnits, paintToLocalUnits, type PathPaint } from '@weasel-js/core';
+import { paintToBoundsUnits, paintToLocalUnits, placedPaintThrough, type PathPaint } from '@weasel-js/core';
+import { pathSubtract, pathIntersect } from '@weasel-js/geom/booleans';
 import type { Paint } from '@weasel-js/paint';
-import type { BooleanEntry, BooleansReads } from './booleans';
+import type { BooleanEntry, BooleanPreviewPiece, BooleansReads } from './booleans';
 
 export function paintOnBox(paint: Paint, from: Rect, to: Rect): Paint {
   const placed = paintToLocalUnits(paint, from);
@@ -20,8 +21,36 @@ export function paintForPiece(adapter: BooleansReads, { id, operand }: BooleanEn
   const frame = adapter.getStrokeFrame?.(id);
   const back = frame ? invert(frame) : null;
   const local = adapter.getLocalPath?.(id);
-  const from = local ? boundsOfPath(local) : adapter.getOutline?.(id)?.paintBox ?? localBounds(operand.path, back);
+  const from = operand.paintBox ?? (local ? boundsOfPath(local) : adapter.getOutline?.(id)?.paintBox ?? localBounds(operand.path, back));
   const to = localBounds(path, back);
-  const moved = <T extends { paint?: Paint }>(p: T): T => p.paint ? { ...p, paint: paintOnBox(p.paint, from, to) } : p;
+  const map = operand.paintMap;
+  const moved = <T extends { paint?: Paint }>(p: T): T => {
+    if (!p.paint || !relative(p.paint)) return p;
+    const placed = map
+      ? paintToBoundsUnits(placedPaintThrough(paintToLocalUnits(p.paint, from), map), to)
+      : paintOnBox(p.paint, from, to);
+    return { ...p, paint: placed };
+  };
   return { fill: paint.fill ? moved(paint.fill) : null, ...(paint.stroke && { stroke: moved(paint.stroke) }) };
+}
+
+export function paintedPiece(adapter: BooleansReads, entry: BooleanEntry, path: Path): BooleanPreviewPiece {
+  const paint = paintForPiece(adapter, entry, path);
+  return { path, sourceId: entry.id, ...(paint && { paint }) };
+}
+
+export function splitPiece(adapter: BooleansReads, entry: BooleanEntry, path: Path, extend = false): BooleanPreviewPiece[] {
+  const { id, operand } = entry;
+  if (!operand.parts) return [paintedPiece(adapter, entry, path)];
+  const pieces = operand.parts.flatMap((part) => {
+    const cut = pathIntersect(path, part.path);
+    if (cut.commands.length === 0) return [];
+    const { fill, stroke, paintBox, paintMap } = part;
+    return [paintedPiece(adapter, { id, operand: { path: part.path, paint: { fill, stroke }, paintBox, paintMap } }, cut)];
+  });
+  if (extend) {
+    const outside = pathSubtract(path, operand.path);
+    if (outside.commands.length > 0) pieces.unshift(paintedPiece(adapter, entry, outside));
+  }
+  return pieces;
 }

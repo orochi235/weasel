@@ -12759,3 +12759,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2653): A none toggle belongs to the backing tool option store whose paint it took.
   Replay can make and discard its own saves. Edits to the underlying user paint still clear that store's save.
+
+## Boolean painted parts
+
+- 2027-01-01 (scour fix 2653): An operand's complete region decides the cut. Trim, Crop, Divide, Merge, and
+  custom pieces retain the painted parts of their source. A whole-shape operation uses the topmost source's main
+  paint because it creates one path. Shape Builder keeps the geometry of a merged face beyond its primary source
+  and gives that area the primary source's main paint.

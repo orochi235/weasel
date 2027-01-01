@@ -1,8 +1,7 @@
 import type { Path } from '@weasel-js/geom';
 import { locateChild, dispatchApplyBatch } from '@weasel-js/core';
 import type { Op, NodeId } from '@weasel-js/core';
-import type { BooleanEntry, BooleanOp, BooleansAdapter } from './booleans';
-import { paintForPiece } from './piecePaint';
+import type { BooleanEntry, BooleanOp, BooleansAdapter, BooleanPreviewPiece } from './booleans';
 import * as coreOps from '@weasel-js/core/ops';
 
 /**
@@ -40,7 +39,7 @@ export interface BooleanCommitPiece {
 export function commitPieces(
   adapter: BooleansAdapter,
   entries: readonly BooleanEntry[],
-  pieces: readonly BooleanCommitPiece[],
+  pieces: readonly (BooleanPreviewPiece & Pick<BooleanCommitPiece, 'producedBy'>)[],
   label: string,
 ): string[] | null {
   const indices = new Map(entries.map((entry, index) => [entry.id, index]));
@@ -50,7 +49,7 @@ export function commitPieces(
   const made = pieces.map((piece, i) => {
     const index = pieceIndices[i]!;
     const entry = entries[index]!;
-    return { node: adapter.createPathNode(piece.path, piece.producedBy, entry.id, paintForPiece(adapter, entry, piece.path)), index };
+    return { node: adapter.createPathNode(piece.path, piece.producedBy, entry.id, piece.paint), index };
   });
   const newNodes = made.map((m) => m.node);
   const offsets = new Map<number, number>();

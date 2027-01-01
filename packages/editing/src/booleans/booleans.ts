@@ -8,8 +8,8 @@ import type { NodeId, PathPaint } from '@weasel-js/core';
 import { paintKey, resolveFill, resolveStroke, strokeKey } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';
-import { booleanPieces, type ResultPiece } from './pieces';
-import { paintForPiece } from './piecePaint';
+import { booleanPieces } from './pieces';
+import { paintedPiece, splitPiece } from './piecePaint';
 import { commitPieces, type NodeReplaceCommit } from './commit';
 
 declare module '@weasel-js/routing' {
@@ -175,11 +175,15 @@ function planBooleanOp(
   sel: readonly NodeId[],
   op: BooleanOp,
   opts: BooleanOpOptions,
-): { entries: Entry[]; pieces: ResultPiece[] } | Exclude<BooleanOpResult, { kind: 'applied' }> {
+): { entries: Entry[]; pieces: BooleanPreviewPiece[] } | Exclude<BooleanOpResult, { kind: 'applied' }> {
   const entries = resolveEntries(adapter, sel, op, opts);
   if ('kind' in entries) return entries;
+  const inputs = op === 'merge' ? entries.flatMap((entry) =>
+    entry.operand.parts?.map(({ path, fill, stroke, paintBox, paintMap }): Entry => ({
+      id: entry.id, operand: { path, paint: { fill, stroke }, paintBox, paintMap },
+    })) ?? [entry]) : entries;
   const wornPaintKey = (i: number): unknown => {
-    const { id, operand } = entries[i]!;
+    const { id, operand } = inputs[i]!;
     const paint = operand.paint ?? adapter.getPaint?.(id);
     if (!paint) return i;
     const fill = resolveFill(paint.fill);
@@ -188,11 +192,16 @@ function planBooleanOp(
     const relative = [fill?.paint, lineKey === 'none' ? undefined : stroke?.paint]
       .some((p) => p && 'units' in p && p.units === 'bounds');
     const placement = relative
-      ? [boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path), adapter.getStrokeFrame?.(id) ?? null]
+      ? [operand.paintBox ?? boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path), operand.paintMap, adapter.getStrokeFrame?.(id) ?? null]
       : null;
     return JSON.stringify([paintKey(fill?.paint), lineKey, placement]);
   };
-  const pieces = booleanPieces(op, entries.map((e) => e.operand.path), wornPaintKey);
+  const preserveParts = op === 'trim' || op === 'crop' || op === 'divide';
+  const pieces = booleanPieces(op, inputs.map((e) => e.operand.path), wornPaintKey)
+    .flatMap(({ path, source }) => {
+      const entry = inputs[source]!;
+      return preserveParts ? splitPiece(adapter, entry, path) : [paintedPiece(adapter, entry, path)];
+    });
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };
   return { entries, pieces };
 }
@@ -208,14 +217,7 @@ export function previewBooleanOp(
 ): BooleanOpPreview {
   const plan = planBooleanOp(adapter, [...adapter.getSelection()] as NodeId[], op, opts);
   if ('kind' in plan) return plan;
-  return {
-    kind: 'pieces',
-    pieces: plan.pieces.map((piece) => {
-      const entry = plan.entries[piece.source]!;
-      const paint = paintForPiece(adapter, entry, piece.path);
-      return paint ? { path: piece.path, sourceId: entry.id, paint } : { path: piece.path, sourceId: entry.id };
-    }),
-  };
+  return { kind: 'pieces', pieces: plan.pieces };
 }
 
 /**
@@ -235,7 +237,7 @@ export function applyBooleanOp(
   const plan = planBooleanOp(adapter, [...adapter.getSelection()] as NodeId[], op, opts);
   if ('kind' in plan) return plan;
   const { entries, pieces } = plan;
-  const made = pieces.map((piece) => ({ path: piece.path, sourceId: plan.entries[piece.source]!.id, producedBy: op }));
+  const made = pieces.map((piece) => ({ ...piece, producedBy: op }));
   const resultIds = commitPieces(adapter, entries, made, LABEL[op]);
   return resultIds ? { kind: 'applied', resultIds } : { kind: 'noop', reason: 'refused' };
 }
