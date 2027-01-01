@@ -24,6 +24,33 @@ export function isOverChildren(cmd: DrawCommand): boolean {
   return OVER.has(cmd);
 }
 
+/** The label the kit laid last, and where. A walk asks as soon as its node is painted, so one is enough, and a mark kept
+ *  for each label of each frame would cost the collector more than drawing them. */
+const lastLabel = { cmd: null as DrawCommand | null, node: null as object | null, pose: null as unknown };
+
+/** `cmd`, known until the next one as the label the kit lays over `node` at `pose`. */
+export function kitLabel(cmd: DrawCommand, node: object, pose: unknown): DrawCommand {
+  lastLabel.cmd = cmd;
+  lastLabel.node = node;
+  lastLabel.pose = pose;
+  return cmd;
+}
+
+/** `to`, what wrapping `from` for a node at `pose` made, known for the label `from` is when it was laid at that pose. */
+export function carryKitLabel(from: readonly DrawCommand[], to: DrawCommand[], pose: unknown): DrawCommand[] {
+  if (from.length === 1 && to.length === 1 && from[0] === lastLabel.cmd && lastLabel.pose === pose) lastLabel.cmd = to[0]!;
+  return to;
+}
+
+/** Whether `over`, just painted, is the kit's own label for `node` at `pose` and nothing else, which a pick index boxes by
+ *  itself. Forgets the label. */
+export function takeKitLabel(over: readonly DrawCommand[], node: object, pose: unknown): boolean {
+  const { cmd, node: labeled, pose: at } = lastLabel;
+  lastLabel.cmd = lastLabel.node = null;
+  lastLabel.pose = null;
+  return over.length === 1 && over[0] === cmd && labeled === node && at === pose;
+}
+
 const NOTHING: DrawCommand[] = [];
 
 /** `cmds` as what paints under the node's children and what paints over them.

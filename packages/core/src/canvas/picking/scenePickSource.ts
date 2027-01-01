@@ -2,19 +2,19 @@
  *  and, given a descriptor, the pick index that narrows the walk. */
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import type { Path } from '@weasel-js/geom';
-import { commandsBox, type DrawCommand } from '@weasel-js/renderer';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { annotationLayerIds } from 'core/scene/layers/annotation';
 import { nodeGates } from 'core/scene/nodeState/nodeGates';
 import { composesFrames } from 'core/scene/posing/composeFrame';
 import { isDocument } from 'core/scene/saving/documentOf';
-import { planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
+import { deriveParallaxView, planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { derivedFramePose, resolveDerivedPath, sceneDepLookupAt, scenePaintedPoseOf } from '../nodeDraw/derivedPath';
 import { effectivePose } from 'core/scene/posing/effectivePose';
 import { indexedCandidates, indexedCopies } from '../pickIndex/scenePickIndex';
+import { overOfRecord, overPaintsMeeting } from './overPaintReads';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
 import { sceneParentsOf, sceneShownPathOf } from './scenePickReads';
 import { flagsAsShown, nodeAsShown, nodesAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
@@ -114,6 +114,13 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
 
   const planeOf = opts.camera ? createLayerPlaneLookup(scene.layers, opts.camera) : null;
 
+  /** The camera as `layer` is drawn through it. */
+  const viewOf = (layer: string | undefined): View | undefined => {
+    const parallax = opts.camera && scene.layers.find((l) => l.id === layer)?.parallax;
+    return parallax ? deriveParallaxView(opts.camera!, parallax) : opts.camera;
+  };
+  const overOf = overOfRecord<TPose>(opts.lod, viewOf);
+
   // The index boxes nodes at the scene's painted poses; a custom `getPose` must be shown to agree first.
   // A partial stand-in has no versions for it to key on.
   const index = getPose || typeof scene.getVersion !== 'function' ? undefined : opts.index;
@@ -121,10 +128,10 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   return {
     ...(planeOf ? { planeOf } : {}),
     ...(opts.lod ? { lod: opts.lod } : {}),
-    ...(opts.lod?.paintedOver ? { overOf: (node: PickCandidate<TPose>) => overPathOf(opts.lod!.paintedOver!(node.id)) } : {}),
+    ...(overOf ? { overOf } : {}),
     ...(index ? {
       candidates: (broadFor: (layer: string | undefined) => PickBroad | null | undefined) => {
-        const found = indexedCandidates(scene as never, index.descriptor, broadFor) as readonly PickCandidate<TPose>[] | null;
+        const found = indexedCandidates(scene as never, index.descriptor, broadFor, overPaintsMeeting(opts.lod, viewOf, scene, broadFor)) as readonly PickCandidate<TPose>[] | null;
         copies = indexedCopies(scene as never, index.descriptor);
         return found === null ? null : allAsShown(found);
       },
@@ -165,12 +172,6 @@ function pathsPosedBy<TData, TLayer extends string, TPose>(
     const n = node as unknown as Node<TData, TLayer, TPose>;
     return overridePathOf(node) ?? (n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, slot, scene));
   };
-}
-
-/** The box `commands` cover, or null for nothing or one nothing bounds. */
-function overPathOf(commands: readonly DrawCommand[] | undefined): Path | null {
-  const box = commands === undefined ? null : commandsBox(commands);
-  return box === null ? null : { kind: 'rect', ...box };
 }
 
 /** Each parallax layer's plane map under `camera`, or null when no layer is a

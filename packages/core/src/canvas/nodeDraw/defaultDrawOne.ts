@@ -15,7 +15,7 @@ import { findNodeShape, findShapeBounds, type NodePaintCtx } from '../shapeTrait
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { PaintBoundsFn } from './paintCull';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { overChildren } from '../sceneSlot/overChildren';
+import { kitLabel, overChildren } from '../sceneSlot/overChildren';
 import { overlaidLabelOf } from '../shapeTrait/overlaidLabel';
 import { INHERIT } from '@weasel-js/paint';
 import { boundsOfPath, poseFrameOf, unionRects } from '@weasel-js/geom';
@@ -72,7 +72,7 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
   const primary = painter ? painter.paint(node, pose, paintCtx) : node.kind === 'group' ? paintGroupBox(node, pose) : [];
 
   const label = painter?.drawsLabel || (rung !== undefined && rung !== 'full') ? null : labelCommand(node, pose);
-  if (label !== null) return [...primary, overChildren([label])];
+  if (label !== null) return [...primary, overChildren([kitLabel(label, node, pose)])];
 
   // Rotation and per-node alpha are applied OUTSIDE this function, by `wrapNodeOutput` in
   // the scene walks and the preview-ghost layer, so that consumer-supplied painters get

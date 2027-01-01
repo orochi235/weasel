@@ -25,7 +25,7 @@ export interface LodFade {
 }
 
 /** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
-export type LodDrawn = Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'generation'>;
+export type LodDrawn = Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'overPaints' | 'generation'>;
 
 /** A view's level-of-detail record: one map per walk key, replaced whole by each walk. */
 export interface LodState {
@@ -39,6 +39,9 @@ export interface LodState {
   /** What `id` painted over its children in its last frame (`overChildren`), or undefined for nothing: what
    *  a press on a container's label lands on. Absent, no node is known to. */
   paintedOver?(id: string): readonly DrawCommand[] | undefined;
+  /** The nodes {@link LodState.paintedOver} answers for, with what it answers, but for those whose paint is the kit's own
+   *  label: a pick index boxes that from the scene, and a frame can hold thousands. */
+  overPaints?(): Iterable<readonly [id: string, commands: readonly DrawCommand[]]>;
   /** How many rungs are held: at most what the walks of the last frame visited. */
   size(): number;
   /** Moves whenever a walk ends having chosen other than the last one did, so what is derived from the record can be
@@ -72,8 +75,8 @@ export interface LodWalkRecord {
   /** What the previous walk under the same key chose for `id`. */
   prev(id: string): LodPick | undefined;
   record(id: string, pick: LodPick): void;
-  /** `id` painted `commands` over its children. */
-  recordOver?(id: string, commands: readonly DrawCommand[]): void;
+  /** `id` painted `commands` over its children. `indexed` leaves it out of {@link LodState.overPaints}. */
+  recordOver?(id: string, commands: readonly DrawCommand[], indexed?: boolean): void;
   /** The change of rung `id` was in the middle of as the previous walk under the same key ended. */
   fadeOf?(id: string): LodFade | undefined;
   /** `id` is in the middle of `fade`. A record without this changes every rung within a frame. */
@@ -127,6 +130,8 @@ function lodStateWith(owed: Emitter): LodState {
   const walks = new Map<string, Map<string, LodPick>>();
   const fades = new Map<string, Map<string, LodFade>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
+  /** Those of `overs` no index boxes. */
+  const loose = new Map<string, Map<string, readonly DrawCommand[]>>();
   const inner = new Map<string, LodState>();
   // A record with no walk yet answers as every such record does, so all of them may say 0.
   let generation = 0;
@@ -156,6 +161,9 @@ function lodStateWith(owed: Emitter): LodState {
       }
       return undefined;
     },
+    *overPaints() {
+      for (const m of loose.values()) yield* m;
+    },
     size() {
       let n = 0;
       for (const m of walks.values()) n += m.size;
@@ -172,7 +180,7 @@ function lodStateWith(owed: Emitter): LodState {
     },
     keep(keys) {
       const kept = new Set(keys);
-      for (const held of [walks, overs, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation = nextLodGeneration();
+      for (const held of [walks, overs, loose, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation = nextLodGeneration();
       for (const s of inner.values()) s.keep(kept);
     },
     within(viewId) {
@@ -188,6 +196,7 @@ function lodStateWith(owed: Emitter): LodState {
       const before = walks.get(key);
       const next = new Map<string, LodPick>();
       let over: Map<string, readonly DrawCommand[]> | null = null;
+      let unboxed: Map<string, readonly DrawCommand[]> | null = null;
       let moved = false;
       const fadesBefore = fades.get(key);
       let fading: Map<string, LodFade> | null = null;
@@ -200,13 +209,18 @@ function lodStateWith(owed: Emitter): LodState {
           if (was !== pick && (was?.rung !== pick.rung || was.skip !== pick.skip)) moved = true;
           next.set(id, pick);
         },
-        recordOver: (id, commands) => { (over ??= new Map()).set(id, commands); },
+        recordOver: (id, commands, indexed) => {
+          (over ??= new Map()).set(id, commands);
+          if (indexed !== true) (unboxed ??= new Map()).set(id, commands);
+        },
         end: () => {
           if (moved || next.size !== (before?.size ?? 0)) generation = nextLodGeneration();
           if (fading === null) fades.delete(key);
           else fades.set(key, fading);
           if (over === null) overs.delete(key);
           else overs.set(key, over);
+          if (unboxed === null) loose.delete(key);
+          else loose.set(key, unboxed);
           if (next.size === 0) walks.delete(key);
           else walks.set(key, next);
           if (fading !== null) owed.emit();

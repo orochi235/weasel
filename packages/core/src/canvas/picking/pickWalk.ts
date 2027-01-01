@@ -29,6 +29,7 @@ import { rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import { clipCarrier, copyCarrier } from './planeClips';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import { inPaintOrder, paintedLater, type PaintPlace } from './paintPlace';
+import { paintedOverAt } from './overPaintReach';
 import { AS_AUTHORED, reaches } from './pickReach';
 import type { LodState } from '../lod/lodState';
 
@@ -103,10 +104,11 @@ export interface PickSource<TPose> {
   /** What the asking view drew each node as last frame. A node drawn at `'none'` or inside a
    *  subtree drawn as one rung cannot be hit; the group drawn as that rung is one item even to a
    *  query that excludes groups. Omit for a view with no level of detail. */
-  lod?: Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver'>;
-  /** What `node` paints over its children, or null for nothing: a query landing there ranks it above them.
-   *  Asked only of a node already hit. Omit for a source that cannot say. */
-  overOf?(node: PickCandidate<TPose>): Path | null;
+  lod?: Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'overPaints'>;
+  /** The world regions `node` paints over its children, or null for none: a query landing on one hits the node and
+   *  ranks it above them. With `broad`, the box the query cannot hit outside of, a source may answer null for paint
+   *  that misses it. Omit for a source that cannot say. */
+  overOf?(node: PickCandidate<TPose>, broad?: PickBroad): readonly Path[] | null;
 }
 
 /** The box a query cannot hit outside of, for a source's index to look up. */
@@ -144,6 +146,12 @@ export interface PickQuery<TPose> {
    *  region does not mean their common part does, so the walk asks
    *  `clipAdmits` once more of that part. A point in every clip is in it. */
   intersectClips?: boolean;
+  /** Default `false`. A query that judges a node as a whole, such as whether a region encloses it, sets it: landing on
+   *  what a container paints over its children then ranks a container already hit, and is no hit by itself. */
+  wholeNode?: boolean;
+  /** The same question asked of a region of paint: each candidate's pose is then the world path itself. Omit for a
+   *  query that reads a path for a pose as it is. */
+  ofPaint?(): PickQuery<unknown>;
   /** Where the query can hit at all, for a source with an index. `inPlane`
    *  carries it with the query; without it the walk visits every node. */
   broad?: PickBroad;
@@ -292,20 +300,16 @@ function walkHits<TPose>(src: PickSource<TPose>, q: PickQuery<TPose>, topmostOnl
     const inherited = inheritsPaint(node) ? inheritedPaintOf(node, src.parentsOf(node)) : undefined;
     const standIn = node.copiesFromPose !== undefined && lod !== undefined && standsIn(node, lod);
     const passes = reaches(node, pose, derived, inherited, query, parentsOf, copying, lookups, src.shapes, standIn);
-    if (passes === null) continue;
+    const over = overOf === undefined || (passes === null && query.wholeNode === true) ? null
+      : paintedOverAt(node, overOf(node, copying ? undefined : query.broad), query, parentsOf, copying, lookups, src.shapes, standIn);
+    if (passes === null && over === null) continue;
     // Not drawn, or drawn as part of a collapsed ancestor, which answers for it as its own candidate.
     if (lod !== undefined && (lod.rungOf(node.id) === 'none' || lod.collapsedAbove(src.parentsOf(node)) !== null)) continue;
     if (reverse) return [node.id];
     out.push(node.id);
     if (ranks !== null) layers.set(node.id, node.layer);
-    if (passes !== AS_AUTHORED) (places ??= new Map()).set(node.id, { passes, over: false });
-    if (overOf === undefined) continue;
-    const over = overOf(node);
-    if (over === null) continue;
-    // Tested as a group is: all of the region it covers.
-    const painted: PickCandidate<TPose> = { id: node.id, kind: 'group', layer: node.layer, pose, data: null };
-    const on = reaches(painted, pose, over, undefined, query, () => src.parentsOf(node), copying, lookups, src.shapes);
-    if (on !== null && paintedLater(on, passes)) (places ??= new Map()).set(node.id, { passes: on, over: true });
+    if (over !== null && (passes === null || paintedLater(over, passes))) (places ??= new Map()).set(node.id, { passes: over, over: true });
+    else if (passes !== AS_AUTHORED) (places ??= new Map()).set(node.id, { passes: passes!, over: false });
   }
 
   const hits = places === null ? out : inPaintOrder(out, visit, places, parentsOf);

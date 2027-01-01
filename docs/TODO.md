@@ -982,13 +982,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   one. Closes when U+221A in a Hebrew run draws flipped on the atlas and outline tiers, shaped and unshaped, and in
   `textToPath`, and text with a substitute code point is unchanged.
 
-- **(P2) [agent] Hit a container by what it paints over its children, tested by its commands and boxed in the pick index
-  (scour core.canvas.viewHooks D61, D62).** Ruled 2026-12-25 (what is drawn is what is hit): `pickWalk` asks about
-  over-children paint only for a container already hit (D61), and `overPathOf` tests it as one union box (D62). Test
-  each over-children command by its own geometry, let that paint make the container a hit by itself, and bound it in the
-  pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
-  group and a press between two corner badges ranks the child on top.
-
 - **(P2) [agent] Rasterize mesh paints on the GPU at device resolution (scour renderer.paints D67, D68, D70).** Ruled
   2026-12-25: stop baking a mesh into a bitmap of at most `MESH_BAKE_MAX` texels with one color per texel; rasterize the
   subdivided patches on the GPU at the device resolution of the visible region, composited in patch order, on both

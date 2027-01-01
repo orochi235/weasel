@@ -198,7 +198,9 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   that the load is down (it peaked at 467 that night, mostly other work), and has not asked for more. To open one: a worktree off `main`, `node_modules/@weasel-js` links repointed at that
   worktree (they are absolute), then `baton.mjs launch --cwd` from the `pass-the-baton` skill. Give tabs entries whose packages do not overlap.
 - **The guide's home page scroll**, which Mike reported on 2026-12-31, is fixed and was measured on the live site. Nothing is left of it.
-- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
+- **Ready since 2027-01-01, sent for a batch: a pick hits a container by what it paints over its children** (core.canvas.viewHooks D61, D62). The commit message has the benchmark;
+  its runs are in `~/.local/state/weasel-over-paint/` (`bench-4.log`, `ab-4/`). Once it lands on a green run, push that sha as above and delete this bullet.
+- **Next after that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.

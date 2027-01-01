@@ -139,9 +139,10 @@ region is asked and what covers it. The walk applies, in order:
 - **Under a container that draws copies.** Its copies are painted after all its children, so where child A's copy
   covers child B, A ranks above B. A node the query lands on in several copies ranks where the last was painted.
 - **Where a container paints over its children** (`overChildren`, which a group's `data.label` uses). A query that
-  lands on that paint's box ranks the container above them; elsewhere in its box it ranks beneath. This needs a
-  source that can say what was painted there, which a `<SceneCanvas>`'s can. It moves a node the query already
-  hits: paint reaching past the container's own box is not a hit by itself. `topmostOf` still prefers the child.
+  lands on any of that paint ranks the container above them; elsewhere in its box, and between two marks, it ranks
+  beneath. Each fill, stroke, and image is tested by its own shape, and text by its box. The paint is a hit by itself,
+  so a label reaching past its group's box picks the group. This needs a source that can say what was painted there,
+  which a `<SceneCanvas>`'s can. `topmostOf` still prefers the child.
 
 The rung, the hide, layer, and alpha gates, and the clips all say the renderer did not put this on screen; a pick
 that skips one answers for a node the user cannot see. A locked node is the other case: on screen, and out of
@@ -155,6 +156,8 @@ reach.
 | `includeLocked` | `false` | Every selecting or editing query passes over locked nodes. |
 | `includeUnpickable` | `false` | A query for what is painted at the region, such as the text to edit there, is asked about `pickable: false` nodes too. |
 | `intersectClips` | `false` | Asks `clipAdmits` once more of the common part of every clip met. A query with an extent sets it. |
+| `wholeNode` | `false` | The query judges a node as a whole, as an enclosing lasso does, so paint over a container's children is no hit by itself. |
+| `ofPaint()` | none | The same question asked of a region of paint, whose pose is the world path itself. A query that reads poses through its own descriptor answers it. |
 | `broad` | none | `PickBroad`, `{ box, pxPerWorld? }`: the world box the query cannot hit outside of, for the index. Without it the walk visits every node. |
 | `scale` | 1 | The view's scale, at which a container's `{ px }` text outline is clipped. |
 | `inPlane(map)` | none | The query carried into a parallax plane's world. Without it, nodes on a plane cannot be reached. |
@@ -173,8 +176,8 @@ reach.
 | `shapes?` | The painters every shape test asks. |
 | `planeOf?(layer)` | How the view's world maps into a parallax layer's, or `null`. |
 | `candidates?(broadFor)` | The index's subset of `order()` for these broad boxes, or `null` to walk `order()`. |
-| `lod?` | What the view drew each node as last frame (`rungOf`, `skips`, `collapsedAbove`, `paintedOver`). |
-| `overOf?(node)` | The region `node` paints over its children, or `null`. Asked only of a node already hit. |
+| `lod?` | What the view drew each node as last frame (`rungOf`, `skips`, `collapsedAbove`, `paintedOver`, `overPaints`). |
+| `overOf?(node, broad?)` | The world regions `node` paints over its children, or `null`. Landing on one hits the node. Given `broad`, it may answer `null` for paint outside that box. |
 
 `scenePickSource(scene, opts?)` builds a source over a scene; `ScenePickSourceOptions` takes `getPose`,
 `alphaOf`, `layerIsPainted` (consulted after the scene's own `visible` flag, never instead of it), `layerRanks`, `camera`
