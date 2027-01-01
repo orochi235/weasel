@@ -34,6 +34,7 @@ export interface TileHost {
    * layer drawn live through its stale tiles while they are being edited. `draw` is the layer's own
    * draw, which a bake calls under the tile's view. A change in `deps` from the last frame's that gave
    * them, or in which `opts.damage` object reports the layer's edits, stales every tile of the layer.
+   * With `requireCoverage`, the host draws live until its on-screen tiles are ready and have settled.
    */
   layerFrame(
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,

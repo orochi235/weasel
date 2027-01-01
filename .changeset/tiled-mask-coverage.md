@@ -1,7 +1,9 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 Tiled masks draw live while their on-screen tiles are missing or fading.
 
-<!-- entry: fix visual -->
+`LayerTiles.layerFrame` accepts an optional `requireCoverage` flag for callers compositing masks.
+
+<!-- entry: fix visual api -->
