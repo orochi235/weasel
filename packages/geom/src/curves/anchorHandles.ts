@@ -65,8 +65,11 @@ export function smoothInHandle(anchors: SharedAnchor[], i: number): { x: number;
 export function segmentAt(segments: number, t: number): { segIdx: number; localT: number } {
   if (segments === 0) return { segIdx: 0, localT: 0 };
   if (Number.isNaN(t)) return { segIdx: 0, localT: NaN };
-  const scaled = Math.min(Math.max(t, 0), 1) * segments;
-  const segIdx = Math.min(Math.floor(scaled), segments - 1);
-  const localT = scaled - segIdx;
+  const bounded = Math.min(Math.max(t, 0), 1);
+  const scaled = bounded * segments;
+  let segIdx = Math.min(Math.floor(scaled), segments - 1);
+  if (segIdx + 1 < segments && (segIdx + 1) / segments <= bounded) segIdx++;
+  else if (segIdx / segments > bounded) segIdx--;
+  const localT = bounded === segIdx / segments ? 0 : Math.min(Math.max(scaled - segIdx, 0), 1);
   return { segIdx, localT };
 }
