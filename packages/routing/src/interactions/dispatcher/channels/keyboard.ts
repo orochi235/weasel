@@ -73,7 +73,7 @@ function keyView(core: DispatchCore, atLastPoint: <T>(run: () => T) => T) {
  */
 export function keyboardInput(
   core: DispatchCore,
-  { page = false, yieldsOn }: { page?: boolean; yieldsOn?: Window | undefined } = {},
+  { page = false, first = false, yieldsOn }: { page?: boolean; first?: boolean; yieldsOn?: Window | undefined } = {},
   atLastPoint: <T>(run: () => T) => T = (run) => run(),
 ): KeyboardInput {
   const view = keyView(core, atLastPoint);
@@ -108,7 +108,13 @@ export function keyboardInput(
 
   const take: TakeKey = (e) => {
     taken.add(e);
-    if (page && e.eventPhase === Event.CAPTURING_PHASE) return 'waits';
+    const doc = core.canvas?.ownerDocument ?? document;
+    const win = doc.defaultView;
+    if (e.target !== win && e.eventPhase !== Event.NONE && !first) {
+      if (page && e.eventPhase === Event.CAPTURING_PHASE) return 'waits';
+      if (!page && (e.currentTarget !== win || e.eventPhase === Event.CAPTURING_PHASE)) return 'window';
+    }
+    if (e.defaultPrevented || keyOwner(e, core.canvas) === 'focus') return 'had';
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
     return 'had';
   };

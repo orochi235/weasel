@@ -131,7 +131,7 @@ function bindInput(
   const accepts = (event: Event) => acceptsSurfaceInput(canvas, event);
   const listeners = listenerSet(accepts);
   const atLastPoint = lastInputPoint(core, listeners);
-  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page', first: channels.keyboard === 'first', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
@@ -174,7 +174,11 @@ function bindInput(
   }) : null;
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core, atLastPoint) : null;
-  const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
+  const leaveSurfacePeers = canvas ? joinSurface(canvas, {
+    key: channels.keyboard ? keys.take : undefined,
+    keyPhase: channels.keyboard === 'first' || channels.keyboard === 'page' ? channels.keyboard : 'window',
+    paste: paste?.take,
+  }) : null;
   const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, keeps: keys.keeps }) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
