@@ -3857,11 +3857,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   Every style assignment, the question's included, can run host code that writes the sink again: the outer write
   then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
   the value it was trying is never taken for the element's own. Since scour fix 2044 (2026-12-26) that covers a
-  target's `element()` and `painted()` too. An element with a document is asked through a detached element of that
+  target's `element()` and `painted()` too. A platform style with a document is asked through a detached element of its current
   document, so its own style is never touched to ask, and what it reads back for a string is remembered with the
   verdict: anything else found there later is another writer's and is left alone, an observer's own value set during
-  the sink's assignment included. A target that is only `{ style }` is still asked itself, and a nested write asking
-  the same string takes the question over. The limit: such an adapter whose observer replaces the value during the
+  the sink's assignment included. A style adapter is asked itself even if it carries a document. A nested write asking
+  the same string of the same style object takes the question over. An adapter needs to return a stable style object. The limit: such an adapter whose observer replaces the value during the
   question cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none

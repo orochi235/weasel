@@ -99,3 +99,20 @@ describe('an element that observes its style', () => {
     expect(host.style.cursor).toBe('wait');
   });
 });
+
+it('uses the destination document verdict after adoption', () => {
+  const quirks = new DOMParser().parseFromString('<div></div>', 'text/html');
+  const standard = document.implementation.createHTMLDocument();
+  const host = quirks.createElement('div');
+  const painted = createPaintedCursorState();
+  const sink = createCursorSink({ element: () => host, painted: () => painted });
+  const legacy = css('hand');
+  sink.setBase(ring);
+  sink.setOverride(legacy);
+  expect(host.style.cursor).toBe('pointer');
+  standard.adoptNode(host);
+  host.style.cursor = '';
+  sink.setOverride(legacy);
+  expect(host.style.cursor).toBe('none');
+  expect(painted.active()).toBe(true);
+});
