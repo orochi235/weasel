@@ -1,8 +1,9 @@
 import { isContainingBlock } from '@weasel-js/react';
-import { createPart } from '@weasel-js/registry';
+import { createHolds, createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockForChildOf, blockFrame, containingBlock, isScaled, rectInClientUnits, rectInLocalUnits, zoomOf, type BlockFrame } from './blockFrame';
+import { blockForChildOf, blockFrame, containingBlock, estimatedBlockFrame, isScaled, pointInClientUnits, pointInLocalUnits, rectInClientUnits, rectInLocalUnits, zoomOf, type BlockFrame } from './blockFrame';
+import { boundsOf, clipToQuad, inscribedBounds, rectCorners } from './clipPolygon';
 import s from './overlayFrame.module.css';
 
 /*
@@ -19,47 +20,61 @@ import s from './overlayFrame.module.css';
  * resizes a fixed descendant without containing it. Either way it is cut to the part of the viewport that no
  * ancestor clipping it hides, which keeps it inside every scrollport above it: a fixed frame acts as an absolute one
  * under a `transform`, `filter` or `contain` ancestor, and a viewport-sized one there would add to the scroll range.
+ * If clipping makes a polygon in frame px, the frame takes its largest aligned rectangle containing the trigger
+ * or the center of its visible part. The boundary is clipped further when only part of the viewport is visible.
  */
 const FRAMES = createPart((container: Element) => createFrame(container.ownerDocument));
-const SIZES = new WeakMap<HTMLElement, { width: number; height: number }>();
-const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 
-const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
+interface FrameState {
+  readonly boundary: HTMLElement;
+  size: { width: number; height: number };
+  /** Where the last placement laid the frame, in the px of its containing block. */
+  placement?: { block: BlockFrame; x: number; y: number };
+  /** The part of the frame on screen under a pinch zoom, in frame px. */
+  visibleBounds?: DOMRect;
+}
 
-/** The containing block an absolutely positioned child of `el` would have. */
-interface Region {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
+const FRAME_STATES = new WeakMap<Element, FrameState>();
+
+const isFrame = (el: Element): el is HTMLElement => FRAME_STATES.has(el);
+
+function hasContainment(style: CSSStyleDeclaration): boolean {
+  const visibility = style.getPropertyValue('content-visibility');
+  return (style.contain !== '' && style.contain !== 'none') || (visibility !== '' && visibility !== 'visible');
+}
+
+function bodyOverflowPropagates(root: Element, body: CSSStyleDeclaration): boolean {
+  const style = getComputedStyle(root);
+  return style.overflowX === 'visible' && style.overflowY === 'visible'
+    && !hasContainment(style) && !hasContainment(body);
 }
 
 /**
- * The client rect a box positioned in `block` can be seen in: the viewport, cut to the padding box of each element
+ * The client region a box positioned in `block` can be seen in: the viewport, cut to the padding box of each element
  * that clips it — `block` and every ancestor up its chain of containing blocks with overflow other than visible on
  * an axis, or paint containment (`contain` or `content-visibility`). A frame cut to this lies inside every scrollport above it, so it adds nothing to
  * their scroll range, and an overlay placed against it stays where it can be seen.
  */
-function visibleRegion(block: Element): Region {
+function visibleRegion(block: Element, measured: BlockFrame): Region {
   const doc = block.ownerDocument;
   const root = doc.documentElement;
-  const seen: Region = { left: 0, top: 0, right: root.clientWidth, bottom: root.clientHeight };
-  for (let at: Element | null = block; at && at !== root && at !== doc.body; ) {
+  let seen: Region = new DOMRect(0, 0, root.clientWidth, root.clientHeight);
+  for (let at: Element | null = block; at && at !== root; ) {
     const style = getComputedStyle(at);
+    if (at === doc.body && bodyOverflowPropagates(root, style)) break;
     const visibility = style.getPropertyValue('content-visibility');
     const paint = /paint|strict|content/.test(style.contain ?? '') || (visibility !== '' && visibility !== 'visible');
     const clipX = paint || style.overflowX !== 'visible';
     const clipY = paint || style.overflowY !== 'visible';
-    if ((clipX || clipY) && isHtmlElement(at)) {
-      const padding = rectInClientUnits(new DOMRect(at.clientLeft, at.clientTop, at.clientWidth, at.clientHeight), blockFrame(at));
-      if (clipX) {
-        seen.left = Math.max(seen.left, padding.left);
-        seen.right = Math.min(seen.right, padding.right);
-      }
-      if (clipY) {
-        seen.top = Math.max(seen.top, padding.top);
-        seen.bottom = Math.min(seen.bottom, padding.bottom);
-      }
+    if ((clipX || clipY) && (isHtmlElement(at) || at.localName === 'foreignObject')) {
+      const box = isHtmlElement(at)
+        ? new DOMRect(at.clientLeft, at.clientTop, at.clientWidth, at.clientHeight)
+        : (at as SVGGraphicsElement).getBBox();
+      const local = isHtmlElement(at) ? box : new DOMRect(0, 0, box.width, box.height);
+      const map = at === block ? measured : blockFrame(at);
+      const zoom = map.localScale ?? 1;
+      const padding = zoom === 1 ? local : new DOMRect(local.x / zoom, local.y / zoom, local.width / zoom, local.height / zoom);
+      seen = intersectRegion(seen, padding, map, clipX, clipY);
     }
     const parent = drawnParentOf(at);
     if (style.position === 'fixed') at = parent && fixedBlockFrom(parent);
@@ -71,21 +86,26 @@ function visibleRegion(block: Element): Region {
 
 /** The nearest element from `el` up that is the containing block for fixed descendants, or null for the viewport. */
 function fixedBlockFrom(el: Element): Element | null {
-  const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
+  for (let at: Element | null = el; at; at = drawnParentOf(at)) {
     if (isContainingBlock(at, 'fixed')) return at;
   }
   return null;
 }
 
 /** Make `el` report `frame`'s size at the viewport corner React Aria's page offsets read as 0. */
-function measureAsFrame(el: HTMLElement, frame: HTMLElement): void {
+function measureAsFrame(el: HTMLElement, frame: HTMLElement, state: FrameState): void {
   Object.defineProperty(el, 'getBoundingClientRect', {
     configurable: true,
     value: () => {
-      const { width, height } = SIZES.get(frame)!;
+      const bounds = el === frame ? undefined : state.visibleBounds;
+      const { width, height } = bounds ?? state.size;
       const root = frame.ownerDocument.documentElement;
-      return new DOMRect(root.clientLeft - root.scrollLeft, root.clientTop - root.scrollTop, width, height);
+      return new DOMRect(
+        root.clientLeft - root.scrollLeft + (bounds?.x ?? 0),
+        root.clientTop - root.scrollTop + (bounds?.y ?? 0),
+        width,
+        height,
+      );
     },
   });
 }
@@ -94,54 +114,55 @@ function createFrame(doc: Document): HTMLElement {
   const frame = doc.createElement('div');
   frame.className = s.frame;
   frame.dataset.weaselOverlayFrame = '';
-  SIZES.set(frame, { width: 0, height: 0 });
-  measureAsFrame(frame, frame);
   const boundary = doc.createElement('div');
   boundary.className = s.boundary;
   boundary.setAttribute('aria-hidden', 'true');
-  measureAsFrame(boundary, frame);
+  const state: FrameState = { boundary, size: { width: 0, height: 0 } };
+  FRAME_STATES.set(frame, state);
+  measureAsFrame(frame, frame, state);
+  measureAsFrame(boundary, frame, state);
   frame.appendChild(boundary);
-  BOUNDARIES.set(frame, boundary);
   return frame;
 }
 
 /** The element to hand React Aria as the `boundaryElement` of an overlay placed in `frame`: the frame's own area. */
 export function frameBoundary(frame: HTMLElement): HTMLElement {
-  return BOUNDARIES.get(frame)!;
+  return FRAME_STATES.get(frame)!.boundary;
 }
 
 /**
  * The frame an overlay portaled into `container` should be placed in, or null when the overlay's containing block
- * would be the viewport and React Aria's own measurement is right. Made on first use and the same after; it is in
- * the DOM only while {@link holdOverlayFrame} holds it.
+ * would be the viewport and React Aria's own measurement is right. It is in the DOM while {@link holdOverlayFrame}
+ * holds it. An independently positioned overlay needs its own frame when clipping depends on its trigger.
  */
-export function overlayFrameFor(container: Element | null | undefined): HTMLElement | null {
+export function overlayFrameFor(container: Element | null | undefined, independent = false): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
   // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
   // zoom above an overlay laid out against the viewport still zooms its offsets.
-  if (blockForChildOf(container, container.ownerDocument) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
-  return FRAMES(container);
+  const root = container.ownerDocument.documentElement;
+  if (blockForChildOf(container, container.ownerDocument) === root && !isContainingBlock(root, 'absolute') && zoomOf(container) === 1) return null;
+  return independent ? createFrame(container.ownerDocument) : FRAMES(container);
 }
 
-const HOLDS = new WeakMap<HTMLElement, number>();
+const HOLDS = createHolds<HTMLElement>((child) => () => child.remove());
 
 /**
  * Puts `frame`, from {@link overlayFrameFor} of `container`, in `container` for an overlay shown in it, and returns
  * the release. The last release takes the frame out, so no frame outlives the overlays placed in it.
  */
-export function holdOverlayFrame(container: Element, frame: HTMLElement): () => void {
-  if (frame === container) return () => {};
-  HOLDS.set(frame, (HOLDS.get(frame) ?? 0) + 1);
-  if (frame.parentElement !== container) container.appendChild(frame);
-  let held = true;
+export function holdOverlayFrame(container: Element, frame: HTMLElement, boundary?: Element): () => void {
+  const releaseFrame = frame === container ? undefined : holdChild(container, frame);
+  const releaseBoundary = boundary ? holdChild(frame, boundaryInFrame(boundary, frame)) : undefined;
   return () => {
-    if (!held) return;
-    held = false;
-    const left = HOLDS.get(frame)! - 1;
-    HOLDS.set(frame, left);
-    if (left === 0) frame.remove();
+    releaseBoundary?.();
+    releaseFrame?.();
   };
+}
+
+function holdChild(parent: Element, child: HTMLElement): () => void {
+  if (child.parentElement !== parent) parent.appendChild(child);
+  return HOLDS.hold(child);
 }
 
 /**
@@ -150,36 +171,108 @@ export function holdOverlayFrame(container: Element, frame: HTMLElement): () => 
  * Called as React Aria's `getTargetRect`, which it reads just before every placement, so the frame is laid out
  * from the geometry that placement sees.
  */
-export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTMLElement): DOMRect {
+export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTMLElement, own = true): DOMRect {
   const container = frame.parentElement;
-  frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container, container.ownerDocument))));
+  frame.classList.toggle(s.fixed, !container || !isScaled(estimatedBlockFrame(blockForChildOf(container, container.ownerDocument))));
   const blockEl = containingBlock(frame);
   const block = blockFrame(blockEl, frame);
-  const seen = visibleRegion(blockEl);
-  const visible = new DOMRect(seen.left, seen.top, Math.max(0, seen.right - seen.left), Math.max(0, seen.bottom - seen.top));
-  const local = rectInLocalUnits(visible, block.left, block.top, block);
-  const exact = { x: local.x - block.insetLeft, y: local.y - block.insetTop };
-  // React Aria floors placement in frame px, so put the frame itself on the block's grid.
-  const corner = { x: Math.floor(exact.x), y: Math.floor(exact.y) };
-  const size = { width: local.width + exact.x - corner.x, height: local.height + exact.y - corner.y };
-  frame.style.left = `${corner.x}px`;
-  frame.style.top = `${corner.y}px`;
-  frame.style.width = `${size.width}px`;
-  frame.style.height = `${size.height}px`;
-  SIZES.set(frame, size);
-  return rectInFrame(rect, target, frame, block);
+  const seen = visibleRegion(blockEl, block);
+  const localTarget = targetBounds(rect, target, block, own);
+  const local = localBounds(seen, block, localTarget);
+  frame.style.left = `${local.x - block.insetLeft}px`;
+  frame.style.top = `${local.y - block.insetTop}px`;
+  frame.style.width = `${local.width}px`;
+  frame.style.height = `${local.height}px`;
+  const state = FRAME_STATES.get(frame)!;
+  state.size = local;
+  state.placement = { block, x: local.x, y: local.y };
+  state.visibleBounds = visibleBoundsIn(frame, seen, block, local, localTarget);
+  return encodeRect(localTarget, getComputedStyle(target).position === 'fixed', frame, local.x, local.y);
 }
 
-/** `el`'s client `rect` in `frame`'s px, as React Aria's placement reads a rect: the page's scroll added to one that
- *  is not fixed. */
-function rectInFrame(rect: DOMRectReadOnly, el: Element, frame: HTMLElement, block: BlockFrame): DOMRect {
+type Point = { x: number; y: number };
+type Region = DOMRect | readonly Point[];
+
+function upright(map: BlockFrame): boolean {
+  return !map.skewX && !map.skewY && !map.projectX && !map.projectY;
+}
+
+function isRect(region: Region): region is DOMRect {
+  return 'width' in region;
+}
+
+function intersectRect(rect: DOMRectReadOnly, clip: DOMRectReadOnly, clipX = true, clipY = true): DOMRect {
+  const left = clipX ? Math.max(rect.left, clip.left) : rect.left;
+  const right = clipX ? Math.min(rect.right, clip.right) : rect.right;
+  const top = clipY ? Math.max(rect.top, clip.top) : rect.top;
+  const bottom = clipY ? Math.min(rect.bottom, clip.bottom) : rect.bottom;
+  return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+}
+
+function intersectRegion(seen: Region, padding: DOMRectReadOnly, map: BlockFrame, clipX: boolean, clipY: boolean): Region {
+  if (isRect(seen) && upright(map)) return intersectRect(seen, rectInClientUnits(padding, map), clipX, clipY);
+  return clipToQuad(isRect(seen) ? rectCorners(seen) : seen, clientCorners(padding, map), clipX, clipY);
+}
+
+function localBounds(seen: Region, block: BlockFrame, target: DOMRectReadOnly): DOMRect {
+  if (isRect(seen) && upright(block)) return rectInLocalUnits(seen, block.left, block.top, block);
+  return inscribedBounds(inBlock(isRect(seen) ? rectCorners(seen) : seen, block), target);
+}
+
+function clientCorners(rect: DOMRectReadOnly, block: BlockFrame): [Point, Point, Point, Point] {
+  const [tl, tr, br, bl] = rectCorners(rect);
+  return [
+    pointInClientUnits(tl.x, tl.y, block), pointInClientUnits(tr.x, tr.y, block),
+    pointInClientUnits(br.x, br.y, block), pointInClientUnits(bl.x, bl.y, block),
+  ];
+}
+
+function inBlock(points: readonly Point[], block: BlockFrame): Point[] {
+  return points.map(({ x, y }) => pointInLocalUnits(x, y, block));
+}
+
+function targetBounds(rect: DOMRectReadOnly, element: Element, block: BlockFrame, own: boolean): DOMRect {
+  if (upright(block) || !own || !isHtmlElement(element) || element.getClientRects().length !== 1) {
+    return rectInLocalUnits(rect, block.left, block.top, block);
+  }
+  const map = blockFrame(element);
+  const corners = clientCorners(new DOMRect(0, 0, element.offsetWidth, element.offsetHeight), map);
+  if (!map.projectX && !map.projectY) {
+    // Fractional layout sizes can round in offsetWidth and offsetHeight; the drawn center still matches.
+    const box = boundsOf(corners);
+    const dx = rect.x + rect.width / 2 - box.x - box.width / 2;
+    const dy = rect.y + rect.height / 2 - box.y - box.height / 2;
+    return boundsOf(inBlock(corners.map(({ x, y }) => ({ x: x + dx, y: y + dy })), block));
+  }
+  return boundsOf(inBlock(corners, block));
+}
+
+/** The part of a frame laid at `local` that a pinch zoom leaves on screen, in frame px, or undefined with no zoom. */
+function visibleBoundsIn(
+  frame: HTMLElement, seen: Region, block: BlockFrame, local: DOMRect, target: DOMRectReadOnly,
+): DOMRect | undefined {
+  const viewport = frame.ownerDocument.defaultView?.visualViewport;
+  if (!viewport || viewport.scale === 1) return undefined;
+  const view = new DOMRect(viewport.offsetLeft, viewport.offsetTop, viewport.width, viewport.height);
+  const onScreen = isRect(seen) ? intersectRect(seen, view) : clipToQuad(seen, rectCorners(view));
+  const bounds = isRect(onScreen) && upright(block)
+    ? intersectRect(local, rectInLocalUnits(onScreen, block.left, block.top, block))
+    : inscribedBounds(clipToQuad(inBlock(isRect(onScreen) ? rectCorners(onScreen) : onScreen, block), rectCorners(local)), target);
+  return new DOMRect(bounds.x - local.x, bounds.y - local.y, bounds.width, bounds.height);
+}
+
+/** A local rect encoded as React Aria reads it, with page offsets for elements it sees as absolute. */
+function encodeRect(rect: DOMRectReadOnly, fixed: boolean, frame: HTMLElement, x: number, y: number): DOMRect {
   const root = frame.ownerDocument.documentElement;
-  const at = blockFrame(frame);
-  const fixed = getComputedStyle(el).position === 'fixed';
   const shiftX = fixed ? 0 : root.clientLeft - root.scrollLeft;
   const shiftY = fixed ? 0 : root.clientTop - root.scrollTop;
-  const local = rectInLocalUnits(rect, at.left, at.top, block);
-  return new DOMRect(local.x + shiftX, local.y + shiftY, local.width, local.height);
+  return new DOMRect(rect.x - x + shiftX, rect.y - y + shiftY, rect.width, rect.height);
+}
+
+function boundaryRect(boundary: Element, frame: HTMLElement): DOMRect {
+  const rect = boundary.getBoundingClientRect();
+  const at = FRAME_STATES.get(frame)?.placement;
+  return at ? encodeRect(targetBounds(rect, boundary, at.block, true), false, frame, at.x, at.y) : DOMRect.fromRect(rect);
 }
 
 /** A stand-in in `frame` for `boundary`, which {@link boundaryInFrame} describes. */
@@ -190,12 +283,11 @@ function createStandIn(boundary: Element, frame: HTMLElement): HTMLElement {
   Object.defineProperties(standIn, {
     getBoundingClientRect: {
       configurable: true,
-      value: () => rectInFrame(boundary.getBoundingClientRect(), boundary, frame, blockFrame(containingBlock(frame), frame)),
+      value: () => boundaryRect(boundary, frame),
     },
     scrollTop: { configurable: true, get: () => boundary.scrollTop },
     scrollLeft: { configurable: true, get: () => boundary.scrollLeft },
   });
-  frame.appendChild(standIn);
   return standIn;
 }
 

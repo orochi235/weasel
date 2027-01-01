@@ -51,17 +51,28 @@ function fontIn(node: ReactElement, around: RunFont): RunFont {
   let weight: readonly FontWeightStep[] = node.type === 'b' || node.type === 'strong' ? [...around.weight, 'bolder'] : around.weight;
   let italic = node.type === 'i' || node.type === 'em' ? true : around.italic;
   const style = (node.props as { style?: { fontWeight?: unknown; fontStyle?: unknown } | null }).style;
-  const set = style?.fontWeight;
+  const italicStyle = fontKeyword(style?.fontStyle);
+  const set = fontKeyword(style?.fontWeight);
   // An inline weight replaces the tag's own, so `bolder` and `lighter` step from the weight around the element.
-  if (set === 'bolder' || set === 'lighter') weight = [...around.weight, set];
+  if (set === 'inherit') weight = around.weight;
+  else if (set === 'bolder' || set === 'lighter') weight = [...around.weight, set];
   else if (set === 'bold') weight = [700];
   else if (set === 'normal') weight = [400];
   else if (typeof set === 'number' || (typeof set === 'string' && set.trim() !== '' && Number.isFinite(Number(set)))) {
     weight = [Number(set)];
   }
-  if (style?.fontStyle === 'italic' || style?.fontStyle === 'oblique') italic = true;
-  else if (style?.fontStyle === 'normal') italic = false;
+  if (italicStyle === 'inherit') italic = around.italic;
+  else if (italicStyle === 'italic' || italicStyle === 'oblique') italic = true;
+  else if (italicStyle === 'normal') italic = false;
   return { weight, italic };
+}
+
+function fontKeyword(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const keyword = value.trim().toLowerCase();
+  if (keyword === 'initial') return 'normal';
+  if (keyword === 'unset') return 'inherit';
+  return keyword;
 }
 
 /** The name of the first component element in `node` (any type but a host tag or a fragment), whose rendered text

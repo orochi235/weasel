@@ -59,3 +59,12 @@ it('splits a label into the runs a change of font marks, and none where its font
   expect(nodeRuns(<>Save <span>all</span>{' '}{3}</>)).toBeUndefined();
   expect(nodeRuns(<>Save<b hidden> all</b></>)).toBeUndefined();
 });
+
+it.each(['inherit', 'UNSET'] as const)('uses the enclosing font for %s', (keyword) => {
+  expect(nodeRuns(<strong style={{ fontWeight: keyword }}><em style={{ fontStyle: keyword }}>Save</em></strong>)).toBeUndefined();
+});
+
+it('resets inline font properties to their initial values', () => {
+  expect(nodeRuns(<strong><em><span style={{ fontWeight: 'initial', fontStyle: 'initial' }}>Save</span></em></strong>))
+    .toEqual([{ text: 'Save', weight: [400] }]);
+});

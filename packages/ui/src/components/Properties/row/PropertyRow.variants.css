@@ -87,11 +87,11 @@
 
 /* `layout="block"` stacks the color row: label, then swatch, then alpha. */
 .rowColor.rowBlock {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .rowColor.rowBlock > .rowLabel {
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 1;
 }
 
@@ -106,9 +106,8 @@
   grid-row: 3;
 }
 
-/* A block row has one column, so the readout rides at the track's end. */
 .rowColor.rowBlock > .colorField > :last-child:not(:first-child):not(input) {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 3;
   justify-self: end;
 }
