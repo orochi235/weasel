@@ -25,6 +25,7 @@ function follows(el: Element, kept: Element): boolean {
 interface Plan {
   inert: Set<Element>;
   settled: Set<ParentNode>;
+  orderParents: Set<Node>;
 }
 
 function belongsUnder(child: Element, root: Element, kept: ReadonlyMap<Element, readonly Element[]>): boolean {
@@ -64,6 +65,7 @@ function planUnder(root: Element, kept: ReadonlyMap<Element, readonly Element[]>
       }
     } else {
       outside.push(el);
+      for (const at of [...chain, ...above]) if (at.parentNode) plan.orderParents.add(at.parentNode);
       parents.add(root);
       if (root.shadowRoot) parents.add(root.shadowRoot);
     }
@@ -79,17 +81,20 @@ function planFor(chains: ReadonlyMap<Element, readonly Element[]>, explicitRoot?
     if (!group) groups.set(root, group = new Map());
     group.set(el, chain);
   }
-  const plan: Plan = { inert: new Set(), settled: new Set() };
+  const plan: Plan = { inert: new Set(), settled: new Set(), orderParents: new Set() };
   for (const [root, group] of groups) planUnder(root, group, plan);
   return plan;
 }
 
-function watchSiblings(observer: MutationObserver, settled: ReadonlySet<ParentNode>): void {
+function watchSiblings(observer: MutationObserver, { settled, orderParents }: Plan): void {
   observer.disconnect();
+  for (const parent of orderParents) observer.observe(parent, { childList: true });
   for (const parent of settled) {
     observer.observe(parent, { childList: true, attributeFilter: [OVERLAY] });
     for (const child of Array.from(parent.children)) {
-      if (!settled.has(child)) observer.observe(child, { attributeFilter: [OVERLAY] });
+      if (!settled.has(child)) observer.observe(child, {
+        childList: orderParents.has(child), attributeFilter: [OVERLAY],
+      });
     }
   }
 }
@@ -172,7 +177,7 @@ export function inertOutside(keep: readonly Element[], root?: Element): () => vo
       else claim.release();
     }
     if (!live) return;
-    watchSiblings(observer, plan.settled);
+    watchSiblings(observer, plan);
     unwatch();
     unwatch = watchPlacement(targets, update);
   };
