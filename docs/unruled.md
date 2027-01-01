@@ -12510,3 +12510,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (the ruling's direction, scour fix 2636): A local action can specify an identity to distinguish it
   from other actions at the same path. With no explicit identity on either action, a matching callback or name
   continues to identify the action across renders.
+
+## Standalone preference control writes
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A standalone preference control writes its own value
+  through its value callback. Actions can read the supplied values and write another setting only through the
+  explicit path callback.

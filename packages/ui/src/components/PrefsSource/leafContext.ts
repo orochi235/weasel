@@ -1,4 +1,4 @@
-import { readingIsAtReset, createRecordSource, type PrefLeaf, type PrefsSource } from '@weasel-js/prefs';
+import { readingIsAtReset, createRecordSource, prefValueAt, prefObjectWithField, type PrefObject, type PrefLeaf, type PrefsSource } from '@weasel-js/prefs';
 import type { LeafContext } from './types';
 
 /**
@@ -28,6 +28,25 @@ export function sourceLeafContext(source: PrefsSource, path: string, pref: PrefL
 }
 
 /** The context of one leaf drawn on its own, holding `value` and writing through `setValue`. */
-export function loneLeafContext(path: string, pref: PrefLeaf, value: unknown, setValue: (value: unknown) => void): LeafContext {
-  return sourceLeafContext(createRecordSource({ [path]: pref }, { [path]: value }, (_path, next) => setValue(next)), path, pref);
+export function loneLeafContext(path: string, pref: PrefLeaf, value: unknown, setValue: (value: unknown) => void, options?: {
+  values?: unknown;
+  onChangeAt?: (path: string, value: unknown) => void;
+}): LeafContext {
+  const inside = (at: string): string | undefined =>
+    path === '' ? at : at.startsWith(`${path}.`) ? at.slice(path.length + 1) : undefined;
+  const write = (at: string, next: unknown): void => {
+    if (at === path) return setValue(next);
+    const child = inside(at);
+    if (child !== undefined && pref.kind === 'object') return setValue(prefObjectWithField(pref as PrefObject, value, child, next));
+    options?.onChangeAt?.(at, next);
+  };
+  const source = createRecordSource({ [path]: pref }, { [path]: value }, write);
+  const ownReading = source.valueAt;
+  source.valueAt = (at) => {
+    if (at === path) return ownReading(at);
+    const child = inside(at);
+    const held = child === undefined ? prefValueAt(options?.values, at) : prefValueAt(value, child);
+    return { value: held, mixed: false, each: [held] };
+  };
+  return sourceLeafContext(source, path, pref);
 }
