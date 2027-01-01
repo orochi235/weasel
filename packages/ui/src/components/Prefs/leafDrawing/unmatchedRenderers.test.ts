@@ -4,7 +4,7 @@ import { warnUnmatchedRenderers } from './unmatchedRenderers';
 
 afterEach(() => vi.restoreAllMocks());
 
-const num = (name: string) => ({ kind: 'number', name, description: '', default: 0 });
+const num = (name: string) => ({ kind: 'number' as const, name, description: '', default: 0 });
 const schema: PrefGroup = {
   name: 'Prefs',
   children: {
