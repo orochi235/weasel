@@ -260,7 +260,7 @@ function makeZOrderedAdapter(initialOrder: { id: string; path: Path }[]) {
       paths.set(id, path);
       return { id };
     },
-    insertNode: (node) => { if (!order.includes(node.id)) order.push(node.id); },
+    insertNode: (node, index) => { if (!order.includes(node.id)) order.splice(index ?? order.length, 0, node.id); },
     removeNode: (id) => {
       const i = order.indexOf(id);
       if (i >= 0) order.splice(i, 1);
