@@ -3,7 +3,7 @@
 // lies behind has them for a layer among several.
 
 import { isPrefScope, type PrefLeaf, type PrefSelection } from '@weasel-js/prefs-schema';
-import { mapScopeValues, PREF_NO_MEMBER, prefStoredDefault } from '@weasel-js/prefs-schema/internal';
+import { mapScopeValues, PREF_NO_MEMBER } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { mayHold, type LayerCache, type StoreLayer } from './layers';
 import type { LayerSnapshots } from './layeredSource';

@@ -22,7 +22,10 @@ export function claimAttributes(host: Element): AttributeClaims {
   owners.push(owner);
   let active = true;
   const reconcile = (name: string): void => {
-    const value = owners.findLast((each) => each.values.has(name))?.values.get(name);
+    let value: string | undefined;
+    for (let index = owners.length - 1; index >= 0 && value === undefined; index--) {
+      value = owners[index]!.values.get(name);
+    }
     const claim = claims.get(name);
     if (value === undefined) {
       claims.delete(name);

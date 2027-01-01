@@ -1,6 +1,6 @@
 // The app's own Vite plugins, for an environment that loads a module as the app's client does.
 
-import type { Plugin, PluginOption, ResolvedConfig } from 'vite';
+import type { Plugin, PluginContext, PluginOption, ResolvedConfig } from 'vite';
 
 /** The plugins `option` holds, however nested. */
 export async function flatPlugins(option: PluginOption): Promise<Plugin[]> {
@@ -17,13 +17,18 @@ export function trackClientPlugin(plugin: Plugin): void {
   const apply = plugin.applyToEnvironment;
   if (!apply || tracked.has(plugin)) return;
   tracked.add(plugin);
-  plugin.applyToEnvironment = async function (environment) {
-    const result = await apply.call(this, environment);
-    if (environment.name !== 'client' || result === true || !result) return result;
-    const applied = await flatPlugins(result);
-    for (const instance of applied) origins.set(instance, plugin);
-    return applied;
+  const track: NonNullable<Plugin['applyToEnvironment']> = function (environment) {
+    if (environment.name !== 'client') return apply.call(this, environment);
+    return remember(apply.call(this, environment));
   };
+  const remember = async (result: ReturnType<typeof apply>): Promise<Plugin[]> => {
+    const applied = await result;
+    if (applied === true) return [plugin];
+    const instances = await flatPlugins(applied);
+    for (const instance of instances) origins.set(instance, plugin);
+    return instances;
+  };
+  plugin.applyToEnvironment = track;
 }
 
 type LoadingHook = NonNullable<Plugin['resolveId' | 'load' | 'transform']>;
@@ -32,7 +37,7 @@ function clientHook<H extends LoadingHook>(hook: H | undefined, config: Resolved
   if (hook === undefined) return undefined;
   const handler = typeof hook === 'function' ? hook : hook.handler;
   const wrapped = new Proxy(handler, {
-    apply(target, context: NonNullable<ThisParameterType<typeof handler>>, args: unknown[]) {
+    apply(target, context: PluginContext, args: unknown[]) {
       const environment = new Proxy(context.environment, {
         get(inline, key) {
           if (key === 'name') return 'client';
