@@ -13,10 +13,16 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 
 Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**In flight: batch 2027-01-01c**, branch `batch/2027-01-01c` in this worktree, whole run on be92db7f3c (the commit in `~/.local/state/weasel-batch-0101c/sha`; later commits on the
-branch are this file). It is the second run: the first, on d663bd9102, timed out in four browser files (labkit's `LabLightbox`, guide-stoat's `26-text`, chart's `pipeline` and `audio`) on teitou while a
-scour landing ran there, and each passed alone on that commit. If one fails again on a quiet node, suspect the batch. It carries 15307fe5d1 from the todo pass: a canvas past the GPU's size limit draws at a density that fits. `run.sh` there runs the checks, then the whole run, detached;
-`batch.log` ends with `batch-exit:`. Green, land it as below and send the todo pass the landed sha, the tested sha, and the job ids: it is waiting to push. Red, fix it here.
+**In flight: batch 2027-01-01c**, branch `batch/2027-01-01c` in this worktree. It carries 15307fe5d1 from the todo pass: a canvas past the GPU's size limit draws at a density that fits.
+- Its second whole run, on be92db7f3c, went red on one thing: draw's `asset-editor` e2e, "in a narrower window the panes give way". The browser part passed (1,695 tests). The jsdom part was
+  stopped by that failure, so **no jsdom run of this batch has finished since `main` was merged in**.
+- The cause was scour's 3851d28191, which came in with `main` and is on local `main` now: a narrow editor scrolled rather than its panes giving way. d5ad226fc9 fixes it on the batch
+  (`fitPanes.ts`, `paneWidths.ts` in prefs-editor) and keeps what scour's fix was for, a splitter that reports the width its pane has. This session's call, in `docs/unruled.md`; Mike was told.
+- d5ad226fc9 is being checked on the fleet, into `~/.local/state/weasel-batch-0101c/fix/`: `tests.log` (prefs-editor's test files), `e2e.log`, and `checks2.log` (typecheck, typecheck:packages,
+  lint). `all.log` and `checks2.exit` hold the exit lines; the `checks-exit: 1` in `all.log` is a check name `fleet-test` refused, not a failure.
+- Next: fix what those find. Then merge `main` (it has moved by scour's ledgers), write the new tip to `sha`, move `batch.log` aside, and start `run.sh` again detached. Green, land it as below
+  and send the todo pass the landed sha, the tested sha, and the job ids: it is waiting to push.
+- The first run, on d663bd9102, timed out in four browser files (labkit's `LabLightbox`, guide-stoat's `26-text`, chart's `pipeline` and `audio`) on a busy teitou; all four passed in the second.
 
 **Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, and 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children, and site's tests
 get a 20 s limit). `git rev-list --count origin/main..main` says what is unpushed.
