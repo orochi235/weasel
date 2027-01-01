@@ -81,7 +81,7 @@ export function settleAcross(input: AcrossInput): Map<string, number> | undefine
  * pin moves as one to put its first pin in place, and is laid out inside the
  * same way, so a second pin elsewhere widens it.
  */
-function settleLevel(ctx: Context, ids: readonly string[], depth: number, pref: ReadonlyMap<string, number>, out: Map<string, number>): boolean {
+function settleLevel(ctx: Context, ids: readonly string[], depth: number, pref: ReadonlyMap<string, number>, out: Map<string, number>, ordered?: readonly string[]): boolean {
   const { held, nodeGap: gap } = ctx.input;
   const { items, byRank } = itemsAt(ctx, ids, depth, pref);
   for (const item of items) {
@@ -94,13 +94,32 @@ function settleLevel(ctx: Context, ids: readonly string[], depth: number, pref: 
     const shift = held.get(pin)! - pref.get(pin)!;
     const shifted = new Map(pref);
     for (const id of item.members) shifted.set(id, pref.get(id)! + shift);
-    if (!settleLevel(ctx, item.members, depth + 1, shifted, out)) return false;
+    if (!settleLevel(ctx, item.members, depth + 1, shifted, out, item.cluster.ordered)) return false;
     Object.assign(item, spanOf(ctx, item.cluster, item.members, out));
     item.fixed = item.pref;
   }
   const xs = items.map((it) => it.fixed ?? it.pref);
-  const order = byRank.map((list) => [...list].sort((p, q) => xs[p]! + items[p]!.width / 2 - (xs[q]! + items[q]!.width / 2) || p - q));
+  const center = (i: number) => xs[i]! + items[i]!.width / 2;
+  const position = new Map(ordered?.map((id, i) => [id, i]));
+  const priority = (i: number) => position.get(items[i]!.cluster?.id ?? items[i]!.members[0]!) ?? Infinity;
+  const order = byRank.map((list) => [...list].sort((p, q) => (priority(p) - priority(q)) || center(p) - center(q) || p - q));
   squeeze(items, order, xs, gap);
+  if (ordered === undefined) {
+    placeTall(items, order, xs, gap);
+  }
+  for (const list of order) {
+    if (ordered === undefined && !clear(items, list, xs, gap)) jump(items, list, xs, gap);
+    if (!clear(items, list, xs, gap)) return false;
+    if (ordered !== undefined && list.some((i, k) => k > 0 && center(i) < center(list[k - 1]!) - EPS)) return false;
+  }
+  for (const [i, item] of items.entries()) {
+    if (item.fixed !== undefined && item.cluster !== undefined) continue;
+    for (const id of item.members) out.set(id, item.fixed !== undefined ? item.fixed : pref.get(id)! + xs[i]! - item.pref);
+  }
+  return true;
+}
+
+function placeTall(items: readonly Item[], order: readonly number[][], xs: number[], gap: number): void {
   for (const [i, item] of items.entries()) {
     if (item.fixed !== undefined || !item.tall) continue;
     const neighbors = new Set(order.filter((rank) => rank.includes(i)).flat());
@@ -110,16 +129,6 @@ function settleLevel(ctx: Context, ids: readonly string[], depth: number, pref: 
     const hi = jumpPast(xs[i]!, item.width, blocks, 1);
     xs[i] = Math.abs(lo - item.pref) < Math.abs(hi - item.pref) ? lo : hi;
   }
-  for (const list of order) {
-    if (clear(items, list, xs, gap)) continue;
-    jump(items, list, xs, gap);
-    if (!clear(items, list, xs, gap)) return false;
-  }
-  for (const [i, item] of items.entries()) {
-    if (item.fixed !== undefined && item.cluster !== undefined) continue;
-    for (const id of item.members) out.set(id, item.fixed !== undefined ? item.fixed : pref.get(id)! + xs[i]! - item.pref);
-  }
-  return true;
 }
 
 /** Pushed clear of what comes before, then pulled clear of what comes after,

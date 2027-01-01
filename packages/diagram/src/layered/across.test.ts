@@ -57,3 +57,10 @@ it('moves a spanning cluster as a unit when it cannot fit between two pins', () 
   expect(out!.get('c0')).toEqual(out!.get('c1'));
   expect(out!.get('c0')! <= -100 || out!.get('c0')! >= 220).toBe(true);
 });
+
+it('keeps authored cluster order when placing pinned and free members', () => {
+  const nodes = [node('a', 0, 'C'), node('b', 100, 'C')];
+  const clusters = [{ id: 'C', members: ['a', 'b'], ordered: ['a', 'b'], inset: INSET }];
+  expect(settle(nodes, clusters, { a: 0, b: -100 })).toBeUndefined();
+  expect(settle(nodes, clusters, { b: -100 })?.get('a')).toBeLessThan(-100);
+});
