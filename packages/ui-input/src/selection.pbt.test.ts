@@ -281,8 +281,8 @@ describe('selection — stateful model', () => {
   }, timeoutFor(RUNS, 10));
 });
 
-it('reports only unreached mixed values when a sweep sets mixed items off', () => {
-  fc.assert(fc.property(fc.subarray([...VALUES], { minLength: 1 }), fc.boolean(), (reached, preview) => {
+it('reports only unreached mixed values when a sweep sets mixed items off', async () => {
+  await fc.assert(fc.property(fc.subarray([...VALUES], { minLength: 1 }), fc.boolean(), (reached, preview) => {
     const expected = VALUES.filter((v) => !reached.includes(v));
     const input: V[][] = [];
     const changed: V[][] = [];

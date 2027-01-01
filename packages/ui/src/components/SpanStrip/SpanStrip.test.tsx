@@ -82,7 +82,7 @@ describe('spanLayout', () => {
     expect(spokenAt(placed, win, 100)).toBe('Review, 100% through');
   });
 
-  it('has the same label occupancy and lookup after removing invisible spans', () => {
+  it('has the same label occupancy and lookup after removing invisible spans', async () => {
     const win = { from: 0, to: 100 };
     const spans = fc.array(fc.record({
       start: fc.integer({ min: -30, max: 130 }),
@@ -90,7 +90,7 @@ describe('spanLayout', () => {
       track: fc.nat(2),
       trackSpan: fc.integer({ min: 1, max: 2 }),
     }));
-    fc.assert(fc.property(spans, fc.integer({ min: 0, max: 100 }), (given, at) => {
+    await fc.assert(fc.property(spans, fc.integer({ min: 0, max: 100 }), (given, at) => {
       const placed = placeSpans(given.map((span, i) => ({ ...span, id: String(i), label: String(i) })), win);
       const visible = placed.filter((p) => p.visible);
       const onlyVisible = placeSpans(visible.map((p) => p.span), win);
