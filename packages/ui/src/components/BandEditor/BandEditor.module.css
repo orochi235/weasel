@@ -92,10 +92,11 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 0 var(--wzl-space-2);
+  padding: 0;
   margin: 0;
   background: var(--wzl-surface-raised);
-  border: 1px solid var(--wzl-border);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   color: var(--wzl-fg);
   font-family: inherit;
@@ -132,7 +133,6 @@
    reads over whatever surface the consumer's theme puts behind it. Doubled to outrank `.band:hover`. */
 .band.selected {
   background: color-mix(in srgb, var(--wzl-accent) 22%, transparent);
-  border-color: var(--wzl-accent);
   box-shadow: inset 0 0 0 1px var(--wzl-accent);
   color: var(--wzl-fg);
 }
@@ -152,6 +152,7 @@
    is no scroll container, so its min-width stays its text's until set: without it no ellipsis shows. */
 .bandContent {
   min-width: 0;
+  margin-inline: min(var(--wzl-space-2), 25%);
   overflow-x: clip;
   overflow-y: visible;
   text-overflow: ellipsis;
