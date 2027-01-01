@@ -1,3 +1,4 @@
+import { clamp } from '@weasel-js/geom';
 import {
   createEyedropperModel,
   LOUPE_WHEEL_RATE,
@@ -127,7 +128,7 @@ function useFollowOptions(
     model.setMode(mode);
   }, [model, mode]);
   useEffect(() => {
-    model.setFactor(Math.min(maxFactor, Math.max(minFactor, model.factor)));
+    model.setFactor(clamp(model.factor, minFactor, maxFactor));
   }, [model, minFactor, maxFactor]);
 }
 
