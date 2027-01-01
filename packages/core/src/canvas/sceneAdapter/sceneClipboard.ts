@@ -375,8 +375,10 @@ function pagedLandings<TData, TLayer extends string, TPose>(
     id: item.id as string,
     node: item,
     bounds: (() => {
-      const box = cameraBounds(env.poseBounds(item.pose, item), item.layer, planeOf);
-      return { ...box, x: box.x + offset.dx, y: box.y + offset.dy };
+      const source = planeOf?.(item.layer);
+      const moved = env.translate(item.pose, offset.dx * (source?.scale.x ?? 1), offset.dy * (source?.scale.y ?? 1), item);
+      const box = env.poseBounds(moved, item);
+      return source ? rectFromPlane(source, box) : box;
     })(),
     ...(isFollower(item) ? { follows: sourcesOf(item).map((dep) => rootOf(dep) ?? dep) } : {}),
   })), dropPoint, env.canDropInto?.(), planeOf);

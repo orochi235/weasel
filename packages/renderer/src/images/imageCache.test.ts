@@ -892,8 +892,10 @@ describe('the failed loads the image cache remembers', () => {
     const renderer = new GLImageCache(webglDevice(createGLRecorder().gl));
     const srcs = broken(300);
     for (let frame = 0; frame < 40; frame++) {
-      for (const src of srcs) getImageBitmap(src);
-      renderer.beginFrame();
+      renderer.withImageReads(() => {
+        for (const src of srcs) getImageBitmap(src);
+        renderer.beginFrame();
+      });
       for (const fail of failures.splice(0, 10)) fail();
       await flush();
     }
