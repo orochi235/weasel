@@ -95,10 +95,10 @@ function waitForLayers<T, R>(
       settle();
     };
     const stop = afterReplace(again);
-    const stopClose = onClose(() => {
+    const stopClose = onClose(() => queueMicrotask(() => {
       finish();
       if (afterClose) resolve(afterClose());
-    });
+    }));
     again();
   });
 }

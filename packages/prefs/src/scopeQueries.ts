@@ -6,7 +6,7 @@ import { isPrefScope, PREF_ELSE, prefOverrideOptions, prefScopeValue, type PrefL
 import { declaredSelectorsOf, PREF_NO_MEMBER, prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { sameHeld } from './sameLeafValue';
-import { isBelow, proposedMemberOf, sameScope } from './scopeReset';
+import { givenMemberOf, isBelow, proposedMemberOf, sameScope } from './scopeReset';
 import { readSelectorsOf } from './selectors';
 import { pinnedUnsetHeld, resolveSelection, selectionAt, type Snapshot, type SnapshotSource } from './snapshot';
 
@@ -44,6 +44,13 @@ const givenIn = createPart((source: SnapshotSource) => createPart((leaf: PrefLea
  *  where it splits it into nothing the leaf can hold. */
 export const scopeGivenBy = (source: SnapshotSource, leaf: PrefLeaf): unknown => givenIn(source)(leaf);
 
+const schemaMember = (given: unknown, by: string, option: string, lists: ReturnType<typeof repairedOverridesOf>): unknown => {
+  const member = givenMemberOf(given, by, option, lists);
+  if (member !== PREF_NO_MEMBER) return member;
+  const proposal = proposedMemberOf(given, by, option, lists);
+  return isPrefScope(proposal) ? proposal : PREF_NO_MEMBER;
+};
+
 const matchesProposal = (leaf: PrefLeaf, held: unknown, given: unknown, lists: ReturnType<typeof repairedOverridesOf>): boolean =>
   given !== PREF_NO_MEMBER && sameScope(held, given, { overridesOf: lists, same: (a, b) => sameHeld(leaf, a, b) });
 
@@ -70,7 +77,7 @@ export function originOf(source: SnapshotSource, now: Snapshot, path: string, re
     const supplier = prefScopeSupplier(held, getOwn(selection, by), lists, source.chainOf);
     setOwn(at, by, supplier.option);
     proposed ||= supplier.proposed;
-    given = proposedMemberOf(given, by, supplier.option, lists);
+    given = schemaMember(given, by, supplier.option, lists);
     held = supplier.value;
   }
   fillOrigin(source, path, leaf, read, at);
@@ -94,12 +101,12 @@ export function overridesBelow(source: SnapshotSource, now: Snapshot, path: stri
   let given = scopeGivenBy(source, leaf);
   while (isPrefScope(held) && held.$by !== selector) {
     const supplier = prefScopeSupplier(held, getOwn(selection, held.$by), lists, source.chainOf);
-    given = proposedMemberOf(given, held.$by, supplier.option, lists);
+    given = schemaMember(given, held.$by, supplier.option, lists);
     held = supplier.value;
   }
   if (!isPrefScope(held)) return [];
   const { $in } = held;
-  const isGiven = (option: string): boolean => matchesProposal(leaf, getOwn($in, option), proposedMemberOf(given, selector, option, lists), lists);
+  const isGiven = (option: string): boolean => matchesProposal(leaf, getOwn($in, option), schemaMember(given, selector, option, lists), lists);
   const kept: string[] = [];
   const equivalent: string[] = [];
   for (const option of Object.keys($in)) (isGiven(option) ? equivalent : kept).push(option);

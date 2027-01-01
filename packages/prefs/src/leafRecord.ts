@@ -46,7 +46,7 @@ export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Reado
 export function readableScope(source: SelectorSource, leaf: PrefLeaf, scope: unknown): unknown {
   const overrides = prefOverridesLookup(leaf);
   const read = repairScope(scope, knownSelectorsOf(source), (path) => holdersOf(source, path), (member) => member, overrides);
-  const follow = (stored: unknown, value: unknown): unknown => {
+  const follow = (stored: unknown, value: unknown, root = false): unknown => {
     if (!isPrefScope(stored) || !isPrefScope(value)) return value;
     const entries: [string, unknown][] = [];
     for (const [option, member] of Object.entries(value.$in)) {
@@ -59,11 +59,11 @@ export function readableScope(source: SelectorSource, leaf: PrefLeaf, scope: unk
       && Object.is(shared, value[PREF_ELSE]) && entries.every(([option, member]) => Object.is(member, getOwn(value.$in, option)))
       && (hasShared || entries.length > 0 || !hasStoredMember(stored))) return value;
     const list = overrides(value.$by);
-    if (!hasShared && entries.length === 0 && (!list || Array.isArray(list) || prefOverrideOptions(list).length === 0)) return undefined;
+    if (!root && !hasShared && entries.length === 0 && (!list || Array.isArray(list) || prefOverrideOptions(list).length === 0)) return undefined;
     const out = { $by: value.$by, $in: Object.fromEntries(entries) };
     return hasShared ? { ...out, [PREF_ELSE]: shared } : out;
   };
-  return follow(scope, read);
+  return follow(scope, read, true);
 }
 
 /** What `record` says of the leaf it is stored for, `undefined` being no record. A mark the leaf cannot hold, auto on

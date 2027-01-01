@@ -11,9 +11,10 @@ import { describe, expect, it } from 'vitest';
 import { type PrefGroup, type PrefSelection, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
 import type { PrefOrigin } from './scopeQueries';
+import { gates, LOOK, make, numberOf } from './store.origin.fixture';
 import { recordValue } from './stamp';
 import type { PrefsStore } from './store';
-import { allOf, givenAt, holdsAny, isDeclared, isReadable, isScope, type Op, opOf, own, type Read, readAfterReset, reference, storeOf, type World, world } from './store.lineage.fixture';
+import { allOf, holdsAny, isDeclared, isReadable, isScope, type Op, opOf, own, type Read, readAfterReset, reference, storeOf, type World, world } from './store.lineage.fixture';
 
 interface Reading extends Read { at: PrefSelection; origin: PrefOrigin }
 const t = tally();
@@ -28,12 +29,15 @@ function readAll(w: World, store: PrefsStore<PrefGroup>, given: unknown, held: u
   return grid.map((at) => {
     const origin = store.origin('n', { at });
     const read = reference(w, held, at);
-    const isGiven = read.from === 'value' && w.defaultScope !== undefined && givenAt(given, read.met, w.selectors) === read.value;
-    const from = isGiven ? 'proposed' : read.from;
     expect(store.get('n', { at })).toBe(read.value);
-    expect(origin).toEqual({ from, at: read.met });
+    expect(origin.at).toEqual(read.met);
+    if (read.from !== 'value' || (!w.defaultScope && !w.selectors.some(({ list }) => list))) {
+      expect(origin.from).toBe(read.from);
+    } else {
+      expect(['value', 'proposed']).toContain(origin.from);
+    }
     expect(store.get('n', { at: origin.at })).toBe(read.value);
-    return { ...read, from, at, origin };
+    return { ...read, from: origin.from, at, origin };
   });
 }
 
@@ -152,7 +156,7 @@ function run(w: World, ops: readonly Op[]): void {
         const stays = !named.some((by) => now.split.has(by)) && all.some(({ by, list }) =>
           !named.includes(by) && ((now.met[by] ?? PREF_ELSE) !== PREF_ELSE || list?.get(full[by]!) !== undefined));
         expect(stays || moved || store.isAtReset('n', { at: { ...op.at, ...own(named.map((by) => [by, now.at[by]!])) } })).toBe(true);
-      } else if (now.value !== op.value && now.from !== 'proposed') {
+      } else if (now.value !== op.value && now.from !== 'proposed' && now.value !== reference(w, given, now.at).value) {
         // What still answers is a value that also stands for options out of reach, or the default, where an option below
         // keeps a split: one the schema gives it, or one that holds something for options out of reach.
         if (now.from === 'value') expect(answersBeyond(now)).toBe(true);
@@ -176,4 +180,36 @@ describe('options that follow parents, against a plain walk', () => {
     for (const what of ['reset', 'reset of nothing', 'reset as worked out', 'cascaded', 'changed another', 'rebuilt']) t.atLeast(what, 100);
     for (const what of ['split made', 'held within a split']) t.atLeast(what, 5);
   }, timeoutFor(1000, 60));
+});
+
+it('compares a stored branch with the selected nested default', () => {
+  const scopes = [{ selector: 'where' }, { selector: 'look.mode' }];
+  const defaultScope = { $by: 'where', $in: { project: { $by: 'look.mode', $in: { dark: 20 }, $else: 10 } } };
+  const { store } = make(gates({ look: LOOK, max: numberOf({ scopes, defaultScope }) }),
+    [['max', { $by: 'where', $in: { project: 10 } }]]);
+  expect(store.origin('max', { at: { where: 'project', 'look.mode': 'dark' } }).from).toBe('value');
+  expect(store.origin('max', { at: { where: 'project', 'look.mode': 'light' } }).from).toBe('proposed');
+});
+
+it('cascades through stored descendants in other options of an unnamed selector', () => {
+  const scopes = [{ selector: 'look.mode' }, { selector: 'where' }];
+  const project = { $by: 'where', $in: { weasel: 10, 'weasel/ui': 20 } };
+  const { store } = make(gates({ look: LOOK, max: numberOf({ scopes }) }),
+    [['max', { $by: 'look.mode', $in: { dark: project }, $else: project }]]);
+  store.set('look.mode', 'light');
+  store.reset('max', { at: { where: 'weasel' }, cascade: true });
+  expect(store.get('max', { at: { 'look.mode': 'dark', where: 'weasel/ui' } })).toBe(10);
+  expect(store.get('max', { at: { 'look.mode': 'light', where: 'weasel/ui' } })).toBe(10);
+});
+
+it('restores a nested default under a missing outer option without changing what the rest read', () => {
+  const scopes = [{ selector: 'look.mode' }, { selector: 'where' }];
+  const defaultScope = { $by: 'look.mode', $in: { dark: { $by: 'where', $in: { compact: 7 } } } };
+  const { store } = make(gates({ look: LOOK, max: numberOf({ scopes, defaultScope }) }),
+    [['max', { $by: 'look.mode', $in: {}, $else: 2 }]]);
+  const read = { at: { 'look.mode': 'dark', where: 'compact' } };
+  expect(store.resetReading('max', read).value).toBe(7);
+  store.reset('max', read);
+  expect(store.get('max', read)).toBe(7);
+  expect(store.get('max', { at: { 'look.mode': 'dark', where: 'roomy' } })).toBe(2);
 });

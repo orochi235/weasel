@@ -222,7 +222,8 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
       const was = ownMemberOf(scope, by, option);
       const nextPath = [...path, { by, option, below, descendantsOnly }];
       const given = givenMemberOf(from, by, option, overridesOf);
-      const proposal = !layer && given === PREF_NO_MEMBER ? proposedMemberOf(from, by, option, overridesOf) : PREF_NO_MEMBER;
+      const proposed = !layer && given === PREF_NO_MEMBER ? proposedMemberOf(from, by, option, overridesOf) : PREF_NO_MEMBER;
+      const proposal = isPrefScope(proposed) ? proposed : PREF_NO_MEMBER;
       const partial = unmet(nextPath).some(isApart);
       const resetTo = partial && given === PREF_NO_MEMBER ? proposal : given;
       const base = !layer && was === PREF_NO_MEMBER && option !== PREF_ELSE && partial && resetTo !== PREF_NO_MEMBER
@@ -237,7 +238,9 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     const across = cascade.size > 0 && !named.has(by) && !isWhole;
     if (isWhole || cascade.has(by) || across) {
       const top = selectors.includes(by) ? target : askedOf(by);
-      for (const option of new Set([...Object.keys(scope.$in), ...givenOptionsOf(from, by, overridesOf), PREF_ELSE])) {
+      const options = new Set([...Object.keys(scope.$in), ...givenOptionsOf(from, by, overridesOf), PREF_ELSE]);
+      for (const option of options) {
+        if (across && ownMemberOf(scope, by, option) === PREF_NO_MEMBER) continue;
         if (option !== target && canHold(by, option) && (across || isWhole || isBelow(chainOf, by, option, top))) {
           visit(option, !across && option !== PREF_ELSE, across);
         }
