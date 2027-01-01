@@ -139,6 +139,15 @@ function isArrayValue(value: UniformValue): value is ArrayValue {
     || isTypedArray(value, 'Int32Array') || isTypedArray(value, 'Uint32Array');
 }
 
+function typedArrayWriteType(value: ArrayValue, type: GpuUniformType, width: number): GpuUniformType | undefined {
+  if (isTypedArray(value, 'Int32Array')) return INT_VECTORS.int[width] ?? 'int';
+  if (isTypedArray(value, 'Uint32Array')) return INT_VECTORS.uint[width] ?? 'uint';
+  if (isTypedArray(value, 'Float32Array') || isTypedArray(value, 'Float64Array')) {
+    return type.startsWith('mat') ? type : FLOAT_VECTORS[width] ?? 'float';
+  }
+  return undefined;
+}
+
 /** Fill an array uniform from slot 0 with one write. Throws in dev on a value
  *  that is not a whole number of elements. */
 function setUniformArray(
@@ -153,6 +162,8 @@ function setUniformArray(
     return false;
   }
   const n = UNIFORM_COMPONENTS[type];
+  const written = typedArrayWriteType(value, type, n);
+  if (written && refused(program, name, written)) return false;
   if (value.length % n !== 0) {
     if (isDev()) {
       throw new TypeError(

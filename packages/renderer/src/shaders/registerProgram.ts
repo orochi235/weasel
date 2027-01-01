@@ -38,6 +38,7 @@ export interface ShaderProgramHandle {
  * `Int32Array` or `Uint32Array` fills the array from slot 0 in one
  * `uniform*v` call chosen by the declared element type (`vec3` →
  * `uniform3fv`, `ivec2` → `uniform2iv`, `mat4` → `uniformMatrix4fv`, …).
+ * A typed array must have a compatible element kind. A plain number array takes the declared kind.
  * Its length must be a whole number of elements (partial elements throw in development).
  * A shorter value fills the remaining slots with zeros. Extra elements are dropped with
  * a development warning at the linked active length on WebGL or the declared length on WebGPU. Per-slot
