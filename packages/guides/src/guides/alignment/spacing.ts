@@ -241,19 +241,23 @@ export function equalGaps(
   targets: readonly Bounds[],
   measured: readonly MeasuredGap[],
 ): SpacingGap[] {
-  const own = (side: Side) => neighborGaps(b, axis, side, targets).map((m) => m.gap).filter((g) => isSize(g, size));
+  const refs = measured.filter(({ gap, span }) => isSize(gap, size) && !hitsStrip(gap, b, span));
+  const sameOpening = (a: MeasuredGap, b: MeasuredGap): boolean =>
+    Math.abs(a.gap.min - b.gap.min) <= EPS && Math.abs(a.gap.max - b.gap.max) <= EPS &&
+    sharedRange(a.span, b.span) !== null;
+  const own = (side: Side) => neighborGaps(b, axis, side, targets)
+    .filter((m) => isSize(m.gap, size) && !refs.some((r) => sameOpening(m, r)));
   const before = own('before');
   const after = own('after');
-  const refs = referenceGaps(b, measured).filter((g) => isSize(g, size));
   // A box sitting exactly on a target has that target's gaps as its own, and one beside two targets tied for nearest
   // has a gap to each: neither spaces it equally with anything.
   const matched = (side: Side): boolean => {
     const [mine, rest] = side === 'before' ? [before, after] : [after, before];
-    return mine.length > 0 && [...refs, ...rest].some((g) => !mine.some((m) => sameGap(m, g)));
+    return mine.length > 0 && [...refs, ...rest].some((g) => !mine.some((m) => sameOpening(m, g)));
   };
   if (!sidesOf(edge).some(matched)) return [];
   // Copies: `refs` are the measured gaps themselves, kept from one match to the next.
-  return distinctGaps([...refs, ...before, ...after].sort((g, h) => g.min - h.min || g.at - h.at), (g) => g).map((g) => ({ ...g }));
+  return distinctGaps([...refs, ...before, ...after].map(({ gap }) => gap).sort((g, h) => g.min - h.min || g.at - h.at), (g) => g).map((g) => ({ ...g }));
 }
 
 /** The measured gaps a box at `bounds` can reproduce: all but those it
