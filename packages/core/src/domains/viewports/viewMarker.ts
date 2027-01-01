@@ -149,6 +149,7 @@ export function grabViewMarker(
   space: AimSpace,
   at: { x: number; y: number },
   current?: () => ViewMarkerProps | null,
+  visibleFrame?: AimOutline,
 ): ViewMarkerGrab | null {
   const { id, source, target } = props;
   const pressed = markerWriter(props, host);
@@ -157,7 +158,7 @@ export function grabViewMarker(
   const outline = startAim?.outlineIn(space);
   if (!startAim || !outline) return null;
   const { width: fw, height: fh } = space.size;
-  const frame = space.visible ?? frameOutline({ x: 0, y: 0, width: fw, height: fh });
+  const frame = visibleFrame ?? frameOutline({ x: 0, y: 0, width: fw, height: fh });
   const available = polygonArea(frame);
   if (available === 0) return null;
   const interior = polygonArea(clipAimOutline(outline, frame)) <= INTERIOR_MAX_COVER * available;
