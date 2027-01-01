@@ -22,6 +22,15 @@ it.each([0, 6])('keeps the outer shadow outside the rounded border box with blur
   expect(pathContainsPoint(clip!, -2, 5)).toBe(true);
 });
 
+it('clips an inset shadow to the separate radii of each padding corner', () => {
+  const border = { x: 0, y: 0, width: 100, height: 50 };
+  const padding = { x: 2, y: 6, width: 94, height: 43 };
+  const [inset] = boxShadowCommands(border, 12, [shadow(1)], 'black', padding).over;
+  const { clip } = inset as { clip: Path };
+  expect(pathContainsPoint(clip, 6, 8)).toBe(true);
+  expect(pathContainsPoint(clip, 4, 7)).toBe(false);
+});
+
 describe('an inset box-shadow', () => {
   it('leaves the box less its spread unshadowed', () => {
     const path = ring(2);

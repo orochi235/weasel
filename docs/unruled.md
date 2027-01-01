@@ -12772,3 +12772,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Recorded points on animated parallax planes
 
 - 2027-01-01 (the ruling's direction, scour fix 2656): A drag's press, fixed point, and recorded trail use the camera and layer factors from their own sample times. A press on a layer that gains parallax keeps its original coordinates. The live pointer uses the current map (core.interactions.actions.planes D14, D15, and D16).
+
+## Inset shadows under unequal borders
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): HUD inset shadows use the adjacent border widths to derive both axes of each padding corner. Requiring an even border was the alternative (hud.host D46).
