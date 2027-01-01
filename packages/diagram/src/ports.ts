@@ -10,6 +10,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { transformPoint, type Affine } from '@weasel-js/geom';
 import { frameFor, paintedFrameOf, type FrameOptions } from './layoutFrame';
+import { outlineContextOf } from './outlineContext';
 import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
 import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
@@ -163,7 +164,7 @@ function placerOf<TPose>(
   // per call, not once per port.
   const poly = trait.outline === undefined || bounds.width <= 0 || bounds.height <= 0
     ? null
-    : outlineRings(trait.outline, bounds);
+    : outlineRings(trait.outline, bounds, outlineContextOf(trait));
   // A figure over a label strip is painted in part of the bounds: its ports go on what is painted.
   const painted = poly === null ? bounds : paintedBoundsOf(poly, bounds);
   const from = { x: painted.x + painted.width / 2, y: painted.y + painted.height / 2 };
