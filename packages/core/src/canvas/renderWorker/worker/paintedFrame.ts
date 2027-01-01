@@ -103,21 +103,24 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     tiled && { layers: tiled, size },
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
-  let commands: DrawCommand[];
   const beforeBuild = timed ? performance.now() : 0;
-  try {
-    commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
-  } catch (e) {
-    // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
-    host?.abandonFrame?.();
-    throw e;
-  }
-  host?.endFrame();
-  painting.cleared = true;
-  recordPaintedFrame(painting, null);
-  const beforeDispatch = timed ? performance.now() : 0;
-  const spans = timed ? [{ id: 'scene', start: 0, end: commands.length }] : undefined;
-  renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
+  const { commands, beforeDispatch } = renderer.withImageReads(() => {
+    let commands: DrawCommand[];
+    try {
+      commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
+    } catch (e) {
+      // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
+      host?.abandonFrame?.();
+      throw e;
+    }
+    host?.endFrame();
+    painting.cleared = true;
+    recordPaintedFrame(painting, null);
+    const beforeDispatch = timed ? performance.now() : 0;
+    const spans = timed ? [{ id: 'scene', start: 0, end: commands.length }] : undefined;
+    renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
+    return { commands, beforeDispatch };
+  });
   const timing = timed ? {
     buildMs: beforeDispatch - beforeBuild,
     dispatchMs: performance.now() - beforeDispatch,

@@ -48,6 +48,19 @@ interface WashFill {
 
 const WASH_PROGRAM = 'test:wash';
 
+const WASH_VERT = `#version 300 es
+in vec2 a_position;
+uniform mat3 u_proj;
+uniform mat3 u_model;
+uniform vec2 u_origin;
+out vec2 v_world;
+void main() {
+  v_world = a_position;
+  vec3 screen = u_model * vec3(a_position - u_origin, 1.0);
+  gl_Position = vec4((u_proj * vec3(screen.xy, 1.0)).xy, 0.0, 1.0);
+}
+`;
+
 /** Premultiplied, as every kit shader must be. */
 const WASH_FRAG = `#version 300 es
 precision mediump float;
@@ -127,7 +140,7 @@ describe('paint-kind registry', () => {
   });
 
   it('keeps the shader programs a kind declares its own, out of the registered programs', () => {
-    const programs = { 'test-declared': { glsl: { frag: WASH_FRAG } } };
+    const programs = { 'test-declared': { glsl: { vert: WASH_VERT, frag: WASH_FRAG } } };
     dispose = registerPaintKind({ ...washEntry(), programs });
     expect(paintDrawKindRegistry.get('test-wash')?.programs).toEqual(programs);
     expect(getProgramSource('test-declared')).toBeNull();
@@ -258,7 +271,7 @@ describe('paint-kind registry', () => {
   });
 
   it('paints a registered kind through its own program', () => {
-    registerProgram(WASH_PROGRAM, { glsl: { frag: WASH_FRAG } });
+    registerProgram(WASH_PROGRAM, { glsl: { vert: WASH_VERT, frag: WASH_FRAG } });
     dispose = registerPaintKind(washEntry());
     const recorder = createGLRecorder();
     const r = new WeaselRenderer({ gl: recorder.gl, width: 400, height: 300, dpr: 1 });
@@ -304,7 +317,7 @@ describe('paint kinds loaded on demand', () => {
   });
 
   it('draws nothing for a cold kind, starts its load, and draws it once it lands', async () => {
-    registerProgram(WASH_PROGRAM, { glsl: { frag: WASH_FRAG } });
+    registerProgram(WASH_PROGRAM, { glsl: { vert: WASH_VERT, frag: WASH_FRAG } });
     const load = vi.fn(async () => washEntry());
     registerPaintKindLoader('test-wash', load);
     const recorder = createGLRecorder();

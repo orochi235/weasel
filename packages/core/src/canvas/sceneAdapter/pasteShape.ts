@@ -8,7 +8,6 @@ const finite = (b: Bounds): boolean =>
 /** Whether the descriptor reads finite bounds from `pose`. It is written for poses its scene made, so one it throws
  *  on reading is one it cannot place. */
 function placeable(pose: unknown, node: unknown, poseBounds: (pose: unknown, node: unknown) => Bounds): boolean {
-  if (typeof pose !== 'object') return false;
   try {
     return finite(poseBounds(pose, node));
   } catch {

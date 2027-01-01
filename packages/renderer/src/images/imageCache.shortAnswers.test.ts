@@ -3,7 +3,7 @@ import { GLImageCache } from '../cache/GLImageCache';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import { createGLRecorder } from '../testing/glRecorder';
 import type { ImageRasterSize } from './imageTypes';
-import { __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, getImageBitmap, imagePending } from './imageCache';
+import { __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, getImageBitmap, imagePending, standInImageBitmap } from './imageCache';
 
 const SVG = 'data:image/svg+xml,%3Csvg%3E';
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -47,14 +47,28 @@ describe('an SVG re-raster answered at another size', () => {
 
   it('withholds a preloaded vector raster that exceeds a new renderer’s texture limit', async () => {
     const asked = loader({ width: 4096, height: 1024 }, sized);
-    const original = await drawnAt(4096, 1024);
+    await drawnAt(4096, 1024);
     const device = webglDevice(createGLRecorder().gl);
     const cache = new GLImageCache({ limits: { ...device.limits, maxTextureSize: 2048 } } as typeof device);
     try {
+      expect(standInImageBitmap(SVG)).toBeUndefined();
+      expect(getImageBitmap(SVG)).toBeUndefined();
       expect(getImageBitmap(SVG, { width: 4096, height: 1024 })).toBeUndefined();
-      expect(getImageBitmap(SVG)).toBe(original);
       expect(await drawnAt(4096, 1024)).toMatchObject({ width: 2048, height: 512 });
       expect(asked).toEqual([2048]);
+    } finally {
+      cache.dispose();
+    }
+  });
+
+  it('keeps showing a texture that fits while replacing an over-budget raster', async () => {
+    const device = webglDevice(createGLRecorder().gl);
+    const cache = new GLImageCache({ limits: { ...device.limits, maxTextureSize: 8192 } } as typeof device);
+    try {
+      const asked = loader({ width: 5000, height: 4000 }, sized);
+      const original = await drawnAt(5000, 4000);
+      expect(getImageBitmap(SVG, { width: 800, height: 640 })).toBe(original);
+      expect(asked).toEqual([1250]);
     } finally {
       cache.dispose();
     }

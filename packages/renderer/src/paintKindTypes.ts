@@ -3,7 +3,7 @@
 import type { ColorRamp, Paint, PaintUnits } from '@weasel-js/paint';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { GpuTexture } from './gpu/types';
-import type { ProgramSource, ShaderUniform } from './shaders/registerProgram';
+import type { ShaderSource, ShaderUniform } from './shaders/registerProgram';
 
 /** A texture a paint kind made through {@link PaintBindContext.createTexture},
  *  or the ramp atlas {@link PaintBindContext.ramp} hands back. Opaque: only
@@ -114,6 +114,11 @@ export type PaintUnitConversions =
   }
   | { toLocalUnits?: undefined; toBoundsUnits?: undefined };
 
+/** Paint shader source. GLSL supplies its own vertex stage; WGSL can use the kit's paint vertex stage. */
+export type PaintProgramSource =
+  | { glsl: Required<ShaderSource>; wgsl?: ShaderSource }
+  | { glsl?: Required<ShaderSource>; wgsl: ShaderSource };
+
 /** The slots of a {@link PaintDrawKind} that stand alone. */
 export interface PaintDrawSlots {
   id: string;
@@ -159,7 +164,7 @@ export interface PaintDrawSlots {
    * Geometry that moves belongs in the path, or in a `shader` command with a
    * vertex stage of its own, which is never culled.
    */
-  programs?: Readonly<Record<string, ProgramSource>>;
+  programs?: Readonly<Record<string, PaintProgramSource>>;
   /**
    * The ids of programs registered on their own, through `registerProgram`,
    * that `bind` may name besides those in `programs`. The renderer reads

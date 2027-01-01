@@ -111,6 +111,7 @@ export {
   type PaintDrawKindLoader,
   type PaintDrawKindLoaderOptions,
   type PaintDrawSlots,
+  type PaintProgramSource,
   type PaintResources,
   type PaintTexture,
   type PaintUniform,

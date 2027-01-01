@@ -15,13 +15,13 @@ export function useSceneAdapter<TData, TLayer extends string, TPose>(
   options: SceneToAdapterOptions<TData, TLayer, TPose> = {},
 ): SceneCanvasAdapter<TData, TLayer, TPose> {
   const {
-    selection, commitInsert, insertLayer, poseDescriptor, pasteInto, canDropInto,
+    selection, commitInsert, insertLayer, poseDescriptor, pasteInto, canDropInto, planeOf,
   } = options;
   return useMemo(
     () => sceneToAdapter(scene, {
       selection, commitInsert, insertLayer, poseDescriptor,
-      ...(pasteInto ? { pasteInto } : {}), ...(canDropInto ? { canDropInto } : {}),
+      ...(pasteInto ? { pasteInto } : {}), ...(canDropInto ? { canDropInto } : {}), ...(planeOf ? { planeOf } : {}),
     }),
-    [scene, selection, commitInsert, insertLayer, poseDescriptor, pasteInto, canDropInto],
+    [scene, selection, commitInsert, insertLayer, poseDescriptor, pasteInto, canDropInto, planeOf],
   );
 }

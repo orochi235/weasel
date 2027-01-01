@@ -21,7 +21,7 @@ describe('effectsWindow', () => {
   it('preserves the original framebuffer coordinates of a registered path paint', () => {
     const stop = registerPaintDrawKind({
       id: 'raw-effects-paint',
-      programs: { 'raw-effects-program': { glsl: { frag: 'void main() { vec4 pixel = gl_FragCoord; }' } } },
+      programs: { 'raw-effects-program': { glsl: { vert: 'void main() {}', frag: 'void main() { vec4 pixel = gl_FragCoord; }' } } },
     });
     try {
       const painted: DrawCommand = {

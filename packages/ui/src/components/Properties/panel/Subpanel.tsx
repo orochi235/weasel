@@ -63,7 +63,7 @@ export function Subpanel(props: SubpanelProps) {
   return (
     <MotifFrame
       kind="subpanel"
-      title={foldTitle(title, fold)}
+      title={foldTitle(title, fold, twisty)}
       motif={motif}
       leading={leading}
       actions={actions}

@@ -140,7 +140,7 @@ describe('what a press lands on beside what is painted on top', () => {
     const scene = buildDrawnScene(drawn([{ group: true, pose: box(0, 0, 40, 40) }, { parent: 0, pose: box(0, 0, 40, 40) }]));
     const lod = createLodState();
     const walk = lod.begin('scene');
-    walk.recordOver!(nodeIdOf(0), [{ kind: 'path', path: { kind: 'rect', ...box(0) } }]);
+    walk.recordOver!(nodeIdOf(0), [{ kind: 'path', path: { kind: 'rect', ...box(0) }, fill: { paint: { color: '#000' } } }]);
     walk.end();
     const at = (x: number) => pickWalk(scenePickSource(scene as unknown as AnyScene, { lod }), pointPick(descriptor, x, 5.5, { x: 1, y: 1 }, 0));
     expect(at(5.5)).toEqual(['n1', 'n0']);

@@ -44,6 +44,9 @@ export function readPrograms(kind: PaintDrawKind): void {
     if (!declared.glsl && !declared.wgsl) {
       throw new Error(`weasel registerPaintDrawKind: kind "${kind.id}" declares program "${id}" with no source.`);
     }
+    if (declared.glsl && !declared.glsl.vert) {
+      throw new Error(`weasel registerPaintDrawKind: kind "${kind.id}" declares GLSL program "${id}" with no vertex stage.`);
+    }
     programs.set(id, { key: kindProgram(kind.id, id), source: paintProgramSource(declared) });
   }
   DECLARED.set(kind, programs);

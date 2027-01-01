@@ -27,3 +27,12 @@ it('stays bounded while nothing is taken and its bitmaps are collected', () => {
   }
   expect(most).toBeLessThan(64);
 });
+
+it('collects dead tickets after a large hold drains', () => {
+  const closes = new DeferredCloses();
+  for (const live of Array.from({ length: 256 }, bitmap)) closes.add(live);
+  expect(closes.take()).toHaveLength(256);
+  vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });
+  for (let i = 0; i < 64; i++) closes.add(bitmap());
+  expect(closes.size).toBe(0);
+});

@@ -15,6 +15,7 @@ vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
   WeaselRenderer: class {
     render(commands: DrawCommand[]): void { renderMock(commands); }
+    withImageReads<T>(paint: () => T): T { return paint(); }
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }
     resize(): void {}
     dispose(): void {}

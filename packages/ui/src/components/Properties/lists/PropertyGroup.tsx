@@ -80,7 +80,7 @@ export function PropertyGroup(props: PropertyGroupProps) {
   const cls = propertyMetricClass(span ? `${s.group} ${s.span}` : s.group, { spacing, align }, className);
   return (
     <MotifFrame
-      title={foldTitle(title, fold)}
+      title={foldTitle(title, fold, twisty)}
       motif={motif}
       leading={leading}
       actions={actions}

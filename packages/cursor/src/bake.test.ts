@@ -371,7 +371,7 @@ describe('math in a fallback', () => {
   };
 
   it.each([
-    ['calc(2 + 3)', true], ['calc(2 +3)', false], ['calc(2/**/+/**/3)', false], ['calc(2*3)', true],
+    ['-webkit-calc(2 + 3)', true], ['calc(2 + 3)', true], ['calc(2 +3)', false], ['calc(2/**/+/**/3)', false], ['calc(2*3)', true],
     ['calc(1x)', false], ['calc(4x / 2x)', true], ['calc(4 / 2x)', false], ['calc(pi)', true], ['calc()', false],
     ['calc(1, 2)', false], ['clamp(1, 2, 3)', true], ['clamp(1, 2)', false], ['min(1, 2, 3)', true], ['pow(2)', false],
     ['round(up, 2.5)', true], ['round(up 2.5)', false], ['mod(5, 2x)', false], ['sin(45deg)', true], ['asin(1)', false],
@@ -404,4 +404,12 @@ describe('math in a fallback', () => {
       expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);
     }
   });
+});
+
+it.each(['(', 'calc('])('reads deeply nested math starting with %s', (opener) => {
+  const math = opener.repeat(20_000) + '1' + ')'.repeat(20_000);
+  const fallback = `url(a.cur) calc(${math}) 0, pointer`;
+  expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
+  expect(() => bakeCursor(PENCIL, { fallback: `url(a.cur) calc(${math.slice(0, -2)}) 0, pointer` }))
+    .toThrow('is not a cursor value');
 });

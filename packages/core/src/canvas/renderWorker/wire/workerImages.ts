@@ -5,10 +5,10 @@
  * answers from its own image cache with a copy it transfers.
  */
 import {
-  getImageBitmap, imageLoader, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
+  imageLoader, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
-import { imageNaturalSize } from '@weasel-js/renderer/internal';
+import { copyVectorRaster, imageNaturalSize, readImageForTransfer } from '@weasel-js/renderer/internal';
 import type { FromWorker, ToWorker } from './protocol';
 
 type Loaded = Awaited<ReturnType<ImageLoader>>;
@@ -122,8 +122,8 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
 }
 
 /**
- * Answer a worker's request for `src` from the page's image cache, once it holds a raster at
- * least `size` large or has finished trying. A larger one is answered scaled down to `size`. Returns a function that stops waiting.
+ * Answer a worker's request after the page decodes the source. Sized vector requests use the worker's exact
+ * dimensions. Returns a function that stops waiting.
  */
 export function answerImage(
   request: Extract<FromWorker, { type: 'image' }>,
@@ -140,27 +140,26 @@ export function answerImage(
       reply({ type: 'image', id, src, error: String(e) });
     }
   };
+  let answered = false;
   const attempt = (): boolean => {
-    const bitmap = getImageBitmap(src, size);
-    const bigEnough = !size || (bitmap && bitmap.width >= size.width && bitmap.height >= size.height);
-    // A raster smaller than asked for waits while the page is rasterizing this source, and no longer: the read
-    // above starts one for `size` unless the page has found it cannot make one that large.
-    if (bitmap && (bigEnough || !imagePending(src))) {
-      // A copy, so the page's own stays whole and the worker's cache can own the one it gets.
-      // Scaled to the size asked for where the page's is larger, which the page may have every reason to keep.
-      const larger = size && bigEnough && (bitmap.width > size.width || bitmap.height > size.height);
-      const copy = larger
-        ? createImageBitmap(bitmap, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' })
-        : createImageBitmap(bitmap);
+    if (answered) return true;
+    const bitmap = readImageForTransfer(src);
+    if (bitmap) {
+      answered = true;
       const natural = imageNaturalSize(src);
-      copy.then((b) => send(b, natural), (e: unknown) => {
+      const larger = size && bitmap.width >= size.width && bitmap.height >= size.height
+        && (bitmap.width > size.width || bitmap.height > size.height);
+      const copy = size && isVectorImageSrc(src) ? copyVectorRaster(src, size)
+        : larger ? createImageBitmap(bitmap, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' })
+        : createImageBitmap(bitmap);
+      void copy.then((b) => send(b, natural), (e: unknown) => {
         if (!stopped) reply({ type: 'image', id, src, error: String(e) });
       });
       return true;
     }
-    // A name the page minted and has let go of never loads again.
     const status = imageStatus(src);
-    if (status === 'error' || (!bitmap && isBitmapSrc(src) && status === 'idle')) {
+    if (status === 'error' || status === 'ready' || (isBitmapSrc(src) && status === 'idle')) {
+      answered = true;
       reply({ type: 'image', id, src, error: `weasel: could not load ${src}` });
       return true;
     }

@@ -18,6 +18,7 @@ function world() {
 }
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+const FILL = { paint: { color: '#000' } };
 const EXTRA: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 9000, y: 0, width: 1, height: 1 } };
 
 describe('buildSceneViewCommands — cull', () => {
@@ -53,7 +54,7 @@ describe('buildSceneViewCommands — cull', () => {
     const scene = createScene<Record<string, never>, 'bg', Pose>({ systemLayers: [{ id: 'bg' }] });
     scene.add({ kind: 'mark', layer: 'bg', pose: { x: 350, y: 50, width: 400, height: 20 }, data: {} });
     scene.add({ kind: 'mark', layer: 'bg', pose: { x: 50, y: 50, width: 20, height: 20 }, data: {} });
-    const bar = (x: number, p: Pose): DrawCommand => ({ kind: 'path', path: { kind: 'rect', x, y: p.y, width: 10, height: 10 } });
+    const bar = (x: number, p: Pose): DrawCommand => ({ kind: 'path', path: { kind: 'rect', x, y: p.y, width: 10, height: 10 }, fill: FILL });
     const drawOne = (_node: unknown, p: Pose): DrawCommand[] => [bar(p.x, p), bar(p.x + p.width - 10, p)];
     const count = (c: DrawCommand): number => (c.kind === 'group' ? c.children.reduce((n, k) => n + count(k), 0) : 1);
     const commands = buildSceneViewCommands(
@@ -64,9 +65,9 @@ describe('buildSceneViewCommands — cull', () => {
   });
 
   it('culls the copies of a node that lies in the view', () => {
-    const scene = createScene<{ shape: 'rect' }, 'bg', Pose>({ systemLayers: [{ id: 'bg' }] });
+    const scene = createScene<{ shape: 'rect'; fill: typeof FILL }, 'bg', Pose>({ systemLayers: [{ id: 'bg' }] });
     const group = scene.add({ kind: 'group', layer: 'bg', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {} as never, copiesFromPose: () => [translate(5000, 0)] });
-    scene.add({ kind: 'mark', layer: 'bg', parent: group, pose: { x: 10, y: 10, width: 20, height: 20 }, data: { shape: 'rect' } });
+    scene.add({ kind: 'mark', layer: 'bg', parent: group, pose: { x: 10, y: 10, width: 20, height: 20 }, data: { shape: 'rect', fill: FILL } });
     const count = (c: DrawCommand): number => (c.kind === 'group' ? c.children.reduce((n, k) => n + count(k), 0) : 1);
     const [root] = buildSceneViewCommands(
       scene, VIEW, defaultDrawOne, undefined, undefined, undefined, undefined,
@@ -88,7 +89,7 @@ describe('buildSceneViewCommands — cull', () => {
     const drawOne = (_node: unknown, p: Pose): DrawCommand[] => [{
       kind: 'group',
       effects: blur({ radius: 3 }),
-      children: [{ kind: 'path', path: { kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height } }],
+      children: [{ kind: 'path', path: { kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height }, fill: FILL }],
     }];
     const blurs = (dpr: number): number => {
       let n = 0;
