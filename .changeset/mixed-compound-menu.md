@@ -1,7 +1,7 @@
 ---
-'@weasel-js/routing': patch
-'@weasel-js/ui': patch
-'@weasel-js/prefs-editor': patch
+'@weasel-js/routing': minor
+'@weasel-js/ui': minor
+'@weasel-js/prefs-editor': minor
 ---
 
 Menus can receive mixed paths and omit compound edits where the selected targets disagree.
