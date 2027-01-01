@@ -17,14 +17,14 @@ export function after(ms: number, fn: () => void, keepsAlive = true): () => void
     start(ms, fn);
     return () => clearTimeout(timer);
   }
-  // Past one timer, each wakeup measures what is left against the clock, so a machine that slept through a deadline
-  // is not made to wait out the time it slept again.
-  const due = Date.now() + ms;
+  // The wall clock includes sleep where the monotonic clock pauses. Forward clock corrections count as elapsed too.
+  const wallStart = Date.now();
+  const monotonicStart = performance.now();
   const wait = (): void => {
-    const left = due - Date.now();
+    const left = ms - Math.max(Date.now() - wallStart, performance.now() - monotonicStart);
     if (left > LONGEST_TIMER_MS) start(LONGEST_TIMER_MS, wait);
     else start(Math.max(0, left), fn);
   };
-  wait();
+  start(LONGEST_TIMER_MS, wait);
   return () => clearTimeout(timer);
 }

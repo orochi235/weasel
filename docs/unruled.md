@@ -12914,3 +12914,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Tug on rounded corners
 
 - 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.
+
+## Long registry timers (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, registry.signals D7): After one timer interval, long delays count
+  the greater of wall-clock and monotonic elapsed time. Backward clock corrections cannot extend a delay, and forward
+  corrections still count as elapsed time so a timer can catch up after sleep.
