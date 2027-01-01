@@ -1,8 +1,7 @@
 import type { Path } from '@weasel-js/geom';
 import { locateChild, dispatchApplyBatch } from '@weasel-js/core';
 import type { Op, NodeId } from '@weasel-js/core';
-import type { BooleanEntry, BooleanOp, BooleansAdapter, BooleanZOrder } from './booleans';
-import { placementOps } from './placement';
+import type { BooleanEntry, BooleanOp, BooleansAdapter } from './booleans';
 import * as coreOps from '@weasel-js/core/ops';
 
 /**
@@ -50,10 +49,22 @@ export function commitPieces(
   const made = pieces.map((piece, i) => {
     const index = pieceIndices[i]!;
     const { id, operand } = entries[index]!;
-    return { node: adapter.createPathNode(piece.path, piece.producedBy, id, operand.paint), slot: slots[index] };
+    return { node: adapter.createPathNode(piece.path, piece.producedBy, id, operand.paint), index };
   });
   const newNodes = made.map((m) => m.node);
+  const offsets = new Map<number, number>();
   const ops: Op[] = [];
+  const topFirst = [...made].sort((a, b) => (slots[b.index]?.index ?? -1) - (slots[a.index]?.index ?? -1));
+  for (const { node, index } of topFirst) {
+    const home = slots[index];
+    if (!home) {
+      ops.push(coreOps.insert({ node }));
+      continue;
+    }
+    const offset = offsets.get(index) ?? 0;
+    ops.push(coreOps.insert({ node, slot: { index: home.index + offset, before: entries[index]!.id } }));
+    offsets.set(index, offset + 1);
+  }
   // Capture the full node so the delete's `invert()` (an insert) restores
   // every field on undo. The index is -1 for a source its parent does not list.
   const captured = entries.map((e, i) => ({
@@ -65,8 +76,6 @@ export function commitPieces(
   // instead of clamping high indices to a still-growing length.
   captured.sort((a, b) => b.index - a.index);
   for (const { node, index } of captured) ops.push(coreOps.delete({ node, index }));
-  for (const n of newNodes) ops.push(coreOps.insert({ node: n }));
-  ops.push(...placementOps(made.map((m) => ({ id: m.node.id, slot: m.slot })), slots));
   // The selection just before the commit, which undo restores.
   const sel = [...adapter.getSelection()] as NodeId[];
   ops.push(coreOps.setSelection({ from: sel, to: newNodes.map((n) => n.id as NodeId) }));

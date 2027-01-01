@@ -12737,3 +12737,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2653): Custom Boolean pieces name a source by node ID because the operand list may be
   filtered or reordered. An ID outside the operand list refuses the entire commit before any node is minted.
+
+- 2027-01-01 (scour fix 2653): Insert Boolean pieces immediately below their own source before removing any
+  sources. Whole-shape operations still use the topmost source, and unrelated siblings keep their stacking order
+  even when deleting a source also removes its dependents.

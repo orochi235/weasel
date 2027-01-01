@@ -86,8 +86,7 @@ export interface BooleansReads {
   getNode(id: NodeId): { id: string } | undefined | null;
   /**
    * The tree. The kit reads each source's slot among its siblings through
-   * `getParent` and `getChildren`, and moves each result into the slot of
-   * the topmost source in its own source's parent through `setChildOrder`.
+   * `getParent` and `getChildren`, and inserts each result at its source’s slot.
    * `defaultCommitAdapter` supplies all three, and `getNode`.
    */
   getParent(id: string): string | null;
