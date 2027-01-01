@@ -60,6 +60,22 @@ it('paints a round viewport inside its ellipse, and one nested in it inside both
     .toEqual([frame, ellipsePath({ x: -10, y: -10, width: 100, height: 100 }), own]);
 });
 
+it.each([undefined, '#fff'])('confines a child eraser to a round viewport with background %s', (background) => {
+  const eraser: RenderLayer<unknown> = {
+    id: 'eraser', label: 'Eraser',
+    draw: () => [{ kind: 'group', composite: 'destination-out', children: [
+      { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: { color: '#fff' } } },
+    ] }],
+  };
+  const viewport = createViewportLayer({
+    id: 'masked', label: 'Masked', source: [eraser], view: OUTER, shape: 'round', background,
+    bounds: () => ({ x: 10, y: 10, width: 40, height: 20 }),
+  });
+  expect(viewport.draw(null, OUTER, DIMS)).toMatchObject([
+    { isolate: true, clip: { kind: 'rect', width: 40, height: 20 }, children: [{ clip: expect.anything() }] },
+  ]);
+});
+
 describe('routing through a viewport', () => {
   it('maps the rect top-left to the inner view origin', () => {
     expect(route([pip()], { x: 8, y: 232 })).toEqual({ id: 'pip', point: { x: 250, y: 200 } });
