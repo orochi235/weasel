@@ -1,5 +1,5 @@
 import { Fragment, useCallback, type ReactNode, type RefObject } from 'react';
-import { isPrefLeaf, prefDrawsAsBox, prefTabRuns, prefValueAt, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, prefDrawsAsBox, prefTabRuns, prefReader, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { MotifFrame } from '../../MotifFrame';
 import { FORM_FRAMES, headingInline } from '../frames';
 import { offAttrs } from './offTitle';
@@ -225,7 +225,13 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
     return drawn?.at === undefined ? node : { path: node.path, at: drawn.at, leaf: drawn.pref };
   };
   // A menu has no mixed check, so a mixed path reads as holding nothing, as `PrefsBar`'s does.
-  const menu = { values: (at: string) => (ctx.mixed?.has(at) ? undefined : prefValueAt(ctx.values, at)), onChange: ctx.onChange, over: ctx.source.over };
+  const read = prefReader(ctx.source.schema, ctx.values, ctx.source.over);
+  const menu = {
+    values: (at: string) => (ctx.mixed?.has(at) ? undefined : read(at)),
+    onChange: ctx.onChange,
+    over: ctx.source.over,
+    disabledAt: (at: string) => ctx.disabled?.has(at) === true,
+  };
   const nodes = shownBarNodes(groupBarNodes(group, path, (inner, at) => (
         <div className={s.rows}>{tabReset(ctx, inner, at)}{paneChildren(ctx, Object.entries(inner.children), at, depth + 1)}</div>
       ), menu,
@@ -263,7 +269,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
       rootAttrs={{ ...selectionAttrs(path, ctx), 'data-pref-bar': '' }}
       label={group.name === '' ? undefined : group.name}
     >
-      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => ({ ...selectionAttrs(at, ctx, leaf), ...(leaf ? noteAttrs(at) : {}) }), disabledAt: (at) => ctx.heldOff?.has(at) === true })}
+      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => ({ ...selectionAttrs(at, ctx, leaf), ...(leaf ? noteAttrs(at) : {}) }) })}
       {reset && <BarItem id={`${path}:reset`}>{reset}</BarItem>}
     </Bar>
   );

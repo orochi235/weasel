@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
-import { isPrefLeaf, prefAliasName, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, prefAliasName, prefLeafPathsIn, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { BarMenu, type BarMenuSources } from '../Bar/menus/BarMenu';
 import { barMenuRoot } from '../Bar/menus/barMenuRoot';
@@ -145,8 +145,10 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
         else if (node.kind === 'menu') {
           const { group, sources } = node;
           const menu = <BarMenu label={node.name} icon={resolveIcon(group.icon)} description={group.description} schema={barMenuRoot(group, node.path)} {...sources} />;
-          // The menu's rows are resolved without the conditions above them, so its button holds them all.
-          item(node.path, container, false, <Disabled when={draw.disabledAt?.(node.path) === true}>{menu}</Disabled>);
+          const paths = prefLeafPathsIn(group.children, node.path);
+          const off = draw.disabledAt?.(node.path) === true
+            || (paths.length > 0 && paths.every((at) => sources.disabledAt?.(at) === true));
+          item(node.path, container, false, <Disabled when={off}>{menu}</Disabled>);
         } else {
           out.push(<BarDivider key={`${node.path}:before`} of={node.path} />);
           walk(node.nodes, node.path);

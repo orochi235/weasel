@@ -12530,3 +12530,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Band editor range handle semantics
 
 - 2026-12-31 (the fixer's call): A range handle with two finite bounds is a slider. A handle with an unbounded end is a spinbutton, with the unbounded side omitted from its accessible limits.
+
+## Preference bar menus
+
+- 2026-12-31 (the fixer's call): A bar menu opens while any of its leaves stays enabled, including a switch that can enable the rest of the menu.

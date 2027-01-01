@@ -22,6 +22,8 @@ import s from '../Bar.module.css';
 /** Where a bar's menu reads and writes the values its rows show: the bar's own. */
 export interface BarMenuSources {
   values: (path: string) => unknown;
+  /** Whether the surface disables the row at this path. */
+  disabledAt?: (path: string) => boolean;
   onChange?: (path: string, value: unknown) => void;
   /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. */
   valuesChanged?: () => void;
@@ -51,7 +53,7 @@ export interface BarMenuProps extends Omit<BarMenuSources, 'valuesChanged'> {
  * bar of a movable `ToolbarDock`, a grip before the button is its handle. Disabled, it opens nothing; read-only, it
  * opens on rows that change nothing.
  */
-export function BarMenu({ label, icon, description, schema, values, onChange, over, defaultOpen }: BarMenuProps) {
+export function BarMenu({ label, icon, description, schema, values, onChange, over, disabledAt, defaultOpen }: BarMenuProps) {
   const registry = useActionsRegistry();
   const resolveMenu = useBarMenuResolver();
   const trigger = useMenuTrigger();
@@ -72,7 +74,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
 
   const [writes, wrote] = useMenuWrites();
   const resolve = () => resolveMenu(schema, {
-    values, valuesChanged: wrote,
+    values, disabledAt, valuesChanged: wrote,
     ...(write ? { onChange: (path: string, value: unknown) => { writeNow.current?.(path, value); wrote(); } } : {}),
     ...(over ? { over } : {}),
   });
@@ -133,12 +135,13 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
 export function useBarMenuResolver(): (schema: PrefGroup, sources: BarMenuSources) => MenuEntry[] {
   const registry = useActionsRegistry();
   const depReg = useOptionalDepRegistry();
-  return (schema, { values, onChange, valuesChanged, over }) => resolveSchemaMenu(schema, {
+  return (schema, { values, onChange, valuesChanged, over, disabledAt }) => resolveSchemaMenu(schema, {
     actions: () => registry?.list() ?? [],
     depsFor: (action) => (depReg ? createActionDeps(action, depReg) : undefined),
     trigger: (id, params) => registry?.trigger(dynamicActionId(id), params) ?? false,
     begin: (id, params) => registry?.begin(dynamicActionId(id), params) ?? null,
     values,
+    disabledAt,
     ...(onChange ? { onChange } : {}),
     ...(valuesChanged ? { valuesChanged } : {}),
     ...(over ? { over } : {}),
