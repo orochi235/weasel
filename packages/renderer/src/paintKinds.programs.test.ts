@@ -17,8 +17,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const A = { glsl: { frag: 'void main() { /* a */ }' } };
-const B = { glsl: { frag: 'void main() { /* b */ }' } };
+const A = { glsl: { vert: 'void main() {}', frag: 'void main() { /* a */ }' } };
+const B = { glsl: { vert: 'void main() {}', frag: 'void main() { /* b */ }' } };
 const kind = (programs: PaintDrawKind['programs'], id = 'k'): PaintDrawKind => ({ id, bind: () => null, programs });
 const sourceIn = (id: string, program = 'p') => programSourceOf(kindProgram(id, program));
 
@@ -63,7 +63,7 @@ describe('the shader programs a paint draw kind declares', () => {
   });
 
   it('stay as registered when the caller writes to its own source objects', () => {
-    const glsl = { frag: 'void main() { /* first */ }' };
+    const glsl = { vert: 'void main() {}', frag: 'void main() { /* first */ }' };
     registerPaintDrawKind(kind({ p: { glsl } }));
     glsl.frag = 'void main() { /* written later */ }';
     expect(sourceIn('k')?.glsl?.frag).toContain('first');
@@ -83,7 +83,7 @@ describe('the shader programs a paint draw kind declares', () => {
   });
 
   it('decide, each for its own kind, whether a paint reads its fragment position raw', () => {
-    const raw = { glsl: { frag: 'out vec4 o; void main() { o = vec4(gl_FragCoord.x); }' } };
+    const raw = { glsl: { vert: 'void main() {}', frag: 'out vec4 o; void main() { o = vec4(gl_FragCoord.x); }' } };
     const reads = (id: string) => paintReadsRawPosition({ kind: id } as unknown as Paint);
     registerProgram('p', raw);
     registerPaintDrawKind(kind({ p: A }));
@@ -94,4 +94,11 @@ describe('the shader programs a paint draw kind declares', () => {
     off();
     expect(reads('k')).toBe(false);
   });
+});
+
+it('rejects an inline GLSL paint program without a vertex stage at registration', () => {
+  // @ts-expect-error A paint's GLSL source must declare a vertex stage.
+  const invalid = kind({ p: { glsl: { frag: 'void main() {}' } } });
+  expect(() => registerPaintDrawKind(invalid)).toThrow(/kind "k".*program "p".*vertex stage/);
+  expect(getPaintDrawKind('k')).toBeUndefined();
 });

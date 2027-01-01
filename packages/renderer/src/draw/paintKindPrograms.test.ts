@@ -5,14 +5,14 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { DrawCommand } from '../DrawCommand';
 import { _resetPaintDrawKindsForTests, registerPaintDrawKind } from '../paintKinds';
-import { _resetProgramRegistryForTests, programSourceRegistry, registerProgram, type ProgramSource } from '../shaders/registerProgram';
+import { _resetProgramRegistryForTests, programSourceRegistry, registerProgram } from '../shaders/registerProgram';
 import { VERT_SRC } from '../shaders/pathFill';
 import { createGLRecorder } from '../testing/glRecorder';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
 import { WeaselRenderer } from '../WeaselRenderer';
 
 /** A program whose compiled source names `mark`. */
-const marked = (mark: string): ProgramSource => ({
+const marked = (mark: string) => ({
   glsl: {
     vert: VERT_SRC,
     frag: `#version 300 es\nprecision highp float;\nout vec4 outColor;\nvoid main() { float mark_${mark} = 1.0; outColor = vec4(mark_${mark}); }\n`,
