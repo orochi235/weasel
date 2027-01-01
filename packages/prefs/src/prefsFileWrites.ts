@@ -78,7 +78,7 @@ interface Tried {
 
 /** Puts `writes` in `file`, whose lock is held. `undefined` where it has to be tried again: it changed meanwhile, the lock was
  *  lost, or the file was there a moment ago and may be put back. */
-function rewrite(file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld, isTakenOver }: LockHold): Tried | undefined {
+function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld, isTakenOver }: LockHold): Tried | undefined {
   if (isTakenOver) sweepLeft(file);
   const read = readFile(file);
   const found = parsed(read);
@@ -95,7 +95,7 @@ function rewrite(file: string, writes: readonly FileWrite[], seen: LastSeen, isG
     return { tell: seen.now(found), refusal: { why } };
   }
   if (text === undefined) return { tell: seen.now(found), refused };
-  if (!replaceFile(file, text, () => isHeld() && isUnchanged(read))) return undefined;
+  if (!replaceFile(file, text, () => isHeld() && (path === file || linkedFrom(path).at(-1) === file) && isUnchanged(read))) return undefined;
   return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.filter(isTaken(refused)).map(({ key }) => key)) }), refused };
 }
 
@@ -118,7 +118,7 @@ export async function writeFile(path: string, writes: readonly FileWrite[], seen
       }
       mkdirSync(dirname(file), { recursive: true });
     }
-    const done = locked(lock, (hold) => rewrite(file, writes, seen, isGone, hold));
+    const done = locked(lock, (hold) => rewrite(path, file, writes, seen, isGone, hold));
     if (done?.answer) {
       const { tell, refusal, refused } = done.answer;
       // With the lock let go of, as those who hear may do anything; and before the writes count as made, so that a cache
