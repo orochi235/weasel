@@ -252,3 +252,14 @@ it.each([false, true])('applies requested locks to the file it lands on (watch %
   expect(await store.flush()).toBe(true);
   expect(store.layers()[0]?.locks).toEqual(['gates.max']);
 });
+
+it('leaves the file text alone when the requested locks are already in effect', async () => {
+  const saved = { $locks: ['gates.max'] };
+  const file = fileOf(saved);
+  const store = storeOver(file.open({ watch: false }));
+  store.lock('gates.max', { layer: 'machine' });
+  store.unlock('gates.limit', { layer: 'machine' });
+  expect(await store.flush()).toBe(true);
+  expect(file.read()).toBe(text(saved));
+  expect(placed).toEqual([]);
+});
