@@ -1,4 +1,4 @@
-import { hasExtent } from './fitViewToBounds';
+import { hasExtent, paddedFitRoom } from './fitViewToBounds';
 import { clampZoom, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM } from './zoomBounds';
 
 /**
@@ -51,8 +51,8 @@ export function fitSize(
   if (!(fill > 0 && fill <= 1)) {
     throw new RangeError(`fitSize: fill is the share of the viewport the content may take, in (0, 1], not ${fill}`);
   }
-  const availW = Math.max(1, viewportW - paddingPx * 2) * fill;
-  const availH = Math.max(1, viewportH - paddingPx * 2) * fill;
+  const availW = paddedFitRoom(viewportW, paddingPx) * fill;
+  const availH = paddedFitRoom(viewportH, paddingPx) * fill;
   const zoom = fitZoom(availW, availH, contentW, contentH, clamp);
   if (zoom === null) return null;
   const contentPxW = Math.max(0, contentW) * zoom;

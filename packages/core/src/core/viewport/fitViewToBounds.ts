@@ -32,7 +32,7 @@ export interface FitViewToBoundsOptions {
   /**
    * Where bounds that overflow the viewport on an axis sit, which happens when
    * `minScale` stops the fit or `mode` is `'fill'`. `'center'` (default) shows
-   * their middle; `'start'` shows their left or top edge, inset by `padding`.
+   * their middle; `'start'` shows their left or top edge, inset by the padding that fits.
    * An axis that fits is centered either way.
    */
   anchor?: 'center' | 'start';
@@ -84,9 +84,8 @@ export function fitViewToBounds(
   }
 
   const { width, height } = bounds;
-  // Padding cannot shrink the room below 1 px, nor below a frame that is itself smaller.
-  const availW = Math.max(Math.min(1, vw), vw - padding * 2);
-  const availH = Math.max(Math.min(1, vh), vh - padding * 2);
+  const availW = paddedFitRoom(vw, padding);
+  const availH = paddedFitRoom(vh, padding);
   // An axis with no extent takes the other's scale.
   const sx = width > 0 ? availW / width : availH / height;
   const sy = height > 0 ? availH / height : sx;
@@ -130,7 +129,7 @@ export function fitViewToBounds(
   // On a flipped axis the edge drawn first on screen is the far one.
   const place = (start: number, size: number, avail: number, viewport: number, scale: number) =>
     opts.anchor === 'start' && !within(size * Math.abs(scale), avail)
-      ? (scale < 0 ? start + size : start) - padding / scale
+      ? (scale < 0 ? start + size : start) - (viewport - avail) / (2 * scale)
       : start + size / 2 - viewport / (2 * scale);
   const x = place(bounds.x, width, availW, vw, scaleX);
   const y = place(bounds.y, height, availH, vh, scaleY);
@@ -142,6 +141,11 @@ export function fitViewToBounds(
     return currentView;
   }
   return { x, y, scale: { x: scaleX, y: scaleY } };
+}
+
+/** Padding leaves at least one pixel of room, or the full axis if it is smaller. */
+export function paddedFitRoom(viewport: number, padding: number): number {
+  return Math.max(Math.min(1, viewport), viewport - padding * 2);
 }
 
 /** Whether a drawn `size` fits in `avail`, allowing for rounding in the scale that made it fit. */
