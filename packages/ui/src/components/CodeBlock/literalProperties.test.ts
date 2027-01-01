@@ -70,6 +70,13 @@ const CASES: [string, string, string[], 'ts'?][] = [
   ["a class whose heritage calls a function", 'class A extends mixin(B) { x = 1; y: number }', ['y']],
   ["a ternary across lines in an object's value", 'const o = { a: ok ?\n  b : c, d: 1 };', ['a', 'd']],
   ['a label after a statement with no semicolon', 'run()\nretry: { a: 1 }', []],
+  ['a callback return type before a function body', 'function f(): () => number { retry: for (;;) break retry; return () => 1; }', [], 'ts'],
+  ['object keys that are also statement keywords', 'const branches = { else: fallback, do: run };', ['else', 'do']],
+  ['a return annotation split across lines', 'function f():\n  Result\n{ retry: for (;;) { break retry; } throw Error(); }', [], 'ts'],
+  ['a block after a line break ends a restricted statement', 'function run() { return\n{ retry: work() } } while (x) { break\n{ a: work() } }', []],
+  ['a block after a line break follows throw', 'function run() { throw\n{ retry: work() } }', []],
+  ['an object in a function type return', 'type Handler = () => () => { value: number }', ['value'], 'ts'],
+  ['labels in unbraced control bodies', 'if (ready) retry: { done: work(); } while (x) l: { again: work() }', []],
 ];
 
 describe('markLiteralProperties', () => {

@@ -59,7 +59,7 @@ export function ObjectLeaf({
       }
       const row = (
         <PropertyRow
-          key={key}
+          key={`field:${key}`}
           label={child.name}
           description={child.description}
           layout={stacked ? 'block' : 'inline'}
@@ -75,7 +75,7 @@ export function ObjectLeaf({
           </span>
         </PropertyRow>
       );
-      return [marked ? <div key={key} {...hiddenAttrs(true)}>{row}</div> : row];
+      return [marked ? <div key={`field:${key}`} {...hiddenAttrs(true)}>{row}</div> : row];
     }),
     barCells: (cells) => cells.flatMap(({ key, field }) => {
       const content = renderField(field, held, 'bar');

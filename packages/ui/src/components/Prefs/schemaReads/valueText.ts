@@ -3,7 +3,10 @@
 import {
   isPrefLinearUnit,
   prefChildrenOf,
+  prefDecodedValue,
+  prefLeafLacks,
   prefObjectField,
+  prefObjectWithField,
   prefSectionLeaves,
   prefVariantOf,
   resolvePrefUnit,
@@ -16,7 +19,7 @@ import {
   type PrefUnion,
 } from '@weasel-js/prefs';
 import { MINUS_SIGN, qty, withUnit } from '@weasel-js/quantity';
-import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { isPlainObject } from '@weasel-js/registry';
 import { defaultDisplay } from '../../Properties/number/NumberControls';
 import { prefFieldProps } from '../leafDrawing/prefField';
 
@@ -79,7 +82,7 @@ function entryText(leaf: PrefLeaf, value: unknown): string | undefined {
   if (own) return own(value);
   const object = objectOf(leaf, value);
   for (const [key] of object ? prefSectionLeaves(prefChildrenOf(object)) : []) {
-    const field = getOwn(value, key);
+    const field = prefObjectField(value, key);
     if (typeof field === 'string' && field !== '') return field;
   }
   if (leaf.kind !== 'union') return undefined;
@@ -107,13 +110,14 @@ function shownValue(leaf: PrefLeaf, value: unknown): unknown {
   }
   const object = objectOf(leaf, value);
   if (!object) return value;
-  const fields = new Map(prefSectionLeaves(prefChildrenOf(object)));
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => {
-      const field = fields.get(k);
-      return [k, field ? shownValue(field, v) : v];
-    }),
-  );
+  let shown = value;
+  for (const [key, field] of prefSectionLeaves(prefChildrenOf(object))) {
+    const held = prefObjectField(value, key);
+    if (held === undefined) continue;
+    const display = shownValue(field, held);
+    if (display !== held) shown = prefObjectWithField(object, shown, key, display);
+  }
+  return shown;
 }
 
 /** The one-line summary a dialog row shows of `leaf`'s value when it is given none. */
@@ -135,9 +139,18 @@ export function valueText(leaf: PrefLeaf, value: unknown): string | undefined {
   // One held in a unit is an object, and still one text.
   const quantity = leaf.kind === 'quantity' ? quantityText(leaf, value) : undefined;
   if (quantity !== undefined) return quantity;
-  if (isPlainObject(value)) return undefined;
-  if (typeof value === 'boolean') return value ? 'on' : 'off';
-  if (leaf.kind === 'enum') return (leaf as PrefEnum).options.find((option) => option.value === value)?.label ?? summarizeAuto(value, leaf);
+  if (prefLeafLacks(leaf) !== undefined) return undefined;
+  if (leaf.kind === 'number' && (leaf as PrefNumber).encoding !== undefined) {
+    const number = leaf as PrefNumber;
+    const decoded = prefDecodedValue(number, value);
+    return typeof decoded === 'number' ? summarizeAuto(decoded, { ...number, encoding: undefined }) : undefined;
+  }
+  const decoded = prefDecodedValue(leaf, value);
+  if (isPlainObject(decoded)) return undefined;
+  if (typeof decoded === 'boolean') return decoded ? 'on' : 'off';
+  if (leaf.kind === 'enum') {
+    return (leaf as PrefEnum).options.find((option) => option.value === decoded)?.label ?? summarizeAuto(decoded, leaf);
+  }
   if (leaf.kind !== 'list' && prefFieldProps(leaf, { value, setValue: () => {} }) === null) return undefined;
   return summarizeAuto(value, leaf);
 }
