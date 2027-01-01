@@ -109,3 +109,23 @@ describe('one option reset before a late first read, in a store of one layer', (
     expect([file.held('n'), store.get('n', at('ui'))]).toEqual([where({ core: 3 }, 4), 4]);
   });
 });
+
+it('pins Auto in the write layer while a layer behind it is unread', async () => {
+  const project = testStorage({});
+  const user = unread({ n: 20 });
+  const schema = group({ n: { ...scoped(), auto: { on: true, value: 40 } } });
+  const store = openPrefsSync(schema, {
+    layers: [{ name: 'project', storage: project.storage }, { name: 'user', storage: user.storage }],
+    writes: 'project',
+  });
+  try {
+    expect(store.isAuto('n')).toBe(true);
+    store.setAuto('n', true);
+    user.mend();
+    expect(await store.read()).toBe(true);
+    expect(store.isAuto('n')).toBe(true);
+    expect(store.get('n')).toBe(40);
+  } finally {
+    await store.close();
+  }
+});

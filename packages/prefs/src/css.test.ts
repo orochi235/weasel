@@ -1,7 +1,8 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
-import { pref } from '@weasel-js/prefs-schema';
+import { PREF_ELSE, pref } from '@weasel-js/prefs-schema';
 import { prefsCss, prefsCssAttributes } from './css';
+import { createDefaultsSource } from './defaultsSource';
 import { createPrefsStore } from './store';
 
 const MODE = 'look.mode';
@@ -233,4 +234,39 @@ describe('prefsCss and a closed scope', () => {
     const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial }));
     expect(blocksOf(prefsCss(store))[":where(:root[data-mode='dark'])"]).toContain('--gap: 10;');
   });
+});
+
+it('uses legacy selector options and the store’s repaired proposals in scoped rules', async () => {
+  const schema = pref.group('Prefs', {
+    mode: pref.enum('Mode', 'dark', ['dark', 'light']),
+    legacy: pref.enum('Legacy', 'a', ['a', 'b']),
+    gap: pref.number('Gap', 4, { scopes: [{ selector: 'mode', overrides: { light: 20 } }] }),
+  });
+  const initial: [string, unknown][] = [['gap', { $by: 'mode', $in: {
+    dark: { $by: 'legacy', $in: { a: 5, b: 6 } },
+  } }]];
+  const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial });
+  const store = createPrefsStore(schema, cache, { number: (value) => Math.min(Number(value), 10) });
+  try {
+    const blocks = blocksOf(prefsCss(store));
+    expect(blocks[":where(:root[data-mode='light'])"]).toContain('--gap: 10;');
+    expect(blocks[":where(:root[data-mode='dark'][data-legacy='b'])"]).toContain('--gap: 6;');
+    expect(prefsCssAttributes(store)).toEqual({ 'data-mode': 'dark', 'data-legacy': 'a' });
+    expect(createDefaultsSource(schema).values({ at: { legacy: 'b' } }).legacy).toBe('b');
+  } finally {
+    await store.close();
+  }
+});
+
+it('qualifies each root in a selector list and clears the shared custom property under an empty option', async () => {
+  const store = make([['surface', { $by: MODE, $in: { light: '#eeeeee' }, [PREF_ELSE]: '#111111' }]]);
+  try {
+    const sheet = prefsCss(store, {
+      root: '.app, .preview',
+      value: (value, _leaf, path) => path === 'surface' && value === '#eeeeee' ? null : undefined,
+    });
+    expect(blocksOf(sheet)[":where(:is(.app, .preview)[data-look-mode='light'])"]).toContain('--surface: initial;');
+  } finally {
+    await store.close();
+  }
 });

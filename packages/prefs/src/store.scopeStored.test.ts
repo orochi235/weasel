@@ -199,3 +199,53 @@ it('clears a nested default independently of a proposal for the same option', ()
   store.set('gap', undefined);
   expect([store.get('gap'), store.get('gap', at('roomy', 'density'))]).toEqual([8, 11]);
 });
+
+it('reads uncovered auto options as empty and pins them at the pinned default when required', async () => {
+  const { store } = make({ auto: { on: true, value: byMode({ dark: 3 }) } });
+  try {
+    expect(store.get('gap', at('dark'))).toBe(3);
+    expect(store.get('gap', at('light'))).toBeUndefined();
+    expect(store.values(at('light')).gap).toBeUndefined();
+    expect(store.get('gap', { weights: { mode: { light: 1 } } })).toBeUndefined();
+    store.setAuto('gap', false);
+    expect(store.get('gap', at('light'))).toBe(8);
+  } finally {
+    await store.close();
+  }
+});
+
+it('keeps returned scopes and value trees stable and protected from edits', async () => {
+  const { store } = make({ scopes: [{ selector: 'mode' }, { selector: 'density' }] },
+    byMode({ dark: { $by: 'density', $in: { compact: 4 } }, light: 6 }));
+  try {
+    const scope = store.scope('gap')!;
+    const read = at('light');
+    expect(scope).toBe(store.scopes().get('gap'));
+    expect(Object.isFrozen(scope)).toBe(true);
+    expect(Object.isFrozen(scope.$in)).toBe(true);
+    expect(Object.isFrozen(scope.$in.dark)).toBe(true);
+    expect(Object.isFrozen(store.stored())).toBe(true);
+    const values = store.values(read);
+    expect(values).toBe(store.values(read));
+    expect(() => { values.gap = 50; }).toThrow(TypeError);
+    expect(store.get('gap', read)).toBe(6);
+  } finally {
+    await store.close();
+  }
+});
+
+it.each(['Infinity', '-Infinity', Infinity, -Infinity])('round-trips encoded %s through JSON storage', async (value) => {
+  const { store, reopened } = make({ encoding: { read: (stored: unknown) => stored, write: (shown: unknown) => shown } });
+  try {
+    store.set('gap', value, at('light'));
+    expect(store.get('gap', at('light'))).toBe(value);
+    const other = reopened();
+    try {
+      expect(other.get('gap', at('light'))).toBe(value);
+    } finally {
+      await other.close();
+    }
+  } finally {
+    await store.close();
+  }
+});
