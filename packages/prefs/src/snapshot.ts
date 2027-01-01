@@ -5,7 +5,7 @@
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
-import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefScopedDefault, prefOverridesOf, prefScopesOf, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
@@ -83,10 +83,9 @@ export function scopeReachOf(
 }
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
-export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators' | 'chainOf'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
+export function resolveHeld(source: SelectorSource & Pick<SnapshotSource, 'blends' | 'validators' | 'chainOf'>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
   if (!isPrefScope(held)) return held;
-  const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
-  const order = selectors && ((path: string) => optionsOf(selectors, path));
+  const order = (path: string) => optionsOf(source, path);
   return blendPref(leaf, weighScope(held, weights, prefStoredDefault(leaf), repairedOverridesOf(leaf, source), order, source.chainOf), source.blends);
 }
 
@@ -186,6 +185,7 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   let announced: Snapshot | null = null;
   let revision = -1;
   let records: LeafRecords = new Map();
+  const lists = [...leaves].flatMap(([path, leaf]) => prefScopesOf(leaf).map(({ selector, overrides }) => ({ path, leaf, selector, overrides })));
   const unsetScopes = new Map<string, unknown>();
   const unsetHeld = (path: string, leaf: PrefLeaf): unknown => {
     if (!unsetScopes.has(path)) unsetScopes.set(path, pinnedUnsetHeld(source, leaf));
@@ -198,12 +198,12 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   };
 
   /** The snapshot of `next`, keeping what `last`, the snapshot of `previous`, read from the records still the same. */
-  const build = (next: LeafRecords, previous: LeafRecords, last: Snapshot | null): Snapshot => {
+  const build = (next: LeafRecords, previous: LeafRecords, last: Snapshot | null, changedScopes?: ReadonlySet<string>): Snapshot => {
     const held = new Map<string, unknown>();
     const unset = new Set<string>();
     const auto = new Set<string>();
     for (const [path, leaf] of leaves) {
-      if (last && previous.get(path) === next.get(path)) {
+      if (last && !changedScopes?.has(path) && previous.get(path) === next.get(path)) {
         held.set(path, last.held.get(path));
         if (last.unset.has(path)) unset.add(path);
         if (last.auto.has(path)) auto.add(path);
@@ -223,11 +223,21 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   };
 
   const current = (): Snapshot => {
-    if (snapshot && revision === cache.revision) return snapshot;
-    revision = cache.revision;
-    const next = new Map([...leaves.keys()].filter((path) => cache.has(path)).map((path) => [path, cache.get(path)]));
-    if (!snapshot || !sameRecords(next, records)) {
-      snapshot = build(next, records, snapshot);
+    let changedScopes: Set<string> | undefined;
+    for (const list of lists) {
+      const overrides = prefOverridesOf(list.leaf, list.selector);
+      if (list.overrides === overrides) continue;
+      list.overrides = overrides;
+      (changedScopes ??= new Set()).add(list.path);
+      unsetScopes.delete(list.path);
+      autoValues.delete(list.path);
+    }
+    const nextRevision = cache.revision;
+    if (snapshot && revision === nextRevision && !changedScopes) return snapshot;
+    const next = revision === nextRevision ? records : new Map([...leaves.keys()].filter((path) => cache.has(path)).map((path) => [path, cache.get(path)]));
+    revision = nextRevision;
+    if (!snapshot || changedScopes || !sameRecords(next, records)) {
+      snapshot = build(next, records, snapshot, changedScopes);
       announced ??= snapshot;
     }
     records = next;
