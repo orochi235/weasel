@@ -93,11 +93,14 @@ export function stripWindow(spans: readonly SpanStripSpan[], window?: Span): Spa
 
 interface Latest { first: number; by: number; second: number }
 
-function latestByStripe(all: readonly Timed[], edge: 'start' | 'end'): Map<number, Latest> {
+const overlapsWindow = ({ start, end }: Timed, win: Span): boolean =>
+  Math.min(end, win.to) > Math.max(start, win.from);
+
+function latestByStripe(all: readonly Timed[], edge: 'start' | 'end', win: Span): Map<number, Latest> {
   const latest = new Map<number, Latest>();
   all.forEach((timed, i) => {
     const value = edge === 'start' ? timed.start : timed.end;
-    if (Number.isNaN(value)) return;
+    if (!overlapsWindow(timed, win)) return;
     for (const t of coveredBy(timed.span)) {
       const l = latest.get(t);
       if (!l) latest.set(t, { first: value, by: i, second: -Infinity });
@@ -116,14 +119,15 @@ export function placeSpans(spans: readonly SpanStripSpan[], win: Span): PlacedSp
   let tracks = 1;
   for (const span of spans) tracks = Math.max(tracks, trackOf(span) + trackSpanOf(span));
   const all = timed(spans, win.from);
-  const starts = latestByStripe(all, 'start');
-  const ends = latestByStripe(all, 'end');
+  const starts = latestByStripe(all, 'start', win);
+  const ends = latestByStripe(all, 'end', win);
   const occupiedPast = (i: number, end: number, span: SpanStripSpan) => coveredBy(span).some((t) =>
     otherEdge(starts.get(t), i) >= end || otherEdge(ends.get(t), i) > end);
 
-  return all.map(({ span, start, end }, i) => {
+  return all.map((timed, i) => {
+    const { span, start, end } = timed;
     const from = spanFraction(win, start);
-    const visible = Math.min(end, win.to) > Math.max(start, win.from);
+    const visible = overlapsWindow(timed, win);
     return {
       span, start, end, from, share: spanShare(win, end - start),
       track: trackOf(span), trackSpan: trackSpanOf(span), tracks,
@@ -149,13 +153,15 @@ export const msAtFraction = (win: Span, f: number): number => spanValue(win, cla
 export function spanAt(placed: readonly PlacedSpan[], at: number): SpanStripSpan | undefined {
   let stripe: number | undefined;
   let holding: PlacedSpan | undefined;
+  let latest: PlacedSpan | undefined;
   for (const p of placed) {
-    if (!(p.start <= at && at < p.end)) continue;
+    if (!p.visible || !(p.start <= at)) continue;
+    if (!latest || p.start > latest.start) latest = p;
+    if (at >= p.end) continue;
     stripe ??= p.track;
     if (p.track <= stripe && stripe < p.track + p.trackSpan) holding = p;
   }
-  if (holding) return holding.span;
-  return placed.filter((p) => p.start <= at).sort((x, y) => y.start - x.start)[0]?.span;
+  return (holding ?? latest)?.span;
 }
 
 /** How a screen reader says where `at` is, held inside `win` as the playhead is, when the caller gives no words of its

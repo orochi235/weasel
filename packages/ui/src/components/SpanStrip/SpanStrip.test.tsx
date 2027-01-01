@@ -69,6 +69,17 @@ describe('spanLayout', () => {
     expect(spokenAt(placed, win, 50)).toBe('shown, 0% through');
   });
 
+  it('keeps invisible spans out of occupancy and announcements', () => {
+    const win = { from: 0, to: 100 };
+    const review = { id: 'review', label: 'Review', start: 0, ms: 10 };
+    const upload = { id: 'upload', label: 'Upload', start: 50, ms: 0 };
+    const fix = { id: 'fix', label: 'Fix', start: 100, ms: 20 };
+    const placed = placeSpans([review, upload, fix], win);
+    expect(placed[0]!.open).toBe(true);
+    expect(spokenAt(placed, win, 60)).toBe('Review, 60% through');
+    expect(spokenAt(placed, win, 100)).toBe('Review, 100% through');
+  });
+
   it('follows the latest end on a track, not the last span placed on it', () => {
     const placed = placeSpans([
       { id: 'a', label: 'a', ms: 10 }, { id: 'b', label: 'b', ms: 3, start: 2 }, { id: 'c', label: 'c', ms: 4 },
@@ -369,7 +380,7 @@ describe('what the window shows of a span', () => {
     expect(placed.map((p) => p.visible)).toEqual([false, true, false, true, false]);
     expect(placed.map((p) => p.shownFrom)).toEqual([0, 0, 0.6, 0.7, 1]);
     expect(placed[1]!.from).toBeCloseTo(-0.5);
-    expect(placed.map((p) => p.open)).toEqual([false, false, false, false, false]);
+    expect(placed.map((p) => p.open)).toEqual([false, false, false, true, false]);
   });
 
   it('never opens a zero-length span, whatever follows it', () => {
