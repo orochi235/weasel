@@ -6,6 +6,7 @@ const MAX_FAILED_IMAGES = 256;
 export interface FailureReads {
   readonly frames: WeakSet<object>;
   read: number;
+  unscopedRead?: number;
 }
 
 const failed = new Map<string, FailureReads>();
@@ -14,6 +15,7 @@ let readsAtLastFailure = 0;
 export function recordFailureRead(read: number, info: FailureReads = { frames: new WeakSet(), read }): FailureReads {
   const frame = imageReadFrame();
   if (frame) info.frames.add(frame);
+  else info.unscopedRead = read;
   info.read = read;
   return info;
 }
@@ -37,9 +39,9 @@ export function addFailure(src: string, reads: number, info: FailureReads): stri
   if (failed.size <= MAX_FAILED_IMAGES) return dropped;
   const live = liveImageReadFrames();
   const byRead = [...failed].sort(([, a], [, b]) => a.read - b.read);
-  for (const [oldest, { read, frames }] of byRead) {
+  for (const [oldest, { unscopedRead, frames }] of byRead) {
     if (failed.size <= MAX_FAILED_IMAGES) break;
-    if (oldest === src || read > previous || live.some((frame) => frames.has(frame))) continue;
+    if (oldest === src || (unscopedRead ?? 0) > previous || live.some((frame) => frames.has(frame))) continue;
     failed.delete(oldest);
     dropped.push(oldest);
   }

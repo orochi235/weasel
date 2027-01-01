@@ -3,7 +3,7 @@ import { textEngineGeneration } from '@weasel-js/text';
 import { refreshTextForLayout } from './textLayout';
 import { createPart } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
-import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
+import { type Path, mat3, PATH_M, resolveCorners, type GlMat3 } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, hasMarker, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
 import { drawnPxAt, markerGeneration, markerOf, markerReach, widestStrokeWidth, widthHasInk } from '@weasel-js/stroke';
 import {
