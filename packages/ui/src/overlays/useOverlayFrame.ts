@@ -7,7 +7,7 @@ import { holdOverlayFrame, overlayFrameFor } from './overlayFrame';
  * A ref rather than an effect, so the frame is in place before the placement's layout effects, above the element,
  * measure it.
  */
-export function useOverlayFrame(container: Element | null | undefined): {
+export function useOverlayFrame(container: Element | null | undefined, boundary?: Element): {
   frame: HTMLElement | null;
   hold: (el: Element | null) => void;
 } {
@@ -16,9 +16,9 @@ export function useOverlayFrame(container: Element | null | undefined): {
   const hold = useCallback(
     (el: Element | null) => {
       release.current?.();
-      release.current = el && container && frame ? holdOverlayFrame(container, frame) : null;
+      release.current = el && container && frame ? holdOverlayFrame(container, frame, boundary) : null;
     },
-    [container, frame],
+    [container, frame, boundary],
   );
   return { frame, hold };
 }

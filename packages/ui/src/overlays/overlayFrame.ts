@@ -125,22 +125,33 @@ export function overlayFrameFor(container: Element | null | undefined): HTMLElem
 }
 
 const HOLDS = new WeakMap<HTMLElement, number>();
+const BOUNDARY_HOLDS = new WeakMap<HTMLElement, number>();
 
 /**
  * Puts `frame`, from {@link overlayFrameFor} of `container`, in `container` for an overlay shown in it, and returns
  * the release. The last release takes the frame out, so no frame outlives the overlays placed in it.
  */
-export function holdOverlayFrame(container: Element, frame: HTMLElement): () => void {
-  if (frame === container) return () => {};
-  HOLDS.set(frame, (HOLDS.get(frame) ?? 0) + 1);
-  if (frame.parentElement !== container) container.appendChild(frame);
+export function holdOverlayFrame(container: Element, frame: HTMLElement, boundary?: Element): () => void {
+  const releaseFrame = frame === container ? undefined : holdChild(container, frame, HOLDS);
+  const releaseBoundary = boundary ? holdChild(frame, boundaryInFrame(boundary, frame), BOUNDARY_HOLDS) : undefined;
+  return () => {
+    releaseBoundary?.();
+    releaseFrame?.();
+  };
+}
+
+function holdChild(parent: Element, child: HTMLElement, holds: WeakMap<HTMLElement, number>): () => void {
+  holds.set(child, (holds.get(child) ?? 0) + 1);
+  if (child.parentElement !== parent) parent.appendChild(child);
   let held = true;
   return () => {
     if (!held) return;
     held = false;
-    const left = HOLDS.get(frame)! - 1;
-    HOLDS.set(frame, left);
-    if (left === 0) frame.remove();
+    const left = holds.get(child)! - 1;
+    if (left === 0) {
+      holds.delete(child);
+      child.remove();
+    } else holds.set(child, left);
   };
 }
 
@@ -194,7 +205,6 @@ function createStandIn(boundary: Element, frame: HTMLElement): HTMLElement {
     scrollTop: { configurable: true, get: () => boundary.scrollTop },
     scrollLeft: { configurable: true, get: () => boundary.scrollLeft },
   });
-  frame.appendChild(standIn);
   return standIn;
 }
 

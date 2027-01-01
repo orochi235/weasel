@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { readModuleCss } from '../testing/readModuleCss';
-import { holdOverlayFrame, overlayFrameFor } from './overlayFrame';
+import { boundaryInFrame, holdOverlayFrame, overlayFrameFor } from './overlayFrame';
 
 afterEach(() => {
   document.body.removeAttribute('style');
@@ -24,4 +24,18 @@ it('gives a positioned body a frame, which is the overlay\'s containing block, a
   expect(frame.parentElement).toBe(document.body);
   release();
   expect(frame.parentElement).toBeNull();
+});
+
+it('releases a shared boundary when the last overlay using it closes', () => {
+  document.body.style.position = 'relative';
+  const frame = overlayFrameFor(document.body)!;
+  const boundary = document.createElement('div');
+  const standIn = boundaryInFrame(boundary, frame);
+  const first = holdOverlayFrame(document.body, frame, boundary);
+  const second = holdOverlayFrame(document.body, frame, boundary);
+  expect(standIn.parentElement).toBe(frame);
+  first();
+  expect(standIn.parentElement).toBe(frame);
+  second();
+  expect(standIn.parentElement).toBeNull();
 });
