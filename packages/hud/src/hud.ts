@@ -109,14 +109,21 @@ export function createHud(): Hud {
   const tabOrder = (): Widget[] => tabSort(list.filter(isFocusable), (w) => w.tabOrder);
   const inTabOrder = tabBefore<Widget>((w) => w.tabOrder, (a, b) => list.indexOf(a) < list.indexOf(b));
 
-  /** Every path that takes a widget out of the list, so a focused one is
-   *  always blurred on the way out. */
-  const drop = (w: Widget): boolean => {
-    const i = list.indexOf(w);
-    if (i === -1) return false;
-    list.splice(i, 1);
-    if (focus.focused === w) focus.set(null, false);
-    return true;
+  const drop = (widget: Widget, dispose: boolean): void => {
+    if (removing.has(widget)) return;
+    const i = list.indexOf(widget);
+    if (i === -1) return;
+    removing.add(widget);
+    try {
+      list.splice(i, 1);
+      if (focus.focused === widget) focus.set(null, false);
+      if (dispose) {
+        try { widget.dispose(); } catch (err) { console.error('weasel-hud: widget.dispose threw', err); }
+      }
+    } finally {
+      removing.delete(widget);
+    }
+    requestRedraw();
   };
 
   // One subscription on the host fans out to all of ours, so a subscriber
@@ -131,7 +138,7 @@ export function createHud(): Hud {
     create: (opts: O & { onChange: () => void; removeFromHud: () => void }) => W,
   ) => (opts: O): W => {
     let w: W | null = null;
-    w = create({ ...opts, onChange: () => requestRedraw(), removeFromHud: () => { if (w && drop(w)) requestRedraw(); } });
+    w = create({ ...opts, onChange: () => requestRedraw(), removeFromHud: () => { if (w) drop(w, false); } });
     push(w);
     return w;
   };
@@ -148,19 +155,7 @@ export function createHud(): Hud {
     canvasSize: () => host?.size?.() ?? { width: 0, height: 0 },
     canvasWindow: () => host?.window?.() ?? null,
     add(widget) { push(widget); },
-    remove(widget) {
-      if (removing.has(widget)) return;
-      removing.add(widget);
-      try {
-        if (!drop(widget)) return;
-        try { widget.dispose(); } catch (e) {
-          console.error('weasel-hud: widget.dispose threw', e);
-        }
-      } finally {
-        removing.delete(widget);
-      }
-      requestRedraw();
-    },
+    remove(widget) { drop(widget, true); },
     widgets() { return list; },
     get focused() { return focus.focused; },
     get focusVisible() { return focus.visible; },
