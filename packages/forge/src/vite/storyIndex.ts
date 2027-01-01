@@ -9,6 +9,7 @@ import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
 import type { OnRead } from './outsideWatch.ts';
 import { isStoryFile, nodeGlob, storyGlobOf } from './storyGlob.ts';
+import { UncertainIsolation } from './storySpec.ts';
 import { importBase } from './trace.ts';
 import { warnShared } from './titleReport.ts';
 import { createWrapperResolver, sameResolution, type WrapperResolution } from './wrappers.ts';
@@ -97,6 +98,11 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   const matches = (file: string): boolean => isStoryFile(root(), file, stories);
   /** Per story file, the source its unread exports were last warned of, so a re-read of the same source is quiet. */
   const warnedAt = new Map<string, string>();
+  const deferred = new Set<string>();
+  const report = (file: string, err: unknown) => {
+    if (!wrappersOf.has(file) && err instanceof Error && err.cause instanceof UncertainIsolation) deferred.add(file);
+    else logError(err);
+  };
   const read = (file: string) => {
     const code = readFileSync(file, 'utf8');
     const unread = new Set<UnreadExport>();
@@ -115,7 +121,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
         try {
           return [file, read(file)];
         } catch (err) {
-          logError(err);
+          report(file, err);
           return [file, []];
         }
       }),
@@ -126,7 +132,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     try {
       current.set(file, read(file));
     } catch (err) {
-      logError(err);
+      report(file, err);
       current.set(file, []);
     }
   };
@@ -166,7 +172,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
           const before = wrappersOf.get(file);
           wrappersOf.set(file, next);
           onRead?.(next.reads, next.bases);
-          if (!sameResolution(before, next)) readInto(current, file);
+          if (deferred.delete(file) || !sameResolution(before, next)) readInto(current, file);
           break;
         }
       }
@@ -194,6 +200,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
       wrappersOf.delete(file);
       decisions.delete(file);
       warnedAt.delete(file);
+      deferred.delete(file);
     } else if (own) {
       readInto(current, file);
       if (event === 'add') {
@@ -225,6 +232,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
       wrappersOf.clear();
       decisions.clear();
       warnedAt.clear();
+      deferred.clear();
       settledAll = null;
     },
   };

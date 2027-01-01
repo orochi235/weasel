@@ -121,14 +121,15 @@ function agreed(values: readonly Returned[], as: As, depth: number): StoryFields
     const known = field(read.find((fields) => field(fields, key) !== undefined), key);
     return known !== undefined && read.some((other) => !other || !isDeepStrictEqual(field(other, key) ?? unset, known ?? unset));
   };
+  const computed: Isolate = read.includes(undefined) ? { computed: true, uncertain: true } : { computed: true };
   return {
     ...first,
     ...(differ('name') ? { name: null } : {}),
     ...(differ('storyName') ? { storyName: null } : {}),
     ...(differ('viewport') ? { viewport: null } : {}),
     ...(differ('tags') ? { tags: null } : {}),
-    ...(differ('isolate', {}) ? { isolate: { computed: true } } : {}),
-    ...(differ('forgeIsolate', {}) ? { forgeIsolate: { computed: true } } : {}),
+    ...(differ('isolate', {}) ? { isolate: computed } : {}),
+    ...(differ('forgeIsolate', {}) ? { forgeIsolate: computed } : {}),
   };
 }
 

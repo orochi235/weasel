@@ -11,6 +11,8 @@ export interface Isolate {
   reason?: string;
   cleared?: true;
   computed?: true;
+  /** Another possible story could not be read. */
+  uncertain?: true;
 }
 
 /** What `isolate: value` on a native meta or story sets. */
@@ -43,10 +45,15 @@ export function forgeIsolateOf(value: t.Node, bindings: Bindings, wrappers: Wrap
   return expressionOf(isolate, bindings)?.type === 'NullLiteral' ? { cleared: true } : isolateOf(isolate, bindings);
 }
 
+export class UncertainIsolation extends Error {}
+
 /** The isolation `fields` set. It must be a string literal, because the shell reads it without importing the module. */
 export function isolationIn(fields: { isolate?: Isolate; forgeIsolate?: Isolate }, exportName: string): Isolate {
   const set = fields.isolate ?? fields.forgeIsolate ?? {};
-  if (set.computed) throw new Error(`${exportName}: isolate must be a string literal`);
+  if (set.computed) {
+    const ErrorType = set.uncertain ? UncertainIsolation : Error;
+    throw new ErrorType(`${exportName}: isolate must be a string literal`);
+  }
   return set;
 }
 
