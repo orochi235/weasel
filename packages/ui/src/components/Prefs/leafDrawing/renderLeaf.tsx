@@ -36,13 +36,13 @@ export interface LeafParts {
   nested?: boolean;
 }
 
-/** What a leaf drawn inside this one's value is told: an entry of a list or a map, holding one value of its own,
- *  under the conditions over that entry. A list's entry drafts the list with it replaced; a map's drafts through
- *  `draft`, which its editor builds from its rows, and has no drafts without one. */
 function sharedEditability(ctx: LeafContext): Pick<LeafContext, 'eachEditable'> {
   return { eachEditable: ctx.eachEditable && [ctx.eachEditable.some(Boolean)] };
 }
 
+/** What a leaf drawn inside this one's value is told: an entry of a list or a map, holding one value of its own,
+ *  under the conditions over that entry. A list's entry drafts the list with it replaced; a map's drafts through
+ *  `draft`, which its editor builds from its rows, and has no drafts without one. */
 export function entryContext(
   ctx: LeafContext, key: string | number, item: PrefLeaf, value: unknown, set: (next: unknown) => void, name?: string,
   draft: ((next: unknown) => void) | undefined = typeof key === 'number' && ctx.drafts ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined,
