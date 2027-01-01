@@ -22,6 +22,6 @@ export function useBandAxis({ scale, axis: [min, max], range, snap, ticks }: Ban
   const trackRef = useRef<HTMLDivElement | null>(null);
   const sc = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
   const { unit, ...drawn } = drawnAxis(sc, min, max, range);
-  const pointer = useTrackPointer(trackRef, snap, ticks, (v) => unit.position(v), drawn.fromUnit);
+  const pointer = useTrackPointer(trackRef, snap, ticks, (v) => unit.position(v), drawn.fromUnit, drawn.lo, drawn.hi);
   return { trackRef, sc, unit, ...drawn, ...pointer };
 }

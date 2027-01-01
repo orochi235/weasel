@@ -17,6 +17,8 @@ export function useTrackPointer(
   ticks: BandTick[] | undefined,
   position: (value: number) => number,
   fromUnit: (unit: number) => number,
+  min: number,
+  max: number,
 ) {
   const snapRadiusPx = useSnapRadiusPx();
   const rawUnitAt = (clientX: number): number => alongTrack(trackRef.current, clientX)?.f ?? 0;
@@ -32,7 +34,7 @@ export function useTrackPointer(
     valueAt: (clientX: number, altKey: boolean): number => {
       const v = fromUnit(clamp01(rawUnitAt(clientX)));
       const t = tolerance(altKey);
-      return t === null ? v : attract(v, ticks!.map((tick) => tick.at), t, position);
+      return t === null ? v : attract(v, ticks!.filter((tick) => tick.at >= min && tick.at <= max).map((tick) => tick.at), t, position);
     },
     pointerUnit: (clientX: number, altKey: boolean): number => {
       const unit = rawUnitAt(clientX);
