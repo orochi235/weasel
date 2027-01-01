@@ -258,7 +258,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
 
   const reportMove = (at: Hover): void => {
     if (!heard()) {
-      reports.unheard();
+      reports.unheard(at);
       paint.refresh(true);
       return;
     }

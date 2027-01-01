@@ -55,14 +55,14 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
   };
 
   const settleCrossing = (at: Hover) => {
-    const route = core.saveRoute();
+    if (!sample && !owed) return false;
+    const route = target();
     const crossed = sample !== null && !sameRoute(sample.view, route);
     if (crossed) {
       sample = null;
       stale = false;
     }
-    const handled = owed !== null && !sameRoute(owed.view, route) && settle(at, null, { crossed: true });
-    return { crossed, handled };
+    return owed !== null && !sameRoute(owed.view, route) && settle(at, null, { crossed: true });
   };
 
   const forget = (): void => {
@@ -76,7 +76,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     whereAt: (at: Hover): UnderPointer | undefined => (sample?.at === at && sameRoute(sample.view, core.saveRoute()) ? sample.where : undefined),
     /** Report a hover at `at`. */
     hover(at: Hover): boolean {
-      const { handled } = settleCrossing(at);
+      const handled = settleCrossing(at);
       const next = factsAt(at);
       if (!next) return handled;
       const w = next.world;
@@ -88,11 +88,14 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
       return handled || result === 'handled';
     },
     /** The pointer moved under a press no binding hears. */
-    unheard(): void { if (sample) stale = true; },
+    unheard(at: Hover): void {
+      settleCrossing(at);
+      if (sample) stale = true;
+    },
     /** The pointer let go at `at`: the next hover's `from` is there, not where it was pressed. */
     released(at: Hover): void {
-      const { crossed } = settleCrossing(at);
-      if (!crossed && !stale && sample?.at.clientX === at.clientX && sample.at.clientY === at.clientY) return;
+      settleCrossing(at);
+      if (!stale && sample?.at.clientX === at.clientX && sample.at.clientY === at.clientY) return;
       const next = factsAt(at);
       if (!next) return;
       sample = next;

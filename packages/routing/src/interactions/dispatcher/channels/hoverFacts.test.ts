@@ -14,7 +14,7 @@ function twoViews(pointersHeld: () => number = () => 0) {
   const core = {
     toWorld: (x: number, y: number) => x === 199 ? null : ({ x: routed === 'B' ? x - 100 : x, y }),
     target: () => ({
-      id: routed, classifyTarget: (w: { x: number }) => ({ bodyTarget: w.x < 50 ? 'unselected-body' : 'empty' }),
+      id: routed, dispatcher: open.get(routed)!, classifyTarget: (w: { x: number }) => ({ bodyTarget: w.x < 50 ? 'unselected-body' : 'empty' }),
     }) as unknown as DispatcherViewTarget,
     dispatch: (ev: InputEvent) => { sent.push({ ev, view: routed }); return 'unhandled' as const; },
     routedView: () => routed,
@@ -42,6 +42,14 @@ describe('hoverReports', () => {
     reports.hover(at(150));
     expect(sent.map(({ ev, view }) => [view, 'off' in ev && ev.off === true, 'from' in ev])).toEqual([['A', true, true], ['B', false, false]]);
     expect(sent[0]!.ev).toMatchObject({ crossed: true });
+  });
+
+  it('settles a crossing even when the new view does not hear the move', () => {
+    const { reports, sent, at } = twoViews(() => 1);
+    reports.hover(at(10));
+    reports.unheard(at(110));
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ view: 'A', ev: { off: true, crossed: true } });
   });
 
   it('settles the previous view when the new view cannot map the point', () => {
@@ -72,7 +80,7 @@ describe('hoverReports', () => {
   it('answers what a release found only in the view it was found in', () => {
     const { reports, core, at } = twoViews(() => 1);
     reports.hover(at(10));
-    reports.unheard();
+    reports.unheard(at(20));
     const release = { ...at(150) };
     core.setRoutedView('A');
     reports.released(release);
@@ -84,7 +92,7 @@ describe('hoverReports', () => {
   it('reports the hover-off to the view it last hovered in when an unheard press lets go in another', () => {
     const { reports, sent, at } = twoViews(() => 1);
     reports.hover(at(10));
-    reports.unheard();
+    reports.unheard(at(20));
     sent.length = 0;
     reports.released(at(150));
     expect(sent.map(({ ev, view }) => [view, 'off' in ev && ev.off === true, ev.kind === 'hover' ? ev.from?.bodyTarget : null]))
@@ -94,7 +102,7 @@ describe('hoverReports', () => {
   it('leaves from what the last hover reported when unheard moves went on before the pointer left', () => {
     const { reports, sent, at } = twoViews(() => 1);
     reports.hover(at(10));
-    reports.unheard();
+    reports.unheard(at(20));
     sent.length = 0;
     const out = at(80);
     reports.leave(out);
@@ -105,7 +113,7 @@ describe('hoverReports', () => {
   it('owes no hover-off to a view it only let go in', () => {
     const { reports, sent, at } = twoViews(() => 1);
     reports.hover(at(10));
-    reports.unheard();
+    reports.unheard(at(20));
     const up = at(150);
     reports.released(up);
     sent.length = 0;
