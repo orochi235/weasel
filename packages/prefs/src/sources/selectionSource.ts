@@ -1,6 +1,6 @@
 import { paintsEqual, type Paint } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
-import { prefIsAtReset, prefStoredReset, type ResetWrite } from '../autoReset';
+import { prefStoredIsAtReset, prefStoredReset, type ResetWrite } from '../autoReset';
 import { type PrefSection, prefValueAbsent, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceResetPlan } from './policy';
 import { FREE_LEAF_STATUS, resetPathOf, sharedReading, type PrefLeafStatus, type PrefsSource, type SourceWriteOptions } from './prefsSource';
@@ -58,7 +58,7 @@ export function createSelectionSource(input: SelectionSourceInput): SelectionSou
       if (!leaf) return true;
       const removes = prefStoredReset(leaf) === undefined;
       return editable(path).every((held) =>
-        (removes && prefValueAbsent(leaf, held)) || prefIsAtReset(leaf, { auto: undefined, value: shown(leaf, held) }));
+        (removes && prefValueAbsent(leaf, held)) || prefStoredIsAtReset(leaf, shown(leaf, held)));
     },
     stateAt,
     reset: (targets) => {
