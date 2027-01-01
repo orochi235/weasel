@@ -69,9 +69,9 @@ export const durationKind: DisplayKind<DurationDisplay> = {
     const parts: Part[] = c.negative ? [{ type: 'sign', value: '−' }] : [];
     if (d.style === 'units') {
       const terms: Part[][] = [];
-      if (h > 0n) terms.push([{ type: 'hours', value: String(h) }, { type: 'unit', value: 'h' }]);
-      if (m > 0n) terms.push([{ type: 'minutes', value: String(m) }, { type: 'unit', value: 'm' }]);
-      if (hasSeconds(c) || terms.length === 0) terms.push([{ type: 'seconds', value: sec }, { type: 'unit', value: 's' }]);
+      if (h > 0n) terms.push([{ type: 'hours', value: String(h) }, { type: 'unit', value: 'h', unit: 'hour' }]);
+      if (m > 0n) terms.push([{ type: 'minutes', value: String(m) }, { type: 'unit', value: 'm', unit: 'minute' }]);
+      if (hasSeconds(c) || terms.length === 0) terms.push([{ type: 'seconds', value: sec }, { type: 'unit', value: 's', unit: 'second' }]);
       terms.forEach((t, i) => parts.push(...(i > 0 ? [{ type: 'literal', value: ' ' }] : []), ...t));
       return parts;
     }

@@ -12,6 +12,8 @@ export { signed };
 export interface Part {
   type: string;
   value: string;
+  /** The canonical catalog name or raw unit name represented by a unit part. */
+  unit?: string;
 }
 
 /** What formatting and parsing need beyond the value and its display. */
