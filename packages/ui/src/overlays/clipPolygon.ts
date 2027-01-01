@@ -1,3 +1,5 @@
+import { lerp } from '@weasel-js/geom';
+
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -29,6 +31,7 @@ export function clipToQuad(
   points: Polygon, [tl, tr, br, bl]: readonly [Point, Point, Point, Point], clipX = true, clipY = true,
 ): Polygon {
   const cross = (tr.x - tl.x) * (bl.y - tl.y) - (tr.y - tl.y) * (bl.x - tl.x);
+  if (tl.x === br.x && tl.y === br.y && clipX && clipY) return [];
   const direction = cross < 0 ? -1 : 1;
   if (clipX) points = clipEdge(clipEdge(points, tr, br, direction), bl, tl, direction);
   if (clipY) points = clipEdge(clipEdge(points, tl, tr, direction), br, bl, direction);
@@ -51,8 +54,8 @@ function clipLine(points: Polygon, x: number, y: number, constant: number): Poly
     if ((distance >= -EPSILON) !== (next >= -EPSILON)) {
       const ratio = distance / (distance - next);
       out.push({
-        x: previous.x + ratio * (point.x - previous.x),
-        y: previous.y + ratio * (point.y - previous.y),
+        x: lerp(previous.x, point.x, ratio),
+        y: lerp(previous.y, point.y, ratio),
       });
     }
     if (next >= -EPSILON) out.push(point);
@@ -86,7 +89,7 @@ function crossSection(points: Polygon, at: number, alongY: boolean): [number, nu
         min = Math.min(min, from, to);
         max = Math.max(max, from, to);
       } else {
-        const value = from + (to - from) * ((at - a) / (b - a));
+        const value = lerp(from, to, (at - a) / (b - a));
         min = Math.min(min, value);
         max = Math.max(max, value);
       }
@@ -175,8 +178,8 @@ function offerBand(top: Band, bottom: Band, anchor: DOMRectReadOnly, offer: Offe
         // Area is quadratic on an edge. Any interior maximum also reaches an edge.
         const t = -(w * dh + h * dw) / (2 * dw * dh);
         if (t > 0 && t < 1) {
-          const y0 = previous.x + (pt.x - previous.x) * t;
-          const y1 = previous.y + (pt.y - previous.y) * t;
+          const y0 = lerp(previous.x, pt.x, t);
+          const y1 = lerp(previous.y, pt.y, t);
           offer(y0, y1, atY(l, topLeft ? y0 : y1), atY(r, topRight ? y0 : y1));
         }
         previous = pt;
@@ -195,7 +198,7 @@ export function inscribedBounds(points: Polygon, trigger: DOMRectReadOnly): DOMR
   let best = new DOMRect(anchor.x, anchor.y);
   const offer: Offer = (top, bottom, left, right) => {
     const next = (bottom - top) * (right - left);
-    if (next > area) {
+    if (right > left && bottom > top && next > area) {
       area = next;
       best = new DOMRect(left, top, right - left, bottom - top);
     }
