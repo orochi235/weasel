@@ -39,6 +39,14 @@ function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDe
   }
 }
 
+function startAdmitted(
+  actionId: string, admitted: UiOngoingStart, invoker: OngoingInvoker, params: Record<string, unknown> | undefined,
+): OngoingHandle | undefined {
+  const { action, deps, startParams } = admitted;
+  if (startParams === undefined) return startUiHandle(invoker, actionId, deps, params);
+  return withUiStartSnapshot(action, startParams, params, () => startUiHandle(invoker, actionId, deps, params, startParams));
+}
+
 export function createUiOngoing(
   inFlight: InFlightGestures,
   notify: () => void,
@@ -120,10 +128,7 @@ export function createUiOngoing(
     }
     const { action, deps } = admitted;
     byAction.set(actionId, { gestureId, deps });
-    const invoker = admitted.action.invoker;
-    const snapshot = admitted.startParams;
-    const handle = snapshot === undefined ? startUiHandle(invoker, actionId, deps, params)
-      : withUiStartSnapshot(action, snapshot, params, () => startUiHandle(invoker, actionId, deps, params, snapshot));
+    const handle = startAdmitted(actionId, admitted, admitted.action.invoker, params);
     if (!handle || isEmptyOngoingHandle(handle)) {
       release(actionId, gestureId);
       return null;

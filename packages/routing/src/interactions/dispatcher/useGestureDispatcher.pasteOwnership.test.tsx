@@ -271,7 +271,7 @@ it('keeps the outer paste route when a pointer enters a nested dispatcher', () =
   const run = vi.fn();
   function Nested(): ReactNode {
     const ref = useRef<HTMLDivElement | null>(null);
-    useGestureDispatcher({ canvasRef: ref, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, channels: { keyboard: false } });
+    useGestureDispatcher({ canvasRef: ref, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, keyboard: false });
     return <div ref={ref} data-testid="nested" />;
   }
   function Pane(): ReactNode {
