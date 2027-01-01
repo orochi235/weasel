@@ -1,7 +1,7 @@
 import { isDev } from '@weasel-js/registry';
 
 import { prefChildrenOf, prefSectionLeaves, type PrefGroup, type PrefLeaf, type PrefList, type PrefObject, type PrefSection, type PrefUnion } from '@weasel-js/prefs';
-import { prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
+import { prefLeavesHolding } from '@weasel-js/prefs-kernel/internal';
 
 function leafKinds(schemas: readonly (PrefGroup | PrefSection | undefined)[]): Set<string> {
   const kinds = new Set<string>();

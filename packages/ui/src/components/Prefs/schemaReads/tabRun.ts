@@ -2,7 +2,7 @@ import {
   isPrefLeaf, prefLeafAt, prefSchemaHolding, prefValueAt, prefValueOrDefault, prefVariantOf,
   type PrefGroup, type PrefLeaf, type PrefObject, type PrefSection, type PrefUnion,
 } from '@weasel-js/prefs';
-import { prefLeavesHoldingIn } from '@weasel-js/prefs-schema/internal';
+import { prefLeavesHoldingIn } from '@weasel-js/prefs-kernel/internal';
 import { getOwn } from '@weasel-js/registry';
 import type { LeafContext } from '../../PrefsSource/types';
 import { unionReads } from '../leafKinds/UnionPicker';
