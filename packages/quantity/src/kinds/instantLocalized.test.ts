@@ -167,7 +167,7 @@ describe('an instant written in a calendar other than the Gregorian', () => {
   it('reads a year close to the last a date reaches', () => {
     const numeric: Fields = { year: 'numeric', month: 'numeric', day: 'numeric' };
     const written = (ms: number): string => present(tag(ms, instant({ fields: numeric, timeZone: 'UTC' }), 'ms'), undefined, { locale: 'th-TH' }).text;
-    for (const day of [Date.UTC(275_760, 0, 5), Date.UTC(275_700, 5, 1)]) {
+    for (const day of [Date.UTC(275_760, 0, 5), Date.UTC(275_700, 5, 1), Date.UTC(275_760, 8, 13)]) {
       expect(new Date(readIn('th-TH', written(day), numeric)).getTime(), written(day)).toBe(day);
     }
   });

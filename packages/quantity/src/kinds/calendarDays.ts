@@ -1,5 +1,5 @@
 import type { Captured } from './instantShape';
-import { inReach, utcMs, type WallTime } from './instantZone';
+import { inReach, MAX_DATE_MS, utcMs, type WallTime } from './instantZone';
 
 const DAY_MS = 86_400_000;
 
@@ -65,7 +65,10 @@ export interface CalendarDays {
   yearCounted(): boolean;
 }
 
-export const noon = (day: Day): number => day * DAY_MS + DAY_MS / 2;
+export const noon = (day: Day): number => {
+  const start = day * DAY_MS;
+  return start === MAX_DATE_MS ? start : start + DAY_MS / 2;
+};
 
 export const today = (): Day => Math.floor(Date.now() / DAY_MS);
 
