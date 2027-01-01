@@ -270,6 +270,10 @@ export function annulusSemiAxes(
 
 // ─── Per-shape hit-test ─────────────────────────────────────────────────────
 
+export function annulusHasCutout(shape: AnnulusRegionShape): boolean {
+  return shape.innerX + shape.innerWidth > shape.innerX && shape.innerY + shape.innerHeight > shape.innerY;
+}
+
 function hitRegion(
   region: AffordanceRegion,
   wx: number,
@@ -299,7 +303,7 @@ function hitRegion(
   if (region.shape.kind === 'annulus') {
     const s = region.shape;
     // Outside the inner-rect cutout?
-    const insideInner =
+    const insideInner = annulusHasCutout(s) &&
       local.x >= s.innerX && local.x <= s.innerX + s.innerWidth &&
       local.y >= s.innerY && local.y <= s.innerY + s.innerHeight;
     if (insideInner) return false;
