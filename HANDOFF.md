@@ -6,8 +6,7 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## Landing other sessions' branches (2026-12-31, msb account)
 
-Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` (`blits-three`
-waits on a blits release) and `grep -cE '^- \*\*' docs/TODO.md`.
+Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` and `grep -cE '^- \*\*' docs/TODO.md`.
 
 This session, in `.worktrees/hand-scour`, is where the other sessions send a ready sha; keep the worktree while they do. It lands on local `main` and does not push: Mike has
 not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
@@ -129,28 +128,6 @@ It can put a revert, or load-failure entries in `docs/TODO.md`, on local `main`,
 `a35d6f6` plus only the fix for a gap in what a revert retests (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is
 `~/.local/state/weasel-promote/onto-a35d6f6`. Promotion's state is `~/.config/onto/promote/weasel-bc15336f.json`, with a `.log` beside it. The fix, `0e2b3292a`, is on onto's `main`, so a plain build of `main` can replace it.
 
-## Waiting on a blits release (2026-12-29, msb account)
-
-The latest on npm is 3.1.1 (2026-12-31). blits' pushed `main` holds what both of these need, unreleased. The release has Breaking entries, so its level
-and its time are the maintainer's.
-
-**`blits-three`** is done and waits on it. The release must hold blits `018f797e0`. The branch's `docs/HANDOFF.md` says what is next; it is checked out in
-`~/src/weasel-blits-test`, and it retires three TODO entries when it lands.
-
-**Clock D42, animator.timeline D45, and labkit.clock.transport D51** in `docs/TODO.md`, the last of what kouhai t-1584 (#blits-five-and-reset) asked for:
-settle it when they land. blits has `historyMs` on a mix or transport, `remapStretches(remap, duration)`, and `catchUp: 'frames'`. That last one replaces
-what D51's entry proposes: a wrapper can make its subjects as it goes, so following them by name cannot work. weasel pins blits from npm, so write these against
-`alpo link blits`; the peer and exact dev ranges rise with the release.
-- **D42**, `packages/clock/src/clock.ts` and `history.ts` (`keepFor`): set `historyMs` whenever the span grows and
-  `spec.keep` was not given (duration, loop, `declare`, override). The `grew` cases in `clockMix.test.ts` then need an
-  explicit `keep`.
-- **D45**, `packages/animator/src/timeline/nestedClock.ts`: split `forwardRuns` and `passRun` on `remapStretches`, and
-  place each event by its own stretch. `passRun` answers one run today; its callers are `booking.ts`,
-  `bookingPasses.ts`, `fireEvents.ts`, and `crossings.ts`.
-- **D51**: carry `catchUp` through `@weasel-js/clock`'s `openTransport`, and have labkit's trial clocks open with
-  `'frames'`. `packages/labkit/src/clock/heldMix.ts` replays a run with its subjects followed for the same reason, so
-  see whether that machinery can go.
-
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
@@ -206,7 +183,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
   pages with the rule injected, and shows on the site once `main` is pushed.
 - **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). The
-  preference leaf of an undeclared kind looked self-contained. Clock D42 waits on a blits release.
+  preference leaf of an undeclared kind looked self-contained. Clock D42 landed with `blits-three`, in batch 31j.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
