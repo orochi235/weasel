@@ -26,7 +26,7 @@ export interface SceneBoundsOptions {
    *  camera's world, where `deriveAlignmentGuides` puts its lines. Omit it, or
    *  answer null, for a node already there. */
   planeOf?: (id: NodeId) => PlaneMap | null | undefined;
-  /** `false` measures the pose box alone. Default `true`: the box with its
+  /** `false` measures the pose or computed path without ink. Default `true`: the box with its
    *  stroke, as the snap sources measure their targets. */
   includeStroke?: boolean;
   /** The camera's scale, which a screen-pixel stroke width is resolved at: on a plane, at the scale the camera
