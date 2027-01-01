@@ -19,7 +19,7 @@ export function assembleRegions(outers: Contour[], holes: Contour[]): Contour[][
   return regions.map((r) => r.loops);
 }
 
-export const toPath = (loops: Contour[], fillRule: PathFillRule): PolygonPath =>
+export const toPath = (loops: readonly Contour[], fillRule: PathFillRule): PolygonPath =>
   writePath(loops.map((loop) => ({ segs: closingTrimmed(loop), closed: true })), fillRule);
 
 function closingTrimmed(loop: Contour): Contour {
@@ -30,6 +30,11 @@ function closingTrimmed(loop: Contour): Contour {
 }
 
 export function writePath(subpaths: Subpath[], fillRule: PathFillRule): PolygonPath {
+  const { cmds, xs } = pathCommands(subpaths);
+  return polygonPathFrom(cmds, xs, fillRule);
+}
+
+export function pathCommands(subpaths: readonly Subpath[]): { cmds: number[]; xs: number[] } {
   const cmds: number[] = [];
   const xs: number[] = [];
   for (const { segs, closed } of subpaths) {
@@ -41,5 +46,5 @@ export function writePath(subpaths: Subpath[], fillRule: PathFillRule): PolygonP
     }
     if (closed) cmds.push(PATH_Z);
   }
-  return polygonPathFrom(cmds, xs, fillRule);
+  return { cmds, xs };
 }

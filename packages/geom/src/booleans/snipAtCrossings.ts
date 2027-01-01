@@ -21,5 +21,5 @@ export function snipPathsAtCrossings(paths: readonly Path[]): (Path[] | null)[] 
 /** {@link snipPathsAtCrossings}, each piece with where its points came from. */
 export function snipPathsAtCrossingsTracked(paths: readonly Path[]): (SnippedPiece[] | null)[] {
   const stations = passStations(paths);
-  return paths.map((path, i) => snipAt(path, (sub) => stations[i]!.get(sub.index) ?? []));
+  return snipAt(paths, (i, sub) => stations[i]!.get(sub.index) ?? []);
 }

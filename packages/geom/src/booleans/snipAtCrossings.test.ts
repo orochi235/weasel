@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '../paths/builder';
 import { pathFromD } from '../paths/pathFromD';
+import { worldCoords } from '../paths/pathOrigin';
 import { reversePath } from '../paths/winding';
 import { pathToAnchors } from '../paths/anchors';
 import type { Path, PolygonPath } from '../path';
@@ -118,4 +119,18 @@ it.each([
       expect(snipPathsAtCrossings([y, x]).map((pieces) => pieces?.length ?? null)).toEqual([...lengths].reverse());
     }
   }
+});
+
+it.each([
+  ['M15000 0L17000 0', 'M16000 -1L16001 2'],
+  ['M0 0L2000000000 0', 'M10000003 -1L10000004 2'],
+])('stores exactly the same crossing in all four output frames', (first, second) => {
+  const [a, b] = snipPathsAtCrossings([pathFromD(first), pathFromD(second)]);
+  expect(a).toHaveLength(2);
+  expect(b).toHaveLength(2);
+  const coords = (p: Path) => Array.from(worldCoords(p as PolygonPath));
+  const shared = coords(a![0]).slice(-2);
+  expect(coords(a![1]).slice(0, 2)).toEqual(shared);
+  expect(coords(b![0]).slice(-2)).toEqual(shared);
+  expect(coords(b![1]).slice(0, 2)).toEqual(shared);
 });

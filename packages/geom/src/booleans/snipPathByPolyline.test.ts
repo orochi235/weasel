@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { snipPathByPolyline, splitPathByPolyline } from './splitBySegment';
 import { PathBuilder, rectPath } from '../paths/builder';
+import { worldCoords } from '../paths/pathOrigin';
 import { pathFromD } from '../paths/pathFromD';
 import { snipPathsAtCrossings } from './snipAtCrossings';
 import type { PolygonPath } from '../path';
@@ -123,4 +124,12 @@ it.each(['Q0 0 0 0', 'C0 0 0 0 0 0'])('ignores a stationary %s between moving br
   const corner = [P(-10, 0), P(0, 0), P(0, 10)];
   expect(snipPathByPolyline(pathFromD(`M-2 4 L0 0 ${stationary} L-4 2`), corner)).toBeNull();
   expect(snipPathByPolyline(pathFromD(`M-2 2 L0 0 ${stationary} L-2 3`), [P(-5, 0), P(0, 0), P(0, 5)])).toBeNull();
+});
+
+it('keeps matching endpoints when the split runs choose different storage origins', () => {
+  const line = pathFromD('M15000 0L17000 0');
+  const [left, right] = snipPathByPolyline(line, [P(16000, -1), P(16001, 2)])! as PolygonPath[];
+  expect(left.origin).toBeUndefined();
+  expect(right.origin).toBeDefined();
+  expect(Array.from(worldCoords(left).slice(-2))).toEqual(Array.from(worldCoords(right).slice(0, 2)));
 });
