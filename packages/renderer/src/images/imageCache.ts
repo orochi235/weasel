@@ -333,39 +333,37 @@ export function imageStatus(src: string): ImageStatus {
  * same `src` loads it again. When a source was held, {@link subscribeImageReady} requests a redraw of retained pixels.
  */
 export function releaseImage(src: string): void {
-  if (forget(src, true)) notifyImageReady();
+  if (forgetImages([src], true)) notifyImageReady();
 }
 
-function forgetImages(sources: readonly string[]): void {
-  if (sources.length === 0) return;
-  const dropped: ImageBitmap[] = [];
+function forgetImages(sources: readonly string[], released = false): boolean {
+  const detached: Entry[] = [];
+  let changed = false;
   try {
     batchTextureChanges(() => {
-      for (const src of sources) forget(src, false, dropped);
+      for (const src of sources) changed = detachImage(src, released, detached) || changed;
     });
   } finally {
-    for (const bitmap of dropped) closeDropped(bitmap);
+    for (const entry of detached) {
+      loadOf(entry)?.settle();
+      if (entry.bitmap) closeDropped(entry.bitmap, released);
+    }
   }
+  return changed;
 }
 
 /** Remove a source and return whether it held an entry or a runtime bitmap. */
-function forget(src: string, released = false, dropped?: ImageBitmap[]): boolean {
+function detachImage(src: string, released: boolean, detached: Entry[]): boolean {
   const bitmap = retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
+  if (entry) detached.push(entry);
   if (released && entry) noteReleasedPicture();
   forgetFailure(src);
   const id = imagePatternTextureId(src);
   const tracked = trackedImagePatterns.delete(id);
   if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
-  if (entry) {
-    loadOf(entry)?.settle();
-    if (entry.bitmap) {
-      if (dropped) dropped.push(entry.bitmap);
-      else closeDropped(entry.bitmap, released);
-    }
-  }
   return entry !== undefined || bitmap !== undefined;
 }
 
@@ -390,7 +388,7 @@ export function __setImageLoaderForTests(fn: ImageLoader): void {
  *  subscribers and restore the default loader. Not part of the public barrel. */
 export function _resetImageCacheForTests(): void {
   _endBitmapHoldsForTests();
-  for (const src of [...cache.keys()]) forget(src);
+  forgetImages([...cache.keys()]);
   cache.clear();
   _resetFailedImagesForTests();
   _resetBitmapNamesForTests();
