@@ -32,6 +32,7 @@ export function useEditingSession<TData, TLayer extends string, TPose>(
   useInsertionEffect(() => {
     if (follows !== null) return followReadOnlyQuietly(loose, follows);
     turnReadOnlyQuietly(loose, own);
+    return undefined;
   }, [loose, follows, own]);
   useLayoutEffect(() => { tellReadOnlyTurned(loose); }, [loose, follows, own]);
 
