@@ -130,9 +130,17 @@ function useGroupFormReset<V extends string | number>(
       afterDispatch(() => {
         const { items, value, onChange, initial, held } = latest.current;
         if (e.defaultPrevented || held) return;
-        const next = items.filter((it) => (it.disabled ? value.includes(it.value) : initial.includes(it.value))).map((it) => it.value);
-        const now = items.filter((it) => value.includes(it.value)).map((it) => it.value);
-        if (next.length !== now.length || next.some((v, i) => v !== now[i])) onChange(next);
+        const next = new Set(value);
+        let changed = false;
+        for (const item of items) {
+          if (item.disabled) continue;
+          const selected = initial.includes(item.value);
+          if (selected === next.has(item.value)) continue;
+          changed = true;
+          if (selected) next.add(item.value);
+          else next.delete(item.value);
+        }
+        if (changed) onChange([...next]);
       });
     };
     doc.addEventListener('reset', onReset, true);

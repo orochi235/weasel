@@ -1027,6 +1027,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `PropertyField`'s color with a numeric `alpha` keeps that alpha over such a pick until its slider moves, judging the
   pick against the opaque alpha the field was drawing (ui.components.part1_2 D73).
 
+## Audit scour fix 2642 (2026-12-31): filtered checkbox group resets
+
+- 2026-12-31 (the ruling's direction, scour fix 2642): a reset keeps each selection that is absent from the group's
+  current items. Only offered items can reset, so restored items show the selection they held while hidden
+  (ui.components.callout-checkbox-code D81).
+
 ## Audit scour fix 1862 (2026-12-25): CheckboxGroup and Switch form resets
 
 - 2026-12-25 (the ruling's direction, scour fix 1862): a `CheckboxGroup` owns its form's reset rather than its boxes:
