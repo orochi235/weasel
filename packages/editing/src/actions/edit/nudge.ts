@@ -1,5 +1,5 @@
 import { ActionDisabledReason, type Action } from '@weasel-js/routing';
-import { requiresContent, operandContent, moveLead, moveNodesOps, nudgeSpec, NUDGE_LABEL, nudgeDelta, type NudgeDirection, recordTransform } from '@weasel-js/core';
+import { requiresContent, operandContent, moveLead, moveNodesOps, nudgeSpec, NUDGE_LABEL, nudgeDelta, type NudgeDirection, captureTransformStart, recordTransform } from '@weasel-js/core';
 import { NUDGE_GROUP } from '../../actionGroups';
 import { commitTransform, transformAnswer } from '../lockedWrites';
 import { keyAddressesAnchors, unlessAnchorsAddressed } from '../anchorKeys';
@@ -31,8 +31,10 @@ function makeNudgeAction(dir: NudgeDirection): Action & { requires: string[] } {
         const ids = selection.get() as readonly string[];
         const ops = moveNodesOps(scene, ids, { dx, dy }, deps, 'Nudge');
         const lead = moveLead(scene, ids, { dx, dy }, deps);
+        const subject = operandContent(deps);
+        const before = captureTransformStart(scene, subject);
         if (commitTransform(deps, scene, ops, 'Nudge')) {
-          recordTransform(scene, { kind: 'translate', dx, dy, ...(lead ? { lead } : {}) }, operandContent(deps), deps);
+          recordTransform(scene, { kind: 'translate', dx, dy, ...(lead ? { lead } : {}) }, subject, deps, before);
         }
       },
     },

@@ -77,7 +77,7 @@ export { moveNodes, moveNodesOps, MOVE_NODES_REQUIRES } from '../interactions/ac
 export type { PoseFrame, PoseReading } from '../interactions/actions/transforms/poseFrame';
 export type { SpatialReference, SpatialReferenceSources } from '../interactions/actions/targets/spatialReference';
 export {
-  lastTransform, recordTransform, forgetTransform, readTransformMemory, writeTransformMemory,
+  lastTransform, captureTransformStart, recordTransform, forgetTransform, readTransformMemory, writeTransformMemory,
 } from '../interactions/actions/transform-again/memory';
 export type { RepeatableTransform, TransformMemory } from '../interactions/actions/transform-again/memory';
 export { requiresOperands } from '../interactions/actions/defaults/requiresOperands';

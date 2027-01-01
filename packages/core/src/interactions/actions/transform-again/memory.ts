@@ -3,7 +3,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { ActionDeps } from '@weasel-js/routing';
 import { translatePoseViaDescriptor, type TranslateLead } from 'core/geometry/poseDescriptor';
 import { poseDescriptorOf } from '../depTypes/poseDescriptorDep';
-import { scenePoseFrame } from '../transforms/poseFrame';
+import { worldPoses } from '../transforms/poseFrame';
 import { sameValue } from 'core/scene/posing/sameValue';
 import type { AnyScene } from 'core/scene/anyScene';
 import type { NodeId } from 'core/scene/types';
@@ -43,6 +43,7 @@ type Translate = Extract<RepeatableTransform, { kind: 'translate' }>;
 interface Placement {
   readonly transform: Duplicate;
   readonly poses: ReadonlyMap<string, unknown> | null;
+  readonly historyId?: number;
 }
 
 interface Entry {
@@ -67,22 +68,29 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
 function posesOf(scene: object, ids: readonly string[]): Map<string, unknown> | null {
   const s = scene as Partial<AnyScene>;
   if (typeof s.get !== 'function' || !Array.isArray(s.layers)) return null;
-  const frame = scenePoseFrame(s as AnyScene);
+  const world = worldPoses(s as AnyScene, 'document');
   const out = new Map<string, unknown>();
   for (const id of ids) {
     if (s.get(id as NodeId) === undefined) return null;
-    out.set(id, frame.world(id as NodeId));
+    out.set(id, world(id as NodeId));
   }
   return out;
 }
 
-/** The latest of `placements` whose poses are `now`, by value. */
-function placementAt(placements: readonly Placement[], now: ReadonlyMap<string, unknown>): Placement | undefined {
-  for (let i = placements.length - 1; i >= 0; i--) {
-    const { poses } = placements[i]!;
-    if (poses !== null && [...now].every(([id, pose]) => poses.has(id) && sameValue(poses.get(id), pose))) return placements[i];
-  }
-  return undefined;
+function samePoses(a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unknown>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [id, pose] of a) if (!b.has(id) || !sameValue(b.get(id), pose)) return false;
+  return true;
+}
+
+function placementAt(placements: readonly Placement[], now: ReadonlyMap<string, unknown>): number {
+  return placements.findLastIndex(({ poses }) => poses !== null && samePoses(poses, now));
+}
+
+/** Capture the copies' document poses immediately before committing a translation that might fold into a duplicate. */
+export function captureTransformStart(scene: object, subject: readonly string[]): ReadonlyMap<string, unknown> | null {
+  const prev = LAST.get(scene);
+  return prev?.placements && sameMembers(prev.subject, subject) ? posesOf(scene, subject) : null;
 }
 
 /**
@@ -93,7 +101,8 @@ export function lastTransform(scene: object): RepeatableTransform | undefined {
   const entry = LAST.get(scene);
   if (entry?.placements === undefined) return entry?.transform;
   const now = posesOf(scene, entry.subject);
-  return (now && placementAt(entry.placements, now)?.transform) ?? entry.transform;
+  const at = now ? placementAt(entry.placements, now) : -1;
+  return at < 0 ? entry.transform : entry.placements.at(at)?.transform;
 }
 
 /** `made` with its copies then moved by `moved`: one duplicate that lands them there at once. */
@@ -106,16 +115,28 @@ function followedBy(made: Duplicate, moved: Translate, deps: Pick<ActionDeps, 'p
   return { kind: 'duplicate', dx, dy, lead: { from: made.lead.from, to } };
 }
 
-/** Which of `placements` a move of the copies started from: the latest holding a copy at the move's lead's `from`, by
- *  value. With no lead, or no poses to compare, the latest. -1 when the copies were somewhere none of them left them. */
-function startedFrom(placements: readonly Placement[], moved: Translate): number {
-  const from = moved.lead?.from;
-  if (from === undefined || placements.every((p) => p.poses === null)) return placements.length - 1;
-  for (let i = placements.length - 1; i >= 0; i--) {
-    const { poses } = placements[i]!;
-    if (poses !== null && [...poses.values()].some((pose) => sameValue(pose, from))) return i;
+function appendPlacement(
+  scene: object, subject: readonly string[], transform: Duplicate, previous: readonly Placement[] = [],
+): readonly Placement[] {
+  const history = (scene as Partial<AnyScene>).history;
+  const entries = history?.entries();
+  const historyId = entries?.undo.at(-1)?.id;
+  const next = { transform, poses: posesOf(scene, subject), ...(historyId === undefined ? {} : { historyId }) };
+  if (!entries || historyId === undefined || previous.length === 0) return [next];
+
+  const floor = entries.undo.at(0)!.id;
+  const reachable = new Set([...entries.undo, ...entries.redo].map(({ id }) => id));
+  const retained: Placement[] = [];
+  let baseline: Placement | undefined;
+  for (const placement of previous) {
+    const id = placement.historyId;
+    if (id === historyId) continue;
+    if (id !== undefined && reachable.has(id)) retained.push(placement);
+    else if (id === undefined || id < floor) baseline = placement;
   }
-  return -1;
+  if (baseline) retained.unshift(baseline);
+  retained.push(next);
+  return retained;
 }
 
 /**
@@ -127,24 +148,26 @@ function startedFrom(placements: readonly Placement[], moved: Translate): number
  * so a move that was undone does not count; a move from a placement none
  * left the copies at records a plain translate. `deps` is where the fold
  * finds the `poseDescriptor` that adds their leads; without it the folded
- * duplicate keeps only its offset. Called once the transform has landed.
+ * duplicate keeps only its offset. Pass `before` from `captureTransformStart` for a translation. Called once the
+ * transform has landed.
  */
 export function recordTransform(
   scene: object,
   transform: RepeatableTransform,
   subject: readonly string[],
   deps?: Pick<ActionDeps, 'poseDescriptor'>,
+  before?: ReadonlyMap<string, unknown> | null,
 ): void {
   const prev = LAST.get(scene);
   if (transform.kind === 'duplicate') {
-    LAST.set(scene, { transform, subject: [...subject], placements: [{ transform, poses: posesOf(scene, subject) }] });
+    LAST.set(scene, { transform, subject: [...subject], placements: appendPlacement(scene, subject, transform) });
     return;
   }
   if (transform.kind === 'translate' && prev?.placements !== undefined && sameMembers(prev.subject, subject)) {
-    const at = startedFrom(prev.placements, transform);
+    const at = before ? placementAt(prev.placements, before) : prev.placements.length - 1;
     if (at >= 0) {
       const folded = followedBy(prev.placements[at]!.transform, transform, deps);
-      const placements = [...prev.placements.slice(0, at + 1), { transform: folded, poses: posesOf(scene, subject) }];
+      const placements = appendPlacement(scene, subject, folded, prev.placements.slice(0, at + 1));
       LAST.set(scene, { transform: folded, subject: [...subject], placements });
       return;
     }
@@ -169,6 +192,7 @@ export interface TransformMemory {
   readonly placements?: readonly {
     readonly transform: Extract<RepeatableTransform, { kind: 'duplicate' }>;
     readonly poses: readonly (readonly [string, unknown])[] | null;
+    readonly historyId?: number;
   }[];
 }
 
@@ -180,7 +204,7 @@ export function readTransformMemory(scene: object): TransformMemory | undefined 
     transform: entry.transform,
     subject: [...entry.subject],
     ...(entry.placements === undefined ? {} : {
-      placements: entry.placements.map(({ transform, poses }) => ({ transform, poses: poses && [...poses] })),
+      placements: entry.placements.map(({ poses, ...placement }) => ({ ...placement, poses: poses && [...poses] })),
     }),
   };
 }
@@ -193,6 +217,6 @@ export function writeTransformMemory(scene: object, memory: TransformMemory): vo
     LAST.set(scene, entry);
     return;
   }
-  const placements = memory.placements.map(({ transform, poses }): Placement => ({ transform, poses: poses && new Map(poses) }));
+  const placements = memory.placements.map(({ poses, ...placement }): Placement => ({ ...placement, poses: poses && new Map(poses) }));
   LAST.set(scene, { ...entry, placements });
 }
