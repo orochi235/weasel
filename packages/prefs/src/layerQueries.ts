@@ -164,7 +164,9 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
     },
     readsFrom: (path, index) => {
       if (!several) return 0;
-      const asked = several.holdings(path).filter((held) => held.index >= several.lock(path));
+      const locker = several.lock(path);
+      if (locker >= 0) return locker;
+      const asked = several.holdings(path);
       const first = asked.find(({ is }) => is !== 'unset');
       const isRead = asked.some((held) => held.index === index) && (!first || index <= first.index);
       return isRead ? index : (first ?? asked[0])?.index ?? -1;

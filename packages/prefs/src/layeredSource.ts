@@ -224,7 +224,7 @@ function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): 
         const held = was?.all[i];
         return held && Object.is(held.record, records[index]!.get(path)) ? held : holdingOf(source, index, records[index]!, path, leaf);
       });
-      const lock = Math.max(0, lockerOf(layers, path, leaf, (index) => locks[index]!));
+      const lock = lockerOf(layers, path, leaf, (index) => locks[index]!);
       if (was && was.lock === lock && all.every((held, i) => held === was.all[i])) return [path, was];
       return [path, { all, lock, reads: new Map() }];
     }));
@@ -252,7 +252,7 @@ export interface LayersView {
   holdings(path: string): readonly LayerHolding[];
   /** Those of them with something to say that a read from the layer at `index` on asks. */
   asked(path: string, index: number): readonly LayerHolding[];
-  /** The nearest layer a read of the leaf at `path` may ask: the farthest that locks it, else 0. */
+  /** The farthest layer that locks the leaf at `path`, or -1 when none does. */
   lock(path: string): number;
 }
 
@@ -358,7 +358,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
       const held = readingNow().holdings.get(path);
       return held ? askedOf(held, index) : [];
     },
-    lock: (path) => readingNow().holdings.get(path)?.lock ?? 0,
+    lock: (path) => readingNow().holdings.get(path)?.lock ?? -1,
   });
 
   return {
