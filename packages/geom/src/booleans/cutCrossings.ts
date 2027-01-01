@@ -42,12 +42,12 @@ export function findCrossings(boundaries: Contour[], cut: Point[]): Crossing[] {
       out.push({ contour: ci, seg: c.seg, t: c.t, pt: c.pt, s: c.s, enters: c.before > 0 && c.after < 0 });
     }
   });
-  return alternating(out.sort((x, y) => x.s - y.s));
+  return alternating(out.sort((x, y) => x.s - y.s), !isOpen(cut));
 }
 
 /** `crossings` with those at one place on the cut, as at the two sides of a slit, put so that each entry is followed by
  *  an exit. */
-function alternating(crossings: Crossing[]): Crossing[] {
+function alternating(crossings: Crossing[], closed: boolean): Crossing[] {
   const groups: Crossing[][] = [];
   for (const c of crossings) {
     const last = groups[groups.length - 1];
@@ -56,7 +56,8 @@ function alternating(crossings: Crossing[]): Crossing[] {
   }
   const net = (g: Crossing[]) => g.reduce((n, c) => n + (c.enters ? 1 : -1), 0);
   // One that enters as often as it exits leaves the cut where it was, in or out.
-  let inside = groups.reduce((first, g) => first || net(g), 0) < 0;
+  const firstNet = groups.reduce((first, g) => first || net(g), 0);
+  let inside = firstNet < 0 || (closed && firstNet === 0);
   const out: Crossing[] = [];
   for (const g of groups) {
     const byWay = [g.filter((c) => c.enters), g.filter((c) => !c.enters)];

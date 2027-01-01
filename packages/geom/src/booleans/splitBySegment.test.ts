@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { splitPathBySegment, splitPathByPolyline, snipPathByPolyline } from './splitBySegment';
+import { pathFromD } from '../paths/pathFromD';
 import { PathBuilder, rectPath, polygonFromPoints } from '../paths/builder';
 import { extractPolylines } from '../tessellate/polyline';
 import { boundsOfPath } from '../paths/bounds';
@@ -687,4 +688,21 @@ describe('splitPathBySegment on a cusp', () => {
     const drop = new PathBuilder().moveTo(0, 0).curveTo(1, 1, 0, 1, 1, 0).close().build();
     expect(splitPathBySegment(drop, { x: 0.5, y: -1 }, { x: 0.5, y: 2 })).toHaveLength(2);
   });
+});
+
+it('cuts every chord of a closed knife that exits and enters at a shared corner', () => {
+  const path = pathFromD('M0 0H10V10H0Z M10 10H20V20H10Z');
+  const cut = [{ x: 5, y: 5 }, { x: 25, y: 25 }, { x: 25, y: -5 }, { x: 5, y: -5 }];
+  for (const direction of [cut, cut.toReversed()]) {
+    for (let start = 0; start < cut.length; start++) {
+      const ring = [...direction.slice(start), ...direction.slice(0, start)];
+      expect(splitPathByPolyline(path, [...ring, ring[0]])).toHaveLength(4);
+    }
+  }
+});
+
+it('pairs closed knife chords cyclically when every exit is also an entry', () => {
+  const path = pathFromD('M0 0H10V10H0Z M10 10H20V20H10Z M20 0H30V10H20Z M10 -10H20V0H10Z');
+  const cut = [{ x: 5, y: 5 }, { x: 15, y: 15 }, { x: 25, y: 5 }, { x: 15, y: -5 }, { x: 5, y: 5 }];
+  expect(splitPathByPolyline(path, cut)).toHaveLength(8);
 });

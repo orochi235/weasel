@@ -16,12 +16,24 @@ export function distinctPoints(cut: readonly Point[]): Point[] {
   return out;
 }
 
-/** The stretch of the cut from one crossing to a later one. */
-export function cutBetween(cut: Point[], from: Crossing, to: Crossing): Point[] {
+/** The stretch of the cut from one station to the next, wrapping a closed cut. */
+function cutBetween(cut: Point[], from: Pick<Crossing, 'pt' | 's'>, to: Pick<Crossing, 'pt' | 's'>, end: number): Point[] {
   const out = [from.pt];
-  for (let v = Math.floor(from.s) + 1; v < to.s; v++) out.push(cut[v]);
+  for (let v = Math.floor(from.s) + 1; v < end; v++) out.push(cut[v % (cut.length - 1)]);
   out.push(to.pt);
   return out;
+}
+
+export function* chordRuns(cut: Point[], crossings: Crossing[]) {
+  const closed = isClosedCut(cut);
+  const n = cut.length - 1;
+  for (let i = 0; i + (closed ? 0 : 1) < crossings.length; i++) {
+    const from = crossings[i], to = crossings[(i + 1) % crossings.length];
+    const end = to.s + (i + 1 === crossings.length ? n : 0);
+    if (from.enters && !to.enters && end - from.s > 1e-9) {
+      yield { from, to, run: splitLoops(cutBetween(cut, from, to, end)).spine };
+    }
+  }
 }
 
 /** Where segments p0→p1 and q0→q1 cross at a point interior to both, or null. */
@@ -114,6 +126,11 @@ function pointAt(cut: Point[], s: number): Point {
   return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f) };
 }
 
+function isClosedCut(cut: Point[]): boolean {
+  const n = cut.length - 1;
+  return n >= 3 && cut[0].x === cut[n].x && cut[0].y === cut[n].y;
+}
+
 /**
  * A closed cut that crosses the boundary, turned to start and end outside
  * the fill so its chords read enter-then-exit like any other cut's. Any other
@@ -121,11 +138,12 @@ function pointAt(cut: Point[], s: number): Point {
  */
 export function openClosedCut(cut: Point[], boundaries: Contour[]): Point[] {
   const n = cut.length - 1;
-  if (n < 3 || cut[0].x !== cut[n].x || cut[0].y !== cut[n].y) return cut;
+  if (!isClosedCut(cut)) return cut;
   const crossings = findCrossings(boundaries, cut);
-  const k = crossings.findIndex((c) => !c.enters);
+  const after = (i: number) => i + 1 < crossings.length ? crossings[i + 1].s : crossings[0].s + n;
+  const k = crossings.findIndex((c, i) => !c.enters && after(i) - c.s > 1e-9);
   if (k < 0) return cut;
-  const next = k + 1 < crossings.length ? crossings[k + 1].s : crossings[0].s + n;
+  const next = after(k);
   const s = ((crossings[k].s + next) / 2) % n;
   const seg = Math.min(Math.floor(s), n - 1);
   const start = pointAt(cut, s);
@@ -141,22 +159,17 @@ export function openClosedCut(cut: Point[], boundaries: Contour[]): Point[] {
  */
 export function interiorLoops(cut: Point[], boundaries: Contour[]): Point[][] {
   const crossings = findCrossings(boundaries, cut);
-  const chords: Point[][] = [];
-  for (let k = 0; k + 1 < crossings.length; k++) {
-    const c0 = crossings[k], c1 = crossings[k + 1];
-    if (c0.enters && !c1.enters && c1.s - c0.s > 1e-9) chords.push(splitLoops(cutBetween(cut, c0, c1)).spine);
-  }
-
+  const chords = Array.from(chordRuns(cut, crossings), ({ run }) => run);
   const last = cut.length - 1;
-  const stops = [{ s: 0, pt: cut[0] }, ...crossings, { s: last, pt: cut[last] }];
+  const closed = isClosedCut(cut) && crossings.length > 0;
+  const stops = closed ? crossings : [{ s: 0, pt: cut[0] }, ...crossings, { s: last, pt: cut[last] }];
   const rings: Point[][] = [];
   const loops: Point[][] = [];
-  for (let i = 0; i + 1 < stops.length; i++) {
-    const a = stops[i], b = stops[i + 1];
-    if (b.s - a.s <= 1e-9) continue;
-    const run = [a.pt];
-    for (let v = Math.floor(a.s) + 1; v < b.s; v++) run.push(cut[v]);
-    run.push(b.pt);
+  for (let i = 0; i + (closed ? 0 : 1) < stops.length; i++) {
+    const a = stops[i], b = stops[(i + 1) % stops.length];
+    const end = b.s + (i + 1 === stops.length ? last : 0);
+    if (end - a.s <= 1e-9) continue;
+    const run = cutBetween(cut, a, b, end);
     for (const loop of splitLoops(distinctPoints(run)).loops) {
       if (!loopInside(loop, boundaries)) continue;
       const ring = [...loop, loop[0]];

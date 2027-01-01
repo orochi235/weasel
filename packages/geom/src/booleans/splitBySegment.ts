@@ -5,7 +5,7 @@ import { frameOf } from './rounding';
 import { type Contour, type Station, signedArea } from './contourSegments';
 import { type Crossing, cutStations, findCrossings } from './cutCrossings';
 import {
-  distinctPoints, cutBetween, splitLoops, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
+  distinctPoints, chordRuns, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
 } from './cutPolyline';
 import {
   parseContours, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
@@ -106,10 +106,7 @@ function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number
   const links = new Map<Crossing, Link>();
   const accepted: Point[][] = [];
   let deferred = false;
-  for (let k = 0; k + 1 < crossings.length; k++) {
-    const c0 = crossings[k], c1 = crossings[k + 1];
-    if (!c0.enters || c1.enters || c1.s - c0.s <= 1e-9) continue;
-    const run = splitLoops(cutBetween(cut, c0, c1)).spine;
+  for (const { from: c0, to: c1, run } of chordRuns(cut, crossings)) {
     // A stretch that comes back out where it went in is all loop, and joins nothing.
     if (run.length < 2) continue;
     if (accepted.some((other) => polylinesMeet(run, other))) { deferred = true; continue; }
