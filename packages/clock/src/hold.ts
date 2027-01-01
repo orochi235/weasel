@@ -1,4 +1,4 @@
-import { passesOf, passPoint, recordedPlace } from './place';
+import { passesOf, passPoint, recordedPlace, shiftOrigin } from './place';
 import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
 
 /** The time `clock` shows within its pass: its origin plus how far it stands into
@@ -172,10 +172,10 @@ function elapsedOn(clock: RunSpan, at: HeldPosition, source: Source): [elapsed: 
   const line: Line = source.end ? 'end' : 'start';
   if (source.duration === clock.duration && source.origin === clock.origin) return [at.elapsed, line, at.elapsed];
   if (!Number.isFinite(source.duration) || !Number.isFinite(clock.duration)) {
-    const elapsed = at.elapsed + source.origin - clock.origin;
+    const elapsed = shiftOrigin(at.elapsed, source.origin, clock.origin);
     return [elapsed, line, elapsed];
   }
-  const shown = source.origin + source.into - clock.origin;
+  const shown = shiftOrigin(source.into, source.origin, clock.origin);
   const within = Math.min(Math.max(0, shown), clock.duration);
   const { elapsed, end } = passPoint(source.pass, within, clock.duration);
   return [elapsed, end ? 'end' : 'start', within === shown ? elapsed : source.pass * clock.duration + shown];

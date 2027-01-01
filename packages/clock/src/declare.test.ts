@@ -290,3 +290,13 @@ describe('a duration written to the clock', () => {
     expect([h.clock.duration, h.clock.elapsed]).toEqual([3000, 2495]);
   });
 });
+
+it.each(['loop write', 'declaration'])('keeps a rounded pass end exact after a %s', (method) => {
+  const duration = 100.1;
+  const h = createClock({ duration, loop: 4 });
+  h.clock.seek(3 * duration, 'end');
+  if (method === 'loop write') h.clock.loop = 2;
+  else h.declare({ duration, loop: 2 });
+  expect(h.clock.elapsed).toBe(2 * duration);
+  expect(h.clock.ended).toBe(true);
+});

@@ -490,3 +490,10 @@ it('uses the recorded loop to split a legacy position', () => {
   expect(h.clock.elapsed).toBe(900);
   expect(hold.pending()).toBeNull();
 });
+
+it('reaches a shorter pass whose duration exactly matches the recorded time', () => {
+  const at = { elapsed: 16.7, rate: 0, measured: 100, shownOrigin: 1000 };
+  const spec = { duration: 16.7, origin: 1000 };
+  expect(positionOn(spec, at).reached).toBe(true);
+  expect(holdPosition(createClock(spec), at).pending()).toBeNull();
+});

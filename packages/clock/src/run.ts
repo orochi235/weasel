@@ -1,6 +1,6 @@
 import type { Transport } from '@msb235/blits';
 import type { createEmitter } from '@weasel-js/registry';
-import { passesOf, passPoint, placeOf } from './place';
+import { passesOf, passPoint, placeOf, shiftOrigin } from './place';
 import type { ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkSpeed } from './validate';
 
@@ -83,8 +83,10 @@ export const declaredSpeed = (spec: ClockSpec): number => spec.speed ?? (Math.ab
 
 /** Which pass `elapsed` falls in and how far into it, in ms; a pass's end stands as its own. */
 export function passOf(run: Run): { pass: number; into: number } {
-  const { pass } = placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge);
-  return { pass, into: pass === 0 ? run.elapsed : run.elapsed - pass * run.duration };
+  const { pass, phase } = placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge);
+  return { pass, into: phase === 1 && run.elapsed >= (pass + 1) * run.duration
+    ? run.duration
+    : run.elapsed - pass * run.duration };
 }
 
 /** Places `into` ms into pass `pass` of the run, the pass clamped to the run's last and
@@ -164,7 +166,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   const finite = Number.isFinite(run.duration) && Number.isFinite(duration);
   const { pass, into } = finite ? passOf(run) : { pass: 0, into: run.elapsed };
   // Moved by the change of origin alone, so an unchanged origin leaves the time within the pass exactly as it was.
-  const within = into + (run.origin - origin);
+  const within = shiftOrigin(into, run.origin, origin);
   const was = standing(run);
   run.duration = duration;
   run.loop = declared.loop;

@@ -21,6 +21,9 @@ export function passPoint(pass: number, within: number, duration: number): { ela
   return { elapsed: end ? line : sum, end };
 }
 
+/** Carries a time between origins without rounding through the displayed time. */
+export const shiftOrigin = (elapsed: number, from: number, to: number): number => elapsed + (from - to);
+
 /** How many passes `loop` makes; a fraction ends partway through the last, and a run makes at least one. */
 export const passesOf = (loop: boolean | number): number => Math.max(1, blitsPassesOf(loop));
 
