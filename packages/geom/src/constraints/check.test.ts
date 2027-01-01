@@ -285,3 +285,15 @@ it('carries the signed residual already present in a stored reference', () => {
   expect(unsatisfiedConstraints(moved(0.0625), horizontal, options(0.0625))).toEqual([]);
   expect(unsatisfiedConstraints(moved(-0.0625), horizontal, options(0.0625))).toEqual([0]);
 });
+
+it.each([0, 0.0005, 1])('checks tangent collapse when the other handle has length %s', (length) => {
+  const was = { x: 0, y: 0, inHandle: P(-length, 0), outHandle: P(0, 10) };
+  const now = { ...was, outHandle: P(0, 0) };
+  expect(collapsedBy([was], [now], [{ kind: 'tangent', anchor: 0 }], new Set())).toEqual(length === 0 ? [] : [0]);
+});
+
+it.each(['parallel', 'perpendicular'] as const)('ignores %s collapse when one segment was already collapsed', (kind) => {
+  const was = [P(0, 0), P(0, 0), P(5, 0), P(10, 0)];
+  const now = [P(0, 0), P(0, 0), P(5, 0), P(5, 0)];
+  expect(collapsedBy(was, now, [{ kind, segments: [[0, 1], [2, 3]] }], new Set())).toEqual([]);
+});

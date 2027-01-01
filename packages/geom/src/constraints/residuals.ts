@@ -133,6 +133,8 @@ function paramSpeed(q: readonly number[], t: number): [number, number] {
   return [(cubicAt(q, wh, 0) - cubicAt(q, w, 0)) / h, (cubicAt(q, wh, 1) - cubicAt(q, w, 1)) / h];
 }
 
+export const hasAngleScale = (scale: number): boolean => scale >= 1e-9;
+
 /**
  * The angle between anchor `i`'s in handle and its out handle turned round,
  * times the geometric mean of their lengths, both as `map` reads them: zero
@@ -150,7 +152,7 @@ function tangentRow(x: ArrayLike<number>, count: number, i: number, grad: Grad |
   const pp = px * px + py * py;
   const qq = qx * qx + qy * qy;
   const scale = Math.sqrt(Math.sqrt(pp) * Math.sqrt(qq));
-  if (scale < 1e-9) return 0;
+  if (!hasAngleScale(scale)) return 0;
   const theta = Math.atan2(-(px * qy - py * qx), -(px * qx + py * qy));
   if (grad) {
     // r = θ L: ∂θ/∂p = (py, -px) / |p|², ∂θ/∂q = (-qy, qx) / |q|², ∂L = (L / 2) (p / |p|², q / |q|²).
@@ -225,7 +227,7 @@ function angleRow(
   const uu = ux * ux + uy * uy;
   const vv = vx * vx + vy * vy;
   const scale = Math.sqrt(Math.sqrt(uu) * Math.sqrt(vv));
-  if (scale < 1e-9) return 0;
+  if (!hasAngleScale(scale)) return 0;
   const g = cross ? ux * vy - uy * vx : ux * vx + uy * vy;
   const f = g / scale;
   if (grad) {

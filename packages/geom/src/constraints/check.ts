@@ -5,8 +5,8 @@
 
 import { constraintApplies, pack, type ConstraintPoint } from './points';
 import { meetings, type NamedAnchor } from './meetings';
-import { projectPoint, type ConstraintProjections } from './projection';
-import { frameAt, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
+import { projectPoint, scaleAlong, type ConstraintProjections } from './projection';
+import { frameAt, hasAngleScale, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
 import { addStoredDerivative, lengthRounding, movedTogether, storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
 
@@ -26,8 +26,7 @@ function withinRounding(residual: ArrayLike<number>, slack: ArrayLike<number>, r
 /** The length of `p`'s handle `h` as `map` reads it. */
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined, map?: ConstraintProjections[number]) => {
   if (!h) return 0;
-  const [a, b] = [projectPoint(map, p), projectPoint(map, h)];
-  return Math.hypot(b.x - a.x, b.y - a.y);
+  return Math.hypot((h.x - p.x) * scaleAlong(map, 0), (h.y - p.y) * scaleAlong(map, 1));
 };
 
 /**
@@ -59,8 +58,10 @@ export function collapsedBy(
     if (c.kind === 'tangent') {
       const [a, b] = [from[c.anchor], to[c.anchor]];
       const map = projections?.[i]?.[0];
-      if (shrank(handleLength(a, a.inHandle, map), handleLength(b, b.inHandle, map))
-        || shrank(handleLength(a, a.outHandle, map), handleLength(b, b.outHandle, map))) out.push(i);
+      const incoming = handleLength(a, a.inHandle, map);
+      const outgoing = handleLength(a, a.outHandle, map);
+      if (hasAngleScale(Math.sqrt(incoming * outgoing)) &&
+        (shrank(incoming, handleLength(b, b.inHandle, map)) || shrank(outgoing, handleLength(b, b.outHandle, map)))) out.push(i);
       return;
     }
     const maps = projections?.[i];
@@ -73,7 +74,12 @@ export function collapsedBy(
       if (c.kind === 'onPath' && points[b].inHandle) reach.push(projectPoint(maps?.[slot + 1], points[b].inHandle));
       return Math.max(...reach.map((q) => Math.hypot(q.x - start.x, q.y - start.y)));
     };
-    const collapsed = segmentSlots(c).some(({ segment, slot }) =>
+    const slots = segmentSlots(c);
+    if (c.kind === 'parallel' || c.kind === 'perpendicular') {
+      const [a, b] = slots;
+      if (!hasAngleScale(Math.sqrt(extent(from, a.segment, a.slot) * extent(from, b.segment, b.slot)))) return;
+    }
+    const collapsed = slots.some(({ segment, slot }) =>
       !meet(named(segment[0], i, slot), named(segment[1], i, slot + 1)) && shrank(extent(from, segment, slot), extent(to, segment, slot)));
     if (collapsed) out.push(i);
   });
