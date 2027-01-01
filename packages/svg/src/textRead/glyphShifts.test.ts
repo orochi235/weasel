@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
+import { registerFont, FIXTURE_FONT, setFontFallbackPolicy } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { bidi } from '@weasel-js/bidi';
 import { registerBidi } from '@weasel-js/text';
@@ -148,6 +148,13 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     const { node, warnings } = text('<text font-family="inter" font-size="0" x="0 50">A<tspan font-size="32">B</tspan></text>');
     expect(warnings).toEqual([]);
     expect(perGlyph(node)?.[0]).toBe(50);
+  });
+
+  it('warns when only some glyph positions can be measured', () => {
+    setFontFallbackPolicy('none');
+    const parsed = text('<text font-family="inter" x="0 40 80">A中B</text>');
+    expect(parsed.warnings).toEqual([expect.stringMatching(/no loaded face measures its glyphs/)]);
+    expect(parsed.node.runs).toBeUndefined();
   });
 
   it('reads each position as the spacing that puts the glyph there', () => {

@@ -42,6 +42,25 @@ function pensOf(line: Line, rtl: boolean): number[] {
   return pens;
 }
 
+const INK_OPTIONAL = /^[\p{White_Space}\p{Default_Ignorable_Code_Point}\u00AD]$/u;
+
+/** A measured cluster has ink, a shaped slot, or only characters that need no ink. */
+function measuresEveryCluster(line: Line): boolean {
+  const shaped = new Set<number>();
+
+  for (const glyph of line.glyphs) if (glyph.shaped || glyph.fontSize === 0) shaped.add(glyph.cell);
+  let measured = false;
+  let needsInk = false;
+  for (const [index, cell] of line.cells.entries()) {
+    measured ||= cell.drawsInk || shaped.has(index);
+    needsInk ||= !INK_OPTIONAL.test(String.fromCodePoint(cell.cp));
+    if (!cell.clusterEnd) continue;
+    if (needsInk && !measured) return false;
+    measured = needsInk = false;
+  }
+  return !needsInk || measured;
+}
+
 /**
  * Where each glyph's pen sits, from the first glyph's, with `runs`, `glyphs`
  * glyphs, on one line in `style`: its left edge, or in right-to-left text its
@@ -54,7 +73,7 @@ export function measuredPens(
   runs: readonly StyledRun[], glyphs: number, style: TextStyle, rtl: boolean, chunkAt: (i: number) => boolean,
 ): { pens: number[]; adv: number[] } | string {
   const line = lineOf(runs, glyphs, style, rtl);
-  if (!line || !(line.x1 > line.x0)) return 'no loaded face measures its glyphs';
+  if (!line || !measuresEveryCluster(line)) return 'no loaded face measures its glyphs';
   if (!allRead(line, rtl)) {
     return `in ${rtl ? 'right-to-left' : 'left-to-right'} text it is read only where a bidi engine says every glyph reads ${wayOf(rtl)}`;
   }
