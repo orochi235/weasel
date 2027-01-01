@@ -46,7 +46,7 @@ export interface DockScene {
   container: { w: number; h: number };
 }
 
-/** Where a drag would put a bar now: a slot in a dock, a floating place, both for a floating bar over a dock, or neither. */
+/** Where a drag would put a bar now: a slot in a dock, a floating place, both for a lifted or floating bar over a dock, or neither. */
 export interface DockTearStep {
   drop: { target: BarTarget; mark: DockDropMark | null } | null;
   float: FloatPlace | null;
@@ -163,9 +163,9 @@ export interface DockTearInput {
 /**
  * One move of a drag. A docked bar that may float lifts once the pointer is more than `TEAR_PX` across from its row,
  * and follows the pointer, keeping where it was held and caught by the corners the way a floating panel is. Within
- * `TEAR_PX` of a dock row it may enter, it drops into the dock again, as a floating bar does; a floating bar keeps
- * following the pointer while it does. `torn` carries the lift from move to move. A bar no longer allowed to float
- * offers no floating place, and one that may no longer run vertical floats horizontal.
+ * `TEAR_PX` of a dock row it may enter, a lifted or floating bar has a drop there too, and still follows the pointer
+ * until release. `torn` carries the lift from move to move. A bar no longer allowed to float offers no floating place,
+ * and one that may no longer run vertical floats horizontal.
  */
 export function tearStep({ scene, hold, orientation, floating, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
   const enters = (id: string) => docks.some((d) => d.id === id && canEnter(bar, d));
