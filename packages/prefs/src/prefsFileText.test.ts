@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { NEW_TEXT, parseFileText, withEntries } from './prefsFileText';
 
@@ -41,4 +42,12 @@ it('keeps whitespace and duplicate entries until the duplicated key is deleted',
   expect(changed(text, { b: 4 })).toBe('{"a":1  ,\t"a":2 , "b":4 }\n');
   expect(changed(text, { a: 4 })).toBe('{"a":1  ,\t"a":4 , "b":3 }\n');
   expect(changed(text, { a: undefined })).toBe('{ "b":3 }\n');
+});
+
+it('preserves every untouched duplicate with its whitespace', () => {
+  const whitespace = fc.array(fc.constantFrom(' ', '\t', '\r', '\n'), { maxLength: 8 }).map((chars) => chars.join(''));
+  fc.assert(fc.property(whitespace, whitespace, whitespace, fc.jsonValue(), fc.jsonValue(), (lead, between, after, first, last) => {
+    const entries = `${lead}"a":${JSON.stringify(first)}${between}, "a":${JSON.stringify(last)}${after}`;
+    expect(changed(`{${entries}, "b":0 }`, { b: 1 })).toBe(`{${entries}, "b":1 }\n`);
+  }));
 });

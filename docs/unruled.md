@@ -12680,3 +12680,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Overlapping preference reset targets
 
 - 2027-01-01 (the ruling’s direction, scour fix 2649): When multiple leaves in a reset name one storage path, the first leaf in walk order defines its reset value. Repeating the reset leaves that value in place.
+
+## Empty notices from read-only preference layers
+
+- 2027-01-01 (scour fix 2649): A migrated view can discover changes from a silent seed when the underlying cache sends an empty notice. The view reports those changes as remote when the notice has no record origin.
