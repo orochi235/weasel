@@ -87,14 +87,6 @@ export function derivedDrawnBounds(node: { data?: unknown }, ctx: NodeInkCtx | u
   }));
 }
 
-/** One part's command, in its own paint; `INHERIT` takes the node's. */
-function partCommand(
-  part: DerivedPart, d: PaintData | null, inherited: InheritedPaint | undefined, single: boolean,
-): DrawCommand {
-  const { fill, stroke } = resolvePartPaint(part, d, inherited);
-  return pathCommand(part.path, fill, stroke, single && part.fill === INHERIT ? d?.vertexColors : undefined);
-}
-
 /**
  * Built-in painter for nodes whose geometry is computed from other nodes'
  * poses. The path itself arrives on the paint context — see
@@ -114,8 +106,7 @@ function partCommand(
  * the pose AABB's center, which for a zero-sized pose is its origin.
  *
  * A path made by `pathFromParts` paints one command per part, each in the
- * part's own fill and stroke; an animated trim reaches only the parts stroked
- * `INHERIT`, which draw the node's own stroke.
+ * part's own fill and stroke. The node's paint overrides apply only to channels the part inherits.
  */
 export const DERIVED_PAINTER: NodeShapeEntry = {
   id: 'kit:derived',
@@ -131,9 +122,11 @@ export const DERIVED_PAINTER: NodeShapeEntry = {
     const parts = derivedPartsOf(path);
     if (parts !== undefined) {
       return parts.flatMap((part) => {
-        const cmd = partCommand(part, d, ctx?.inherited, parts.length === 1);
-        const trimmed = part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
-        return withAnimatedVertexColors([trimmed], ctx);
+        const takesFill = part.fill === INHERIT, takesStroke = part.stroke === INHERIT;
+        const { fill, stroke } = resolvePartPaint(part, d, ctx?.inherited);
+        const cmd = pathCommand(part.path, fill, stroke, parts.length === 1 && takesFill ? d?.vertexColors : undefined);
+        const trimmed = takesStroke ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
+        return takesFill || takesStroke ? withAnimatedVertexColors([trimmed], ctx, takesFill, takesStroke) : [trimmed];
       });
     }
     const strokeSpec = resolveStroke(d?.stroke, ctx?.inherited?.stroke);

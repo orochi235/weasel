@@ -22,6 +22,25 @@ function paintParts(parts: DerivedPart[]) {
 }
 
 describe('kit:derived — a part with paint of its own', () => {
+  it.each([[false, false], [false, true], [true, false], [true, true]])(
+    'applies node vertex colors only to inherited channels (fill: %s, stroke: %s)', (fill, stroke) => {
+      const colors = Array.from({ length: 16 }, (_, i) => i % 4 === 0 || i % 4 === 3 ? 1 : 0);
+      const path = pathFromParts([{
+        path: RECT,
+        fill: fill ? INHERIT : { paint: solid('#00ff00') },
+        stroke: stroke ? INHERIT : solidStroke('#00ff00', 2),
+      }])!;
+      const [cmd] = DERIVED_PAINTER.paint({ data: { fill: NODE_FILL, stroke: NODE_STROKE } } as never, RECT, {
+        derivedPath: path,
+        vertexColors: () => colors,
+      });
+      expect(cmd?.kind).toBe('path');
+      if (cmd?.kind !== 'path') return;
+      expect(cmd.vertexColors).toEqual(fill ? colors : undefined);
+      expect(cmd.stroke?.vertexColors).toEqual(stroke ? colors : undefined);
+    },
+  );
+
   it('paints nothing for a part that names no fill or stroke', () => {
     expect(paintParts([{ path: RECT }])).toEqual([{ fill: null, stroke: null }]);
   });
