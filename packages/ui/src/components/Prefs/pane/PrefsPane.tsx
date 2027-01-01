@@ -6,7 +6,7 @@ import { offAttrs } from './offTitle';
 import { groupHeading, groupOff } from './groupHeading';
 import { GroupTabs } from './GroupTabs';
 import { Bar, type BarOrientation } from '../../Bar/Bar';
-import type { BarAttrs } from '../../Bar/line/barParts';
+import { BarItem, type BarAttrs } from '../../Bar/line/barParts';
 import { barLeafAt, barNodeChildren, groupBarNodes, shownBarNodes, type BarCell, type BarLeafNode } from '../../PrefsBar/barNodes';
 import { PrefRow, prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx } from '../row/PrefsRow';
 import { HiddenBadge, hiddenAttrs, marksHidden } from '../schemaReads/hidden';
@@ -227,9 +227,9 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
   // A menu has no mixed check, so a mixed path reads as holding nothing, as `PrefsBar`'s does.
   const menu = { values: (at: string) => (ctx.mixed?.has(at) ? undefined : prefValueAt(ctx.values, at)), onChange: ctx.onChange, over: ctx.source.over };
   const nodes = shownBarNodes(groupBarNodes(group, path, (inner, at) => (
-        <div className={s.rows}>{paneChildren(ctx, Object.entries(inner.children), at, depth + 1)}</div>
+        <div className={s.rows}>{tabReset(ctx, inner, at)}{paneChildren(ctx, Object.entries(inner.children), at, depth + 1)}</div>
       ), menu,
-      (_, node) => !isPrefLeaf(node) || node.hidden !== true || ctx.showHidden === true), shown);
+      (_, node) => !isPrefLeaf(node) || node.hidden !== true || ctx.showHidden === true, (inner, at) => groupReset(ctx, inner, at)), shown);
   const cells = (leaves: readonly BarLeafNode[]): BarCell[] => ctx.leaves ? ctx.leaves.cells(leaves) :
         leaves.flatMap(({ path: own, leaf, at }): Array<{ path: string; content: ReactNode }> => {
           // An alias still here shows nothing, or is a renderer's to draw.
@@ -251,6 +251,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
     const note = ctx.notes!.at(leaf.at ?? at, leaf.leaf, prefRenderContext(ctx, at, leaf.leaf, leaf.at).renderCtx.value);
     return { ...placeAttrs(note), title: noteText(note) || undefined };
   };
+  const reset = groupReset(ctx, group, path);
   return (
     <Bar
       framed
@@ -263,6 +264,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
       label={group.name === '' ? undefined : group.name}
     >
       {barNodeChildren(nodes, { cells, attrs: (at, leaf) => ({ ...selectionAttrs(at, ctx, leaf), ...(leaf ? noteAttrs(at) : {}) }), disabledAt: (at) => ctx.heldOff?.has(at) === true })}
+      {reset && <BarItem id={`${path}:reset`}>{reset}</BarItem>}
     </Bar>
   );
 }
@@ -291,6 +293,7 @@ function PanePanel({ ctx, group, path, depth }: {
       attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
     >
       {!named && marked && <HiddenBadge lead />}
+      {!named && head.control}
       <div className={s.rows}>{paneChildren(ctx, head.entries, path, depth + 1)}</div>
     </MotifFrame>
   );

@@ -30,7 +30,7 @@ export interface BarCell {
 export type BarNode =
   | ({ kind: 'leaf' } & BarLeafNode)
   | ({ kind: 'cell' } & BarCell)
-  | { kind: 'run'; path: string; nodes: readonly BarNode[] }
+  | { kind: 'run'; path: string; nodes: readonly BarNode[]; end?: ReactNode }
   | { kind: 'opens'; path: string; name: string; icon?: IconSpec; body: () => ReactNode }
   | { kind: 'menu'; path: string; name: string; group: PrefGroup; sources: BarMenuSources };
 
@@ -73,6 +73,7 @@ export function groupBarNodes(
   open: (group: PrefGroup, path: string) => ReactNode,
   menu?: BarMenuSources,
   shows: (path: string, node: PrefLeaf | PrefGroup) => boolean = shownByDefault,
+  end?: (group: PrefGroup, path: string) => ReactNode,
 ): BarNode[] {
   const out: BarNode[] = [];
   for (const [key, child] of Object.entries(group.children)) {
@@ -85,7 +86,7 @@ export function groupBarNodes(
     } else if (opensFromBar(child.as)) {
       out.push({ kind: 'opens', path: at, name: child.name, ...(child.icon ? { icon: child.icon } : {}), body: () => open(child, at) });
     } else {
-      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows) });
+      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows, end), end: end?.(child, at) });
     }
   }
   return out;
@@ -149,6 +150,7 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
         } else {
           out.push(<BarDivider key={`${node.path}:before`} of={node.path} />);
           walk(node.nodes, node.path);
+          if (node.end) item(`${node.path}:reset`, node.path, false, node.end);
           out.push(<BarDivider key={`${node.path}:after`} of={node.path} />);
         }
       }
