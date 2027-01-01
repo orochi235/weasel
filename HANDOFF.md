@@ -13,12 +13,13 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 
 Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**Nothing in flight, and no branch is waiting** (2027-01-01, evening). This worktree is on `batch/2027-01-01e`, which holds only this handoff: merge the next ready sha into it.
+**Nothing in flight, and no branch is waiting** (2027-01-01, evening). This worktree is on `batch/2027-01-01f`, which holds only this handoff: merge the next ready sha into it.
 
 **Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, 2027-01-01b (e247a80e27), and 2027-01-01c (e52fe7b8fc, tested as
 0d401bcda1: a canvas past the GPU's size limit, the schema editors' panes giving way, and scour's 2669 and 2679). 01c's job reads "2 failed" in onto: `loop.passes` timed out, and
 passed alone. 2027-01-01d (b2ee9dd951, tested as 334faaec70) has the todo pass's 256 MB cap on effect targets, and the fix that has onto take the verdict of that second run
-(`scripts/vitest-overlap.mjs`). The todo pass has pushed 01c and been sent 01d. `git rev-list --count origin/main..main` says what is unpushed.
+(`scripts/vitest-overlap.mjs`). The todo pass has pushed 01d and been sent 01e.
+2027-01-01e (50d33134de, tested as 2c47beebbf) has radial and conic gradients holding an ellipse. The visual baselines have not been run on it, and a `'bounds'` gradient in a box that is not square now draws differently. `git rev-list --count origin/main..main` says what is unpushed.
 
 **The blits fix is on blits' local `main`** (cdbec0962, 2027-01-01), unpushed and unreleased. Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about
 its subject, so N ending in one frame cost N squared, and `packages/animator/src/loop.passes.test.ts` fails in most full runs. 5,000 ending in one frame now take 17.5 ms in blits alone, from 1,034. A
@@ -28,6 +29,8 @@ motion several mixes play is still asked at every drop on each.
   merges. The log is `~/.local/state/blits-drop-index/base/hardening.log`. The blits worktree `v1-11-rows` is on a branch named `fix-hardening`, so ask there before starting on them.
 
 **What earlier batches taught:**
+- **Run `npm run check:property-awaits` here (4 s) beside `check:proto-index` when a branch adds a `*.pbt.test` file,** and the file itself with
+  `WEASEL_PBT=1 npx vitest run --project=<owner> --maxWorkers=1 <file>`: no batch run executes those files. 01e's whole run went red on that check alone.
 - **Read how a red run ended before rerunning it.** A `fleet-fail:` line can be a timeout whose file then passed alone, near the end of the log. Since 01d such a run exits 0. Its
   `onto: withdraw` lines need an onto from 2027-01-01 or later on the node, and an older one drops them.
 - **A fix to prefs-editor's layout needs its browser tests before its batch:** jsdom measures nothing, and passed a fix that drew every pane at its narrowest.
