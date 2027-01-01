@@ -69,10 +69,8 @@ function segmentsOf(flat: FlattenedContours): Segments {
 }
 
 /**
- * How near a point is to each contour to count as touching it: a billionth of
- * the contour's extent, or a trillionth of its coordinates' magnitude where
- * that is larger, which covers the rounding of points computed at those
- * coordinates without merging features of a small shape far from the origin.
+ * How near a point is to each contour to count as touching it: a trillionth of
+ * the contour's coordinate magnitude, which covers the rounding of computed points.
  * Two contours touch within the larger of theirs, so what else a path holds
  * has no say in how near ones meet.
  */
@@ -84,9 +82,8 @@ export function contourTolerances({ coords, contourStarts }: FlattenedContours):
       minX = Math.min(minX, coords[i]); maxX = Math.max(maxX, coords[i]);
       minY = Math.min(minY, coords[i + 1]); maxY = Math.max(maxY, coords[i + 1]);
     }
-    const extent = Math.max(maxX - minX, maxY - minY);
     const magnitude = Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY));
-    return Math.max(extent * 1e-9, magnitude * 1e-12);
+    return magnitude * 1e-12;
   });
 }
 
