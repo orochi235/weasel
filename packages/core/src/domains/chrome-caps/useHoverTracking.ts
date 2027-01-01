@@ -93,6 +93,8 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     el.addEventListener('pointerenter', onMove);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
+    // This tracks every hovering pointer, independent of press ownership.
+    // eslint-disable-next-line no-restricted-syntax
     el.addEventListener('pointercancel', onLeave);
     detachRef.current = () => {
       el.removeEventListener('pointerenter', onMove);

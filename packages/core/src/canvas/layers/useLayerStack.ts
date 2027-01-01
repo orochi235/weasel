@@ -31,11 +31,8 @@ export function useSlotLayers(
       const entry = layersMap[slot];
       if (isCustomEntry(entry)) standardLayers[slot] = entry.layer;
     }
-    const composedMap = decorationLayer ? { ...layersMap } : layersMap;
-    if (decorationLayer) {
-      delete composedMap.decorationLayer;
-      composedMap.decorationLayer = { layer: decorationLayer };
-    }
+    const { decorationLayer: _entry, ...otherLayers } = layersMap;
+    const composedMap = decorationLayer ? { ...otherLayers, decorationLayer: { layer: decorationLayer } } : layersMap;
     const out: RenderLayer<unknown>[] = composeOrderedLayers(
       composedMap,
       standardLayers, sceneLayers?.layers, backgroundLayer,

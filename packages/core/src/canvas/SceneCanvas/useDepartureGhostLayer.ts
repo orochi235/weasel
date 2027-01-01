@@ -178,7 +178,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
     const held = new WeakMap<object, Held<N, TPose>>();
     return { get: held.get.bind(held), set: held.set.bind(held) };
   }, []);
-  const rungs = useMemo(() => new WeakMap<object, LodPicksByView>(), [departures]);
+  const rungs = useMemo(() => new WeakMap<object, LodPicksByView>(), []);
   useEffect(() => {
     if (!capture) return;
     return scene.onPoseWrite((_writes, removals) => {
