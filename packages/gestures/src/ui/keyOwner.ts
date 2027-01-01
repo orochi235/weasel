@@ -1,6 +1,6 @@
 import { isOneChar } from '@weasel-js/registry';
 import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
-import { focusedElementOf } from './eventElement';
+import { focusedElementOf, pressedElementOf } from './eventElement';
 import { typedWithAltGraph } from './altGraph';
 import { fieldChord } from './fieldChord';
 import { inModalOver } from './modal';
@@ -90,7 +90,7 @@ function* fromFocus(target: EventTarget | null, within: Element | null): Generat
  */
 export function activatesFocusedControl(e: KeyboardEvent, within: Element | null = null): boolean {
   if (e.key !== ' ' && e.key !== 'Enter') return false;
-  for (const el of fromFocus(e.target, within)) {
+  for (const el of fromFocus(pressedElementOf(e), within)) {
     const own = activates(e, el);
     if (own !== null) return own;
   }
@@ -108,7 +108,7 @@ function compositeOwnsKey(e: KeyboardEvent, within: Element | null): boolean {
   if (hasCommandMod(e) || e.shiftKey) return false;
   const owner = COMPOSITE_NAVIGATION.has(e.key) ? COMPOSITE : e.key === 'Escape' ? '[role="menubar"]' : null;
   if (owner === null) return false;
-  for (const el of fromFocus(e.target, within)) if (el !== within && el.matches(owner)) return true;
+  for (const el of fromFocus(pressedElementOf(e), within)) if (el !== within && el.matches(owner)) return true;
   return false;
 }
 
@@ -121,7 +121,7 @@ const SPIN_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp'
  *  move to the next in its group. An ARIA widget owns the keys its native counterpart does, and a media element's own
  *  controls seek and set the volume with a slider's keys. */
 function stepperOwnsKey(e: KeyboardEvent): boolean {
-  const t = focusedElementOf(e.target);
+  const t = focusedElementOf(pressedElementOf(e));
   if (!t || e.metaKey || e.ctrlKey || e.altKey) return false;
   const native = isInputElement(t) ? t.type : null;
   if (native === 'range' || t.matches('[role="slider"], audio[controls], video[controls]')) return SELECT_NAVIGATION.has(e.key);
@@ -130,7 +130,7 @@ function stepperOwnsKey(e: KeyboardEvent): boolean {
 }
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
-  if (!isHtmlElementNamed(focusedElementOf(e.target), 'select')) return false;
+  if (!isHtmlElementNamed(focusedElementOf(pressedElementOf(e)), 'select')) return false;
   // AltGr's Ctrl and Alt are part of the character it typed, not a chord.
   if (e.metaKey || (hasCommandMod(e) && !typedWithAltGraph(e))) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
@@ -164,9 +164,10 @@ export function menuOwnsKeys(target: EventTarget | null): boolean {
 
 /** Whether a key belongs to focused UI, the page, or a binding eligible to take a field chord. */
 export function keyOwner(e: KeyboardEvent, canvas: Element | null): 'focus' | 'page' | 'binding' {
-  if (menuOwnsKeys(e.target) || focusedControlOwnsKey(e, canvas)) return 'focus';
-  const field = isEditableTarget(e.target);
+  const origin = pressedElementOf(e);
+  if (menuOwnsKeys(origin) || focusedControlOwnsKey(e, canvas)) return 'focus';
+  const field = isEditableTarget(origin);
   if (field && !fieldChord(e)) return 'focus';
-  if (inModalOver(focusedElementOf(e.target), canvas)) return 'focus';
+  if (inModalOver(focusedElementOf(origin), canvas)) return 'focus';
   return field ? 'binding' : 'page';
 }
