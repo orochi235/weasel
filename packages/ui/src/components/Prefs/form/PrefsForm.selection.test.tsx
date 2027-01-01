@@ -234,6 +234,30 @@ describe('onSelect', () => {
     expect(onSelect).toHaveBeenLastCalledWith('', { toggle: false });
   });
 
+  it('includes the loose root page as a shift-selection anchor', () => {
+    const onSelect = vi.fn();
+    const schema: PrefGroup = {
+      name: 'Preferences',
+      children: {
+        first: { kind: 'boolean', name: 'First', description: '', default: false },
+        last: { kind: 'boolean', name: 'Last', description: '', default: false },
+      },
+    };
+    render(<PrefsForm layout="rail" schema={schema} selected={['']} onChange={() => {}} onSelect={onSelect} />);
+    fireEvent.pointerDown(screen.getByRole('checkbox', { name: 'Last' }), { shiftKey: true });
+    expect(onSelect.mock.calls).toEqual([['last', { toggle: false, range: ['', 'first', 'last'] }]]);
+  });
+
+  it('keeps the selection when a canceled press is followed by keyboard activation', () => {
+    const onSelect = vi.fn();
+    render(<PrefsForm schema={SCHEMA} selected={['canvas.showGrid', 'canvas.snapping.enabled']} onChange={() => {}} onSelect={onSelect} />);
+    const box = screen.getByRole('checkbox', { name: 'Show grid' });
+    fireEvent.pointerDown(box);
+    fireEvent.pointerUp(document.body);
+    fireEvent.click(box, { detail: 0 });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('reports focus into a row whose last press ended without a click', () => {
     const onSelect = vi.fn();
     render(<PrefsForm schema={SCHEMA} onChange={() => {}} onSelect={onSelect} />);
