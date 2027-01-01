@@ -12910,3 +12910,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Tug on rounded corners
 
 - 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.
+
+## 3D snap input projection
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): A constrained 3D move measures its free landing at the
+  drag anchor's screen projection. Geometry targets are measured at their respective probes.

@@ -97,6 +97,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const resolve = (kept: readonly GatheredCandidate<Vec3>[]) => resolveSnap({
         probes: at,
         input,
+        inputAt: tuple(anchor),
         delta0: tuple(delta0),
         candidates: kept,
         toScreen: (w) => {

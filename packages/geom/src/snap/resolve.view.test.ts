@@ -65,6 +65,17 @@ describe('a guide in the ground plane of a 3D view', () => {
     expect(away([3, 20, 0], r.delta)).toBeCloseTo(least, 5);
   });
 
+  it('measures the constrained input at its anchor regardless of probe order', () => {
+    const probes = [{ id: 'corner', at: [-1, 1, 0], role: 'box' as const }, { id: 'o', at: [0, 0, 0], role: 'origin' as const }];
+    for (const order of [probes, [...probes].reverse()]) {
+      const result = resolveSnap(problem3([], {
+        probes: order, inputAt: [0, 0, 0], input: { at: [0, 0, 0], dirs: [[1, 0, 0]] }, delta0: [2, 3, 0],
+        toScreen: ([x, y]) => [x! / (10 + y!), y! / (10 + y!)],
+      }));
+      expectVecClose(result.delta, [20 / 13, 0, 0], 6);
+    }
+  });
+
   it('takes the point nearest in the world among those a plane seen edge on draws as one', () => {
     const guide = cand({ at: [3, 0, 0], dirs: [[0, 1, 0]] });
     const r = resolveSnap(problem3([guide], { delta0: [1, 7, 0], toScreen: ([x, , z]) => [x!, z!] }));

@@ -376,10 +376,10 @@ describe('createSnap3dDep: a 3D move', () => {
     const pulled = move.pointerFor({ x: 1.2, y: 0, z: 0.3 });
     const locked = move.landed(begin().at(pulled, { suspend: false, constrain: true }).point);
     expect(locked.position.z).toBeCloseTo(0, 6);
-    // It lands at the point of the axis that keeps the box's first corner nearest, on screen, to where the pointer pulls it.
+    // The axis landing minimizes the pointer's screen distance at the drag anchor.
     const vp = world.viewport();
     const gap = (x: number) => {
-      const [a, b] = [projectPoint({ x: 0.7, y: 0, z: -0.2 }, vp)!, projectPoint({ x: x - 0.5, y: 0, z: -0.5 }, vp)!];
+      const [a, b] = [projectPoint({ x: 1.2, y: 0.5, z: 0.3 }, vp)!, projectPoint({ x, y: 0.5, z: 0 }, vp)!];
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
     for (const off of [-0.02, 0.02]) expect(gap(locked.position.x)).toBeLessThan(gap(locked.position.x + off));
