@@ -212,3 +212,7 @@ it('reads each visible input key once when curve merging falls back', () => {
   expect(calls).toEqual([0, 1]);
   expect(pieces.map((piece) => piece.sources)).toEqual([[0, 1]]);
 });
+
+it('merges selections larger than the JavaScript argument limit', () => {
+  expect(pathMerge(Array<Path>(200_000).fill(pathFromD('')), () => 'paint')).toEqual([]);
+});

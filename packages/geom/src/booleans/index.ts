@@ -7,7 +7,8 @@
  */
 export {
   pathUnion, pathIntersect, pathSubtract, pathExclude, pathDivide, pathCrop,
-  pathDividePieces, pathFacePieces, pathCropPieces, pathTrim, pathMerge, type BooleanPiece,
+  pathDividePieces, pathDividePiecesFrom, pathFacePieces, pathCropPieces, pathCropPiecesFrom,
+  pathTrim, pathTrimFrom, pathMerge, type BooleanPiece,
   pathFaceArrangement, type FaceArrangement, type FaceArrangementOptions,
 } from './ops';
 export type { FaceNeighbor } from './curveFaces';

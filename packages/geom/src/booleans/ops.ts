@@ -34,7 +34,7 @@ function toPath(mp: MultiPolygon, sources: readonly Path[], about: About): Polyg
   return keepCorners(sources, multiPolygonToPathAbout(mp, about));
 }
 
-type Clip = (head: MultiPolygon, ...rest: MultiPolygon[]) => MultiPolygon;
+type Clip = (operands: MultiPolygon[]) => MultiPolygon;
 
 /** How finely curves are flattened for the clipper, as a share of the inputs' extent. */
 const CLIPPED = 1e-4;
@@ -53,12 +53,12 @@ function flattened(paths: readonly Path[]): { mps: MultiPolygon[]; about: About 
 }
 
 /** `keep` over `paths` with curves kept, or `clip` on their flattening where that declines. */
-function boolean(paths: Path[], keep: (inside: boolean[]) => boolean, clip: Clip): PolygonPath {
+function boolean(paths: readonly Path[], keep: (inside: boolean[]) => boolean, clip: Clip): PolygonPath {
   if (paths.length === 0) return multiPolygonToPath([]);
   const curved = curveBoolean(paths, keep);
   if (curved) return keepCorners(paths, curved);
-  const { mps: [head, ...rest], about } = flattened(paths);
-  return toPath(clip(head, ...rest), paths, about);
+  const { mps, about } = flattened(paths);
+  return toPath(clip(mps), paths, about);
 }
 
 const any = (inside: boolean[]): boolean => inside.includes(true);
@@ -68,22 +68,26 @@ const odd = (inside: boolean[]): boolean => inside.filter(Boolean).length % 2 ==
 
 /** Union of N paths. Commutative. Returns an empty path if all inputs are empty. */
 export function pathUnion(...paths: Path[]): PolygonPath {
-  return boolean(paths, any, clipper.union);
+  return unionPaths(paths);
+}
+
+function unionPaths(paths: readonly Path[]): PolygonPath {
+  return boolean(paths, any, (mps) => clipper.union(mps.flat()));
 }
 
 /** Intersection of N paths. Commutative. Empty result is an empty path. */
 export function pathIntersect(...paths: Path[]): PolygonPath {
-  return boolean(paths, all, clipper.intersection);
+  return boolean(paths, all, ([head, ...rest]) => clipper.intersection(head, ...rest));
 }
 
 /** Asymmetric difference: returns `a − b`. */
 export function pathSubtract(a: Path, b: Path): PolygonPath {
-  return boolean([a, b], aNotB, clipper.difference);
+  return boolean([a, b], aNotB, ([head, ...rest]) => clipper.difference(head, ...rest));
 }
 
 /** Symmetric difference (XOR) of N paths: what an odd number of them cover. Commutative. */
 export function pathExclude(...paths: Path[]): PolygonPath {
-  return boolean(paths, odd, clipper.xor);
+  return boolean(paths, odd, ([head, ...rest]) => clipper.xor(head, ...rest));
 }
 
 /** One path of a result that keeps its pieces apart, and the inputs it came
@@ -168,6 +172,11 @@ export function pathFaceArrangement(paths: readonly Path[], options: FaceArrange
  * fewer sources come first.
  */
 export function pathDividePieces(...paths: Path[]): BooleanPiece[] {
+  return pathDividePiecesFrom(paths);
+}
+
+/** {@link pathDividePieces} for an array of inputs. */
+export function pathDividePiecesFrom(paths: readonly Path[]): BooleanPiece[] {
   if (paths.length === 0) return [];
   const { faces, clockwise } = curveFaces(paths);
   const regions = new Map<string, { loops: (typeof faces)[number]['loops']; sources: number[] }>();
@@ -197,6 +206,11 @@ export function pathFacePieces(...paths: Path[]): BooleanPiece[] {
  * One piece per input in input order, less the inputs wholly hidden.
  */
 export function pathTrim(...paths: Path[]): BooleanPiece[] {
+  return pathTrimFrom(paths);
+}
+
+/** {@link pathTrim} for an array of inputs. */
+export function pathTrimFrom(paths: readonly Path[]): BooleanPiece[] {
   const curved = curveTrim(paths);
   if (curved) return cornered(curved, paths);
   const { mps, about } = flattened(paths);
@@ -204,6 +218,7 @@ export function pathTrim(...paths: Path[]): BooleanPiece[] {
   // Front to back, so the cover over each input is built once.
   let cover: (typeof mps)[number] | null = null;
   for (let i = mps.length - 1; i >= 0; i--) {
+    if (mps[i].length === 0) continue;
     // The topmost input goes through the clipper too, which drops rings that enclose nothing.
     const shown = cover ? clipper.difference(mps[i], cover) : clipper.union(mps[i]);
     if (shown.length > 0) out.unshift({ path: toPath(shown, paths, about), sources: [i] });
@@ -228,7 +243,7 @@ export function pathMerge(paths: readonly Path[], keyOf: (index: number) => unkn
   const curved = curveMerge(paths, keyFor);
   if (curved) return cornered(curved, paths);
   const groups = new Map<unknown, BooleanPiece[]>();
-  for (const piece of pathTrim(...paths)) {
+  for (const piece of pathTrimFrom(paths)) {
     const key = keyFor(piece.sources[0]!);
     const group = groups.get(key);
     if (group) group.push(piece);
@@ -237,7 +252,7 @@ export function pathMerge(paths: readonly Path[], keyOf: (index: number) => unkn
   const top = (p: BooleanPiece): number => p.sources[p.sources.length - 1]!;
   return [...groups.values()]
     .map((g): BooleanPiece => (g.length === 1 ? g[0]! : {
-      path: pathUnion(...g.map((p) => p.path)),
+      path: unionPaths(g.map((p) => p.path)),
       sources: g.map((p) => p.sources[0]!),
     }))
     .sort((a, b) => top(a) - top(b));
@@ -250,6 +265,11 @@ export function pathMerge(paths: readonly Path[], keyOf: (index: number) => unkn
  * entirely outside the mask is dropped.
  */
 export function pathCropPieces(...paths: Path[]): BooleanPiece[] {
+  return pathCropPiecesFrom(paths);
+}
+
+/** {@link pathCropPieces} for an array of inputs. */
+export function pathCropPiecesFrom(paths: readonly Path[]): BooleanPiece[] {
   if (paths.length < 2) return [];
   const mask = paths[paths.length - 1];
   const out: BooleanPiece[] = [];
