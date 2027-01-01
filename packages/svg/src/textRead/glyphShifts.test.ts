@@ -250,7 +250,7 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     const line = (attrs: string) => text('<text font-family="inter" font-size="32" x="20" y="40" text-anchor="middle">'
       + `BAB<tspan x="200" ${attrs}>A</tspan></text>`);
     const flat = line('dy="0" data-weasel-lines="1"');
-    expect(flat.warnings).toEqual([]);
+    expect(flat.warnings).toEqual([expect.stringMatching(/starts at the box edge/)]);
     expect(flat.node.text).toBe('BAB\nA');
     expect(flat.node.x).toBeCloseTo(line('dy="40"').node.x);
     expect(perGlyph(flat.node)?.every((v) => v === undefined) ?? true).toBe(true);
@@ -503,4 +503,10 @@ it('takes the first glyph’s x after an empty line marker', () => {
 
 it.each(['', ' xml:space="preserve"'])('keeps an explicit trailing line with whitespace attributes %s', (space) => {
   expect(text(`<text${space}>A<tspan x="0" dy="19" data-weasel-lines="1"/></text>`).node.text).toBe('A\n');
+});
+
+it('warns when a later line starts at an x different from the first line', () => {
+  const parsed = text('<text x="10" y="20">A<tspan x="40" y="40">B</tspan></text>');
+  expect(parsed.node.text).toBe('A\nB');
+  expect(parsed.warnings).toEqual([expect.stringMatching(/starts at the box edge/)]);
 });

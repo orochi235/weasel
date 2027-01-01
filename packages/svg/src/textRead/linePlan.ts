@@ -5,6 +5,7 @@
  */
 import type { StyledRun } from '@weasel-js/text';
 import { readList } from './glyphShifts';
+import { LAID_ATTR } from '../text/laidLines';
 import { glyphCount } from './textWhitespace';
 import { tailOf } from './nestedTspans';
 import { type LineTracker, type ListedX, writtenByWeasel } from '../text/tspanLines';
@@ -57,7 +58,9 @@ export function planLines(
   /** Whether a line has opened that holds no text yet. */
   let opened = false;
   /** Where the current line's first glyph is drawn. */
-  let start = 0;
+  let start = lists.x[0] ?? 0;
+  let boxStart = start;
+  const laid = text.hasAttribute(LAID_ATTR);
   for (const { tspan, run } of pieces) {
     const glyphs = Array.from(run.text);
     if (glyphs.length === 0) {
@@ -99,7 +102,13 @@ export function planLines(
         lines = down;
         if (afterText) opened = true;
       }
-      if (down !== null || !afterText) start = drawnAt(i) ?? start;
+      const drawn = drawnAt(i);
+      const absolute = own.x[i] ?? lists.x[at + i];
+      if (opened && i === from && !laid && absolute !== undefined && Math.abs(absolute - boxStart) >= 1e-6) {
+        onWarn(`<${tspan ? 'tspan' : 'text'}> opens a line at x=${absolute}; the line starts at the box edge instead`);
+      }
+      if (!afterText) boxStart = drawn ?? boxStart;
+      if (down !== null || !afterText) start = drawn ?? start;
       tracker.land();
       rises.push(tracker.rise);
       afterText = true;
