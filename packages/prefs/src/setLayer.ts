@@ -37,6 +37,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   const replacing = createKeyedEmitter<undefined>();
   const closed = createEmitter();
   let replaced = 0;
+  let notifying = false;
 
   const leave = ({ cache, stop }: LayerState): void => {
     // An emptied layer was sent nothing.
@@ -98,7 +99,14 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         return source ? isSameSource(has, source) : isEmpty;
       };
       if (isKept()) return;
-      replacing.emit(undefined);
+      if (!notifying) {
+        notifying = true;
+        try {
+          replacing.emit(undefined);
+        } finally {
+          notifying = false;
+        }
+      }
       // Whoever heard may have closed the store, or replaced the layer itself.
       if (isClosed() || isKept()) return;
       const was = opened.stored[index]!;
