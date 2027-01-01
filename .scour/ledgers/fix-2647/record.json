@@ -1,0 +1,500 @@
+{
+ "run": 2647,
+ "areas": [
+  {
+   "area": "prefs.store-core",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "165d9d1869b99d998963cc35311974955647b592",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts",
+        "packages/prefs/src/readAt.ts",
+        "packages/prefs/src/store.layers.fixture.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts",
+        "packages/prefs/src/layeredSource.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts",
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/readAt.ts",
+        "packages/prefs/src/snapshot.ts",
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/setLayer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/setLayer.ts",
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/store.notices.fixture.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.notices.fixture.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.layers.pbt.test.ts",
+        "packages/prefs/src/store.lineage.pbt.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Uncovered Auto options read the pinned default (scour) — fixed 64c5a93c22.",
+       "sha": "64c5a93c22"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Stored-tree documentation overstates which records it returns (scour) — fixed 76884476e6.",
+       "sha": "76884476e6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Layer replacement retains the original cache (scour) — fixed 127499f572.",
+       "sha": "127499f572"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Unsupported locks in a lone layer produce no warning (scour) — fixed e53f1b104f.",
+       "sha": "e53f1b104f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Mutable scope results bypass snapshot revisions (scour) — fixed 1499f597b8. Snapshot construction copies and freezes scope containers and freezes generated tree branches, with work proportional to their size. Recorded the ownership rule in `docs/unruled.md`.",
+       "sha": "1499f597b8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Option-specific read trees are retained indefinitely (scour) — fixed 4af3809d67.",
+       "sha": "4af3809d67"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Pending reads can succeed after an unread store closes (scour) — fixed b879fd4e69.",
+       "sha": "b879fd4e69"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Closed stores retain replacement listeners (scour) — fixed b879fd4e69.",
+       "sha": "b879fd4e69"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Lineage teardown can persist writes through a closed store (scour) — fixed bb6b160bb5.",
+       "sha": "bb6b160bb5"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Remote fixture notices continue after unsubscribe (scour) — fixed d36cab01a3.",
+       "sha": "d36cab01a3"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Read-only notice fixtures accept writes (scour) — fixed 6e71b199c0.",
+       "sha": "6e71b199c0"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Property-test stores retain page lifecycle listeners (scour) — fixed f37425649a.",
+       "sha": "f37425649a"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2647-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2042,
+       "total": 2042
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.25782,
+     "minutes": 13.149673333333332
+    }
+   ]
+  },
+  {
+   "area": "prefs.css-defaults",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "165d9d1869b99d998963cc35311974955647b592",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/css.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/css.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/css.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/defaultsSource.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/css.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/css.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/conditionCheck.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/conditionCheck.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/conditionCheck.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/commonJs.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/commonJs.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/aliasTargets.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/repair.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/hostAttributes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] CSS misses a legacy selector nested inside a declared scope (scour) — fixed 77809c25a7.",
+       "sha": "77809c25a7"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] CSS misses a legacy scope’s selected value (scour) — fixed 77809c25a7.",
+       "sha": "77809c25a7"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] CSS formatters receive the decoded default for missing encoded members (scour) — fixed 77809c25a7.",
+       "sha": "77809c25a7"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Scoped CSS proposals bypass store validators (scour) — fixed 77809c25a7.",
+       "sha": "77809c25a7"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Defaults reads ignore selections on standalone enums (scour) — fixed 77809c25a7.",
+       "sha": "77809c25a7"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Empty scoped declarations expose broader CSS values (scour) — fixed dfabfd3418. CSS generation tracks emitted choices per property and scans them when a scoped value has no CSS text. Recorded the fallback rule in `docs/unruled.md`.",
+       "sha": "dfabfd3418"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Scoped attributes qualify only the last selector in a CSS root list (scour) — fixed a8bd87e595.",
+       "sha": "a8bd87e595"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Condition warnings reject numeric comparisons on scalar shorthand (scour) — fixed 8cd566c022.",
+       "sha": "8cd566c022"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Malformed clauses hide group-relative path diagnostics (scour) — fixed 1418784ea8.",
+       "sha": "1418784ea8"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Nested section warnings omit their parent locations (scour) — fixed 8d0d17e77b.",
+       "sha": "8d0d17e77b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Schema hooks see the server environment (scour) — fixed 5d336f887f, with refresh disabled in 8f3b8946bb. Recorded client hook identity in `docs/unruled.md`.",
+       "sha": "5d336f887f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Replacement Vite plugins can run their lifecycle twice (scour) — fixed 5d336f887f.",
+       "sha": "5d336f887f"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] CommonJS detection misses top-level `for await` and `await using` (scour) — fixed 511999a28a.",
+       "sha": "511999a28a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] CommonJS evaluation leaks new extension loaders (scour) — fixed 18596054ec.",
+       "sha": "18596054ec"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Alias targets retain hidden descendants in lists, maps, and unions (scour) — fixed ce351638ad.",
+       "sha": "ce351638ad"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Numeric infinity collides with encoded strings (scour) — fixed 28131c782b. Recorded how existing encoded strings are read in `docs/unruled.md`.",
+       "sha": "28131c782b"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Bridge attributes and stylesheets disagree on precedence (scour) — fixed 07b02a18b3. An attribute change scans the bridges on its host for the newest claimant. Recorded mount order in `docs/unruled.md`.",
+       "sha": "07b02a18b3"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2647-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2042,
+       "total": 2042
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7819116666666668,
+     "minutes": 18.62870388888889
+    }
+   ]
+  },
+  {
+   "area": "prefs.store-writes",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "165d9d1869b99d998963cc35311974955647b592",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A late read can override an earlier Auto or pin request (scour) — fixed 5b99f00253.",
+       "sha": "5b99f00253"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2647-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2042,
+       "total": 2042
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.10481833333333333,
+     "minutes": 1.095806111111111
+    }
+   ]
+  }
+ ],
+ "commit": "165d9d1869b99d998963cc35311974955647b592",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T07:20:04.968Z"
+}
