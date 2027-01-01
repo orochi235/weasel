@@ -13,7 +13,7 @@ import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingI
 import { actionTunings, invokedParams, observeInvocationParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
 import { immediateOrigin, originOf, type InvocationOrigin, type PressScope } from './pressScope';
 import { handleWith, invokerWithStart } from './handleWith';
-import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
+import { editStackOf, retireReplaced, soleEntry, watchEntry, watchReplayJournals, type EditStack } from './lastOperationStack';
 import { formValueAt, formValues, leavesOf, withValues } from './lastOperationValues';
 
 /** One operation that can still be adjusted. */
@@ -205,6 +205,7 @@ export class LastOperationKeeper implements LastOperationStore {
       if (undid && stack === held.history) releaseBranches = held.history.deferBranchLimit?.();
       const back = held.restore ? held.takeSelection() : null;
       if (undid) stack.undo();
+      const journals = watchReplayJournals(held.history, stack);
       const watched = soleEntry(stack, () => {
         try {
           held.restore?.();
@@ -212,12 +213,14 @@ export class LastOperationKeeper implements LastOperationStore {
         } catch (err) {
           ran = false;
           console.error(`weasel last operation: rerunning "${held.op.id}" threw`, err);
+        } finally {
+          journals.stop();
         }
       });
       // An action gone, refusing or throwing since leaves the operation as it was, not undone with nothing in its
       // place. A throw after it committed something leaves that, as no redo can bring the operation back over it.
       if (!ran) {
-        if (cancelBackTo(stack, held.history) && watched.entry === null && watched.clean) {
+        if (journals.cancel() && watched.entry === null && watched.clean) {
           if (undid) stack.redo();
           back?.();
         }

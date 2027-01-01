@@ -25,6 +25,7 @@ export function _refuseWhileActiveInternal(active: Journal | null, except?: Jour
 }
 
 interface Parts {
+  openedAt: number;
   /** The history it was opened on. */
   owner: History;
   /** The history holding its own entries. */
@@ -44,6 +45,18 @@ interface Parts {
 }
 
 const PARTS = new WeakMap<Journal, Parts>();
+let journalSequence = 0;
+
+/** A marker for journals opened during a caller's operation. */
+export function _journalMarkerInternal(): number {
+  return journalSequence;
+}
+
+/** Whether this journal is still open and was opened after the marker. */
+export function _journalOpenedSinceInternal(journal: Journal, marker: number): boolean {
+  const own = _ownJournalInternal(journal);
+  return RESUMERS.has(own) && (PARTS.get(own)?.openedAt ?? 0) > marker;
+}
 
 /** The history holding an unclosed journal's entries. Not part of the public API. */
 export function _journalHistoryInternal(journal: Journal): History | undefined {
@@ -368,6 +381,7 @@ export function createJournalInternal(
   };
 
   PARTS.set(journal, {
+    openedAt: ++journalSequence,
     owner: parent,
     inner,
     children,

@@ -190,6 +190,36 @@ describe('the last operation', () => {
     error.mockRestore();
   });
 
+  it.each(['passes', 'throws', 'nested'] as const)('cancels suspended journals when a replay %s', (mode) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { doc, history, registry, store } = setup();
+    let rerun = false;
+    let opened: ReturnType<NonNullable<History['beginJournal']>> | undefined;
+    const action = widen(doc, history);
+    const original = action.invoker;
+    if (original?.timing !== 'immediate') throw new Error('timing');
+    act(() => { registry.register({ ...action, invoker: {
+      timing: 'immediate',
+      run(deps, params) {
+        if (!rerun) return original.run(deps, params);
+        opened = history.beginJournal({ label: 'Tentative' });
+        const target = mode === 'nested' ? opened.beginJournal({ label: 'Nested' }) : opened;
+        target.applyOps([setWidth(doc, 42)], 'Tentative');
+        target.suspend();
+        if (target !== opened) opened.suspend();
+        if (mode === 'throws') throw new Error('refused');
+        return 'pass';
+      },
+    } }); });
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
+    rerun = true;
+    act(() => { expect(store.adjust({ by: 4 })).toBe(false); });
+    expect(doc.width).toBe(13);
+    expect(() => history.resumeJournal(opened!)).toThrow();
+    expect(history.undoDepth()).toBe(1);
+    error.mockRestore();
+  });
+
   it("leaves the operation as it was when its rerun passes", () => {
     const { doc, history, registry, store } = setup();
     act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
