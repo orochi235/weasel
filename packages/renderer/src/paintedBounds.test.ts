@@ -48,7 +48,7 @@ describe('commandBox', () => {
 it('excludes paths and strokes that paint nothing from painted bounds', () => {
   const path = { kind: 'rect', x: 0, y: 0, width: 5, height: 5 } as const;
   const empty = { kind: 'path', path, stroke: { width: 100 } } as const;
-  const filled = { ...empty, fill: { paint: { kind: 'solid', color: [0, 0, 0, 1] } } } as DrawCommand;
+  const filled: DrawCommand = { ...empty, fill: { paint: { kind: 'solid', color: '#000' } } };
   expect(commandsBox([empty])).toBeNull();
   expect(commandsBox([filled, { ...empty, path: { ...path, x: 100 } }]))
     .toEqual({ x: 0, y: 0, width: 5, height: 5 });

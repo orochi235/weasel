@@ -42,17 +42,6 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceSc
   return acc;
 }
 
-/**
- * The box everything `cmds` can paint fits in, in the space they are drawn in, or null where they paint
- * nothing or nothing bounds them, as under a custom vertex shader. A `{ px }` length is read at scale 1. No renderer is
- * asked, so a custom shader is bounded by its registered source, even where one still draws the source before it.
- */
-export function commandsBox(cmds: readonly DrawCommand[]): Rect | null {
-  const b = listBox(cmds, mat3.identity(), 1);
-  const box = { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
-  return Object.values(box).every(Number.isFinite) ? box : null;
-}
-
 export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, lookup: ProgramLookup = getProgramSource): ScreenBox {
   switch (cmd.kind) {
     case 'group': {
@@ -401,3 +390,5 @@ export function screenBox(x0: number, y0: number, x1: number, y1: number, m: GlM
     maxX: Math.max(ax, bx, cx, dx), maxY: Math.max(ay, by, cy, dy),
   };
 }
+
+export { commandsBox } from './commandsBox';

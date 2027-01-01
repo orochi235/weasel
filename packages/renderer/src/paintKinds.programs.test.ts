@@ -7,7 +7,7 @@ import {
 import { kindProgram } from './shaders/kindPrograms';
 import { programSourceOf } from './shaders/programSources';
 import {
-  _resetProgramRegistryForTests, getProgramSource, programSourceRegistry, registerProgram, type ProgramSource,
+  _resetProgramRegistryForTests, getProgramSource, programSourceRegistry, registerProgram,
 } from './shaders/registerProgram';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -71,7 +71,7 @@ describe('the shader programs a paint draw kind declares', () => {
 
   it.each([
     ['cannot be assembled', { wgsl: { frag: '@vertex fn vs() {} @fragment fn fs() {}', vert: 'fn vertex() {}' } }],
-    ['is empty', {} as ProgramSource],
+    ['is empty', {} as NonNullable<PaintDrawKind['programs']>[string]],
   ])('refuse the kind when one of them %s, leaving the kind it would have covered', (_why, broken) => {
     registerPaintDrawKind(kind({ p: A }));
     const before = getPaintDrawKind('k');
