@@ -1009,13 +1009,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   one. Closes when U+221A in a Hebrew run draws flipped on the atlas and outline tiers, shaped and unshaped, and in
   `textToPath`, and text with a substitute code point is unchanged.
 
-- **(P2) [agent] The theme editor's Inspect loses the tokens of a var() shorthand that a longhand in the same rule partly
-  overrides (scour apps.theme-editor.src.theme_1 D8).** `blocksOf` (apps/theme-editor/src/theme/cssBlocks.ts) keeps
-  only `style.cssText`, and once a longhand overrides part of a `var()` shorthand in the same rule the CSSOM no longer
-  gives back the shorthand's text. Read the sheet's source beside the CSSOM, or ask the browser which tokens move a
-  longhand whose text is empty; pick one with a browser test in hand. Closes when a browser test of
-  `.btn { padding: var(--wzl-space-3); padding-left: 0; }` lists `space-3`.
-
 - **(P2) [agent] A mix clock whose run grows keeps only its opening length of history (scour clock D42).** `keepFor`
   (packages/clock/src/clock.ts) is read only when the transport is made. Ruled 2026-12-25: fix it at the source. blits
   transports get a history length that can be raised while running, and `@weasel-js/clock` raises it whenever the span

@@ -1,7 +1,8 @@
 import { CascadeLayers, closerOf, isDelim, tokenAt } from '@weasel-js/svg';
 import type { Scope, Target } from './cssMatch';
+import { writtenIn } from './cssWritten';
 
-/** One block of declarations a document's sheets hold, as the CSSOM holds it. */
+/** One block of declarations a document's sheets hold: the CSSOM's text, or the source's where the CSSOM lost some. */
 export interface Block {
   readonly target: Target;
   readonly cssText: string;
@@ -118,6 +119,12 @@ const isLayerBlock = (rule: CSSRule): rule is CSSLayerBlockRule => typeof CSSLay
 const isLayerStatement = (rule: CSSRule): rule is CSSLayerStatementRule =>
   typeof CSSLayerStatementRule !== 'undefined' && rule instanceof CSSLayerStatementRule;
 
+/** Whether `style`'s text has lost a value: a longhand set by a `var()` shorthand that a later longhand partly overrides
+ *  has no text of its own, and is written empty. */
+const lostText = (style: CSSStyleDeclaration): boolean =>
+  /:\s*(?:!important\s*)?(?:;|$)/.test(style.cssText)
+  && Array.from(style).some((p) => !p.startsWith('--') && style.getPropertyValue(p) === '');
+
 function rulesOf(sheet: CSSStyleSheet): CSSRuleList | null {
   try {
     return sheet.cssRules;
@@ -138,6 +145,15 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
 
   /** A sheet's own media and `disabled` decide it, for top-level, adopted and imported sheets alike. */
   const sheetApplies = (sheet: CSSStyleSheet) => !sheet.disabled && mediaMet(sheet.media);
+
+  const writtenBy = new Map<CSSStyleSheet, (rule: CSSRule) => string | null>();
+  const textOf = (rule: CSSRule, style: CSSStyleDeclaration): string => {
+    const sheet = rule.parentStyleSheet;
+    if (!sheet || !lostText(style)) return style.cssText;
+    let written = writtenBy.get(sheet);
+    if (!written) writtenBy.set(sheet, (written = writtenIn(sheet)));
+    return written(rule) ?? style.cssText;
+  };
 
   const visit = (rules: CSSRuleList, host: Element, layer: string, tentative: boolean, within: Context | null): void => {
     for (const rule of Array.from(rules)) {
@@ -167,7 +183,7 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
       if (rule.type === STYLE_RULE) {
         const style = rule as CSSStyleRule;
         const selector = absolute(style.selectorText, within);
-        blocks.push({ target: { selector, scopes: scopesOf(within) }, cssText: style.style.cssText, layer, tentative });
+        blocks.push({ target: { selector, scopes: scopesOf(within) }, cssText: textOf(style, style.style), layer, tentative });
         if (style.cssRules) visit(style.cssRules, host, layer, tentative, { kind: 'style', selector, within });
         continue;
       }
@@ -175,7 +191,7 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
         // Declarations written after a nested rule, or directly in an `@scope` (`CSSNestedDeclarations`), are the enclosing
         // rule's, or the scoping root's.
         const { style } = rule as CSSRule & { style?: CSSStyleDeclaration };
-        if (style) blocks.push({ target: { selector: selectorOf(within), scopes: scopesOf(within) }, cssText: style.cssText, layer, tentative });
+        if (style) blocks.push({ target: { selector: selectorOf(within), scopes: scopesOf(within) }, cssText: textOf(rule, style), layer, tentative });
         continue;
       }
       const children = (rule as Partial<CSSGroupingRule>).cssRules;
