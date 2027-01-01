@@ -12,7 +12,7 @@ default.
 
 | Import | Carries | Needs |
 |---|---|---|
-| `@weasel-js/react` | `KitSettings`, `KitTargetSettings`, the store (`createKitSettingsStore`, `NO_KIT_SETTINGS`), the path types, `KitSettingsProvider`, `useKitSettings`, and `useKitSetting`. | `react` (an optional peer, `>=18`) for the provider and the hooks. |
+| `@weasel-js/react` | `KitSettings`, `KitTargetSettings`, the store (`createKitSettingsStore`, `NO_KIT_SETTINGS`), the path types, `KitSettingsProvider`, `useKitSettings`, and `useKitSetting`. | `react` (an optional peer, `>=18`) when importing the root entry. |
 | `@weasel-js/react/kit-settings` | The settings store and its types. | No React. |
 | `@weasel-js/routing` | `gestureKitSettingsSchema`, `GestureKitSettings`, `DEFAULT_KEYMAP_UNBOUND`, and the `gestures` area. | React, through the package. |
 | `@weasel-js/core` | `coreKitSettingsSchema`, `CoreKitTargetSettings`, `ViewKitSettings`, `GestureKitSettings`; the `targets` and `view` areas; the `kitSettings` dep. | React, a browser, and WebGL2, through the package. |
