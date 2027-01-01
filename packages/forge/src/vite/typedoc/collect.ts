@@ -18,33 +18,75 @@ export function propsTypeOf(
   const args = (base.typeArguments ?? []).map((argument) => boundIn(index, argument, bound));
   const declared = inProject(index, base);
   if (!declared) return args[0];
-  const params = new Map<string, TdType>();
-  for (const [i, param] of (declared.typeParameters ?? []).entries()) {
-    const given = args[i] ?? param.default;
-    if (given) params.set(param.name, given);
-  }
-  return propsTypeOf(index, declared, seen, params);
+  return propsTypeOf(index, declared, seen, parametersOf(index, declared, args));
 }
 
-/** `type` with each type parameter `bound` names replaced by the type it is bound to. */
+function parametersOf(index: TdIndex, declared: TdReflection, args: readonly TdType[]): ReadonlyMap<string, TdType> {
+  const params = new Map<string, TdType>();
+  for (const [i, param] of (declared.typeParameters ?? []).entries()) {
+    const given = args[i] ?? (param.default && boundIn(index, param.default, params));
+    if (given) params.set(param.name, given);
+  }
+  return params;
+}
+
+function without(bound: ReadonlyMap<string, TdType>, names: readonly string[]): ReadonlyMap<string, TdType> {
+  return names.some((name) => bound.has(name)) ? new Map([...bound].filter(([name]) => !names.includes(name))) : bound;
+}
+
+function boundReflection(index: TdIndex, reflection: TdReflection, bound: ReadonlyMap<string, TdType>): TdReflection {
+  const within = without(bound, (reflection.typeParameters ?? []).map(({ name }) => name));
+  const read = (child: TdReflection) => boundReflection(index, child, within);
+  return {
+    ...reflection,
+    ...(reflection.type ? { type: boundIn(index, reflection.type, within) } : {}),
+    ...(reflection.children ? { children: reflection.children.map(read) } : {}),
+    ...(reflection.signatures ? { signatures: reflection.signatures.map(read) } : {}),
+    ...(reflection.parameters ? { parameters: reflection.parameters.map(read) } : {}),
+  };
+}
+
+/** `type` with each free type parameter replaced by its argument. */
 function boundIn(index: TdIndex, type: TdType, bound: ReadonlyMap<string, TdType>): TdType {
   if (bound.size === 0) return type;
-  const target = typeof type.target === 'number' ? index.byId.get(type.target) : undefined;
-  const parameter = type.refersToTypeParameter === true || target?.kind === Kind.TypeParameter;
-  if (type.type === 'reference' && parameter && type.name !== undefined) {
-    const found = bound.get(type.name);
-    if (found) return found;
+  const read = (part: TdType) => boundIn(index, part, bound);
+  switch (type.type) {
+    case 'reference': {
+      const target = inProject(index, type);
+      const parameter = type.refersToTypeParameter || target?.kind === Kind.TypeParameter;
+      const argument = parameter && type.name !== undefined ? bound.get(type.name) : undefined;
+      return argument ?? (type.typeArguments ? { ...type, typeArguments: type.typeArguments.map(read) } : type);
+    }
+    case 'union':
+    case 'intersection':
+      return { ...type, types: type.types?.map(read) };
+    case 'indexedAccess':
+      return { ...type, ...(type.objectType && { objectType: read(type.objectType) }), ...(type.indexType && { indexType: read(type.indexType) }) };
+    case 'typeOperator':
+      return { ...type, target: type.target ? read(type.target as TdType) : undefined };
+    case 'mapped': {
+      const within = without(bound, type.parameter === undefined ? [] : [type.parameter]);
+      return {
+        ...type,
+        ...(type.parameterType && { parameterType: read(type.parameterType) }),
+        ...(type.templateType && { templateType: boundIn(index, type.templateType, within) }),
+        ...(type.nameType && { nameType: boundIn(index, type.nameType, within) }),
+      };
+    }
+    case 'reflection':
+      return type.declaration ? { ...type, declaration: boundReflection(index, type.declaration, bound) } : type;
+    default:
+      return type;
   }
-  const parts = (list: TdType[] | undefined) => list?.map((part) => boundIn(index, part, bound));
-  return {
-    ...type,
-    ...(type.types ? { types: parts(type.types) } : {}),
-    ...(type.typeArguments ? { typeArguments: parts(type.typeArguments) } : {}),
-  };
 }
 
 const inProject = (index: TdIndex, type: TdType): TdReflection | undefined =>
   type.type === 'reference' && typeof type.target === 'number' ? index.byId.get(type.target) : undefined;
+
+function expandAlias(index: TdIndex, type: TdType, declared = inProject(index, type)): TdType | undefined {
+  if (declared?.kind !== Kind.TypeAlias || !declared.type) return undefined;
+  return boundIn(index, declared.type, parametersOf(index, declared, type.typeArguments ?? []));
+}
 
 /**
  * Every member `type` declares, into `props`. A reference outside the project is looked through to its type
@@ -80,8 +122,12 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
     }
     if (seen.has(declared.id)) return;
     seen.add(declared.id);
-    if (declared.kind === Kind.TypeAlias) collect(index, declared.type, props, handle, seen);
-    else for (const child of declared.children ?? []) if (!props.has(child.name)) props.set(child.name, child);
+    if (declared.kind === Kind.TypeAlias) collect(index, expandAlias(index, type, declared), props, handle, seen);
+    else {
+      const bound = parametersOf(index, declared, type.typeArguments ?? []);
+      for (const child of declared.children ?? []) if (!props.has(child.name)) props.set(child.name, bound.size ? boundReflection(index, child, bound) : child);
+    }
+    seen.delete(declared.id);
   }
 }
 
@@ -105,27 +151,30 @@ function collectKept(
  * The string literals `type` names, as `Omit` and `Pick` take them, and the keys of a project type `keyof` names;
  * undefined where it names any other type.
  */
-function keysOf(index: TdIndex, type: TdType): Set<string> | undefined {
+function keysOf(index: TdIndex, type: TdType, depth = 0): Set<string> | undefined {
+  if (depth > 32) return undefined;
   if (type.type === 'literal') return typeof type.value === 'string' ? new Set([type.value]) : undefined;
-  if (type.type === 'typeOperator' && type.operator === 'keyof') return namesOf(index, type.target as TdType | undefined);
+  if (type.type === 'typeOperator' && type.operator === 'keyof') return namesOf(index, type.target as TdType | undefined, depth + 1);
   if (type.type === 'union') {
     const keys = new Set<string>();
     for (const part of type.types ?? []) {
-      const found = keysOf(index, part);
+      const found = keysOf(index, part, depth + 1);
       if (!found) return undefined;
       for (const key of found) keys.add(key);
     }
     return keys;
   }
-  const declared = inProject(index, type);
-  return declared?.kind === Kind.TypeAlias && declared.type ? keysOf(index, declared.type) : undefined;
+  const expanded = expandAlias(index, type);
+  return expanded && keysOf(index, expanded, depth + 1);
 }
 
 /** The project or inline object type a ref holds: `Ref<H>`, `RefObject<H | null>` and the like looked through to `H`. */
-export function handleOf(index: TdIndex, type: TdType): TdType | undefined {
+export function handleOf(index: TdIndex, type: TdType, depth = 0): TdType | undefined {
+  if (depth > 32) return undefined;
+  if (type.type === 'intersection') return type;
   if (type.type === 'union') {
     for (const part of type.types ?? []) {
-      const found = handleOf(index, part);
+      const found = handleOf(index, part, depth + 1);
       if (found) return found;
     }
     return undefined;
@@ -134,12 +183,16 @@ export function handleOf(index: TdIndex, type: TdType): TdType | undefined {
   if (type.type === 'reflection') return type.declaration?.children?.length ? type : undefined;
   if (type.type !== 'reference') return undefined;
   const declared = inProject(index, type);
-  if (declared && declared.kind !== Kind.TypeAlias) return type;
+  if (declared) {
+    if (declared.kind !== Kind.TypeAlias) return type;
+    const expanded = expandAlias(index, type, declared);
+    return expanded && (handleOf(index, expanded, depth + 1) ?? type);
+  }
   for (const argument of type.typeArguments ?? []) {
-    const found = handleOf(index, argument);
+    const found = handleOf(index, argument, depth + 1);
     if (found) return found;
   }
-  return declared ? type : undefined;
+  return undefined;
 }
 
 export function membersOf(index: TdIndex, type: TdType | undefined, members: Map<string, TdReflection>, seen: Set<number>) {
@@ -148,29 +201,36 @@ export function membersOf(index: TdIndex, type: TdType | undefined, members: Map
 }
 
 /** The names of the members a project interface, class or object type declares; undefined for any other type. */
-function namesOf(index: TdIndex, type: TdType | undefined): Set<string> | undefined {
+function namesOf(index: TdIndex, type: TdType | undefined, depth = 0): Set<string> | undefined {
+  if (depth > 32) return undefined;
   if (type?.type === 'reflection') return new Set((type.declaration?.children ?? []).map((child) => child.name));
   const declared = type && inProject(index, type);
   if (!declared) return undefined;
-  if (declared.kind === Kind.TypeAlias) return namesOf(index, declared.type);
+  if (declared.kind === Kind.TypeAlias) return namesOf(index, type && expandAlias(index, type, declared), depth + 1);
   return declared.kind === Kind.Interface || declared.kind === Kind.Class ? new Set((declared.children ?? []).map((child) => child.name)) : undefined;
 }
 
 /** A project type alias followed to the type it names, as far as one goes. */
 export function aliased(index: TdIndex, type: TdType | undefined, depth = 0): TdType | undefined {
-  const declared = type && depth < 16 ? inProject(index, type) : undefined;
-  return declared?.kind === Kind.TypeAlias ? aliased(index, declared.type, depth + 1) : type;
+  const expanded = type && depth < 16 ? expandAlias(index, type) : undefined;
+  return expanded ? aliased(index, expanded, depth + 1) : type;
 }
 
 /**
- * The types an indexed access names: a mapped type's own, whatever key indexes it, and otherwise the types of the
- * members its keys name; none where its keys are unknown.
+ * The types an indexed access names, with a mapped type's template bound to each selected key.
  */
 function indexedParts(index: TdIndex, type: TdType, seen: Set<number>): TdType[] {
   const object = aliased(index, type.objectType);
-  if (object?.type === 'mapped') return [object];
   const keys = type.indexType && keysOf(index, type.indexType);
-  if (!object || !keys) return [];
+  if (!object) return [];
+  if (object.type === 'mapped') {
+    const { nameType, parameter, parameterType, templateType } = object;
+    if (nameType || !parameter || !parameterType || !templateType) return [];
+    if (!keys) return type.indexType && sameType(index, parameterType, type.indexType) ? [templateType] : [];
+    const mapped = keysOf(index, parameterType);
+    return [...keys].flatMap((key) => mapped?.has(key) ? [boundIn(index, templateType, new Map([[parameter, { type: 'literal', value: key }]]))] : []);
+  }
+  if (!keys) return [];
   const members = new Map<string, TdReflection>();
   collect(index, object, members, [], new Set(seen));
   return [...keys].flatMap((key) => members.get(key)?.type ?? []);

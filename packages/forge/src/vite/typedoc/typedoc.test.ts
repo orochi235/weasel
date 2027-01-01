@@ -6,7 +6,7 @@ import { type InlineToken, parseInline } from '@weasel-js/ui/components/InlineMa
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './index';
-import type { TdReflection, TdType } from './json';
+import { Kind, type TdReflection, type TdType } from './json';
 import { markdownOf, signatureText, typeText } from './print';
 
 const FIXTURE = join(import.meta.dirname, 'fixture.json');
@@ -247,6 +247,51 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     kind: 64,
     sources,
     signatures: [{ id: id + 1, name: 'Thing', variant: 'signature', kind: 4096, parameters: [{ id: id + 2, name: 'props', variant: 'param', kind: 32768, type: props }] }],
+  });
+
+  const alias = (id: number, name: string, type: TdType, typeParameters?: TdReflection[]): TdReflection =>
+    ({ id, name, type, typeParameters, kind: Kind.TypeAlias, variant: 'declaration', sources });
+  const parameter = (id: number, name: string, fallback?: TdType): TdReflection =>
+    ({ id, name, kind: Kind.TypeParameter, variant: 'typeParam', default: fallback });
+  const paramType = (name: string): TdType => ({ type: 'reference', name, refersToTypeParameter: true });
+
+  it('binds generic alias arguments independently for each use', () => {
+    const pick = alias(250, 'Selected', react('Pick', to(100, 'ButtonProps'), paramType('K')), [parameter(251, 'K')]);
+    const use = (key: string): TdType => ({ ...to(250, 'Selected'), typeArguments: [{ type: 'literal', value: key }] });
+    const props: TdType = { type: 'intersection', types: [use('label'), use('onClick')] };
+    expect([...readTypedoc(project(pick, fn(300, props)), 0).component('Thing', FILE)!.props.keys()]).toEqual(['label', 'onClick']);
+  });
+
+  it('resolves class base defaults through earlier parameters', () => {
+    const base: TdReflection = {
+      id: 250, name: 'Base', variant: 'declaration', kind: Kind.Class, sources,
+      typeParameters: [parameter(251, 'T'), parameter(252, 'P', paramType('T'))],
+      extendedTypes: [react('Component', paramType('P'))],
+    };
+    const component: TdReflection = {
+      id: 300, name: 'Thing', variant: 'declaration', kind: Kind.Class, sources,
+      extendedTypes: [{ ...to(250, 'Base'), typeArguments: [to(100, 'ButtonProps')] }],
+    };
+    expect(readTypedoc(project(base, component), 0).component('Thing', FILE)?.props.get('label')?.description).toBe('The text.');
+  });
+
+  it('reads a generic handle alias from its declared members', () => {
+    const handle = alias(250, 'Handle', object(252, [prop(253, 'reset', 'Resets the control.')]), [parameter(251, 'T')]);
+    const ref = react('RefAttributes', react('Ref', { ...to(250, 'Handle'), typeArguments: [to(100, 'ButtonProps')] }));
+    const docs = readTypedoc(project(handle, fn(300, ref)), 0).component('Thing', FILE)!;
+    expect([...docs.members.keys()]).toEqual(['reset']);
+  });
+
+  it('reads the selected member of an indexed identity map', () => {
+    const models = object(260, [{ ...prop(261, 'dialog', 'The outer member.'), type: to(100, 'ButtonProps') }]);
+    const map = alias(250, 'Identity', {
+      type: 'mapped', parameter: 'K', parameterType: { type: 'typeOperator', operator: 'keyof', target: models },
+      templateType: { type: 'indexedAccess', objectType: models, indexType: paramType('K') },
+    });
+    const props: TdType = { type: 'indexedAccess', objectType: to(250, 'Identity'), indexType: { type: 'literal', value: 'dialog' } };
+    const docs = readTypedoc(project(map, fn(300, props)), 0).component('Thing', FILE)!;
+    expect(docs.props.get('label')?.description).toBe('The text.');
+    expect(docs.props.has('dialog')).toBe(false);
   });
 
   it('reads the props of a component wrapped in memo', () => {
