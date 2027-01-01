@@ -44,14 +44,40 @@ describe('a hollow lens’s damage', () => {
         wrapper,
       },
     );
-    result.current?.(lensAt(50, 50));
+    result.current.report(lensAt(50, 50));
     scroll(-30);
     invalidateBox.mockClear();
-    result.current?.(lensAt(60, 50));
+    result.current.report(lensAt(60, 50));
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 10, width: 20, height: 20 });
     // Over a surface that stayed put, the old pixels did too.
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
   });
+});
+
+it('redraws both footprints when a fixed lens moves with its host', () => {
+  const { el, invalidateBox, wrapper, scroll } = hosted();
+  const ref = { current: { current: el } };
+  const { result } = renderHook(() => useLensDamage(true, undefined, ref), { wrapper });
+  result.current.report(lensAt(50, 50));
+  invalidateBox.mockClear();
+  scroll(0.25);
+  result.current.moved();
+  expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
+  expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40.25, width: 20, height: 20 });
+  invalidateBox.mockClear();
+  result.current.report(null);
+  expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40.25, width: 20, height: 20 });
+});
+
+it('includes a fractional host shift when a lens is dismissed between measurements', () => {
+  const { el, invalidateBox, wrapper, scroll } = hosted();
+  const ref = { current: { current: el } };
+  const { result } = renderHook(() => useLensDamage(true, undefined, ref), { wrapper });
+  result.current.report(lensAt(50, 50));
+  invalidateBox.mockClear();
+  scroll(0.25);
+  result.current.report(null);
+  expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40.25, width: 20, height: 20 });
 });
 
 describe('a hollow lens turned solid', () => {
@@ -61,7 +87,7 @@ describe('a hollow lens turned solid', () => {
       ({ hollow }) => useLensDamage(hollow, vi.fn(), { current: { current: el } }),
       { wrapper, initialProps: { hollow: true } },
     );
-    result.current?.(lensAt(50, 50));
+    result.current.report(lensAt(50, 50));
     invalidateBox.mockClear();
     rerender({ hollow: false });
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
@@ -75,11 +101,11 @@ describe('a solid lens turned hollow while it is up', () => {
       ({ hollow }) => useLensDamage(hollow, undefined, { current: { current: el } }),
       { wrapper, initialProps: { hollow: false } },
     );
-    result.current?.(lensAt(50, 50));
+    result.current.report(lensAt(50, 50));
     rerender({ hollow: true });
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
     invalidateBox.mockClear();
-    result.current?.(lensAt(100, 100));
+    result.current.report(lensAt(100, 100));
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
     expect(invalidateBox).toHaveBeenCalledWith({ left: 90, top: 90, width: 20, height: 20 });
   });
@@ -100,7 +126,7 @@ describe('a hollow lens on a bordered host', () => {
       peeking: false,
     });
     expect(at).toEqual({ x: 50, y: 50 });
-    result.current?.(lensAt(at?.x ?? 0, at?.y ?? 0));
+    result.current.report(lensAt(at?.x ?? 0, at?.y ?? 0));
     expect(invalidateBox).toHaveBeenCalledWith({ left: 44, top: 44, width: 20, height: 20 });
   });
 });
@@ -115,10 +141,10 @@ describe('a hollow lens whose host changes', () => {
     const { result } = renderHook(() => useLensDamage(true, undefined, { current: ref }), {
       wrapper: a.wrapper,
     });
-    result.current?.(lensAt(50, 50));
+    result.current.report(lensAt(50, 50));
     ref.current = b;
     a.invalidateBox.mockClear();
-    result.current?.(lensAt(60, 50));
+    result.current.report(lensAt(60, 50));
     expect(a.invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
     expect(a.invalidateBox).toHaveBeenCalledWith({ left: 50, top: 140, width: 20, height: 20 });
   });

@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { CameraContext, type CameraContextValue, CameraScope } from '../../canvas/cameraScope';
 import { LoupeSwitchContext } from '../../trial/loupeSwitch';
+import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
 import { hostCornerRadius } from './cornerRadius';
