@@ -121,7 +121,7 @@ function* alternates(leaf: PrefLeaf, value: unknown, shown: unknown): Generator<
       yield [...entries, prefStoredReset(item)];
       for (const [index, entry] of entries.entries()) {
         const other = differingValue(item, entry);
-        if (other !== undefined) yield entries.with(index, other);
+        if (other !== undefined) yield entries.map((entry, at) => at === index ? other : entry);
       }
       return;
     }
