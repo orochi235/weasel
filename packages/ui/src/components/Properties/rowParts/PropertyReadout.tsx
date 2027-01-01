@@ -11,8 +11,10 @@ import s from './PropertyReadout.module.css';
 import { attachesUnit, UnitSuffix } from '../controls/unitSuffix';
 import { useFieldControl } from '../../Field/fieldSemantics';
 
-type EditCallback = 'onChange' | 'onInput' | 'onCancel' | 'onClear' | 'onOffset' | 'onUnitChange' | 'onAlphaChange' | 'onAlphaInput';
-type ReadoutProps<P> = P extends unknown ? Omit<P, EditCallback> & Partial<Pick<P, Extract<keyof P, EditCallback>>> : never;
+/** Props for {@link PropertyReadout}: a field's own, with the callbacks that report an edit optional. */
+export type PropertyReadoutProps<P = PropertyControlProps> = P extends unknown
+  ? Partial<P> & Omit<P, 'onChange' | 'onInput' | 'onCancel' | 'onClear' | 'onOffset' | 'onUnitChange' | 'onAlphaChange' | 'onAlphaInput'>
+  : never;
 
 /**
  * A field shown as its value and nothing to edit it with: what a `readOnly`
@@ -21,8 +23,8 @@ type ReadoutProps<P> = P extends unknown ? Omit<P, EditCallback> & Partial<Pick<
  * a color as a swatch beside its hex — so it reads as a value, not a control
  * someone switched off.
  */
-export function PropertyReadout<T extends string = string>(props: ReadoutProps<PropertyControlProps<T>>) {
-  const p = props as unknown as ReadoutProps<PropertyControlProps>;
+export function PropertyReadout<T extends string = string>(props: PropertyReadoutProps<PropertyControlProps<T>>) {
+  const p = props as unknown as PropertyReadoutProps;
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const base = p.kind === 'number' || p.kind === 'quantity' ? `${s.readout} ${s.number}` : s.readout;
   return (
@@ -32,7 +34,7 @@ export function PropertyReadout<T extends string = string>(props: ReadoutProps<P
   );
 }
 
-function readoutBody(p: ReadoutProps<PropertyControlProps>): ReactNode {
+function readoutBody(p: PropertyReadoutProps): ReactNode {
   if (p.mixed) return <span className={s.none}>Mixed</span>;
   if (p.unset) return none();
   switch (p.kind) {
@@ -82,7 +84,7 @@ function none(): ReactNode {
 }
 
 /** A number as its editable field would show it, in the same locale. */
-function NumberText(p: ReadoutProps<PropertyNumberFieldProps>): ReactNode {
+function NumberText(p: PropertyReadoutProps<PropertyNumberFieldProps>): ReactNode {
   const locale = useFieldLocale();
   if (typeof p.value !== 'number' || Number.isNaN(p.value)) return none();
   // `format` is a slider readout's text; a typed field never reads it.
