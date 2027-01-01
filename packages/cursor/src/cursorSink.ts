@@ -18,8 +18,8 @@ export interface CursorSink {
   /** The cursor shown while nothing overrides it, or null for none. `rest`
    *  is the CSS value shown then, the element's own cursor where it has one. */
   setBase(cursor: ResolvedCursor | null, rest?: string): void;
-  /** A cursor that wins over the base while set. Null clears it. */
-  setOverride(cursor: ResolvedCursor | null): void;
+  /** The most recent writer’s override wins. Null withdraws only the entry for `owner`, or the anonymous entry. */
+  setOverride(cursor: ResolvedCursor | null, owner?: object): void;
   /** Gives up the base: the element gets back the cursor it showed before the sink wrote one, and the painted base
    *  clears. An override still set keeps showing until it clears. */
   release?(): void;
@@ -179,6 +179,14 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
   let base: ResolvedCursor | null = null;
   let rest = '';
   let override: ResolvedCursor | null = null;
+  let activeOwner: object | undefined;
+  const anonymous = {};
+  const overrides = new Map<object, ResolvedCursor>();
+  const clearOverrides = (): void => {
+    overrides.clear();
+    override = null;
+    activeOwner = undefined;
+  };
   let ownsBase = false;
   const writer = paintedWriter(() => write());
   const elements = elementWriter();
@@ -192,7 +200,7 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     // A resolver is host code too, and one that wrote the sink may have answered for the old surface.
     if (stale()) return;
     const withdrawn = writer.withdrew(painted);
-    if (withdrawn && withdrawn === override) override = null;
+    if (withdrawn && withdrawn === override) clearOverrides();
     const layer = painted !== undefined;
     // A cursor the element refuses is no cursor, as an empty one is: a refused override falls through to the base, a
     // refused base to `rest`. Decided before either tier is written, so both follow it.
@@ -210,7 +218,7 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     if (!writer.write(painted, want) || stale()) return;
     const removed = writer.withdrew(painted);
     if (removed && removed === override) {
-      override = null;
+      clearOverrides();
       write();
       return;
     }
@@ -237,9 +245,23 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
       ownsBase = true;
       write();
     },
-    setOverride(cursor) {
-      if (cursor?.kind === 'css' && override?.kind === 'css' && cursor.css === override.css && elements.beforeStore()) return;
-      override = shown(cursor);
+    setOverride(cursor, owner = anonymous) {
+      if (owner === activeOwner && cursor?.kind === 'css' && override?.kind === 'css'
+        && cursor.css === override.css && elements.beforeStore()) return;
+      const next = shown(cursor);
+      if (next) {
+        overrides.delete(owner);
+        overrides.set(owner, next);
+        activeOwner = owner;
+        override = next;
+      } else if (overrides.delete(owner) && owner === activeOwner) {
+        activeOwner = undefined;
+        override = null;
+        for (const [remainingOwner, remaining] of overrides) {
+          activeOwner = remainingOwner;
+          override = remaining;
+        }
+      }
       write();
     },
     release() {

@@ -49,18 +49,17 @@ export interface HoverCursorInput {
   clear(): void;
 }
 
-/** Where the hover cursor writes: the surface's own sink, else one on `canvas`. A sink another channel shares keeps
- *  that channel's override until this one writes one of its own: only an override written here is cleared. */
+/** Each channel owns its own entry, including on a sink shared with other channels. */
 function cursorOverride(
   canvas: HTMLElement | null,
   paintedCursor: () => PaintedCursorState | undefined,
   cursorSink: () => CursorSink | undefined,
 ): { apply(spec: CursorSpec | null): void; clear(): void } {
   const ownSink = createCursorSink({ element: () => canvas, painted: paintedCursor });
-  // The sink showing this channel's override, null while it shows none.
+  const owner = {};
   let wrote: CursorSink | null = null;
   const clear = (): void => {
-    wrote?.setOverride(null);
+    wrote?.setOverride(null, owner);
     wrote = null;
   };
   return {
@@ -69,7 +68,7 @@ function cursorOverride(
       const next = cursorSink() ?? ownSink;
       if (wrote !== next) clear();
       if (spec === null) return clear();
-      next.setOverride(resolveCursor(spec));
+      next.setOverride(resolveCursor(spec), owner);
       wrote = next;
     },
     clear,
