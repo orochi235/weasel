@@ -270,7 +270,7 @@ export function createPrefsStore<S extends PrefGroup>(
   let own: StoreCache | undefined;
   const cacheNow = (): StoreCache => own ?? opened.cacheNow();
   // Both snapshot reads and writes follow the store's caches after it closes.
-  const following = <C extends StoreCache>(cacheNow: () => C): C => new Proxy(cacheNow(), { get: (_, key) => Reflect.get(cacheNow(), key) });
+  const following = <C extends StoreCache>(cacheNow: () => C): C => new Proxy({} as C, { get: (_, key) => Reflect.get(cacheNow(), key) });
   const records = following(cacheNow);
   const layersNow = () => opened.layersOf(cacheNow());
   warnOfSchema(schema, leaves);
