@@ -363,6 +363,32 @@ describe('useDecayLoop', () => {
     expect(x).toBeGreaterThan(60);
   });
 
+  it('re-cues from an outside write on resume without integrating hidden time', () => {
+    let hidden = false;
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    let x = 0;
+    const { result } = renderHook(() => useDecayLoop());
+    act(() => {
+      result.current.start({
+        velocity: { vx: 1, vy: 0 }, viewBounds: { maxX: 100 }, boundary: 'stop',
+        position: () => ({ x, y: 0 }), onTick: (dx) => { x += dx; },
+      });
+      stepRAF(1);
+      stepRAF(1);
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      stepRAF(1000);
+      x = 20;
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      stepRAF(1);
+    });
+    expect(x).toBe(20);
+    act(() => { stepRAF(1); });
+    expect(x).toBeGreaterThan(20);
+    expect(x).toBeLessThan(22);
+  });
+
   it('keeps the same y travel when the channel repeatedly clamps x', () => {
     const run = (clampX: boolean) => {
       let x = 0;
