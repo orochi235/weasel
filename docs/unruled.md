@@ -12741,3 +12741,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (scour fix 2653): Insert Boolean pieces immediately below their own source before removing any
   sources. Whole-shape operations still use the topmost source, and unrelated siblings keep their stacking order
   even when deleting a source also removes its dependents.
+
+## Owed loupe aim samples
+
+- 2027-01-01 (scour fix 2653): A new aim or aim mode supersedes an owed color sample. An ignored aim still
+  settles any sample that is due.

@@ -316,13 +316,21 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel & Required
     },
 
     aimAt(p) {
-      if (ended() || blind(surface, p) || aim.mode !== 'follow') return;
+      if (life.ended()) return;
+      if (blind(surface, p) || aim.mode !== 'follow') {
+        if (!framed) color.settle();
+        return;
+      }
       aim.follow(p);
       aimed();
     },
 
     setAimMode(next) {
-      if (ended() || !aim.setMode(next)) return;
+      if (life.ended()) return;
+      if (!aim.setMode(next)) {
+        if (!framed) color.settle();
+        return;
+      }
       aimed();
     },
 
