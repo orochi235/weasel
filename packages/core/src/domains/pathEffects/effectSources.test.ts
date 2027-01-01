@@ -100,7 +100,7 @@ describe('effectsShowing', () => {
   it('omits an effect once its spine clips every item', () => {
     const scene = sceneWith({ kind: 'textAlong', hideSources: true }, ['t', 'p']);
     expect(effectsShowing(scene, T, 'items')).toEqual([FX]);
-    scene.update(P, { data: { path: pathFromD('M0 0 H1') } });
+    scene.setPose(P, { ...BOX, width: 1 });
     expect(effectsShowing(scene, T, 'items')).toEqual([]);
   });
 

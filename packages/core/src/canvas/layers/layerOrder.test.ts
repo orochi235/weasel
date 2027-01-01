@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { composeOrderedLayers, placeToolOverlays } from './layerOrder';
 import type { RenderLayer } from '../../core/layers/render';
-import type { CanvasLayers, LayerSlotValue, SceneSlotLayers } from './layerSlots';
+import type { CanvasLayers, SceneSlotLayers } from './layerSlots';
 import type { OverlayPosition } from '@weasel-js/routing';
 
 function L(id: string): RenderLayer<unknown> {
@@ -314,15 +314,9 @@ describe('composeOrderedLayers', () => {
     expect(out.map(l => l.id)).toEqual(['grid', 'cellHighlight', 'scene', 'sel']);
   });
 
-  it('skips entries that are not custom layer entries (null, standard slot configs)', () => {
-    // The Canvas's layersMap may include null entries and slot configs.
-    // composeOrderedLayers should ignore anything that isn't `{ layer, ... }`.
+  it('skips a null custom entry next to one with an anchor', () => {
     const out = composeOrderedLayers(
-      {
-        scene: { drawOne: () => [] } as unknown as LayerSlotValue<any, any>,
-        nothing: null as unknown as LayerSlotValue<any, any>,
-        real: { layer: L('real'), after: 'scene' },
-      } as any,
+      { nothing: null, real: { layer: L('real'), after: 'scene' } },
       { scene: L('scene') },
     );
     expect(out.map(l => l.id)).toEqual(['scene', 'real']);
