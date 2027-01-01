@@ -71,7 +71,17 @@ export function createProjectConfigs(
     const watched: string[] = [];
     const configFile = tsm.findConfigFile(root, sys.fileExists);
     const top = configFile ? projectAt(configFile, watched) : null;
-    const references = (top?.references ?? []).flatMap((file) => projectAt(file, watched)?.project ?? []);
+    const references: Project[] = [];
+    const seen = new Set(configFile ? [configFile] : []);
+    const nextLevel = [...(top?.references ?? [])];
+    for (const file of nextLevel) {
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const found = projectAt(file, watched);
+      if (!found) continue;
+      references.push(found.project);
+      nextLevel.push(...found.references);
+    }
     watchedFiles = watched;
     return { stamp: stampOf(configFile, watched), top: top?.project ?? null, references, missed: new Set() };
   };
