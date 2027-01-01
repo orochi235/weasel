@@ -88,7 +88,10 @@ describe('LastOperationKeeper.wrap', () => {
     };
     const action: Action = { id: 'a', label: 'A', params: pref.group('A', { n: pref.number('N', 1) }), invoker };
     const wrapped = keeper.wrap(action, hostFor(() => {}, history)).invoker as OngoingInvoker;
-    const ctx = { deps: {}, world: { x: 0, y: 0 }, params: { n: 1 } } as InvocationCtx;
+    const ctx: InvocationCtx = {
+      deps: {}, world: { x: 0, y: 0 }, params: { n: 1 },
+      modifiers: { shift: false, ctrl: false, alt: false, meta: false },
+    };
     const handle = wrapped.start(ctx);
     handle.onMove?.({ ...ctx, params: { n: 2 } });
     expect(() => handle.onMove?.({ ...ctx, params: { n: 3 } })).toThrow('rejected');
