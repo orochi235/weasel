@@ -251,3 +251,22 @@ describe('Scene.removeMany with keep', () => {
     expect(path()).not.toBeNull();
   });
 });
+
+it.each([false, true])('replays only the cascade members its first apply inserted (restored: %s)', (restore) => {
+  const s = makeScene();
+  const make = (id: string) => ({ id: asNodeId(id), kind: 'mark' as const, layer: 'structures' as const, pose: POSE, data: { label: id } });
+  const first = make('first');
+  const existing = make('existing');
+  s.add(existing);
+  const history = createHistory(sceneMutators(s));
+  history.apply(createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: existing, index: 1 }] }));
+  history.undo();
+  s.remove(existing.id);
+  if (restore) history.restore(JSON.parse(JSON.stringify(history.serialize())));
+  for (let pass = 0; pass < 2; pass++) {
+    history.redo();
+    expect(s.roots).toEqual([first.id]);
+    history.undo();
+    expect(s.roots).toEqual([]);
+  }
+});

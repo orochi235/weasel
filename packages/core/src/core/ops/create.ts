@@ -35,6 +35,8 @@ export interface InsertArgs<TNode extends { id: string }> {
   cascaded?: PlacedNode<TNode>[];
   /** The ids the first apply inserted, leaving out entries it skipped as present. Written by `apply`. */
   inserted?: string[];
+  /** The ids inserted by the latest replay, when it differs from the first apply. */
+  lastInserted?: string[];
   /** The nodes already there that removing the inserted ones would now take, such as a dependent that named one ahead
    *  of it: what undo leaves. Written by `apply`. */
   kept?: string[];
@@ -68,11 +70,13 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
     node, label, slot,
     ...(cascaded ? { cascaded } : {}),
     ...(args.inserted ? { inserted: args.inserted } : {}),
+    ...(args.lastInserted ? { lastInserted: args.lastInserted } : {}),
     ...(args.kept ? { kept: args.kept } : {}),
     ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}),
   };
   const op: InsertOp = {
     name: 'insert',
+    elideNoop: true,
     args: self,
     label,
     apply(adapter) {
@@ -85,10 +89,13 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
       const insertRoot = (): void => {
         insert(node, resolveSlot(a.getChildren(slot.parentId === undefined ? parentOf(node) : slot.parentId), slot));
       };
+      const replay = self.inserted && new Set(self.inserted);
       const inserted: string[] = [];
       if (!cascaded || cascaded.length === 0) {
-        insertRoot();
-        inserted.push(node.id);
+        if (!replay || (replay.has(node.id) && !a.getNode(node.id))) {
+          insertRoot();
+          inserted.push(node.id);
+        }
       } else {
         writeWithRollback((onRollback) => {
           // Takes back only what this apply inserted, leaving a node it skipped
@@ -97,6 +104,7 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
             if (inserted.length > 0) removeKeeping(a, inserted, new Set(takenBesides(a, inserted)));
           });
           for (const entry of cascaded) {
+            if (replay && !replay.has(entry.node.id)) continue;
             if (a.getNode(entry.node.id)) continue;
             // Its anchor stays through the removal, where `slot`'s can be a sibling that is not back yet.
             if (entry.node.id === node.id && entry.before === undefined) insertRoot();
@@ -105,7 +113,8 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
           }
         });
       }
-      self.inserted = inserted;
+      if (self.inserted === undefined) self.inserted = inserted;
+      else self.lastInserted = inserted;
       if (inserted.length === 0) {
         delete self.kept;
         return 'noop';
@@ -118,7 +127,7 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
       return undefined;
     },
     invert() {
-      const { inserted } = self;
+      const inserted = self.lastInserted ?? self.inserted;
       if (inserted?.length === 0) return { label, apply: () => 'noop', invert: () => op };
       const ours = inserted && new Set(inserted);
       return createDeleteOp({
