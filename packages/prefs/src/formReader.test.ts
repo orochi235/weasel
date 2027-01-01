@@ -36,3 +36,30 @@ it('shows stored values, options, and auto marks as owned by a lone read-only la
   expect(scope.shown().rows?.get('n')?.own).toBe(true);
   expect(scope.shown().layer?.rows.get('a')?.own).toBe(true);
 });
+
+it('refreshes editability when an unlisted outer option changes parents', () => {
+  const leaf = number({ scopes: [{ selector: 'layout', overrides: ['desktop', 'mobile'] }, { selector: 'where' }] });
+  const prefs = { ...group({ n: leaf }), admits: ['layout', 'where'] };
+  const kept = testStorage({ n: { $by: 'layout', $in: { desktop: 1, mobile: where({ ui: 2 }) } } });
+  let parent = 'desktop';
+  let notify: (() => void) | undefined;
+  const store = openPrefsSync(prefs, {
+    layers: [{ name: 'user', storage: kept.storage }, { name: 'defaults', values: {} }],
+    lineage: { layout: {
+      parentOf: (option) => option === 'editor' ? parent : undefined,
+      subscribe: (changed) => { notify = changed; return () => { notify = undefined; }; },
+    } },
+  });
+  const reader = createFormReader(store, { selector: 'where', option: 'ui' });
+  const stop = reader.subscribe(() => {});
+  try {
+    const before = reader.shown();
+    expect(reader.canEditAt('n', { layout: 'editor' })).toBe(false);
+    parent = 'mobile';
+    notify?.();
+    expect(reader.shown()).not.toBe(before);
+    expect(reader.canEditAt('n', { layout: 'editor' })).toBe(true);
+  } finally {
+    stop();
+  }
+});
