@@ -3,6 +3,7 @@ import type { NodeId } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { withoutPageStructure } from 'core/scene/nodeState/nodeGates';
 import { scenePoseFrame, type PoseFrame } from '../transforms/poseFrame';
+import { derivedPose } from 'core/scene/posing/effectivePose';
 import { composesFrames } from 'core/scene/posing/composeFrame';
 import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -34,6 +35,17 @@ function derivesPathOnly(scene: AnyScene, id: string): boolean {
     && Array.isArray(node.dependsOn) && node.dependsOn.length > 0;
 }
 
+/** The existing dependencies that supply a derived pose, where the operation follows that kind of dependency. */
+function poseSources(scene: AnyScene, id: string, withChildren: boolean): readonly string[] {
+  const node = scene.get(asNodeId(id));
+  if (node?.derivePose === undefined) return [];
+  const deps = node.dependsOn === 'children'
+    ? withChildren ? scene.childrenOf(node.id) : []
+    : node.dependsOn ?? [];
+  if (deps.length === 0 || derivedPose(scene, node) === null) return [];
+  return deps.filter((dep) => scene.get(asNodeId(dep)) !== undefined);
+}
+
 /**
  * The nodes a translation of `ids` has to act on. A node whose pose is derived
  * from an id list cannot be moved itself, since a pose written to it is
@@ -48,8 +60,7 @@ export function moveSources(scene: AnyScene, ids: readonly string[]): string[] {
   const visit = (id: string, reached: boolean): void => {
     if (walked.has(id) || (reached && derivesPathOnly(scene, id))) return;
     walked.add(id);
-    const node = scene.get(asNodeId(id));
-    const deps = node?.derivePose !== undefined && Array.isArray(node.dependsOn) ? node.dependsOn : [];
+    const deps = poseSources(scene, id, false);
     if (deps.length === 0) out.add(id);
     else for (const dep of deps) visit(dep, true);
   };
@@ -75,10 +86,7 @@ export function allShapeSources(scene: AnyScene, ids: readonly string[]): string
   const visit = (id: string, reached: boolean): void => {
     if (walked.has(id) || (reached && derivesPathOnly(scene, id))) return;
     walked.add(id);
-    const node = scene.get(asNodeId(id));
-    const deps = node?.derivePose === undefined
-      ? []
-      : node.dependsOn === 'children' ? scene.childrenOf(asNodeId(id)) : node.dependsOn ?? [];
+    const deps = poseSources(scene, id, true);
     if (deps.length === 0) out.add(id);
     else for (const dep of deps) visit(dep, true);
   };

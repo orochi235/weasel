@@ -4,6 +4,7 @@ import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import type { RectPose } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 import { defaultCommitAdapter } from '../defaultCommitAdapter';
+import { shapeSources } from '../targets/selectionSubtree';
 import { moveEachOps, moveNodesOps } from './moveNodes';
 import { scenePoseFrame } from './poseFrame';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -39,6 +40,19 @@ const closeTo = (got: number[][], want: number[][]) => {
 };
 
 describe('moveEachOps', () => {
+  it('moves the authored pose when the only derivation source is missing', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const source = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 4, y: 7, width: 1, height: 1 } });
+    const label = scene.add({
+      kind: 'mark', layer: 'main', data: {}, pose: { x: 10, y: 20, width: 1, height: 1 },
+      dependsOn: [source], derivePose: (_node, deps) => deps[0]?.pose ?? null,
+    });
+    scene.remove(source);
+    const target = scene as unknown as AnyScene;
+    expect(shapeSources(target, [label])).toEqual([label]);
+    closeTo(after(target, [{ ids: [label], dx: 5, dy: 9 }], [label]), [[15, 29]]);
+  });
+
   it('moves a node a zero-delta entry reaches by the later entry that moves it', () => {
     const scene = createScene<object, 'main', { x: number; y: number; width: number; height: number }>({ systemLayers: [{ id: 'main' }] });
     const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 10, height: 10 } });
