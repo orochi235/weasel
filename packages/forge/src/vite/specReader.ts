@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import { expressionArms } from './expressionArms.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type * as t from '@babel/types';
@@ -107,15 +108,19 @@ function fieldAt(key: string | undefined, value: t.Node, { bindings, wrappers }:
 
 /**
  * What each of `values`, only one of which a run hands back, sets alike. A field they set differently reads as set to
- * what nothing can read, which refuses an `isolate`. One that cannot be read at all is left out.
+ * what nothing can read, which refuses an `isolate`. An unreadable candidate disagrees with each field another candidate sets.
  */
+const field = (fields: StoryFields | undefined, key: keyof StoryFields) => fields && getOwn(fields, key);
+
 function agreed(values: readonly Returned[], as: As, depth: number): StoryFields | undefined {
   const counted = as === 'data' ? values : values.filter(({ node, scope }) => isCandidate(node, scope));
-  const read = counted.flatMap(({ node, scope }) => fieldsOf(node, scope, as, depth + 1) ?? []);
-  const [first, ...rest] = read;
-  if (!first || rest.length === 0) return first;
-  const differ = (key: keyof StoryFields, unset: unknown = null): boolean =>
-    rest.some((other) => !isDeepStrictEqual(other[key] ?? unset, first[key] ?? unset));
+  const read = counted.map(({ node, scope }) => fieldsOf(node, scope, as, depth + 1));
+  const first = read.find((fields) => fields !== undefined);
+  if (!first || read.length === 1) return first;
+  const differ = (key: keyof StoryFields, unset: unknown = null): boolean => {
+    const known = field(read.find((fields) => field(fields, key) !== undefined), key);
+    return known !== undefined && read.some((other) => !other || !isDeepStrictEqual(field(other, key) ?? unset, known ?? unset));
+  };
   return {
     ...first,
     ...(differ('name') ? { name: null } : {}),
