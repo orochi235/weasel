@@ -25,7 +25,9 @@ describe('isDeclarationHonored', () => {
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
     ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
-    ['transform', 'rotate(10deg)'], ['transform', 'none'], ['white-space', 'pre'], ['tab-size', '4'],
+    ['transform', 'rotate(10deg)'], ['transform', 'translateX(calc(50% + 2em))'],
+    ['width', '20px'], ['height', 'auto'], ['cx', '20%'], ['r', '2em'], ['d', 'path("M0 0L2 2")'],
+    ['transform-box', 'stroke-box'], ['transform-origin', 'left 2em'], ['transform', 'none'], ['white-space', 'pre'], ['tab-size', '4'],
     ['vector-effect', 'inherit'], ['clip-path', 'inherit'], ['stop-color', 'currentColor'], ['dominant-baseline', 'central'],
     ['fill', 'revert'], ['opacity', 'REVERT-LAYER'],
   ])('honors %s: %s', (prop, value) => {
@@ -39,7 +41,9 @@ describe('isDeclarationHonored', () => {
     ['opacity', '0.5x'], ['font-style', 'oblique'], ['stroke-linejoin', 'miter-clip'], ['letter-spacing', '0.1vw'], ['font-size', '1vw'], ['font-weight', 'heavy'], ['stroke-width', '-2'], ['font-size', '-1em'],
     ['text-anchor', 'left'], ['direction', 'sideways'], ['text-transform', 'full-width'],
     ['marker-end', 'url(other.svg#m)'], ['vector-effect', 'non-scaling-size'],
-    ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate3d(1, 1, 1, 10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
+    ['display', 'grid'], ['visibility', 'invisible'],
+    ['transform', 'translateX(2ch)'], ['width', '2ch'], ['width', '-20%'], ['width', 'calc(50% + 1em)'],
+    ['transform-origin', '2ch 50%'], ['transform-origin', '0px 0px 2px'], ['transform', 'rotate3d(1, 1, 1, 10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
     ['dominant-baseline', 'mathematical'], ['dominant-baseline', 'ideographic'],
   ])('does not honor %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(false);

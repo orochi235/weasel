@@ -60,14 +60,23 @@ export function transformOriginOf(el: Element): PlacedOrigin {
   if (!box && boxNameOf(el) !== 'view-box') return unread('a transform-box the import cannot measure');
   const { value } = specifiedFrom(el, (at) => declaredOf(at, 'transform-origin'));
   // `0 0` is a browser's stylesheet's, for any but the outermost `<svg>`; the property's own initial value, which `initial` names, is the center.
-  const parts = splitSpaces((value === null ? (isOutermostSvg(el) ? '50% 50%' : '0 0') : value === 'initial' ? '50% 50%' : value).toLowerCase());
-  const length = lengthReaderOf(el);
-  if (parts.length > 3 || (parts[2] !== undefined && along(parts[2], {}, undefined, length) !== 0)) return unread('a transform-origin off the plane');
+  const raw = value === null ? (isOutermostSvg(el) ? '50% 50%' : '0 0') : value === 'initial' ? '50% 50%' : value;
+  const point = originPoint(raw, box, lengthReaderOf(el));
+  if (typeof point === 'string') return unread(point);
+  return { origin: [(box?.x ?? 0) + point[0], (box?.y ?? 0) + point[1]], box };
+}
+
+export function originPoint(
+  raw: string, box: Pick<Rect, 'width' | 'height'> | null, length: LengthReader,
+): [number, number] | string {
+  const parts = splitSpaces(raw.toLowerCase());
+  if (parts.length > 3 || (parts[2] !== undefined && lengthAlong(parts[2], undefined, length) !== 0)) return 'a transform-origin off the plane';
   let [first, second = 'center'] = parts;
+  if (first === undefined) return 'an empty transform-origin';
   // A vertical keyword first, or a horizontal one second, names the components the other way round.
   if ((Object.hasOwn(Y_WORDS, first) && first !== 'center') || (Object.hasOwn(X_WORDS, second) && second !== 'center')) [first, second] = [second, first];
   const x = along(first, X_WORDS, box?.width, length);
   const y = along(second, Y_WORDS, box?.height, length);
-  if (x === null || y === null) return unread(box ? 'a transform-origin in units the import cannot place' : 'a viewport the import cannot measure');
-  return { origin: [(box?.x ?? 0) + x, (box?.y ?? 0) + y], box };
+  if (x === null || y === null) return box ? 'a transform-origin in units the import cannot place' : 'a viewport the import cannot measure';
+  return [x, y];
 }

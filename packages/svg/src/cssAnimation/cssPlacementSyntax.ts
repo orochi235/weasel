@@ -8,6 +8,9 @@ import { cssNumber } from '../stylesheets/cssNumber';
 import { numeric } from '../stylesheets/cssNumeric';
 import { splitSpaces } from '../stylesheets/cssScan';
 import { hasSubstitution } from '../stylesheets/cssTokens';
+import { supportedLength } from '../properties/lengths';
+import { originPoint } from './cssTransformBox';
+import { transformListOf } from './cssTransformList';
 import { pathDataOfCss } from './cssPathValue';
 
 type Takes = (raw: string) => boolean;
@@ -86,4 +89,22 @@ export function isPlacementInvalid(prop: string, value: string): boolean {
   const v = value.trim();
   if (!takes || WIDE.has(v.toLowerCase()) || takes(v)) return false;
   return !hasSubstitution(v);
+}
+
+
+const SAMPLE_BOX = { width: 1, height: 1 };
+
+/** Whether SVG import reads the value of a placement property. */
+export function isPlacementRead(prop: string, value: string): boolean {
+  const takes = getOwn(GRAMMAR, prop);
+  if (!takes) return false;
+  const word = value.toLowerCase();
+  if (WIDE.has(word)) return true;
+  if (!takes(value)) return false;
+  if (prop === 'transform') return transformListOf(value, SAMPLE_BOX, supportedLength) !== null;
+  if (prop === 'transform-origin') return typeof originPoint(value, SAMPLE_BOX, supportedLength) !== 'string';
+  if (prop === 'transform-box') return true;
+  if (prop === 'd') return pathDataOfCss(value) !== null;
+  if (word === 'auto') return prop === 'width' || prop === 'height' || prop === 'rx' || prop === 'ry';
+  return supportedLength(value, true) !== null;
 }
