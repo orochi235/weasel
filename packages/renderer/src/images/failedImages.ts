@@ -1,4 +1,4 @@
-import { imageReadFrame, liveImageReadFrames, pendingImageReadFrame } from '../cache/GLImageCache';
+import { imageReadFrame, liveImageReadFrames } from '../cache/GLImageCache';
 
 /** Failures kept to avoid loading a broken source on every read. Visible failures can exceed this target. */
 const MAX_FAILED_IMAGES = 256;
@@ -12,7 +12,8 @@ const failed = new Map<string, FailureReads>();
 let readsAtLastFailure = 0;
 
 export function recordFailureRead(read: number, info: FailureReads = { frames: new WeakSet(), read }): FailureReads {
-  info.frames.add(imageReadFrame());
+  const frame = imageReadFrame();
+  if (frame) info.frames.add(frame);
   info.read = read;
   return info;
 }
@@ -35,11 +36,10 @@ export function addFailure(src: string, reads: number, info: FailureReads): stri
   const dropped: string[] = [];
   if (failed.size <= MAX_FAILED_IMAGES) return dropped;
   const live = liveImageReadFrames();
-  const pending = pendingImageReadFrame();
   const byRead = [...failed].sort(([, a], [, b]) => a.read - b.read);
   for (const [oldest, { read, frames }] of byRead) {
     if (failed.size <= MAX_FAILED_IMAGES) break;
-    if (oldest === src || (read > previous && frames.has(pending)) || live.some((frame) => frames.has(frame))) continue;
+    if (oldest === src || read > previous || live.some((frame) => frames.has(frame))) continue;
     failed.delete(oldest);
     dropped.push(oldest);
   }

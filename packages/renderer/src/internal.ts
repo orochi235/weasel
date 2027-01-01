@@ -6,3 +6,4 @@
  */
 export { copyVectorRaster, imageNaturalSize, readImageForTransfer, standInImageBitmap } from './images/imageCache';
 export { commandBox } from './paintedBounds';
+export { withoutImageReads } from './cache/GLImageCache';

@@ -21,7 +21,7 @@ import type { Ref } from 'react';
 import { prefersReducedMotion, relayRef } from '@weasel-js/react';
 import { viewToMat3 } from '@weasel-js/geom';
 import { useCanvasSurface } from '../backend/useCanvasSurface';
-import { cachedCanvasRenderer, type CanvasBackend, type CanvasRendererLease } from '../backend/canvasRenderer';
+import { type CanvasBackend, type CanvasRendererLease } from '../backend/canvasRenderer';
 import { SurfaceCanvas } from '../surface/SurfaceCanvas';
 import { useSurfaceSize, type SurfaceSizeProps } from '../surface/useSurfaceSize';
 import { sceneViewFrame } from './sceneViewRender';
@@ -195,46 +195,42 @@ function PageSceneView<TData, TLayer extends string, TPose>(
     const canvas = localRef.current;
     if (!canvas || width === 0 || height === 0) return false;
     const size = { width, height, dpr };
-    const renderer = tiles ? lease.bind(canvas, size) : null;
-    if (tiles && !renderer) return false;
-    const host = renderer ? frameTileHost(renderer, Object.values(tiles!).map((t) => ({ tiles: t })), tileBudget) : undefined;
-    let commands: DrawCommand[];
-    try {
-      commands = sceneViewFrame({
-        scene,
-        view,
-        width,
-        height,
-        drawOne,
-        extraCommands: extraCommands as DrawCommand[] | undefined,
-        alphaFor,
-        layerVisibility,
-        layerOrder,
-        overrides: animator,
-        cull,
-        paintBounds,
-        dpr,
-        camera: props.camera,
-        lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
-        ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
-      });
-    } catch (e) {
-      // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
-      host?.abandonFrame?.();
-      throw e;
-    }
-    if (lodState.fading?.()) paintAgain();
-    if (renderer) {
+    const renderer = lease.bind(canvas, size);
+    if (!renderer) return false;
+    return renderer.withImageReads(() => {
+      const host = tiles ? frameTileHost(renderer, Object.values(tiles!).map((t) => ({ tiles: t })), tileBudget) : undefined;
+      let commands: DrawCommand[];
+      try {
+        commands = sceneViewFrame({
+          scene,
+          view,
+          width,
+          height,
+          drawOne,
+          extraCommands: extraCommands as DrawCommand[] | undefined,
+          alphaFor,
+          layerVisibility,
+          layerOrder,
+          overrides: animator,
+          cull,
+          paintBounds,
+          dpr,
+          camera: props.camera,
+          lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
+          ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
+        });
+      } catch (e) {
+        // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
+        host?.abandonFrame?.();
+        throw e;
+      }
+      if (lodState.fading?.()) paintAgain();
       host?.endFrame();
       renderer.render(commands, viewToMat3(view));
       if (host?.owesFrame()) paintAgain();
+      if (!tiles) tileHostOf(renderer)?.endFrame();
       return true;
-    }
-    const painted = lease.paint(canvas, commands, view, size);
-    // A view that stopped tiling frees what it held.
-    const bound = painted && cachedCanvasRenderer(canvas);
-    if (bound) tileHostOf(bound)?.endFrame();
-    return painted;
+    });
   };
   const { requestRedraw } = useCanvasSurface(paint, {
     target: localRef, onCommit: 'paint', size: { width, height }, dpr, backend: props.backend, redrawOn: props.redrawOn,

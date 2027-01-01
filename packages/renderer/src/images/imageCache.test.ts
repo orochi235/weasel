@@ -931,9 +931,9 @@ describe('the failed loads the image cache remembers', () => {
     __setImageLoaderForTests(async () => { throw new Error('unavailable'); });
     const still = new GLImageCache(webglDevice(createGLRecorder().gl));
     try {
-      still.beginFrame();
       const srcs = broken(300);
       for (const src of srcs) getImageBitmap(src);
+      still.beginFrame();
       await imageLoadsSettled();
       expect(srcs.filter((src) => imageStatus(src) === 'error')).toHaveLength(256);
     } finally {
@@ -947,8 +947,10 @@ describe('the failed loads the image cache remembers', () => {
     const busy = new GLImageCache(webglDevice(createGLRecorder().gl));
     try {
       const srcs = broken(300);
-      for (const src of srcs) getImageBitmap(src);
-      still.beginFrame();
+      still.withImageReads(() => {
+        for (const src of srcs) getImageBitmap(src);
+        still.beginFrame();
+      });
       await imageLoadsSettled();
       for (let i = 0; i < 4; i++) busy.beginFrame();
       getImageBitmap('other.png');
@@ -966,8 +968,10 @@ describe('the failed loads the image cache remembers', () => {
     const first = 'weasel-bitmap:elsewhere.1', second = 'weasel-bitmap:elsewhere.2';
     const bitmap = { width: 2, height: 2, close: vi.fn() } as unknown as ImageBitmap;
     try {
-      for (const src of [first, second, ...broken(300)]) getImageBitmap(src);
-      still.beginFrame();
+      still.withImageReads(() => {
+        for (const src of [first, second, ...broken(300)]) getImageBitmap(src);
+        still.beginFrame();
+      });
       await imageLoadsSettled();
       registerTextureAs(imagePatternTextureId(first), fakeBitmap());
       const unsubscribe = textureRegistry.subscribe(() => adoptBitmapSrc(second, bitmap));

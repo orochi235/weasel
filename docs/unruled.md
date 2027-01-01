@@ -12578,3 +12578,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   can paint while a smaller replacement loads if it fits the texture side limit.
 - 2026-12-31 (the ruling's direction, scour fix 2643): the page serves sized worker SVG requests at their
   exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
+- 2027-01-01 (the ruling's direction, scour fix 2643): a renderer owns the failed image reads of its latest
+  frame, including the command build inside its read scope. An unscoped read belongs to no frame.
