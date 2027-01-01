@@ -306,3 +306,20 @@ it('uses a supplied alias leaf for reads, relative edits, and resets', () => {
   held.reset([{ path: 'size', leaf }]);
   expect(reset).toHaveBeenCalledWith([{ path: 'size', leaf, value: 20 }], 'Size');
 });
+
+it('removes an explicit encoding of the default on reset', () => {
+  const leaf = {
+    kind: 'boolean', name: 'Visible', description: '', default: true,
+    encoding: { read: (held: unknown) => held !== 'hidden', write: (visible: boolean) => visible ? undefined : 'hidden' },
+  } as const;
+  const reset = vi.fn();
+  const selection = createSelectionSource({ leaves: { visible: leaf }, read: () => [true], write: () => {}, reset });
+  const write = vi.fn();
+  const values = createValuesSource({ name: 'Settings', children: { visible: leaf } }, () => ({ visible: true }), write);
+  for (const source of [selection, values]) {
+    expect(source.isAtReset?.('visible')).toBe(false);
+    source.reset(['visible']);
+  }
+  expect(reset).toHaveBeenCalledWith([{ path: 'visible', leaf, value: undefined }], 'Visible');
+  expect(write).toHaveBeenCalledWith('visible', undefined);
+});

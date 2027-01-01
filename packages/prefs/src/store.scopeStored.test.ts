@@ -229,3 +229,13 @@ it.each([false, true])('preserves stored null for an encoded scope with clearabl
     expect([s.get('gap', at('dark')), s.get('gap', at('light'))]).toEqual([null, undefined]);
   }
 });
+
+it('reads the default for an unreadable proposal before and after an option write', () => {
+  const { store } = make({
+    default: 10,
+    scopes: [{ selector: 'mode', overrides: { dark: { $by: 'retired', $in: {}, $else: 30 } } }],
+  }, byMode({}));
+  expect(store.get('gap', at('dark'))).toBe(10);
+  store.set('gap', 12, at('light'));
+  expect(store.get('gap', at('dark'))).toBe(10);
+});
