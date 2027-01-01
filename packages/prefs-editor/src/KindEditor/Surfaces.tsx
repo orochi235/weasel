@@ -12,7 +12,7 @@ export interface BenchSurfaceContext {
   leaf: PrefLeaf;
   /** The sample's repaired stored value, which may be empty or encoded. */
   value: unknown;
-  /** Write a new value, for every surface to show. */
+  /** Write a new value for every surface to show. Writes are dropped while disabled or read-only. */
   setValue(value: unknown): void;
   holds: ReadonlySet<BenchHold>;
   renderers?: Record<string, LeafRenderer>;

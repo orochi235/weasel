@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useReducer, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { historyKey } from '@weasel-js/core';
+import { historyKey, useLatest } from '@weasel-js/core';
 import { isPrefLeaf, prefObjectWithField, prefStoredReset, repairPrefValue, type PrefObject } from '@weasel-js/prefs';
 import {
   benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
-import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup } from '@weasel-js/ui';
+import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup, useControlAccess } from '@weasel-js/ui';
 import { AttributesPane } from '../PrefSchemaEditor/attributes/AttributesPane';
 import { EditorPrefsProvider, useEditorPrefs, useEditorSize, type PrefSchemaEditorPrefs } from '../PrefSchemaEditor/editorPrefs';
 import { useFieldDraft } from '../PrefSchemaEditor/useFieldDraft';
@@ -89,8 +89,10 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
       ? { leaf: made, sample: {}, stored: undefined }
       : { leaf: made }, changedKind ? undefined : 'attr');
   };
+  const access = useLatest(useControlAccess().state);
   const setValue = (v: unknown, field?: string) => doc.commit((before) => {
-    if (before.sample !== sample) return;
+    if (before.sample !== sample || access.current !== 'enabled'
+      || before.holds.includes('disabled') || before.holds.includes('readOnly')) return;
     if (field === undefined) return { stored: { value: v } };
     if (before.leaf.kind !== 'object') return;
     const current = before.stored ? before.stored.value : prefStoredReset(before.leaf);
