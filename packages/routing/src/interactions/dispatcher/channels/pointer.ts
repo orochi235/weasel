@@ -391,9 +391,25 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
     takeNativeHold: (e) => menus.heldFor(e).some((id) => hold.inPressView(() => recognizer.takeHold(id))),
-    cancelHeld() {
+    cancelHeld(reason = 'aborted') {
       claims.clearTaken();
-      for (const session of [...sessions.values()]) session.cancel();
+      const canceled = [...sessions];
+      for (const [id, session] of canceled) {
+        drop(id);
+        menus.ended(id);
+        session.cancel();
+      }
+      try {
+        recognizer.cancelAll((id, at, end) => {
+          routeAt(id, at.x, at.y);
+          end();
+        });
+      } finally {
+        for (const [id] of canceled) {
+          if (!sessions.has(id)) routeRelease(id);
+          opts.endsBy?.(id, reason);
+        }
+      }
     },
     cancel: (id) => { sessions.get(id)?.cancel(); },
     capture(id) {
