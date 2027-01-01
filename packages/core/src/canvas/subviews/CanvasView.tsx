@@ -237,7 +237,9 @@ export function CanvasView(props: CanvasViewProps): null {
     (slot, stack) => registry?.surface()?.paintsChrome?.(slot, stack ?? stackNow()) ?? true,
     [registry, stackNow],
   );
-  useInsertionEffect(() => { helpersRef.current = { ...helpers, paintsChrome }; });
+  useInsertionEffect(() => {
+    helpersRef.current = { ...helpers, paintsChrome, getSceneLayerRanks: layerGate.layerRanks };
+  });
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 

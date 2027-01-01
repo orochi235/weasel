@@ -28,6 +28,7 @@ import type { NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
 import { clipCarrier, copyCarrier } from '../picking/planeClips';
 import { ghostPathReader } from './ghostPaths';
+import type { CanvasViewHelpers } from '../viewWiring/useViewHelpers';
 import { sceneLayerKey } from '../sceneView/sceneLayerPaint';
 import { paintCtxFor } from '../sceneSlot/sceneSlotWalk';
 import { wrapNodeOutput } from '../sceneSlot/wrapNodeOutput';
@@ -87,8 +88,11 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
   let layers: GhostCtx<Node<TData, TLayer, TPose>, TPose>['layers'] = scene.layers;
   if (gate !== null) {
     const visible = scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) }));
-    if (gate.layerRank) {
-      const ranked = visible.map((layer) => ({ layer, rank: gate.layerRank!(layer.id) ?? Infinity }));
+    const getRanks = (data as Partial<CanvasViewHelpers<unknown>> | null | undefined)?.getSceneLayerRanks;
+    const ranks = getRanks?.();
+    const rankOf = ranks ? (id: string) => ranks.get(id) : getRanks ? undefined : gate.layerRank;
+    if (rankOf) {
+      const ranked = visible.map((layer) => ({ layer, rank: rankOf(layer.id) ?? Infinity }));
       ranked.sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank);
       layers = ranked.map(({ layer }) => layer);
     } else layers = visible;

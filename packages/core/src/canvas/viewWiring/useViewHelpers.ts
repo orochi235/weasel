@@ -97,6 +97,8 @@ export interface CanvasViewHelpers<TPose> {
    */
   getIsVisible(): (id: string) => boolean;
   paintsChrome?: NonNullable<import('../subviews/viewRegistry').SurfaceHandle['paintsChrome']>;
+  /** The scene layer ranks when this view changes their document order. */
+  getSceneLayerRanks?: () => ReadonlyMap<string, number> | null;
 }
 
 /**

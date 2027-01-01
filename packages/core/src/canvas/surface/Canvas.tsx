@@ -144,7 +144,10 @@ function CanvasInner<TPose>(
     drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
     chromeColor: chrome.color,
   });
-  const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, paintsChrome, getDebug: () => debugSink, canvasKey, viewId: null };
+  const helpersForLayers: CanvasHelpers<TPose> = {
+    ...viewHelpers, paintsChrome, getDebug: () => debugSink, canvasKey, viewId: null,
+    ...(layerGate ? { getSceneLayerRanks: layerGate.layerRanks } : {}),
+  };
 
   const layersWithDebug = useComposedLayers(layers, {
     ...above, extrasRef, extrasVersion,
