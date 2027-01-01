@@ -171,13 +171,22 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
   live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
-  `c0756cad9e` (batch 31d, the undo entry) was pushed that way.
-- **Sent to it for batch 31e:** ui `Bar`'s center line (f32ffd4399, leave that commit as it is) and the hotkey holds (e12b099cad). Their calls are in `docs/unruled.md`.
-  When 31e lands and its runs check out, push it.
-- **The WGSL parser** is on `todo/wgsl-parser` (worktree `.worktrees/todo-agent`), written by an agent: 3c0cd9591f, 721ef1a80c, 72ff26b881. Read the agent's diff against its
-  eleven scenarios, then send the tip for the next batch. It was not sent, and its diff has not been reviewed.
-- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing else is started. Ones that looked self-contained: the theme editor's Inspect shorthand,
-  CSF `useArgs` counts, the loupe's Token chain, paint kind program scope. Clock D42 waits on a blits release.
+  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way. `todo/wgsl-parser` is merged and can be deleted.
+- **Ready on `todo/2026-12-31`, not yet sent for a batch:** the theme editor's Inspect reading lost shorthands from the sheet's source (496edb9d80) and letting `unset`
+  inherit (05589f8644), and the loupe's Token chain (fe0f42e8d1). Their tests, the root typecheck, forge's own typecheck, and its `check:unnameable` passed on the fleet.
+  Not run on them: `check:engine-boundary` and `check:part-caches` (the chain moved a `createPart`, and `cssWritten.ts` adds a module-level WeakMap). Run both, then send the tip.
+- **Do first, found and not filed:** the Token chain misses a rule like `background: var(--wzl-bg); background-size: cover`, because Chromium gives no text for the
+  longhands of a `var()` shorthand that a later longhand partly overrides (`declaredIn` in `tokenChain.ts` reads an empty value and drops the rule). By reading the code;
+  no test shows it yet. Inspect's fix, `writtenIn` in `apps/theme-editor/src/theme/cssWritten.ts`, reads the sheet's source; it has to move somewhere both forge and the
+  app can import, which was not chosen.
+- **An agent is on "Scope a paint kind's shader programs to its registration"** in `.worktrees/todo-agent`, branch `todo/paint-kind-programs`, cut from the WGSL branch. It has
+  commits and was still running its checks (job `paint-kind-programs-checks` had failed once) when this was written. Its report arrives as a task notification; if none
+  comes, read `git log main..todo/paint-kind-programs` and the untracked files there. Review its diff before sending it. Its TODO entry is retired on its own branch.
+- **Next after those:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing else is started. CSF `useArgs` counts looked self-contained, and so did the
+  preference leaf of an undeclared kind. Clock D42 waits on a blits release.
+- Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
+- `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
+  keep file edits in a command of their own.
 - This worktree has no built packages, so no dev server starts in it. Browser work goes through a `*.browser.test.tsx` on the fleet with `--out` for screenshots, about a minute a run.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
