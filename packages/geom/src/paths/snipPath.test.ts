@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PolygonPath } from '../path';
-import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
+import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { pathFromD } from './pathFromD';
 import { snipPathAt } from './snipPath';
 
@@ -125,4 +125,14 @@ it('keeps short surviving runs in the source frame', () => {
   const path = { ...pathFromD('M0 0 H1'), coords: new Float32Array([0, 0, 1e6, 0]) };
   const result = snipPathAt(path, [pathFromD('M0.01 -1 V1 M10 -1 V1')], { x: 5, y: 0 })!;
   expect(coords(result.path)).toEqual([0, 0, Math.fround(0.01), 0, 10, 0, 1e6, 0]);
+});
+
+it('snips a quadratic as a quadratic even when another contour has corners', () => {
+  const path: PolygonPath = {
+    ...pathFromD('M0 0 Q10 10 20 0 M40 0 H60 V20 H40 Z'),
+    corners: [null, null, { shape: 'round', radius: 4 }],
+  };
+  const result = snipPathAt(path, [pathFromD('M10 -5 V10')], { x: 5, y: 4 })!;
+  expect(cmds(result.removed)).toEqual([PATH_M, PATH_Q]);
+  expect(cmds(result.path).slice(0, 2)).toEqual([PATH_M, PATH_Q]);
 });
