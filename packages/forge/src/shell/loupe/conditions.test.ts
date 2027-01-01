@@ -148,6 +148,15 @@ describe('describeLens', () => {
     expect(describeLens(OPPOSITE, lab('sepia'), { config: {} }, false)).toBe("Opposite mode: no opposite for 'sepia'");
   });
 
+  it('resolves opposite mode using the theme declared by the story', () => {
+    const own = lab('light');
+    own.declarations = { ...DECLARATIONS, mode: {
+      ...MODE,
+      opposite: (_, globals) => globals.theme === 'ink' ? 'dark' : undefined,
+    } };
+    expect(describeLens(OPPOSITE, own, { config: {}, storyGlobals: { theme: 'ink' } }, false)).toBe('Opposite mode');
+  });
+
   it("names the story's own mode, which a copy keeps, over the toolbar's", () => {
     const story = { config: {}, storyGlobals: { mode: 'dark' } };
     expect(describeLens(OPPOSITE, lab('sepia'), story, false)).toBe('Opposite mode: the story declares mode=dark');

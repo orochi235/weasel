@@ -13,7 +13,11 @@ it('keeps the attributes splitter and pane width in sync in a narrow editor', ()
   const width = () => pane?.getBoundingClientRect().width;
   const initial = width();
   expect(width()).toBe(Number(handle.getAttribute('aria-valuenow')));
-  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  const { left, top } = handle.getBoundingClientRect();
+  const press = { pointerId: 1, button: 0, buttons: 1, clientX: left + 1, clientY: top + 5 };
+  fireEvent.pointerDown(handle, press);
+  fireEvent.pointerMove(document, { ...press, clientX: press.clientX + 30 });
+  fireEvent.pointerUp(document, { ...press, buttons: 0, clientX: press.clientX + 30 });
   expect(width()).toBeGreaterThan(initial ?? 0);
   expect(width()).toBe(Number(handle.getAttribute('aria-valuenow')));
 });

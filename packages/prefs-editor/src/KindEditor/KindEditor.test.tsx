@@ -28,6 +28,16 @@ describe('KindEditor', () => {
     expect(card('Node properties').getByRole('textbox', { name: 'Sample string' })).toHaveValue('hello');
   });
 
+  it('publishes each committed inspector edit while the bench coalesces undo', () => {
+    renderWithIcons(<KindEditor startOn="string" />);
+    const panel = card('Node properties').getByRole('textbox', { name: 'Sample string' });
+    const bar = card('Bar').getByRole('textbox', { name: 'Sample string' });
+    for (const value of ['one', 'two', 'three']) {
+      settle(panel, value);
+      expect(bar).toHaveValue(value);
+    }
+  });
+
   it('keeps redo after synchronizing the inspector with undo', () => {
     renderWithIcons(<KindEditor startOn="string" />);
     const input = card('Preferences form').getByRole('textbox', { name: 'Sample string' });
@@ -110,6 +120,7 @@ describe('KindEditor', () => {
     fireEvent.click(states.getByText('Read-only'));
     act(() => write?.(4));
     expect(card('Native control').getByRole('status')).toHaveTextContent('3');
+    fireEvent.click(states.getByText('Read-only'));
     fireEvent.click(kinds('Built in').getByText('string'));
     act(() => write?.(5));
     expect(card('Preferences form').getByRole('textbox', { name: 'Sample string' })).toHaveValue('');
@@ -129,15 +140,13 @@ describe('KindEditor', () => {
   });
 
   it('lets a host control claim the history key before the bench', () => {
-    const bar = <button data-claim="true" onKeyDown={(event) => { if (event.target === event.currentTarget && event.currentTarget.dataset.claim === 'true') event.preventDefault(); }}>Host</button>;
+    const bar = <><button onKeyDown={(event) => event.preventDefault()}>Claim undo</button><button>Pass undo</button></>;
     renderWithIcons(<KindEditor startOn="string" bar={bar} />);
     const field = card('Preferences form').getByRole('textbox', { name: 'Sample string' });
     settle(field, 'hello');
-    const host = screen.getByRole('button', { name: 'Host' });
-    fireEvent.keyDown(host, { key: 'z', ...MOD });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Claim undo' }), { key: 'z', ...MOD });
     expect(field).toHaveValue('hello');
-    delete host.dataset.claim;
-    fireEvent.keyDown(host, { key: 'z', ...MOD });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Pass undo' }), { key: 'z', ...MOD });
     expect(field).toHaveValue('');
   });
 
