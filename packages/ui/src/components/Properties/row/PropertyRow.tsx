@@ -219,26 +219,27 @@ function useRowLabelTarget(
   htmlFor: string | undefined,
 ): { target: string | null | undefined; claim?: (id: string | null) => () => void; arrived?: () => void } {
   const { target, claim, arrived, labelRef } = useLabelTarget(htmlFor ?? '');
-  const holds = (): boolean => {
-    if (!row || htmlFor === undefined || !row.isConnected) return false;
-    const el = targetOf(row, htmlFor);
-    return !!el && row.contains(el);
-  };
+  const holds = rowHoldsId(row, htmlFor);
   // Read from the tree as last committed, which a claim re-renders the row after. A control taking or dropping the row's
   // id with no claim to tell of it re-renders the row through the watch.
   const [, setSeen] = useState(false);
   useLayoutEffect(() => {
     if (!row || htmlFor === undefined) return undefined;
-    const watch = new MutationObserver(() => {
-      const el = targetOf(row, htmlFor);
-      setSeen(!!el && row.contains(el));
-    });
+    const read = () => setSeen(rowHoldsId(row, htmlFor));
+    read();
+    const watch = new MutationObserver(read);
     watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
     return () => watch.disconnect();
   }, [row, htmlFor]);
   useLayoutEffect(() => labelRef(row), [labelRef, row]);
   if (htmlFor === undefined) return { target: undefined };
-  return { target: holds() ? htmlFor : target, claim, arrived };
+  return { target: holds ? htmlFor : target, claim, arrived };
+}
+
+function rowHoldsId(row: HTMLElement | null, id: string | undefined): boolean {
+  if (!row || id === undefined || !row.isConnected) return false;
+  const el = targetOf(row, id);
+  return el !== null && row.contains(el);
 }
 
 /**
