@@ -61,8 +61,8 @@ export type ShaderLanguage = 'glsl' | 'wgsl';
 /** One language's stages of a program. No `vert` means the kit's default vertex shader.
  *  A whole WGSL module in `frag` declares its own vertex entry point and takes no `vert`. */
 export interface ShaderSource {
-  vert?: string;
-  frag: string;
+  readonly vert?: string;
+  readonly frag: string;
 }
 
 /**
@@ -78,8 +78,8 @@ export interface ShaderSource {
  * `fn fragment`.
  */
 export type ProgramSource =
-  | { glsl: ShaderSource; wgsl?: ShaderSource }
-  | { glsl?: ShaderSource; wgsl: ShaderSource };
+  | { readonly glsl: ShaderSource; readonly wgsl?: ShaderSource }
+  | { readonly glsl?: ShaderSource; readonly wgsl: ShaderSource };
 
 /** The authored WGSL behind a generated paint program. */
 export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
