@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Tabs, TabList, Tab, TabPanel } from '@weasel-js/ui/components/Tabs';
@@ -79,4 +79,76 @@ test('a vertical tab bevel opens toward the panel when CSS sets RTL', () => {
   expect(face.clipPath).toBe('content-box');
   expect(face.paddingLeft).toBe('8px');
   expect(face.paddingRight).toBe('0px');
+});
+
+
+test.each([
+  { writingMode: 'vertical-rl', orientation: 'horizontal', aria: 'vertical', key: 'ArrowDown' },
+  { writingMode: 'vertical-lr', orientation: 'horizontal', aria: 'vertical', key: 'ArrowDown' },
+  { writingMode: 'vertical-rl', orientation: 'vertical', aria: 'horizontal', key: 'ArrowLeft' },
+  { writingMode: 'vertical-lr', orientation: 'vertical', aria: 'horizontal', key: 'ArrowRight' },
+] as const)('follows $writingMode in a $orientation tab set', ({ writingMode, orientation, aria, key }) => {
+  render(
+    <div style={{ writingMode }}>
+      <Tabs orientation={orientation}>
+        <TabList aria-label="Flow">
+          <Tab id="a">A</Tab>
+          <Tab id="b">B</Tab>
+          <Tab id="c">C</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+        <TabPanel id="b">panel-b</TabPanel>
+        <TabPanel id="c">panel-c</TabPanel>
+      </Tabs>
+    </div>,
+  );
+  const list = listNamed('Flow');
+  expect(list).toHaveAttribute('aria-orientation', aria);
+  const style = getComputedStyle(list);
+  const face = getComputedStyle(screen.getByRole('tab', { name: 'A' }), '::before');
+  if (orientation === 'horizontal') {
+    expect(style.borderBlockEndWidth).toBe('1px');
+    expect(face.paddingBlockEnd).toBe('8px');
+  } else {
+    expect(style.borderInlineEndWidth).toBe('1px');
+    expect(face.paddingInlineEnd).toBe('8px');
+  }
+  const first = screen.getByRole('tab', { name: 'A' });
+  first.focus();
+  fireEvent.keyDown(first, { key });
+  expect(screen.getByRole('tab', { name: 'B' })).toHaveFocus();
+  expect(screen.getByRole('tab', { name: 'B' })).toHaveAttribute('aria-selected', 'true');
+});
+
+test.each(['inside', 'outside'])('lays the whole tab set out horizontally with the curve %s it', (where) => {
+  const list = <TabList aria-label="Curve"><Tab id="a">A</Tab><Tab id="b">B</Tab></TabList>;
+  const tabs = <Tabs orientation="vertical" data-testid="tabs">
+    {where === 'inside' ? <Along arc={{ start: 300, end: 60 }}>{list}</Along> : list}
+    <TabPanel id="a">panel-a</TabPanel>
+    <TabPanel id="b">panel-b</TabPanel>
+  </Tabs>;
+  render(
+    <div className="orientation-box">
+      {where === 'outside' ? <Along arc={{ start: 300, end: 60 }}>{tabs}</Along> : tabs}
+    </div>,
+  );
+  expect(listNamed('Curve')).toHaveAttribute('aria-orientation', 'horizontal');
+  expect(getComputedStyle(screen.getByTestId('tabs')).flexDirection).toBe('column');
+});
+
+test('updates the list axis when CSS changes the writing mode without a render', async () => {
+  const { container } = render(
+    <div>
+      <Tabs>
+        <TabList aria-label="Flow"><Tab id="a">A</Tab><Tab id="b">B</Tab></TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+        <TabPanel id="b">panel-b</TabPanel>
+      </Tabs>
+    </div>,
+  );
+  const list = listNamed('Flow');
+  expect(list).toHaveAttribute('aria-orientation', 'horizontal');
+  await new Promise(requestAnimationFrame);
+  (container.firstElementChild as HTMLElement).style.writingMode = 'vertical-rl';
+  await expect.poll(() => list.getAttribute('aria-orientation')).toBe('vertical');
 });

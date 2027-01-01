@@ -12936,3 +12936,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D154): A multiple selection's
   preview and commit report the selected values and the values still mixed. A step that sets a value on or off
   clears that value from the mixed list, including when it was already absent from the list of selected values.
+
+## Tab list layout and navigation (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D139, D156, D149): A curved
+  tab list uses horizontal layout and keyboard navigation for the whole tab set, even when the curve starts inside
+  it. Straight tabs follow the page's writing mode for the panel edge, markers, bevel, and keyboard navigation.
