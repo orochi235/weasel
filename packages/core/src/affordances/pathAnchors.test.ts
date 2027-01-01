@@ -31,7 +31,7 @@ describe('createPathAnchorAffordances', () => {
   it('records the path as the dep gave it at the press, not as carried into the camera', () => {
     const own = pathFromD('M0 0 L50 0');
     const [, , anchors] = createPathAnchorAffordances(() => ({
-      editingId: 'p', getPose: () => LINE, getEditablePath: () => own,
+      editingId: 'p', getPose: () => own,
     }));
     const [region] = anchors!.regions({ selection: ['p'] } as unknown as ChromeState, AT_ONE);
     expect(region!.bind().initialScratch).toEqual({ targetId: 'p', anchorIndex: 0, part: 'anchor', pressedPath: own });
@@ -42,9 +42,9 @@ describe('segments of a cornered path', () => {
   const round = { shape: 'round' as const, radius: 10 };
   const cornered = { ...pathFromD('M0 0 L100 0 L100 100'), corners: [null, round, null] };
   const outline = pathFromD('M0 50 L100 50');
-  const pressed = (valid: boolean) => {
+  const pressed = (valid: boolean, drawn = outline) => {
     const [segments] = createPathAnchorAffordances(() => ({
-      editingId: 'p', getPose: () => cornered, getOutline: () => outline,
+      editingId: 'p', getPose: () => cornered, getOutline: () => drawn,
       getNode: () => ({ pose: cornered, data: { representation: { kind: 'form', valid } } }),
       extensions: [{
         id: 'form',
@@ -55,9 +55,10 @@ describe('segments of a cornered path', () => {
     return region!.shape.kind === 'outline' ? region!.shape.path : null;
   };
 
-  it('press the drawn outline while a representation applies, and the cornered path once it does not', () => {
+  it('presses the supplied outline with and without an active representation', () => {
     expect(pressed(true)).toBe(outline);
-    expect(pressed(false)).toEqual(drawnSegmentOutline(cornered));
+    expect(pressed(false)).toBe(outline);
+    expect(pressed(false, cornered)).toEqual(drawnSegmentOutline(cornered));
   });
 });
 
