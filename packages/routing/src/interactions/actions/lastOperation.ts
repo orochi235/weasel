@@ -296,9 +296,10 @@ export class LastOperationKeeper implements LastOperationStore {
       // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
       const watch = stack ? watchEntry(stack, () => inside > 0) : null;
       const uiDriven = ctx.params !== undefined;
-      let driven = uiDriven ? invokedParams(action, ctx.params) : undefined;
+      let driven: Record<string, unknown> | undefined;
       let handle: OngoingHandle;
       try {
+        driven = uiDriven ? invokedParams(action, ctx.params) : undefined;
         handle = within(() => driven
           ? withResolvedParams(action, driven, (params) => invoker.start({ ...ctx, params }, opts))
           : invoker.start(ctx, opts));
