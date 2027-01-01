@@ -91,9 +91,9 @@ export function composeOrderedLayers(
     if (slot === 'scene' && sceneLayers) {
       emitBefore('scene');
       for (const sl of sceneLayers) {
-        emitBefore(sl.key);
+        if (sl.key !== slot) emitBefore(sl.key);
         out.push(sl.layer);
-        emitAfter(sl.key);
+        if (sl.key !== slot) emitAfter(sl.key);
       }
       emitAfter('scene');
       continue;

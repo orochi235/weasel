@@ -64,6 +64,15 @@ describe('composeOrderedLayers', () => {
     ]);
   });
 
+  it('anchors after the whole scene when its base uses the slot key', () => {
+    const out = composeOrderedLayers(
+      { over: { layer: L('over'), after: 'scene' } },
+      {},
+      [{ key: 'scene', layer: L('base') }, { key: 'scene:ink', layer: L('ink') }],
+    );
+    expect(out.map((layer) => layer.id)).toEqual(['base', 'ink', 'over']);
+  });
+
   it('split scene: a custom can anchor between two scene layers', () => {
     const out = composeOrderedLayers(
       { overlays: { layer: L('overlays'), before: 'scene:plantings' } },
