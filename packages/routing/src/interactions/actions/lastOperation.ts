@@ -7,14 +7,14 @@
  */
 import type { History } from '@weasel-js/history';
 import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
-import { createEmitter, getOwn, setOwn } from '@weasel-js/registry';
+import { createEmitter, setOwn } from '@weasel-js/registry';
 import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { actionTunings, invokedParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
 import { immediateOrigin, originOf, type InvocationOrigin, type PressScope } from './pressScope';
 import { handleWith } from './handleWith';
 import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
-import { formValues, leavesOf, withValues } from './lastOperationValues';
+import { formValueAt, formValues, leavesOf, withValues } from './lastOperationValues';
 
 /** One operation that can still be adjusted. */
 export interface LastOperation {
@@ -170,7 +170,7 @@ export class LastOperationKeeper implements LastOperationStore {
       return false;
     }
     const merged = { ...held.op.values, ...patch };
-    const values = formValues(held.op.schema, (path) => getOwn(merged, path));
+    const values = formValues(held.op.schema, (path) => formValueAt(merged, path));
     this.busy = true;
     let clean = true;
     let ran = true;
