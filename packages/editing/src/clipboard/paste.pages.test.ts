@@ -1,6 +1,6 @@
 /** A paste in a paged scene: the pasted roots go on the page under the paste's anchor. */
 import { describe, expect, it } from 'vitest';
-import { sceneToAdapter } from '@weasel-js/core';
+import { insertSite, sceneToAdapter } from '@weasel-js/core';
 import { ON_PAGEForTests as ON_PAGE, PAGE_BForTests as PAGE_B, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { pageRunOf, asNodeId, type RectPose } from '@weasel-js/core/engine';
 import { materializePaste } from './materializePaste';
@@ -154,14 +154,15 @@ describe('materializePaste in a paged scene', () => {
 
 it.each([false, true])('pastes on the page under the camera-world point, pasteboard %s', (pasteboard) => {
   const { scene } = pagedScene({ pasteboard });
-  const adapter = sceneToAdapter(scene, {
-    planeOf: () => () => ({ scale: { x: 1, y: 1 }, offset: { x: -300, y: 0 } }),
-  });
+  const planeOf = () => ({ scale: { x: 1, y: 1 }, offset: { x: -300, y: 0 } });
+  const dropPoint = { x: 450, y: 20 };
+  const adapter = sceneToAdapter(scene, { planeOf: () => planeOf });
   const pasted = materializePaste(adapter as never, adapter.snapshotSelection([ON_PAGE]), {
-    currentSelection: [], dropPoint: { x: 450, y: 20 },
+    currentSelection: [], dropPoint,
   })!;
   scene.applyBatch(pasted.ops, 'Paste', adapter as never);
   const node = scene.get(asNodeId(pasted.newIds[0]!))!;
   expect(node.parent).toBe(PAGE_B);
+  expect(node.parent).toBe(insertSite(scene as never, { at: dropPoint, planeOf }).parent);
   expect(node.pose).toMatchObject({ x: 40, y: 20 });
 });
