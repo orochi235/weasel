@@ -180,19 +180,19 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   input.addEventListener('blur', onBlur);
   element.addEventListener('focus', onElementFocus);
   const unfocus = hud.subscribeFocus(follow);
-  follow(hud.focused);
-
-  return {
-    input,
-    detach() {
-      unfocus();
+  const detach = () => {
+    unfocus();
+    try {
       source?.off();
+    } finally {
       source = null;
       element.removeEventListener('focus', onElementFocus);
       release();
       input.remove();
-    },
+    }
   };
+  try { follow(hud.focused); } catch (err) { detach(); throw err; }
+  return { input, detach };
 }
 
 /**

@@ -3,7 +3,7 @@ import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { isFocusable, type Widget } from './widget';
 import { createFocusState } from './focusState';
-import type { HudHost } from './host';
+import { onHostRelease, type HudHost } from './host';
 import { createRect, type RectOptions, type RectWidget } from './widgets/rect';
 import { createText, type TextOptions, type TextWidget } from './widgets/text';
 import { createImage, type ImageOptions, type ImageWidget } from './widgets/image';
@@ -189,10 +189,20 @@ export function createHud(): Hud {
     unbind() {
       if (!host || leaving) return;
       leaving = true;
-      try { focus.set(null, false); } finally { leaving = false; }
-      hostFrameSub?.();
-      hostFrameSub = null;
-      host = null;
+      const release = onHostRelease.get(host);
+      try {
+        focus.set(null, false);
+      } finally {
+        try {
+          hostFrameSub?.();
+        } finally {
+          hostFrameSub = null;
+          try { release?.(); } finally {
+            host = null;
+            leaving = false;
+          }
+        }
+      }
     },
     subscribeFrame(fn) {
       const off = frameSubs.subscribe(fn);

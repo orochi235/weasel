@@ -1,4 +1,5 @@
 import { isPrimaryPress } from '@weasel-js/gestures';
+import { cleanupScope } from './cleanup';
 import type { Hud } from './hud';
 import { isFocusable, type HudKeyEvent, type Widget } from './widget';
 import { hideVisually, mirrorFocusedTree } from './accessibleMirror';
@@ -79,46 +80,45 @@ export function wireFocus(
   };
 
   const leave = () => { origin = null; hud.focus(null); };
-  // Keys and DOM focus on the hidden input a widget's text edit types through count as the canvas's.
-  const text = wireTextInput(element, hud, { canHold, keydown: onKeyDown, keyup: onKeyUp, blur: leave });
-  // A window switch blurs the canvas but leaves it the document's active element, and the browser refocuses it on return.
-  const onBlur = (e: FocusEvent) => {
-    if (e.relatedTarget !== text.input && !holdsFocus(element)) leave();
-  };
+  const scope = cleanupScope();
+  try {
+    const text = wireTextInput(element, hud, { canHold, keydown: onKeyDown, keyup: onKeyUp, blur: leave });
+    scope.add(text.detach);
+    // A window switch blurs the canvas but leaves it the document's active element.
+    const onBlur = (e: FocusEvent) => {
+      if (e.relatedTarget !== text.input && !holdsFocus(element)) leave();
+    };
 
-  const region = createLiveRegion(element.ownerDocument);
-  const announce = () => {
-    // A widget hidden or disposed since it took focus, or whose whole HUD is hidden, gives it up here, which clears
-    // its mirror and text input.
-    liveFocused();
-    const name = hud.focused?.accessibleName ?? '';
-    if (region.textContent !== name) region.textContent = name;
-  };
-  const unsubscribe = hud.subscribeFocus((w) => {
-    if (w) origin = null;
-    region.textContent = w?.accessibleName ?? '';
-  });
-  // A widget's change, a button's new label among them, is drawn on the next frame; its name is read there too.
-  const unannounce = hud.subscribeFrame(announce);
-  const unmirror = mirrorFocusedTree(element, hud);
-  // For a widget focused before the HUD had a canvas: a canvas that is not painting gives no frame to say it on.
-  announce();
+    const region = createLiveRegion(element.ownerDocument);
+    scope.add(() => region.remove());
+    const announce = () => {
+      liveFocused();
+      const name = hud.focused?.accessibleName ?? '';
+      if (region.textContent !== name) region.textContent = name;
+    };
+    scope.add(hud.subscribeFocus((w) => {
+      if (w) origin = null;
+      region.textContent = w?.accessibleName ?? '';
+    }));
+    scope.add(hud.subscribeFrame(announce));
+    scope.add(mirrorFocusedTree(element, hud));
+    announce();
 
-  element.addEventListener('pointerdown', onPointerDown);
-  element.addEventListener('keydown', onKeyDown);
-  element.addEventListener('keyup', onKeyUp);
-  element.addEventListener('blur', onBlur);
-  return () => {
-    element.removeEventListener('pointerdown', onPointerDown);
-    element.removeEventListener('keydown', onKeyDown);
-    element.removeEventListener('keyup', onKeyUp);
-    element.removeEventListener('blur', onBlur);
-    unsubscribe();
-    unannounce();
-    unmirror();
-    text.detach();
-    region.remove();
-  };
+    element.addEventListener('pointerdown', onPointerDown);
+    element.addEventListener('keydown', onKeyDown);
+    element.addEventListener('keyup', onKeyUp);
+    element.addEventListener('blur', onBlur);
+    scope.add(() => {
+      element.removeEventListener('pointerdown', onPointerDown);
+      element.removeEventListener('keydown', onKeyDown);
+      element.removeEventListener('keyup', onKeyUp);
+      element.removeEventListener('blur', onBlur);
+    });
+    return scope.close;
+  } catch (err) {
+    scope.close();
+    throw err;
+  }
 }
 
 /** A polite live region, visually hidden, that names the focused widget. A widget that has

@@ -151,10 +151,10 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
   };
 
   const unfocus = hud.subscribeFocus(follow);
-  follow(hud.focused);
-  return () => {
+  const detach = () => {
     unfocus();
-    unsubscribe?.();
-    clear();
+    try { unsubscribe?.(); } finally { clear(); }
   };
+  try { follow(hud.focused); } catch (err) { detach(); throw err; }
+  return detach;
 }

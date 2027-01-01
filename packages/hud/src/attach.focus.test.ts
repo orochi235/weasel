@@ -434,3 +434,61 @@ describe('assistive tech', () => {
     expect(region()).toBeNull();
   });
 });
+
+describe('attachment ownership', () => {
+  it('leaves no layer, region, or bound host when reading initial accessibility fails', () => {
+    const other = createHud();
+    const canvas = stubCanvas(el);
+    const w = box('broken', 0, [], {
+      accessibleTree: { read: () => { throw new Error('read failed'); }, subscribe: () => () => {} },
+    }).w;
+    other.add(w);
+    other.focus(w);
+    const regions = document.querySelectorAll('[data-weasel-hud="focus"]').length;
+    expect(() => attachHud(canvas, other, { font: 'sans-serif' })).toThrow('read failed');
+    expect(canvas._layer).toBeUndefined();
+    expect(other.attached).toBe(false);
+    expect(document.querySelectorAll('[data-weasel-hud="focus"]')).toHaveLength(regions);
+  });
+
+  it('reserves the host while the initial focus is being cleared', () => {
+    const other = createHud();
+    const hidden = stubCanvas(el);
+    hidden.shown = false;
+    const replacement = stubCanvas();
+    let rebound = false;
+    const w = box('focused', 0, [], {
+      onFocusChange(focused) {
+        if (focused) return;
+        try {
+          attachHud(replacement, other, { font: 'sans-serif' });
+          rebound = true;
+        } catch {
+          // The first attachment still owns the HUD during this callback.
+        }
+      },
+    }).w;
+    other.add(w);
+    other.focus(w);
+    const end = attachHud(hidden, other, { font: 'sans-serif' });
+    try {
+      expect(rebound).toBe(false);
+      expect(replacement._layer).toBeUndefined();
+    } finally {
+      end();
+    }
+  });
+
+  it('cannot unbind the new host through an old detach function', () => {
+    const next = stubCanvas();
+    hud.unbind();
+    const end = attachHud(next, hud, { font: 'sans-serif' });
+    try {
+      detach();
+      expect(hud.attached).toBe(true);
+      expect(next._layer).toBeDefined();
+    } finally {
+      end();
+    }
+  });
+});
