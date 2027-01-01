@@ -193,6 +193,7 @@ export function regionPickQuery(
   const meetsClipped = clippedRegionTest(r);
   // Null for a node that draws nothing, which has no box to test: `boundsOfPath` would put one at the origin.
   const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
+    if (derived === null) return null;
     const g = poseDescriptorForNode(descriptor, node);
     const box = derived ? derivedWorldBounds(derived, pose) : regionBoundsOf(node, pose, g);
     const overflow = includeOverflow

@@ -1,3 +1,4 @@
+import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 /**
  * The pick index rebuilds when anything it boxed from can have changed, and
  * not otherwise.
@@ -47,6 +48,32 @@ let drops: (() => void)[] = [];
 afterEach(() => {
   for (const drop of drops) drop();
   drops = [];
+});
+
+it('passes an absent path to an ordinary custom outline clip and an empty result to a derivation', () => {
+  const seen: Array<unknown> = [];
+  drops.push(registerNodeShape<{ custom?: boolean }, Box>({
+    id: 'test:container-outline', matches: (node) => node.data?.custom === true, paint: () => [],
+    silhouette: (_node, _pose, ctx) => {
+      seen.push(ctx?.derivedPath);
+      return ctx?.derivedPath === undefined ? rectPath(0, 0, 10, 10) : null;
+    },
+  }));
+  const scene = sceneWith({ x: 0, y: 0, width: 30, height: 30 }, { kind: 'group', clip: 'outline', data: { custom: true } });
+  const child = asNodeId('child');
+  scene.add({ id: child, parent: A, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 30, height: 30 }, data: null });
+  const group = scene.get(A)!;
+  const clip = sceneClipOf(scene);
+  expect(clip(group, group.pose)).toEqual(rectPath(0, 0, 10, 10));
+  expect(pick(scene, at(4, 4))).toEqual([child]);
+  expect(pick(scene, at(18, 18))).toEqual([]);
+  expect(pick(scene, regionPick(rectRegion({ x: 16, y: 16, width: 2, height: 2 }), 'intersect', AUTO_POSE_DESCRIPTOR))).toEqual([]);
+  expect(seen).toEqual([undefined]);
+
+  scene.update(A, { dependsOn: 'children', derivePath: () => null });
+  expect(scenePickSource(scene).derivedPathOf?.(scene.get(A)! as never)).toBeNull();
+  clip(scene.get(A)!, group.pose);
+  expect(seen.at(-1)).toBeNull();
 });
 
 describe('a silhouette past the pose box', () => {

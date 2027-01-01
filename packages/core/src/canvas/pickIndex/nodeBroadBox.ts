@@ -70,7 +70,7 @@ const plainCtx = createPart((shapes: NodeShapes) => Object.freeze({ scale: 1, sh
 export function nodeBroadBox(
   node: object & { readonly kind?: string },
   pose: unknown,
-  derived: Path | null | undefined,
+  derived: Path | undefined,
   inherited: InheritedPaint | undefined,
   descriptor: PoseDescriptor<unknown>,
   out: Box2,

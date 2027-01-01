@@ -14,6 +14,7 @@ import { asNodeId } from 'core/scene/types';
 import { definesFrame, derivedDepOf, effectivePose } from 'core/scene/posing/effectivePose';
 import { composesFrames, composeWorldPose, type PoseAdapter } from 'core/scene/posing/composeFrame';
 import { viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { resolveDerivedPath } from 'core/scene/derived/derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeState/nodeMemo';
@@ -81,9 +82,9 @@ function sceneOverridePathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: ToPose<TData, TLayer, TPose>,
 ): (node: Node<TData, TLayer, TPose>) => Path | undefined {
-  if (toPose === undefined) return (node) => scene.overrides.read(node.id)?.path;
+  if (toPose === undefined) return (node) => scene.overrides?.read(node.id)?.path;
   return (node) => {
-    const path = scene.overrides.read(node.id)?.path;
+    const path = scene.overrides?.read(node.id)?.path;
     if (path === undefined) return undefined;
     const shown = shownNode(scene, node);
     return carryBoxPath(path, shown.pose, toPose(shown));
@@ -232,9 +233,9 @@ class SlotDep<TPose> implements DerivedDep<TPose> {
  *  pose override carries one. The gate both scene walks check before resolving a path. */
 export function showsComputedPath<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-  node: { id: NodeId; dependsOn?: readonly NodeId[] | 'children' },
+  node: { id: NodeId; dependsOn?: readonly NodeId[] | 'children'; derivePath?: unknown },
 ): boolean {
-  return node.dependsOn !== undefined || scene.overrides.read(node.id)?.path !== undefined;
+  return derivesPath(node) || scene.overrides?.read(node.id)?.path !== undefined;
 }
 
 /**
@@ -245,14 +246,14 @@ export function showsComputedPath<TData, TLayer extends string, TPose>(
 export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
-): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | null {
+): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | null | undefined {
   const depOf = sceneDepLookup(scene, toPose);
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   const derived = (node: Node<TData, TLayer, TPose>): Path | null =>
     resolveDerivedPath(nodeAsShown(scene.overrides, node), depOf, childrenOf, slot, scene);
   const overridePathAt = sceneOverridePathAt(scene, toPose);
-  return (node, pose) => overridePathAt(node, pose) ?? derived(node);
+  return (node, pose) => overridePathAt(node, pose) ?? (derivesPath(node) ? derived(node) : undefined);
 }
 
 const toPoseScopes = createPart((_toPose: object): { local?: NodeMemoScope; world?: NodeMemoScope } => ({}));
@@ -299,12 +300,12 @@ export function withDerivedPaths<TData, TLayer extends string, TPose>(
 export function scenePaintPathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: ToPose<TData, TLayer, TPose>,
-): (node: Node<TData, TLayer, TPose>, pose: TPose) => Path | null {
+): (node: Node<TData, TLayer, TPose>, pose: TPose) => Path | null | undefined {
   const derivedPathOf = sceneDerivedPathOf(scene, toPose);
   const ownPoseOf = composesFrames(scene.composition) ? shownLocalPoseOf(scene, toPose) : null;
   return (node, pose) => {
     let path = derivedPathOf(node, pose);
-    if (path !== null && ownPoseOf !== null && scene.overrides.read(node.id)?.path === undefined) {
+    if (path != null && ownPoseOf !== null && scene.overrides.read(node.id)?.path === undefined) {
       path = withoutInheritedFrame(path, pose, ownPoseOf(node));
     }
     return path;
@@ -378,7 +379,7 @@ const drawnScenes = createPart((scene: Scene<unknown, string, unknown>): DrawnBo
     // An override's path is carried to the pose the node is drawn at, where a derived one already is.
     derivedPathOf: (id, pose) => {
       const node = scene.get(id);
-      return node !== undefined && showsComputedPath(scene, node) ? pathOf(node, pose) : null;
+      return node !== undefined && showsComputedPath(scene, node) ? pathOf(node, pose) : undefined;
     },
   };
 });
