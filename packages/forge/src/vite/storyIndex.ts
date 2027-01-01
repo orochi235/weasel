@@ -1,6 +1,6 @@
 import { globSync, readFileSync, statSync } from 'node:fs';
 import { basename, relative } from 'node:path';
-import { posixResolve } from './posixPath.ts';
+import { posixRelative, posixResolve } from './posixPath.ts';
 import type { Logger } from 'vite';
 import { byComponent } from '../story/indexPages.ts';
 import type { IndexEntry } from '../story/types.ts';
@@ -8,7 +8,7 @@ import type { ResolveImport } from './componentGraph.ts';
 import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
 import type { OnRead } from './outsideWatch.ts';
-import { isStoryFile, nodeGlob } from './storyGlob.ts';
+import { isStoryFile, nodeGlob, storyGlobOf } from './storyGlob.ts';
 import { importBase } from './trace.ts';
 import { warnShared } from './titleReport.ts';
 import { createWrapperResolver, sameResolution, type WrapperResolution } from './wrappers.ts';
@@ -196,6 +196,17 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
       warnedAt.delete(file);
     } else if (own) {
       readInto(current, file);
+      if (event === 'add') {
+        const ranks = new Map(stories.map((pattern, i) => [pattern, i]));
+        const ordered = [...current].map(([path, entries]) => ({
+          path,
+          entries,
+          rank: ranks.get(storyGlobOf(posixRelative(root(), path), stories) ?? '') ?? Infinity,
+        }));
+        ordered.sort((a, b) => (a.rank === b.rank ? Number(a.path > b.path) - Number(a.path < b.path) : a.rank - b.rank));
+        current.clear();
+        for (const { path, entries } of ordered) current.set(path, entries);
+      }
     }
     await settle([...(own && event !== 'unlink' ? [file] : []), ...through], resolveImport);
     const next = index();
