@@ -168,10 +168,7 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
-      const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
-      // Skips every name with a write queued while unread, so those win.
-      remote.apply(records);
-      const changed = stillHeld(landed, values);
+      const changed = acceptFirstRead(records, prefix, local, remote, values);
       if (changed.length > 0) emitChanges(changed);
       if (queue.size > 0) queue.schedule();
     },
@@ -260,6 +257,16 @@ function buildCache(
     detached: () => detachedCopy(options, held.entries(), firstRead.unread()),
   };
   return { cache, readNow: firstRead.readNow };
+}
+
+function acceptFirstRead(
+  records: StorageChange[], prefix: string, local: Pick<ReturnType<typeof createLocalWrites>, 'land'>,
+  remote: Pick<ReturnType<typeof createRemote>, 'apply'>, values: HeldRecords,
+): RecordChange[] {
+  const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
+  // Remote application skips the names whose replays just queued writes.
+  remote.apply(records);
+  return stillHeld(landed, values);
 }
 
 /** The records a cache holds, starting with `initial`, and those who hear of changes to them. */
