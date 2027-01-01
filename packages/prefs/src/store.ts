@@ -190,8 +190,8 @@ export interface PrefsStore<S extends PrefGroup> {
   unset(): ReadonlySet<string>;
   /** Every stored record as a nested tree, unrepaired, including records no
    *  leaf describes. A mark that a leaf is auto holds no value and is left
-   *  out, as is one that a leaf is pinned empty; `auto` names the first. Of several layers, the nearest's record of each
-   *  name. The same object until something changes. */
+   *  out, as are pinned-empty marks, locks, and other internal records. For each name, the nearest eligible layer
+   *  supplies the record. A known leaf can only take records from layers it admits. The same object until something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
    *  selector changing is a change to every leaf split by it. Also called, with the leaves whose current value that
