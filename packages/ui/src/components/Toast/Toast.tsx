@@ -92,7 +92,13 @@ export function ToastRegion(props: ToastRegionProps) {
   useLayoutEffect(() => holdRegion(queue, () => currentSettings.current.get('toast.ttlMs')), [queue]);
   const current = useRef(queue);
   useLayoutEffect(() => { current.current = queue; });
-  useLayoutEffect(() => (refusals ? holdRefusals(() => current.current) : undefined), [refusals]);
+  const teller = useRef<ReturnType<typeof holdRefusals> | null>(null);
+  useLayoutEffect(() => {
+    const hold = holdRefusals(() => current.current);
+    teller.current = hold;
+    return hold.release;
+  }, []);
+  useLayoutEffect(() => { teller.current?.setEnabled(refusals); }, [refusals]);
   const classes = [s.region, placementClass[placement], className];
 
   const renderToast = (t: QueuedToast<ToastContent>) => <ToastItem toast={t} queue={queue} />;
