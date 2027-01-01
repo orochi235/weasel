@@ -1,0 +1,633 @@
+{
+ "run": 2636,
+ "areas": [
+  {
+   "area": "ui.components.Prefs.leafDrawing",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/renderLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/renderLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PrefsSource/leafContext.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/prefField.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/unmatchedRenderers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Shared readings misalign target locks — scour | fixed `a33ccbb6fd`",
+       "sha": "ad8fe7019b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Mixed list replacement ignores minimum length — scour | fixed `8aa4a39d74`",
+       "sha": "660ca9b5df"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Standalone actions write to the wrong path — scour | fixed `0eca8f1570`. The path callback and routing decision are documented in `docs/unruled.md`.",
+       "sha": "3b9a453367"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Encoded checkboxes display absent values incorrectly — scour | fixed `0b86eefe2b`",
+       "sha": "66980f6785"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Dotted map keys trigger unmatched-renderer warnings — scour | fixed `456ca07d0c`. Resource cost grows with the candidate map keys and union variants examined during tab lookup.",
+       "sha": "e2e013b6b3"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7136933870967742,
+     "minutes": 8.282077956989248
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Prefs",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/place.css"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/Prefs.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Lifted text areas lack override styling — scour | fixed `03a4fd1b32`",
+       "sha": "b754883662"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Two-across labels overflow their columns — scour | fixed `6fdbad675f`",
+       "sha": "9144af1152"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.2854773548387097,
+     "minutes": 3.312831182795699
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Prefs.entries",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/ListEditor.tsx",
+        "packages/ui/src/components/Prefs/ListLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/listEdits.ts",
+        "packages/ui/src/components/ListEditor/ListEditor.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Plain string lists bypass the text commit policy — scour | fixed `39040d0ebb`. The policy is documented in `docs/unruled.md`. Live text uses at most one pending debounce timer per list.",
+       "sha": "2bfa2ea4dc"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Deferred map edits undo key renames — scour | fixed `15e1c77b6f`",
+       "sha": "ba002ad2c5"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.2854773548387097,
+     "minutes": 3.312831182795699
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Prefs.form",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsDialog.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsDialog.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/groupHeading.tsx",
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/heldRenderers.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsForm.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Toolbar-root dialogs use rail sizing — scour | fixed `cff8c43722`",
+       "sha": "ad7d0e3163"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Formatted titles lose their accessible name — scour | fixed `ad4f2ee1eb`",
+       "sha": "93844eb58d"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Unnamed panels lose group resets — scour | fixed `3186beb45f`. Resettable bar groups now check the leaves their reset reaches.",
+       "sha": "055ec667f7"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Lifted controls lose validation messages — scour | fixed `0d39b7cd84`",
+       "sha": "709e8921c5"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Custom controls can write in read-only forms — scour | fixed `ab4f215fdd`. The form-level write policy is documented in `docs/unruled.md`.",
+       "sha": "6d5ee52dd6"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Clearing a filter drops keyboard focus — scour | fixed `d9a504fb9e`",
+       "sha": "04958fdd79"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.856432064516129,
+     "minutes": 9.938493548387095
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Prefs.leafKinds",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/useLeafAction.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/renderLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/useLeafAction.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ActionLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/objectSectionReset.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/objectSectionReset.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/registeredActions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Local actions can write in read-only forms — scour | fixed `ab4f215fdd`. Actions can still run for read-only operations such as copying or exporting.",
+       "sha": "6d5ee52dd6"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Replace all can clear read-only mixed values — scour | fixed `ab4f215fdd`",
+       "sha": "6d5ee52dd6"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A replacement action erases an earlier pending run — scour | fixed `84ed2d7c3f`. Each row retains and scans one entry per unresolved press.",
+       "sha": "0dde3d7c72"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A same-named replacement inherits the previous action’s pending state — scour | fixed `84ed2d7c3f`. Explicit action identities are documented in `docs/unruled.md`. Pending-state lookup scans unresolved presses.",
+       "sha": "0dde3d7c72"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Nested labels appear twice — scour | fixed `1d7e53c827`",
+       "sha": "915eb418cc"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Nested block editors receive an extra label — scour | fixed `1d7e53c827`",
+       "sha": "915eb418cc"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Nested compound rows disable their own enabling switch — scour | fixed `1d7e53c827`",
+       "sha": "915eb418cc"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Section resets overwrite nested read-only fields — scour | fixed `9953ef9876`. Reset planning now visits nested object fields to determine what it can replace.",
+       "sha": "fc4266bf95"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Section reset compares stored values to decoded defaults — scour | fixed `377c23cdaa`",
+       "sha": "cda1b36c4c"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Action-group buttons lose their disabled reason — scour | fixed `4b63d681c6`",
+       "sha": "2cfcbb2d5b"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4273867741935484,
+     "minutes": 16.564155913978496
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Prefs.row",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRow.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx",
+        "packages/ui/src/components/Prefs/PrefsRail.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/reset.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Aliases bypass disabled target paths — scour | fixed `4587f6a8f1`",
+       "sha": "b42782eee2"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Drag placeholders remain keyboard-operable — scour | fixed `74bf1c1481`",
+       "sha": "5e1cf2c1a1"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Read-only scoped forms show group resets — scour | fixed `7a50a6ae03`",
+       "sha": "2a6c9b6e70"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Shared layer labels hide origin and reset notes — scour | fixed `289ceffb4f`. The public origin fields now carry the layer name and label. The choice is documented in `docs/unruled.md`.",
+       "sha": "367bee6df7"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5709547096774193,
+     "minutes": 6.625662365591398
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Prefs.split",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/SplitRow.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/splitRows.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Split members disable their own enabling switch — scour | fixed `1d7e53c827`",
+       "sha": "915eb418cc"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Split rows miss selectors in the external schema — scour | fixed `cdc63f561c`",
+       "sha": "1f7bad3c9b"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2636-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 91,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2046,
+       "total": 2046
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.2854773548387097,
+     "minutes": 3.312831182795699
+    }
+   ]
+  }
+ ],
+ "commit": "15a729b9c57eb27211bbe8fc85eb3a9023d994ba",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T02:36:20.060Z"
+}
