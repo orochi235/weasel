@@ -124,12 +124,13 @@ function walkLayers<TData>(
   };
 
   for (const layer of paintedLayers(layers, visibility, order, undefined, (layerId, error) => onLayerError({ layerId, error, stage: 'draw', owner: 'layer' }))) {
-    const t0 = spans ? clockMs() : 0;
-    const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles);
-    const buildMs = spans ? clockMs() - t0 : 0;
     const group = groupOf?.get(layer.id);
     const composite = group?.composite;
-    const draws = cmds != null && (cmds.length > 0 || (composite && isOwnComposite(composite) && !leavesUncovered(composite)));
+    const requireCoverage = !!composite && isOwnComposite(composite) && !leavesUncovered(composite);
+    const t0 = spans ? clockMs() : 0;
+    const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles, requireCoverage);
+    const buildMs = spans ? clockMs() - t0 : 0;
+    const draws = cmds != null && (cmds.length > 0 || requireCoverage);
     if (!draws && (!spans || !group || (run && run.group !== group))) {
       if (spans) {
         const span = { id: layer.id, start: out.length, end: out.length, buildMs };
@@ -171,19 +172,22 @@ function walkLayers<TData>(
   return out;
 }
 
-function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
-  return { layerFrame: (id, ...rest) => tiles.layerFrame(`${layerId}\n${id}`, ...rest) };
+function tilesUnder(tiles: LayerTiles, layerId: string, requireCoverage: boolean): LayerTiles {
+  return {
+    layerFrame: (id, options, view, dims, draw, deps, coverage) =>
+      tiles.layerFrame(`${layerId}\n${id}`, options, view, dims, draw, deps, requireCoverage || coverage),
+  };
 }
 
 function drawFromTiles<TData>(
   layer: RenderLayer<TData>, options: TileOptions, data: TData, view: View, dims: DrawDims, tiles: LayerTiles,
-  deps: RenderLayer<TData>['deps'],
+  deps: RenderLayer<TData>['deps'], requireCoverage: boolean,
 ): DrawCommand[] | undefined {
   const plane = options.plane;
   const inner = plane ? plane.call(options, view) : view;
   if (inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) return;
   const at = plane ? { ...dims, inPlane: true } : dims;
-  const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), deps?.call(layer, data, inner, at));
+  const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), deps?.call(layer, data, inner, at), requireCoverage);
   return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
 }
 
@@ -217,6 +221,7 @@ export function drawOneLayer<TData>(
 function drawTiledOrLive<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: DrawDims, cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void, retain: LayerRetainPolicy | false, tiles: LayerTiles | undefined,
+  requireCoverage = false,
 ): DrawCommand[] | undefined {
   let deps: RenderLayer<TData>['deps'];
   let options: TileOptions | undefined;
@@ -228,7 +233,7 @@ function drawTiledOrLive<TData>(
     space = layer.space;
     const tiled = options && space !== 'screen' && tiles;
     childDims = !tiled && tiles && !deps && layer.tilesWithin
-      ? { ...dims, tiles: tilesUnder(tiles, layer.id) }
+      ? { ...dims, tiles: tilesUnder(tiles, layer.id, requireCoverage) }
       : dims.tiles ? { ...dims, tiles: undefined } : dims;
   } catch (error) {
     cache?.delete(layer.id);
@@ -251,7 +256,7 @@ function drawTiledOrLive<TData>(
   let cmds: DrawCommand[];
   try {
     if (tiled && !effects && !effectsFailed) {
-      const commands = drawFromTiles(layer, options, data, view, childDims, tiles, deps);
+      const commands = drawFromTiles(layer, options, data, view, childDims, tiles, deps, requireCoverage);
       if (commands !== undefined) return commands;
     }
     cmds = layerCommands(layer, data, view, childDims, commandCache, deps);

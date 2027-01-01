@@ -1160,6 +1160,7 @@ named node's own box before and after a change (boxing paint at 1/16 scale, so a
 boxed as wide as it can draw), and every held tile those boxes meet, padded by a texel at its level,
 goes stale. A change the feed cannot name stales every tile. A consumer layer's tiles go stale
 together when its `deps` move, so its `deps` must not read the view. A stale tile keeps standing in;
+A layer in a group whose composite changes uncovered pixels draws live while its on-screen tiles are missing or fading.
 while an edit goes on, the layer is drawn live over the tile spots on screen its stale tiles show in,
 in place of every quad there, when those spots are at most a quarter of the screen's, and it rebakes
 once the damage has held still for a frame.

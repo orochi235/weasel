@@ -58,7 +58,7 @@ export interface TileOptions {
 export interface LayerTiles {
   layerFrame(
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,
-    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
+    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined, requireCoverage?: boolean,
   ): DrawCommand[];
 }
 

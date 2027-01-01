@@ -12785,3 +12785,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): A request for a third rung waits until the current fade settles.
   The settled rung starts the next fade at full strength. A request for the rung the current fade came from
   can still reverse it immediately.
+
+## Incomplete tiled masks
+
+- 2027-01-01 (the ruling's direction): In a group whose composite changes uncovered pixels, tiled layers
+  draw live until their on-screen tiles are ready and finished fading. The same rule applies within a
+  container in the group. Baking continues under the normal frame budget.
