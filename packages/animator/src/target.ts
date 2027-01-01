@@ -128,6 +128,8 @@ export interface RowTable {
    *  for the table's rows and for its moves, with the table's holds. A row another animator moves
    *  is left as that one's frame filled it: one table may have rows moved by several. */
   fill(owner: TargetOwner): void;
+  /** Stops this owner’s rows after table presentation fails. */
+  stopRows(owner: TargetOwner): void;
   /** An animation's move on row `index`, of which `share` of its voices is the move, per axis.
    *  The pass shows its voices in `place` by how much the row's holds leave of the move. */
   move(index: number, share: readonly number[]): RowMove;

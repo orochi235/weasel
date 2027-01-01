@@ -186,7 +186,10 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
           if (rested.delete(s) && !s.closed && !elsewhere(s)) presentation.shown(s, committedOf);
         }
         for (const t of [...tables.keys()]) {
-          t.fill(token);
+          try { t.fill(token); } catch (error) {
+            console.error('useAnimator: a target table show threw; stopping its rows', error);
+            t.stopRows(token);
+          }
           // Read after the fill: a table's `show` may start a row moving.
           if (tables.get(t) === 0) tables.delete(t);
         }

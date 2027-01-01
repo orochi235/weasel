@@ -218,6 +218,14 @@ export function createTargetTable<S extends ShownArray>(
       fillRows(owner);
       opts.show?.();
     },
+    stopRows(owner) {
+      for (const s of rowTargets.states.filter((s) => s?.owner === owner)) {
+        if (s?.owner !== owner) continue;
+        try { owner.stop(s as never); } catch (error) {
+          console.error('useAnimator: stopping a target table row threw', error);
+        }
+      }
+    },
     move: moves.move,
     beside: moves.beside,
     refill(owner) {
