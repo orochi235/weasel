@@ -14,8 +14,8 @@ import type { BarCell, BarLeafNode } from '../../PrefsBar/barNodes';
 import { drawn } from '../../MotifFrame/root';
 import type { ControlForm } from '../../ActionButton/controlForm';
 import { aliasDisabledAt } from '../schemaReads/aliasDisabledAt';
-import { prefDrawsActionRow } from '../leafKinds/registeredActions';
-import { aliasOfNothing, prefDrawsNoControl, PrefWords } from '../leafKinds/PrefWords';
+import { leafRowHolds, leafRowStyle } from './leafRowChrome';
+import { aliasOfNothing, PrefWords } from '../leafKinds/PrefWords';
 import { fieldWidthOf, rowWidthOf } from '../leafDrawing/compound';
 import type { EntryAt } from '../entries/entry';
 import { leafAtValues } from '../leafDrawing/leafAtValues';
@@ -208,7 +208,8 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
 
   const marked = marksHidden(ctx.hidden, own);
   const custom = leafRendererOf(ctx.renderers, renderCtx, pref.kind);
-  if (prefDrawsNoControl(pref) && !custom) {
+  const chrome = leafRowStyle(pref, custom !== undefined);
+  if (chrome === 'words') {
     return (
       <div className={s.rowSlot} data-wide="" {...selectionAttrs(own, ctx, true)}>
         {marked && <HiddenBadge lead />}
@@ -234,7 +235,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
 
   // `block` leaves own their chrome (embedded editors with their own
   // header), and an action's button reads its own label — no label/tooltip row.
-  if (pref.block || (!custom && prefDrawsActionRow(pref))) {
+  if (chrome === 'bare') {
     const error = ctx.errors?.get(path);
     return (
       <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...placeAttrs(note)}>
@@ -254,7 +255,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
     );
   }
   const inheritHint = inherited ? ctx.inheritHint?.(path) : undefined;
-  const drawsFields = custom === undefined && (pref.kind === 'object' || pref.kind === 'union');
+  const drawsFields = !leafRowHolds(pref, custom !== undefined);
 
   const className = [s.row, stacked && s.rowStacked, note && n.row].filter(Boolean).join(' ');
   const row = (
