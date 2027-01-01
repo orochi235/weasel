@@ -5,13 +5,14 @@
   "packages/ui/src/components/Callout/Callout.tsx",
   "packages/ui/src/components/Callout/CalloutBody.tsx",
   "packages/ui/src/components/Callout/index.ts",
-  "packages/ui/src/components/Callout/useEscapeDismissal.ts",
+  "packages/ui/src/components/Callout/useCalloutDismissal.ts",
   "packages/ui/src/components/Caret.tsx",
   "packages/ui/src/components/Checkbox/Checkbox.module.css",
   "packages/ui/src/components/Checkbox/Checkbox.stories.tsx",
   "packages/ui/src/components/Checkbox/Checkbox.tsx",
   "packages/ui/src/components/Checkbox/box.module.css",
   "packages/ui/src/components/Checkbox/index.ts",
+  "packages/ui/src/components/Checkbox/toggleFormReset.ts",
   "packages/ui/src/components/CheckboxGroup/CheckboxGroup.module.css",
   "packages/ui/src/components/CheckboxGroup/CheckboxGroup.stories.tsx",
   "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx",
@@ -30,8 +31,7 @@
   "packages/ui/src/components/ColorField/ClearColor.tsx",
   "packages/ui/src/components/ColorField/ColorChip.tsx",
   "packages/ui/src/components/ColorField/ColorField.module.css",
-  "packages/ui/src/components/ColorField/ColorField.stories.tsx",
-  "packages/ui/src/components/ColorField/ColorField.tsx"
+  "packages/ui/src/components/ColorField/ColorField.stories.tsx"
  ],
  "occasions": [
   {
@@ -214,6 +214,66 @@
    "at": "2026-12-26T00:45:53.654Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4674099,
+   "minutes": 2.5461166666666664,
+   "at": "2026-12-27T21:04:43.095Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4202319,
+   "minutes": 2.1338166666666667,
+   "at": "2026-12-27T21:06:57.534Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4550839,
+   "minutes": 2.4484833333333333,
+   "at": "2026-12-27T21:09:31.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4486353,
+   "minutes": 2.3720499999999998,
+   "at": "2026-12-27T21:12:03.984Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5225224,
+   "minutes": 2.8683500000000004,
+   "at": "2026-12-27T21:15:00.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -292,6 +352,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D1"
    }
   },
   {
@@ -942,6 +1006,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D2"
    }
   },
   {
@@ -1041,6 +1109,10 @@
      7,
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D3"
    }
   },
   {
@@ -1066,6 +1138,10 @@
      7,
      11
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D4"
    }
   },
   {
@@ -1132,6 +1208,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D5"
    }
   },
   {
@@ -1336,6 +1416,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D6"
    }
   },
   {
@@ -1357,6 +1441,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D7"
    }
   },
   {
@@ -1376,6 +1464,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D8"
    }
   },
   {
@@ -1412,6 +1504,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D70"
    }
   },
   {
@@ -1444,6 +1540,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D71"
    }
   },
   {
@@ -1493,6 +1593,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D72"
    }
   },
   {
@@ -1539,6 +1643,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D73"
    }
   },
   {
@@ -1589,6 +1697,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D74"
    }
   },
   {
@@ -1636,6 +1748,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D75"
    }
   },
   {
@@ -1686,6 +1802,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D76"
    }
   },
   {
@@ -1731,6 +1851,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.combo-box",
+    "id": "D77"
    }
   },
   {
@@ -2190,6 +2314,10 @@
     "codex": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D9"
    }
   },
   {
@@ -2272,13 +2400,510 @@
     "codex": [
      16
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A composed callout loses trigger dismissal behavior when positioned by a rectangle",
+   "where": "packages/ui/src/components/Callout/Callout.tsx:136 (Callout)",
+   "severity": "medium",
+   "scenario": "Open a non-modal CalloutTrigger's callout with anchorRect set to position the arrow on artwork. Focus remains on the trigger, but Escape there cannot dismiss the callout or call onDismiss because the real trigger is discarded along with the positioning anchor.",
+   "size": "function",
+   "cause": "positioning anchor and press trigger treated as the same element",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Escape remains bound to a replaced callout trigger",
+   "where": "packages/ui/src/components/Callout/useCalloutDismissal.ts:131 (useTriggerEscape)",
+   "severity": "medium",
+   "scenario": "While a programmatic non-modal callout remains open, switch triggerRef to a second element, or replace the element attached to the same ref. Escape on the new trigger does not dismiss the callout because the effect depends on stable latest refs and the unchanged open flag. The old element retains its handler until the effect is cleaned up.",
+   "size": "function",
+   "cause": "subscription does not track the trigger element",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Callout/Callout.tsx",
+    "packages/ui/src/components/Callout/useCalloutDismissal.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "A reset can report changes from toggles removed during the reset",
+   "where": "packages/ui/src/components/Checkbox/toggleFormReset.ts:53 (useToggleFormReset)",
+   "severity": "medium",
+   "scenario": "A form's onReset hides the settings section without canceling the reset. A removed checkbox whose checked state differs from its initial state still calls its old onChange on the next task, potentially changing parent state after the section has been removed. The input check happens after the callback, and removing the listener does not cancel the queued work. CheckboxGroup has the same lifecycle issue in its own deferred reporter.",
+   "fix": [
+    "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+   ],
+   "size": "function",
+   "cause": "deferred reset reports outlive their controls",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Reset reconciliation can overwrite a synchronously accepted checkbox value",
+   "where": "packages/ui/src/components/Checkbox/toggleFormReset.ts:56 (useToggleFormReset)",
+   "severity": "medium",
+   "scenario": "A controlled Checkbox starts checked, is unchecked, then is reset. The owner accepts onChange(true) in flushSync so it can immediately read the updated form. The layout effect writes checked=true during that commit, then the pending reset callback writes the pre-callback false snapshot back to the input. The DOM and submitted value disagree with the committed selection until another render.",
+   "size": "function",
+   "cause": "DOM reconciliation reuses state captured before invoking the owner",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Resetting visible checkboxes discards selected values that are temporarily hidden",
+   "where": "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx:133 (useGroupFormReset)",
+   "severity": "medium",
+   "scenario": "Mount a group with A and B selected, then filter B out of items and uncheck A. Reset the form to restore A. The group reports [A], dropping the still-selected B from the controlled value. A regular press preserves selected values outside the visible items, so B should still be selected when the filter is cleared.",
+   "size": "function",
+   "cause": "reset constructs the entire value from visible items",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Checkbox groups in a React portal into an iframe skip their form reset report",
+   "where": "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx:129 (useGroupFormReset)",
+   "severity": "medium",
+   "scenario": "Portal a form and CheckboxGroup into a same-origin iframe. Toggle an item and reset the form. The iframe form fails the parent realm's instanceof Node check, so the group skips onChange and its controlled selection does not reset.",
+   "size": "line",
+   "cause": "form target tested against the wrong realm's Node constructor",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "The callout trigger's native listener takes Escape before React controls can handle it",
+   "where": "packages/ui/src/components/Callout/useCalloutDismissal.ts:133 (useTriggerEscape)",
+   "severity": "medium",
+   "scenario": "Anchor an open non-modal callout with triggerRef to a wrapper around a React input. The input handles Escape in onKeyDown to cancel its edit and prevent the default. The native listener on the wrapper runs before React's delegated bubble handler and stops propagation, so the input never cancels and the callout dismisses instead.",
+   "size": "function",
+   "cause": "native ancestor listener runs ahead of React's delegated keyboard handlers",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Object members in function-type return types are highlighted as labels",
+   "where": "packages/ui/src/components/CodeBlock/literalProperties.ts:262 (openedBy)",
+   "severity": "low",
+   "scenario": "Highlight TypeScript source containing `type Handler = () => { value: number }`. The brace after the arrow always opens a statement block, so value is classified as a label instead of a member. The same brace in a runtime arrow does open a block, so the classifier needs the type context to distinguish these cases.",
+   "size": "function",
+   "cause": "function type arrows and runtime arrows share a block rule",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "CodeText concatenates source lines in the DOM text",
+   "where": "packages/ui/src/components/CodeBlock/CodeBlock.tsx:64 (CodeText)",
+   "severity": "low",
+   "scenario": "Render an unnumbered highlighted block for `// note\\nrun()` and read the code element's textContent or a selected range's text via Range.toString(). It returns `// noterun()`. CSS puts each span on a separate visual line but the DOM has no separator, so consumers extracting the source lose meaningful line breaks.",
+   "fix": [
+    "packages/ui/src/components/CodeBlock/CodeBlock.module.css"
+   ],
+   "size": "function",
+   "cause": "source line breaks exist only in layout",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A checkbox group reset can report after the group was removed",
+   "where": "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx:130 (useGroupFormReset)",
+   "severity": "medium",
+   "scenario": "Reset a form whose onReset hides a modified group → the queued task reports the initial selection through the removed group's callback after cleanup.",
+   "size": "function",
+   "cause": "reset work survives listener cleanup",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+   ]
+  },
+  {
+   "id": "D87",
+   "claim": "A secondary-button press outside dismisses a non-modal callout",
+   "where": "packages/ui/src/components/Callout/useCalloutDismissal.ts:94 (useCalloutDismissal)",
+   "severity": "medium",
+   "scenario": "Right-click the canvas beside an open callout to open a context menu → pointerup closes the callout even though no outside click occurred.",
+   "size": "line",
+   "cause": "outside-press listener accepts every pointer button",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Object keys named else or do bypass property highlighting",
+   "where": "packages/ui/src/components/CodeBlock/literalProperties.ts:199 (classify)",
+   "severity": "low",
+   "scenario": "Highlight `const branches = { else: fallback, do: run };` in JavaScript → the keyword tokens go through statement handling before the object-member branch can mark them as properties.",
+   "size": "line",
+   "cause": "statement keyword handling runs in object frames",
+   "confidence": "likely",
+   "recurs": "D70",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Reset tracking suppresses switch changes after the reset event has finished",
+   "where": "packages/ui/src/components/Checkbox/toggleFormReset.ts:68 (useToggleFormReset)",
+   "severity": "low",
+   "scenario": "A form's reset button handler calls form.reset() and then uses a forwarded Switch input ref to click the switch, for example to enable a setting after resetting the form. Switch drops the click's change because dispatching() remains true until a later timer task. This also happens if the reset was canceled.",
+   "fix": [
+    "packages/ui/src/components/Switch/Switch.tsx"
+   ],
+   "size": "function",
+   "cause": "reset dispatch flag cleared by a timer",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Function bodies after a callback return type are treated as object literals",
+   "where": "packages/ui/src/components/CodeBlock/literalProperties.ts:196 (classify)",
+   "severity": "low",
+   "scenario": "Highlight `function f(): () => number { retry: for (;;) break retry; return () => 1; }` as TypeScript. The return type's arrow clears the return annotation, so the following body opens an object frame and the retry label gets property coloring.",
+   "size": "function",
+   "cause": "type arrows terminate return annotation state",
+   "confidence": "sure",
+   "recurs": "D66",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "An inline nested overlay is invisible to the callout's Escape guard",
+   "where": "packages/ui/src/components/Callout/useCalloutDismissal.ts:159 (fromAnotherOverlay)",
+   "severity": "medium",
+   "scenario": "Give a nested overlay a portal container inside the callout, then press Escape in that overlay with its keyboard dismissal disabled. The key can bubble to the callout, whose guard accepts every target it contains, closing the callout and tearing down the nested overlay. The nearest overlay marker should identify the nested overlay regardless of where it portals.",
+   "size": "line",
+   "cause": "containment check bypasses the nearest overlay marker",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A mixed or unset color loses its checkerboard in forced-colors mode",
+   "where": "packages/ui/src/components/ColorField/ColorField.module.css:44 (mixed and unset swatch overlay)",
+   "severity": "medium",
+   "scenario": "Open the Mixed or Clearable story with Windows High Contrast enabled and leave the field mixed or clear it. Forced colors suppress the gradient used for the checkerboard, removing the swatch's visual distinction between an actual color and the placeholder.",
+   "size": "function",
+   "cause": "placeholder state is signaled only by a forced-away gradient",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.ColorField",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Labels on unbraced control statements turn the labeled block into an object frame",
+   "where": "packages/ui/src/components/CodeBlock/literalProperties.ts:262 (openedBy)",
+   "severity": "low",
+   "scenario": "Highlight `if (ready) retry: { done: work(); }` as JavaScript. Closing the condition does not restore statement-start status, so retry is missed as a label and the block after its colon is treated as an object. The inner done label is colored as a property.",
+   "size": "function",
+   "cause": "an unbraced control body does not start a statement",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A return annotation starting on a new line can make statement labels in the function body highlight as properties",
+   "where": "packages/ui/src/components/CodeBlock/literalProperties.ts:225 (classify)",
+   "severity": "low",
+   "scenario": "Render a TypeScript function with `function f():` on one line, its return type `Result` on the next, and `{ retry: for (;;) { break retry; } throw Error(); }` on the third. The newline sets the block to statement-start, `Result` clears the annotation, and the body treats `retry` as an object property.",
+   "size": "function",
+   "cause": "a newline resets statement recognition inside a return annotation",
+   "confidence": "likely",
+   "recurs": "D66",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A sweeping checkbox group blocks touch scrolling from its empty space",
+   "where": "packages/ui/src/components/CheckboxGroup/CheckboxGroup.module.css:17 (sweeping root rule)",
+   "severity": "medium",
+   "scenario": "Put a vertical sweeping group in a narrow scrollable settings pane and start scrolling from the blank space next to a short label or between items. No sweep can begin there because only the item wrapper has a sweep index, but the ancestor's touch-action none still suppresses scrolling.",
+   "size": "line",
+   "cause": "touch suppression extends beyond sweep targets",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Using a container as a callout anchor exempts its contents from outside dismissal",
+   "where": "packages/ui/src/components/Callout/useCalloutDismissal.ts:109 (useCalloutDismissal)",
+   "severity": "medium",
+   "scenario": "Open a programmatic callout with triggerRef pointing to a workspace container for positioning, and click a nonfocusable element elsewhere in that container. The click lands outside the callout and causes no blur, but the listener ignores it because it is within the anchor. The anchor need not be a button that toggles the callout.",
+   "fix": [
+    "packages/ui/src/components/Callout/Callout.tsx"
+   ],
+   "size": "function",
+   "cause": "geometric anchors treated as toggle triggers",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A block after an automatic-semicolon-inserted return colors its labels as object keys",
+   "where": "packages/ui/src/components/CodeBlock/literalProperties.ts:259 (openedBy)",
+   "severity": "low",
+   "scenario": "Highlight JavaScript containing `function run() { return\\n{ retry: work() } }`. The newline ends the return statement and the braces enclose a labeled statement, but openedBy treats the braces as an object after the return keyword and colors retry as a property.",
+   "size": "function",
+   "cause": "brace classification ignores return's line break",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
    }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part1",
  "lines": 1297,
- "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+ "reviewAt": "b9f6d6d76e90adf64a3bba698e0440f6652e4224",
  "fixMoves": [
   {
    "run": 424,
@@ -2302,6 +2927,14 @@
    "to": "432c9daf40822afe47ca93e7d3945a6c2a32afec",
    "kept": 0.963,
    "gained": 1
+  },
+  {
+   "after": 16,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b9f6d6d76e90adf64a3bba698e0440f6652e4224",
+   "kept": 0.983,
+   "gained": 2,
+   "lost": 2
   }
  ],
  "spotFixes": [
