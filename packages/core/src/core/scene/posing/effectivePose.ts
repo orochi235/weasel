@@ -193,7 +193,12 @@ function depsAsRead<TPose>(
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   const plain = (id: NodeId) => createSceneDep(source, id, reading);
   if (reader.dependsOn === 'children') {
-    const frame = () => childReaderFrame(source, reader, reading);
+    if (!source.composition || !composesFrames(source.composition)) return plain;
+    let inFrame: Affine | null | undefined;
+    const frame = () => {
+      if (inFrame === undefined) inFrame = childReaderFrame(source, reader, reading);
+      return inFrame;
+    };
     return (id) => createSceneDep(source, id, reading, frame);
   }
   const rebase = depFrameRebase(

@@ -4,7 +4,7 @@
  * something in another container would otherwise read it in that
  * container's frame and place itself as though the two frames were one.
  */
-import { boxFrameOf, identity, invalidatePathCorners, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { boxFrameOf, identity, invalidatePathCorners, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect, type TransformPathOptions } from '@weasel-js/geom';
 import { composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter, type PoseComposition } from '../posing/composeFrame';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
 import type { InheritedPaint } from '../nodeFields/inheritedPaint';
@@ -174,6 +174,8 @@ export function pathAsPainted(path: Path, box: unknown, at: unknown): Path {
   return carryPathBy(path, fwd === null ? m : multiply(fwd, m));
 }
 
+const PAINTED_CARRY: TransformPathOptions = { expandCorners: true };
+
 /** `path` through `m`, keeping its parts. Painted and read every frame, and a
  *  derivation's memo compares the path it read by reference, so the copy is
  *  kept against it. */
@@ -184,8 +186,8 @@ export function carryPathBy(path: Path, m: Affine): Path {
   if (hit !== undefined) return hit;
   const parts = derivedPartsOf(path);
   const out = parts === undefined
-    ? transformPath(path, m, { expandCorners: true })
-    : pathFromParts(parts.map((part) => ({ ...part, path: transformPath(part.path, m, { expandCorners: true }) })))!;
+    ? transformPath(path, m, PAINTED_CARRY)
+    : pathFromParts(parts.map((part) => ({ ...part, path: transformPath(part.path, m, PAINTED_CARRY) })))!;
   if (held === undefined) {
     held = new Map();
     carried.set(path, held);
