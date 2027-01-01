@@ -67,7 +67,7 @@ export interface TargetTable<S extends ShownArray = Float64Array> {
 /** Writes `value` as row `row` of `into`, whose rows are `n` numbers. */
 function put(into: ShownArray, n: number, row: number, value: ArrayLike<number>): void {
   if (value.length !== n) throw new Error(`target table: a row is ${n} numbers, and this value is ${value.length}`);
-  for (let k = 0; k < n; k++) into[row * n + k] = value[k]!;
+  into.set(value, row * n);
 }
 
 /** Where a pass writes its rows. A Float32 `shown` gets them through `work`, in double precision,
@@ -192,7 +192,10 @@ export function createTargetTable<S extends ShownArray>(
     put(committed, n, row, value);
     const s = rowTargets.states[row];
     if (s && s.live > 0) marks.add(row);
-    else put(shown, n, row, value);
+    else {
+      const at = row * n;
+      for (let k = 0; k < n; k++) shown[at + k] = committed[at + k]!;
+    }
     opts.set?.(row);
   };
 
