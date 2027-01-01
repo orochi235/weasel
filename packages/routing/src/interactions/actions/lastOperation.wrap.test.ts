@@ -5,6 +5,7 @@ import { pref } from '@weasel-js/prefs-schema';
 import type { Action } from './action';
 import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from './invoker';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
+import { tuneAction } from './tuning';
 
 const noop: Op = { apply: () => {}, invert: () => noop };
 
@@ -72,6 +73,68 @@ describe('LastOperationKeeper.wrap', () => {
     const wrapped = new LastOperationKeeper(() => {}).wrap(action, host).invoker as OngoingInvoker;
     const ctx = { deps: {}, world: { x: 0, y: 0 } } as unknown as InvocationCtx;
     expect(wrapped.start(ctx).onMove?.(ctx)).toBe('pass');
+  });
+
+  it('keeps the previous control params when a preview update throws', () => {
+    const history = createHistory({});
+    const keeper = new LastOperationKeeper(() => {});
+    const invoker: OngoingInvoker = {
+      timing: 'ongoing', replays: true,
+      start: () => ({
+        onMove(ctx) { if (ctx.params?.n === 3) throw new Error('rejected'); },
+        onEnd() { history.applyOps([noop], 'Edit'); },
+        replay() {},
+      }),
+    };
+    const action: Action = { id: 'a', label: 'A', params: pref.group('A', { n: pref.number('N', 1) }), invoker };
+    const wrapped = keeper.wrap(action, hostFor(() => {}, history)).invoker as OngoingInvoker;
+    const ctx = { deps: {}, world: { x: 0, y: 0 }, params: { n: 1 } } as InvocationCtx;
+    const handle = wrapped.start(ctx);
+    handle.onMove?.({ ...ctx, params: { n: 2 } });
+    expect(() => handle.onMove?.({ ...ctx, params: { n: 3 } })).toThrow('rejected');
+    handle.onEnd?.(ctx, 'commit');
+    expect(keeper.get()?.values).toEqual({ n: 2 });
+  });
+
+  it.each(['form', 'tuning', 'both'] as const)('forwards prototype invoker members through %s', (layer) => {
+    class Watched implements OngoingInvoker {
+      readonly timing = 'ongoing';
+      readonly replays = true;
+      #threshold = 3;
+      get dragThresholdPx() { return this.#threshold; }
+      start() { this.#threshold++; return {}; }
+      watch() { this.#threshold++; return undefined; }
+    }
+    const invoker = new Watched();
+    const form = pref.group('A', { n: pref.number('N', 1) });
+    const action: Action = { id: 'a', label: 'A', ...(layer !== 'tuning' && { params: form }), invoker };
+    const tuned = layer !== 'form' ? tuneAction(action, [{ params: { n: 2 } }]) : action;
+    const wrapped = new LastOperationKeeper(() => {}).wrap(tuned, hostFor(() => {})).invoker as OngoingInvoker;
+    const ctx = { deps: {}, world: { x: 0, y: 0 } } as InvocationCtx;
+    wrapped.watch?.(ctx);
+    wrapped.start(ctx);
+    expect(wrapped.dragThresholdPx).toBe(5);
+  });
+
+  it('preserves an explicitly clear field across a hold, replay, and keep', () => {
+    const history = createHistory({});
+    const reruns: Record<string, unknown>[] = [];
+    const kept: Readonly<Record<string, unknown>>[] = [];
+    const keeper = new LastOperationKeeper(() => {});
+    const host = hostFor((params) => reruns.push(params), history);
+    host.keep = (_id, params) => { kept.push(params); return true; };
+    const action: Action = {
+      id: 'a', label: 'A',
+      params: pref.group('A', { width: pref.number('Width', 1), size: pref.number('Size', 4, { clearable: true }) }),
+      invoker: { timing: 'immediate', run() { history.applyOps([noop], 'Edit'); } },
+    };
+    const wrapped = keeper.wrap(action, host).invoker as ImmediateInvoker;
+    wrapped.run({}, { width: 2, size: undefined });
+    expect(keeper.get()?.values).toEqual({ width: 2, size: undefined });
+    expect(keeper.adjust({ width: 3 })).toBe(true);
+    expect(keeper.adjust({ size: undefined })).toBe(true);
+    expect(reruns).toEqual([{ width: 3, size: undefined }, { width: 3, size: undefined }]);
+    expect(kept).toEqual([{ width: 3 }, { size: undefined }]);
   });
 
   it('reads and writes a grouped leaf at its path in nested params', () => {
