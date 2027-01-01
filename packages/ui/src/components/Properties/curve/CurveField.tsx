@@ -61,7 +61,9 @@ function onGrid(next: readonly ControlPoint[], before: readonly (ControlPoint | 
     const was = before[i];
     const kept = was !== undefined && was.y === y;
     flat[i * 2] = x;
-    flat[i * 2 + 1] = Math.max(min, Math.min(max, kept ? y : snapToStep(y, step, min)));
+    const snapped = kept ? y : snapToStep(y, step, min);
+    const nearest = !kept && max - y <= Math.abs(snapped - y) ? max : snapped;
+    flat[i * 2 + 1] = Math.max(min, Math.min(max, nearest));
   }
   return flat;
 }

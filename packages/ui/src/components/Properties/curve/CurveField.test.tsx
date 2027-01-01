@@ -171,6 +171,13 @@ describe('CurveField', () => {
     expect(onChange).toHaveBeenLastCalledWith([0, 0.35, 1, 1]);
   });
 
+  it.each([[1, 1], [0.92, 0.9]])('snaps a height of %s near an off-grid boundary to %s', (y, expected) => {
+    const onChange = vi.fn();
+    render(<CurveField values={[0, 0, 1, 0]} min={0} max={1} step={0.3} width={200} onChange={onChange} />);
+    drag([], [{ x: 0, y }, { x: 1, y: 0 }]);
+    expect(onChange).toHaveBeenCalledWith([0, expected, 1, 0]);
+  });
+
   it('holds a flip to the step grid and the range, as a drag is, and resets to the declared default as given', () => {
     const onChange = vi.fn();
     render(
