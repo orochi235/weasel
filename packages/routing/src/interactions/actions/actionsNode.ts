@@ -252,7 +252,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       if (action?.invoker?.timing !== 'ongoing') return null;
       return withRunSnapshot(action, params, (resolved) => {
         const { state, deps, dispatcher } = leaf.readRun(action, resolved);
-        return state.enabled && deps && dispatcher ? { action, deps, dispatcher, startParams: resolved } : null;
+        return state.enabled && deps && dispatcher ? { action, deps, dispatcher, startParams: resolved === params ? undefined : resolved } : null;
       });
     } catch (err) {
       console.error(`weasel ActionsRegistry: action "${id}" threw during admission`, err);
