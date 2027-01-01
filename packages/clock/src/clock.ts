@@ -1,6 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import { keepFor, openTransport, seekTransport } from './history';
 import { passesOf, recordedPlace } from './place';
+import { type LandingClock, seekLanding } from './seekLanding';
 import {
   applyRun,
   change,
@@ -68,7 +69,7 @@ const measuredOf = (at: ClockPosition, duration: number): number =>
   at.measured === undefined ? duration : (at.measured ?? Number.POSITIVE_INFINITY);
 
 function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly number[]): Clock {
-  const clock: Clock = {
+  const clock: LandingClock = {
     get elapsed() {
       return run.elapsed;
     },
@@ -151,12 +152,16 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       hub.subs.emit();
     },
     seek(target, line = 'start') {
+      clock[seekLanding](target, line);
+    },
+    [seekLanding](target, line, landed) {
       if (!seekable) throw new Error('this clock is not seekable');
       const to = clamp(run, target);
       if (!Number.isFinite(to)) throw new RangeError(`a clock seeks to a time in its run, not ${target}`);
       const was = { elapsed: run.elapsed, pass: passAt(run), phase: phaseAt(run) };
       run.elapsed = to;
       run.edge = line === 'end';
+      landed?.();
       if (Object.is(to, was.elapsed) && passAt(run) === was.pass && phaseAt(run) === was.phase) return;
       change(run, hub);
       hub.subs.emit();

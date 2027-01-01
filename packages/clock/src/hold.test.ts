@@ -498,3 +498,33 @@ it('reaches a shorter pass whose duration exactly matches the recorded time', ()
   expect(positionOn(spec, at).reached).toBe(true);
   expect(holdPosition(createClock(spec), at).pending()).toBeNull();
 });
+
+it('releases a hold when a subscriber starts a ramp during its initial pause', () => {
+  const h = createClock({ duration: 1000, rate: 1 });
+  h.clock.subscribe(() => {
+    if (h.clock.rate === 0 && !h.clock.ramping) h.clock.ramp(1, 200);
+  });
+  const hold = holdAt(h, 1500);
+  expect(hold.pending()).toBeNull();
+  expect(h.clock.elapsed).toBe(0);
+});
+
+it('releases a hold when a subscriber resumes during its first placement', () => {
+  const h = createClock({ duration: 1000, loop: true });
+  h.clock.subscribe(() => {
+    if (h.clock.elapsed === 1000) h.clock.rate = 1;
+  });
+  expect(holdAt(h, 1500).pending()).toBeNull();
+  expect(h.clock.rate).toBe(1);
+});
+
+it('releases a hold when a subscriber seeks during a later placement', () => {
+  const h = createClock({ duration: 200 });
+  const hold = holdAt(h, 300);
+  h.clock.subscribe(() => {
+    if (h.clock.elapsed === 300) h.clock.seek(50);
+  });
+  h.declare({ duration: 400 });
+  expect(hold.pending()).toBeNull();
+  expect(h.clock.elapsed).toBe(50);
+});

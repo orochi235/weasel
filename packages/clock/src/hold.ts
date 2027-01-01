@@ -1,4 +1,5 @@
-import { passesOf, passPoint, recordedPlace, shiftOrigin } from './place';
+import { passesOf, passPoint, placeOf, recordedPlace, shiftOrigin } from './place';
+import { type LandingClock, seekLanding } from './seekLanding';
 import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
 
 /** The time `clock` shows within its pass: its origin plus how far it stands into
@@ -197,13 +198,14 @@ function holdWhere(
 ): PlayheadHold {
   const { clock } = handle;
   let released = false;
-  let busy = false;
+  let placed = false;
   let unsub: (() => void) | null = null;
   let duration = clock.duration;
   let origin = clock.origin;
   let loop = clock.loop;
   let set = clock.elapsed;
   let pass = clock.pass;
+  let phase = clock.phase;
 
   const release = (): void => {
     released = true;
@@ -211,31 +213,42 @@ function holdWhere(
     unsub = null;
   };
 
+  const saveLanding = (): void => {
+    set = clock.elapsed;
+    pass = clock.pass;
+    phase = clock.phase;
+  };
+
   const place = (): void => {
-    busy = true;
-    try {
-      clock.seek(...where(clock));
-    } finally {
-      busy = false;
-    }
+    const [elapsed, line] = where(clock);
     duration = clock.duration;
     origin = clock.origin;
     loop = clock.loop;
-    set = clock.elapsed;
-    pass = clock.pass;
+    placed = true;
+    const internal = clock as Partial<LandingClock>;
+    if (internal[seekLanding]) internal[seekLanding](elapsed, line, saveLanding);
+    else {
+      const passes = passesOf(loop);
+      set = Math.min(Math.max(clock.horizon, elapsed), duration * passes);
+      ({ pass, phase } = placeOf(set, duration, passes, line === 'end'));
+      clock.seek(elapsed, line);
+    }
+    check();
   };
 
-  if (!clock.seekable) {
-    released = true;
-  } else {
+  function check(): void {
+    if (released) return;
+    if (clock.rate !== 0 || clock.ramping) release();
+    else if (clock.duration !== duration || clock.origin !== origin || clock.loop !== loop) place();
+    else if (clock.elapsed !== set || clock.pass !== pass || clock.phase !== phase) release();
+  }
+
+  if (!clock.seekable) released = true;
+  else {
+    unsub = clock.subscribe(check);
     clock.rate = 0;
-    place();
-    unsub = clock.subscribe(() => {
-      if (busy || released) return;
-      if (clock.rate !== 0 || clock.ramping) release();
-      else if (clock.duration !== duration || clock.origin !== origin || clock.loop !== loop) place();
-      else if (clock.elapsed !== set || clock.pass !== pass) release();
-    });
+    check();
+    if (!released && !placed) place();
   }
 
   return {
