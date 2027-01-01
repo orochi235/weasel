@@ -106,9 +106,17 @@ function ringInteriorPoint(rings: readonly (readonly number[])[], inside: (x: nu
     }
   }
   const ys = [...heights].sort((a, b) => a - b);
+  edges.sort((a, b) => a[1] - b[1]);
+  const active = new Set<RisingEdge>();
+  let next = 0;
   for (let i = 1; i < ys.length; i++) {
     const low = ys[i - 1], high = ys[i];
-    const band = edges.filter(([, y, , , top]) => y < high && top > low);
+    const band: RisingEdge[] = [];
+    while (next < edges.length && edges[next][1] < high) active.add(edges[next++]);
+    for (const edge of active) {
+      if (edge[4] <= low) active.delete(edge);
+      else band.push(edge);
+    }
     const mid = low + (high - low) / 2;
     const middle = interiorAtHeight(band, mid, inside);
     if (middle) return middle;
