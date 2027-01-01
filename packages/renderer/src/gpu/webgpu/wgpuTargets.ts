@@ -24,6 +24,7 @@ export interface PassAttachments {
   readonly key: string;
   /** Textures a draw in the pass must not sample. */
   readonly attached: ReadonlySet<WgpuTexture>;
+  usesAttachment(object: { destroy(): void }): boolean;
   colorView(): GPUTextureView;
   resolveView(): GPUTextureView | undefined;
   idsView(): GPUTextureView | undefined;
@@ -101,6 +102,7 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
     kind: 'target', width, height, samples: samples === 4 ? 4 : 0, sampleCount: samples, color, ids, msaa, depth, resolved: null, usedIn: -1,
     format: 'rgba8unorm', stencil, hasIds: ids !== null, key: attachmentKey('rgba8unorm', samples, stencil, ids !== null), attached,
     get bytes() { return size[0] * size[1] * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+    usesAttachment: (object) => object === color?.gpu || object === ids?.gpu || object === msaa || object === depth,
     colorView: color ? createLevelZeroView(color) : () => msaaView!,
     resolveView: () => undefined,
     idsView: ids ? createLevelZeroView(ids) : () => undefined,
@@ -197,6 +199,10 @@ export class CanvasTarget implements PassAttachments {
   }
 
   private drawn(): GPUTexture | null { return this.resolved ?? this.color; }
+
+  usesAttachment(object: { destroy(): void }): boolean {
+    return this.matchesCanvas() && (object === this.color || object === this.resolved || object === this.depth);
+  }
 
   colorView(): GPUTextureView { return this.ensure().color; }
   resolveView(): GPUTextureView | undefined { return this.ensure().resolved; }

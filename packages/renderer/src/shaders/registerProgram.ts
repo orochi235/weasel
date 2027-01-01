@@ -38,6 +38,7 @@ export interface ShaderProgramHandle {
  * `Int32Array` or `Uint32Array` fills the array from slot 0 in one
  * `uniform*v` call chosen by the declared element type (`vec3` →
  * `uniform3fv`, `ivec2` → `uniform2iv`, `mat4` → `uniformMatrix4fv`, …).
+ * A typed array must have a compatible element kind. A plain number array takes the declared kind.
  * Its length must be a whole number of elements (partial elements throw in development).
  * A shorter value fills the remaining slots with zeros. Extra elements are dropped with
  * a development warning at the linked active length on WebGL or the declared length on WebGPU. Per-slot
@@ -61,8 +62,8 @@ export type ShaderLanguage = 'glsl' | 'wgsl';
 /** One language's stages of a program. No `vert` means the kit's default vertex shader.
  *  A whole WGSL module in `frag` declares its own vertex entry point and takes no `vert`. */
 export interface ShaderSource {
-  vert?: string;
-  frag: string;
+  readonly vert?: string;
+  readonly frag: string;
 }
 
 /**
@@ -78,8 +79,8 @@ export interface ShaderSource {
  * `fn fragment`.
  */
 export type ProgramSource =
-  | { glsl: ShaderSource; wgsl?: ShaderSource }
-  | { glsl?: ShaderSource; wgsl: ShaderSource };
+  | { readonly glsl: ShaderSource; readonly wgsl?: ShaderSource }
+  | { readonly glsl?: ShaderSource; readonly wgsl: ShaderSource };
 
 /** The authored WGSL behind a generated paint program. */
 export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
@@ -171,9 +172,10 @@ export function getProgramSource(id: string): ProgramSource | null {
  *   renderer that compiled the old source recompiles on its next frame and
  *   deletes the program it replaces; a `<Canvas shaders>` naming the id repaints
  *   to show it. If the new source fails to compile, the renderer logs the error
- *   once and keeps drawing the old one. WebGPU answers for a WGSL source only
- *   after the frame that compiled it, so there the old one also draws until the
- *   GPU has accepted the new one in every state the old one is drawn in.
+ *   once and keeps drawing the old one. WebGPU keeps the old program until
+ *   the GPU accepts the new one in every state the old one is drawn in.
+ *   Use `WeaselRenderer.registerProgramAsync()` to start compilation and wait
+ *   for the result while rendering is paused.
  * - The registration lasts for the module's lifetime. To remove it later,
  *   register through `programSourceRegistry.register`, which returns the release.
  *

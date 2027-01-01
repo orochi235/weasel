@@ -3,7 +3,7 @@ import type { ShaderProgram } from './ShaderProgram';
 import { CUSTOM_ATTRIBUTES, CUSTOM_VERT_SRC } from './customPrelude';
 import { programName, type ProgramKey } from './kindPrograms';
 import { programSourceOf, subscribeProgramSources } from './programSources';
-import { sameProgramSource, type ProgramSource } from './registerProgram';
+import { sameProgramSource, type ProgramSource, type ShaderSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 
@@ -11,21 +11,26 @@ import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 /** Compile a registered program's source on `gpu`, with every uniform
  *  location and array base it may be written through. */
 export function compileCustomProgram(gpu: GpuDevice, key: ProgramKey, src: ProgramSource): ShaderProgram {
+  const stage = backendSource(key, src, gpu.language);
   if (gpu.language === 'wgsl') {
-    if (!src.wgsl) throw new MissingSourceError(key, 'wgsl');
-    const module = wgslModuleOf(src.wgsl);
+    const module = wgslModuleOf(stage);
     const program = gpu.createProgram({ wgsl: module });
     program.lookupUniforms(wgslUniformNames(module));
     return program;
   }
-  if (!src.glsl) throw new MissingSourceError(key, 'glsl');
-  const { frag } = src.glsl;
-  const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
+  const { frag } = stage;
+  const vertSrc = stage.vert ?? CUSTOM_VERT_SRC;
   const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true, reflectUniforms: true });
   program.lookupAttributes(CUSTOM_ATTRIBUTES);
   // Waited for here, so a source that fails is declined at registration and not at its first draw.
   program.settle();
   return program;
+}
+
+export function backendSource(key: ProgramKey, source: ProgramSource, language: GpuDevice['language']): ShaderSource {
+  const stage = language === 'wgsl' ? source.wgsl : source.glsl;
+  if (!stage) throw new MissingSourceError(key, language);
+  return stage;
 }
 
 /** Thrown for a program registered without the language its renderer's

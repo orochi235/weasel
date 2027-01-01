@@ -42,8 +42,8 @@ void main() {
 
 describe('a WebGL shader the kit cannot wrap, inside a group at partial opacity', () => {
   it.each([
-    ['weasel_fade', 'weasel_fade'],
-    ['weasel_colorDelta', 'weasel_colorDelta'],
+    ['weasel_colorAlpha', 'weasel_colorAlpha'],
+    ['weasel_colorMatrix', 'weasel_colorMatrix'],
     ['weasel_colorBias', 'weasel_colorBias'],
   ])('keeps its own float %s, omitted or supplied, with no GL error', (name, red) => {
     const program = registerProgram(`unwrapped-${name}`, { glsl: { frag: twoOutputs(name, red) } });
@@ -62,7 +62,7 @@ describe('a WebGL shader the kit cannot wrap, inside a group at partial opacity'
   });
 
   it('keeps one of another type, and still writes the id it declares by hand', () => {
-    const frag = twoOutputs('weasel_fade', 'weasel_fade.y').replace('uniform highp float weasel_fade', 'uniform highp vec2 weasel_fade');
+    const frag = twoOutputs('weasel_colorAlpha', 'weasel_colorAlpha.y').replace('uniform highp float weasel_colorAlpha', 'uniform highp vec2 weasel_colorAlpha');
     const program = registerProgram('unwrapped-vec2', { glsl: { frag } });
     const { r, gl } = open();
     const quad: DrawCommand = { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: S, height: S } };

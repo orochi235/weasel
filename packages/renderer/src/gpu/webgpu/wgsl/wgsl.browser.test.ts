@@ -82,6 +82,7 @@ describe('pathFill drawn with reflected uniforms', () => {
     block.set('u_colorMatrix', [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     block.set('u_colorBias', [0, 0, 0, 0]);
     block.set('u_weaselId', [0x12 / 255, 0x34 / 255, 0x56 / 255, 1 / 255]);
+    block.set('u_weaselIdMap', [0, 0, 0, 1]);
     const ubo = device.createBuffer({ size: block.size, usage: BufferUsage.UNIFORM | BufferUsage.COPY_DST });
     device.queue.writeBuffer(ubo, 0, block.bytes);
     const bind = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubo } }] });

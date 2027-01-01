@@ -18,7 +18,7 @@ describe('withIdOutput', () => {
     const out = withIdOutput(CUSTOM_VERT_SRC, FRAG)!;
     expect(out.frag).toContain('layout(location = 0) out vec4 fragColor;');
     expect(out.frag).toContain('layout(location = 1) out highp vec4 weasel_idOut;');
-    expect(out.frag).toContain('fragColor.a + dot(u_weaselIdMap, vec4(fragColor.rgb / fragColor.a, fragColor.a)) >= u_weaselId.a');
+    expect(out.frag).toContain('weasel_straight.r + weasel_straight.g + weasel_straight.b + weasel_straight.a >= u_weaselId.a');
     expect(out.frag).toContain('uniform highp vec4 u_weaselId;');
     expect(out.frag.startsWith('#version 300 es')).toBe(true);
   });
@@ -30,7 +30,7 @@ out vec4 oldColor; */
 // void main() {}`);
     const out = withIdOutput(CUSTOM_VERT_SRC, frag)!;
     expect(out).not.toBeNull();
-    expect(out.frag).toContain('fragColor.a + dot(u_weaselIdMap, vec4(fragColor.rgb / fragColor.a, fragColor.a)) >= u_weaselId.a');
+    expect(out.frag).toContain('weasel_straight.r + weasel_straight.g + weasel_straight.b + weasel_straight.a >= u_weaselId.a');
     expect(out.frag.split('\n').indexOf('void weasel_main() {')).toBe(frag.split('\n').indexOf('void main() {'));
   });
 
@@ -71,7 +71,7 @@ void main() {`);
     expect(out.frag).toContain('float weasel_main(float weasel_idOut)');
     expect(out.frag).toContain('void weasel_main1() {');
     expect(out.frag).toContain('layout(location = 1) out highp vec4 weasel_idOut1;');
-    expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);\n {2}weasel_idOut1 = /);
+    expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);[\s\S]*?\n {2}weasel_idOut1 = /);
   });
 
   it('preserves CRLF and spliced comments while wrapping only active definitions', () => {
@@ -88,11 +88,11 @@ void main() {`);
     const original = source.split('\r\n');
     expect(lines[3]).toBe(original[3]);
     expect(lines[4]).toBe(original[4]);
-    expect(lines[7].trim()).toBe('');
-    expect(lines[9]).toMatch(/layout\(location =\s*\(2 - 2\)\s*\)/);
+    expect(lines[7]).toBe(original[7]);
+    expect(lines[9]).toBe(original[9]);
     expect(lines[11]).toBe('void weasel_main(void);');
     expect(lines[13]).toBe('weasel_main()');
-    expect(lines[16].trim()).toBe('');
+    expect(lines[16]).toBe(original[16]);
   });
 
   it('recognizes declarations after a lone CR and preserves multiline output qualifiers', () => {
@@ -115,21 +115,40 @@ void main() { color = vec4(float(${expression})); }`;
     expect(withIdOutput(CUSTOM_VERT_SRC, frag.replace('out vec4 color;', '#if __LINE__ > 1\nout vec4 color;\n#endif'))).toBeNull();
   });
 
+  it('treats a null directive between entry point tokens as whitespace', () => {
+    const source = FRAG.replace('void main()', 'void\n#\nmain()');
+    const kit = withKitColor(CUSTOM_VERT_SRC, source)!;
+    expect(withIdOutput(CUSTOM_VERT_SRC, kit.frag)?.frag).toContain('void\n#\nweasel_kitMain()');
+  });
+
+  it('wraps the fragment without evaluating vertex-stage conditionals', () => {
+    const vertex = CUSTOM_VERT_SRC + '\n#if __LINE__ > 1\n#endif';
+    expect(withIdOutput(vertex, FRAG)?.vert).toBe(vertex);
+  });
+
   it('leaves entry points gated by an unknown extension alone', () => {
     const source = FRAG.replace('void main()', '#ifdef GL_UNKNOWN_extension\nvoid main()') + '\n#endif';
     expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();
   });
 
   it('allocates kit uniforms across both stages and ignores similar names', () => {
-    const vert = CUSTOM_VERT_SRC.replace('void main', 'uniform float u_weaselId; uniform vec2 weasel_fade; void main');
+    const vert = CUSTOM_VERT_SRC.replace('void main', 'uniform float u_weaselId; uniform vec2 weasel_colorAlpha; void main');
     const frag = FRAG.replace('void main() {', 'uniform float weasel_colorBias; void main() { float u_weaselIdPreview = 1.0;');
     const color = withKitColor(vert, frag)!;
-    expect(color.uniforms.get('weasel_fade')).toBe('weasel_fade1');
+    expect(color.uniforms.get('weasel_colorAlpha')).toBe('weasel_colorAlpha1');
     expect(color.uniforms.get('weasel_colorBias')).toBe('weasel_colorBias1');
     expect(withIdOutput(vert, color.frag)?.uniforms.get('u_weaselId')).toBe('u_weaselId1');
     expect(withIdOutput(CUSTOM_VERT_SRC, frag)?.uniforms.get('u_weaselId')).toBe('u_weaselId');
-    expect(withKitColor(CUSTOM_VERT_SRC, frag.replace('u_weaselIdPreview', 'weasel_fadePreview'))?.uniforms.get('weasel_fade'))
-      .toBe('weasel_fade');
+    expect(withKitColor(CUSTOM_VERT_SRC, frag.replace('u_weaselIdPreview', 'weasel_colorAlphaPreview'))?.uniforms.get('weasel_colorAlpha'))
+      .toBe('weasel_colorAlpha');
+  });
+
+  it('wraps a color output array when it occupies one attachment', () => {
+    const source = FRAG.replace('out vec4 fragColor;', 'out vec4 fragColor[2 - 1];')
+      .replace('fragColor =', 'fragColor[0] =');
+    const kit = withKitColor(CUSTOM_VERT_SRC, source)!;
+    expect(withIdOutput(CUSTOM_VERT_SRC, kit.frag)?.frag).toContain('fragColor[0].a');
+    expect(withKitColor(CUSTOM_VERT_SRC, source.replace('[2 - 1]', '[2]'))).toBeNull();
   });
 
   it('leaves a shader alone that declares outputs of its own beyond one color', () => {
@@ -145,7 +164,7 @@ describe('wrapping through the preprocessor', () => {
   it('wraps an output and an entry point that macros name, emitting the active expansion', () => {
     const source = `${HEAD}#define ENTRY main\n#define OUTPUT out\nOUTPUT vec4 fragColor;\nvoid ENTRY() { fragColor = vec4(1.0); }\n`;
     const color = withKitColor(CUSTOM_VERT_SRC, source)!;
-    expect(color.frag).not.toContain('#define');
+    expect(color.frag).toContain('#define');
     expect(color.frag).toMatch(/void\s+weasel_kitMain\s*\(/);
     expect(color.frag).toMatch(/layout\(location = 0\) out\s+vec4 fragColor;/);
     const ids = withIdOutput(CUSTOM_VERT_SRC, color.frag)!;
@@ -168,7 +187,7 @@ describe('wrapping through the preprocessor', () => {
     const out = withIdOutput(CUSTOM_VERT_SRC, source)!;
     expect(out.frag).toMatch(/layout\(location = 0\) out vec4 fragColor\s*;/);
     expect(out.frag).toMatch(/void weasel_main\s*\(\)\s*\{/);
-    expect(out.frag).not.toContain('#define');
+    expect(out.frag).toContain('#define');
   });
 
   it('adds layout only to the global output even if a qualifier macro is shared', () => {
@@ -176,19 +195,19 @@ describe('wrapping through the preprocessor', () => {
     const direct = `${HEAD}#define OUT out\nOUT vec4 fragColor;\n${param}`;
     const out = withIdOutput(CUSTOM_VERT_SRC, direct)!;
     expect(out.frag).toMatch(/layout\(location = 0\) out\s+vec4 fragColor;/);
-    expect(out.frag).toMatch(/void shade\(\s*out\s+vec4 c\)/);
+    expect(out.frag).toContain('void shade(OUT vec4 c)');
     const buried = `${HEAD}#define OUT out\n#define P const float k = 1.0; OUT\nP vec4 fragColor;\n${param}`;
     expect(withIdOutput(CUSTOM_VERT_SRC, buried)?.frag).toMatch(/const float k = 1\.0;\s+layout\(location = 0\) out/);
     const once = `${HEAD}#define P const float k = 1.0; out\nP vec4 fragColor;\nvoid main() { fragColor = vec4(k); }\n`;
     expect(withIdOutput(CUSTOM_VERT_SRC, once)?.frag).toMatch(/const float k = 1\.0;\s+layout\(location = 0\) out/);
   });
 
-  it('removes a macro that would otherwise expand an appended built-in', () => {
+  it('leaves an authored macro call for the driver', () => {
     const source = `${HEAD}#define clamp(x, a, b) x\nout vec4 fragColor;\nvoid main() { fragColor = clamp(vec4(1.0), 0.0, 1.0); }\n`;
     const color = withKitColor(CUSTOM_VERT_SRC, source)!;
-    expect(color.frag).not.toContain('#undef');
-    expect(color.frag).not.toContain('#define');
-    expect(color.frag).toMatch(/clamp\(\(mat4/);
+    expect(color.frag).toContain('fragColor = clamp(vec4(1.0), 0.0, 1.0);');
+    expect(color.frag).toContain('#define');
+    expect(color.frag).toContain('weasel_unit');
   });
 
   it.each([
@@ -199,15 +218,15 @@ describe('wrapping through the preprocessor', () => {
     const source = `${HEAD}${declarations}\nvoid ${entry}() { fragColor = vec4(1.0); }`;
     const kit = withKitColor(CUSTOM_VERT_SRC, source)!;
     const ids = withIdOutput(CUSTOM_VERT_SRC, kit.frag)!;
-    expect(ids.frag).not.toContain('#define');
-    expect(ids.frag).toMatch(/layout\(location = 0\) out\s+vec4 fragColor/);
+    expect(ids.frag).toContain('#define');
+    expect(ids.frag).toMatch(/layout\(location = 0\)\s+(?:#define[^\n]*\n#line[^\n]*\n)?out\s+vec4 fragColor/);
     expect(ids.frag).toContain('layout(location = 1)');
   });
 
   it('preserves operators and numbers in expansions without joining surrounding tokens', () => {
     const source = `${HEAD}#define NEG -1.0e-5\n#define STEP x++; x+=1.0;\nout vec4 fragColor;\nvoid main() { float x = -NEG; STEP fragColor = vec4(x); }`;
     const wrapped = withKitColor(CUSTOM_VERT_SRC, source)!;
-    expect(wrapped.frag).toMatch(/float x = -\s+-1\.0e-5\s*;/);
+    expect(wrapped.frag).toContain('float x = -NEG; STEP');
     expect(wrapped.frag).toMatch(/x\+\+; x\+=1\.0;/);
   });
 
@@ -219,6 +238,28 @@ describe('wrapping through the preprocessor', () => {
     const unsigned = `${HEAD}out vec4 fragColor;\n#if (~0u >> 31) == 1u\nvoid main() { fragColor = vec4(1.0); }\n#else\nvoid main() { fragColor = vec4(0.0); }\n#endif\n`;
     expect(withIdOutput(CUSTOM_VERT_SRC, unsigned)).toBeNull();
   });
+
+  it.each([
+    ['#define BLEND mix\n#define mix(a,b,t) BLEND(a,b,t)', 'BLEND(vec4(0.0), vec4(1.0), 0.5)'],
+    ['#define ID(x) x', 'vec4(float(ID(\n__LINE__)))'],
+    ['#define COLOR /* across\nlines */ vec4(1.0)', 'COLOR'],
+    ['#define L 100\n#line L', 'vec4(1.0)'],
+    ['#define GAIN 0.5\n#define GAIN 1.0', 'vec4(GAIN)'],
+  ])('preserves driver preprocessing for %s', (directive, expression) => {
+    const source = `${HEAD}${directive}\nout vec4 fragColor;\nvoid main() { fragColor = ${expression}; }`;
+    const kit = withKitColor(CUSTOM_VERT_SRC, source)!;
+    const ids = withIdOutput(CUSTOM_VERT_SRC, kit.frag)!;
+    expect(ids.frag).toContain(directive);
+    expect(ids.frag).toContain(`fragColor = ${expression};`);
+  });
+
+  it.each(['#endif', '#else', '#elif 1', '#if 1\n#else\n#else\n#endif'])(
+    'leaves malformed conditionals for the compiler (%s)', (directive) => {
+      const source = `${FRAG}\n${directive}`;
+      expect(withKitColor(CUSTOM_VERT_SRC, source)).toBeNull();
+      expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();
+    },
+  );
 
   it('wraps with CRLF and spliced lines inside a macro call', () => {
     const source = [HEAD.trimEnd(), '#define DECL(t, n) \\', '  out t n;', 'DECL(vec4, \\', 'fragColor)', 'void main() { fragColor = vec4(1.0); }', '']

@@ -12123,6 +12123,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Uniform lookup authorization
 
 - 2026-12-30 (renderer.gpu D65, D71, D73): A base name and its slot-zero spelling authorize a whole uniform on both backends. Other indices authorize only their element and its members. Sampler writes authorize the slot they address, regardless of how the caller spells it.
+- 2027-01-01 (scour fix 2644): A bulk uniform write leaves unauthorized elements unchanged and uses each
+  authorized element's original offset in the supplied data.
 
 ## GLSL uniform wrappers
 
@@ -12327,9 +12329,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 ## Fragment wrapper macro expansion
 
-- 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
-  qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
-  declarations while preserving the source line count.
+- 2027-01-01 (scour fix 2644): Fragment wrappers leave directives and ordinary macro calls for the driver.
+  They expand only calls that supply an edited entry point or output qualifier, and leave the shader unwrapped
+  if rewriting that call would change its preprocessing.
 
 ## Straight mesh seam handles
 
@@ -12651,3 +12653,13 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (the ruling's direction, scour fix 2642): editable descendants and descendants with open popups handle
   Escape before the callout. An enclosing React handler can also hear that Escape. Taking it at the anchor instead
   would prevent the inner control from handling Escape (ui.components.callout-checkbox-code D83).
+
+## Uniform array indices
+
+- 2027-01-01 (scour fix 2644): Both backends recognize only canonical decimal indices in uniform names.
+  A write with an invalid index on a looked-up sampler throws the same range error as an out-of-bounds write.
+
+## Outline glyph stroke coverage
+
+- 2027-01-01 (scour fix 2644): Overlapping outline stroke triangles paint a pixel once per text paint group.
+  Aligned glyphs still clip against their own outlines.

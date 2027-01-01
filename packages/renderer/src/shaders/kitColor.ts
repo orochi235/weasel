@@ -2,18 +2,17 @@
  * The group's alpha and color matrix, applied to what a custom program paints.
  *
  * A consumer's fragment shader knows nothing of the group it draws in, so the kit wraps it, as the id output does
- * (`idOutput.ts`): its `main` is renamed and called from one that maps the color it wrote. Each uniform's zero is
- * the identity, so a draw that never sets them (an effect pass, a paint kind's) paints as the source says.
+ * (`idOutput.ts`): its `main` is renamed and called from one that maps the color it wrote. The alpha uniform's second component marks the mapping as set. Unset mappings leave the shader's color alone.
  */
 import { glslNames } from './glslSource';
 import { kitColorUniform } from './kitUniforms';
 import type { ShaderProgram } from './ShaderProgram';
 import { freeName, wrappableFrag } from './idOutput';
 
-/** One minus the group's alpha. */
-const FADE = 'weasel_fade';
-/** The group's color matrix less the identity, column-major, as GLSL's `mat4` takes it. */
-const DELTA = 'weasel_colorDelta';
+/** Group alpha and a flag indicating whether the mapping is set. */
+const ALPHA = 'weasel_colorAlpha';
+/** The group's column-major color matrix. */
+const MATRIX = 'weasel_colorMatrix';
 /** The color matrix's fifth column. */
 const BIAS = 'weasel_colorBias';
 
@@ -27,39 +26,43 @@ export function withKitColor(vert: string, source: string): { frag: string; unif
   const { frag, main, color: c, append } = shape;
   const names = glslNames(vert + '\n\n' + frag);
   const m = freeName(names, 'weasel_m');
-  const fade = freeName(names, FADE);
-  const delta = freeName(names, DELTA);
+  const alpha = freeName(names, ALPHA);
+  const matrix = freeName(names, MATRIX);
   const bias = freeName(names, BIAS);
+  const unit = freeName(names, 'weasel_unit');
   return {
-    uniforms: new Map([[FADE, fade], [DELTA, delta], [BIAS, bias]]),
-    frag: append(`uniform highp float ${fade};
-uniform highp mat4 ${delta};
+    uniforms: new Map([[ALPHA, alpha], [MATRIX, matrix], [BIAS, bias]]),
+    frag: append(`uniform highp vec2 ${alpha};
+uniform highp mat4 ${matrix};
 uniform highp vec4 ${bias};
+highp float ${unit}(highp float x) { return x < 0.0 ? 0.0 : (x > 1.0 ? 1.0 : x); }
 void main() {
   ${main}();
-  if (${c}.a > 0.0 && (${delta} != mat4(0.0) || ${bias} != vec4(0.0))) {
-    highp vec4 ${m} = clamp((mat4(1.0) + ${delta}) * vec4(${c}.rgb / ${c}.a, ${c}.a) + ${bias}, 0.0, 1.0);
+  if (${alpha}.y == 0.0) return;
+  if (${c}.a > 0.0 && (${matrix} != mat4(1.0) || ${bias} != vec4(0.0))) {
+    highp vec4 ${m} = ${matrix} * vec4(${c}.rgb / ${c}.a, ${c}.a) + ${bias};
+    ${m} = vec4(${unit}(${m}.r), ${unit}(${m}.g), ${unit}(${m}.b), ${unit}(${m}.a));
     ${c} = vec4(${m}.rgb * ${m}.a, ${m}.a);
   }
-  ${c} *= 1.0 - ${fade};
+  ${c} *= ${alpha}.x;
 }
 `),
   };
 }
 
-const DELTA_SCRATCH = new Float32Array(16);
+const MATRIX_SCRATCH = new Float32Array(16);
 
 /** Give `program` the group alpha and row-major 4×5 color matrix its output is mapped by, where it was wrapped. */
 export function setKitColor(program: ShaderProgram, alpha: number, cm: Float32Array): void {
-  const fade = kitColorUniform(program, FADE);
-  const delta = kitColorUniform(program, DELTA);
+  const groupAlpha = kitColorUniform(program, ALPHA);
+  const matrix = kitColorUniform(program, MATRIX);
   const bias = kitColorUniform(program, BIAS);
-  if (fade !== null && program.has(fade)) program.set1f(fade, 1 - alpha);
-  if (delta !== null && program.has(delta)) {
+  if (groupAlpha !== null && program.has(groupAlpha)) program.set2f(groupAlpha, alpha, 1);
+  if (matrix !== null && program.has(matrix)) {
     for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 4; col++) DELTA_SCRATCH[col * 4 + row] = cm[row * 5 + col] - (row === col ? 1 : 0);
+      for (let col = 0; col < 4; col++) MATRIX_SCRATCH[col * 4 + row] = cm[row * 5 + col];
     }
-    program.set(delta, 'mat4', DELTA_SCRATCH);
+    program.set(matrix, 'mat4', MATRIX_SCRATCH);
   }
   if (bias !== null && program.has(bias)) program.set4f(bias, cm[4], cm[9], cm[14], cm[19]);
 }

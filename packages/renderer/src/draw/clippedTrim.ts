@@ -24,7 +24,7 @@
  * tessellated wherever some run could take it.
  */
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { isSolidPaint, parseColor, type CommandPaint } from '@weasel-js/paint';
+import { isSolidPaint, parseColor, type CommandPaint, type Paint } from '@weasel-js/paint';
 import { clipWindow, type ClipRibbon, type ClipWindow, type StrokeSpaces } from '@weasel-js/stroke';
 import { meshGeometryFor, type GLMeshHandle } from '../cache/GLMeshCache';
 import { strokeClipRibbon, strokeMesh } from '../cache/strokeMeshCache';
@@ -197,7 +197,7 @@ const colorsOf = ({ vertexColors }: { vertexColors?: number[] }): number[] | und
 
 /** Whether ground a stroke's ribbon covers twice could look other than ground it covers once: in any paint but a
  *  solid that reaches the target with alpha 1 under the group drawing now. */
-export function overlapShows(ctx: DrawContext, stroke: { paint: CommandPaint; vertexColors?: number[] }): boolean {
+export function overlapShows(ctx: DrawContext, stroke: { paint: Paint; vertexColors?: number[] }): boolean {
   const { paint } = stroke;
   if (colorsOf(stroke) || !isSolidPaint(paint)) return true;
   if (parseColor(paint.color)[3] * (paint.opacity ?? 1) < 1 || ctx.state.alpha < 1) return true;

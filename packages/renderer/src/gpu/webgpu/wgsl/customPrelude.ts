@@ -21,7 +21,7 @@ struct Kit {
   proj: mat3x3f,
   view: mat3x3f,
   screenToLocal: mat3x3f,
-  colorDelta: mat4x4f,
+  colorMatrix: mat4x4f,
   colorBias: vec4f,
   bounds: vec4f,
   weaselId: vec4f,
@@ -29,7 +29,7 @@ struct Kit {
   worldOrigin: vec2f,
   worldPhase: vec2f,
   fragOrigin: vec2f,
-  fade: f32,
+  colorAlpha: vec2f,
 }
 @group(0) @binding(0) var<uniform> kit: Kit;
 
@@ -59,14 +59,16 @@ fn kitVertex(v: KitVertex) -> Varyings {
 }
 // The group's color matrix and alpha on what fragment() paints, as shaders/kitColor.ts does in GLSL.
 fn weasel_kitColor(c: vec4f) -> vec4f {
+  if (kit.colorAlpha.y == 0.0) { return c; }
   var o = c;
-  if (c.a > 0.0 && (any(kit.colorBias != vec4f(0.0)) || any(kit.colorDelta[0] != vec4f(0.0))
-      || any(kit.colorDelta[1] != vec4f(0.0)) || any(kit.colorDelta[2] != vec4f(0.0))
-      || any(kit.colorDelta[3] != vec4f(0.0)))) {
-    let m = saturate((WEASEL_IDENTITY_4 + kit.colorDelta) * vec4f(c.rgb / c.a, c.a) + kit.colorBias);
+  let matrix = kit.colorMatrix;
+  if (c.a > 0.0 && (any(kit.colorBias != vec4f(0.0)) || any(matrix[0] != WEASEL_IDENTITY_4[0])
+      || any(matrix[1] != WEASEL_IDENTITY_4[1]) || any(matrix[2] != WEASEL_IDENTITY_4[2])
+      || any(matrix[3] != WEASEL_IDENTITY_4[3]))) {
+    let m = saturate(matrix * vec4f(c.rgb / c.a, c.a) + kit.colorBias);
     o = vec4f(m.rgb * m.a, m.a);
   }
-  return o * (1.0 - kit.fade);
+  return o * kit.colorAlpha.x;
 }
 const WEASEL_IDENTITY_4 = mat4x4f(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
 ${ID_OUT_WGSL}${NDC_WGSL}`;
@@ -85,8 +87,8 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_fragOriginTop: 'fragOrigin',
   u_weaselId: 'weaselId',
   u_weaselIdMap: 'weaselIdMap',
-  weasel_fade: 'fade',
-  weasel_colorDelta: 'colorDelta',
+  weasel_colorAlpha: 'colorAlpha',
+  weasel_colorMatrix: 'colorMatrix',
   weasel_colorBias: 'colorBias',
 };
 

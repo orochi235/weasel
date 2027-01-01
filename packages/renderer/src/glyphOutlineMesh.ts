@@ -6,7 +6,8 @@ import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { LaidOutGroup, LaidOutOutlineGlyph } from '@weasel-js/text';
 import { scaleVertexWidth, scaledDash, strokeHasInk, type Stroke, type StrokeTrim, type TrimAt } from '@weasel-js/paint';
 import { alignedRibbonStroke, quantizeStrokeScale, strokeMetricOf } from '@weasel-js/stroke';
-import type { GlMat3 } from '@weasel-js/geom';
+import { defaultOpenFill, type GlMat3 } from '@weasel-js/geom';
+import { outlineGeneration } from './cache/outlineGeneration';
 import { outlineMesh } from './cache/outlineMeshCache';
 import { outlineStrokeMesh, quantizeEmWidth } from './cache/outlineStrokeMeshCache';
 import { SYNTHETIC_ITALIC_RADIANS, glyphTurn } from '@weasel-js/text';
@@ -36,7 +37,39 @@ export function outlineGroupMesh(group: LaidOutGroup, dx: number, dy: number): M
  * shear included, so it is that many pixels wide in every direction.
  * `stroke` is the group's own unless given.
  */
+interface StrokeRibbonCache {
+  generation: ReturnType<typeof outlineGeneration>;
+  fillRule: ReturnType<typeof defaultOpenFill>;
+  dx: number;
+  dy: number;
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  mesh: Mesh | null;
+}
+
+const strokeRibbons = new WeakMap<LaidOutGroup, StrokeRibbonCache>();
+
 export function outlineGroupStrokeMesh(
+  group: LaidOutGroup, dx: number, dy: number, transform: GlMat3, given?: Stroke, reuse = false,
+): Mesh | null {
+  if (!reuse || given) return buildGroupStrokeMesh(group, dx, dy, transform, given);
+  const px = typeof group.stroke?.width === 'object';
+  const a = px ? transform[0] : 0, b = px ? transform[1] : 0;
+  const c = px ? transform[3] : 0, d = px ? transform[4] : 0;
+  const generation = outlineGeneration();
+  const fillRule = defaultOpenFill();
+  const cached = strokeRibbons.get(group);
+  if (cached?.generation === generation && cached.fillRule === fillRule && cached.dx === dx && cached.dy === dy && cached.a === a && cached.b === b && cached.c === c && cached.d === d) {
+    return cached.mesh;
+  }
+  const mesh = buildGroupStrokeMesh(group, dx, dy, transform);
+  strokeRibbons.set(group, { generation, fillRule, dx, dy, a, b, c, d, mesh });
+  return mesh;
+}
+
+function buildGroupStrokeMesh(
   group: LaidOutGroup,
   dx: number,
   dy: number,
@@ -64,7 +97,7 @@ export function outlineGroupStrokeMesh(
       // Dashes run the length of the contour, so the width's snapped scale would stretch them.
       const dashed = scaledDash(emLengths(stroke, 1 / s), 1 / space.scale);
       return outlineStrokeMesh(
-        glyph.key, glyph.d, width.px / pxPerEm, dashed, space.metric ?? undefined,
+        glyph.key, glyph.d, width.px / pxPerEm, dashed, space.metric ?? undefined, glyph.rotate,
       );
     }, withAnchors);
   }
@@ -72,7 +105,7 @@ export function outlineGroupStrokeMesh(
     glyph.scale > 0
       ? outlineStrokeMesh(
         glyph.key, glyph.d, quantizeEmWidth(width / glyph.scale),
-        scaledDash(emLengths(stroke, 1 / glyph.scale), 1 / glyph.scale),
+        scaledDash(emLengths(stroke, 1 / glyph.scale), 1 / glyph.scale), undefined, glyph.rotate,
       )
       : null, withAnchors);
 }

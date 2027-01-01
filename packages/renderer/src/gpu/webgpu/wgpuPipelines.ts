@@ -117,7 +117,8 @@ export async function pipelineAnswers(device: GPUDevice): Promise<void> {
 /** The pipeline a draw of `program` is drawn with, or `null` where the GPU
  *  refused it: an invalid pipeline set on a pass voids the whole submit. One
  *  the GPU has not yet answered for stays in `program.unsettled` until it does, beside a promise of its answer that
- *  settles once a refusal is recorded on the program. */
+ *  settles once a refusal is recorded on the program. Out-of-memory failures alone can be retried by a later draw;
+ *  validation and internal failures remain cached refusals. */
 export function ensurePipeline(
   device: GPUDevice, program: WgpuProgram, geometry: PipelineGeometry, target: PipelineTarget, state: PipelineState,
 ): GPURenderPipeline | null {
@@ -162,9 +163,11 @@ export function ensurePipeline(
     settle();
     const errors = found.filter((e): e is GPUError => e !== null);
     if (errors.length === 0) return false;
-    program.refusePipeline(slot, errors[0].message);
+    const retry = found[1] !== null && found[0] === null && found[2] === null;
+    const report = program.refusePipeline(slot, errors[0].message, retry);
+    if (retry && program.pipelines.get(key) === slot) program.pipelines.delete(key);
     // Handed on as the scopes found them, so a listener for uncaptured errors still hears each.
-    if (typeof GPUUncapturedErrorEvent !== 'undefined') {
+    if (report && typeof GPUUncapturedErrorEvent !== 'undefined') {
       for (const error of errors) device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
     }
     return true;

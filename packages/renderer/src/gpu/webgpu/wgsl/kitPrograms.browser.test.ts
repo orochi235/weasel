@@ -164,6 +164,8 @@ function group(p: GPURenderPipeline, index: number, resources: GPUBindingResourc
 const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y0, x1, y1, x0, y1];
 
 const ID = [0x12 / 255, 0x34 / 255, 0x56 / 255, 1 / 255];
+/** The alpha row of a draw inside no group that owes one. */
+const ID_MAP = [0, 0, 0, 1];
 
 describe('the kit WGSL programs drawn', () => {
   it('gradFill reads its linear ramp at each pixel', async () => {
@@ -171,7 +173,7 @@ describe('the kit WGSL programs drawn', () => {
     const ubo = uniformBuffer(device, GRAD_FILL_WGSL, 'Uniforms', {
       u_proj: screenToClip(4, 4), u_model: IDENTITY3, u_origin: [0, 0], u_worldInv: IDENTITY3,
       u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_alpha: 1, u_opacity: 1, u_rampV: 0.5,
-      u_gradKind: 0, u_gradDir: [1, 0], u_gradLen: 4, u_gradRadius: 1, u_gradAngle: 0, u_weaselId: ID,
+      u_gradKind: 0, u_gradDir: [1, 0], u_gradLen: 4, u_gradRadius: 1, u_gradAngle: 0, u_weaselId: ID, u_weaselIdMap: ID_MAP,
     });
     const ramp = texture(device, 2, 1, [0, 0, 0, 255, 255, 255, 255, 255]);
     const out = [target(device, 4, 4), target(device, 4, 4)];
@@ -208,7 +210,7 @@ describe('the kit WGSL programs drawn', () => {
     const fill = pipeline(PATH_FILL_WGSL, PATH_FILL_LOCATIONS, 1);
     const fillUbo = uniformBuffer(device, PATH_FILL_WGSL, 'Uniforms', {
       u_proj: screenToClip(4, 4), u_model: IDENTITY3, u_origin: [0, 0], u_color: [1, 0, 0, 1], u_alpha: 1,
-      u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_weaselId: ID,
+      u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_weaselId: ID, u_weaselIdMap: ID_MAP,
     });
     const source = target(device, 4, 4);
     await drawAndRead(device, [source], {
@@ -218,7 +220,7 @@ describe('the kit WGSL programs drawn', () => {
     const p = pipeline(COMPOSITE_WGSL, COMPOSITE_LOCATIONS, 2);
     const swapRedGreen = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const ubo = uniformBuffer(device, COMPOSITE_WGSL, 'Uniforms', {
-      u_sourceUv: [1, 1, 0, 0], u_colorMatrix: swapRedGreen, u_colorBias: [0, 0, 0.25, 0], u_alpha: 0.5, u_weaselId: ID,
+      u_sourceUv: [1, 1, 0, 0], u_colorMatrix: swapRedGreen, u_colorBias: [0, 0, 0.25, 0], u_alpha: 0.5, u_weaselId: ID, u_weaselIdMap: ID_MAP,
     });
     const [c, id] = await drawAndRead(device, [target(device, 4, 4), target(device, 4, 4)], {
       pipeline: p, count: 6, vbo: vertexBuffer(device, QUAD),
@@ -240,7 +242,7 @@ describe('the kit WGSL programs drawn', () => {
     const ubo = uniformBuffer(device, code, 'Uniforms', {
       u_proj: screenToClip(4, 4), u_model: IDENTITY3, u_color: [1, 1, 1, 1], u_alpha: 1,
       u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_fieldScale: new Float32Array(32),
-      u_hullPlanes: planes, u_targetHeight: 4, u_weaselId: ID,
+      u_hullPlanes: planes, u_targetHeight: 4, u_weaselId: ID, u_weaselIdMap: ID_MAP,
     });
     const white = texture(device, 1, 1, [255, 255, 255, 255]).createView();
     const textures: GPUBindingResource[] = Array.from({ length: 16 }, () => white);
