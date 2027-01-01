@@ -239,6 +239,7 @@ export type {
 } from './contributions/types';
 export { liveScope } from './contributions/eligibility';
 export type { EligibilityState } from './contributions/eligibility';
+export type { HeldModifier } from './contributions/heldModifier';
 export { assembleEntries, scopeBindings } from './contributions/assemble';
 export type { AssemblyInputs } from './contributions/assemble';
 export { mergeContributions } from './contributions/merge';

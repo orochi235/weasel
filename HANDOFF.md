@@ -17,7 +17,7 @@ local `main` (`722253c8`, unpushed), and the ledgers are back, checked against t
 **His last two answers are recorded** (2026-12-31, from the rulings form, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd):
 - `ui.components.ToolbarDock` D67 (q113, b) is `fixed`: `089a6d912c` already keeps a lifted bar under the pointer.
 - `routing.interactions.carry-control-drags` D31 (q90, a; the form calls it `routing.interactions` D54) is `fix`, over its dismissal of 2026-12-25: a missed release commits where the
-  pointer was last held. The ruling's direction lists the code, docs, and tests to change. It waits in the fix queue, which is paused.
+  pointer was last held. The ruling's direction lists the code, docs, and tests to change. It waits in the fix queue.
 - q01, q10, q35, and q37 stay on the form, as scour's handoff says.
 
 **A checkout older than `d016529f5c` (2026-12-31) has `.skulkr`, not `.scour`,** and there `scour question ls` lists 1,700 defects as waiting and `scour triage ls` 970 areas. Nothing
@@ -32,7 +32,7 @@ refilled: bring the branch up to `main`.
 
 blits has questions of its own (`skulkr question ls --tenant blits`), left alone: he asked in weasel, and was told.
 
-No fix run was queued and no queue resumed: skulkr work is on hiatus, and the next section lists what has to happen before the queues resume.
+The queues were resumed on 2026-12-31; the next section says how.
 
 ## Topic folders and skulkr's areas (2026-12-30, msb account)
 
@@ -53,11 +53,11 @@ He added, 2026-12-31: "make sure defects and ledgers and stats also get divided 
 **Done, 2026-12-31:** every ledger is carried, `text.layout`'s included (56 of its 58 defects moved; D10 and D39 stay, as their files do), and all 162 numbered
 areas have names from `names.txt`. The copies from before are in `~/.local/state/weasel-batch-1231/`, whose `scour-before-names/` is the whole scour state.
 
-**skulkr work is on hiatus** (Mike, 2026-12-31: "for a day or two"). The delve, triage, and fix queues are paused, and weasel's three drains are stopped.
-
-**Before the queues resume, in order:**
-1. `skulkr area cut --force` and commit `.scour/partition.json`, which dates from 2026-12-26.
-2. Start the drains on the current code, then resume the queues.
+**scour is running again on weasel** (Mike, 2026-12-31, about 19:15: "start it again"). The areas were cut again and committed (`14eb7bdb3d`: 473 areas in the file, every live area id unchanged,
+so nothing was carried), the drains were started on the current code, and the delve, triage, and fix queues were resumed in the order he left them, one lane each. The state from before the
+cut is in `~/.local/state/weasel-scour-before-cut-2026-12-31/` (1.4 GB): delete it once the queues have run a day without trouble. Triage's drain ends when nothing is due, and starts itself.
+Delves and fixes run on Codex, whose weekly quota read 100% at the start and resets 2027-01-05 20:47: a run stopped by the limit parks until then and goes on by itself.
+Asked whether to move some of it to Claude meanwhile, Mike said "sit it out for now" (2026-12-31): leave the agents table alone.
 
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
@@ -148,9 +148,6 @@ or the maintainer stops the run. A brief to an agent in this run carries a speed
 From kouhai's weasel list on 2026-12-26, left open: t-1211 (sortable guide tables), t-1218 (API links in the guide), and t-1220 (compact declarations in the
 API reference), docs-site work that fits one lane; and t-1448 (split `text.layout`, `packages/text/src/layout`, into topic folders).
 
-**`fix/stroke-tiny-dash`** (2026-12-26, msb account) is ready but unmerged: reapply the stroke half of 1917df7704 (the dash merge, taken out in f830f5d50e) on a
-new branch and land it. Not started.
-
 **A pass over the `[agent]` P2s is open on `todo/2026-12-31`** (worktree `.worktrees/todo-backlog`, msb account). The maintainer, 2026-12-31, about 16:50: "also
 spawn a new tab to work through some of our todo backlog". Starting at the `[agent]` P2s was a session's choice, from the 2026-12-14 order above. The number it
 moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (`[agent]` P2s: 41 and 2). Skulkr is on hiatus: no queues, rounds, or fix runs.
@@ -160,11 +157,11 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   `docs/unruled.md`. Scene edits, undo, redo, save, and heap measured the same before and after, within the run's noise (teitou, 12 rounds, 2026-12-31; rows in
   `~/.local/state/weasel-batch-1231c/`). `whenLanded` callbacks and `Op.external` ops were not timed. The command is `scour` now, its folder `.scour/`.
 - Undo skips a node or layer an untracked edit replaced under the same id (core.core.scene.serialization D29, D33, D34, D40) is written and
-  committed, 03e0878425, with `main` merged in after it. It is not on `main`: it goes in the next batch. `opRoles.ts` says what each kit op is of; `opMemory.ts` notes that node or layer; `staleReplay.ts` skips on a mismatch.
+  on `main` since 2026-12-31 (03e0878425, landed by `batch/2026-12-31d`, whose whole run passed). `opRoles.ts` says what each kit op is of; `opMemory.ts` notes that node or layer; `staleReplay.ts` skips on a mismatch.
   The fleet passed core's `src/core`, all of history and d3, the root typecheck, core and history alone, and eslint on the final code but for a
   three-line reshuffle of `nodeLineage.ts`'s `unrecorded`, after which only `scene.staleReplay.replaced.test.ts` reran, here. Before the size split it also passed
   editing, path-tools, diagram, routing, labkit's `trial`, and, a version earlier, all of labkit, editor, ui, and the apps. With `main` merged in, core's `src/core`, history, d3, the root typecheck,
-  `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed. Not run: the browser tests, the full suite.
+  `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed.
   Benchmark: `scripts/bench-scene-undo.mjs`, rows beside it (msb-uai, then teitou for the last version). On teitou, each case is within 5% of before except a pose edit
   inside a batch of 100, 5.8% slower (0.370 to 0.391 us an op), which is the lookup that notes the node, and a save after an untracked add, about 20% slower
   (0.104 to 0.124 us an op), which now checks every edit. An entry's heap went from 86 to 77 bytes. Two calls are in `docs/unruled.md`.

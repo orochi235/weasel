@@ -15,7 +15,7 @@ import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { fragmentReadsPosition } from './gpu/webgpu/wgslEntries';
-import { wgslReaderSource } from './gpu/webgpu/wgslLexical';
+import { stripWgslComments } from './gpu/webgpu/wgslLexical';
 import { authoredPaintWgsl, getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
 import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
 import { paintDrawKindRegistry } from './paintKinds';
@@ -101,16 +101,19 @@ function shaderBox(cmd: ShaderDrawCommand, lookup: ProgramLookup): ScreenBox | n
   return { minX: Math.min(x, x + w), minY: Math.min(y, y + h), maxX: Math.max(x, x + w), maxY: Math.max(y, y + h) };
 }
 
+/** Asked of every shader command each frame, and reading the source is a parse. */
+const isWholeModule = createPart((wgsl: ShaderSource) => declaresEntryPoints(wgsl.frag));
+
 export function programHasOwnVertex(src: ProgramSource): boolean {
   return src.glsl?.vert !== undefined || src.wgsl?.vert !== undefined
-    || (src.wgsl !== undefined && declaresEntryPoints(src.wgsl.frag));
+    || (src.wgsl !== undefined && isWholeModule(src.wgsl));
 }
 
 /** An unrecognized read must stay in the original buffer's coordinate system. */
 function readsRawPosition(code: string, position: RegExp, correction: RegExp, anyPosition: boolean): boolean {
   const member = /^\s*\.\s*([a-zA-Z_][\w]*)/;
   for (const read of code.matchAll(position)) {
-    if (!/^\w/.test(read[0])) return true;
+    if (/^[)\]]/.test(read[0])) return true;
     const tail = code.slice(read.index + read[0].length);
     const swizzle = member.exec(tail);
     const axes = swizzle?.[1] ?? '';
@@ -137,7 +140,7 @@ function plainPositionOperand(before: string, closing: string): boolean {
   for (let i = parenCount(closing); i > 0; i--) {
     if (!prefix.endsWith('(')) return false;
     prefix = prefix.slice(0, -1).trimEnd();
-    if (/[\w.)\]]$/.test(prefix) && !/\breturn$/.test(prefix)) return false;
+    if (/[\w\u0080-\uffff.)\]]$/.test(prefix) && !/\breturn$/.test(prefix)) return false;
   }
   return !/[*/%+!~.\-]$/.test(prefix);
 }
@@ -165,9 +168,9 @@ function wgslRawFragPosition(wgsl: ShaderSource, anyPosition: boolean): boolean 
 
 function readsWgslPosition(wgsl: ShaderSource, anyPosition: boolean): boolean {
   const source = authoredPaintWgsl.get(wgsl) ?? wgsl;
-  const frag = wgslReaderSource(source.frag);
-  if (declaresEntryPoints(frag)) return fragmentReadsPosition(frag);
-  return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection, anyPosition);
+  if (!source.frag.includes('position')) return false;
+  if (declaresEntryPoints(source.frag)) return fragmentReadsPosition(source.frag);
+  return readsRawPosition(stripWgslComments(source.frag), /(?:(?<![\w\u0080-\uffff])[\w\u0080-\uffff]+|[)\]])\s*\.\s*position\b/g, wgslCorrection, anyPosition);
 }
 
 function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 'wgsl', anyPosition = false): boolean {

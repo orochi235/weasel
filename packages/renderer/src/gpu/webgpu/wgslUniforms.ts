@@ -86,8 +86,8 @@ function write(view: DataView, offset: number, t: WgslType, src: ArrayLike<numbe
   }
 }
 
-const STEP = /\[(0|[1-9]\d*)\]|\.([A-Za-z_]\w*)/y;
-const ROOT = /^[A-Za-z_]\w*/;
+const STEP = /\[(0|[1-9]\d*)\]|\.([^.[\]]+)/y;
+const ROOT = /^[^.[\]]+/;
 
 /** Where `name` lands in `struct`, walking member offsets and array strides; undefined for a path the struct does
  *  not declare. */

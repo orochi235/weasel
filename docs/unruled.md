@@ -18,6 +18,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-31 (my call): in a vertical `Bar`, a `Button` or `ActionButton` showing words always turns to read up the bar, short words
   included, as a popover's button already did. A `Bar.Readout` turns only where it is too wide, as a field does.
+## WGSL read by a parser (2026-12-31)
+
+- 2026-12-31 (my call): where a vertex stage's parameter and a member of its struct parameter share a name, the name and its `a_` form
+  feed the parameter, and the member is fed by its path, `v.position`. Between two struct parameters the first has the name. Every
+  struct member answers to its path. It used to be whichever came last.
+- 2026-12-31 (my call): a size, binding, or location computed from a float, a vector's component, or an `override` is refused, naming it,
+  though WGSL allows the first two. Integers, bools, and `min`, `max`, `abs`, `sign`, `clamp`, and `select` are read.
 
 ## Undo of a node or layer replaced under the same id (2026-12-31)
 

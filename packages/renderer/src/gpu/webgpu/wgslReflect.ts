@@ -1,8 +1,10 @@
 /** What a WGSL program declares at module scope that the kit binds by name: its
  *  structs, laid out under WGSL's uniform address-space rules, and its group bindings. */
 
-import { getOwn } from '@weasel-js/registry';
-import { attributeInt, moduleConsts, wgslReaderSource, WGSL_INT, wgslInt } from './wgslLexical';
+import { createPart } from '@weasel-js/registry';
+import type { WgslExpression, WgslName } from './wgslExpression';
+import { parseWgsl, type WgslModule, type WgslTyped, type WgslVariableDeclaration } from './wgslModule';
+import { scopeOf, type WgslResolvedType, type WgslScope } from './wgslScope';
 
 export type WgslScalar = 'f32' | 'i32' | 'u32';
 
@@ -44,25 +46,24 @@ export interface WgslReflection {
   bindings: WgslBinding[];
 }
 
-const SCALARS: Record<string, WgslScalar> = { f32: 'f32', i32: 'i32', u32: 'u32' };
-const SUFFIX: Readonly<Record<'f' | 'i' | 'u', WgslScalar>> = { f: 'f32', i: 'i32', u: 'u32' };
+type NumericType = Extract<WgslType, { kind: 'scalar' | 'vector' }>;
 
-/** Split `a, b<c, d>, e` at depth-0 commas. */
-function splitTop(s: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (c === '<' || c === '(') depth++;
-    else if (c === '>' || c === ')') depth--;
-    else if (c === ',' && depth === 0) {
-      out.push(s.slice(start, i));
-      start = i + 1;
-    }
+const SCALARS: ReadonlyMap<string, WgslScalar> = new Map([['f32', 'f32'], ['i32', 'i32'], ['u32', 'u32']]);
+const SIDES = [2, 3, 4] as const;
+/** The types WGSL names whole: `f32`, `vec2f`, `mat4x4f`. */
+const NAMED = new Map<string, WgslType>();
+/** The ones it names by a component type: `vec2<f32>`, `mat4x4<f32>`. */
+const GENERIC = new Map<string, (scalar: WgslScalar) => WgslType | undefined>();
+for (const scalar of SCALARS.values()) NAMED.set(scalar, { kind: 'scalar', scalar });
+for (const n of SIDES) {
+  const vector = (scalar: WgslScalar): WgslType => ({ kind: 'vector', scalar, n });
+  GENERIC.set(`vec${n}`, vector);
+  for (const scalar of SCALARS.values()) NAMED.set(`vec${n}${scalar[0]}`, vector(scalar));
+  for (const rows of SIDES) {
+    const matrix: WgslType = { kind: 'matrix', cols: n, rows };
+    GENERIC.set(`mat${n}x${rows}`, (scalar) => (scalar === 'f32' ? matrix : undefined));
+    NAMED.set(`mat${n}x${rows}f`, matrix);
   }
-  out.push(s.slice(start));
-  return out.map((p) => p.trim()).filter((p) => p.length > 0);
 }
 
 function roundUp(align: number, n: number): number {
@@ -94,74 +95,92 @@ function layoutOf(t: WgslType, structs: Map<string, WgslStruct>): Layout {
   }
 }
 
-/** Structs the module declares that no uniform can hold — a `bool` member, a runtime-sized array — by the
- *  error laying one out raised. A helper or IO struct may be one; only a uniform naming it is refused. */
-type Unlaid = ReadonlyMap<string, Error>;
-
-/** The scalar or vector type `src` spells, or `undefined` for any other. */
-export function numericType(src: string): Extract<WgslType, { kind: 'scalar' | 'vector' }> | undefined {
-  const s = src.replace(/\s+/g, '');
-  const scalar = getOwn(SCALARS, s);
-  if (scalar) return { kind: 'scalar', scalar };
-  let m = /^vec([234])([fiu])$/.exec(s);
-  if (m) return { kind: 'vector', scalar: SUFFIX[m[2] as 'f' | 'i' | 'u'], n: Number(m[1]) as 2 | 3 | 4 };
-  m = /^vec([234])<(f32|i32|u32)>$/.exec(s);
-  if (m) return { kind: 'vector', scalar: m[2] as WgslScalar, n: Number(m[1]) as 2 | 3 | 4 };
-  return undefined;
+/** The name `e` is, where it is one and so may be a type. */
+function typeName(e: WgslExpression | undefined): WgslName | undefined {
+  return e?.kind === 'name' ? e : undefined;
 }
 
-function parseType(
-  src: string, structs: Map<string, WgslStruct>, consts: Map<string, number>, unlaid: Unlaid,
-): WgslType {
-  const s = src.replace(/\s+/g, '');
-  const numeric = numericType(s);
-  if (numeric) return numeric;
-  let m = /^mat([234])x([234])(?:f|<f32>)$/.exec(s);
-  if (m) return { kind: 'matrix', cols: Number(m[1]) as 2 | 3 | 4, rows: Number(m[2]) as 2 | 3 | 4 };
-  m = /^array<(.+)>$/.exec(s);
-  if (m) {
-    const parts = splitTop(m[1]);
-    if (parts.length !== 2) throw new Error(`WGSL: a uniform array needs a fixed size: ${src}`);
-    const element = parseType(parts[0], structs, consts, unlaid);
-    const count = wgslInt(parts[1]) ?? consts.get(parts[1]);
-    if (count === undefined) throw new Error(`WGSL: unknown array size ${parts[1]}`);
-    const el = layoutOf(element, structs);
-    return { kind: 'array', element, count, stride: roundUp(el.align, el.size) };
-  }
-  if (structs.has(s)) return { kind: 'struct', name: s };
-  throw unlaid.get(s) ?? new Error(`WGSL: unsupported type ${src.trim()}`);
+/** The scalar, vector, or matrix `type` is, or undefined for any other. */
+function plainType(scope: WgslScope, type: WgslResolvedType): WgslType | undefined {
+  if (type.declared) return undefined;
+  if (type.args.length === 0) return NAMED.get(type.name);
+  const component = type.args.length === 1 ? typeName(type.args[0]) : undefined;
+  const generic = GENERIC.get(type.name);
+  if (!component || !generic) return undefined;
+  const inner = scope.resolve(component);
+  const scalar = inner.declared ? undefined : SCALARS.get(inner.name);
+  return scalar && generic(scalar);
 }
 
-function parseStruct(
-  name: string, body: string, structs: Map<string, WgslStruct>, consts: Map<string, number>, unlaid: Unlaid,
-): WgslStruct {
-  const members: WgslMember[] = [];
-  let offset = 0;
-  let align = 1;
-  for (const raw of splitTop(body)) {
-    let decl = raw;
-    let alignAttr: number | undefined;
-    let sizeAttr: number | undefined;
-    for (;;) {
-      const a = /^@(\w+)(?:\s*\(([^)]*)\))?\s*/.exec(decl);
-      if (!a) break;
-      if (a[1] === 'align') alignAttr = attributeInt(a[0], a[2], consts);
-      if (a[1] === 'size') sizeAttr = attributeInt(a[0], a[2], consts);
-      decl = decl.slice(a[0].length);
+/** The scalar or vector `type` names, or undefined for any other. */
+export function numericType(scope: WgslScope, type: WgslName): NumericType | undefined {
+  const plain = plainType(scope, scope.resolve(type));
+  return plain?.kind === 'scalar' || plain?.kind === 'vector' ? plain : undefined;
+}
+
+/** The layout of each struct a module declares, made on its first read, whatever order they are declared in. */
+class StructLayouts {
+  readonly structs = new Map<string, WgslStruct>();
+  /** Why no uniform can hold a struct: a `bool` member, a runtime-sized array. A helper or an IO struct may be one, so
+   *  only a uniform naming it is refused. */
+  private readonly refused = new Map<string, Error>();
+  private readonly open = new Set<string>();
+
+  constructor(private readonly scope: WgslScope) {}
+
+  struct(name: string, members: readonly WgslTyped[]): WgslStruct {
+    const known = this.structs.get(name);
+    if (known) return known;
+    const refusal = this.refused.get(name);
+    if (refusal) throw refusal;
+    if (this.open.has(name)) throw new Error(`WGSL: struct ${name} holds itself`);
+    this.open.add(name);
+    try {
+      const struct = this.laidOut(name, members);
+      this.structs.set(name, struct);
+      return struct;
+    } catch (e) {
+      this.refused.set(name, e as Error);
+      throw e;
+    } finally {
+      this.open.delete(name);
     }
-    const colon = decl.indexOf(':');
-    if (colon < 0) continue;
-    const memberName = decl.slice(0, colon).trim();
-    const type = parseType(decl.slice(colon + 1), structs, consts, unlaid);
-    const lay = layoutOf(type, structs);
-    const memberAlign = alignAttr ?? lay.align;
-    const size = sizeAttr ?? lay.size;
-    offset = roundUp(memberAlign, offset);
-    members.push({ name: memberName, type, offset, size });
-    offset += size;
-    align = Math.max(align, memberAlign);
   }
-  return { name, members, align, size: roundUp(align, offset) };
+
+  private laidOut(name: string, declared: readonly WgslTyped[]): WgslStruct {
+    const members: WgslMember[] = [];
+    let offset = 0;
+    let align = 1;
+    for (const member of declared) {
+      const type = this.type(member.type);
+      const lay = layoutOf(type, this.structs);
+      const memberAlign = this.scope.attribute(member.attributes, 'align', 1) ?? lay.align;
+      const size = this.scope.attribute(member.attributes, 'size', 1) ?? lay.size;
+      offset = roundUp(memberAlign, offset);
+      members.push({ name: member.name, type, offset, size });
+      offset += size;
+      align = Math.max(align, memberAlign);
+    }
+    return { name, members, align, size: roundUp(align, offset) };
+  }
+
+  private type(name: WgslName): WgslType {
+    const type = this.scope.resolve(name);
+    const plain = plainType(this.scope, type);
+    if (plain) return plain;
+    if (type.declared?.kind === 'struct') {
+      this.struct(type.name, type.declared.members);
+      return { kind: 'struct', name: type.name };
+    }
+    const element = type.declared || type.name !== 'array' ? undefined : typeName(type.args[0]);
+    if (!element) throw new Error(`WGSL: unsupported type ${this.scope.text(type)}`);
+    if (type.args.length !== 2) throw new Error(`WGSL: a uniform array needs a fixed size: ${this.scope.text(type)}`);
+    const inner = this.type(element);
+    const count = this.scope.int(type.args[1]);
+    if (count === undefined || count < 1) throw new Error(`WGSL: unknown array size in ${this.scope.text(type)}`);
+    const lay = layoutOf(inner, this.structs);
+    return { kind: 'array', element: inner, count, stride: roundUp(lay.align, lay.size) };
+  }
 }
 
 /** What the browser compiling a module allows. */
@@ -203,79 +222,64 @@ function plainUniform(name: string): string {
   return `var<uniform> ${name}`;
 }
 
-/** A uniform of plain type as the one-member struct it lays out as, its member named for the variable. */
-function plainStruct(
-  name: string, type: string, structs: Map<string, WgslStruct>, consts: Map<string, number>, unlaid: Unlaid,
-): WgslStruct {
+/** The struct key of what the uniform `variable` holds: its struct's name, or for a plain type the one-member struct
+ *  it lays out as, its member named for the variable. */
+function uniformStruct(layouts: StructLayouts, variable: WgslVariableDeclaration, type: WgslResolvedType): string {
+  if (type.declared?.kind === 'struct') return layouts.struct(type.name, type.declared.members).name;
+  const member = { name: variable.name, type: variable.type!, attributes: [] };
   try {
-    return parseStruct(plainUniform(name), `${name}: ${type}`, structs, consts, unlaid);
+    return layouts.struct(plainUniform(variable.name), [member]).name;
   } catch (e) {
-    throw new Error(`WGSL: uniform ${name}: ${(e as Error).message.replace(/^WGSL: /, '')}`);
+    throw new Error(`WGSL: uniform ${variable.name}: ${(e as Error).message.replace(/^WGSL: /, '')}`);
   }
 }
+
+/** What a variable of `type` outside the uniform space binds as. Throws for a texture or sampler the kit does not bind. */
+function resourceKind(scope: WgslScope, name: string, space: string, type: WgslResolvedType): WgslBindingKind {
+  if (space === 'storage') return 'storage';
+  if (!type.declared) {
+    if (type.name.startsWith('texture_storage_')) return 'storage';
+    if (type.name === 'sampler') return 'sampler';
+    const sampled = type.args.length === 1 ? typeName(type.args[0]) : undefined;
+    const texel = type.name === 'texture_2d' && sampled ? numericType(scope, sampled) : undefined;
+    if (texel?.kind === 'scalar' && texel.scalar === 'f32') return 'texture';
+  }
+  throw new Error(`WGSL: ${name} is a ${scope.text(type)}, which the kit does not bind; it binds texture_2d<f32> and sampler`);
+}
+
+const reflectionOf = createPart((module: WgslModule): WgslReflection => {
+  const scope = scopeOf(module);
+  const layouts = new StructLayouts(scope);
+  const bindings: WgslBinding[] = [];
+  for (const d of module.declarations) {
+    if (d.kind !== 'struct') continue;
+    try {
+      layouts.struct(d.name, d.members);
+    } catch {
+      // Refused again, with the same error, by a uniform that holds it.
+    }
+  }
+  for (const d of module.declarations) {
+    if (d.kind !== 'var' || !d.type) continue;
+    const group = scope.attribute(d.attributes, 'group');
+    const binding = scope.attribute(d.attributes, 'binding');
+    if (group === undefined && binding === undefined) continue;
+    if (group === undefined || binding === undefined) throw new Error(`WGSL: ${d.name} needs both @group and @binding`);
+    const type = scope.resolve(d.type);
+    bindings.push(d.space === 'uniform'
+      ? { group, binding, name: d.name, kind: 'uniform', struct: uniformStruct(layouts, d, type) }
+      : { group, binding, name: d.name, kind: resourceKind(scope, d.name, d.space, type) });
+  }
+  return { structs: layouts.structs, bindings };
+});
 
 /** Reflect the structs and `@group`/`@binding` variables a WGSL module declares. Every struct is laid out by
  *  WGSL's one set of rules; `target` says whether a uniform struct must also keep the stricter uniform ones. */
 export function reflectWgsl(source: string, target: WgslTarget): WgslReflection {
-  const src = wgslReaderSource(source);
-  const structs = new Map<string, WgslStruct>();
-  const consts = moduleConsts(src);
-  const unlaid = new Map<string, Error>();
-  const bindings: WgslBinding[] = [];
-  const token = new RegExp(String.raw`\bconst\s+(\w+)\s*(?::\s*\w+\s*)?=\s*(${WGSL_INT})\s*;|\bstruct\s+(\w+)\s*\{([^}]*)\}|((?:@\w+(?:\s*\([^)]*\))?\s*)+)var(?:<([^>]*)>)?\s+(\w+)\s*:\s*([^;]+);`, 'g');
-  // Module-scope declarations may come in any order: consts first, then structs until none is left that the
-  // ones laid out so far can lay out, then the variables.
-  const matches = [...src.matchAll(token)];
-  let pending = matches.filter((m) => m[3]);
-  for (let laid = true; laid && pending.length > 0;) {
-    laid = false;
-    pending = pending.filter((m) => {
-      try {
-        structs.set(m[3], parseStruct(m[3], m[4], structs, consts, unlaid));
-        unlaid.delete(m[3]);
-        laid = true;
-        return false;
-      } catch (e) {
-        unlaid.set(m[3], e as Error);
-        return true;
-      }
-    });
-  }
-  // A struct that failed before what it holds did keeps that member's own error, however deep it sits.
-  for (let i = 1; i < pending.length; i++) {
-    for (const m of pending) {
-      try {
-        parseStruct(m[3], m[4], structs, consts, unlaid);
-      } catch (e) {
-        unlaid.set(m[3], e as Error);
-      }
-    }
-  }
-  for (const m of matches) {
-    if (m[1] || m[3]) continue;
-    const attrs = m[5];
-    const group = /@group\s*\(([^)]*)\)/.exec(attrs);
-    const binding = /@binding\s*\(([^)]*)\)/.exec(attrs);
-    if (!group && !binding) continue;
-    if (!group || !binding) throw new Error(`WGSL: ${m[7]} needs both @group and @binding`);
-    const space = (m[6] ?? '').split(',')[0].trim();
-    const type = m[8].trim();
-    if (space === 'uniform' && unlaid.has(type)) throw unlaid.get(type)!;
-    if (space === 'uniform' && !structs.has(type)) structs.set(plainUniform(m[7]), plainStruct(m[7], type, structs, consts, unlaid));
-    const kind: WgslBindingKind = space === 'uniform' ? 'uniform'
-      : space === 'storage' || /^texture_storage_/.test(type) ? 'storage'
-      : /^sampler/.test(type) ? 'sampler'
-      : 'texture';
-    if ((kind === 'texture' && !/^texture_2d\s*<\s*f32\s*>$/.test(type)) || (kind === 'sampler' && type !== 'sampler')) {
-      throw new Error(`WGSL: ${m[7]} is a ${type}, which the kit does not bind; it binds texture_2d<f32> and sampler`);
-    }
-    bindings.push({
-      group: attributeInt(group[0], group[1], consts), binding: attributeInt(binding[0], binding[1], consts), name: m[7], kind,
-      ...(kind === 'uniform' ? { struct: structs.has(type) ? type : plainUniform(m[7]) } : {}),
-    });
-  }
+  const reflection = reflectionOf(parseWgsl(source));
   if (!target.standardLayout) {
+    const { structs, bindings } = reflection;
     for (const b of bindings) if (b.struct) checkUniformLayout(structs.get(b.struct)!, structs, b.name);
   }
-  return { structs, bindings };
+  return reflection;
 }

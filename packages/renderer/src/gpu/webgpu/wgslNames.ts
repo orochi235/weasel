@@ -18,7 +18,7 @@ export function declaredTextureName(textures: Pick<ReadonlySet<string>, 'has'>, 
 export function wgslTextureArrays(textures: ReadonlySet<string>): Map<string, number> {
   const counts = new Map<string, number>();
   for (const name of textures) {
-    const slot = /^(\w+)_(0|[1-9]\d*)$/.exec(name);
+    const slot = /^(.+)_(0|[1-9]\d*)$/.exec(name);
     if (!slot) continue;
     const base = slot[1];
     const index = Number(slot[2]);
