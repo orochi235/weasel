@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefObject, PrefSection } from '@weasel-js/prefs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderWithIcons } from '../../../testing/withIcons';
 import { PrefsBar } from '../../PrefsBar/PrefsBar';
@@ -32,7 +32,7 @@ function keepsBee(hide: () => void, show: () => void): void {
 
 describe('the open tab stays, with its drafts, while a condition hides the first tab and shows it again', () => {
   const strip = (children: PrefGroup['children']): PrefGroup => ({ name: 'Root', children: { on, ...children } });
-  const object = (members: Record<string, PrefSection>): PrefLeaf => ({ kind: 'object', name: 'Box', description: '', default: {}, children: members }) as PrefLeaf;
+  const object = (members: Record<string, PrefSection>): PrefObject => ({ kind: 'object', name: 'Box', description: '', default: {}, children: members });
   const sections: Record<string, PrefSection> = {
     a: { name: 'Ay', as: 'tab', showIf: { path: 'on' }, members: { ax: flag('Ay row') } },
     b: { name: 'Bee', as: 'tab', members: { sizes: map } },
@@ -73,7 +73,7 @@ describe('the open tab stays, with its drafts, while a condition hides the first
 });
 
 it('keys the strip by the variant a union holds, where another variant has a field of the same key with other tabs', () => {
-  const object = (members: Record<string, PrefSection>): PrefLeaf => ({ kind: 'object', name: 'Box', description: '', default: {}, children: members }) as PrefLeaf;
+  const object = (members: Record<string, PrefSection>): PrefObject => ({ kind: 'object', name: 'Box', description: '', default: {}, children: members });
   const ay: PrefSection = { name: 'Ay', as: 'tab', showIf: { path: 'on' }, members: { ax: flag('Ay row') } };
   const bee: PrefSection = { name: 'Bee', as: 'tab', members: { sizes: map } };
   const sea: PrefSection = { name: 'Sea', as: 'tab', members: { cx: flag('Sea row') } };
