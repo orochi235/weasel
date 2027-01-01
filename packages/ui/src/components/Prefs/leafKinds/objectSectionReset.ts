@@ -1,5 +1,6 @@
+import { prefIsEncoded } from '@weasel-js/prefs-schema/internal';
 import {
-  prefChildrenOf, prefHoldsValue, prefObjectOf, prefObjectField, prefObjectWithField, prefSectionLeaves, prefStoredReset, prefStoredIsAtReset,
+  prefChildrenOf, prefHoldsValue, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefStoredReset, prefStoredIsAtReset,
   type PrefLeaf, type PrefObject, type PrefSection,
 } from '@weasel-js/prefs';
 import type { LeafContext } from '../../PrefsSource/types';
@@ -25,6 +26,8 @@ export function objectSectionResets(
   return resetsUnder(ctx, section, shown).resets;
 }
 
+const stored = (_leaf: PrefLeaf, value: unknown): unknown => value;
+
 function resetsUnder(ctx: LeafContext, section: PrefSection, shown: (leaf: PrefLeaf, held: unknown) => unknown): {
   covered: boolean;
   resets: ObjectFieldReset[];
@@ -38,7 +41,7 @@ function resetsUnder(ctx: LeafContext, section: PrefSection, shown: (leaf: PrefL
       covered = false;
       continue;
     }
-    const field = objectFieldContext(ctx, key, child, shown);
+    const field = objectFieldContext(ctx, key, child, prefIsEncoded(child) ? stored : shown);
     if (child.kind === 'object') {
       const nested = resetsUnder(field, { name: '', members: prefChildrenOf(child as PrefObject) }, shown);
       if (!nested.covered) {
@@ -50,7 +53,7 @@ function resetsUnder(ctx: LeafContext, section: PrefSection, shown: (leaf: PrefL
     // A target holding no object is left alone, and one no edit reaches never changes: only the rest are read.
     const due = field.mixed && field.each.length === 0 || field.each.some((value, i) =>
       (field.eachSiblings === undefined || field.eachSiblings[i] !== undefined) && field.eachEditable?.[i] !== false &&
-      !prefStoredIsAtReset(child, field.eachSiblings ? prefObjectField(field.eachSiblings[i], key) : value, field.eachSiblings?.[i], field.auto));
+      !prefStoredIsAtReset(child, value, field.eachSiblings?.[i], field.auto));
     if (!due) continue;
     out.push({ key, leaf: child, value: prefStoredReset(child) });
   }

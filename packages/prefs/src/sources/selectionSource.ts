@@ -1,3 +1,4 @@
+import { prefIsEncoded } from '@weasel-js/prefs-schema/internal';
 import { paintsEqual, type Paint } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 import { prefStoredIsAtReset, prefStoredReset, type ResetWrite } from '../autoReset';
@@ -56,9 +57,10 @@ export function createSelectionSource(input: SelectionSourceInput): SelectionSou
     isAtReset: (path) => {
       const leaf = getOwn(leaves, path);
       if (!leaf) return true;
+      const encoded = prefIsEncoded(leaf);
       const removes = prefStoredReset(leaf) === undefined;
       return editable(path).every((held) =>
-        (removes && prefValueAbsent(leaf, held)) || prefStoredIsAtReset(leaf, shown(leaf, held)));
+        (removes && prefValueAbsent(leaf, held)) || prefStoredIsAtReset(leaf, encoded ? held : shown(leaf, held)));
     },
     stateAt,
     reset: (targets) => {
