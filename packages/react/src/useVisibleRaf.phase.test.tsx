@@ -87,6 +87,26 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(seen).toEqual([2]);
   });
 
+  it('defers a synchronous paint until the update that requested it finishes', () => {
+    const clock = { requestFrame: (cb: FrameRequestCallback) => { cb(16); return 1; } };
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const seen: number[] = [];
+    let value = 0;
+    render(
+      <>
+        <Loop handle={paint} frame={() => seen.push(value)} options={clock} />
+        <Loop handle={update} frame={() => {
+          value = 1;
+          paint.current!.request();
+          value = 2;
+        }} options={{ ...clock, phase: 'update' }} />
+      </>,
+    );
+    act(() => { update.current!.request(); });
+    expect(seen).toEqual([2]);
+  });
+
   it('runs a paint it asked for with none scheduled in the same frame', () => {
     const clock = makeClock();
     const { seen, update } = mount(clock, clock);

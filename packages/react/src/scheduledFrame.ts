@@ -178,7 +178,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       if (!early) fired = true;
       leaveDue();
       // Run early, its own frame is dropped; the handle stays held below so requests still coalesce.
-      if (early && rafRef.current !== null) cancel?.(rafRef.current);
+      if (early && rafRef.current !== null && !calledInline) cancel?.(rafRef.current);
       if (!ready()) return;
       if (!update) {
         // The updates due run once a frame: one asked for after that belongs to the next, or two paints of one frame
@@ -210,14 +210,23 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
         frame.runningAt = outer;
       }
     };
-    handle = clock((time) => fireMarked(time, false));
+    const clockFrame = clockFrameOf(clock);
+    const afterUpdates = !update && clockFrame.updating;
+    let calledInline = false;
+    handle = clock((time) => {
+      if (afterUpdates && handle === null) {
+        calledInline = true;
+        return;
+      }
+      fireMarked(time, false);
+    });
     if (fired) return;
     rafRef.current = handle;
     scheduleRef.current = scheduled;
-    cancelRef.current = cancel;
-    const set = update ? dueUpdates : clockFrameOf(clock).updating ? duePaints : null;
+    cancelRef.current = calledInline ? undefined : cancel;
+    const set = update ? dueUpdates : afterUpdates ? duePaints : null;
     if (set) {
-      const since = update ? clockFrameOf(clock).runningAt ?? undefined : undefined;
+      const since = update ? clockFrame.runningAt ?? undefined : undefined;
       const entry: DueFrame = { clock, run: (time: number) => fireMarked(time, true), since };
       set.add(entry);
       dueRef.current = { set, entry };
