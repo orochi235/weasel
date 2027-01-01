@@ -131,6 +131,7 @@ let nextRunId = 0;
 export class LastOperationKeeper implements LastOperationStore {
   private held: Held | null = null;
   private busy = false;
+  private adjusting = false;
   private readonly listeners = createEmitter();
   private readonly session = new Map<string, ActionTuning>();
 
@@ -160,14 +161,25 @@ export class LastOperationKeeper implements LastOperationStore {
   }
 
   readonly adjust = (patch: Readonly<Record<string, unknown>>): boolean => {
-    const held = this.held;
-    if (!held || this.busy) return false;
+    if (this.busy || this.adjusting || !this.held) return false;
+    this.adjusting = true;
+    let updated: Held | null;
+    try {
+      updated = this.adjustHeld(this.held, patch);
+    } finally {
+      this.adjusting = false;
+    }
+    if (updated && this.held === updated) this.listeners.emit();
+    return updated !== null;
+  };
+
+  private adjustHeld(held: Held, patch: Readonly<Record<string, unknown>>): Held | null {
     const { stack } = held;
     // The scope may have been handed another history since, whose entries the held one's undo would not reach.
     const moved = held.host.history(held.origin) !== held.history || editStackOf(held.history) !== stack;
     if (moved || (held.entry !== null && stack.entries().undo.at(-1)?.id !== held.entry)) {
       this.dismiss();
-      return false;
+      return null;
     }
     const merged = { ...held.op.values, ...patch };
     const values = formValues(held.op.schema, (path) => formValueAt(merged, path));
@@ -206,7 +218,7 @@ export class LastOperationKeeper implements LastOperationStore {
     }
     if (!ran) {
       this.dismiss();
-      return false;
+      return null;
     }
     held.op = { ...held.op, values };
     // The edit has landed by now: a tuning failing to store its values must not keep the panel from hearing of it.
@@ -219,9 +231,8 @@ export class LastOperationKeeper implements LastOperationStore {
     if (!kept) this.remember(held.op.id, values);
     // More than one entry: the next adjustment could undo only one of them.
     if (!clean) this.dismiss();
-    else this.listeners.emit();
-    return true;
-  };
+    return held;
+  }
 
   /** The tuning holding `id`'s session params, laid under every other; `null` before it has any. */
   sessionTuning(id: string): ActionTuning | null {
