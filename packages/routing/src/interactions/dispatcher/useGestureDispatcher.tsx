@@ -158,7 +158,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       kitSettings: () => kitSettingsRef.current,
       onClick: () => onClickRef.current,
       onDoubleClick: () => onDoubleClickRef.current,
-      ...takeClicks(surface),
+      takeClicks,
       controls: () => controlsRef.current,
       presses: () => pressesRef.current,
       wheelFirst: () => wheelFirstRef.current?.() === true,
@@ -271,9 +271,12 @@ interface SurfaceClicks {
 }
 
 function useClickMemory(): (surface: HTMLElement | null) => SurfaceClicks {
-  const heldRef = useRef<(SurfaceClicks & { surface: HTMLElement | null }) | null>(null);
+  const heldRef = useRef<(SurfaceClicks & { surface: HTMLElement | null; document: Document | undefined }) | null>(null);
   return useCallback((surface) => {
-    if (heldRef.current?.surface !== surface) heldRef.current = { surface, clicks: { last: null }, doubles: nativeDoubleClicks() };
+    const document = surface?.ownerDocument;
+    if (heldRef.current?.surface !== surface || heldRef.current?.document !== document) {
+      heldRef.current = { surface, document, clicks: { last: null }, doubles: nativeDoubleClicks() };
+    }
     return heldRef.current;
   }, []);
 }

@@ -70,6 +70,31 @@ describe('the native dblclick after a dispatched doubleclick', () => {
   });
 });
 
+it('starts a new click sequence when the canvas moves to another document', () => {
+  const observer = vi.fn();
+  const canvas = mount(observer);
+  const iframe = document.createElement('iframe');
+  document.body.appendChild(iframe);
+  const parent = canvas.parentNode!;
+  const click = () => {
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5, pointerId: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 5, clientY: 5, pointerId: 1 }));
+  };
+  try {
+    act(() => {
+      click();
+      iframe.contentDocument!.body.appendChild(canvas);
+      click();
+    });
+    expect(observer).not.toHaveBeenCalled();
+    act(click);
+    expect(observer).toHaveBeenCalledOnce();
+  } finally {
+    parent.appendChild(canvas);
+    iframe.remove();
+  }
+});
+
 describe('the native dblclick when the observer comes or goes during the double click', () => {
   /** A canvas whose observer is there from the start, and leaves as it runs, or arrives as the double click dispatches. */
   function mountChanging(starts: boolean): { canvas: Element; observer: ReturnType<typeof vi.fn> } {

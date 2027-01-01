@@ -28,7 +28,7 @@ import { wheelInput } from './channels/wheel';
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
 export interface InputSources
   extends Pick<DispatchCoreSources, 'root' | 'views' | 'clientToLocal' | 'context' | 'actions'>,
-    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'doubles' | 'controls' | 'presses'> {
+    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'controls' | 'presses'> {
   /** See `UseGestureDispatcherOptions.yieldKeys`. */
   yieldKeys: boolean;
   /** Every live dispatcher — what a cancel-everything has to reach. */
@@ -37,6 +37,7 @@ export interface InputSources
   wheelFirst(): boolean;
   /** Hear that `dispatchers` may answer differently. Returns the unsubscribe. */
   dispatchersChanged(listener: () => void): () => void;
+  takeClicks(canvas: HTMLElement | null): Pick<PointerInputOptions, 'clicks' | 'doubles'>;
   heldPointer(): ((feed: HeldPointerFeed | null) => void) | undefined;
   requestRedraw(): void;
   paintedCursor(): PaintedCursorState | undefined;
@@ -146,8 +147,7 @@ function bindInput(
     kitSettings: src.kitSettings,
     onClick: src.onClick,
     onDoubleClick: src.onDoubleClick,
-    clicks: src.clicks,
-    doubles: src.doubles,
+    ...src.takeClicks(canvas),
     hover,
     released: presence?.refresh,
     controls: src.controls,
