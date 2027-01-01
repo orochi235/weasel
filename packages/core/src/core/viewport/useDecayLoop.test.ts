@@ -330,6 +330,7 @@ describe('useDecayLoop', () => {
   it('refuses viewBounds with a boundary but no position to check them from', () => {
     const onTick = vi.fn();
     const { result } = renderHook(() => useDecayLoop());
+    // @ts-expect-error A bounded coast needs a position source.
     expect(() => result.current.start({
       velocity: { vx: 1, vy: 0 }, viewBounds: { minX: 0 }, boundary: 'stop', onTick,
     })).toThrow(TypeError);

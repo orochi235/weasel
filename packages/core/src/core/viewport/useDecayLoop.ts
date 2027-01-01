@@ -27,7 +27,7 @@ export interface InertiaOptions {
 
 /** How a decay should run: its starting velocity, how fast it slows, and what
  *  happens if it reaches the pan limits. */
-export interface DecayLoopOptions {
+interface DecayLoopConfig {
   velocity: { vx: number; vy: number };
   friction?: number;
   minSpeed?: number;
@@ -47,11 +47,11 @@ export interface DecayLoopOptions {
   boundary?: 'stop' | 'bounce' | 'spring';
   /** Starting position for internal boundary tracking, used when no `position` is given.
    *  `viewBounds` with a `boundary` needs one of the two. */
-  initialPosition?: { x: number; y: number };
+  initialPosition?: DecayPoint;
   /** Reads the live position each frame for boundary checks, so a move made by
    *  anything else mid-coast is seen. Without it, the loop tracks its own sum of
    *  deltas from `initialPosition`. */
-  position?: () => { x: number; y: number };
+  position?: () => DecayPoint;
   onTick: (dx: number, dy: number) => void;
   /** Called once when the coast ends: `'end'` when it comes to rest, `'cancel'`
    *  when `cancel`, a new `start`, or an unmount cuts it short. A new `start` reports once its
@@ -59,6 +59,16 @@ export interface DecayLoopOptions {
    *  another on `'cancel'` would replace each other without end. */
   onEnd?: (reason: 'end' | 'cancel') => void;
 }
+
+type DecayPoint = { x: number; y: number };
+
+/** A coast with both a boundary policy and view bounds needs a position to start from. */
+export type DecayLoopOptions = DecayLoopConfig & (
+  | { position: () => DecayPoint }
+  | { initialPosition: DecayPoint }
+  | { boundary?: undefined }
+  | { viewBounds?: undefined }
+);
 
 /** What each `boundary` is as a blits glide edge: `'spring'` keeps half the speed per bounce. */
 const EDGES: Record<NonNullable<DecayLoopOptions['boundary']>, GlideEdge> = {
@@ -88,7 +98,7 @@ interface Coast {
   /** What a glide re-cued from a live position is built from. */
   config: DecayLoopOptions;
   friction: number;
-  position?: () => { x: number; y: number };
+  position?: () => DecayPoint;
   onTick: (dx: number, dy: number) => void;
   onEnd?: (reason: 'end' | 'cancel') => void;
 }

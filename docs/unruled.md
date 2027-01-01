@@ -6787,7 +6787,7 @@ Calls the lanes made without a ruling:
 ## Scour round seven (2026-11-27): core's viewport
 
 - 2026-11-27 (the fixer's call): `useDecayLoop`'s `start` throws a `TypeError` for `viewBounds` with a `boundary` but
-  neither a `position` nor an `initialPosition`, with no override. Checking the bounds from the origin, as before, was
+  neither a `position` nor an `initialPosition`, with no override. The options type also requires one of the two. Checking the bounds from the origin, as before, was
   the alternative.
 - 2026-11-27 (the fixer's call): `fitSize` and `fitZoom` throw a `RangeError` for a viewport with no area (zero,
   negative, or non-finite on either side), with no override. `fitViewToBounds` keeps its current view there because it
