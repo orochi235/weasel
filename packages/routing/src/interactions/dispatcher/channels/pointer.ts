@@ -10,9 +10,8 @@ import {
   type PressSample,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
-import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
+import { heldWithin, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
-import { pointerGestureId } from '../surface/gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
 import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
@@ -21,6 +20,7 @@ import { heldMoves } from './heldMoves';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { pressClaims } from './pressClaims';
+import { opened, pressSessionStarter } from './pressSession';
 import { touchView } from './touchView';
 import type { InputEvent } from '../routes/matcher';
 
@@ -101,10 +101,6 @@ const sampleOf = (e: PointerEvent): PointerSample => ({
   altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
   ...stylusOf(e),
 });
-
-/** Whether the routed view's dispatcher has a gesture of this pointer's in flight. */
-const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
-  core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
 
 /** A press that might fall through to an ongoing action takes capture only once an action opens. */
 function pressRoute(core: PointerDispatchCore, press: PressSample, button: PointerButton): 'capture' | 'wait' | 'leave' {
@@ -309,7 +305,8 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     opts.hover.moved(e);
   };
 
-  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, released: opts.released, claims, drop, menus, doubles, recognizer });
+  const ending = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, released: opts.released, claims, drop, menus, doubles, recognizer });
+  const startSession = pressSessionStarter(core, opts, onMove, ending);
 
   return {
     onPointerDown(e) {
@@ -332,25 +329,8 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       }
       if (button === 'middle') e.preventDefault();
       menus.pressed(e, button === 'secondary');
-      // The session owns the rest of this pointer: capture, the moves, the
-      // release, and recovery from a release that never arrives. A press on a
-      // pointer one is already open for cancels that stale gesture before this
-      // handler runs: its `pointerdown` listener is on the document, in the
-      // capture phase, ahead of this one on the canvas.
       const late = onControl || opts.onlyOpened === true || route === 'wait';
-      const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => {
-          opts.endsBy?.(e.pointerId, why);
-          onCancel(e.pointerId);
-          if (why === 'pointercancel') opts.hover.canceled(e.pointerId);
-        },
-      }, {
-        capture: !late,
-        missedRelease: () => {
-          routeAt(e.pointerId, e.clientX, e.clientY);
-          return opened(core, e.pointerId) || e.pointerType === 'touch' ? 'end' : 'cancel';
-        },
-      });
+      const session = startSession(canvas, e, late);
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));
       if (late) claims.uncaptured(press);
