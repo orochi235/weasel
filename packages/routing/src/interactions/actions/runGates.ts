@@ -29,7 +29,7 @@ export function enabledFor(
 export function withRunParams<T>(
   action: Action, given: Record<string, unknown> | undefined, run: (params: Record<string, unknown> | undefined) => T,
 ): T {
-  if (given === undefined && !actionTunings(action).some((t) => t.params)) return run(undefined);
+  if (!actionTunings(action).some((t) => t.params)) return run(given);
   return withInvocationSnapshot(action, given ?? {}, run);
 }
 

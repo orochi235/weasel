@@ -6,6 +6,22 @@ import { createDepRegistry } from './depNode';
 import { createDispatcher } from '../dispatcher/dispatcher';
 
 describe('ActionsRegistry.trigger', () => {
+  it('shares one tuning read between the gate and the immediate invoker', () => {
+    const { registry } = new ActionsNode(null, true, () => null);
+    const id = dynamicActionId('test.snapshot');
+    let reads = 0;
+    const run = vi.fn();
+    registry.register({
+      id, label: 'Snapshot',
+      enabled: (_deps, at, _carry, params) => at === params?.world ? true : ActionDisabledReason.NotApplicable,
+      invoker: { timing: 'immediate', run },
+    });
+    registry.tune(id, { params: () => ({ world: { x: ++reads, y: 0 } }) });
+    expect(registry.trigger(id)).toBe(true);
+    expect(run).toHaveBeenCalledWith({}, { world: { x: 1, y: 0 } });
+    expect(reads).toBe(1);
+  });
+
   it('asks enabled at the world point its params carry', () => {
     const run = vi.fn();
     const seen: unknown[] = [];
