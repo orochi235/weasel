@@ -150,12 +150,16 @@ export function placeOf<TNode extends { id: string }>(
   const siblings = a.getChildren(parentId);
   if (entry.next === undefined) return resolveSlot(siblings, { index: entry.index, before: entry.before });
   let next = entry.next;
+  let index = entry.index;
   while (next !== null) {
     if (a.getNode(next) != null) {
       const at = siblings.indexOf(next);
       if (at >= 0) return at;
     }
-    next = entries.get(next)?.next ?? null;
+    const successor = entries.get(next);
+    if (!successor || !(successor.index > index)) return undefined;
+    index = successor.index;
+    next = successor.next ?? null;
   }
   return undefined;
 }
