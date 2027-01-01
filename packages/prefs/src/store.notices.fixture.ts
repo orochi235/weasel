@@ -20,7 +20,7 @@ export interface TestLayer {
 /** A layer holding `records`; one not `writable` is only read, and leaves nothing listening. */
 export function layerOf(records: Records = {}, remote = false, writable = true): TestLayer {
   let send: (changes: StorageChange[]) => void = () => {};
-  const storage = { ...createMemoryAdapter(), subscribe: (_: string, on: typeof send) => { send = on; return () => {}; } };
+  const storage = { ...createMemoryAdapter(), subscribe: (_: string, on: typeof send) => { send = on; return () => { send = () => {}; }; } };
   const cache = createRecordCache({ storage, writable, prefix: '', initial: Object.entries(records) });
   return { cache, write: (name, value) => (remote ? send([[name, value]]) : cache.set(name, value)) };
 }
