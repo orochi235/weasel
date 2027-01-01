@@ -65,7 +65,7 @@ beforeEach(() => {
     { name: 'u_mask', type: 36296, size: 1 },
     { name: 'u_a', type: 5126, size: 1 },
     { name: 'u_b', type: 5126, size: 1 },
-    { name: 'weasel_colorDelta', type: 35676, size: 1 },
+    { name: 'weasel_colorMatrix', type: 35676, size: 1 },
   ] });
   since = 0;
   r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
@@ -155,7 +155,7 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
 
     // The kit's color wrap writes its matrix through uniformMatrix4fv too.
     const one = (fn: string) => {
-      const calls = uploads(rec, fn).filter((c) => c.args[0] !== locationOf(rec, 'weasel_colorDelta'));
+      const calls = uploads(rec, fn).filter((c) => c.args[0] !== locationOf(rec, 'weasel_colorMatrix'));
       expect(calls, fn).toHaveLength(1);
       return calls[0].args;
     };

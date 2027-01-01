@@ -69,7 +69,7 @@ export function idDrawn(ctx: DrawContext, ids: IdFrame, program: ShaderProgram):
   const idUniform = kitUniform(program, ID_UNIFORM);
   const mapUniform = kitUniform(program, ID_MAP_UNIFORM);
   program.set4f(idUniform, r, g, b, claimsFrom(ids.minAlpha, owed));
-  if (m) program.set4f(mapUniform, m[15], m[16], m[17], m[18] - 1);
-  else program.set4f(mapUniform, 0, 0, 0, 0);
+  if (m) program.set4f(mapUniform, m[15], m[16], m[17], m[18]);
+  else program.set4f(mapUniform, 0, 0, 0, 1);
   return true;
 }

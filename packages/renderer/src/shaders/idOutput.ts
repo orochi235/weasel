@@ -29,8 +29,7 @@ export const MAX_PICK_ID = 0xffffff;
 /** The uniform the id rides. */
 export const ID_UNIFORM = 'u_weaselId';
 
-/** What a fragment's straight rgba adds to its alpha before the claim: the alpha row of a color matrix less the
- *  identity's, so a draw that never sets it claims at the alpha painted. */
+/** The alpha row of the owed color matrix, without its bias. A draw with no owed mapping uses the identity row. */
 export const ID_MAP_UNIFORM = 'u_weaselIdMap';
 
 /** The indices of the tokens outside every brace and parenthesis. */
@@ -130,6 +129,7 @@ export function withIdOutput(vert: string, source: string): { vert: string; frag
   const idOut = freeName(names, 'weasel_idOut');
   const id = freeName(names, ID_UNIFORM);
   const map = freeName(names, ID_MAP_UNIFORM);
+  const straight = freeName(names, 'weasel_straight');
   return {
     vert,
     uniforms: new Map([[ID_UNIFORM, id], [ID_MAP_UNIFORM, map]]),
@@ -138,8 +138,10 @@ uniform highp vec4 ${map};
 layout(location = 1) out highp vec4 ${idOut};
 void main() {
   ${main}();
+  highp vec4 ${straight} = vec4(${color}.rgb / (${color}.a > 0.0 ? ${color}.a : 1.0), ${color}.a);
+  ${straight} *= ${map};
   ${idOut} = ${color}.a > 0.0
-    && ${color}.a + dot(${map}, vec4(${color}.rgb / ${color}.a, ${color}.a)) >= ${id}.a ? vec4(${id}.rgb, 1.0) : vec4(0.0);
+    && ${straight}.r + ${straight}.g + ${straight}.b + ${straight}.a >= ${id}.a ? vec4(${id}.rgb, 1.0) : vec4(0.0);
 }
 `),
   };
