@@ -114,10 +114,9 @@ export function drawnIn(style: Style, frame: Frame, ctx: ReadCtx, what: string):
   if (moved) ctx.warn(`${what} paints shapes in a group that moves inside its own, and the import moves its ${paint.kind === 'gradient' ? 'gradient' : 'stroke width'} with them, from where it lies at first`);
   if (!back) return { paint, stroke, animatedFrom: from };
   if (stroke && isNonUniform(back)) ctx.warn(`${what} strokes shapes a group inside its own skews or scales unevenly; the import stretches the stroke with them`);
-  const said = (m: string): void => ctx.warn(`${what}: ${m}`);
   return {
-    paint: paintThroughMatrix(paint, back, stroke ? undefined : said),
-    stroke: stroke && strokeThroughMatrix(stroke, back, said),
+    paint: paintThroughMatrix(paint, back),
+    stroke: stroke && strokeThroughMatrix(stroke, back),
     animatedFrom: from,
   };
 }

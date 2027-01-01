@@ -26,24 +26,23 @@ export type BoxOf = () => Rect | null;
  *  `units`, with its geometry mapped through `m`. A `'bounds'`
  *  one follows the box by itself under a positive scale along the axes, a pattern's tiles scaling with it, flips
  *  its fractions under a mirror or a quarter turn, and under any other turn or
- *  skew is placed on `box` and mapped as one in coordinates. `onWarn` hears
- *  what `m` does to one that the paint cannot hold. `scale` is what a radius
+ *  skew is placed on `box` and mapped as one in coordinates. `scale` is what a radius
  *  takes, `m`'s uniform scale where the caller has none more exact. */
 export function fillThroughMatrix(
-  fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
+  fill: Paint, m: Matrix, box?: BoxOf, scale = uniformScaleOf(m),
 ): Paint {
-  if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box, scale);
-  if (!inDocumentSpace(fill)) return placedPaintThrough(fill, m, { onWarn, scale });
+  if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, box, scale);
+  if (!inDocumentSpace(fill)) return placedPaintThrough(fill, m, { scale });
   // `placedPaintThrough` holds a paint in `'screen'` units still, which SVG has none of.
   const { units } = fill as { units?: string };
-  const mapped = { ...placedPaintThrough({ ...fill, units: 'world' } as Paint, m, { onWarn, scale }) } as { units?: string };
+  const mapped = { ...placedPaintThrough({ ...fill, units: 'world' } as Paint, m, { scale }) } as { units?: string };
   if (units === undefined) delete mapped.units;
   else mapped.units = units;
   return mapped as Paint;
 }
 
-/** Whether `paint` is a mesh gradient, a kind core registers rather than one of `Paint`'s own. */
-const isMesh = (paint: Paint): boolean => (paint.kind as string | undefined) === 'mesh-gradient';
+/** The gradients, the mesh among them, which core registers rather than being one of `Paint`'s own. */
+const GRADIENTS = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient', 'mesh-gradient']);
 
 const isBoxRelative = (paint: Paint): boolean => 'units' in paint && paint.units === 'bounds';
 
@@ -73,31 +72,33 @@ function matrixOf(at: (p: Point) => Point): Matrix {
 export function needsBox(paint: Paint, m: Matrix): boolean {
   if (!isBoxRelative(paint)) return false;
   const axial = boxFractionsThrough(m) !== null;
-  return !axial || (paint.kind !== 'linear-gradient' && paint.kind !== 'radial-gradient' && !isMesh(paint) && !(m[0] > 0 && m[3] > 0));
+  return !axial || (!GRADIENTS.has(paint.kind as string) && !(m[0] > 0 && m[3] > 0));
 }
 
-/** Whether `m` makes an ellipse of `paint`, a radial gradient placed in coordinates or one it places there:
- *  a shape the paint cannot hold, so only a frame keeps it (`needsFrame`). */
+/** Whether `m` makes an ellipse of `paint`, a radial gradient placed in coordinates or one it places there: a frame
+ *  (`needsFrame`) keeps it the circle its file states. */
 export function stretchesRadial(paint: Paint, m: Matrix): boolean {
   return paint.kind === 'radial-gradient' && isNonUniform(m) && (isPlacedInCoordinates(paint) || needsBox(paint, m));
 }
 
-function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn: ((message: string) => void) | undefined, box: BoxOf | undefined, scale: number): Paint {
+function boundsThroughMatrix(fill: Paint, m: Matrix, box: BoxOf | undefined, scale: number): Paint {
   if (!needsBox(fill, m)) {
     const at = boxFractionsThrough(m)!;
     if (fill.kind === 'linear-gradient') return { ...fill, from: at(fill.from), to: at(fill.to) };
-    if (fill.kind === 'radial-gradient') return { ...fill, center: at(fill.center) };
     // Only its box's corner follows by itself: its tiles, and how far its origin is from that corner, are lengths.
     if (isPatternPaint(fill)) {
       const linear: Matrix = [m[0], 0, 0, m[3], 0, 0];
       return isIdentity(linear) ? fill : { ...placedPaintThrough({ ...fill, units: 'local' } as Paint, linear), units: 'bounds' } as Paint;
     }
     // Read as placed in the unit box, whose fractions `at` maps.
-    if (isMesh(fill)) return { ...placedPaintThrough({ ...fill, units: 'local' } as Paint, matrixOf(at)), units: 'bounds' } as Paint;
+    if (GRADIENTS.has(fill.kind as string)) {
+      const fractions = matrixOf(at);
+      return isIdentity(fractions) ? fill : { ...placedPaintThrough({ ...fill, units: 'local' } as Paint, fractions), units: 'bounds' } as Paint;
+    }
     return fill;
   }
   const frame = box?.();
-  return frame ? fillThroughMatrix(paintToLocalUnits(fill, frame) as Paint, m, onWarn, undefined, scale) : fill;
+  return frame ? fillThroughMatrix(paintToLocalUnits(fill, frame) as Paint, m, undefined, scale) : fill;
 }
 
 /** Whether `paint` taken through `m` is another paint than `paint`: one that shapes on either side of `m` cannot share. */
@@ -105,8 +106,6 @@ export function movesPaint(paint: Paint, m: Matrix): boolean {
   if (isIdentity(m)) return false;
   return isPlacedInCoordinates(paint) || needsBox(paint, m) || !deepEqual(fillThroughMatrix(paint, m), paint);
 }
-
-const GRADIENTS = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient', 'mesh-gradient']);
 
 /** Whether `paint` is a gradient or pattern placed in the document's space: `'world'`, or `'screen'` or
  *  unstated, which a document has no screen for and reads as at an unmoved view. A `'local'` one is in its node's. */
@@ -124,29 +123,28 @@ export const holdsStill = (paint: Paint): boolean => HOLDABLE.has(paint.kind ?? 
 
 /** A paint {@link inDocumentSpace} taken into the frame `back` maps the document into, keeping its
  *  `units`; any other paint as it is. */
-export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (message: string) => void): Paint {
-  return inDocumentSpace(paint) ? fillThroughMatrix(paint, back, onWarn) : paint;
+export function documentPaintThrough(paint: Paint, back: Matrix): Paint {
+  return inDocumentSpace(paint) ? fillThroughMatrix(paint, back) : paint;
 }
 
 /** `paint`'s gradient or pattern through `m`; a paint of any other kind as it is. `box` answers the painted
  *  shape's bounds before `m`, asked only where a `'bounds'` paint's fractions cannot follow `m`; without it
- *  such a paint is left as it is. `scale` is `m`'s uniform scale, or a closer one where the caller knows it.
- *  `onWarn` hears what the mapped paint could not hold. */
+ *  such a paint is left as it is. `scale` is `m`'s uniform scale, or a closer one where the caller knows it. */
 export function paintThroughMatrix(
-  paint: SvgPaint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
+  paint: SvgPaint, m: Matrix, box?: BoxOf, scale = uniformScaleOf(m),
 ): SvgPaint {
   if (paint.kind !== 'gradient') return paint;
   // A held gradient keeps its coordinates, and the map into its element's takes `m` on.
   if (paint.held) return { ...paint, held: multiply(m, paint.held) };
-  return { ...paint, paint: fillThroughMatrix(paint.paint, m, onWarn, box, scale) };
+  return { ...paint, paint: fillThroughMatrix(paint.paint, m, box, scale) };
 }
 
 /** `paint` in its element's own coordinates: a held gradient's carried through the map it holds, unless that is
  *  the identity, which leaves them exactly as they are. */
-export function settledPaint(paint: SvgPaint, onWarn?: (message: string) => void): SvgPaint {
+export function settledPaint(paint: SvgPaint): SvgPaint {
   if (paint.kind !== 'gradient' || !paint.held) return paint;
   const { held, ...rest } = paint;
-  return isIdentity(held) ? rest : paintThroughMatrix(rest, held, onWarn);
+  return isIdentity(held) ? rest : paintThroughMatrix(rest, held);
 }
 
 /** `paint` as a path node holds it (`SvgPaint.held`): a held gradient placed in its element's coordinates, and
@@ -168,13 +166,13 @@ export function heldStrokeIn(stroke: SvgStroke, framed: boolean): SvgStroke {
  *  (the inverse of one it was carried through), and its paint, nib, per-vertex widths,
  *  and the heads that carry a drawing through `m`. */
 export function strokeThroughMatrix(
-  stroke: SvgStroke, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
+  stroke: SvgStroke, m: Matrix, box?: BoxOf, scale = uniformScaleOf(m),
 ): SvgStroke {
   const scaled = scaleStroke(stroke, scale);
   return carryUserScale(stroke, {
     ...scaled,
     ...headsThrough(scaled, m),
-    paint: paintThroughMatrix(stroke.paint, m, onWarn, box, scale),
+    paint: paintThroughMatrix(stroke.paint, m, box, scale),
     ...(scaled.nib ? { nib: nibThroughMatrix(scaled.nib, m) } : {}),
     ...(scaled.vertexWidths && m[0] * m[3] - m[1] * m[2] < 0 ? { vertexWidths: scaled.vertexWidths.map(mirroredWidth) } : {}),
   }, scale, m);

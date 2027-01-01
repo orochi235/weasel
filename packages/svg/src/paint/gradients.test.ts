@@ -144,13 +144,15 @@ describe('gradient collection', () => {
     expect(paint.stops).toEqual([]);
   });
 
-  it('warns rather than silently mispainting a gradientTransform', () => {
-    const r = parseSvg(
+  it('takes a linear gradient through its gradientTransform', () => {
+    const paint = gradientOf(
       `<svg xmlns="http://www.w3.org/2000/svg"><defs>`
-      + `<linearGradient id="g" gradientTransform="rotate(45)">`
+      + `<linearGradient id="g" gradientTransform="rotate(90)">`
       + `<stop offset="0" stop-color="#ff0000"/></linearGradient></defs>${RECT}</svg>`,
     );
-    expect(r.warnings.join('\n')).toMatch(/gradientTransform/);
+    const to = paint.to as { x: number; y: number };
+    expect(to.x).toBeCloseTo(0, 12);
+    expect(to.y).toBeCloseTo(1, 12);
   });
 
   it('reads percentage offsets, stop-opacity and coordinates', () => {

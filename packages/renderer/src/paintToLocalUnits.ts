@@ -7,6 +7,7 @@
 
 import { isPatternPaint, type GradientPaint, type Paint, type PatternPaint, type PosedPaint } from '@weasel-js/paint';
 import type { Rect } from '@weasel-js/geom';
+import { shapeThrough, type ShapedGradient } from './gradientShape';
 import { getPaintDrawKind } from './paintKinds';
 
 /**
@@ -14,11 +15,11 @@ import { getPaintDrawKind } from './paintKinds';
  * box's own frame (`units: 'local'`). Any other fill — solid, pattern, or a
  * gradient in another space — is returned untouched.
  *
- * Radii scale by the box's normalized diagonal, SVG's rule for a percentage
- * radius against `objectBoundingBox`: `sqrt(w² + h²) / sqrt(2)`, which is
- * exactly `w` for a square box. The renderer's radial gradient is circular,
- * so a non-square box cannot make it the ellipse SVG would — this keeps the
- * radius proportionate instead.
+ * A box that is not square stretches a radial or conic gradient, as SVG's
+ * `objectBoundingBox` does, which its `transform` holds. A radius scales by the
+ * box's normalized diagonal, `sqrt(w² + h²) / sqrt(2)`, which is exactly `w`
+ * for a square one. A box with no width or height would flatten the gradient to
+ * nothing, so there it keeps its shape.
  */
 export function paintToLocalUnits(fill: Paint, box: Rect): PosedPaint {
   if ('units' in fill && fill.units === 'local') return fill as PosedPaint;
@@ -42,10 +43,19 @@ export function paintToLocalUnits(fill: Paint, box: Rect): PosedPaint {
     return { ...fill, from, to: to ? toBox(to) : toBox(fill.to), units: 'local' as const };
   }
   if (fill.kind === 'radial-gradient') {
-    const scale = Math.hypot(box.width, box.height) / Math.SQRT2;
-    return { ...fill, center: toBox(fill.center), radius: fill.radius * scale, units: 'local' as const };
+    const placed = { ...fill, center: toBox(fill.center), radius: fill.radius * diagonalOf(box), units: 'local' as const };
+    return stretched(placed, box.width, box.height);
   }
-  return { ...fill, center: toBox(fill.center), units: 'local' as const };
+  return stretched({ ...fill, center: toBox(fill.center), units: 'local' as const }, box.width, box.height);
+}
+
+/** The length a radius of 1 in fractions of `box` is in its frame. */
+const diagonalOf = (box: Rect): number => Math.hypot(box.width, box.height) / Math.SQRT2;
+
+/** `fill` stretched in the proportion `x` to `y`, its radius already at the two's size; as it is where either is 0. */
+function stretched<T extends ShapedGradient>(fill: T, x: number, y: number): T {
+  const size = Math.hypot(x, y) / Math.SQRT2;
+  return x === 0 || y === 0 ? fill : shapeThrough(fill, [x / size, 0, 0, y / size]);
 }
 
 /**
@@ -82,10 +92,12 @@ export function paintToBoundsUnits(fill: Paint, box: Rect): Paint {
     return { ...fill, from: fromBox(fill.from), to: fromBox(to ?? fill.to), units: 'bounds' as const };
   }
   if (fill.kind === 'radial-gradient') {
-    const scale = Math.hypot(box.width, box.height) / Math.SQRT2;
-    return { ...fill, center: fromBox(fill.center), radius: fill.radius / scale, units: 'bounds' as const };
+    const scale = diagonalOf(box);
+    const placed = { ...fill, center: fromBox(fill.center), radius: fill.radius / scale, units: 'bounds' as const };
+    return shapeThrough(placed, [scale / box.width, 0, 0, scale / box.height]);
   }
-  return { ...fill, center: fromBox(fill.center), units: 'bounds' as const };
+  const placed = { ...fill, center: fromBox(fill.center), units: 'bounds' as const };
+  return shapeThrough(placed, [diagonalOf(box) / box.width, 0, 0, diagonalOf(box) / box.height]);
 }
 
 /**

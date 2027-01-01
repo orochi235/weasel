@@ -157,6 +157,11 @@ describe('paintShading', () => {
     expect(s.match(/\/FunctionType 2/g)).toHaveLength(bounds.length + 1);
   });
 
+  it('paints nothing for a radial gradient its transform flattens', async () => {
+    const { s } = await render([filled({ kind: 'radial-gradient', center: { x: 5, y: 5 }, radius: 5, transform: [1, 0, 1, 0], units: 'local', stops: redBlue })]);
+    expect(s).not.toContain('/ShadingType');
+  });
+
   it('masks a gradient whose stops are not all opaque', async () => {
     const { s, content } = await render([
       filled({

@@ -39,7 +39,7 @@ export function drawingThrough(drawing: MarkerDrawing, turn: HeadTurn | null, un
   // A paint in coordinates is about the same anchor, so it goes through as it is; only one the box places takes `unit`.
   const through = (paint: MarkerPaint): MarkerPaint => {
     const placed = typeof paint === 'object' && 'units' in paint && paint.units !== 'bounds';
-    return paintOfPart(paint, { m, box: () => boundsOfPath(path), whole: true, unit: placed ? 1 : unit }, () => {});
+    return paintOfPart(paint, { m, box: () => boundsOfPath(path), whole: true, unit: placed ? 1 : unit });
   };
   const { fill, outline } = drawing;
   return {

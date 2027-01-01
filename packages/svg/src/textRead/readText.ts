@@ -114,7 +114,7 @@ export function parseTextElement(
     const n = parseFloat(raw);
     return Number.isFinite(n) ? n : fallback;
   };
-  const { gradients, settle } = heldTextTable(table, onWarn);
+  const { gradients, settle } = heldTextTable(table);
   const localTransform = transformOf(el, onWarn);
   // The box is built in the element's own coordinates and then taken through
   // the whole transform at once, by `placeNode`.

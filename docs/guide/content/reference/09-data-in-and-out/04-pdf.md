@@ -162,7 +162,7 @@ matrix in force and the paint's `opacity`, so a paint's alpha, its opacity, and 
 | `texture` | A tiling pattern (type 1) over the registered texture's image. Nothing is drawn, and the skip is reported, when the texture is not registered or its placement has no inverse. |
 | A registered paint kind | Rasterized through the hook. |
 
-A gradient fill clips to the path and paints the shading under it. The ramp is written as linear pieces, flat past the
+A gradient fill clips to the path and paints the shading under it, drawn through a radial or conic gradient's `transform`. The ramp is written as linear pieces, flat past the
 end stops.
 
 - **Interpolation.** A ramp with `interpolate` other than `'rgb'`, or a span with an `ease`, is cut into as many pieces as

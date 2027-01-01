@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { invert, transformPoint, type Affine } from '@weasel-js/geom';
 import { type GradientPaint } from '@weasel-js/paint';
 import type { ControlEdits, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
@@ -47,7 +48,7 @@ export interface GradientHandlesProps extends HoldProps {
 /**
  * Direct-manipulation handles for a gradient's geometry, drawn as an SVG
  * overlay above a canvas: endpoints for linear, center and radius for
- * radial, center and angle arm for conic. The conic arm is a fixed length on
+ * radial, center and angle arm for conic, the last two as its `transform` shapes them. The conic arm is a fixed length on
  * screen, since a conic gradient has none of its own.
  *
  * Positioning is entirely the consumer's `toScreen` / `toLocal`, so the same
@@ -127,15 +128,16 @@ function renderForKind(
     );
   }
 
+  const { shapeToScreen, shapeToLocal } = shapeProjection(value, toScreen, toLocal);
   if (value.kind === 'radial-gradient') {
     const center = toScreen(value.center);
-    const edge = toScreen({ x: value.center.x + value.radius, y: value.center.y });
+    const edge = shapeToScreen({ x: value.center.x + value.radius, y: value.center.y });
     // One pixel along the radius arm, which lies along the gradient's +x wherever that falls on screen.
-    const axis = unit(center, toScreen({ x: value.center.x + 1, y: value.center.y }));
-    const floor = onePixel(center, axis, toLocal);
+    const axis = unit(center, shapeToScreen({ x: value.center.x + 1, y: value.center.y }));
+    const floor = onePixel(center, axis, shapeToLocal);
     return (
       <>
-        <path className={s.guide} d={circlePath(value.center, value.radius, toScreen)} />
+        <path className={s.guide} d={circlePath(value.center, value.radius, shapeToScreen)} />
         <DragPoint
           radius={handleRadius}
           at={center}
@@ -151,8 +153,8 @@ function renderForKind(
           axis={axis}
           edits={edits}
           part={RADIAL_RADIUS}
-          place={(p, from) => preserveAt(p, from, toScreen({ x: value.center.x + from, y: value.center.y }),
-            () => Math.max(floor, toLocal(p).x - value.center.x), from >= floor)}
+          place={(p, from) => preserveAt(p, from, shapeToScreen({ x: value.center.x + from, y: value.center.y }),
+            () => Math.max(floor, shapeToLocal(p).x - value.center.x), from >= floor)}
         />
       </>
     );
@@ -160,11 +162,11 @@ function renderForKind(
 
   const center = toScreen(value.center);
   const tipAt = (angle: number): Point => {
-    const along = unit(center, toScreen({ x: value.center.x + Math.cos(angle), y: value.center.y + Math.sin(angle) }));
+    const along = unit(center, shapeToScreen({ x: value.center.x + Math.cos(angle), y: value.center.y + Math.sin(angle) }));
     return { x: center.x + along.x * CONIC_ARM, y: center.y + along.y * CONIC_ARM };
   };
   const tip = tipAt(value.angle);
-  const turn = toScreen({ x: value.center.x - Math.sin(value.angle), y: value.center.y + Math.cos(value.angle) });
+  const turn = shapeToScreen({ x: value.center.x - Math.sin(value.angle), y: value.center.y + Math.cos(value.angle) });
   return (
     <>
       <Guide x1={center.x} y1={center.y} x2={tip.x} y2={tip.y} />
@@ -184,11 +186,27 @@ function renderForKind(
         edits={edits}
         part={CONIC_ANGLE}
         place={(p, from, last) => preserveAt(
-          p, angleOnTurn(from, last), tipAt(from), () => angleAt(toLocal(p), value.center, last),
+          p, angleOnTurn(from, last), tipAt(from), () => angleAt(shapeToLocal(p), value.center, last),
         )}
       />
     </>
   );
+}
+
+/** The projections of the space `value`'s radius and angle are in, before its `transform`. One with no inverse draws no
+ *  gradient to show the shape of, so its handles show the circle it is made from. */
+function shapeProjection(
+  value: Exclude<GradientPaint, { kind: 'linear-gradient' }>, toScreen: (p: Point) => Point, toLocal: (p: Point) => Point,
+): { shapeToScreen: (p: Point) => Point; shapeToLocal: (p: Point) => Point } {
+  const { center: { x, y }, transform: t } = value;
+  const to: Affine | undefined = t && [t[0], t[1], t[2], t[3], x - t[0] * x - t[2] * y, y - t[1] * x - t[3] * y];
+  const back = to && invert(to);
+  if (!to || !back) return { shapeToScreen: toScreen, shapeToLocal: toLocal };
+  const through = (m: Affine, p: Point): Point => {
+    const [px, py] = transformPoint(m, p.x, p.y);
+    return { x: px, y: py };
+  };
+  return { shapeToScreen: (p) => toScreen(through(to, p)), shapeToLocal: (p) => through(back, toLocal(p)) };
 }
 
 function preserveAt<P>(p: Point, from: P, projected: Point, place: () => P, valid = true): P {

@@ -28,8 +28,8 @@ to `'solid'`, so `{ color: '#abc' }` is a paint. Every kind carries its alpha in
 |---|---|
 | `'solid'` (or omitted) | `color` |
 | `'linear-gradient'` | `from`, `to`, `stops`, `units?`, `interpolate?`, `hue?` |
-| `'radial-gradient'` | `center`, `radius`, `stops`, `units?`, `interpolate?`, `hue?` |
-| `'conic-gradient'` | `center`, `angle`, `stops`, `units?`, `interpolate?`, `hue?`. `angle` is where offset 0 starts, in radians from +x toward +y, which is clockwise on a y-down screen; the stops run the same way. |
+| `'radial-gradient'` | `center`, `radius`, `transform?`, `stops`, `units?`, `interpolate?`, `hue?` |
+| `'conic-gradient'` | `center`, `angle`, `transform?`, `stops`, `units?`, `interpolate?`, `hue?`. `angle` is where offset 0 starts, in radians from +x toward +y, which is clockwise on a y-down screen; the stops run the same way. |
 | `'hatch'`, `'crosshatch'`, `'dots'`, `'chunks'` | A built-in tile. See [Patterns](#patterns). |
 | `'image'` | `src`, a tile that is a picture. |
 | `'texture'` | `texture`, a `TextureHandle` to a tile the consumer rasterized. |
@@ -42,6 +42,10 @@ the stops blend through: `'rgb'` (the default), `'srgb-linear'`, `'oklab'` for a
 `'longer'`, the other way around. Alpha is linear in every space. `GradientPaint` is the three gradient members
 as one type, and `GradientKind` their discriminants. Every gradient is also a [color ramp](#color).
 
+`transform` is a linear map `[a, b, c, d]`, as a pattern's is, applied about `center` after `radius` and `angle` have
+placed the gradient: `[2, 0, 0, 1]` draws a radial gradient as an ellipse twice as wide as it is tall. One with no
+inverse draws nothing. A linear gradient has none, since its `from` and `to` hold any such map.
+
 A mesh gradient is not a member of `Paint`. It is a registered kind: see [Paint kinds](#paint-kinds).
 
 ### Units
@@ -51,7 +55,7 @@ expressed in. It defaults to `'screen'`.
 
 | `units` | Space |
 |---|---|
-| `'bounds'` | Fractions of the painted node's bounding box, 0..1 on each axis. The paint follows the node through moves, resizes, and rotation. |
+| `'bounds'` | Fractions of the painted node's bounding box, 0..1 on each axis. The paint follows the node through moves, resizes, and rotation, and stretches with its box: a radial gradient on a box that is not square is an ellipse, as SVG's `objectBoundingBox` draws it. |
 | `'local'` | The space the geometry was handed to the renderer in: the enclosing group's frame. |
 | `'world'` | Scene coordinates. The paint stays put under pan and zoom while geometry moves through it. Falls back to `'screen'` when the renderer was handed no view matrix. |
 | `'screen'` | CSS pixels of the drawing surface, for overlays and viewport-fixed washes. |
@@ -132,8 +136,8 @@ placement and its tile.
 | `isGradientPaint(paint)` | Narrows to `GradientPaint`. |
 | `colorSampler(paint)` | A reader of the gradient's color along its stops, `hue` and every `ease` included: see [Color](#color). |
 | `lerpPremultiplied(from, to, t, space = 'rgb')` | Two four-channel RGBA tuples blended as CSS blends gradient stops: a transparent end lends opacity and no color. |
-| `gradientGeometry(paint)` | `{ center, radius, angle }` for any kind. A linear gradient's center is its midpoint, its radius half its length, and its angle its direction. |
-| `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, `hue`, and `opacity`. |
+| `gradientGeometry(paint)` | `{ center, radius, angle }` for any kind. A linear gradient's center is its midpoint, its radius half its length, and its angle its direction. A radial or conic gradient's are those its `transform` is applied to. |
+| `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, `hue`, and `opacity`, and a `transform` between radial and conic. |
 | `gradientForBounds(kind, bounds, stops, units?)` | A starting gradient for a box: left edge to right edge through the vertical center, or filling it. |
 
 `withGradientKind` is lossy in both directions. A radial gradient stores no angle and a conic one no

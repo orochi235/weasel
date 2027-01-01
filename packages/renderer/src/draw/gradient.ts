@@ -3,6 +3,7 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_PLAIN, PAINT_MODE_RADIAL, PAINT_MODE_CONIC } from '../shaders/batchFill';
 import { RAMP_U_OFFSET, RAMP_U_SCALE } from '../cache/GradientRampAtlas';
+import { beforeTransform } from '../gradientShape';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { patternBatchPaint, type PatternBatchPaint } from './patternBatch';
 
@@ -53,8 +54,10 @@ export function batchPaint(
   const g = gradientMap(ctx, grad.units);
   if (!g) return null;
   if (grad.kind === 'linear-gradient') return ramp(grad, PAINT_MODE_PLAIN, linearRampUV(g, grad));
-  if (grad.kind === 'radial-gradient') return ramp(grad, PAINT_MODE_RADIAL, radialRampUV(g, grad));
-  return ramp(grad, PAINT_MODE_CONIC, conicRampUV(g, grad));
+  const about = beforeTransform(aboutPoint(g, grad.center), grad.transform);
+  if (!about) return null;
+  if (grad.kind === 'radial-gradient') return ramp(grad, PAINT_MODE_RADIAL, radialRampUV(about, grad.radius));
+  return ramp(grad, PAINT_MODE_CONIC, conicRampUV(about, grad.angle));
 }
 
 function ramp(fill: GradientPaint, mode: number, uv: GradientUV): BatchPaint {
@@ -95,15 +98,19 @@ function linearRampUV(
   };
 }
 
+/** `g` measured from `center`. */
+function aboutPoint(g: GlMat3, center: { x: number; y: number }): GlMat3 {
+  const [x, y] = [g[6] - center.x, g[7] - center.y];
+  return mat3.fromAffine([g[0], g[1], g[3], g[4], x, y]);
+}
+
 /** The gradient-space point scaled so its distance from the center *is* the
  *  ramp position, which is what makes the shader's half a `length`. */
-function radialRampUV(
-  g: GlMat3, fill: Extract<Paint, { kind: 'radial-gradient' }>,
-): GradientUV {
-  const k = 1 / (fill.radius > 0 ? fill.radius : 1e-4);
+function radialRampUV(about: GlMat3, radius: number): GradientUV {
+  const k = 1 / (radius > 0 ? radius : 1e-4);
   return {
-    ux: g[0] * k, uy: g[3] * k, u0: (g[6] - fill.center.x) * k,
-    vx: g[1] * k, vy: g[4] * k, v0: (g[7] - fill.center.y) * k,
+    ux: about[0] * k, uy: about[3] * k, u0: about[6] * k,
+    vx: about[1] * k, vy: about[4] * k, v0: about[7] * k,
   };
 }
 
@@ -115,13 +122,10 @@ function radialRampUV(
  * because rotating a point turns its arctangent by the same amount, and the
  * `fract` that follows takes care of the wrap either way.
  */
-function conicRampUV(
-  g: GlMat3, fill: Extract<Paint, { kind: 'conic-gradient' }>,
-): GradientUV {
-  const cos = Math.cos(fill.angle);
-  const sin = Math.sin(fill.angle);
-  const dx0 = g[6] - fill.center.x;
-  const dy0 = g[7] - fill.center.y;
+function conicRampUV(g: GlMat3, angle: number): GradientUV {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const [dx0, dy0] = [g[6], g[7]];
   return {
     ux: cos * g[0] + sin * g[1],
     uy: cos * g[3] + sin * g[4],

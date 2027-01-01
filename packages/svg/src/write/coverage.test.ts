@@ -162,9 +162,10 @@ describe('the SVG writer does what its tables say with', () => {
     const server = <P extends GradientPaint | ImagePatternPaint>(base: P, samples: Samples<Omit<P, 'kind'>>) =>
       sweepCoverage<Omit<P, 'kind'>>({ base, samples, table: PAINT_SERVER_COVERAGE[base.kind] as never, write: (p) => filled({ kind: 'gradient', paint: p as never }) });
     expect(server(RAMP as Extract<GradientPaint, { kind: 'linear-gradient' }>, { ...ramp, from: AT, to: AT } as never)).toEqual([]);
+    const shape = { transform: { changes: [[2, 0, 0, 1]] } };
     const at = { center: { x: 1, y: 1 }, stops: RAMP.stops, units: 'world' } as const;
-    expect(server({ ...at, kind: 'radial-gradient', radius: 5 }, { ...ramp, center: AT, radius: { changes: [6] } } as never)).toEqual([]);
-    expect(server({ ...at, kind: 'conic-gradient', angle: 0 }, { ...ramp, center: AT, angle: { changes: [1] } } as never)).toEqual([]);
+    expect(server({ ...at, kind: 'radial-gradient', radius: 5 }, { ...ramp, ...shape, center: AT, radius: { changes: [6] } } as never)).toEqual([]);
+    expect(server({ ...at, kind: 'conic-gradient', angle: 0 }, { ...ramp, ...shape, center: AT, angle: { changes: [1] } } as never)).toEqual([]);
     expect(sweepCoverage<GradStop>({
       base: { offset: 1, color: '#ffffff' }, samples: { offset: { changes: [0.5] }, color: { changes: ['#00ff00', '#ffffff80'] }, ease: { changes: ['ease-in', { steps: 2 }] } }, table: GRADIENT_STOP_COVERAGE,
       write: (stop) => filled({ kind: 'gradient', paint: { ...RAMP, stops: [RAMP.stops[0]!, stop] } }),

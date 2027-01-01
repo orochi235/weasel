@@ -2,7 +2,8 @@
  * A pattern tile's linear map into paint space: `[a, b, c, d]`, the first
  * four entries of SVG's `matrix(a b c d e f)`. A tile point `(u, v)` lands at
  * `origin + (a·u + c·v, b·u + d·v)`. Translation is the paint's `origin`, so
- * it has no slot here.
+ * it has no slot here. A radial or conic gradient's is the same map, about its
+ * `center`.
  */
 export type PatternTransform = readonly [a: number, b: number, c: number, d: number];
 

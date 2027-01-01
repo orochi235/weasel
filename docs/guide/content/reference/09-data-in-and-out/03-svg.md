@@ -340,6 +340,8 @@ alignment are, and mark image, boolean, text-frame, and group-box groups.
 SVG has `<linearGradient>`, `<radialGradient>`, and `<pattern>`. Any other paint is written as a def SVG does not
 know, referenced with SVG's own paint fallback after the `url()`:
 
+- **A radial or conic gradient's `transform`** is its `gradientTransform`. Any `gradientTransform` is read back: into a
+  linear gradient's ends, and into a radius or angle where it is even and a `transform` where it is not.
 - **A conic gradient** is a `<wzl:conicGradient>`; a registered paint kind is written by its `toSvg`. The fallback
   is the kind's `colorOf`, without packed alpha, or `none` when the kind has no single color. Read back, weasel
   reproduces the paint; every other renderer paints the fallback.

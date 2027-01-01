@@ -26,6 +26,14 @@ describe('gradientGeometry', () => {
 });
 
 describe('withGradientKind', () => {
+  it('keeps a transform between radial and conic, and draws a linear one along the axis it makes', () => {
+    const radial: GradientPaint = { kind: 'radial-gradient', center: { x: 10, y: 20 }, radius: 5, transform: [2, 1, 0, 1], stops: BW };
+    expect(withGradientKind(radial, 'conic-gradient')).toMatchObject({ transform: [2, 1, 0, 1] });
+    const linear = withGradientKind(radial, 'linear-gradient');
+    expect(linear).toMatchObject({ from: { x: 0, y: 15 }, to: { x: 20, y: 25 } });
+    expect(linear).not.toHaveProperty('transform');
+  });
+
   const linear: GradientPaint = {
     kind: 'linear-gradient',
     from: { x: 0, y: 0 },
