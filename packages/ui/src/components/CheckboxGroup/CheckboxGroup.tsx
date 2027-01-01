@@ -77,7 +77,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})} onClickCapture={(e) => { click.current = { detail: e.detail }; }}>
+          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep && usable(i) ? { [SWEEP_INDEX_ATTR]: i } : {})} onClickCapture={(e) => { click.current = { detail: e.detail }; }}>
             {/* A reset gives the box its state in the value at mount; held, or disabled, it keeps its own. */}
             <ItemReset target={held || item.disabled ? undefined : initial.includes(item.value)}>
               <Box
