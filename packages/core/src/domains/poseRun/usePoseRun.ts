@@ -11,7 +11,7 @@
  * and hands it to `step` as pinned so the producer can hold its neighbors
  * against it.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useLatest, useVisibleRaf, type VisibleRaf } from '@weasel-js/react';
 import type { NodeId, PoseHold, Scene } from '../../core/scene/types';
 
@@ -138,7 +138,8 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
 
   /** The run in progress, null when idle. */
   const current = useRef<Run<TPose> | null>(null);
-  const mounted = useRef(true);
+  const mounted = useRef(false);
+  const pendingStart = useRef(false);
 
   /** End `run` if it is still the current one: no more frames are asked for it. */
   const halt = (run: Run<TPose>, loop: VisibleRaf): void => {
@@ -216,8 +217,18 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     if (run?.held && run.held.scene !== opts.scene) release(run);
   }, [opts.scene]);
 
-  useEffect(() => {
+  const begin = (): void => {
+    if (current.current) return;
+    current.current = { held: null, previews: new Map(), next: new Map(), frame: 0, finished: false };
+    loop.request();
+  };
+
+  useLayoutEffect(() => {
     mounted.current = true;
+    if (pendingStart.current) {
+      pendingStart.current = false;
+      begin();
+    }
     return () => {
       mounted.current = false;
       // Teardown is not a decision: an unmounted run abandons its frames
@@ -228,21 +239,23 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
       loop.cancel();
       if (run) release(run);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loop]);
 
   return useMemo<PoseRun>(() => ({
     start() {
-      if (current.current || !mounted.current) return;
-      current.current = { held: null, previews: new Map(), next: new Map(), frame: 0, finished: false };
-      loop.request();
+      if (mounted.current) begin();
+      else pendingStart.current = true;
     },
     stop() {
+      pendingStart.current = false;
       const run = current.current;
       if (!run) return;
       halt(run, loop);
       commit(run, run.finished);
     },
     cancel() {
+      pendingStart.current = false;
       const run = current.current;
       if (!run) return;
       halt(run, loop);
