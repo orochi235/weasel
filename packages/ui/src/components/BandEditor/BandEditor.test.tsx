@@ -542,7 +542,7 @@ describe('range edges', () => {
 
   it('puts the edges in tab order around the bands and seams', () => {
     const { container } = setup({ onRangeChange: () => {} });
-    const stops = [...container.querySelectorAll<HTMLElement>('[data-band-index], [role="slider"]')];
+    const stops = [...container.querySelectorAll<HTMLElement>('[data-band-index], [data-range-edge], [role="slider"]')];
     expect(stops.map((el) => el.getAttribute('aria-label'))).toEqual([
       'Range start', 'Band 1, 0 to 20', 'Seam 1', 'Band 2, 20 to 60', 'Seam 2', 'Band 3, 60 to 100', 'Range end',
     ]);

@@ -66,3 +66,18 @@ describe('a ruler click near a tick', () => {
     expect(onChange.mock.calls[1]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40.5, 60]);
   });
 });
+
+it.each(['cancel', 'escape', 'drag'])('keeps the bands when a ruler press ends with %s', (ending) => {
+  const onChange = vi.fn();
+  const { container } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={onChange} />);
+  const ruler = container.querySelector('[data-band-ruler]')!;
+  fireEvent.pointerDown(ruler, { clientX: 40, clientY: 5, pointerId: 1, button: 0 });
+  expect(onChange).not.toHaveBeenCalled();
+  if (ending === 'cancel') fireEvent.pointerCancel(document, { pointerId: 1 });
+  else if (ending === 'escape') fireEvent.keyDown(document, { key: 'Escape' });
+  else {
+    fireEvent.pointerMove(document, { clientX: 140, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 140, clientY: 50, pointerId: 1 });
+  }
+  expect(onChange).not.toHaveBeenCalled();
+});
