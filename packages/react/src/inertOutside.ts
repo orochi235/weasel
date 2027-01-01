@@ -95,7 +95,7 @@ function watchesFor(plan: Plan): Map<Node, MutationObserverInit> {
  * Makes inert everything under `root` that holds none of `keep`, including an element that joins later, until the
  * returned undo. Each kept element is kept whole: nothing inside one is ever marked, so a kept element inside another,
  * or one beside a kept element inside a kept ancestor, stays live. `root` defaults to the body of the kept elements'
- * document. A kept element may move, or sit in an open shadow root, whose own siblings of it and whose host's are made
+ * document, or its document element in a document without a body. A kept element may move, or sit in an open shadow root, whose own siblings of it and whose host's are made
  * inert alike.
  *
  * Nothing outside `root` is marked. With a kept element elsewhere in the page, everything under `root` is inert; with
@@ -118,7 +118,7 @@ export function inertOutside(keep: readonly Element[], root?: Element): () => vo
   const update = (): void => {
     for (const el of kept) if (el.isConnected) homes.set(el, rootsOf(el));
     const plan: Plan = { inert: new Set(), parents: new Set(), settled: new Set(), trees: new Set() };
-    const rootOf = (el: Element): Element => root ?? el.ownerDocument.body;
+    const rootOf = (el: Element): Element => root ?? el.ownerDocument.body ?? el.ownerDocument.documentElement;
     for (const top of new Set(kept.map(rootOf))) planUnder(top, kept.filter((el) => rootOf(el) === top), homes, plan);
     for (const el of [...made.keys()]) if (!plan.inert.has(el)) release(el);
     for (const el of plan.inert) if (!made.has(el)) made.set(el, claimAttribute(el, 'inert', ''));
