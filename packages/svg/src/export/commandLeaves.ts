@@ -134,9 +134,8 @@ export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha:
   const s = cmd.sprites;
   for (let i = 0; i + SPRITE_STRIDE <= s.length; i += SPRITE_STRIDE) {
     const [dx, dy, dw, dh, sx, sy, sw, sh, opacity] = s.subarray(i, i + SPRITE_STRIDE) as unknown as number[];
-    // A negative source extent mirrors that axis within the source rect.
-    const source = { x: sw! < 0 ? sx! + sw! : sx!, y: sh! < 0 ? sy! + sh! : sy!, width: Math.abs(sw!), height: Math.abs(sh!) };
-    out.push(...sampled({ x: dx!, y: dy!, width: dw!, height: dh!, source, flipX: sw! < 0, flipY: sh! < 0 }, opacity!));
+    const source = { x: sx!, y: sy!, width: sw!, height: sh! };
+    out.push(...sampled({ x: dx!, y: dy!, width: dw!, height: dh!, source }, opacity!));
   }
   return out;
 }

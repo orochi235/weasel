@@ -28,6 +28,14 @@ function clampedSpans(lo: number, size: number, extent: number): { from: number;
  * where its source stays in, or has no size to split.
  */
 export function clampedPieces(quad: SampledQuad, bw: number, bh: number): SampledQuad[] {
+  const { x, y, width, height } = quad.source;
+  if (width < 0 || height < 0) {
+    quad = { ...quad,
+      source: { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) },
+      flipX: width < 0 ? !quad.flipX : quad.flipX,
+      flipY: height < 0 ? !quad.flipY : quad.flipY,
+    };
+  }
   const src = quad.source;
   if (!(src.width > 0 && src.height > 0 && bw > 0 && bh > 0)) return [quad];
   if (src.x >= 0 && src.y >= 0 && src.x + src.width <= bw && src.y + src.height <= bh) return [quad];

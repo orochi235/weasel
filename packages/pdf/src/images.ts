@@ -172,10 +172,11 @@ interface Place {
  *  past the bitmap clamped to its edge as the renderer clamps it. */
 function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): void {
   const src = p.source ?? { x: 0, y: 0, width: iw, height: ih };
-  if (!(src.width > 0 && src.height > 0 && p.width !== 0 && p.height !== 0)) return;
+  if (!(p.width !== 0 && p.height !== 0)) return;
   const { source } = p;
   for (const piece of source ? clampedPieces({ ...p, source }, iw, ih) : [p]) {
-    placeWithin(ctx, ref, iw, ih, { ...p, ...piece }, piece.source ?? src);
+    const crop = piece.source ?? src;
+    if (crop.width > 0 && crop.height > 0) placeWithin(ctx, ref, iw, ih, { ...p, ...piece }, crop);
   }
 }
 
@@ -268,9 +269,7 @@ export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawComm
       y: dy,
       width: dw,
       height: dh,
-      source: { x: sw < 0 ? sx + sw : sx, y: sh < 0 ? sy + sh : sy, width: Math.abs(sw), height: Math.abs(sh) },
-      flipX: sw < 0,
-      flipY: sh < 0,
+      source: { x: sx, y: sy, width: sw, height: sh },
       opacity: opacity * state.alpha,
     });
   }
