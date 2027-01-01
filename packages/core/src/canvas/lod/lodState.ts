@@ -28,6 +28,8 @@ export interface LodFade {
 export type LodDrawn = Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'overPaints' | 'generation'>;
 
 /** A view's level-of-detail record: one map per walk key, replaced whole by each walk. */
+export type LodPicksByView = (viewId: string | null, id: string) => LodPick | undefined;
+
 export interface LodState {
   /** The rung this view drew `id` at in its last frame, or undefined for a node it did not visit
    *  or that has one rung. */
@@ -62,6 +64,8 @@ export interface LodState {
   within?(viewId: string): LodState;
   /** Drop the records {@link LodState.within} made for every view not in `viewIds`. */
   keepWithin?(viewIds: Iterable<string>): void;
+  /** Capture the last picks for a departure, including each declared view. */
+  snapshotPicks?(ids: readonly string[]): LodPicksByView;
   /** Start a walk under `key` (one per scene layer the view paints): the previous walk's picks
    *  stay readable as `prev` until `end`. */
   begin(key: string): LodWalkRecord;
@@ -191,6 +195,19 @@ function lodStateWith(owed: Emitter): LodState {
     keepWithin(viewIds) {
       const kept = new Set(viewIds);
       for (const id of [...inner.keys()]) if (!kept.has(id)) inner.delete(id);
+    },
+    snapshotPicks(ids) {
+      const own = new Map<string, LodPick>();
+      for (const id of ids) {
+        const pick = find(id);
+        if (pick !== undefined) own.set(id, pick);
+      }
+      const views = new Map<string, LodPicksByView>();
+      for (const [id, state] of inner) {
+        const snapshot = state.snapshotPicks?.(ids);
+        if (snapshot) views.set(id, snapshot);
+      }
+      return (viewId, id) => viewId === null ? own.get(id) : views.get(viewId)?.(null, id);
     },
     begin(key) {
       const before = walks.get(key);

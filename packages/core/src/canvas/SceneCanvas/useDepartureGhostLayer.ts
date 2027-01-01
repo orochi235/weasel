@@ -24,6 +24,7 @@ import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underDepartureLevels, ty
 import { shownLocalPoseOf } from '../nodeDraw/derivedPath';
 import { ownClipOf } from '../nodeDraw/ownClip';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
+import type { LodPicksByView } from '../lod/lodState';
 import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
 
@@ -89,6 +90,16 @@ function removedById<TPose, N>(roots: readonly PoseRemoval<TPose, N>[]): Readonl
   };
   for (const root of roots) visit(root);
   return removed;
+}
+
+function removedIds<TPose, N>(root: RemovedNode<TPose, N>): string[] {
+  const ids: string[] = [];
+  const visit = (node: RemovedNode<TPose, N>) => {
+    ids.push(node.id);
+    for (const child of node.children) visit(child);
+  };
+  visit(root);
+  return ids;
 }
 
 function heldThrough<TData, TLayer extends string, TPose>(
@@ -167,11 +178,15 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
     const held = new WeakMap<object, Held<N, TPose>>();
     return { get: held.get.bind(held), set: held.set.bind(held) };
   }, []);
+  const rungs = useMemo(() => new WeakMap<object, LodPicksByView>(), [departures]);
   useEffect(() => {
     if (!capture) return;
     return scene.onPoseWrite((_writes, removals) => {
       if (removals.length === 0) return;
       const slot = slotRef.current;
+      if (slot && !isCustomEntry(slot) && slot.lodState?.snapshotPicks) {
+        for (const removal of removals) rungs.set(removal, slot.lodState.snapshotPicks(removedIds(removal)));
+      }
       const removed = removedById(removals);
       const tracking = new Set([...removals, ...departures.shown().map(({ removal }) => removal)]);
       for (const removal of tracking) {
@@ -180,7 +195,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         placed.set(removal, heldThrough(scene, parent, removed, slot && !isCustomEntry(slot) ? slot : undefined));
       }
     });
-  }, [scene, departures, capture, placed, slotRef]);
+  }, [scene, departures, capture, placed, rungs, slotRef]);
 
   return useMemo<RenderLayer<unknown>>(() => {
     return {
@@ -212,12 +227,18 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           if (batch !== last) batches.push(batch);
           batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, frame, together ? 1 : clamp01(alpha)));
         }
-        const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE);
+        const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE, (viewId, id) => {
+          for (const { removal } of leaving) {
+            const pick = rungs.get(removal)?.(viewId, id);
+            if (pick !== undefined) return pick;
+          }
+          return undefined;
+        });
         return batches.map(({ levels, roots }): DrawCommand => ({
           kind: 'group', ...(together ? { alpha: clamp01(leaving[0]!.alpha) } : {}),
           children: underDepartureLevels(ghostCommands(roots, slot, ctx), levels, ctx),
         }));
       },
     };
-  }, [departures, placed, sceneRef, slotRef]);
+  }, [departures, placed, rungs, sceneRef, slotRef]);
 }

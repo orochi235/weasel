@@ -19,9 +19,9 @@ import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
 import { composedCopies, contentUnderCopies, type CopyLevel } from '../bounds/copiesAbove';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
-import { chromeStateFrom, slotViewFacts, viewKeyAt } from '../nodeDraw/drawEnvelope';
+import { chromeStateFrom, slotViewFacts, viewIdFrom, viewKeyAt } from '../nodeDraw/drawEnvelope';
 import { createLodWalk, type LadderNode, type LodWalk } from '../lod/lodWalk';
-import type { LodPick, LodState, LodWalkRecord } from '../lod/lodState';
+import type { LodPick, LodPicksByView, LodState, LodWalkRecord } from '../lod/lodState';
 import { nodeShapesOf, type NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
@@ -72,6 +72,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
   slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>,
   { data, view, dpr }: { data: unknown; view: View; dpr: number },
   containersOf: GhostCtx<Node<TData, TLayer, TPose>, TPose>['containersOf'],
+  departed?: LodPicksByView,
 ): GhostCtx<Node<TData, TLayer, TPose>, TPose> {
   const gate = chromeStateFrom(data);
   const shapes = nodeShapesOf(scene);
@@ -97,7 +98,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
       const viewKey = viewKeyAt(facts, rung);
       return viewKey ? { ...ctx, viewKey } : ctx;
     },
-    lod: createLodWalk({ shapes, dpr, options: slot.lod, selected: facts.selected, state: state && lastRungs(state, scene.layers) }),
+    lod: createLodWalk({ shapes, dpr, options: slot.lod, selected: facts.selected, state: state && lastRungs(state, scene.layers, departed && ((id) => departed(viewIdFrom(data), id))) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
     containersOf,
   };
@@ -117,7 +118,7 @@ export function slotDrawnPoseOf<TData, TLayer extends string, TPose>(
 }
 
 /** `state` as a walk may read it: what the view last drew each node as, in whichever of its walks. Nothing is recorded. */
-function lastRungs(state: LodState, layers: readonly { id: string }[]): LodState {
+function lastRungs(state: LodState, layers: readonly { id: string }[], departed?: (id: string) => LodPick | undefined): LodState {
   let walks: LodWalkRecord[] | undefined;
   const prev = (id: string): LodPick | undefined => {
     // A record that is begun and never ended leaves the state as it was.
@@ -126,7 +127,7 @@ function lastRungs(state: LodState, layers: readonly { id: string }[]): LodState
       const pick = walk.prev(id);
       if (pick !== undefined) return pick;
     }
-    return undefined;
+    return departed?.(id);
   };
   return { ...state, begin: () => ({ prev, record: () => {}, end: () => {} }) };
 }

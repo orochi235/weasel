@@ -7,7 +7,7 @@ import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { registerNodeShape, type NodeShapeEntry } from '../shapeTrait/NodeShape';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { ghostCommands, sceneGhostCtx, type GhostNode } from './ghostTree';
-import { createLodState } from '../lod/lodState';
+import { createLodState, type LodPicksByView } from '../lod/lodState';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 
 type N = Node<null, 'back' | 'front', RectPose>;
@@ -33,7 +33,7 @@ function scenario() {
   const ghost = (width: number): GhostNode<N, RectPose> => ({
     node: scene.get(g)!, pose: box(width), children: [{ node: scene.get(k)!, pose: box(5), children: [] }],
   });
-  const drawAll = (roots: GhostNode<N, RectPose>[], data?: unknown) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data, view: VIEW, dpr: 1 }, () => []));
+  const drawAll = (roots: GhostNode<N, RectPose>[], data?: unknown, departed?: LodPicksByView) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data, view: VIEW, dpr: 1 }, () => [], departed));
   return { g, k, lodState, ghost, drawAll, draw: (width: number) => drawAll([ghost(width)]) };
 }
 
@@ -55,6 +55,23 @@ describe('ghostCommands', () => {
 
   it('gives nothing it draws a pick id', () => {
     expect(groupsIn(scenario().draw(100)).some((c) => c.pickId !== undefined)).toBe(false);
+  });
+
+  it('uses the departure snapshot after the view’s walk forgets a group', () => {
+    const { g, lodState, drawAll, ghost } = scenario();
+    const view = lodState.within!('detail');
+    for (const state of [lodState, view]) {
+      const walk = state.begin('scene:back');
+      walk.record(g, { rung: 'box', skip: true });
+      walk.end();
+    }
+    const snapshot = lodState.snapshotPicks!([g]);
+    for (const state of [lodState, view]) {
+      state.begin('scene:back').end();
+      expect(state.rungOf(g)).toBeUndefined();
+    }
+    expect(paintsIn(drawAll([ghost(20.5)], undefined, snapshot))).toEqual([`${g}:box`]);
+    expect(paintsIn(drawAll([ghost(20.5)], { viewId: 'detail' }, snapshot))).toEqual([`${g}:box`]);
   });
 
   it('keeps the rung the view last drew a node at, and records none', () => {
