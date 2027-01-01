@@ -21,9 +21,11 @@ scour landing ran there, and each passed alone on that commit. If one fails agai
 **Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, and 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children, and site's tests
 get a 20 s limit). `git rev-list --count origin/main..main` says what is unpushed.
 
-**The blits fix waits on Mike.** Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about its subject, so N ending in one frame cost N squared, and
+**The blits fix is landing on blits' local `main`.** Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about its subject, so N ending in one frame cost N squared, and
 `packages/animator/src/loop.passes.test.ts` fails in most full runs. Fixed on `drop-index` (648d721c2, `~/src/blits/.worktrees/drop-index`): 5,000 ending in one frame went from 1,062 to 15 ms in blits alone.
-- It conflicts with blits `main` in `src/engine/voice/cue.ts` only. **Mike was asked, and has not answered, whether to resolve that, rerun blits' suite, and merge it into blits' local `main`.**
+- Mike was asked whether to merge it into blits' local `main` and answered "ok keep going" (2027-01-01, about 15:10), taken as yes: no push, no release. `main` is merged into the branch, and its
+  suite, lanes-off suite, hardening, typecheck, and lint log to `~/.local/state/blits-drop-index/` (`all.log` ends `all-done`). Green but for the hardening failures below, fast-forward blits `main`
+  to it; where scour has moved `main` since, merge again and rerun what the difference touches.
 - weasel gets it only with a blits release, which Mike starts. Then raise weasel's blits and close the "Load failures" entry in `docs/TODO.md` on its condition.
 - blits' hardening suite fails 4 tests with the fix and without it: two seeds listed as known failures now pass (985 and 1790 in `back.test.ts`), and seeds 23 and 31 of `callbacks.test.ts` fail for real.
   Nobody has taken those up.
