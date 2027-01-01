@@ -234,7 +234,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
             if (pick !== undefined) return pick;
           }
           return undefined;
-        });
+        }, () => batches.flatMap((batch) => batch.roots));
         return batches.map(({ levels, roots }): DrawCommand => ({
           kind: 'group', ...(together ? { alpha: clamp01(leaving[0]!.alpha) } : {}),
           children: underDepartureLevels(ghostCommands(roots, slot, ctx), levels, ctx),

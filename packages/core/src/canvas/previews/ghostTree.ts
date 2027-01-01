@@ -76,6 +76,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
   { data, view, dpr }: { data: unknown; view: View; dpr: number },
   containersOf: GhostCtx<Node<TData, TLayer, TPose>, TPose>['containersOf'],
   departed?: LodPicksByView,
+  allRoots?: () => readonly GhostNode<Node<TData, TLayer, TPose>, TPose>[],
 ): GhostCtx<Node<TData, TLayer, TPose>, TPose> {
   const gate = chromeStateFrom(data);
   const shapes = nodeShapesOf(scene);
@@ -92,6 +93,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
       layers = ranked.map(({ layer }) => layer);
     } else layers = visible;
   }
+  let readPath: ReturnType<typeof ghostPathReader<TData, TLayer, TPose>> | undefined;
   return {
     // With no gate the scene's own list says what is drawn.
     layers,
@@ -103,7 +105,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
     },
     lod: createLodWalk({ shapes, dpr, options: slot.lod, selected: facts.selected, state: state && lastRungs(state, scene.layers, departed && ((id) => departed(viewIdFrom(data), id))) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
-    derivedIn: (roots) => ghostPathReader(scene, slot, roots),
+    derivedIn: (roots) => readPath ??= ghostPathReader(scene, slot, allRoots?.() ?? roots),
     containersOf,
   };
 }

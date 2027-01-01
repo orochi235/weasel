@@ -1,3 +1,5 @@
+import { carryBoxPath } from 'core/scene/derived/depFrame';
+import { effectivePose } from 'core/scene/posing/effectivePose';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { scenePaintedPoseOf, sceneDepLookupAt, resolveDerivedPath, withoutInheritedFrame } from '../nodeDraw/derivedPath';
 import { composesFrames } from 'core/scene/posing/composeFrame';
@@ -13,7 +15,11 @@ export function ghostPathReader<TData, TLayer extends string, TPose>(
   type G = GhostNode<N, TPose>;
   const entries = new Map<NodeId, G & { childIds: readonly NodeId[] }>();
   const visit = (ghost: G) => {
-    entries.set(ghost.node.id, { ...ghost, childIds: ghost.children.map((child) => child.node.id) });
+    const overridePath = ghost.path === undefined ? scene.overrides.read(ghost.node.id)?.path : undefined;
+    const entry = overridePath === undefined ? ghost : {
+      ...ghost, path: overridePath, pathPose: effectivePose(scene, ghost.node),
+    };
+    entries.set(ghost.node.id, { ...entry, childIds: ghost.children.map((child) => child.node.id) });
     for (const child of ghost.children) visit(child);
   };
   for (const root of roots) visit(root);
@@ -25,6 +31,8 @@ export function ghostPathReader<TData, TLayer extends string, TPose>(
   const childrenOf = (id: NodeId) => entries.get(id)?.childIds ?? scene.childrenOf(id);
   const framed = composesFrames(scene.composition);
   return (node: N, pose: TPose) => {
+    const entry = entries.get(node.id);
+    if (entry?.path) return carryBoxPath(entry.path, entry.pathPose, pose);
     const path = resolveDerivedPath(node, lookup, childrenOf, memo, scene);
     return path && framed ? withoutInheritedFrame(path, pose, node.pose) : path;
   };
