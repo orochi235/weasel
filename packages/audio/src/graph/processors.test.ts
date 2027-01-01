@@ -167,6 +167,25 @@ describe('the effect adapters', () => {
     expect(loop.connectedTo).toHaveLength(0);
   });
 
+  it('restores delay feedback after removing and reattaching the definition', () => {
+    const ctx = setup();
+    const graph = createAudioGraph(ctx, ctx.destination as never, { fadeMs: 0 });
+    const delayDef = createDelayNode(ctx, { feedback: 0.5 });
+    const delay = (delayDef.inputs.in as never as FakeNode).connectedTo[1] as never as FakeDelay;
+    const loop = delay.connectedTo[1] as FakeGain;
+    graph.add('d', delayDef);
+    graph.apply([{ kind: 'remove', id: 'd' }, { kind: 'add', id: 'e', def: delayDef }]);
+    expect(loop.connectedTo).toEqual([delay]);
+    expect(loop.gain.value).toBe(0.5);
+    graph.remove('e');
+    expect(loop.connectedTo).toEqual([]);
+    const other = createAudioGraph(ctx, ctx.destination as never, { fadeMs: 0 });
+    other.add('d', delayDef);
+    expect(loop.connectedTo).toEqual([delay]);
+    other.dispose();
+    graph.dispose();
+  });
+
   it('leaves dispose unset for an effect without one', () => {
     expect(createFilterNode(setup(), {}).dispose).toBeUndefined();
   });
