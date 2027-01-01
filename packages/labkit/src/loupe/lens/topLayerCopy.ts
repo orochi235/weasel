@@ -1,20 +1,6 @@
 import { composedParent } from '../elementMap';
 import { stillCopy } from './copyState';
-import { stillLoads } from './frameCopy';
-
-const CARRIED = [
-  'display',
-  'visibility',
-  'opacity',
-  'transform',
-  'transform-origin',
-  'translate',
-  'rotate',
-  'scale',
-  'box-sizing',
-  'width',
-  'height',
-] as const;
+import { copyPairs } from './copyTree';
 
 const LIFTED = [
   ['position', 'absolute'],
@@ -45,7 +31,8 @@ interface Lifted {
   target: HTMLElement;
   entry: HTMLElement;
   anchor: Comment;
-  style: string | null;
+  styles: readonly [HTMLElement, string | null][];
+  backdrop: HTMLElement;
   left: number;
   top: number;
 }
@@ -72,7 +59,7 @@ function overlapsInFront(a: HTMLElement, b: HTMLElement): number {
   return ia >= 0 && ib >= 0 ? ib - ia : 0;
 }
 
-function initialOrder(entries: [HTMLElement, Lifted][]): [HTMLElement, Lifted][] {
+function initialOrder<T>(entries: [HTMLElement, T][]): [HTMLElement, T][] {
   const behind = new Map<HTMLElement, Set<HTMLElement>>();
   for (const [i, [source]] of entries.entries()) {
     for (const [other] of entries.slice(i + 1)) {
@@ -84,7 +71,7 @@ function initialOrder(entries: [HTMLElement, Lifted][]): [HTMLElement, Lifted][]
       behind.set(front, blockers);
     }
   }
-  const ordered: [HTMLElement, Lifted][] = [];
+  const ordered: [HTMLElement, T][] = [];
   while (entries.length) {
     const ready = entries.findIndex(([source]) => !behind.get(source)?.size);
     const entry = entries.splice(Math.max(0, ready), 1)[0];
@@ -95,18 +82,41 @@ function initialOrder(entries: [HTMLElement, Lifted][]): [HTMLElement, Lifted][]
   return ordered;
 }
 
-function ancestryOf(source: Element, root: Element, framed: boolean): Element[] {
+function ancestryOf(source: Element, root: Element): Element[] {
   const ancestors: Element[] = [];
   if (source === root) return ancestors;
   for (let el = composedParent(source); el; el = composedParent(el)) {
-    if (el !== root || !framed) ancestors.unshift(el);
+    ancestors.unshift(el);
     if (el === root) break;
   }
   return ancestors;
 }
 
+function copyStyle(target: HTMLElement, style: CSSStyleDeclaration): void {
+  for (const name of style) set(target, name, style.getPropertyValue(name));
+}
+
+function hideNative(target: HTMLElement): void {
+  if (matches(target, ':modal')) (target as HTMLDialogElement).close();
+  if (matches(target, ':popover-open')) target.hidePopover();
+}
+
+function showNative(source: HTMLElement, target: HTMLElement): void {
+  target.inert = true;
+  if (matches(source, ':modal')) {
+    target.removeAttribute('open');
+    (target as HTMLDialogElement).showModal();
+  } else {
+    target.setAttribute('popover', 'manual');
+    target.showPopover();
+  }
+}
+
 /** Copies of top-layer elements in the source's client coordinates, above the ordinary copy. */
 export class TopLayerCopies {
+  private readonly native = new Map<HTMLElement, HTMLElement>();
+  private stacking: HTMLElement[] = [];
+  private isolation: { target: HTMLElement; value: string; priority: string }[] = [];
   private readonly lifted = new Map<HTMLElement, Lifted>();
   private readonly order = new WeakMap<Element, number>();
   private opened = 0;
@@ -124,10 +134,11 @@ export class TopLayerCopies {
     this.root = root;
     this.container = container;
     this.framed = framed;
+    if (framed) return;
     const layer = container.ownerDocument.createElement('div');
     layer.setAttribute('data-lk-copy-top', '');
     Object.assign(layer.style, {
-      position: framed ? 'fixed' : 'absolute',
+      position: 'absolute',
       left: '0px',
       top: '0px',
       width: '100px',
@@ -144,63 +155,106 @@ export class TopLayerCopies {
     if (!layer || !this.container || !this.root) return null;
     if (!layer.isConnected) {
       // Kept to stacking contexts of their own, so no z-index inside the copy reaches over the layer.
-      for (const el of this.container.children) set(el as HTMLElement, 'isolation', 'isolate');
+      for (const el of this.container.children) {
+        const target = el as HTMLElement;
+        const { style } = target;
+        this.isolation.push({
+          target,
+          value: style.getPropertyValue('isolation'),
+          priority: style.getPropertyPriority('isolation'),
+        });
+        set(target, 'isolation', 'isolate');
+      }
       this.container.append(layer);
     }
     const entry = copy.ownerDocument.createElement('div');
     Object.assign(entry.style, { position: 'absolute', inset: '0', zIndex: '0' });
+    const backdrop = copy.ownerDocument.createElement('div');
+    entry.append(backdrop);
     let parent: Element = entry;
-    for (const el of ancestryOf(source, this.root, this.framed)) {
+    for (const el of ancestryOf(source, this.root)) {
       const shell = el.cloneNode(false) as HTMLElement;
-      if (this.framed) stillLoads(shell);
-      else stillCopy(shell);
+      stillCopy(shell);
       set(shell, 'display', 'contents');
       parent.append(shell);
       parent = shell;
     }
     const anchor = copy.ownerDocument.createComment('');
-    const style = copy.getAttribute('style');
+    const styles: [HTMLElement, string | null][] = [];
+    for (const [, target] of copyPairs([source, copy])) {
+      if ('style' in target) styles.push([target as HTMLElement, target.getAttribute('style')]);
+    }
     copy.replaceWith(anchor);
     parent.append(copy);
     layer.append(entry);
     moveTo(copy, 0, 0);
-    return { target: copy, entry, anchor, style, left: 0, top: 0 };
+    return { target: copy, entry, anchor, styles, backdrop, left: 0, top: 0 };
   }
 
   mirror(source: Element, target: Element): void {
     const key = source as HTMLElement;
+    if (this.framed) {
+      if (inTopLayer(source)) this.native.set(source, target as HTMLElement);
+      else if (this.native.delete(key)) {
+        const copy = target as HTMLElement;
+        hideNative(copy);
+        const popover = source.getAttribute('popover');
+        if (popover === null) copy.removeAttribute('popover');
+        else copy.setAttribute('popover', popover);
+        copy.toggleAttribute('inert', source.hasAttribute('inert'));
+        this.stacking = this.stacking.filter((item) => item !== key);
+      }
+      return;
+    }
     const held = this.lifted.get(key);
     if (!inTopLayer(source)) {
       if (!held) return;
-      if (held.style === null) held.target.removeAttribute('style');
-      else held.target.setAttribute('style', held.style);
+      for (const [el, style] of held.styles) {
+        if (style === null) el.removeAttribute('style');
+        else el.setAttribute('style', style);
+      }
       held.anchor.replaceWith(held.target);
       held.entry.remove();
       this.lifted.delete(key);
+      if (this.lifted.size === 0) this.detachLayer();
       return;
     }
     const lifted = held ?? this.lift(source, target as HTMLElement);
     if (!lifted) return;
-    const shown = source.ownerDocument.defaultView?.getComputedStyle(source);
-    if (!shown) return;
+    const view = source.ownerDocument.defaultView;
+    if (!view) return;
+    for (const [from, to] of copyPairs([source, lifted.target])) {
+      if ('style' in to) copyStyle(to as HTMLElement, view.getComputedStyle(from));
+    }
+    copyStyle(lifted.backdrop, view.getComputedStyle(source, '::backdrop'));
+    set(lifted.backdrop, 'position', 'absolute');
     for (const [name, value] of LIFTED) set(lifted.target, name, value);
-    for (const name of CARRIED) set(lifted.target, name, shown.getPropertyValue(name));
     moveTo(lifted.target, lifted.left, lifted.top);
     this.lifted.set(source, lifted);
   }
 
+  private ordered<T>(entries: ReadonlyMap<HTMLElement, T>): [HTMLElement, T][] {
+    const initial: [HTMLElement, T][] = [];
+    const observed: [HTMLElement, T][] = [];
+    for (const entry of entries) (this.order.has(entry[0]) ? observed : initial).push(entry);
+    observed.sort(([a], [b]) => (this.order.get(a) ?? 0) - (this.order.get(b) ?? 0));
+    return [...initialOrder(initial), ...observed];
+  }
+
   restack(): void {
+    if (this.framed) {
+      if (this.native.size === 0) return;
+      const ordered = this.ordered(this.native);
+      const start = ordered.findIndex(([source], i) => this.stacking.at(i) !== source);
+      if (start < 0) return;
+      for (const [, target] of ordered.slice(start)) hideNative(target);
+      for (const [source, target] of ordered.slice(start)) showNative(source, target);
+      this.stacking = ordered.map(([source]) => source);
+      return;
+    }
     const layer = this.layer;
     if (!layer || this.lifted.size < 2) return;
-    const initial: [HTMLElement, Lifted][] = [];
-    const observed: [HTMLElement, Lifted][] = [];
-    for (const entry of this.lifted) {
-      (this.order.has(entry[0]) ? observed : initial).push(entry);
-    }
-    initial.sort(([a], [b]) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
-    observed.sort(([a], [b]) => (this.order.get(a) ?? 0) - (this.order.get(b) ?? 0));
-    const ordered = [...initialOrder(initial), ...observed];
-    for (const [i, [, { entry }]] of ordered.entries()) {
+    for (const [i, [, { entry }]] of this.ordered(this.lifted).entries()) {
       if (layer.children.item(i) !== entry) layer.insertBefore(entry, layer.children.item(i));
     }
   }
@@ -225,8 +279,18 @@ export class TopLayerCopies {
     }
   }
 
-  clear(): void {
+  private detachLayer(): void {
+    for (const { target, value, priority } of this.isolation)
+      target.style.setProperty('isolation', value, priority);
+    this.isolation = [];
     this.layer?.remove();
+  }
+
+  clear(): void {
+    this.detachLayer();
+    for (const target of this.native.values()) hideNative(target);
+    this.native.clear();
+    this.stacking = [];
     this.layer = null;
     this.container = null;
     this.root = null;
