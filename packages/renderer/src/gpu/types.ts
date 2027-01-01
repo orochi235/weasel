@@ -165,7 +165,8 @@ export interface GpuDrawState {
   readonly ids: boolean;
 }
 
-/** A uniform's element type, as GLSL names it. `bool` and `bvecN` describe GLSL declarations only. */
+/** A uniform's element type, as GLSL names it. WebGL accepts `bool` and `bvecN` writes to GLSL boolean uniforms.
+ *  WGSL has no boolean uniform declarations and rejects these writes. Use `uint` or `uvecN` for shared flags. */
 export type GpuUniformType =
   | 'float' | 'vec2' | 'vec3' | 'vec4'
   | 'int' | 'ivec2' | 'ivec3' | 'ivec4'
