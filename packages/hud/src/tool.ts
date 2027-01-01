@@ -199,16 +199,18 @@ function wheelAction(): Action {
   return defineAction({
     id: 'hud.wheel',
     label: 'HUD — wheel over widget',
+    requires: ['view'],
     invoker: {
       timing: 'immediate' as const,
-      run: (_deps, params) => {
+      run: (deps, params) => {
         const widget = liveWidgetIn(params?.affordance, 'wheel');
-        if (!widget || params?.clientX === undefined || params.clientY === undefined) return undefined;
-        // A wheel's client coords are already canvas-local, the space widgets
-        // lay out in — no view conversion, unlike the point gestures.
+        if (!widget || !params) return undefined;
+        const { world, clientX, clientY } = params;
+        if (!world && (clientX === undefined || clientY === undefined)) return undefined;
+        const [x, y] = world ? toScreen(deps, world.x, world.y) : [clientX!, clientY!];
         return widget.onPointer({
           type: 'wheel',
-          x: params.clientX, y: params.clientY,
+          x, y,
           deltaX: params.deltaX ?? 0, deltaY: params.deltaY ?? 0,
           native: null,
         } satisfies HudPointerEvent);

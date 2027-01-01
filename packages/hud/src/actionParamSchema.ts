@@ -6,8 +6,8 @@ import type { ImmediateParams } from '@weasel-js/core';
 
 /** A HUD point gesture's params: where it landed and the widget hit it pressed. */
 export type HudPointParams = Pick<ImmediateParams, 'world' | 'affordance'>;
-/** `hud.wheel`'s params: the wheel's canvas-local point, its deltas, and the widget hit under it. */
-export type HudWheelParams = Pick<ImmediateParams, 'clientX' | 'clientY' | 'deltaX' | 'deltaY' | 'affordance'>;
+/** `hud.wheel`'s params: the wheel's mapped point, its deltas, and the widget hit under it. */
+export type HudWheelParams = Pick<ImmediateParams, 'world' | 'clientX' | 'clientY' | 'deltaX' | 'deltaY' | 'affordance'>;
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
