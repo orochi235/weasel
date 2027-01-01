@@ -12776,3 +12776,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): The `scene:` prefix is reserved for generated scene anchors.
   Custom entries can refer to these anchors but cannot declare keys under that prefix.
+- 2027-01-01 (the ruling's direction): Grid, cell highlight, scene, and selection overlays have fixed
+  positions. A positionable entry may specify one anchor, including entries for path editing and dispatcher
+  overlays.

@@ -18,6 +18,11 @@ describe('composeOrderedLayers', () => {
       .toThrow(/"hud" sets both after \("grid"\) and before \("scene"\)/);
   });
 
+  it('rejects position options on a standard slot', () => {
+    expect(() => composeOrderedLayers({ grid: { layer: L('grid'), after: 'scene' } }, {}))
+      .toThrow(/"grid" has a fixed position/);
+  });
+
   it('reads an empty anchor beside another as no anchor, as placement does', () => {
     const out = composeOrderedLayers({ hud: { layer: L('hud'), after: '', before: 'scene' } }, { grid: L('grid'), scene: L('scene') });
     expect(out.map((l) => l.id)).toEqual(['grid', 'hud', 'scene']);
