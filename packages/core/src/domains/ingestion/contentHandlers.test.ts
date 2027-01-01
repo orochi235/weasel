@@ -24,6 +24,11 @@ function Registers() {
   return null;
 }
 
+const dragOf = (...types: string[]) => ({
+  items: types.map((type) => ({ kind: 'string', type })),
+  types,
+}) as unknown as DataTransfer;
+
 beforeEach(() => _resetContentHandlersForTests());
 afterEach(() => vi.restoreAllMocks());
 
@@ -226,11 +231,6 @@ describe('runIngest', () => {
 });
 
 describe('a registered handler\'s own MIME', () => {
-  const dragOf = (...types: string[]) => ({
-    items: types.map((type) => ({ kind: 'string', type })),
-    types,
-  }) as unknown as DataTransfer;
-
   it('is kept on a drop while the handler is registered', () => {
     const off = registerContentHandler({
       id: 'app:stencil', match: (it) => it.mime === 'application/x-app-stencil', types: ['application/x-app-stencil'], handle: () => {},

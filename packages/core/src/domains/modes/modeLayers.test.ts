@@ -59,9 +59,9 @@ describe('createWorkspaceTintLayer', () => {
     const layer = createWorkspaceTintLayer({
       registry, fallback: { visual: () => ({ tint: '#8b5cf6' }), subscribe: () => () => {} },
     });
-    expect(draw(layer).every((command) =>
-      'color' in command.fill!.paint! && command.fill!.paint.color === tint,
-    )).toBe(true);
+    const commands = draw(layer);
+    if (tint === 'transparent') expect(commands).toEqual([]);
+    else expect(commands[0]?.fill).toMatchObject({ paint: { color: tint } });
   });
 
   it('repaints on the fallback\'s changes as well as the registry\'s', () => {

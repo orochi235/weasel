@@ -80,7 +80,7 @@ function setup(props: Record<string, unknown> = {}) {
   const layer = (id: string): RenderLayer<unknown> =>
     grabbed.views.surface()!.layers().find((l) => l.id === id)!;
   const isVisible = () => grabbed.inputs.chromeCaps!.isVisible({
-    selection: scene.getSelection() as readonly NodeId[], view: VIEW, action: { kind: null, id: null },
+    selection: scene.getSelection() as readonly NodeId[], multiActive: grabbed.views.surface()!.chromeState().multiActive, view: VIEW, action: { kind: null, id: null },
   });
   const pointer = (type: string, x: number, y: number, init: PointerEventInit = {}) =>
     canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, button: 0, ...init }));
