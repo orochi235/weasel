@@ -34,7 +34,8 @@ export interface DrawnBoundsScene {
   childrenOf?(id: NodeId): readonly NodeId[];
   /** Its layers. A node on one with `visible: false` is not painted, though its children are. */
   readonly layers?: readonly GatedLayer[];
-  /** The path a node drawn at `pose` shows in place of its pose's, or `null` for one that shows its own. */
+  /** The path a node drawn at `pose` shows in place of its pose's: `null` for one that derives a path and
+   *  has nothing to draw, `undefined` for one that shows its own. */
   derivedPathOf?(id: NodeId, pose?: unknown): Path | null | undefined;
   /** The pose whose turn a derived path is painted in, for a node drawn at `pose`. Absent, `pose`:
    *  where frames compose, `drawnBoundsScene` answers one with the node's own turn alone. */

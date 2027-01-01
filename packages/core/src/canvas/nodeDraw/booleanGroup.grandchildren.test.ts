@@ -27,8 +27,8 @@ function makeScene(op: string, composition?: PoseComposition<RectPose>) {
   return { scene, group, inner, a, b };
 }
 
-const pathOf = (scene: Scene<Data, 'main', RectPose>, id: NodeId): Path | null => sceneDerivedPathOf(scene)(scene.get(id)!);
-const covers = (path: Path | null, x: number, y: number) => path !== null && pathContainsPoint(path, x, y);
+const pathOf = (scene: Scene<Data, 'main', RectPose>, id: NodeId): Path | null | undefined => sceneDerivedPathOf(scene)(scene.get(id)!);
+const covers = (path: Path | null | undefined, x: number, y: number) => path != null && pathContainsPoint(path, x, y);
 
 describe('a group inside a boolean group', () => {
   it('subtracts as one operand, the union of its children', () => {

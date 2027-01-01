@@ -12,7 +12,7 @@ export interface InkScene {
   readonly shapes: NodeShapes;
   get(id: NodeId): SceneNode<unknown, string, unknown> | undefined;
   /** The path a node that derives one shows, `null` for one showing its own. */
-  derivedPathOf(id: NodeId): Path | null;
+  derivedPathOf(id: NodeId): Path | null | undefined;
 }
 
 const colorShows = (color: string): boolean => tryParseColor(color)?.[3] !== 0;
@@ -62,7 +62,7 @@ export function drawsInk(node: SceneNode<unknown, string, unknown>, scene: InkSc
   const shows = ({ fill, stroke }: { fill: Fill | null; stroke: Stroke | null }): boolean => fillShows(fill) || strokeShows(stroke);
   if (node.derivePath) {
     const path = scene.derivedPathOf(node.id);
-    return path !== null && (derivedPartsOf(path) ?? [{ path, fill: d.fill, stroke: d.stroke }])
+    return path != null && (derivedPartsOf(path) ?? [{ path, fill: d.fill, stroke: d.stroke }])
       .some((part) => !isEmptyPath(part.path) && shows(resolvePartPaint(part, d, inherited)));
   }
   if (findNodeShape(node, scene.shapes)?.id.startsWith('kit:') !== true) return true;
