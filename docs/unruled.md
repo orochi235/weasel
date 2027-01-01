@@ -11641,6 +11641,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2660): settings action readers accept patches through nested
   plain parameter groups. Arrays and class instances are passed whole (D81).
 
+- 2027-01-01 (the ruling's direction, scour fix 2660): a descriptor for a union of known action IDs can
+  supply parameters only where all the declared IDs accept them (D73).
+
 - 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
   as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
   An enclosing surface can take over after the halt expires (D87).

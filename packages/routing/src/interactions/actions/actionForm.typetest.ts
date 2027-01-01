@@ -53,3 +53,9 @@ defineAction({
     params?.date?.toISOString();
   } },
 });
+
+defineAction<'test.flip' | 'test.stroke'>({
+  id: 'test.flip', label: 'Flip',
+  // @ts-expect-error the supplied parameters must work for both IDs
+  variants: [{ key: 'wide', label: 'Wide', params: { stroke: { color: 'red', width: 3 }, stops: [], date: new Date() } }],
+});

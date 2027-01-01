@@ -6,7 +6,7 @@ import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { ActionForm, ActionUnavailable } from './action';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
-import type { ActionParamsOf } from './actionIds';
+import type { ActionParamsOf, DescriptorParams } from './actionIds';
 import { defineAction, type ActionMembersOf, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf, type SettingsPatch } from './defineAction';
 import { useAction } from './ActionsProvider';
 
@@ -18,10 +18,10 @@ export type CommandOptions<P = Record<string, unknown>> =
   | VariantCommandOptions<P>
   | SettingsCommandOptions<P>;
 
-type VariantCommandOptions<P> = CommandBaseOptions<P> & Extract<ActionForm<ActionVariantOf<P>>, { settings?: undefined }>;
-type SettingsCommandOptions<P> = CommandBaseOptions<P, SettingsPatch<P>> & {
+type VariantCommandOptions<P, Write = P> = CommandBaseOptions<Write, P> & Extract<ActionForm<ActionVariantOf<Write>>, { settings?: undefined }>;
+type SettingsCommandOptions<P, Write = P> = CommandBaseOptions<Write, SettingsPatch<P>> & {
   variants?: undefined;
-  settings: CommandSettings<P>;
+  settings: CommandSettings<Write>;
 };
 
 /** The {@link CommandOptions} but `variants` or `settings`. */
@@ -69,20 +69,28 @@ export function useCommand<const Id extends string>(
   id: Id,
   label: string,
   run: (params?: Readonly<Partial<ActionParamsOf<Id>>>) => void,
-  options?: VariantCommandOptions<ActionParamsOf<Id>>,
+  options?: VariantCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>,
 ): void;
 export function useCommand<const Id extends string>(
   id: Id,
   label: string,
   run: (params?: Readonly<SettingsPatch<ActionParamsOf<Id>>>) => void,
-  options: SettingsCommandOptions<ActionParamsOf<Id>>,
+  options: SettingsCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>,
+): void;
+export function useCommand<const Id extends string>(
+  id: Id,
+  label: string,
+  run: (params?: Readonly<Partial<ActionParamsOf<Id>> | SettingsPatch<ActionParamsOf<Id>>>) => void,
+  options?: VariantCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>
+    | SettingsCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>,
 ): void;
 export function useCommand<const Id extends string>(
   id: Id,
   label: string,
   run: ((params?: Readonly<Partial<ActionParamsOf<Id>>>) => void)
     | ((params?: Readonly<SettingsPatch<ActionParamsOf<Id>>>) => void),
-  options?: CommandOptions<ActionParamsOf<Id>>,
+  options?: VariantCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>
+    | SettingsCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>,
 ): void {
   const latest = useLatest({ run, options });
   const keys = useStableByContent(options?.keys, sameKeys);
@@ -98,23 +106,23 @@ export function useCommand<const Id extends string>(
   const action = useMemo(() => {
     const read = () => latest.current.options;
     // The overloads tie the settings form to the callbacks that accept its patches.
-    const a: ActionMembersOf<Id, ActionParamsOf<Id>, never> = {
+    const a: ActionMembersOf<Id, ActionParamsOf<Id>, ActionParamsOf<Id> | SettingsPatch<ActionParamsOf<Id>>> = {
       id,
       label,
-      invoker: { timing: 'immediate', run: (_deps, params) => latest.current.run(params) },
+      invoker: { timing: 'immediate', run: (_deps, params) => latest.current.run(params as never) },
     };
     if (keys !== undefined) a.defaultBinding = bindingOf(live(keys, () => read()?.keys));
     if (tags !== undefined) a.tags = tags;
-    if (hasEnabled) a.enabled = (_deps, _at, _carried, params) => read()?.enabled?.(params) ?? true;
-    if (hasActive) a.active = (_deps, params) => read()?.active?.(params) ?? false;
-    if (hasPreview) a.preview = (_deps, params) => read()?.preview?.(params);
+    if (hasEnabled) a.enabled = (_deps, _at, _carried, params) => read()?.enabled?.(params as never) ?? true;
+    if (hasActive) a.active = (_deps, params) => read()?.active?.(params as never) ?? false;
+    if (hasPreview) a.preview = (_deps, params) => read()?.preview?.(params as never);
     if (icon !== undefined) a.icon = icon;
     if (group !== undefined) a.group = group;
     if (shortcut !== undefined) a.shortcut = shortcut;
     if (description !== undefined) a.description = description;
     if (grade !== undefined) a.grade = grade;
     if (schema === undefined) return defineAction<Id>({ ...a, ...(variants !== undefined ? { variants } : {}) });
-    const settings: ActionSettingsOf<ActionParamsOf<Id>> = { schema, read: () => read()?.settings?.read() ?? { values: {} } };
+    const settings: ActionSettingsOf<DescriptorParams<Id>> = { schema, read: () => read()?.settings?.read() ?? { values: {} } };
     if (hasSettingsParams) settings.params = (path, value) => read()?.settings?.params?.(path, value) ?? null;
     return defineAction<Id>({ ...a, settings });
   }, [id, label, icon, group, shortcut, description, grade, keys, tags, variants, schema,

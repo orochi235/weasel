@@ -7,7 +7,7 @@ import type { CursorSpec } from '@weasel-js/cursor';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { Action, ActionDispatch, ActionLabeling, ActionUnavailable, ActionVariant, Carried } from './action';
 import type { ActionSettings } from './actionSettings';
-import type { ActionParamsOf, KnownActionId } from './actionIds';
+import type { ActionParamsOf, DescriptorParams, KnownActionId } from './actionIds';
 import type { BoundGesture } from './binding';
 import type { ActionDeps, Invoker } from './invoker';
 
@@ -41,13 +41,13 @@ export type PreviewParamsOf<P> = {
  * the action reads them, since a palette passes none and a tuning lays only some.
  */
 type VariantActionOf<Id extends string, P> = ActionMembersOf<Id, P> & {
-  variants?: readonly ActionVariantOf<P>[];
+  variants?: readonly ActionVariantOf<DescriptorParams<Id, P>>[];
   settings?: undefined;
 };
 
 type SettingsActionOf<Id extends string, P> = ActionMembersOf<Id, P, SettingsPatch<P>> & {
   variants?: undefined;
-  settings: ActionSettingsOf<P>;
+  settings: ActionSettingsOf<DescriptorParams<Id, P>>;
 };
 
 export type ActionOf<Id extends string, P = ActionParamsOf<Id>> =
@@ -71,7 +71,7 @@ export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>, Read
   active?: (deps?: ActionDeps, params?: Readonly<Partial<Read>>) => boolean;
   preview?: (deps: ActionDeps, params?: Partial<PreviewParamsOf<Read>>) => (() => void) | void;
   cursor?: CursorSpec | ((params: Partial<Read> | undefined) => CursorSpec | undefined);
-  defaultBinding?: GestureSpec | BoundGesture<P>[];
+  defaultBinding?: GestureSpec | BoundGesture<DescriptorParams<Id, P>>[];
   params?: PrefGroup | ((params: Readonly<Partial<Read>>) => PrefGroup | null);
 }
 
