@@ -107,9 +107,19 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   const flush = (): void => {
     if (!pending) return;
     pending = false;
-    if (sameLeaves(published, leaves)) return;
+    const previous = published;
     published = leaves;
-    notify();
+    const changed = (path: string, before: unknown, after: unknown): boolean => {
+      if (Object.is(before, after)) return false;
+      const inherited = before === undefined || after === undefined ? parent?.get(path as KitSettingPath<T>) : undefined;
+      return !Object.is(before === undefined ? inherited : before, after === undefined ? inherited : after);
+    };
+    for (const [path, value] of leaves) {
+      if (changed(path, previous.get(path), value)) return notify();
+    }
+    for (const [path, value] of previous) {
+      if (!leaves.has(path) && changed(path, value, undefined)) return notify();
+    }
   };
 
   return {

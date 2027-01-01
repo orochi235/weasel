@@ -31,6 +31,21 @@ describe('createKitSettingsStore', () => {
     expect(calls).toBe(2);
   });
 
+  it('keeps equal inherited overrides without notifying', () => {
+    const parent = createKitSettingsStore<Demo>({ tree: { typeaheadMs: 500 } });
+    const child = createKitSettingsStore<Demo>({}, parent);
+    let calls = 0;
+    child.subscribe(() => calls++);
+    child.set({ tree: { typeaheadMs: 500 } });
+    expect(calls).toBe(0);
+    parent.set({ tree: { typeaheadMs: 600 } });
+    expect(child.get('tree.typeaheadMs')).toBe(500);
+    child.set({ tree: { typeaheadMs: 600 } });
+    calls = 0;
+    child.set({});
+    expect(calls).toBe(0);
+  });
+
   it('tells no one of staged writes that came back to the published values before the flush', () => {
     const store = createStagedKitSettingsStore<Demo>({ tree: { typeaheadMs: 500 } });
     let calls = 0;
