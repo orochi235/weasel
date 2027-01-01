@@ -173,9 +173,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
   Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
 - Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
-- **The next batch, `todo/ready-31g`** (2026-12-31): the CSF `useArgs` entry (1fba8015d3) and the guide's short pages no longer scrolling (773e812211). Forge's unit and browser
-  tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
-  pages with the rule injected, and shows on the site once `main` is pushed.
+- Batch 31g (01f85c61ef, 2026-12-31: CSF `useArgs` and the guide's short pages) landed and was pushed.
 - **Three tabs opened on 2026-12-31, about 21:40** (Mike: "spawn a few tabs with more agent todos, if available"), each on one P2 entry in its own worktree and branch: undeclared
   preference kinds (`.worktrees/todo-prefs`, `todo/prefs-declared-kinds`), labeled diagram outlines (`.worktrees/todo-diagram`, `todo/diagram-labeled-outline`), and recorded
   text (`.worktrees/todo-replay`, `todo/record-typed-text`). Each messages the batch session and this one when ready, and pushes nothing.
