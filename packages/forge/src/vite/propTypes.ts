@@ -22,6 +22,7 @@ export interface PropReader {
    * neither names one.
    */
   api(file: string, fallback?: string): ReadApi | null;
+  filesChanged(): void;
 
 }
 
@@ -51,6 +52,7 @@ export async function createPropReader(
   stories: () => readonly string[],
   { skip }: PropControlsOptions = {},
   loadTypeScript: () => typeof ts = requireTypeScript,
+  watchOutside?: (paths: readonly string[]) => void,
 ): Promise<PropReader | null> {
   const platform = (file: string) => PLATFORM.test(file);
   const skipped = (file: string) => platform(file) || skip?.(file) === true;
@@ -72,7 +74,7 @@ export async function createPropReader(
     allowJs: true,
     noEmit: true,
     skipLibCheck: true,
-  }));
+  }), watchOutside);
   const registry = tsm.createDocumentRegistry();
   /** One language service per config, as tsserver keeps one per project; dropped when a config changes. */
   const services = new Map<ProjectConfig, ts.LanguageService>();
@@ -118,6 +120,7 @@ export async function createPropReader(
   };
 
   return {
+    filesChanged: configs.filesChanged,
     read(file) {
       const found = sourceOf(file);
       if (!found) return null;
