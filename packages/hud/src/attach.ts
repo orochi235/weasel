@@ -1,5 +1,5 @@
 import type { Hud } from './hud';
-import { onHostRelease, type HudHost } from './host';
+import { canvasBinding, type HudHost } from './host';
 import { cleanupScope } from './cleanup';
 import { recordHudOn } from './loupe/loupeRoutes';
 import type { CanvasExtensionApi, ClaimableGesture, RenderLayer, LayerHit, View } from '@weasel-js/core';
@@ -201,12 +201,13 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   const scope = cleanupScope();
   scope.add(hover.clear);
   const host = canvasHost(api);
-  onHostRelease.set(host, scope.close);
+  const painted = () => api.isLayerPainted(layer);
+  canvasBinding.set(host, { release: scope.close, painted });
   try {
     hud.bind(host);
     if (typeof font !== 'string') scope.add(onDefaultFont(font, () => { api.requestRedraw(); }));
     scope.add(api.registerLayer(layer));
-    if (api.element) scope.add(wireFocus(api.element, hud, pressedAt, () => api.isLayerPainted(layer)));
+    if (api.element) scope.add(wireFocus(api.element, hud, pressedAt, painted));
     scope.add(style.subscribe(() => { api.requestRedraw(); }));
     if (!scope.closed) scope.add(recordHudOn(api, hud));
   } catch (err) {

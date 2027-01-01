@@ -12760,3 +12760,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Empty notices from read-only preference layers
 
 - 2027-01-01 (scour fix 2649): A migrated view can discover changes from a silent seed when the underlying cache sends an empty notice. The view reports those changes as remote when the notice has no record origin.
+
+## Focus on excluded HUD layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): An excluded HUD layer refuses direct focus and Tab steps at once. An unbound HUD or one on a standalone host can still take focus (hud.host D58).

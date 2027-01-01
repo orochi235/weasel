@@ -17,4 +17,4 @@ export interface HudHost {
   window?(): Window | null;
 }
 
-export const onHostRelease = new WeakMap<HudHost, () => void>();
+export const canvasBinding = new WeakMap<HudHost, { release(): void; painted(): boolean }>();

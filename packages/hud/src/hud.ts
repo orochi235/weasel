@@ -3,7 +3,7 @@ import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { isFocusable, type Widget } from './widget';
 import { createFocusState } from './focusState';
-import { onHostRelease, type HudHost } from './host';
+import { canvasBinding, type HudHost } from './host';
 import { createRect, type RectOptions, type RectWidget } from './widgets/rect';
 import { createText, type TextOptions, type TextWidget } from './widgets/text';
 import { createImage, type ImageOptions, type ImageWidget } from './widgets/image';
@@ -67,7 +67,7 @@ export interface Hud extends FocusScope<Widget> {
   readonly focused: Widget | null;
   /** Focus `widget`, or blur with `null`. Returns whether `widget` now holds
    *  focus: false when it is not in this HUD or cannot take focus
-   *  (see `isFocusable`), in which case focus is unchanged, and false when
+   *  (see `isFocusable`), or the bound canvas excludes the HUD layer. In those cases focus is unchanged. Also false when
    *  what heard the change moved focus on. */
   focus(widget: Widget | null, options?: HudFocusOptions): boolean;
   /** Move focus one Tab step, and return the widget that holds it once done, or null where focus left the HUD. */
@@ -99,6 +99,7 @@ export function createHud(): Hud {
   const frameSubs = createEmitter();
   let hostFrameSub: (() => void) | null = null;
 
+  const canTakeFocus = () => !leaving && (!host || canvasBinding.get(host)?.painted() !== false);
   const requestRedraw = () => { host?.requestRedraw(); };
 
   const focus = createFocusState(requestRedraw);
@@ -165,12 +166,12 @@ export function createHud(): Hud {
     get focusVisible() { return focus.visible; },
     focus(widget, options) {
       if (widget === null) { focus.set(null, false); return false; }
-      if (leaving || !list.includes(widget) || !isFocusable(widget)) return false;
+      if (!canTakeFocus() || !list.includes(widget) || !isFocusable(widget)) return false;
       focus.set(widget, options?.visible ?? false, { pointer: options?.pointer });
       return focus.focused === widget;
     },
     moveFocus(direction, options) {
-      if (leaving) return null;
+      if (!canTakeFocus()) return null;
       // A focused widget hidden since it took focus is out of the order; it steps from its place in it.
       const from = options?.from ? (list.includes(options.from) ? options.from : null) : focus.focused;
       const next = tabStep(tabOrder(), from, direction, inTabOrder);
@@ -189,7 +190,7 @@ export function createHud(): Hud {
     unbind() {
       if (!host || leaving) return;
       leaving = true;
-      const release = onHostRelease.get(host);
+      const release = canvasBinding.get(host)?.release;
       try {
         focus.set(null, false);
       } finally {

@@ -492,3 +492,12 @@ describe('attachment ownership', () => {
     }
   });
 });
+
+it('does not give focus to a widget while its layer is excluded', () => {
+  const a = box('a', 0);
+  hud.add(a.w);
+  api.shown = false;
+  expect(hud.focus(a.w)).toBe(false);
+  expect(hud.moveFocus('next')).toBeNull();
+  expect(hud.focused).toBeNull();
+});
