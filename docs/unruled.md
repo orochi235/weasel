@@ -696,9 +696,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
 - 2026-12-26 (the ruling's direction, scour fix 2059): `weaselPrefsCss` loads schemas through the app's own Vite plugins,
   those that apply to its client, where it ran none. Only their `resolveId`, `load`, and `transform` run, on the app's
-  own instances, so nothing is configured, started, or ended twice; a plugin still sees an environment named `inline`
-  with a `server` consumer there (the fixer's call), since the schema is evaluated in Node. Documenting that a schema
-  cannot import what a plugin serves was the alternative (`prefs.store` D114).
+  client instances, so nothing is configured, started, or ended twice. The hooks see the client name, configuration,
+  and SSR flag, while their resolution and watch operations use the schema runner. The inline server identity was the
+  alternative (updated in scour fix 2647, prefs.css-defaults D15 and D23).
 
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 
