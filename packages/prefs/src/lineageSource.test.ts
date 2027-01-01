@@ -84,3 +84,13 @@ it('closes in full where ending a subscription to parents throws, and reports it
   expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"where"'), stuck);
   error.mockRestore();
 });
+
+it('recomputes an evicted option chain without changing its answer', () => {
+  const parentOf = vi.fn((option: string) => option === 'root' ? undefined : 'root');
+  const { chainOf } = lineageSource(new Map(), new Set(['where']), { where: parentOf });
+  const first = chainOf!('where', 'first');
+  for (let i = 0; i < 256; i++) chainOf!('where', String(i));
+  parentOf.mockClear();
+  expect(chainOf!('where', 'first')).toEqual(first);
+  expect(parentOf).toHaveBeenCalledWith('first');
+});

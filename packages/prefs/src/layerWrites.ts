@@ -1,7 +1,7 @@
 // Which layer of a store a write goes to, and when it is refused. What it then
 // does to that layer's record is `storeWrites` and `storeResets`.
 
-import { compositeKey, deepEqual } from '@weasel-js/registry';
+import { compositeKey, createWarnOnce, deepEqual } from '@weasel-js/registry';
 import type { PrefLeaf, PrefSelection } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import type { LayerQueries, PrefReading } from './layerQueries';
@@ -117,9 +117,10 @@ export function layerWrites({ source, layered, opened, layersNow, edits, caches,
     warned.add(known);
     console.warn(`[prefs] ${text}`);
   };
+  const warnMissing = createWarnOnce();
   const isLacking = (layer: string | undefined): boolean => layer !== undefined && indexOf(layer) < 0;
   const warnOfLacking = (path: string, layer: string): void =>
-    warnOnce(['refused', path, layer, 'layer'], `a write at "${path}" names the layer "${layer}", which the store does not have (${layers.map(({ name }) => name).join(', ')}); ignoring it`);
+    warnMissing(`[prefs] a write at "${path}" names the layer "${layer}", which the store does not have (${layers.map(({ name }) => name).join(', ')}); ignoring it`, compositeKey([path, layer]));
   /** Whether a write to the leaf is refused, warning if so. */
   const refuses = (path: string, leaf: PrefLeaf, layer: string | undefined): boolean => {
     const block = blockOf(path, leaf, layer);

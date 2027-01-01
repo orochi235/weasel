@@ -1,7 +1,7 @@
 // What a store answers about its layers: which one a value came from, which
 // hold one, and what each may do. For a store with one layer too.
 
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { createWarnOnce, getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefScope, PREF_ELSE, type PrefChainOf, type PrefOverridesLookup, type PrefSelection } from '@weasel-js/prefs-schema';
 import { prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { FOLD_NOTHING, layerStep } from './foldLayers';
@@ -100,14 +100,11 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
   const { leaves, cache, chainOf } = source;
   const several = 'from' in snapshots ? snapshots : undefined;
   const names = layersNow().map(({ name }) => name);
-  const warned = new Set<string>();
+  const warnMissing = createWarnOnce();
   const indexOf = (layer: string | undefined): number => {
     const index = layer === undefined ? 0 : names.indexOf(layer);
     if (index >= 0) return index;
-    if (!warned.has(layer!)) {
-      warned.add(layer!);
-      console.warn(`[prefs] a read names the layer "${layer}", which the store does not have (${names.join(', ')}); reading them all`);
-    }
+    warnMissing(`[prefs] a read names the layer "${layer}", which the store does not have (${names.join(', ')}); reading them all`, layer);
     return 0;
   };
   const from = (layer: string | undefined, view: LayersView | undefined = several): Snapshot => {
