@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { snipPathByPolyline } from './splitBySegment';
+import { snipPathByPolyline, splitPathByPolyline } from './splitBySegment';
 import { PathBuilder, rectPath } from '../paths/builder';
 import type { PolygonPath } from '../path';
 
@@ -99,4 +99,17 @@ describe('snipPathByPolyline where a curve is stationary on the cut', () => {
       expect(snipPathByPolyline(curve([1, -1, 0, 4], k, dx, dy), [P(0.5 * k + dx, dy), P(1.5 * k + dx, dy)])).toBeNull();
     }
   });
+});
+
+it('ignores a shared run whose other branch lies beyond the cutter', () => {
+  const forward = new PathBuilder().moveTo(-5, 5).lineTo(-5, 0).lineTo(5, 0).lineTo(5, -5).build();
+  const backward = new PathBuilder().moveTo(5, -5).lineTo(5, 0).lineTo(-5, 0).lineTo(-5, 5).build();
+  for (const stroke of [forward, backward]) {
+    expect(snipPathByPolyline(stroke, [P(0, 0), P(10, 0)])).toBeNull();
+    expect(snipPathByPolyline(stroke, [P(-10, 0), P(0, 0)])).toBeNull();
+  }
+});
+
+it('keeps a knife chord that begins along a boundary', () => {
+  expect(splitPathByPolyline(rectPath(0, 0, 10, 10), [P(5, 0), P(8, 0), P(8, 12)])).toHaveLength(2);
 });
