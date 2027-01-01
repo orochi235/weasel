@@ -233,6 +233,7 @@ export {
   operandPathNodes,
   pathOperandIds,
   pathNodeInPlane,
+  hasDerivedPathGeometry,
   withPath,
   withShownPath,
   type PathNode,

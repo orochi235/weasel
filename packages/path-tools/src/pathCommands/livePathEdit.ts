@@ -37,6 +37,8 @@ export interface LivePathEditSpec<P = Record<string, unknown>> {
   commit(deps: InvocationCtx['deps'], next: ReadonlyMap<string, LivePathEdit>, value: number): Op[];
   /** Ids to select after the commit; the selection stands when absent. */
   selectAfter?(ops: Op[]): string[];
+  /** Whether the command commits copies instead of reshaping its sources. */
+  copiesSources?: boolean;
   /** Whether the preview draws over the source, which stays in view. */
   overlaysSource?: boolean;
   /** The per-anchor fields (widths, colors) `node` carries onto `path`, laid over the preview's data; a
@@ -74,6 +76,7 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
     throw new Error(`createLivePathEditAction: "${spec.id}" has no number leaf "${spec.param}" with a default in its params`);
   }
   const initial = leaf.default;
+  const edit = spec.copiesSources ? undefined : 'in-place';
   return defineAction<string, P>({
     id: spec.id,
     label: spec.label,
@@ -85,7 +88,7 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
     invoker: {
       timing: 'ongoing',
       start(ctx, opts) {
-        const nodes = operandPathNodes(ctx.deps);
+        const nodes = operandPathNodes(ctx.deps, edit);
         if (nodes.length === 0) return {};
         const read = (params: Readonly<Partial<P>> | undefined): number | null => {
           const v = params?.[spec.param];
@@ -149,6 +152,6 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
         };
       },
     },
-    enabled: (deps) => (operandPathNodes(deps).length > 0 ? true : ActionDisabledReason.SelectionRequired),
+    enabled: (deps) => (operandPathNodes(deps, edit).length > 0 ? true : ActionDisabledReason.SelectionRequired),
   });
 }

@@ -13,7 +13,7 @@ import {
 } from '@weasel-js/paint';
 import { worldFlattenTolerance } from '@weasel-js/renderer';
 import { nearestStrokeEdge, strokeEdgesAtAnchors, type AnchorNormal, type StrokeEdgeHit, type StrokeEdgeSegment, type StrokeSide } from '@weasel-js/stroke';
-import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import { anchorDataPatch, documentOf, hasDerivedPathGeometry, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 import { anchorNormals, anchorPoints, lengthsToEnds, placeOn, type PathPlace } from './girthPath';
 
 /** A stroked path node and its centerline in world space. */
@@ -82,7 +82,7 @@ export function isWidthSet(entry: VertexWidth | undefined): boolean {
 
 /** The node's stroke, when it paints one along an editable path. */
 function targetOf(scene: AnyScene, node: SceneNode<unknown, string, unknown>, scale: number): GirthTarget | null {
-  if (node.kind !== 'mark' || node.derivePath || node.derivePose || scene.isLocked(node.id) || scene.isHidden(node.id)) return null;
+  if (node.kind !== 'mark' || hasDerivedPathGeometry(node) || scene.isLocked(node.id) || scene.isHidden(node.id)) return null;
   const stroke = (node.data as { stroke?: Stroke | null } | null)?.stroke;
   if (!stroke?.paint) return null;
   const [found] = pathNodesOf(scene, [node.id]);

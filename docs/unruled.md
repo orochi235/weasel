@@ -11133,6 +11133,8 @@ Calls the lanes made without a ruling:
   (`react.dom-sync` D5).
 - 2027-01-01 (the ruling's direction, scour fix 2657): `@weasel-js/react/kit-settings` exposes the settings store without
   React. Settings augmentations still target the package root (`react.dom-sync` D29).
+- 2027-01-01 (the ruling's direction, scour fix 2657): Path commands skip live derived geometry when reshaping a node
+  in place. Commands that create independent copies still use the drawn geometry (`core.interactions.actions` D5).
 ## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
 
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first

@@ -58,11 +58,17 @@ export function pathOperandIds(scene: Scene<unknown, string, unknown>, ids: read
   return leaves;
 }
 
-/** The operand leaves that hold an editable polygon, in operand order. */
-export function operandPathNodes(deps: ActionDeps | undefined): PathNode[] {
+/** Whether a live derivation supplies the path or pose instead of the stored geometry. */
+export function hasDerivedPathGeometry(node: Node<unknown, string, unknown>): boolean {
+  return !!(node.derivePath || node.derivePose);
+}
+
+/** The operand leaves that hold an editable polygon, in operand order. In-place edits leave derived paths alone. */
+export function operandPathNodes(deps: ActionDeps | undefined, edit?: 'in-place'): PathNode[] {
   const scene = deps?.scene as Scene<unknown, string, unknown> | undefined;
   if (!scene) return [];
-  const nodes = pathNodesOf(scene, pathOperandIds(scene, deps?.operands?.get() ?? []));
+  const ids = pathOperandIds(scene, deps?.operands?.get() ?? []);
+  const nodes = pathNodesOf(scene, ids, undefined, edit);
   const first = nodes.at(0);
   if (!first || !deps?.view) return nodes;
   const plane = planeOf(deps.view, first.node.layer);
@@ -92,13 +98,14 @@ export function pathNodesOf(
   scene: Scene<unknown, string, unknown>,
   ids: readonly string[],
   shapeOf?: (id: string) => { pose: unknown; data: unknown } | undefined,
+  edit?: 'in-place',
 ): PathNode[] {
   const out: PathNode[] = [];
   const shapes = nodeShapesOf(scene);
   let documentFrames: ReturnType<typeof documentFramesOf> | null = null;
   for (const id of ids) {
     const found = scene.get(id as NodeId);
-    if (!found || found.kind !== 'mark') continue;
+    if (!found || found.kind !== 'mark' || (edit === 'in-place' && hasDerivedPathGeometry(found))) continue;
     const shape = shapeOf?.(id);
     const node = shape ? ({ ...found, pose: shape.pose, data: shape.data } as Node<unknown, string, unknown>) : found;
     const frame = shape ? nodeFrameOf(scene, node) : (documentFrames ??= documentFramesOf(scene))(node);

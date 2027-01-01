@@ -4,7 +4,7 @@
  * spans it some other way.
  */
 import {
-  type AnyScene, commitOps, type NodeId, pathCopy, type PathNode, pathOperationTags, reshapeOps,
+  type AnyScene, commitOps, hasDerivedPathGeometry, type NodeId, pathCopy, type PathNode, pathOperationTags, reshapeOps,
   operandPathNodes, pathOperandIds, scenePoseFrame, withPath,
 } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
@@ -92,6 +92,7 @@ export interface JoinPlan {
 export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}, scene?: AnyScene): JoinPlan | null {
   if (nodes.length === 0 || nodes.length > 2) return null;
   const [keep, drop = null] = nodes;
+  if (hasDerivedPathGeometry(keep.node)) return null;
   const a = pathToAnchors(keep.path) as AnchorSet;
   const fromKeep = a.anchors.length;
   // Both paths as one, `keep`'s subpaths first: what the join's origins index.

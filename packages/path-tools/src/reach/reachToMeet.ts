@@ -129,10 +129,10 @@ function planExtend(deps: ActionDeps | undefined, params?: Readonly<ReachToMeetP
   const scene = deps?.scene as AnyScene | undefined;
   const edited = editing ? deps?.editAnchors?.getEditablePath(editing) as PolygonPath | undefined : undefined;
   const subjects = press ? endNearPress(scenePathNodes(deps, null), press) : editing
-    ? (scene && edited && edited.kind === 'polygon' ? pathNodesOf(scene, [editing]).map((node) => ({
+    ? (scene && edited && edited.kind === 'polygon' ? pathNodesOf(scene, [editing], undefined, 'in-place').map((node) => ({
       node: { ...node, path: edited }, ends: endsAt(edited, deps!.editAnchors!.selectedAnchors),
     })) : [])
-    : operandPathNodes(deps).map((node) => ({ node, ends: openPathEnds(node.path) }));
+    : operandPathNodes(deps, 'in-place').map((node) => ({ node, ends: openPathEnds(node.path) }));
   const first = subjects.at(0)?.node;
   if (!first) return out;
   const plane = press ? null : planeOf(deps?.view, first.node.layer);
