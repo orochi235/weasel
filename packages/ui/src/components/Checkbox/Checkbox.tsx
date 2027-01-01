@@ -89,7 +89,7 @@ export const Checkbox = forwardRef(function Checkbox(
   // A form reset goes back to the first selection, as React Aria's toggle does: `defaultSelected`, else the
   // selection at mount.
   const [initial] = useState(props.defaultSelected ?? isSelected ?? false);
-  useToggleFormReset(input, {
+  const reset = useToggleFormReset(input, {
     checked,
     indeterminate,
     initial,
@@ -119,6 +119,7 @@ export const Checkbox = forwardRef(function Checkbox(
         aria-required={required || undefined}
         aria-invalid={invalid || field['aria-invalid']}
         onChange={(e) => {
+          reset.cancel();
           // A click clears `indeterminate`, and the effect only puts it back if something renders.
           e.target.indeterminate = indeterminate;
           if (isSelected === undefined && !hold.refuses) setUncontrolled(e.target.checked);

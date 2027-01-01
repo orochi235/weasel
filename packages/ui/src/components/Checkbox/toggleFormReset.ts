@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 
 /**
@@ -24,6 +24,8 @@ export interface ToggleFormResetOptions {
 export interface ToggleFormReset {
   /** A reset of the box's form is being dispatched now: a change reported now comes from it. */
   dispatching(): boolean;
+  /** A change after dispatch supersedes the pending reset. */
+  cancel(): void;
 }
 
 /**
@@ -42,38 +44,57 @@ export function useToggleFormReset(input: RefObject<HTMLInputElement | null>, op
     const el = input.current;
     if (el) holdDefault(el, resetTo, options.checked);
   });
-  const dispatching = useRef<Event | null>(null);
+  return useFormResetJob(input, (el, form) => el.form === form, (el) => {
+    const now = latest.current;
+    el.checked = now.checked;
+    el.indeterminate = now.indeterminate;
+    if (!now.owner && !now.refuses && now.initial !== now.checked) now.onReset(now.initial);
+  });
+}
+
+/** Owns the deferred reset report for a control or a group of controls. */
+export function useFormResetJob<E extends HTMLElement>(
+  root: RefObject<E | null>,
+  matches: (el: E, target: EventTarget | null) => boolean,
+  report: (el: E) => void,
+): ToggleFormReset {
+  const event = useRef<Event | null>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useLatest({ matches, report });
+  const cancel = useCallback(() => {
+    clearTimeout(pending.current);
+    pending.current = undefined;
+  }, []);
   useEffect(() => {
-    const doc = input.current?.ownerDocument;
+    const doc = root.current?.ownerDocument;
     if (!doc) return;
-    // Heard in the capture phase at the document, so before any listener on the form, React Aria's own included.
     const onReset = (e: Event) => {
-      if (e.target !== input.current?.form) return;
-      dispatching.current = e;
-      afterDispatch(() => {
-        if (dispatching.current === e) dispatching.current = null;
-        if (e.defaultPrevented) return;
-        const now = latest.current;
-        if (!now.owner && !now.refuses && now.initial !== now.checked) now.onReset(now.initial);
-        // Draw what the box says, for an owner that declined: one that took the change renders it over this.
-        const el = input.current;
-        if (!el) return;
-        el.checked = now.checked;
-        el.indeterminate = now.indeterminate;
+      const el = root.current;
+      if (!el || !latest.current.matches(el, e.target)) return;
+      event.current = e;
+      cancel();
+      pending.current = afterDispatch(() => {
+        pending.current = undefined;
+        event.current = null;
+        if (!e.defaultPrevented && root.current === el && el.isConnected) latest.current.report(el);
       });
     };
     doc.addEventListener('reset', onReset, true);
-    return () => doc.removeEventListener('reset', onReset, true);
-  }, [input, latest]);
-  return { dispatching: () => dispatching.current !== null };
+    return () => {
+      doc.removeEventListener('reset', onReset, true);
+      event.current = null;
+      cancel();
+    };
+  }, [root, latest, cancel]);
+  return { dispatching: () => event.current !== null && event.current.eventPhase !== Event.NONE, cancel };
 }
 
 /**
  * Runs `then` once the event being dispatched has finished, whoever dispatched it. A microtask would not do: between
  * the listeners of an event the browser dispatches, microtasks run.
  */
-export function afterDispatch(then: () => void): void {
-  setTimeout(then, 0);
+export function afterDispatch(then: () => void): ReturnType<typeof setTimeout> {
+  return setTimeout(then, 0);
 }
 
 /** Set what a reset gives `el`; a reset leaves the input no longer dirty, so a change to `defaultChecked` would move
