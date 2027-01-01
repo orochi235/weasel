@@ -123,10 +123,12 @@ describe('the anchors of a cut', () => {
 
 describe('the contact tolerance', () => {
   it('cuts a crossing just past it from an end, which no contact covers', () => {
-    const bowtie = contours([0, 0, 100, 100, -1, 1.00000016, 0.00000016, 0]);
+    const [tol] = contourTolerances(contours([0, 0, 100, 100, -1, 1, 0, 0]));
+    const gap = 1.6 * tol;
+    const bowtie = contours([0, 0, 100, 100, -1, 1 + gap, gap, 0]);
     for (const resolved of [nonzeroContours(bowtie).contours, resolveEvenOdd(bowtie)!]) {
       const { coords } = resolved;
-      const cut = coords.findIndex((x, i) => i % 2 === 0 && x > 7e-8 && x < 9e-8 && Math.abs(coords[i + 1] - x) < 1e-12);
+      const cut = coords.findIndex((x, i) => i % 2 === 0 && x > 0.45 * gap && x < 0.55 * gap && Math.abs(coords[i + 1] - x) < tol / 10);
       expect(cut).toBeGreaterThanOrEqual(0);
     }
   });
