@@ -65,7 +65,7 @@ const changes = createEmitter();
 let serials = 0;
 let builtInsRegistered = false;
 
-const generationRefs = new WeakMap<NodeShapeEntry, WeakRef<NodeShapeEntry>>();
+const generationRefOf = createPart((entry: NodeShapeEntry) => new WeakRef(entry));
 const generations = createHolds<WeakRef<NodeShapeEntry>>((ref) => {
   let last = 0;
   return addOutsideSource(() => {
@@ -79,9 +79,7 @@ const generations = createHolds<WeakRef<NodeShapeEntry>>((ref) => {
  *  registration of it stands, so a derivation that read its geometry re-derives when it moves. */
 function holdGeneration(entry: NodeShapeEntry): () => void {
   if (!entry.geometryGeneration) return () => {};
-  let ref = generationRefs.get(entry);
-  if (!ref) generationRefs.set(entry, ref = new WeakRef(entry));
-  return generations.hold(ref);
+  return generations.hold(generationRefOf(entry));
 }
 
 function trackScope(registry: NodeShapes) {
