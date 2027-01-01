@@ -1,5 +1,5 @@
 import { toHex8 } from '@weasel-js/paint';
-import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
+import { isBuiltinPref, isEncodedLeaf, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
 import { qty } from '@weasel-js/quantity';
 import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
@@ -54,7 +54,10 @@ function useCellHold(
 function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: unknown): ReactNode {
   if (field?.kind === 'number') {
     if (typeof field.value !== 'number') return '—';
-    const text = typeof value === 'number' ? numberText(leaf as PrefNumber, value) : undefined;
+    const text =
+      typeof value === 'number' && !isEncodedLeaf(leaf)
+        ? numberText(leaf as PrefNumber, value)
+        : undefined;
     return text ?? qty(field.value, field.display ?? defaultDisplay(field)).text;
   }
   if (field?.kind === 'enum') {
@@ -63,6 +66,7 @@ function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: un
     return typeof option.glyph === 'string' ? option.glyph : option.label;
   }
   if (field?.kind === 'string') return field.value || '—';
+  if (field?.kind === 'boolean') return summarizeLeaf(leaf, field.value);
   return summarizeLeaf(leaf, value);
 }
 
