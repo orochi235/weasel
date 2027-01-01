@@ -11,7 +11,7 @@
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
-import { derivedWorldBounds, findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
+import { derivedWorldBounds, findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeInkCtx, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { regionBoundsOf } from 'core/geometry/regionHit';
@@ -70,7 +70,7 @@ export function nodeBroadBox(
   out: Box2,
   shapes?: NodeShapes,
 ): number {
-  const ctx = inherited !== undefined || derived != null ? { scale: 1, inherited, shapes, derivedPath: derived }
+  const ctx: NodeInkCtx = inherited !== undefined || derived != null ? { scale: 1, inherited, shapes, derivedPath: derived }
     : shapes === undefined ? UNINHERITED : plainCtx(shapes);
   const painter = findNodeShape(node as never, shapes);
   const ink = painter?.ink?.(node as never, pose, ctx) ?? null;

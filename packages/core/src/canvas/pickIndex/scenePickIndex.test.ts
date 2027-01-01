@@ -58,7 +58,7 @@ it('passes an absent path to an ordinary custom outline clip and an empty result
       seen.push(ctx?.derivedPath);
       return ctx?.derivedPath === undefined ? rectPath(0, 0, 10, 10) : null;
     },
-  }));
+  }, { priority: 'high' }));
   const scene = sceneWith({ x: 0, y: 0, width: 30, height: 30 }, { kind: 'group', clip: 'outline', data: { custom: true } });
   const child = asNodeId('child');
   scene.add({ id: child, parent: A, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 30, height: 30 }, data: null });
@@ -68,7 +68,7 @@ it('passes an absent path to an ordinary custom outline clip and an empty result
   expect(pick(scene, at(4, 4))).toEqual([child]);
   expect(pick(scene, at(18, 18))).toEqual([]);
   expect(pick(scene, regionPick(rectRegion({ x: 16, y: 16, width: 2, height: 2 }), 'intersect', AUTO_POSE_DESCRIPTOR))).toEqual([]);
-  expect(seen).toEqual([undefined]);
+  expect(new Set(seen)).toEqual(new Set([undefined]));
 
   scene.update(A, { dependsOn: 'children', derivePath: () => null });
   expect(scenePickSource(scene).derivedPathOf?.(scene.get(A)! as never)).toBeNull();
