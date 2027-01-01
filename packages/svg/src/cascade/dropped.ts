@@ -12,6 +12,10 @@ import { tagOf } from '../read/svgTag';
 import { instanceParentOf } from './useInstances';
 import { UNREAD_INHERITED, type InheritedRule, type LeafKind } from '../properties/unreadProperties';
 
+import { dashPattern, resolveScreenLength, type MarkerRef } from '@weasel-js/paint';
+import { atFragment } from '../references/fragment';
+import type { SvgPaint, SvgStroke } from '../types';
+
 /** The sentence naming every property no table lists. */
 export const UNKNOWN_PROPERTIES = 'CSS properties this reader does not know were dropped';
 /** The sentence naming every attribute no table lists. */
@@ -36,7 +40,7 @@ const VOCABULARIES = Object.fromEntries(Object.entries(OWN).map(([kind, rules]) 
 
 interface Loss { readonly prop: string; readonly lost: string; readonly excused: Extract<InheritedRule, { lost: string }>['unless'] }
 const lossesOn = (kind: LeafKind): readonly Loss[] => Object.entries(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>)
-  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, lost: rule.lost, excused: excuseOf(rule) }] : []));
+  .flatMap(([prop, rule]) => (prop !== 'paint-order' && rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, lost: rule.lost, excused: excuseOf(rule) }] : []));
 /** What each kind loses of a property it inherits. */
 const INHERITED_LOSSES: Partial<Readonly<Record<ElementKind, readonly Loss[]>>> = {
   shape: lossesOn('shape'), image: lossesOn('image'), text: lossesOn('text'), tspan: lossesOn('tspan'), gradient: lossesOn('gradient'),
@@ -82,5 +86,37 @@ export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext
   for (const { prop, lost, excused } of losses) {
     const value = getOwn(around, prop);
     if (value !== undefined && !unset(value) && excused?.(value, (k) => getOwn(around, k), fillable) !== true) warnings.add(lost);
+  }
+}
+
+const DEFAULT_PAINT_ORDER = ['fill', 'stroke', 'markers'] as const;
+
+function paintShows(paint: SvgPaint): boolean {
+  return paint.kind !== 'none' && ((paint.kind === 'solid' ? paint.opacity : paint.paint.opacity) ?? 1) > 0;
+}
+
+function markerShows(ref: MarkerRef | undefined, el: Element): boolean {
+  if (ref === undefined) return false;
+  if (typeof ref !== 'string' && ref.drawing !== undefined) return true;
+  const key = typeof ref === 'string' ? ref : ref.key;
+  return atFragment(key, (id) => el.ownerDocument.getElementById(id))?.localName === 'marker';
+}
+
+/** A change of paint order only matters between parts that draw. */
+export function notePaintOrder(el: Element, style: StyleContext, fill: SvgPaint | undefined, stroke: SvgStroke | undefined): void {
+  const value = style['paint-order'];
+  if (value === undefined || unset(value)) return;
+  const warnings = sinks.get(el.ownerDocument);
+  if (!warnings) return;
+  const order = value.toLowerCase().split(/\s+/).filter((w) => w === 'fill' || w === 'stroke' || w === 'markers');
+  for (const part of DEFAULT_PAINT_ORDER) if (!order.includes(part)) order.push(part);
+  const filled = el.localName !== 'line' && (fill === undefined || paintShows(fill));
+  const stroked = stroke !== undefined && paintShows(stroke.paint) && resolveScreenLength(stroke.width, 1) > 0
+    && dashPattern(stroke.dash) !== 'non-finite';
+  const marked = stroke !== undefined && (markerShows(stroke.markerStart, el) || markerShows(stroke.markerMid, el) || markerShows(stroke.markerEnd, el));
+  const before = (a: string, b: string): boolean => order.indexOf(a) < order.indexOf(b);
+  if ((filled && stroked && !before('fill', 'stroke'))
+    || (marked && ((filled && !before('fill', 'markers')) || (stroked && !before('stroke', 'markers'))))) {
+    warnings.add(UNREAD_INHERITED['paint-order'].lost);
   }
 }

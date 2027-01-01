@@ -8,7 +8,7 @@ import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPath
 import { multiply, rebaseTransform, rotationOfBox, rotationComponent, isIdentity } from '../geometry/transform';
 import { fontSizeOf } from '../properties/fontSize';
 import { transformOf } from '../cssAnimation/cssGeometry';
-import { noteDropped } from '../cascade/dropped';
+import { noteDropped, notePaintOrder } from '../cascade/dropped';
 import { SMIL_TAGS } from '../smil/smilElement';
 import { ownOf } from '../cascade/own';
 import { statedDashScale, withDashScale } from '../properties/statedLength';
@@ -91,6 +91,7 @@ function parseShape(
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
   const ownStroke = readOne && withDashScale(readOne, dashScale);
   const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn, true);
+  notePaintOrder(el, leafStyle, ownFill, ownStroke);
   const through = (m: Matrix): Path | null => rectRunning(el, tag, m, ownStroke, fontSizeOf(leafStyle)) ?? lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle));
   let path = rectRunning(el, tag, ctm, ownStroke, fontSizeOf(leafStyle)) ?? lowered;
   noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);

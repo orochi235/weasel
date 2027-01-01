@@ -3,9 +3,7 @@
  * an element that sets it may only hand it to what it holds; `OWN` says what each element does with the rest.
  */
 import type { KeyRule } from '@weasel-js/registry';
-import { readRatio, readStrokeWidth } from './propertyLengths';
 import { cssQuantity } from '../stylesheets/cssNumeric';
-import { readPaint } from './propertyPaint';
 
 /** The elements that draw or paint something with a property they inherit. */
 export type LeafKind = 'shape' | 'image' | 'text' | 'tspan' | 'gradient';
@@ -18,37 +16,6 @@ type Excuse = (...args: [...Parameters<NonNullable<Lost['unless']>>, fillable?: 
 export type InheritedRule = { readonly inert: string; readonly lost?: never; readonly on?: never; readonly unless?: never; readonly carries?: never } | (Omit<Lost, 'unless' | 'carries'> & { readonly on: readonly LeafKind[]; readonly unless?: Excuse; readonly carries?: Excuse });
 
 const TEXT = ['text', 'tspan'] as const;
-
-/** `value` as `paint-order` paints: every part named, those left out after the rest in the order SVG paints them. */
-function paintOrder(value: string): string[] {
-  const said = value.toLowerCase().split(/\s+/).filter((w) => ['fill', 'stroke', 'markers'].includes(w));
-  return [...said, ...['fill', 'stroke', 'markers'].filter((w) => !said.includes(w))];
-}
-
-const none = (value: string | undefined): boolean => value === undefined || value.trim().toLowerCase() === 'none';
-
-const quiet = (): void => {};
-
-/** Whether the paint and the opacity in effect for `prop` put down any color, `initial` where none is set. */
-function inks(prop: 'fill' | 'stroke', initial: string, get: (key: string) => string | undefined): boolean {
-  if (readRatio(get(`${prop}-opacity`) ?? '1') === 0) return false;
-  const own = (get(prop) ?? initial).trim();
-  const paint = readPaint(own.toLowerCase() === 'currentcolor' ? get('color') ?? 'black' : own, quiet, prop);
-  if (paint?.kind === 'solid') return paint.alpha > 0;
-  // A paint that cannot be read is painted black, and one from a marker's context is none outside a marker.
-  return paint?.kind !== 'none' && paint?.kind !== 'context';
-}
-
-/** Whether an element's fill, stroke and heads come out the same in SVG's own order as in `value`'s. */
-function paintsInOrder(value: string, get: (key: string) => string | undefined, fillable = true): boolean {
-  const order = paintOrder(value);
-  const before = (a: string, b: string): boolean => order.indexOf(a) < order.indexOf(b);
-  // The cascade holds a font-relative width computed, so the font size plays no part.
-  const stroked = inks('stroke', 'none', get) && readStrokeWidth(get('stroke-width') ?? '1', quiet, 'stroke-width', 16) !== 0;
-  const filled = fillable && inks('fill', 'black', get);
-  const marked = ['marker-start', 'marker-mid', 'marker-end'].some((m) => !none(get(m)));
-  return (!filled || !stroked || before('fill', 'stroke')) && (!marked || ((!filled || before('fill', 'markers')) && (!stroked || before('stroke', 'markers'))));
-}
 
 const isZero = (value: string): boolean => {
   const q = cssQuantity(value.trim());
@@ -69,7 +36,7 @@ const face = (what: string) => ({ on: TEXT, lost: `${what} is not read; text is 
 
 /** The properties that inherit and are not read. */
 export const UNREAD_INHERITED = {
-  'paint-order': { on: ['shape', ...TEXT], lost: 'paint-order is not read; every fill is painted under its stroke, and every stroke under its markers', unless: paintsInOrder },
+  'paint-order': { on: ['shape', ...TEXT], lost: 'paint-order is not read; every fill is painted under its stroke, and every stroke under its markers' },
   'color-interpolation': { on: ['gradient'], lost: 'color-interpolation is read as sRGB or linearRGB only; gradients blend in sRGB', unless: oneOf('srgb'), carries: oneOf('linearrgb') },
   'image-rendering': {
     on: ['image'], lost: 'image-rendering is read as pixelated or crisp-edges only; pictures are drawn smoothed',

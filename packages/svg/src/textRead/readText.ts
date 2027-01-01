@@ -20,13 +20,14 @@ import { breaksIn, splitAtBreaks } from '../text/hardBreaks';
 import { heldTextTable } from './heldTextPaints';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
+import { notePaintOrder } from '../cascade/dropped';
 import { lineHeightOf } from '../properties/propertyLengths';
 import { shiftInEms } from '../properties/properties';
 import type { GradientTable } from '../paint/readGradients';
 import {
   deriveStyle, ownValue, styleValue, type StyleContext,
 } from '../cascade/cascade';
-import { readStroke, isNonScalingStroke, coreStroke, coreTextFill } from '../paint/readPaint';
+import { readPaint, readStroke, isNonScalingStroke, coreStroke, corePaint } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 
 /** Average glyph advance as a fraction of the em. Sans-serif Latin runs
@@ -276,12 +277,18 @@ function readTextPaint(
   nonScalingStroke = false,
 ): TextPaint {
   const out: TextPaint = {};
-  if (style['fill'] != null || style['fill-opacity'] != null) out.fill = coreTextFill(style, gradients, onWarn);
+  const fill = style['fill'] != null || style['fill-opacity'] != null ? readPaint(style, 'fill', gradients, onWarn) : undefined;
+  if (fill !== undefined) {
+    const paint = corePaint(fill);
+    out.fill = paint === null ? null : { paint };
+  }
   // Text strokes used to be dropped here with a warning: an SDF glyph is a
   // sampled field, with no geometry to stroke. The outline tier gave large
   // text real contours, so a stroke is now a paint like any other — and one
   // that stays in the document even at sizes that render it unstroked.
-  const stroke = coreStroke(withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el), false, el)));
-  if (stroke) out.stroke = stroke;
+  const stroke = withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el), false, el));
+  notePaintOrder(el, style, fill, stroke);
+  const painted = coreStroke(stroke);
+  if (painted) out.stroke = painted;
   return out;
 }

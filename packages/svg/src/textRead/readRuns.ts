@@ -17,10 +17,10 @@ import { fontSizeOf } from '../properties/fontSize';
 import { inheritedLang, ownLang } from './textLang';
 import type { GradientTable } from '../paint/readGradients';
 import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from '../cascade/cascade';
-import { noteDropped } from '../cascade/dropped';
+import { noteDropped, notePaintOrder } from '../cascade/dropped';
 import { ownOf } from '../cascade/own';
 import { readProperty, shiftInEms, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
-import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from '../paint/readPaint';
+import { readPaint, readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, corePaint, coreTextFill } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 import { fadeRun } from '../paint/fadePaint';
 import { paintOpacitiesFromOf } from '../smil/smilShapes';
@@ -336,13 +336,19 @@ function readTspanRun(
   const lang = ownLang(el)?.trim();
   // An empty one is kept only where it clears a language around it.
   if (lang || (lang === '' && el.parentElement && inheritedLang(el.parentElement))) run.lang = lang;
-  // Own attributes only, as for the stroke: an inherited fill is the node's already.
-  if (setsOwnFill(el, tspanStyle)) {
-    run.fill = coreTextFill(tspanStyle, gradients, onWarn);
+  const takesFill = setsOwnFill(el, tspanStyle);
+  const takesStroke = setsOwnStroke(el, tspanStyle);
+  const checksOrder = tspanStyle['paint-order'] !== undefined;
+  const quiet = (): void => {};
+  const fill = takesFill || checksOrder ? readPaint(tspanStyle, 'fill', gradients, takesFill ? onWarn : quiet) : undefined;
+  const stroke = takesStroke || checksOrder
+    ? withOutlinedStroke(el, readStroke(tspanStyle, gradients, takesStroke ? onWarn : quiet, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el), false, el))
+    : undefined;
+  if (takesFill && fill !== undefined) {
+    const paint = corePaint(fill);
+    run.fill = paint === null ? null : { paint };
   }
-  // Only where it overrides one — see `setsOwnStroke`. One with no paint draws nothing, so it still replaces the node's.
-  if (setsOwnStroke(el, tspanStyle)) {
-    run.stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el), false, el))) ?? {};
-  }
+  if (takesStroke) run.stroke = coreStroke(stroke) ?? {};
+  if (checksOrder) notePaintOrder(el, tspanStyle, fill, stroke);
   return run;
 }
