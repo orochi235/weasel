@@ -118,12 +118,12 @@ function mapRect(r: Rect, map: (p: { x: number; y: number }) => { x: number; y: 
 
 /** A camera-world rect in the plane's world. The map is axis-aligned, so a
  *  rect stays a rect; a flipped axis is normalized back to a positive size. */
-export function rectToPlane<R extends Rect>(m: PlaneMap, r: R): R {
+export function rectToPlane<R extends Rect>(m: PlaneMap, r: R): Omit<R, keyof Rect> & Rect {
   return { ...r, ...mapRect(r, (p) => toPlane(m, p)) };
 }
 
 /** A plane-world rect in the camera's world — see {@link rectToPlane}. */
-export function rectFromPlane<R extends Rect>(m: PlaneMap, r: R): R {
+export function rectFromPlane<R extends Rect>(m: PlaneMap, r: R): Omit<R, keyof Rect> & Rect {
   return { ...r, ...mapRect(r, (p) => fromPlane(m, p)) };
 }
 

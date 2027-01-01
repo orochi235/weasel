@@ -12975,3 +12975,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2663): The microtask that cleans up a disposed hosted animator
   refuses animation starts with already-ended handles and emits no start or cancel event for those handles.
+
+## Rectangle coordinates on parallax planes
+
+- 2027-01-01 (the ruling's direction): Mapping a rectangle between planes returns numeric coordinates and dimensions.
+  Caller metadata keeps its type. The mapping can change every rectangle coordinate, including literal origins and sizes.
