@@ -595,6 +595,7 @@
     "HandleRef": "type",
     "HeadlessCanvasLike": "type",
     "HeldLayer": "type",
+    "HeldModifier": "type",
     "HeldModifiers": "type",
     "HeldPointerFeed": "type",
     "HexForm": "type",

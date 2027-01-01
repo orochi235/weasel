@@ -180,7 +180,7 @@ export type {
   SceneToAdapterOptions,
   SceneAdapterSelection,
 } from '../canvas/sceneAdapter/sceneAdapter';
-export type { ContributionRouting, Eligibility, EligibilityState, HotkeyTrigger, OverlayPosition, ToolPresentation } from '@weasel-js/routing';
+export type { ContributionRouting, Eligibility, EligibilityState, HeldModifier, HotkeyTrigger, OverlayPosition, ToolPresentation } from '@weasel-js/routing';
 export type { Contribution, ContributionChrome } from '../tools/overlayBinding';
 export type { ContributionDeps } from '@weasel-js/routing';
 export { assembleEntries, liveScope, scopeBindings, createModeShortcutsContribution, createModeMachineShortcuts, modeShortcutSpec } from '@weasel-js/routing';
