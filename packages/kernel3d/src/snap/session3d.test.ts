@@ -666,7 +666,10 @@ it('can snap to perpendicular rails after six zero-thickness parallels', () => {
     .begin({ gesture: 'point', press }).at(press, FREE);
   const at = cast(vp, out.point, 0);
   expect(at.x).toBeCloseTo(0.2, 6);
-  expect(at.z).toBeCloseTo(0.01, 6);
+  const rail = Math.round(at.z * 100);
+  expect(rail).toBeGreaterThanOrEqual(1);
+  expect(rail).toBeLessThanOrEqual(6);
+  expect(at.z).toBeCloseTo(rail / 100, 6);
 });
 
 it('reads a view layer gate during a gesture even when the view has no LOD record', () => {

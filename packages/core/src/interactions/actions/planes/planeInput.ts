@@ -69,15 +69,16 @@ export const editingLayer: EditedLayerOf = (deps) =>
   layerOfNode(deps, deps.editAnchors?.editingId);
 
 /** How the world an invocation edits in maps into the world `layer`'s nodes
- *  are stored in, read now. Null when they are the same world. */
+ *  are stored in, read now. Layer records supply their parallax when the view has no map of its own. */
 export function planeOf(
   view: unknown, layer: string, layers?: readonly { readonly id: string; readonly parallax?: ParallaxOptions | undefined }[],
 ): PlaneMap | null {
   const api = view as ViewApi | undefined;
-  if (api?.planeOf) return api.planeOf(layer);
+  if (!api) return null;
+  if (api.planeOf) return api.planeOf(layer);
   const factors = layers?.find((entry) => entry.id === layer)?.parallax;
   if (factors === undefined) return null;
-  const camera = api?.get?.();
+  const camera = api.get?.();
   return camera ? planeMap(camera, factors) : null;
 }
 
