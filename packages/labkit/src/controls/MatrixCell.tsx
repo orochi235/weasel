@@ -1,6 +1,7 @@
 import { rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
-import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
-import { qty } from '@weasel-js/quantity';
+import { isBuiltinPref, isPrefLinearUnit, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
+import { qty, withUnit } from '@weasel-js/quantity';
+import { useFieldLocale } from '@weasel-js/ui';
 import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
@@ -52,14 +53,32 @@ function useCellHold(
 }
 
 /** What a cell shows of a value it opens a popover to edit. */
-function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: unknown): ReactNode {
+function summaryOf(
+  field: PropertyControlProps | null,
+  leaf: PrefLeaf,
+  value: unknown,
+  locale: string,
+): ReactNode {
   if (field?.kind === 'number') {
     if (typeof field.value !== 'number') return '—';
-    const text =
-      typeof value === 'number' && !isEncodedLeaf(leaf)
-        ? numberText(leaf as PrefNumber, value)
-        : undefined;
-    return text ?? qty(field.value, field.display ?? defaultDisplay(field)).text;
+    const number = leaf as PrefNumber;
+    const unit = number.unit;
+    if (
+      unit &&
+      !isPrefLinearUnit(unit) &&
+      unit.format &&
+      !isEncodedLeaf(leaf) &&
+      typeof value === 'number'
+    ) {
+      const text = numberText(number, value);
+      if (text !== undefined && number.display === undefined && number.infinity === undefined) {
+        return text;
+      }
+    }
+    const text = qty(field.value, field.display ?? defaultDisplay(field), { locale }).text;
+    return Number.isFinite(field.value) && typeof field.unit === 'string'
+      ? withUnit(text, field.unit)
+      : text;
   }
   if (field?.kind === 'enum') {
     const option = field.options.find((o) => o.value === field.value);
@@ -105,6 +124,7 @@ export function MatrixCell({
   onOpen: (el: HTMLElement) => void;
 }) {
   const valueId = useId();
+  const locale = useFieldLocale();
   const { access, hold } = useCellHold(leaf, disabled);
   const writable = access.state === 'enabled';
   // Every write the cell makes goes through here, so a held cell makes none.
@@ -166,7 +186,7 @@ export function MatrixCell({
       onOpen,
     });
   } else {
-    reading = summary ? summary(shown) : summaryOf(field, leaf, shown);
+    reading = summary ? summary(shown) : summaryOf(field, leaf, shown, locale);
     const valueClass =
       field?.kind === 'number' ? 'lk-control-matrix__value is-number' : 'lk-control-matrix__value';
     control = (
