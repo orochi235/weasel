@@ -70,8 +70,8 @@ function publishTargets(
 ): void {
   const due = [...publishes];
   publishes.clear();
-  for (const [publish, targets] of due) {
-    try { publish(); } catch (error) {
+  for (const [, targets] of due) {
+    try { targets[0]!.publish!(); } catch (error) {
       for (const s of targets) stop(s, 'publish', error);
     }
   }
@@ -102,10 +102,10 @@ function targetPresentation(owner: Omit<TargetOwner, 'adjusted'>, rested: Set<Ta
       stop(s, 'show', error);
       return;
     }
-    if (!s.publish) return;
-    const by = publishes.get(s.publish);
+    if (!s.publishKey) return;
+    const by = publishes.get(s.publishKey);
     if (by) by.push(s);
-    else publishes.set(s.publish, [s]);
+    else publishes.set(s.publishKey, [s]);
   };
   return { shown, publish: () => publishTargets(publishes, stop) };
 }

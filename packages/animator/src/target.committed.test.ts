@@ -2,6 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { createTarget } from './target';
 
 describe('a target’s committed value', () => {
+  it('uses the original options as the receiver for target methods', () => {
+    class Model {
+      value = 1;
+      shown = 0;
+      published = 0;
+      get() { return this.value; }
+      set(value: number) { this.value = value; }
+      show(value: number) { this.shown = value; }
+      publish() { this.published += 1; }
+    }
+    const model = new Model();
+    const target = createTarget(model);
+    expect(target.read()).toBe(1);
+    expect(target.committed()).toBe(1);
+    target.commit(2);
+    expect(model.value).toBe(2);
+    expect(model.shown).toBe(2);
+    expect(model.published).toBe(1);
+  });
+
   it('is read and written through the target, under whatever is moving it', () => {
     let value = { x: 1, y: 2 };
     const target = createTarget({ get: () => value, set: (v) => { value = v; } });

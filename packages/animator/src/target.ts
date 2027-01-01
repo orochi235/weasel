@@ -201,6 +201,7 @@ export interface TargetState<T = unknown> {
   readonly set: (value: T) => void;
   readonly show: ((value: T) => void) | undefined;
   readonly publish: (() => void) | undefined;
+  readonly publishKey: (() => void) | undefined;
   readonly axes: TargetAxes<T>;
   /** Writes the committed value's axes into `out` from `at` with no value built, for a target
    *  that keeps them as numbers already; null where `get` and `axes` are the way. */
@@ -278,10 +279,11 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
   }
   rotationBlocks(axes as TargetAxes<unknown>);
   const s: TargetState<T> = {
-    get: opts.get,
-    set: opts.set,
-    show: opts.show,
-    publish: opts.publish,
+    get: opts.get.bind(opts),
+    set: opts.set.bind(opts),
+    show: opts.show?.bind(opts),
+    publish: opts.publish?.bind(opts),
+    publishKey: opts.publish,
     axes,
     write: null,
     owner: null,
@@ -307,10 +309,10 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     axisCount: axes.count,
     axes,
     axisIndexes: (wanted) => axisIndexes(axes, wanted),
-    committed: opts.get,
+    committed: s.get,
     commit: (value) => {
       s.handoff?.release();
-      opts.set(value);
+      s.set(value);
       // No frame will show it with nothing moving it, so it is shown here, as one coming to rest.
       if (s.live === 0 && s.handoff === null && s.show) { s.show(readTarget(s)); s.publish?.(); }
     },
