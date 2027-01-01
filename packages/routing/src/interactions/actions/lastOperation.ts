@@ -15,7 +15,6 @@ import { immediateOrigin, originOf, type InvocationOrigin } from './pressScope';
 import { handleWith, invokerWithStart } from './handleWith';
 import { editStackOf, retireReplaced, soleEntry, watchEntry, watchReplayJournals, type EditStack } from './lastOperationStack';
 import { formValueAt, formValues, leavesOf, withValues } from './lastOperationValues';
-
 import type { GestureWhere, LastOperation, LastOperationHost, LastOperationStore } from './lastOperationTypes';
 
 export type { GestureWhere, LastOperation, LastOperationHost, LastOperationStore, SelectionSnapshotDep } from './lastOperationTypes';

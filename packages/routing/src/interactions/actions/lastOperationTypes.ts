@@ -71,4 +71,3 @@ export interface LastOperationHost {
    *  none binds. */
   bindKeep(id: string, tunings?: readonly ActionTuning[]): ((params: Readonly<Record<string, unknown>>) => void) | null;
 }
-
