@@ -122,9 +122,9 @@ export function useHeldTab(
  *  where it draws either one nowhere. */
 function drawnRange(root: Element | null, anchor: string | undefined, path: string): string[] | null {
   if (root === null || anchor === undefined) return null;
-  const els = drawnBy(root, `[${PATH_ATTR}]`);
-  const from = els.findIndex((el) => el.getAttribute(PATH_ATTR) === anchor);
-  const to = els.findIndex((el) => el.getAttribute(PATH_ATTR) === path);
+  const els = drawnBy(root, `[${PATH_ATTR}], [${ROOT_ATTR}]`);
+  const from = els.findIndex((el) => (el.getAttribute(PATH_ATTR) ?? el.getAttribute(ROOT_ATTR)) === anchor);
+  const to = els.findIndex((el) => (el.getAttribute(PATH_ATTR) ?? el.getAttribute(ROOT_ATTR)) === path);
   if (from < 0 || to < 0) return null;
   const between = els.slice(Math.min(from, to), Math.max(from, to) + 1)
     .filter((el) => el.hasAttribute('data-pref-leaf'))
@@ -223,7 +223,7 @@ export function useSelectedRow(
     el.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   });
   if (onSelect === undefined) return { ref };
-  const pathAt = (e: { target: EventTarget }): string | null => {
+  const pathAt = (e: { target: EventTarget | null }): string | null => {
     // A rail entry stands for its group as much as the group's heading in the pane does. A form nested in a row draws
     // rows of its own, whose paths are its schema's: a press there is a press on the row of this form holding it.
     const el = ref.current && ownClosest(ref.current, e.target, PICKABLE, `[${FORM_ATTR}]`);
@@ -253,7 +253,8 @@ export function useSelectedRow(
     held.current = null;
     pressed.current = path;
     // A press that becomes a drag ends with no click, and its pointer may come up outside the form.
-    const released = (): void => {
+    const released = (end?: globalThis.PointerEvent): void => {
+      if (end?.type !== 'pointerup' || pathAt(end) !== path) held.current = null;
       pressed.current = null;
       letGo.current = null;
     };
@@ -281,7 +282,7 @@ export function useSelectedRow(
       const path = held.current;
       held.current = null;
       pressed.current = null;
-      if (path !== null && pathAt(e) === path) report(e.nativeEvent, path, false);
+      if (e.detail > 0 && path !== null && pathAt(e) === path) report(e.nativeEvent, path, false);
     },
     onFocus: (e) => {
       const path = pathAt(e);

@@ -27,7 +27,10 @@ const MODIFIERS = new Set([
   'get', 'set',
 ]);
 /** What may come right before a `{` that still belongs to a return annotation's type, not the function's body. */
-const TYPE_CONTINUES = new Set([':', '|', '&', '<', ',', '(', '[', '?', 'keyof', 'typeof', 'readonly', 'infer', 'extends', 'is']);
+const TYPE_CONTINUES = new Set(['=>', ':', '|', '&', '<', ',', '(', '[', '?', 'keyof', 'typeof', 'readonly', 'infer', 'extends', 'is']);
+const CONTROL_HEADERS = new Set(['if', 'for', 'while', 'with']);
+const RESTRICTED = new Set(['return', 'break', 'continue', 'throw']);
+const EXPRESSION_KEYWORDS = new Set(['await', 'case', 'delete', 'in', 'instanceof', 'new', 'of', 'typeof', 'void', 'yield']);
 const STRING_TYPES = new Set(['string', 'string-property']);
 
 interface Item {
@@ -54,8 +57,10 @@ interface Frame {
   ternary: number;
   /** A `case` or `default` clause is open, waiting for its colon. */
   clause: boolean;
-  /** Inside a return annotation, after `): `, until the function's body opens. */
-  annotation: boolean;
+  /** A type alias is pending its `=`, or a return annotation or alias type is being read. */
+  type: 'alias-head' | 'alias' | 'return' | undefined;
+  /** This parenthesis surrounds a control statement's condition. */
+  control: boolean;
   /** The kind the next `{` at this depth opens, after a declaration's keyword. */
   header: Kind | undefined;
   /** The item this frame's own `(` closed at, so a `:` after it starts a return annotation. */
@@ -152,8 +157,19 @@ function textOf(token: string | Prism.Token): string {
   return Array.isArray(token.content) ? token.content.map(textOf).join('') : textOf(token.content);
 }
 
-function frame(kind: Kind): Frame {
-  return { kind, start: true, ternary: 0, clause: false, annotation: false, header: undefined, closedParen: -1 };
+function frame(kind: Kind, control = false): Frame {
+  return { kind, start: true, ternary: 0, clause: false, type: undefined, control, header: undefined, closedParen: -1 };
+}
+
+function canEndLine(item: Item | undefined, type: Frame['type']): boolean {
+  if (!item) return false;
+  if (type && TYPE_CONTINUES.has(item.text)) return false;
+  if (item.type === 'keyword') {
+    return type !== undefined || RESTRICTED.has(item.text) || !EXPRESSION_KEYWORDS.has(item.text);
+  }
+  if (!isPunctuation(item)) return true;
+  return item.text === ')' || item.text === ']' || item.text === '}' || item.text === '>' && type !== undefined ||
+    item.text === '++' || item.text === '--' || item.text === '!';
 }
 
 function classify(items: readonly Item[]): void {
@@ -168,35 +184,44 @@ function classify(items: readonly Item[]): void {
     const prev = items[k - 1];
     const top = stack[stack.length - 1]!;
     const text = item.type === 'plain' || isPunctuation(item) ? item.text : '';
-    // A line break ends a statement, or a class's or a type's member, unless a ternary is still open.
-    if (item.nl && top.ternary === 0 && (top.kind === 'block' || top.kind === 'object')) top.start = true;
+    if (item.nl && top.ternary === 0 && canEndLine(prev, top.type) &&
+        (top.kind === 'block' || top.kind === 'object')) {
+      if (top.type === 'alias' && !TYPE_CONTINUES.has(item.text)) top.type = undefined;
+      top.start = top.type === undefined || top.type === 'return' && top.kind === 'object' && nextIsColon(items, k);
+    }
     const atStart = top.start;
     top.start = false;
 
     if (text === '{' || text === '${') {
-      const kind = text === '${' ? 'expr' : openedBy(top, prev, k - 1, atStart);
+      const kind = text === '${' ? 'expr' : openedBy(top, prev, atStart);
       stack.push(frame(kind));
     } else if (text === '(' || text === '[') {
-      stack.push(frame('paren'));
+      stack.push(frame('paren', text === '(' && prev?.type === 'keyword' && CONTROL_HEADERS.has(prev.text)));
     } else if (text === '}' || text === ')' || text === ']') {
       const closed = stack.length > 1 ? stack.pop()! : undefined;
       const parent = stack[stack.length - 1]!;
-      if (text === ')') parent.closedParen = k;
+      if (text === ')') {
+        if (closed?.control) parent.start = true;
+        else parent.closedParen = k;
+      }
       // After a block, the next statement or member starts; after a value, its separator is still to come.
       if (text === '}' && closed?.kind === 'block') parent.start = true;
-      else if (text === '}' && parent.kind === 'block') parent.start = true;
+
     } else if (text === ':') {
       colon(top, k, prev);
     } else if (text === '?' && !optionalMark(items[k + 1])) {
       top.ternary++;
     } else if (text === ';' || text === ',') {
       if (text === ';' || top.kind === 'object') top.start = true;
-      if (text === ';') top.annotation = false;
+      if (text === ';') top.type = undefined;
       top.header = undefined;
-    } else if (text === '=' || text === '=>') {
-      top.annotation = false;
+    } else if (text === '=') {
+      top.type = top.type === 'alias-head' ? 'alias' : undefined;
       top.header = undefined;
-    } else if (item.type === 'keyword' && (item.text === 'else' || item.text === 'do')) {
+    } else if (text === '=>') {
+      if (top.type === 'return' && prev?.text !== ')') top.type = undefined;
+      top.header = undefined;
+    } else if (top.kind === 'block' && item.type === 'keyword' && (item.text === 'else' || item.text === 'do')) {
       top.start = true;
     } else if (top.kind === 'object' && atStart && (isName(item) || STRING_TYPES.has(item.type))) {
       member(top, item, k);
@@ -213,7 +238,7 @@ function classify(items: readonly Item[]): void {
     if (nextIsColon(items, k)) {
       if (STRING_TYPES.has(item.type)) markString(item, 'string-property');
       else markProperty(item);
-      top.annotation = false;
+      top.type = undefined;
     } else {
       if (item.type === 'string-property') markString(item, 'string');
       if (MODIFIERS.has(item.text) && isName(item)) top.start = true;
@@ -222,7 +247,8 @@ function classify(items: readonly Item[]): void {
 
   /** A name at a statement's start: `case` and `default` open a clause, and a name before a colon is a label. */
   function statement(top: Frame, item: Item, k: number): void {
-    top.annotation = false;
+    if (item.type === 'keyword' && item.text === 'type' && NAME.test(items[k + 1]?.text ?? '')) top.type = 'alias-head';
+    else if (item.type === 'keyword' && (item.text === 'export' || item.text === 'declare')) top.start = true;
     if (item.type === 'keyword' && item.text === 'case') top.clause = true;
     else if (item.type === 'keyword' && item.text === 'default') top.clause = items[k + 1]?.text === ':';
     else if (items[k + 1]?.text === ':') statementColons.add(k + 1);
@@ -237,33 +263,33 @@ function classify(items: readonly Item[]): void {
     } else if (statementColons.has(k)) {
       // A label's colon.
     } else if (prev && top.closedParen === k - 1) {
-      top.annotation = true;
+      top.type = 'return';
     }
     if (statementColons.has(k)) top.start = true;
   }
+}
 
-  function openedBy(top: Frame, prev: Item | undefined, at: number, atStart: boolean): Kind {
-    if (!prev) return 'object';
-    if (prev.type === 'tag' || prev.type === 'plain-text' || prev.type === 'script-punctuation') return 'expr';
-    const header = top.header;
-    if (header && !(isPunctuation(prev) && TYPE_CONTINUES.has(prev.text))) {
-      top.header = undefined;
-      return header;
-    }
-    if (top.annotation) {
-      // A `{` where the annotation's type still expects more is a type literal; anywhere else, it is the body.
-      if (TYPE_CONTINUES.has(prev.text) && (isPunctuation(prev) || prev.type === 'keyword')) return 'object';
-      top.annotation = false;
-      return 'block';
-    }
-    if (prev.type === 'keyword') return BLOCK_KEYWORDS.has(prev.text) ? 'block' : 'object';
-    if (!isPunctuation(prev) && prev.type !== 'plain') return 'object';
-    switch (prev.text) {
-      case ')': case '=>': case ';': case '}': return 'block';
-      case '{': return top.kind === 'block' && atStart ? 'block' : 'object';
-      case ':': return statementColons.has(at) ? 'block' : 'object';
-      default: return 'object';
-    }
+function openedBy(top: Frame, prev: Item | undefined, atStart: boolean): Kind {
+  if (!prev) return 'object';
+  if (prev.type === 'tag' || prev.type === 'plain-text' || prev.type === 'script-punctuation') return 'expr';
+  const header = top.header;
+  if (header && !(isPunctuation(prev) && TYPE_CONTINUES.has(prev.text))) {
+    top.header = undefined;
+    return header;
+  }
+  if (top.type === 'alias') return 'object';
+  if (top.type === 'return') {
+    // A `{` where the annotation's type still expects more is a type literal; anywhere else, it is the body.
+    if (TYPE_CONTINUES.has(prev.text) && (isPunctuation(prev) || prev.type === 'keyword')) return 'object';
+    top.type = undefined;
+    return 'block';
+  }
+  if (top.kind === 'block' && atStart) return 'block';
+  if (prev.type === 'keyword') return BLOCK_KEYWORDS.has(prev.text) ? 'block' : 'object';
+  if (!isPunctuation(prev) && prev.type !== 'plain') return 'object';
+  switch (prev.text) {
+    case ')': case '=>': case ';': case '}': return 'block';
+    default: return 'object';
   }
 }
 

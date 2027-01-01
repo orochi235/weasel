@@ -77,7 +77,7 @@ type Placed<Cell> = Drawn<Cell> | { kind: 'none'; key: string; tab: boolean };
 
 type Drawn<Cell> =
   | { kind: 'cell'; key: string; cell: Cell }
-  | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; off: boolean; reset?: ReactNode }
+  | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; nestedResets: ReactNode[]; off: boolean; reset?: ReactNode }
   | { kind: 'tab'; key: string; tab: ObjectTab }
   | { kind: 'frame'; key: string; section: PrefSection; inner: ReactNode[]; labeled: boolean; path: string; control?: ReactNode };
 
@@ -96,8 +96,9 @@ function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeaf
     const off = parts.off?.(path) === true;
     const reset = child.resettable ? parts.reset?.(child, path) : undefined;
     if (child.as === 'bar') {
-      const nodes = barNodes(child.members, parts, path);
-      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off, ...(reset == null ? {} : { reset }) } : none);
+      const nestedResets: ReactNode[] = [];
+      const nodes = barNodes(child.members, parts, path, nestedResets);
+      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, nestedResets, off, ...(reset == null ? {} : { reset }) } : none);
       continue;
     }
     const labeled = child.name !== '' && child.as !== 'fragment';
@@ -161,6 +162,7 @@ export function objectRows<Cell>(children: PrefObject['children'], parts: Object
           {[
             ...barNodeChildren(drawn.nodes, { cells: () => [], attrs: parts.barAttrs }),
             ...(drawn.reset == null ? [] : [<BarItem key="reset" id={`reset:${drawn.key}`}>{drawn.reset}</BarItem>]),
+            ...drawn.nestedResets,
           ]}
         </Bar>,
       );
@@ -174,7 +176,7 @@ export function objectRows<Cell>(children: PrefObject['children'], parts: Object
 
 /** A section drawn as a bar: its fields on one line in their bar forms, a nested section as a run between dividers.
  *  `within` is the bar section's own path, which a nested section is named under. */
-function barNodes<Cell>(members: PrefSection['members'], parts: ObjectLeafParts<Cell>, within: string): BarNode[] {
+function barNodes<Cell>(members: PrefSection['members'], parts: ObjectLeafParts<Cell>, within: string, resets: ReactNode[]): BarNode[] {
   const out: BarNode[] = [];
   let pending: Cell[] = [];
   const flush = (): void => {
@@ -188,8 +190,15 @@ function barNodes<Cell>(members: PrefSection['members'], parts: ObjectLeafParts<
     }
     flush();
     const path = prefSectionPath(within, key);
-    const nodes = barNodes(child.members, parts, path);
-    if (nodes.length > 0) out.push({ kind: 'run', path, nodes });
+    const nextReset = resets.length;
+    const nodes = barNodes(child.members, parts, path, resets);
+    if (nodes.length === 0) continue;
+    out.push({ kind: 'run', path, nodes });
+    const reset = child.resettable ? parts.reset?.(child, path) : undefined;
+    if (reset != null) {
+      const id = `reset:${path}`;
+      resets.splice(nextReset, 0, <BarItem key={id} id={id}>{reset}</BarItem>);
+    }
   }
   flush();
   return out;

@@ -37,6 +37,10 @@ export function groupChildren(root: PrefGroup | undefined, path: string): Siblin
 /** A value known to be held, boxed so that holding nothing (`undefined`) differs from not knowing. */
 type Held = { value: unknown } | undefined;
 
+/**
+ * The leaf at `path` inside `leaf`, whose value `held` is. That value picks a union's variant and the entry a dotted
+ * map key names; where it does not say, the first leaf the schema has there is taken.
+ */
 function leafInside(leaf: PrefLeaf, path: string, held: Held): PrefLeaf | undefined {
   const read = (at: string): unknown => {
     let value = prefValueOrDefault(leaf, held?.value);
@@ -50,7 +54,8 @@ function leafInside(leaf: PrefLeaf, path: string, held: Held): PrefLeaf | undefi
   const found = prefLeavesHoldingIn(leaf, path, held && {
     hasEntry: (at, key) => {
       const value = read(at);
-      return value !== null && typeof value === 'object' && Object.hasOwn(value, key);
+      // A collection holding nothing yet does not say which entries it has.
+      return value === undefined || (value !== null && typeof value === 'object' && Object.hasOwn(value, key));
     },
     readsObject: () => true,
   });
@@ -83,7 +88,7 @@ export function objectChildren(ctx: LeafContext): PrefObject['children'] | undef
     if (top === undefined) continue;
     const leaf = leafInside(top, steps.slice(n).join('.'), heldAt(ctx, at));
     if (leaf?.kind === 'object') return (leaf as PrefObject).children;
-    return leaf?.kind === 'union' ? prefVariantOf(leaf as PrefUnion, unionReads(leaf as PrefUnion, ctx.value))?.[1].children : undefined;
+    return leaf?.kind === 'union' ? prefVariantOf(leaf as PrefUnion, unionReads(leaf as PrefUnion, ctx.mixed ? ctx.each[0] : ctx.value))?.[1].children : undefined;
   }
   return undefined;
 }
