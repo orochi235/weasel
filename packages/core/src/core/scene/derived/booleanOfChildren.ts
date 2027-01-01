@@ -76,7 +76,7 @@ function unionParts(paths: Path[]): Path[] {
 }
 
 function shownOutlines(dep: DerivedDep<unknown>, combine: (paths: Path[]) => Path[]): Path[] {
-  const parts = drawnParts(dep.node, true);
+  const parts = drawnParts(dep.node, dep.layerVisible ?? true);
   const own = (parts & DRAWS_SELF) === 0 ? null : outlineOf(dep);
   const shown = own === null ? [] : [own];
   if ((parts & DRAWS_CHILDREN) === 0) return shown;

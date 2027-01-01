@@ -62,6 +62,7 @@ export interface PoseSource<TPose> {
   /** When it composes frames, a derivation reads each dependency in the
    *  frame of the node deriving. */
   readonly composition?: PoseComposition<TPose>;
+  readonly layers?: readonly { id: string; visible: boolean }[];
 }
 
 /** A cached derived pose, with what it was derived from. */
@@ -239,6 +240,10 @@ class RebasedDep<TPose> implements DerivedDep<TPose> {
     return this.dep.scene;
   }
 
+  get layerVisible(): boolean | undefined {
+    return this.dep.layerVisible;
+  }
+
   get worldToFrame(): Affine | null {
     return this.dep.worldToFrame ?? null;
   }
@@ -308,6 +313,10 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
   get inherited(): InheritedPaint | undefined {
     const { source, reading } = this;
     return inheritedPaintIn(reading === 'effective' ? shownLookup(source) : source, this.posed);
+  }
+
+  get layerVisible(): boolean {
+    return this.source.layers?.find((layer) => layer.id === this.node.layer)?.visible ?? true;
   }
 
   get worldToFrame(): Affine | null {

@@ -33,6 +33,7 @@ export interface DepRecord<TPose> {
   fields: (number | string | undefined)[];
   paths: (Path | null | undefined)[];
   frames: Map<number, Affine | null> | null;
+  visibility: Map<number, boolean> | null;
   /** The paint each dependency inherited, {@link UNREAD} where the derivation never asked. */
   inherited: (InheritedPaint | undefined | typeof UNREAD)[];
   /** What each dependency's children resolved to, where the derivation read
@@ -47,7 +48,7 @@ export interface DepRecord<TPose> {
 export const UNREAD: unique symbol = Symbol('unread');
 
 export function emptyDepRecord<TPose>(): DepRecord<TPose> {
-  return { nodes: [], poses: [], data: [], fields: [], paths: [], frames: null, inherited: [], children: [], outside: null };
+  return { nodes: [], poses: [], data: [], fields: [], paths: [], frames: null, visibility: null, inherited: [], children: [], outside: null };
 }
 
 /** A dependency as the derivation is handed it, noting a read of its path. A
@@ -76,6 +77,12 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
     const map = this.dep.worldToFrame ?? null;
     (this.record.frames ??= new Map()).set(this.index, map);
     return map;
+  }
+
+  get layerVisible(): boolean {
+    const visible = this.dep.layerVisible ?? true;
+    (this.record.visibility ??= new Map()).set(this.index, visible);
+    return visible;
   }
 
   get inherited(): InheritedPaint | undefined {
@@ -120,6 +127,7 @@ function recordDeps<TPose>(
   into.fields.length = 0;
   into.paths.length = 0;
   into.frames?.clear();
+  into.visibility?.clear();
   into.inherited.length = 0;
   into.children.length = 0;
   return deps.map((dep, i) => {
@@ -194,6 +202,8 @@ function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPo
   if (path !== undefined && path !== dep.path) return false;
   const frame = record.frames?.get(i);
   if (frame !== undefined && !sameFrame(frame, dep.worldToFrame ?? null)) return false;
+  const visible = record.visibility?.get(i);
+  if (visible !== undefined && visible !== (dep.layerVisible ?? true)) return false;
   const inherited = record.inherited[i];
   if (inherited !== UNREAD && inherited !== dep.inherited) return false;
   const kids = record.children[i];
