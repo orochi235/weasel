@@ -144,9 +144,11 @@ function useTriggerEscape(
   latestWatched: { readonly current: OverlayTriggerState },
 ): void {
   useListenOn(trigger ?? noTrigger, on ? (el) => {
-    const ownsEscape = (target: EventTarget | null): boolean =>
-      target !== el && isElement(target) &&
-      (isEditableTarget(target) || target.closest('[aria-expanded="true"]') !== null);
+    const ownsEscape = (target: EventTarget | null): boolean => {
+      if (target === el || !isElement(target)) return false;
+      const expanded = target.closest('[aria-expanded="true"]');
+      return isEditableTarget(target) || (expanded !== null && expanded !== el && el.contains(expanded));
+    };
     const dismiss = (e: Event) => {
       const { isKeyboardDismissDisabled, onDismiss } = latest.current;
       if (!takesEscape(e as KeyboardEvent, isKeyboardDismissDisabled)) return;
