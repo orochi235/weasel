@@ -118,6 +118,34 @@ function ask(l: Layer, row: number, n: number): void {
   if (src.value && share(l.weights[row]!) > 0 && src.value(l.values, row * n) === false) l.weights[row] = 0;
 }
 
+interface HoldRowOwners {
+  alone(owner: TargetOwner): boolean;
+  owns(owner: TargetOwner, row: number): boolean;
+}
+
+function sampleRows(
+  layers: readonly Layer[], n: number, pass: number, folded: Int32Array, settle: (row: number) => void,
+  owners: HoldRowOwners | undefined, owner: TargetOwner | undefined,
+): void {
+  if (!owner || !owners || owners.alone(owner)) {
+    for (const l of layers) for (const row of l.asked) ask(l, row, n);
+    for (const l of layers) for (const row of l.asked) {
+      if (folded[row] === pass) continue;
+      folded[row] = pass;
+      settle(row);
+    }
+    return;
+  }
+  for (const l of layers) for (const row of l.asked) {
+    if (owners.owns(owner, row)) ask(l, row, n);
+  }
+  for (const l of layers) for (const row of l.asked) {
+    if (folded[row] === pass || !owners.owns(owner, row)) continue;
+    folded[row] = pass;
+    settle(row);
+  }
+}
+
 /** `read` writes row `row`'s committed value into `out` from `at`. `angles` are the axes that
  *  are angles, where holds meet at the direction they average to; `rotations` the first axis of
  *  each block of four that is a unit quaternion, where they meet along the arcs between them and
@@ -125,7 +153,7 @@ function ask(l: Layer, row: number, n: number): void {
 export function createHoldStore(
   axes: number, rows: number, read: (row: number, out: Float64Array, at: number) => void,
   angles?: readonly number[], rotations?: readonly number[],
-  ownsRows?: (owner: TargetOwner) => ((row: number) => boolean) | undefined,
+  owners?: HoldRowOwners,
 ): HoldStore {
   const n = axes;
   const blocks = rotations && rotations.length > 0 ? Int32Array.from(rotations) : null;
@@ -232,19 +260,7 @@ export function createHoldStore(
     },
     drop,
     frame(owner) {
-      const owns = owner && ownsRows?.(owner);
-      for (const l of layers) {
-        for (const row of l.asked) if (!owns || owns(row)) ask(l, row, n);
-      }
-      // A row asked in two layers is folded once.
-      pass += 1;
-      for (const l of layers) {
-        for (const row of l.asked) {
-          if (store.folded[row] === pass || (owns && !owns(row))) continue;
-          store.folded[row] = pass;
-          settle(row);
-        }
-      }
+      sampleRows(layers, n, ++pass, store.folded, settle, owners, owner);
     },
     refold(row) {
       for (const l of layers) if (l.has[row]) ask(l, row, n);

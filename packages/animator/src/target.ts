@@ -282,6 +282,7 @@ export function createTarget<T, const N extends string = string>(
 ): Target<T, AxisPaths<N>>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
+  const inferred = opts.axes === undefined;
   const axes = opts.axes ?? (axesOf(opts.get()) as TargetAxes<T> | null);
   if (!axes) {
     throw new Error('createTarget: `axes` is required for a value that is not a number, an array of numbers, or an object of numeric fields');
@@ -321,7 +322,7 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     committed: s.get,
     commit: (value) => {
       checkOpenTarget(s);
-      if (!opts.axes && Array.isArray(value) && value.length !== axes.count) {
+      if (inferred && Array.isArray(value) && value.length !== axes.count) {
         throw new Error('animator: commit value is not the target’s shape');
       }
       axesFor(axes, value, 'commit value');
