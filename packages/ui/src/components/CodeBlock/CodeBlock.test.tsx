@@ -8,8 +8,9 @@ const SOURCE = "const width = 4;\nconst on = true;\nlabel('grid');";
 
 describe('<CodeBlock>', () => {
   it('keeps the source text exactly, so a selection copies what was printed', () => {
-    const { container } = render(<CodeBlock code={SOURCE} />);
-    expect(container.querySelector('pre code')?.textContent).toBe(SOURCE);
+    const source = `\n${SOURCE}\n\nrun();\n`;
+    const { container } = render(<CodeBlock code={source} />);
+    expect(container.querySelector('pre code')?.textContent).toBe(source);
   });
 
   it('draws `text` as its lines alone, with no token colored', () => {
