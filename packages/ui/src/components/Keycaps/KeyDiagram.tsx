@@ -128,7 +128,7 @@ export function KeyDiagram({
         <KeyCap
           className={s.cap}
           label={key.label ?? printed.label}
-          name={key.label === undefined ? printed.name : undefined}
+          name={key.label === undefined || key.label === printed.label ? printed.name : undefined}
           modifier={printed.modifier}
           font={font}
           fixed={width !== undefined}

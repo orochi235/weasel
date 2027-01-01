@@ -25,6 +25,7 @@ describe('KeyDiagram', () => {
   it('names a symbol key as the platform does, but not under a label of its own', () => {
     const spoken = (root: HTMLElement) => slot(root, 'MetaLeft')!.querySelector('[role="img"]')?.getAttribute('aria-label');
     expect(spoken(render(<KeyDiagram keys={['MetaLeft']} platform="linux" />).container)).toBe('Super');
+    expect(spoken(render(<KeyDiagram keys={[{ code: 'MetaLeft', label: '⊞' }]} platform="linux" />).container)).toBe('Super');
     expect(spoken(render(<KeyDiagram keys={['MetaLeft']} platform="windows" />).container)).toBe('Windows');
     expect(spoken(render(<KeyDiagram keys={[{ code: 'MetaLeft', label: '⌘' }]} platform="linux" />).container)).toBe('Command');
   });
