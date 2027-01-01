@@ -299,7 +299,7 @@ function resolvePerItem<T, TItem>(
 
 /** What `.tween` and `.spring` read of their options, whichever form those take. */
 interface PerItemOptions<TItem> extends StaggerOptions {
-  target?: StaggerPerItem<Target<unknown>, TItem>;
+  target?: StaggerPerItem<Target<unknown, string>, TItem>;
   from?: StaggerPerItem<unknown, TItem>;
   to: StaggerPerItem<unknown, TItem>;
   onTick?: (value: unknown, item: TItem, index: number) => void;

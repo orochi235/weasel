@@ -205,7 +205,7 @@ export interface Animator {
   isActive(key?: string): boolean;
   /** Whether an animation can start on `target` here: false while another animator is moving it,
    *  or once the target has been removed or released. */
-  canMove<T>(target: Target<T>): boolean;
+  canMove<T>(target: Target<T, string>): boolean;
   /**
    * True while the animator is executing an animation tick. Lets an adapter wrapper detect a
    * `setPose` called from inside another animation's onTick and avoid scheduling a new

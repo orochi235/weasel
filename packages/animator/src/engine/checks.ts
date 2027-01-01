@@ -11,7 +11,7 @@ import { tweenPath } from './tweenPath';
  *  caller that must write something of its own, such as a history entry, only once the move can run.
  *  Hand it the options the tween will be given. An `interpolate` or `interpolator` is asked for its start. */
 export function checkTargetTween<T>(
-  target: Target<T>, o: Pick<TargetTweenOptions<T>, 'to' | 'from' | 'ms' | 'easing' | 'interpolate' | 'interpolator'>,
+  target: Target<T, string>, o: Pick<TargetTweenOptions<T>, 'to' | 'from' | 'ms' | 'easing' | 'interpolate' | 'interpolator'>,
 ): void {
   const { axes } = target;
   checkTweenMs(o.ms);
@@ -25,7 +25,7 @@ export function checkTargetTween<T>(
 
 /** As {@link checkTargetTween}, for `animator.spring` on `target` toward `to`. */
 export function checkTargetSpring<T>(
-  target: Target<T>,
+  target: Target<T, string>,
   o: Pick<TargetSpringOptions<T>, 'to' | 'from' | 'velocity' | 'preset' | 'stiffness' | 'damping' | 'mass'>,
 ): void {
   constantsFor(o, 'spring', true);

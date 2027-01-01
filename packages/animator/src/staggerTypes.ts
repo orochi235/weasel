@@ -66,7 +66,7 @@ export interface StaggerSpringOptions<T, TItem> extends StaggerOptions,
 export interface StaggerOnTarget<T, TItem> extends StaggerOptions {
   /** The target an item's animation moves: one for them all, or a function of the item.
    *  Default: the item itself, where the items are targets. */
-  target?: StaggerPerItem<Target<T>, TItem>;
+  target?: StaggerPerItem<Target<T, string>, TItem>;
   /** Told an item's animation's own value each frame, as `TargetTweenOptions.onTick` is. */
   onTick?: (value: T, item: TItem, index: number) => void;
   onDone?: (item: TItem, index: number) => void;
@@ -95,24 +95,24 @@ export interface StaggerTargetSpringOptions<T, TItem> extends StaggerOnTarget<T,
 
 /** `.tween`'s options where the items are targets, each moved by its own tween. No options
  *  fit where they are not. */
-export type StaggerItemTweenOptions<TItem> = [TItem] extends [Target<infer T>]
-  ? [Target<T>] extends [TargetsIn<TItem>] ? StaggerTargetTweenOptions<T, TItem> : never
+export type StaggerItemTweenOptions<TItem> = [TItem] extends [Target<infer T, string>]
+  ? [Target<T, string>] extends [TargetsIn<TItem>] ? StaggerTargetTweenOptions<T, TItem> : never
   : never;
 
 /** `.spring`'s options where the items are targets, as {@link StaggerItemTweenOptions}. */
-export type StaggerItemSpringOptions<TItem> = [TItem] extends [Target<infer T>]
-  ? [Target<T>] extends [TargetsIn<TItem>] ? StaggerTargetSpringOptions<T, TItem> : never
+export type StaggerItemSpringOptions<TItem> = [TItem] extends [Target<infer T, string>]
+  ? [Target<T, string>] extends [TargetsIn<TItem>] ? StaggerTargetSpringOptions<T, TItem> : never
   : never;
 
 /** The members of `TItem` that are targets: `never` where none is. */
-export type TargetsIn<TItem> = TItem extends Target<infer T> ? Target<T> : never;
+export type TargetsIn<TItem> = TItem extends Target<infer T, string> ? Target<T, string> : never;
 
 /** `O` where no item can be a target, else `never`: a target item is moved by its animation, so
  *  the `onTick` forms that type their values apart from the items' do not apply. An item type a
  *  target fits, such as `unknown` or `object`, may hide one. */
 export type OffTargets<TItem, O> = [
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  TItem extends Target<any> ? TItem : Target<any> extends TItem ? TItem : never,
+  TItem extends Target<any, string> ? TItem : Target<any, string> extends TItem ? TItem : never,
 ] extends [never] ? O : never;
 
 /** Narrows a builder method's target options to the call that names its `target`. */

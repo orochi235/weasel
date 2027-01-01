@@ -256,7 +256,7 @@ export function discards(s: TargetState): boolean {
 }
 
 /** Whether `x` is a target `createTarget` made. */
-export function isTarget(x: unknown): x is Target<unknown> {
+export function isTarget(x: unknown): x is Target<unknown, string> {
   return typeof x === 'object' && x !== null && states.has(x);
 }
 

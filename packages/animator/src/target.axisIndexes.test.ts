@@ -104,6 +104,12 @@ describe('target.axisIndexes: names its type carries', () => {
       axes: { count: 2, names: ['arm.x', 'arm.y'], to: (v: { a: number; b: number }) => [v.a, v.b], from: (n) => ({ a: n[0]!, b: n[1]! }) },
     });
     expect(joint.axisIndexes(['arm'])).toEqual([0, 1]);
+    const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+    animator.tween({ target: joint, to: { a: 2, b: 3 }, ms: 100 });
+    animator.spring({ target: point, to: [1, 2] });
+    animator.decay({ target: fade, velocity: 2 });
+    expect(joint.committed()).toEqual({ a: 2, b: 3 });
+    animator.cancelAll();
     // @ts-expect-error custom names replace the fields'
     expect(() => joint.axisIndexes(['a'])).toThrow();
   });
