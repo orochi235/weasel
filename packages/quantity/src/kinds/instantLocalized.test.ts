@@ -205,7 +205,7 @@ describe('an instant written in a calendar other than the Gregorian', () => {
   it('reads back historical dates across Japanese eras', () => {
     const display = instant({ fields: { dateStyle: 'long' }, timeZone: 'UTC' });
     const options = { locale: 'ja-JP-u-ca-japanese', unit: 'ms' };
-    for (const date of ['1510-07-01', '1653-07-01', '1795-07-01', '1865-06-01']) {
+    for (const date of ['1510-07-01', '1653-07-01', '1795-07-01', '1864-07-01', '1865-06-01']) {
       const value = Date.parse(date);
       const text = present(tag(value, display, 'ms'), undefined, options).text;
       expect(parseAs(text, display, options), text).toBe(value);

@@ -131,6 +131,40 @@ describe('createSnap3dDep: a 3D move', () => {
       expect(past.pose.position.z).toBeCloseTo(stopped.z, 6);
     });
 
+    it('tries another snap when the nearest target would move the anchor past its depth limit', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const to = { x: move.press.x, y: move.press.y - 200 };
+      const stopped = move.landed(to).position;
+      const source: SnapSource<Vec3> = {
+        id: 'near-side', roles: ['geometry'],
+        *collect(q) {
+          const probe = q.probes.find(({ id }) => id === 'corner:4')!;
+          for (const dz of [-0.02, 0.08]) {
+            yield { probe: probe.id, locus: { at: { ...probe.at, z: probe.at.z + dz }, dirs: [] } };
+          }
+        },
+      };
+      const { out, pose } = sessionPose(world, ids[0]!, move.press, to, [source]);
+      expect(out.held).toBe(true);
+      expect(pose.position.z).toBeCloseTo(stopped.z + 0.08, 5);
+    });
+
+    it('releases a clipped corner target even when the anchor could reach the landing', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const stopped = move.landed({ x: move.press.x, y: move.press.y - 200 }).position;
+      const pointer = move.pointerFor({ x: 0, y: 0, z: stopped.z + 0.24 });
+      const source: SnapSource<Vec3> = {
+        id: 'far-corner', roles: ['geometry'],
+        *collect(q) {
+          const probe = q.probes.find(({ id }) => id === 'corner:0')!;
+          yield { probe: probe.id, locus: { at: { ...probe.at, z: probe.at.z + 0.03 }, dirs: [] } };
+        },
+      };
+      expect(sessionPose(world, ids[0]!, move.press, pointer, [source]).out.held).toBe(false);
+    });
+
     it('keeps a required snap past the far plane', () => {
       const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
       const move = moveOf(world, ids[0]!);
@@ -619,6 +653,20 @@ describe('createSnap3dDep: a required plane the gesture runs along', () => {
     expect(out.marks.map((m) => m.kind === 'point' && m.glyph)).toEqual(glyphs);
     expect(cast(world.viewport(), out.point, 0).x).toBeCloseTo(1, 6);
   });
+});
+
+it('can snap to perpendicular rails after six zero-thickness parallels', () => {
+  const rails = Array.from({ length: 6 }, (_, i) =>
+    pose3({ x: 0, y: 0, z: 0.01 * (i + 1) }, { x: 4, y: 0, z: 0 }));
+  rails.push(pose3({ x: 0.2, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }));
+  const { world } = worldOf(rails);
+  const vp = world.viewport();
+  const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+  const out = createSnap3dDep(world, { sources: [boxSnapSource(world)], reachPx: 20 })
+    .begin({ gesture: 'point', press }).at(press, FREE);
+  const at = cast(vp, out.point, 0);
+  expect(at.x).toBeCloseTo(0.2, 6);
+  expect(at.z).toBeCloseTo(0.01, 6);
 });
 
 it('reads a view layer gate during a gesture even when the view has no LOD record', () => {
