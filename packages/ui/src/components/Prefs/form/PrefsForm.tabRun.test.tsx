@@ -44,6 +44,8 @@ describe('the open tab stays, with its drafts, while a condition hides the first
     ['on a rail page', strip({ page: { name: 'Page', as: 'page', children: tabs } }), 'rail'],
     ['in a fragment in a section', strip({ s: { name: 'Section', as: 'section', children: { f: { name: 'F', as: 'fragment', children: tabs } } } }), 'list'],
     ['in an object leaf', strip({ box: object(sections) }), 'list'],
+    ['in a dotted object field', strip({ box: { ...object(sections), children: { 'nib.shape': object(sections) } } }), 'list'],
+    ['in a dotted map entry', strip({ boxes: { kind: 'map', name: 'Boxes', description: '', default: { 'build.local': {} }, item: object(sections) } as PrefLeaf }), 'list'],
     ['in a section of an object leaf', strip({ box: object({ look: { name: 'Look', members: sections } }) }), 'list'],
     ['in an entry of a list', strip({ boxes: { kind: 'list', name: 'Boxes', description: '', default: [{}], item: object(sections) } as PrefLeaf }), 'list'],
     ['in a variant of a union', strip({ shape: { kind: 'union', name: 'Shape', description: '', tag: 'type', default: { type: 'box' }, variants: { box: object(sections) } } as PrefLeaf }), 'list'],
