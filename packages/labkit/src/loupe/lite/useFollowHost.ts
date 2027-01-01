@@ -2,9 +2,9 @@ import { useCommittedElement, useLatest, useVisibleRaf } from '@weasel-js/react'
 import { deepEqual } from '@weasel-js/registry';
 import { contentBoxOf, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
-import type { HostPointer } from './hostLoupe';
 import { labBodyOf } from '../../lab/labBody';
 import { watchMoves } from '../watchMoves';
+import type { HostPointer } from './hostLoupe';
 import { carriedFrom, litePortalHost } from './liteSeat';
 
 function readPlacement(host: HTMLElement) {

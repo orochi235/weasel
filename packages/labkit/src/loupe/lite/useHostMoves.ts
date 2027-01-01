@@ -1,8 +1,8 @@
 import { useCommittedElement, useLatest } from '@weasel-js/react';
 import { type RefObject, useContext, useEffect } from 'react';
 import { LabContext } from '../../lab/LabContext';
-import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { Remeasurable } from '../lens/useLensRemeasure';
+import { LensRegionsContext } from '../regions/lensRegionContext';
 import { watchBeneath } from '../watchBeneath';
 import { watchMoves } from '../watchMoves';
 
