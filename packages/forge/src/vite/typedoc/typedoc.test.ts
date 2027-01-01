@@ -351,6 +351,20 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(unknown.props.get('label')).toEqual({ description: 'A number.' });
   });
 
+  it.each([
+    ['union', 'Pick', ['label']],
+    ['union', 'Omit', ['onClick']],
+    ['intersection', 'Pick', ['onClick', 'label']],
+    ['intersection', 'Omit', []],
+  ])('uses the keys of a %s alias in %s', (kind, utility, names) => {
+    const keys = alias(250, 'Keys', {
+      type: kind,
+      types: [object(251, [prop(252, 'label', 'Label.')]), object(253, [prop(254, 'label', 'Label.'), prop(255, 'onClick', 'Click.')])],
+    });
+    const props = react(utility, to(100, 'ButtonProps'), { type: 'typeOperator', operator: 'keyof', target: to(250, 'Keys') });
+    expect([...readTypedoc(project(keys, fn(300, props)), 0).component('Thing', FILE)!.props.keys()]).toEqual(names);
+  });
+
   it("reads a ref handle an Omit drops as no handle of the component's", () => {
     const focusOn = (id: number, name: string, text: string): TdReflection => ({
       id,

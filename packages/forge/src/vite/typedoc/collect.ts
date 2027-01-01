@@ -203,6 +203,13 @@ export function membersOf(index: TdIndex, type: TdType | undefined, members: Map
 /** The names of the members a project interface, class or object type declares; undefined for any other type. */
 function namesOf(index: TdIndex, type: TdType | undefined, depth = 0): Set<string> | undefined {
   if (depth > 32) return undefined;
+  if (type?.type === 'union' || type?.type === 'intersection') {
+    const parts = (type.types ?? []).map((part) => namesOf(index, part, depth + 1));
+    const [first, ...rest] = parts;
+    if (!first || rest.some((part) => part === undefined)) return undefined;
+    if (type.type === 'intersection') return new Set(parts.flatMap((part) => part ? [...part] : []));
+    return new Set([...first].filter((key) => rest.every((part) => part?.has(key))));
+  }
   if (type?.type === 'reflection') return new Set((type.declaration?.children ?? []).map((child) => child.name));
   const declared = type && inProject(index, type);
   if (!declared) return undefined;
