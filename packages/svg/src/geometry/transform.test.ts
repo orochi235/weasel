@@ -148,8 +148,8 @@ it('writes nearly dependent invertible matrix columns without making them singul
 });
 
 
-it('preserves invertibility across matrices with nearly parallel columns', () => {
-  fc.assert(fc.property(
+it('preserves invertibility across matrices with nearly parallel columns', async () => {
+  await fc.assert(fc.property(
     fc.integer({ min: 1, max: 100 }),
     fc.integer({ min: 1, max: 100 }),
     fc.integer({ min: 1, max: 8 }),
