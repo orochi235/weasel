@@ -86,6 +86,21 @@ describe('sceneDependentsOf', () => {
     expect([...sceneDependentsOf(s, a)].sort()).toEqual([edge, label].sort());
   });
 
+  it('finds dependents before their source arrives and after it is removed', () => {
+    const s = scene();
+    const source = asNodeId('later');
+    const mark = { kind: 'mark', layer: 'main', pose: box, data: {} } as const;
+    const reader = s.add({ ...mark, dependsOn: [source] });
+    const downstream = s.add({ ...mark, dependsOn: [reader] });
+    expect(sceneDependentsOf(s, source)).toEqual([reader, downstream]);
+    expect(sceneDependentsOf(s, asNodeId('unreferenced'))).toEqual([]);
+
+    s.add({ ...mark, id: source });
+    s.remove(source, { keep: [reader] });
+    expect(s.get(source)).toBeUndefined();
+    expect(sceneDependentsOf(s, source)).toEqual([reader, downstream]);
+  });
+
   it('leaves out what derives from a node inside it', () => {
     const s = scene();
     const g = s.add({ kind: 'group', layer: 'main', pose: box, data: {} });
