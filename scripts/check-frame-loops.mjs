@@ -29,6 +29,7 @@ const ALLOWED = new Map([
   ['packages/ui/src/components/Along/runText.ts', 'not a loop: a burst of style and size changes no mutation reports redraws the curved label copies once, one frame later'],
   ['packages/ui/src/components/Slider/ReadoutsBelow.tsx', 'not a loop: a readout that resized restaggers its row one frame later, since writing the row\'s height inside the observer is a ResizeObserver loop'],
   ['packages/labkit/src/lab/still.ts', 'not a loop: a still waits a bounded number of frames after its fonts settle before announcing it painted'],
+  ['packages/labkit/src/loupe/watchBeneath.ts', 'not a loop: a burst of moves among the registered regions remeasures the lens once, one frame later'],
   ['packages/forge/src/vite/watchProbe.ts', ['not a frame loop: the dev server rewrites a probe file in its Node process until the file watcher reports it or a deadline passes', 2]],
   ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 1]],
   ['packages/forge/src/vite/outsideWatch.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process looks for files added outside the vite root', 1]],
