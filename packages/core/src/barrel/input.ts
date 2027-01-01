@@ -110,5 +110,5 @@ export type {
   ColorOverride, ColorOverrideFn, ColorOverrideRegistry, EventTrack, HoldComposite, Keyframe, SampledTrack,
   TimelineHandle, TimelineTrack, Track, TrackFace, TrimEdge, TrimOverride, TrimOverrideRegistry,
 } from '@weasel-js/animator';
-export type { EventModifiers } from '@weasel-js/gestures';
+export type { EventModifiers, KeyOwnershipPress } from '@weasel-js/gestures';
 export type { KeyBindingEvent } from '@weasel-js/routing';

@@ -18,10 +18,11 @@ export interface ActionVariantOf<P> extends Omit<ActionVariant, 'params'> {
 
 /** A settings edit can omit siblings within a plain parameter group. Arrays and other values stay whole. */
 export type SettingsPatch<P> = {
-  [K in keyof P]?: PatchValue<P[K]>;
+  [K in keyof P]?: SettingsPatchValue<P[K]>;
 };
 
-type PatchValue<T> = T extends readonly unknown[] ? T : T extends Record<string, unknown> ? SettingsPatch<T> : T;
+/** One field of a {@link SettingsPatch}: a patch of a plain parameter group, and any other value whole. */
+export type SettingsPatchValue<T> = T extends readonly unknown[] ? T : T extends Record<string, unknown> ? SettingsPatch<T> : T;
 
 /** {@link ActionSettings} whose `params` makes a patch of `P`. */
 export interface ActionSettingsOf<P> extends Omit<ActionSettings, 'params'> {
@@ -35,21 +36,23 @@ export type PreviewParamsOf<P> = {
     : P[K];
 };
 
+/** An {@link ActionOf} offering `variants`, or neither form. */
+export type VariantActionOf<Id extends string, P> = ActionMembersOf<Id, P> & {
+  variants?: readonly ActionVariantOf<DescriptorParams<Id, P>>[];
+  settings?: undefined;
+};
+
+/** An {@link ActionOf} offering a `settings` form: what reads its params may be handed a {@link SettingsPatch}. */
+export type SettingsActionOf<Id extends string, P> = ActionMembersOf<Id, P, SettingsPatch<P>> & {
+  variants?: undefined;
+  settings: ActionSettingsOf<DescriptorSettingsParams<Id, P>>;
+};
+
 /**
  * An action descriptor for the id `Id`, every member that reads params reading `P`: its
  * `ActionParamSchema` entry, or an open record for an id the schema does not name. Each param may be absent where
  * the action reads them, since a palette passes none and a tuning lays only some.
  */
-type VariantActionOf<Id extends string, P> = ActionMembersOf<Id, P> & {
-  variants?: readonly ActionVariantOf<DescriptorParams<Id, P>>[];
-  settings?: undefined;
-};
-
-type SettingsActionOf<Id extends string, P> = ActionMembersOf<Id, P, SettingsPatch<P>> & {
-  variants?: undefined;
-  settings: ActionSettingsOf<DescriptorSettingsParams<Id, P>>;
-};
-
 export type ActionOf<Id extends string, P = ActionParamsOf<Id>> =
   VariantActionOf<Id, P> | SettingsActionOf<Id, P>;
 

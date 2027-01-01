@@ -19,8 +19,12 @@ export type CommandOptions<P = Record<string, unknown>> =
   | VariantCommandOptions<P>
   | SettingsCommandOptions<P>;
 
-type VariantCommandOptions<P, Write = P> = CommandBaseOptions<Write, P> & Extract<ActionForm<ActionVariantOf<Write>>, { settings?: undefined }>;
-type SettingsCommandOptions<P, Write = P, Patch = Write> = CommandBaseOptions<Write, SettingsPatch<P>> & {
+/** {@link CommandOptions} offering `variants`, or neither form. `P` is what its callbacks read, `Write` what its
+ *  variants and keys supply. */
+export type VariantCommandOptions<P, Write = P> = CommandBaseOptions<Write, P> & Extract<ActionForm<ActionVariantOf<Write>>, { settings?: undefined }>;
+/** {@link CommandOptions} offering a `settings` form, whose callbacks read a patch of `P`. `Write` is what its keys
+ *  supply, and `Patch` what the form does. */
+export type SettingsCommandOptions<P, Write = P, Patch = Write> = CommandBaseOptions<Write, SettingsPatch<P>> & {
   variants?: undefined;
   settings: CommandSettings<Patch>;
 };

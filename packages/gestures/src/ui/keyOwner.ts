@@ -6,7 +6,8 @@ import { fieldChord } from './fieldChord';
 import { inModalOver } from './modal';
 import { isApplePlatform } from './platform';
 
-type KeyOwnershipPress = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'target'>
+/** What the key-ownership checks read of a key press: a `KeyboardEvent`, or a record of one. */
+export type KeyOwnershipPress = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'target'>
   & Partial<Pick<KeyboardEvent, 'code' | 'composedPath' | 'getModifierState'>>;
 
 const originOf = (e: KeyOwnershipPress): EventTarget | null => e.composedPath?.()[0] ?? e.target;

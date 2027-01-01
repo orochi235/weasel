@@ -10,9 +10,12 @@ import type { ActionParamSchema } from '../../index';
 import type { BindingOptions } from './invoker';
 import { dynamicActionId, type DynamicActionId, type InvokeParams, type KnownActionId, type NoParams } from './actionIds';
 
-type KeyGestureSpec = Extract<GestureSpec, { kind: 'key' | 'keyHeld' }>;
-type WithoutKeyReach<Opts> = Omit<Opts, 'over' | 'inFields'> & { over?: undefined; inFields?: undefined };
+/** A gesture made by a key, pressed or held: one whose binding can say how far its key reaches. */
+export type KeyGestureSpec = Extract<GestureSpec, { kind: 'key' | 'keyHeld' }>;
+/** Binding options `Opts` without `over` and `inFields`, which only a {@link KeyGestureSpec} takes. */
+export type WithoutKeyReach<Opts> = Omit<Opts, 'over' | 'inFields'> & { over?: undefined; inFields?: undefined };
 
+/** A gesture with the binding options `Opts` it passes, `over` and `inFields` among them only for a key. */
 export type BoundSpec<Opts> =
   | { spec: KeyGestureSpec; opts?: Opts }
   | { spec: GestureSpec; opts?: WithoutKeyReach<Opts> };
