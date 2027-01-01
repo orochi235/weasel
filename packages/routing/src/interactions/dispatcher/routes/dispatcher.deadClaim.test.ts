@@ -61,10 +61,10 @@ describe('a press on an exclusive affordance with a keymap open', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('warns of a dead claim when no binding inside or outside the keymap takes it', () => {
+  it.each([true, false])('warns of a dead claim with outside bindings present: %s', (outside) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const owner = 'dead-claim-nobody';
-    const drag: Action = { id: 'drag', label: 'drag', invoker: { timing: 'ongoing', start: vi.fn() }, defaultBinding: { kind: 'drag' } };
+    const owner = `dead-claim-nobody-${outside}`;
+    const drag: Action = { id: 'drag', label: 'drag', invoker: { timing: 'ongoing', start: vi.fn() }, ...(outside ? { defaultBinding: { kind: 'drag' } as const } : {}) };
     const keymap: Contribution<never> = {
       id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'key', key: '2' }, actionId: 'drag' }],
     };
@@ -79,4 +79,28 @@ describe('a press on an exclusive affordance with a keymap open', () => {
     expect(warn).toHaveBeenCalledOnce();
     expect(warn.mock.calls[0]![0]).toContain(`exclusive claim by "${owner}"`);
   });
+});
+
+
+it('warns when the mode bars the only match for an exclusive claim', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const owner = 'dead-claim-ineligible';
+  const drag: Action = {
+    id: 'drag', label: 'drag', eligible: { mode: 'path-edit' }, invoker: { timing: 'ongoing', start: vi.fn() },
+    defaultBinding: { kind: 'drag', target: { kindOf: hitPredicate((h: unknown) => (h as { owner?: string }).owner === owner) } },
+  };
+  const ctx = makeCtx({
+    actions: makeRegistry([drag]),
+    getRuleCtx: () => ({
+      focused: true, selection: [], multiActive: false, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      action: { kind: null, id: null }, hover: null, zoom: 1, mode: 'normal',
+    }),
+  });
+  const press = {
+    kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods,
+    affordance: { kind: `layer:${owner}`, owner, strength: 'exclusive' },
+  } as InputEvent;
+  expect(createDispatcher().handleInput(press, ctx)).toBe('unhandled');
+  expect(warn).toHaveBeenCalledOnce();
+  expect(warn.mock.calls[0]![0]).toContain(`exclusive claim by "${owner}"`);
 });

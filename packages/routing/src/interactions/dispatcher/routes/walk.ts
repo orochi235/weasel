@@ -139,11 +139,11 @@ export function rank(
     unclaimed: () => {
       const { claimOwner: _passed, ...rest } = ranking;
       const barred = order((collectBarred ? outcome : match(true)).barred);
-      return { ...rest, ordered: barred, barred: [], matched: [], exclusive: false, deadClaim: false };
+      return { ...rest, ordered: barred, barred: [], matched: [], exclusive: false };
     },
     barred: outcome.barred,
     matched: outcome.matched,
-    deadClaim: outcome.deadClaim,
+    hasBindings: scoped.length > 0,
     ...(outcome.claimOwner !== undefined ? { claimOwner: outcome.claimOwner } : {}),
     actionMap,
     ruleCtx,
