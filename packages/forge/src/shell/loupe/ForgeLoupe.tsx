@@ -62,7 +62,7 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     const name = trials.find((t) => t.id === trialId)?.instrumentName;
     return instruments.find((i) => i.name === name)?.config ?? null;
   });
-  const onFrame = useFrameSchedule();
+  const onFrame = useFrameSchedule(bodyRef);
   const [live] = useState(() =>
     lenses
       ? createLiveSource(

@@ -90,7 +90,7 @@ function useStackRegion(
   value: CanvasStackContextValue,
 ): void {
   const regions = useContext(LensRegionsContext);
-  const onFrame = useFrameSchedule();
+  const onFrame = useFrameSchedule(element);
   const latest = useLatest(value);
   const sources = useMemo(() => {
     if (!regions) return null;

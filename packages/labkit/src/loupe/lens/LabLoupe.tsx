@@ -72,7 +72,7 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   const [scene] = useState(() => createParkedScene(lenses));
   const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
   const { focus, onFocusLens } = useLensFocus();
-  const onFrame = useFrameSchedule();
+  const onFrame = useFrameSchedule(bodyRef);
   const regions = useContext(LensRegionsContext) as LensRegions<null> | null;
   const lab = useContext(LabLoupeSwitchContext);
   const [clone] = useState(() => createCloneSource<null>({ onFrame }));
