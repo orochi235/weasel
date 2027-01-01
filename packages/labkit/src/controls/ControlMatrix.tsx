@@ -1,4 +1,5 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
+import { useFieldLocale } from '@weasel-js/ui';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import { slotShows } from '@weasel-js/ui/components/Field';
 import {
@@ -116,6 +117,7 @@ export function ControlMatrix({
   twisty,
   ...appearance
 }: ControlMatrixProps): ReactElement {
+  const locale = useFieldLocale();
   const hintFor = inheritHint ?? firstColumnHint(columns[0]);
   const [openAt, setOpenAt] = useState<OpenAt | null>(null);
   // Read here rather than in the frame: a folded matrix draws no cell, so it holds no open one either.
@@ -146,6 +148,7 @@ export function ControlMatrix({
       : null;
   if (openAt && !live) setOpenAt(null);
   const scope: MatrixRowScope = {
+    locale,
     columns,
     schema,
     over,

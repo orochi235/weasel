@@ -1,7 +1,6 @@
 import { rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
 import { isBuiltinPref, isPrefLinearUnit, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
 import { qty, withUnit } from '@weasel-js/quantity';
-import { useFieldLocale } from '@weasel-js/ui';
 import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
@@ -91,6 +90,7 @@ function summaryOf(
 }
 
 export function MatrixCell({
+  locale,
   path,
   leaf,
   value,
@@ -104,6 +104,7 @@ export function MatrixCell({
   setConfig: given,
   onOpen,
 }: {
+  locale: string;
   path: string;
   leaf: PrefLeaf;
   value: unknown;
@@ -124,7 +125,6 @@ export function MatrixCell({
   onOpen: (el: HTMLElement) => void;
 }) {
   const valueId = useId();
-  const locale = useFieldLocale();
   const { access, hold } = useCellHold(leaf, disabled);
   const writable = access.state === 'enabled';
   // Every write the cell makes goes through here, so a held cell makes none.

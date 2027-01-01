@@ -48,6 +48,7 @@ export function rowSpecsOf(
 
 /** What every row of one matrix reads: the schema and values, and how inheritance is drawn. */
 export interface MatrixRowScope {
+  locale: string;
   columns: readonly ControlMatrixColumn[];
   schema: ResolvedConfig;
   over: PrefGroup | PrefSection | undefined;
@@ -90,6 +91,7 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
         return (
           <FieldChoicesContext.Provider key={column.key} value={cell ? scope.fieldsOf(cell) : []}>
             <MatrixSlot
+              locale={scope.locale}
               cell={cell}
               shown={scope.visible(path)}
               value={cell && configValueAt(config, cell.at)}
