@@ -213,6 +213,38 @@ describe('the image cache closes the bitmaps it drops', () => {
     }
   });
 
+  it('detaches all evicted aliases before settling a load that notifies image-ready listeners', async () => {
+    const vector = 'shared.svg';
+    const alias = 'weasel-bitmap:elsewhere.1';
+    const shared = counted();
+    __setImageLoaderForTests(async (_src, size) => size ? new Promise<ImageBitmap>(() => {}) : shared);
+    getImageBitmap(vector);
+    await flush();
+    adoptBitmapSrc(alias, shared);
+    const dropped = counted();
+    const droppedName = bitmapSrc(dropped);
+    await load('dropped', dropped);
+    getImageBitmap(vector, { width: 4, height: 4 });
+    releaseImage('dropped');
+    expect(getImageBitmap(droppedName)).toBe(dropped);
+
+    const fresh = counted();
+    const unsubscribe = subscribeImageReady(() => {
+      if (getImageBitmap(droppedName) !== undefined) return;
+      unsubscribe();
+      adoptBitmapSrc(alias, fresh);
+    });
+    try {
+      setImageCacheBudget(BUDGET_FOR_ONE);
+      await load('first-pressure', counted());
+      await load('second-pressure', counted());
+      expect(getImageBitmap(alias)).toBe(fresh);
+      expect(fresh.closes).toBe(0);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it.each([false, true])('keeps runtime names live when aliases are evicted with hold %s', async (held) => {
     setImageCacheBudget(BUDGET_FOR_ONE);
     const shared = counted();

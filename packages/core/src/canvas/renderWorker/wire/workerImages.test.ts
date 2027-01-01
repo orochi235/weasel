@@ -17,7 +17,7 @@ describe('answerImage', () => {
     expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, error: expect.any(String) });
   });
 
-  it('answers the worker's size independently of the page texture limit', async () => {
+  it('answers the requested worker size independently of the page texture limit', async () => {
     const fake = (size?: ImageRasterSize) => ({ width: size?.width ?? 2000, height: size?.height ?? 200, close() {} }) as ImageBitmap;
     __setImageLoaderForTests(async (_src, size) => fake(size));
     vi.stubGlobal('createImageBitmap', async (b: ImageBitmap) => b);
