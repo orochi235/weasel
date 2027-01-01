@@ -13041,3 +13041,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the fixer's call): a graph can take a released definition again. A definition may supply an
   `attach` hook to restore resources that its `dispose` released, paired with one disposal per attachment.
   Making a released definition single-use was the alternative.
+
+## Audio graph endpoint ownership
+
+- 2027-01-01 (the fixer's call): an input or output node belongs to one graph definition or insert slot
+  at a time, including during its fade. Reusing a node in several ports of the same definition is allowed.
+  Sharing one node between routes was the alternative.

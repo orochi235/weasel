@@ -29,7 +29,7 @@ export function replaceDef(
   ms: number,
   hooks: ReplaceHooks,
 ): void {
-  const { ins, inFaders, outFader } = attachFaders(ctx, timers, next, w.ins, w.out);
+  const { ins, inFaders, outFader } = attachFaders(ctx, timers, w.id, next, w.ins, w.out);
 
   const old: Outgoing = { run: w.run, faders: [...w.inFaders.values(), w.outFader] };
   w.outgoing.add(old);

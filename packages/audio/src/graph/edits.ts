@@ -4,7 +4,7 @@ import { blocked, drop, findLive, logical, reaches, touches, type Edge } from '.
 import { createFader } from './fader';
 import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
-import { checkAttach, checkFree, held } from './claims';
+import { held } from './claims';
 import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
 import { checkedRamp, viewNode, type GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
@@ -47,7 +47,7 @@ function viewOf(
     context: ctx,
     held,
     inHook,
-    nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def))])),
+    nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def), w.ins.keys())])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
     fade: fadeMs,
     closing,
@@ -140,8 +140,6 @@ export function createEdits(deps: EditsDeps) {
       [...nodes.values(), ...leaving].some((w) => w.outgoing.size > 0),
     add(id: string, def: GraphNodeDef): void {
       if (nodes.has(id)) throw duplicateNode(id);
-      checkFree(id, def);
-      checkAttach(ctx, id, def);
       const w = createWrapper(ctx, timers, id, def);
       nodes.set(id, w);
       deps.onAdd(w);
@@ -160,8 +158,6 @@ export function createEdits(deps: EditsDeps) {
     /** Crossfade `id` into `def`; edges into a port `def` lacks close with it. */
     replace(id: string, def: GraphNodeDef): void {
       const w = live(id);
-      checkFree(id, def);
-      checkAttach(ctx, id, def);
       try {
         replaceDef(ctx, timers, w, def, fade(), {
           start: () => deps.onAdd(w),

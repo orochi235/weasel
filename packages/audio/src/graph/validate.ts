@@ -1,6 +1,7 @@
 import { hasOwnKey } from '@weasel-js/registry';
+import { endpointOwners } from '../endpointClaims';
 import { checkParam } from '../param';
-import { checkAttach } from './claims';
+import { checkAttach, endpointNodes, endpointsOf, nodeInUse } from './claims';
 import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from './errors';
 import { reaches } from './edges';
 import type { GraphNodeDef, GraphPatch, GraphTarget } from './types';
@@ -47,8 +48,10 @@ export interface GraphView {
   readonly closing: ReadonlySet<string>;
 }
 
-export const viewNode = (def: GraphNodeDef, outgoing: readonly GraphNodeDef[] = []): ViewNode => ({
-  ports: new Set(Object.keys(def.inputs)),
+export const viewNode = (
+  def: GraphNodeDef, outgoing: readonly GraphNodeDef[], ports: Iterable<string>,
+): ViewNode => ({
+  ports: new Set(ports),
   params: def.params,
   def,
   outgoing,
@@ -67,15 +70,26 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
   const closing = new Set(view.closing);
   const instant = view.fade === 0;
   // Defs this batch takes, and held defs it releases synchronously, as the methods called one by one would.
-  const taken = new Set<GraphNodeDef>();
+  const taken = new Map<GraphNodeDef, ReturnType<typeof endpointsOf>>();
+  const takenNodes = new Map<AudioNode, GraphNodeDef>();
   const freed = new Set<GraphNodeDef>();
-  const take = (id: string, def: GraphNodeDef): void => {
+  const take = (id: string, def: GraphNodeDef): ReturnType<typeof endpointsOf> => {
     if (taken.has(def) || (view.held(def) && !freed.has(def))) throw defInUse(id);
-    checkAttach(view.context, id, def);
-    taken.add(def);
+    const endpoints = endpointsOf(def);
+    checkAttach(view.context, id, endpoints);
+    const nodes = endpointNodes(endpoints);
+    for (const node of nodes) {
+      const owner = endpointOwners.get(node);
+      if (takenNodes.has(node) || (owner && !freed.has(owner as GraphNodeDef))) throw nodeInUse(id);
+    }
+    for (const node of nodes) takenNodes.set(node, def);
+    taken.set(def, endpoints);
+    return endpoints;
   };
   const free = (def: GraphNodeDef): void => {
     if (view.inHook?.has(def)) return;
+    const endpoints = taken.get(def);
+    if (endpoints) for (const node of endpointNodes(endpoints)) takenNodes.delete(node);
     taken.delete(def);
     freed.add(def);
   };
@@ -99,11 +113,12 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
 
   for (const p of patches) {
     switch (p.kind) {
-      case 'add':
+      case 'add': {
         if (nodes.has(p.id)) throw duplicateNode(p.id);
-        take(p.id, p.def);
-        nodes.set(p.id, viewNode(p.def));
+        const endpoints = take(p.id, p.def);
+        nodes.set(p.id, viewNode(p.def, [], endpoints.inputs.keys()));
         break;
+      }
       case 'remove': {
         const n = nodes.get(p.id);
         if (!n) break;
@@ -118,9 +133,9 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
       }
       case 'replace': {
         const was = live(p.id);
-        take(p.id, p.def);
+        const endpoints = take(p.id, p.def);
         if (instant) free(was.def);
-        const n = viewNode(p.def, instant ? was.outgoing : [...was.outgoing, was.def]);
+        const n = viewNode(p.def, instant ? was.outgoing : [...was.outgoing, was.def], endpoints.inputs.keys());
         nodes.set(p.id, n);
         close((e) => e.to === p.id && !n.ports.has(e.port));
         break;

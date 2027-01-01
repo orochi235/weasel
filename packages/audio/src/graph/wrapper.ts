@@ -1,6 +1,7 @@
 import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from '../analyser';
 import type { Timers } from '../audioTime';
-import { claim, unclaim } from './claims';
+import { endpointOwners } from '../endpointClaims';
+import { checkAttach, checkFree, claim, endpointNodes, endpointsOf, nodeInUse, unclaim } from './claims';
 import { createFader, type Fader } from './fader';
 import { createRun, releaseRun, runEach, startRun, type Run } from './run';
 import type { GraphNodeDef } from './types';
@@ -47,10 +48,10 @@ export interface DefFaders {
  * `out`. All or nothing: if any fails, the ones built are cut, the new gains disconnected, and the error rethrown,
  * so the caller changes nothing until this returns.
  */
-export function buildFaders(
+function buildFaders(
   ctx: BaseAudioContext,
   timers: Timers,
-  def: GraphNodeDef,
+  endpoints: ReturnType<typeof endpointsOf>,
   ins: ReadonlyMap<string, GainNode>,
   out: GainNode,
 ): DefFaders {
@@ -59,18 +60,18 @@ export function buildFaders(
   const nextIns = new Map<string, GainNode>();
   const inFaders = new Map<string, Fader>();
   try {
-    for (const port of Object.keys(def.inputs)) {
+    for (const [port, input] of endpoints.inputs) {
       let gain = ins.get(port);
       if (!gain) {
         gain = ctx.createGain();
         fresh.push(gain);
       }
       nextIns.set(port, gain);
-      const fader = createFader(ctx, timers, gain, def.inputs[port]);
+      const fader = createFader(ctx, timers, gain, input);
       made.push(fader);
       inFaders.set(port, fader);
     }
-    return { ins: nextIns, inFaders, outFader: createFader(ctx, timers, def.output, out) };
+    return { ins: nextIns, inFaders, outFader: createFader(ctx, timers, endpoints.output, out) };
   } catch (error) {
     for (const f of made) f.cut();
     for (const g of fresh) g.disconnect();
@@ -82,12 +83,19 @@ export function buildFaders(
 export function attachFaders(
   ctx: BaseAudioContext,
   timers: Timers,
+  id: string,
   def: GraphNodeDef,
   ins: ReadonlyMap<string, GainNode>,
   out: GainNode,
 ): DefFaders {
-  const faders = buildFaders(ctx, timers, def, ins, out);
-  claim(def);
+  checkFree(id, def);
+  const endpoints = endpointsOf(def);
+  checkAttach(ctx, id, endpoints);
+  for (const node of endpointNodes(endpoints)) {
+    if (endpointOwners.has(node)) throw nodeInUse(id);
+  }
+  const faders = buildFaders(ctx, timers, endpoints, ins, out);
+  claim(def, endpoints);
   try {
     def.attach?.();
     return faders;
@@ -110,7 +118,7 @@ export function createWrapper(
   def: GraphNodeDef,
 ): NodeWrapper {
   const out = ctx.createGain();
-  const { ins, inFaders, outFader } = attachFaders(ctx, timers, def, new Map(), out);
+  const { ins, inFaders, outFader } = attachFaders(ctx, timers, id, def, new Map(), out);
   for (const f of inFaders.values()) f.open(0);
   outFader.open(0);
   return { id, run: createRun(def), ins, inFaders, out, outFader, taps: new Set(), outgoing: new Set() };
