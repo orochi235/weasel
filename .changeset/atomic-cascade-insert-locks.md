@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 History restores locked groups with their children and can undo an insertion that added locked nodes.

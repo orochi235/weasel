@@ -4,7 +4,9 @@ const closedFill = new WeakMap<PolygonPath, PolygonPath | null>();
 
 /** The contours a path fills, with the original winding rule. */
 export function paintedFillPath(path: Path): Path | null {
-  if (path.kind === 'rect' || fillsOpenSubpaths(path)) return path;
+  if (path.kind === 'rect') return path;
+  if (path.commands.length === 0) return null;
+  if (fillsOpenSubpaths(path)) return path;
   const held = closedFill.get(path);
   if (held !== undefined) return held;
   const subpaths = splitSubpaths(path);

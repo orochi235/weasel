@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 Undo restores deleted nodes to their captured parent and before any following sibling already present.
