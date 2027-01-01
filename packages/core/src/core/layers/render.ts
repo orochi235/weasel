@@ -104,6 +104,8 @@ function walkLayers<TData>(
   const bracketed = new Set<LayerGroup>();
   let run: { group: LayerGroup; children: DrawCommand[]; buildMs: number; draws: boolean; members?: LayerDrawSpan["members"] } | null = null;
 
+  let deferred: LayerDrawSpan[] | undefined;
+
   const closeRun = () => {
     if (!run) return;
     const { group } = run;
@@ -111,6 +113,13 @@ function walkLayers<TData>(
     const t0 = spans ? clockMs() : 0;
     if (run.draws) for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error }))) out.push(c);
     spans?.push({ id: run.group.id, start, end: out.length, buildMs: run.buildMs + clockMs() - t0, members: run.members });
+    if (deferred && spans) {
+      for (const span of deferred) {
+        span.start = span.end = out.length;
+        spans.push(span);
+      }
+      deferred = undefined;
+    }
     run = null;
   };
 
@@ -122,7 +131,11 @@ function walkLayers<TData>(
     const composite = group?.composite;
     const draws = cmds != null && (cmds.length > 0 || (composite && isOwnComposite(composite) && !leavesUncovered(composite)));
     if (!draws && (!spans || !group || (run && run.group !== group))) {
-      spans?.push({ id: layer.id, start: out.length, end: out.length, buildMs });
+      if (spans) {
+        const span = { id: layer.id, start: out.length, end: out.length, buildMs };
+        if (run) (deferred ??= []).push(span);
+        else spans.push(span);
+      }
       continue;
     }
     if (run && run.group !== group) closeRun();
