@@ -86,7 +86,8 @@ interface Region {
   document: () => Document | undefined;
 }
 
-const REGIONS = new WeakMap<ToastQueue, Region[]>();
+/** The regions mounted on a queue, in mount order. */
+const regionsOf = createPart((_queue: ToastQueue): Region[] => []);
 const warnedTwice = new WeakSet<ToastQueue>();
 // A queue's record of the last bad `toast.ttlMs` warned of, so a value that keeps changing holds one entry, not one
 // per value.
@@ -94,7 +95,7 @@ const ttlWarningOf = createPart((_queue: ToastQueue): { last?: number } => ({}))
 
 /** What the latest region on `queue` reads for `toast.ttlMs`, or the constant where it reads nothing usable. */
 function defaultTtl(queue: ToastQueue): number {
-  const read = REGIONS.get(queue)?.at(-1)?.ttl();
+  const read = regionsOf(queue).at(-1)?.ttl();
   if (read === undefined) return DEFAULT_TTL_MS;
   if (read > 0) return read;
   const warned = ttlWarningOf(queue);
@@ -113,8 +114,7 @@ function defaultTtl(queue: ToastQueue): number {
  */
 export function holdRegion(queue: ToastQueue, ttl: Region['ttl'], document: Region['document']): () => void {
   const region = { ttl, document };
-  const readers = REGIONS.get(queue) ?? [];
-  REGIONS.set(queue, readers);
+  const readers = regionsOf(queue);
   readers.push(region);
   if (readers.length > 1 && isDev() && !warnedTwice.has(queue)) {
     warnedTwice.add(queue);
@@ -144,7 +144,7 @@ export class ToastQueue {
       new UNSTABLE_ToastQueue<ToastContent>({
         maxVisibleToasts: 5,
         // With no region drawing the queue there is nothing to animate, and a transition would skip any other one.
-        wrapUpdate: (fn) => viewTransitionWrapUpdate(REGIONS.get(this)?.at(-1)?.document(), fn),
+        wrapUpdate: (fn) => viewTransitionWrapUpdate(regionsOf(this).at(-1)?.document(), fn),
       }),
     );
   }
