@@ -12751,3 +12751,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2653): Merge unites trims only when their surviving fill and stroke match.
   Bounds-relative paint must also share its placement.
+
+- 2027-01-01 (scour fix 2653): Boolean pieces keep a source's bounds-relative paint where the source drew it.
+  Preview and commit both express the paint on the new path's bounds in the original drawing frame.

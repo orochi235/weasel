@@ -2,6 +2,7 @@ import type { Path } from '@weasel-js/geom';
 import { locateChild, dispatchApplyBatch } from '@weasel-js/core';
 import type { Op, NodeId } from '@weasel-js/core';
 import type { BooleanEntry, BooleanOp, BooleansAdapter } from './booleans';
+import { paintForPiece } from './piecePaint';
 import * as coreOps from '@weasel-js/core/ops';
 
 /**
@@ -48,8 +49,8 @@ export function commitPieces(
   const slots = entries.map((entry) => locateChild(adapter, entry.id) ?? undefined);
   const made = pieces.map((piece, i) => {
     const index = pieceIndices[i]!;
-    const { id, operand } = entries[index]!;
-    return { node: adapter.createPathNode(piece.path, piece.producedBy, id, operand.paint), index };
+    const entry = entries[index]!;
+    return { node: adapter.createPathNode(piece.path, piece.producedBy, entry.id, paintForPiece(adapter, entry, piece.path)), index };
   });
   const newNodes = made.map((m) => m.node);
   const offsets = new Map<number, number>();

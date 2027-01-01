@@ -9,6 +9,7 @@ import { paintKey, resolveFill, resolveStroke, strokeKey } from '@weasel-js/pain
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';
 import { booleanPieces, type ResultPiece } from './pieces';
+import { paintForPiece } from './piecePaint';
 import { commitPieces, type NodeReplaceCommit } from './commit';
 
 declare module '@weasel-js/routing' {
@@ -189,7 +190,7 @@ function planBooleanOp(
     const placement = relative
       ? [boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path), adapter.getStrokeFrame?.(id) ?? null]
       : null;
-    return JSON.stringify([paintKey(fill?.paint), fill?.rule ?? 'nonzero', lineKey, placement]);
+    return JSON.stringify([paintKey(fill?.paint), lineKey, placement]);
   };
   const pieces = booleanPieces(op, entries.map((e) => e.operand.path), wornPaintKey);
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };
@@ -210,8 +211,9 @@ export function previewBooleanOp(
   return {
     kind: 'pieces',
     pieces: plan.pieces.map((piece) => {
-      const { id, operand } = plan.entries[piece.source]!;
-      return operand.paint ? { path: piece.path, sourceId: id, paint: operand.paint } : { path: piece.path, sourceId: id };
+      const entry = plan.entries[piece.source]!;
+      const paint = paintForPiece(adapter, entry, piece.path);
+      return paint ? { path: piece.path, sourceId: entry.id, paint } : { path: piece.path, sourceId: entry.id };
     }),
   };
 }

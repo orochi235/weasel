@@ -167,3 +167,5 @@ export {
   type ClipboardFlavors, type PastedItems, type UseClipboardOptions, type UseClipboardOpsOptions,
   type UseClipboardOpsReturn,
 } from './clipboard';
+
+export { paintOnBox } from './booleans/piecePaint';
