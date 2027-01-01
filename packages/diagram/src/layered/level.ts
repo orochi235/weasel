@@ -78,8 +78,11 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
     const target = toCluster?.cluster ?? graph.node(to);
     if (from === to || !a || !b || !source || !target) continue;
     if (!overlaps(spanOf(a, axes.rank), spanOf(b, axes.rank)) || overlaps(spanOf(a, axes.cross), spanOf(b, axes.cross))) continue;
-    const others = [...boxes].flatMap(([id, box]) =>
-      id === from || id === to || fromCluster?.cluster.members.includes(id) || toCluster?.cluster.members.includes(id) ? [] : [box]);
+    const others: Bounds[] = [];
+    for (const [id, box] of boxes) {
+      if (id === from || id === to || fromCluster?.cluster.members.includes(id) || toCluster?.cluster.members.includes(id)) continue;
+      others.push(box);
+    }
     for (const { cluster, box } of clusters) {
       if (cluster.id === from || cluster.id === to || cluster.members.includes(from) || cluster.members.includes(to)) continue;
       if (fromCluster?.cluster.members.includes(cluster.id) || toCluster?.cluster.members.includes(cluster.id)) continue;
@@ -162,12 +165,14 @@ function leaves(port: PlacedPort, next: Vec2, box: Bounds): boolean {
 
 function clearRoute(start: PlacedPort, end: PlacedPort, bends: readonly Vec2[], a: Bounds, b: Bounds, others: readonly Bounds[]): boolean {
   const points = [start.point, ...bends, end.point];
-  return points.slice(1).every((p, i) => {
+  for (let i = 0; i < points.length - 1; i++) {
     const prev = points[i]!;
-    const startClear = i === 0 ? leaves(start, p, a) : !entersBox(prev, p, a);
-    const endClear = i === bends.length ? leaves(end, prev, b) : !entersBox(prev, p, b);
-    return startClear && endClear && !others.some((o) => entersBox(prev, p, o));
-  });
+    const p = points[i + 1]!;
+    if (i === 0 ? !leaves(start, p, a) : entersBox(prev, p, a)) return false;
+    if (i === bends.length ? !leaves(end, prev, b) : entersBox(prev, p, b)) return false;
+    for (const box of others) if (entersBox(prev, p, box)) return false;
+  }
+  return true;
 }
 
 /**
