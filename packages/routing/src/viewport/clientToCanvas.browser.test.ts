@@ -150,10 +150,18 @@ it('maps the corner of a canvas mirrored by scaleX(-1) to its drawn right edge',
   expect(x).toBeCloseTo(190, 6);
 });
 
-it.each(['rotate(90deg)', 'skewX(24deg)', 'rotate(30deg) scaleX(-1)'])(
+// `left` keeps the whole drawn box inside the 414px viewport: a screenshot clips what runs past it.
+it.each([
+  ['rotate(90deg)', 160],
+  ['skewX(24deg)', 20],
+  ['rotate(30deg) scaleX(-1)', 320],
+] as const)(
   'maps the raster under %s to and from client coordinates',
-  async (transform) => {
-    const { frame, canvas } = mount(false, `left: 160px; top: 140px; transform: ${transform}`);
+  async (transform, left) => {
+    const { frame, canvas } = mount(false, `left: ${left}px; top: 140px; transform: ${transform}`);
+    const drawn = frame.getBoundingClientRect();
+    expect(drawn.left).toBeGreaterThanOrEqual(0);
+    expect(drawn.right).toBeLessThanOrEqual(window.innerWidth);
     const client = canvasToClient(canvas, 62, 42);
     const img = await shot(frame);
     expect(rgbAt(img, frame, client)).toSatisfy((rgb: number[]) => near(rgb, RED));
