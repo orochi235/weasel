@@ -119,8 +119,9 @@ const FLOAT_VECTORS: readonly (GpuUniformType | undefined)[] = [undefined, undef
 
 /** Whether the program declares `name` as a type a write as `type` cannot go to: an error in dev, and in production
  *  the write is skipped, as `setUniform`'s other shape errors are. */
-function refused(program: ShaderProgram, name: string, type: GpuUniformType | 'texture'): boolean {
-  const declared = program.uniformType?.(name);
+function refused(
+  program: ShaderProgram, name: string, type: GpuUniformType | 'texture', declared = program.uniformType?.(name),
+): boolean {
   if (declared === undefined || (type === 'texture' ? declared.startsWith('sampler') : uniformTypeAccepts(declared, type))) return false;
   if (isDev()) throw new TypeError(`weasel setUniform: "${name}" is declared ${declared}, so it cannot be written as ${type}`);
   return true;
@@ -163,7 +164,7 @@ function setUniformArray(
   }
   const n = UNIFORM_COMPONENTS[type];
   const written = typedArrayWriteType(value, type, n);
-  if (written && refused(program, name, written)) return false;
+  if (written && refused(program, name, written, type)) return false;
   if (value.length % n !== 0) {
     if (isDev()) {
       throw new TypeError(
