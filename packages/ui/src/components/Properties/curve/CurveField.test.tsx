@@ -267,6 +267,43 @@ describe('CurveField edits its flat values, judged from where each edit began', 
     expect(calls.filter((c) => c.startsWith('input')).at(-1)).toBe('input 0,0.25,1,0.75');
   });
 
+  it('ends the edit without restoring an anchor removed by the owner', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const field = (values: number[]) => (
+      <CurveField values={values} min={0} max={1} step={0.1} width={200} onInput={onInput} onChange={onChange} onCancel={onCancel} />
+    );
+    const { rerender } = render(field([0, 0, 0.5, 0.4, 1, 1]));
+    act(() => props().onInput([{ x: 0, y: 0 }, { x: 0.5, y: 0.65 }, { x: 1, y: 1 }]));
+    rerender(field([0, 0, 1, 1]));
+    act(() => props().onCancel());
+    expect(onInput.mock.calls).toEqual([[[0, 0, 0.5, 0.7, 1, 1]]]);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('keeps external changes to other anchors when the drag commits: %s', (commit) => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const field = (values: number[]) => (
+      <CurveField values={values} min={0} max={1} step={0.1} width={200} onInput={onInput} onChange={onChange} onCancel={onCancel} />
+    );
+    const { rerender } = render(field([0, 0, 0.2, 0.3, 0.5, 0.4, 1, 1]));
+    act(() => props().onInput([{ x: 0, y: 0 }, { x: 0.2, y: 0.3 }, { x: 0.5, y: 0.65 }, { x: 1, y: 1 }]));
+    rerender(field([0, 0, 0.5, 0.7, 1, 0.83]));
+    if (commit) {
+      act(() => props().onChange([{ x: 0, y: 0 }, { x: 0.5, y: 0.8 }, { x: 1, y: 0.83 }]));
+      expect(onChange).toHaveBeenCalledWith([0, 0, 0.5, 0.8, 1, 0.83]);
+      expect(onCancel).not.toHaveBeenCalled();
+    } else {
+      act(() => props().onCancel());
+      expect(onInput).toHaveBeenLastCalledWith([0, 0, 0.5, 0.4, 1, 0.83]);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('cancels a drag that snaps back to where it began', () => {
     const calls: string[] = [];
     render(<Live start={[0, 0.5, 1, 1]} step={0.1} calls={calls} />);
