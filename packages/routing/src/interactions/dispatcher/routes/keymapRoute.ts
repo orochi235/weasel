@@ -31,6 +31,7 @@ export interface KeymapPasses {
   quiet?: boolean;
   /** A keyboard-channel prediction for a keystroke whose held twin has yet to be made. */
   pairedKey?: boolean;
+  onCascade?: () => void;
 }
 
 type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'spent' | 'cascaded'>;
@@ -158,6 +159,7 @@ export function routeThroughKeymap(
     }
     if (reservation?.withheld && !passes.quiet) reservation.released = true;
     if (goesOn) return passes.run('none', event);
+    passes.onCascade?.();
     effects.cascaded();
     return passes.run('none', event);
   }
@@ -188,15 +190,12 @@ export function routeThroughKeymap(
   return outcome;
 }
 
-/**
- * Whether the open keymaps keep the key `event` from the bindings outside them, as dispatching it now would: a binding
- * of the innermost `fires` on it, its gates asked, or the keymap closes on it or swallows it. False with no keymap
- * open, or for a key it passes on.
- */
-export function keptByKeymap(
+/** Predict whether a keyboard channel keeps the key, cascades on it, or passes it without changing its keymap. */
+export function predictKeymapKey(
   event: InputEvent & { kind: 'key' }, ctx: DispatcherContext, fires: (event: InputEvent) => boolean,
-): boolean {
+): 'keep' | 'cascade' | 'pass' {
   let passedOn = false;
+  let cascade = false;
   const outcome = routeThroughKeymap(event, ctx, {
     run: (pass, ev) => {
       if (pass === 'none') passedOn = true;
@@ -207,6 +206,8 @@ export function keptByKeymap(
     cancelGesture: () => false,
     quiet: true,
     pairedKey: true,
+    onCascade: () => { cascade = true; },
   });
-  return outcome !== undefined && !passedOn;
+  if (outcome !== undefined && !passedOn) return 'keep';
+  return cascade ? 'cascade' : 'pass';
 }

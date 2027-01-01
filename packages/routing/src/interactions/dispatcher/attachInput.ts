@@ -179,7 +179,7 @@ function bindInput(
     keyPhase: channels.keyboard === 'first' || channels.keyboard === 'page' ? channels.keyboard : 'window',
     paste: paste?.take,
   }) : null;
-  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, keeps: keys.keeps }) : null;
+  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, offer: keys.offer }) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
   // channel is on: a press with any button makes this the scope chrome and
