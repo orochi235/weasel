@@ -311,6 +311,7 @@ describe('lengthToward', () => {
     expect(lengthToward(set, end, 'curvature', around(Math.PI / 2))).toBeCloseTo((Math.PI / 2) * r, 3);
     // Past half a turn, a fresh measurement wraps back to negative; one continuing a
     // drag that was already most of the way round keeps going.
+    expect(lengthToward(set, end, 'curvature', around(Math.PI / 2), -1.4 * Math.PI * r)).toBeCloseTo(Math.PI * r / 2, 3);
     const far = around(1.5 * Math.PI);
     expect(lengthToward(set, end, 'curvature', far)).toBeLessThan(0);
     expect(lengthToward(set, end, 'curvature', far, 1.2 * Math.PI * r)).toBeCloseTo(1.5 * Math.PI * r, 3);
