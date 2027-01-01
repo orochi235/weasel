@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": minor
 ---
 
 The accessible name of a preferences dialog follows its visible title, including formatted titles.

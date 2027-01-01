@@ -217,8 +217,9 @@ function PrefsFormBody(props: PrefsFormProps) {
     onChange: props.onChange, onAutoChange: props.onAutoChange, onReset: props.onReset, onChangeAt: props.onChangeAt,
   });
   const held = access.state !== 'enabled';
+  const readOnly = access.state === 'readOnly';
   const isScoped = props.scope !== undefined;
-  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped), [held, isScoped, props.renderers]);
+  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped, readOnly), [held, isScoped, readOnly, props.renderers]);
   const [query, setQuery] = useState('');
   const filterInput = useRef<HTMLInputElement>(null);
   const clearFilter = () => {

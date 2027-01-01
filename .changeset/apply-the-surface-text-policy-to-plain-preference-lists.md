@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": minor
 ---
 
 Plain string list entries honor the surface’s live text and debounce settings.

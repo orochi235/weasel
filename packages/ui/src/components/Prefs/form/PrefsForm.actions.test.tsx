@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
-import { pref, type PrefGroup } from '@weasel-js/prefs';
+import { pref, type PrefActionContext, type PrefGroup } from '@weasel-js/prefs';
 import { PrefsForm } from './PrefsForm';
 import { actionLeafVariants } from '../leafKinds/registeredActions';
 import { icon } from '../../../icons.gen';
@@ -29,6 +29,22 @@ const form = (schema: PrefGroup, actions: Action[] = []) =>
   renderWithIcons(<Host actions={actions}><PrefsForm schema={schema} values={{}} onChange={() => {}} /></Host>);
 
 describe('PrefsForm action rows', () => {
+  it('allows a local action to read without allowing its writes in a read-only form', () => {
+    const onChange = vi.fn();
+    const read = vi.fn();
+    const schema = pref.group('T', {
+      size: pref.number('Size', 2),
+      go: { kind: 'action', name: 'Reset Size', description: '', default: undefined, run: ({ read: readAt, write }: PrefActionContext) => {
+        read(readAt?.('size'));
+        write?.('size', 1);
+      } },
+    });
+    renderWithIcons(<PrefsForm schema={schema} readOnly onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Size' }));
+    expect(read).toHaveBeenCalledWith(2);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('reads an action leaf’s label once, on its button, with its icon', () => {
     const run = vi.fn();
     form({ name: 'T', children: { go: pref.action('front', { name: 'Bring to front' }) } }, [action('front', { icon: icon('editing:bringToFront') }, run)]);

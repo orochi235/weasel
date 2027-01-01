@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type { PrefMap } from '@weasel-js/prefs';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -19,6 +19,22 @@ function Cloning() {
 }
 
 describe('MapEditor', () => {
+  it('writes a deferred value edit to the renamed entry', () => {
+    let deferred: ((value: unknown) => void) | undefined;
+    function Owner() {
+      const [value, setValue] = useState<Record<string, unknown>>({ studio: 1 });
+      return <MapEditor pref={PREF} value={value} onChange={setValue}
+        renderValue={(held, set) => {
+          deferred ??= set;
+          return <output>{JSON.stringify([Object.keys(value), held])}</output>;
+        }} />;
+    }
+    renderWithIcons(<Owner />);
+    fireEvent.change(screen.getByRole('textbox', { name: /key$/ }), { target: { value: 'office' } });
+    act(() => deferred?.(2));
+    expect(screen.getByRole('status')).toHaveTextContent('[["office"],2]');
+  });
+
   it('keeps a just-added row when its owner echoes an equal copy of the record', () => {
     renderWithIcons(<Cloning />);
     expect(screen.getAllByRole('textbox', { name: /key$/ })).toHaveLength(1);

@@ -150,9 +150,9 @@ describe('a form bound to one layer', () => {
       const { row, scopeRow, form } = bind(make(schema, held).store, { scope: { selector: 'where', option: 'weasel' } });
       return [scopeRow()!.held?.why, form().values.n, row()!.own, row()!.from];
     };
-    expect(rowIn({ user, shipped: { n: 9 } })).toEqual(['selector', 9, true, 'Shipped']);
+    expect(rowIn({ user, shipped: { n: 9 } })).toEqual(['selector', 9, true, { layer: 'shipped', label: 'Shipped' }]);
     expect(rowIn({ user })).toEqual(['selector', n.default, true, undefined]);
-    expect(rowIn({ user: { n: mode({ dark: 4 }, where({ weasel: 5 })) }, shipped: { n: 9 } })).toEqual(['selector', 4, true, 'User']);
+    expect(rowIn({ user: { n: mode({ dark: 4 }, where({ weasel: 5 })) }, shipped: { n: 9 } })).toEqual(['selector', 4, true, { layer: 'user', label: 'User' }]);
   });
 
   it.each([['holds no value for it', {}], ['holds one', { n: 3 }]])('answers of a split row by another function once a nearer layer locks it, which %s', (_, project) => {

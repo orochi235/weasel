@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": minor
 ---
 
 Standalone preference actions can read other settings and write them through an explicit path callback.

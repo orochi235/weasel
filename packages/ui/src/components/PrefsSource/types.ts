@@ -19,6 +19,8 @@ export interface PanelInherit {
 export interface LeafContext<T = unknown> extends LeafReading<T> {
   /** Whether to show reset controls for sections within this leaf. */
   offersReset?: boolean;
+  /** Whether the form allows reading but refuses editing. */
+  readOnly?: boolean;
   /** Dotted path of the leaf from the surface's root (`pose.x`, `view.grid`). */
   path: string;
   /** For a leaf an alias shows, the alias's own path, where `path` is its target's: a surface asks its renderers for

@@ -181,7 +181,7 @@ describe('an encoded leaf of a selection', () => {
     ['the default', undefined],
     ['nothing', (_, held) => held],
   ])('is at its reset once a reset removed it, shown as %s', (_, shown) => {
-    let held: unknown[] = [true, true];
+    let held: unknown[] = ['italic', 'italic'];
     const reset = vi.fn((plan: readonly ResetWrite[]) => { held = held.map(() => plan[0]!.value); });
     const source = createSelectionSource({ leaves: { italic }, read: () => held, ...(shown ? { shown } : {}), write: () => {}, reset });
     expect(source.isAtReset?.('italic')).toBe(false);
@@ -190,7 +190,7 @@ describe('an encoded leaf of a selection', () => {
     expect(source.isAtReset?.('italic')).toBe(true);
     source.reset(['italic']);
     expect(reset).toHaveBeenCalledOnce();
-    held = [undefined, true];
+    held = [undefined, 'italic'];
     expect(source.isAtReset?.('italic')).toBe(false);
   });
 });

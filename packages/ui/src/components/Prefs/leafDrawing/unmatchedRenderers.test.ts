@@ -34,7 +34,7 @@ it('takes a renderer keyed by the path of a field in an entry of a list or a map
       byName: { kind: 'map', name: 'By name', description: '', default: {}, item: phase },
     },
   };
-  warnUnmatchedRenderers({ 'phases.0.gain': 1, 'byName.low.gain': 1, 'phases.0': 1 }, entries);
+  warnUnmatchedRenderers({ 'phases.0.gain': 1, 'byName.low.gain': 1, 'byName.build.local': 1, 'byName.build.local.gain': 1, 'phases.0': 1 }, entries);
   expect(warn).not.toHaveBeenCalled();
   warnUnmatchedRenderers({ 'phases.gain': 1 }, entries);
   expect(warn).toHaveBeenCalledTimes(1);

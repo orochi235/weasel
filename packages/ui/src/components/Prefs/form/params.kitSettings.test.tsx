@@ -106,6 +106,18 @@ describe('params.<surface>.textWaitMs', () => {
     expect(onChange.mock.calls.map(([, v]) => v)).toEqual(['Hi', 'Hey', 'Hey']);
   });
 
+  it('uses the same wait for a plain string list entry', () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const list = pref.group('Doc', {
+      titles: { kind: 'list', name: 'Titles', description: '', default: [''], item: pref.string('Title', '') },
+    });
+    render(under(live('form', 100), <PrefsForm schema={list} onChange={onChange} />));
+    const entry = screen.getByRole('textbox', { name: 'Title 1' });
+    fireEvent.focus(entry);
+    waits(() => onChange.mock.calls.map(([, v]) => v), () => entry);
+  });
+
   it("makes PrefControl's leaf wait", () => {
     vi.useFakeTimers();
     const onChange = vi.fn();
