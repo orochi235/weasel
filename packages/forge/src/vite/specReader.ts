@@ -1,3 +1,4 @@
+import { expressionArms } from './expressionArms.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
@@ -65,11 +66,8 @@ function valueFields(node: t.Node, scope: Scope, as: As, depth: number): StoryFi
     case 'NewExpression':
       return globalName(reach(node.callee, scope)) === 'Proxy' ? fieldsOf(node.arguments[0], scope, as, depth + 1) : undefined;
     case 'ConditionalExpression':
-      return either(node.consequent, node.alternate);
     case 'LogicalExpression':
-      // `&&` hands back its left side only when it is falsy, which copies nothing.
-      if (node.operator !== '&&') return either(node.left, node.right);
-      return as === 'story' ? fieldsOf(node.right, scope, as, depth + 1) : either({ type: 'NullLiteral' } as t.NullLiteral, node.right);
+      return either(...expressionArms(node, scope));
     default:
       return isLiteralValue(node, scope.bindings) ? {} : undefined;
   }
