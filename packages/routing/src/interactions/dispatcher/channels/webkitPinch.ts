@@ -48,8 +48,14 @@ export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
 const HELD_FROM_PAGE = new WeakSet<Event>();
 
 function holdFromPage(e: Event): void {
+  if (e.defaultPrevented) return;
+  const prevent = e.preventDefault;
+  prevent.call(e);
   HELD_FROM_PAGE.add(e);
-  e.preventDefault();
+  e.preventDefault = () => {
+    HELD_FROM_PAGE.delete(e);
+    prevent.call(e);
+  };
 }
 
 /** Whether a surface nested inside took `e`, or a widget handling the pinch itself prevented it. */
