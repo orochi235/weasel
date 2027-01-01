@@ -27,6 +27,10 @@ export interface LayerReplacing extends Pick<StoreCache, 'read' | 'whenRead' | '
 const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boolean =>
   a !== undefined && 'storage' in a && 'storage' in b && a.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
 
+function followRead<T>(promise: Promise<T>, wait: { hear?: (result: T) => void; fail?: (error: unknown) => void }): void {
+  void promise.then((result) => wait.hear?.(result), (error: unknown) => wait.fail?.(error));
+}
+
 export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
   /** The caches of replaced layers, each until it has nothing left to send. */
   const left = new Set<{ cache: LayerCache }>();
@@ -36,7 +40,6 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   const askedAgain = createEmitter();
   const replacing = createKeyedEmitter<undefined>();
   const closed = createEmitter();
-  let replaced = 0;
   let notifying = false;
 
   const leave = ({ cache, stop }: LayerState): void => {
@@ -51,23 +54,56 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   };
   const allLanded = async (answers: Promise<boolean>[]): Promise<boolean> => (await Promise.all(answers)).every(Boolean) && !isLost;
 
-  /** What `ask` answers of the layers there are by the time it does: it is asked again whenever one is replaced. */
-  const ofLayersNow = <T>(ask: () => Promise<T>, afterClose?: () => T): Promise<T> => new Promise((resolve, reject) => {
+  const ofLayersNow = <T, R>(ask: (cache: LayerCache) => Promise<T>, answer: (results: T[]) => R, afterClose?: () => R): Promise<R> => new Promise((resolve, reject) => {
+    type Wait = { done: false; hear?: (result: T) => void; fail?: (error: unknown) => void } | { done: true; result: T };
+    const pending = new Map<LayerCache, Wait>();
+    const forget = (wait: Wait): void => {
+      if (!wait.done) {
+        delete wait.hear;
+        delete wait.fail;
+      }
+    };
     const finish = (): void => {
       stop();
       stopClose();
+      for (const wait of pending.values()) forget(wait);
+      pending.clear();
+    };
+    const settle = (): void => {
+      const results: T[] = [];
+      for (const wait of pending.values()) {
+        if (!wait.done) return;
+        results.push(wait.result);
+      }
+      finish();
+      resolve(answer(results));
     };
     const again = (): void => {
-      const at = replaced;
-      ask().then((answer) => {
-        if (at !== replaced || isClosed()) return;
-        finish();
-        resolve(answer);
-      }, (error: unknown) => {
-        if (at !== replaced || isClosed()) return;
-        finish();
-        reject(error);
-      });
+      if (isClosed()) return;
+      const caches = new Set(opened.stored.map(({ cache }) => cache));
+      for (const [cache, wait] of pending) {
+        if (caches.has(cache)) continue;
+        forget(wait);
+        pending.delete(cache);
+      }
+      for (const cache of caches) {
+        if (pending.has(cache)) continue;
+        const wait: Extract<Wait, { done: false }> = {
+          done: false,
+          hear: (result) => {
+            forget(wait);
+            pending.set(cache, { done: true, result });
+            settle();
+          },
+          fail: (error) => {
+            finish();
+            reject(error);
+          },
+        };
+        pending.set(cache, wait);
+        followRead(ask(cache), wait);
+      }
+      settle();
     };
     const stop = askedAgain.subscribe(again);
     const stopClose = closed.subscribe(() => {
@@ -127,13 +163,18 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         next.stop?.();
         throw error;
       }
+      if (isClosed()) {
+        putBack();
+        next.stop?.();
+        was.stop?.();
+        return;
+      }
       leave(was);
-      replaced++;
       askedAgain.emit();
       if (changed) tell(changed, before);
     },
-    read: () => ofLayersNow(() => opened.storedNow().read(), () => false),
-    whenRead: () => ofLayersNow(() => opened.storedNow().whenRead()),
+    read: () => ofLayersNow((cache) => cache.read(), (results) => results.every(Boolean), () => false),
+    whenRead: () => ofLayersNow((cache) => cache.whenRead(), () => undefined),
     flush: () => allLanded([opened.storedNow().flush(), ...[...left].map(({ cache }) => cache.flush())]),
     close: () => {
       replacing.clear(undefined);
