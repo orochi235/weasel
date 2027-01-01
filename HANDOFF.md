@@ -213,9 +213,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - **The guide's home page scroll**, which Mike reported on 2026-12-31, is fixed and was measured on the live site. Nothing is left of it.
 - Batch 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children) landed and was pushed on 2027-01-01.
 - Batch 2027-01-01c (e52fe7b8fc: a canvas past the GPU's size limit draws at a density that fits) landed and was pushed on 2027-01-01.
-- **In batch 2027-01-01d: effect targets not in use are held to 256 MB within a frame** (renderer.effects D21, retired from `docs/PERF.md`), 1d5fba94b6 on
-  `todo/2027-01-01`. Passed on the fleet: all of renderer, its WebGPU, effects, and retain browser tests, both typechecks, eslint, unnameable, part-caches, and engine-boundary.
-  Logs are in `~/.local/state/weasel-effect-pool/`; the two calls made are at the top of `docs/unruled.md`. Once it lands green, push and delete this bullet.
+- Batch 2027-01-01d (b2ee9dd951: effect targets not in use are held to 256 MB within a frame) landed and was pushed on 2027-01-01. No batch of this pass is waiting.
 - The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
 - **Next after that:** radial and conic gradients that hold an ellipse (svg.geometry D23, D24, D27), chosen 2027-01-01 and not started; then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
