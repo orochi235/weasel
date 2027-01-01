@@ -1,4 +1,4 @@
-import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
+import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
@@ -115,7 +115,6 @@ function walkLayers<TData>(
   };
 
   for (const layer of paintedLayers(layers, visibility, order)) {
-    if (!layer.deps) cache?.delete(layer.id);
     const t0 = spans ? clockMs() : 0;
     const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles);
     const buildMs = spans ? clockMs() - t0 : 0;
@@ -157,43 +156,20 @@ function walkLayers<TData>(
   return out;
 }
 
-/** A screen-space layer draws live and warns once, whether or not there is a tile host. */
-function tileOptionsFor<TData>(layer: RenderLayer<TData>): TileOptions | undefined {
-  const options = layer.tiles;
-  if (!options || layer.space !== 'screen') return options;
-  warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
-  return undefined;
-}
-
-/** `tiles` for the layers `layerId` draws, whose ids are its own to choose. */
 function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
   return { layerFrame: (id, ...rest) => tiles.layerFrame(`${layerId}\n${id}`, ...rest) };
 }
 
-/** A tiled layer's frame, from its tiles, wrapped in the view its plane is seen through: `view`, for a layer with
- *  none. The frame's last tiled layer is followed by the host's `endFrame()`, which is the caller's. */
-function drawTiledLayer<TData>(
-  layer: RenderLayer<TData>, options: TileOptions, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
-  onLayerError: (failure: LayerDrawFailure) => void,
+function drawFromTiles<TData>(
+  layer: RenderLayer<TData>, options: TileOptions, data: TData, view: View, dims: DrawDims, tiles: LayerTiles,
+  deps: RenderLayer<TData>['deps'],
 ): DrawCommand[] | undefined {
-  try {
-    const plane = options.plane;
-    const inner = plane ? plane.call(options, view) : view;
-    let threw = false;
-    const effects = effectsFor(layer, view, dims, (error) => {
-      threw = true;
-      onLayerError({ layerId: layer.id, error });
-    });
-    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) {
-      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
-    }
-    const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
-    const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
-    return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
-  } catch (error) {
-    onLayerError({ layerId: layer.id, error });
-    return undefined;
-  }
+  const plane = options.plane;
+  const inner = plane ? plane.call(options, view) : view;
+  if (inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) return;
+  const at = plane ? { ...dims, inPlane: true } : dims;
+  const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), deps?.call(layer, data, inner, at));
+  return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
 }
 
 /**
@@ -219,52 +195,59 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
-  if (!layer.deps) cache?.delete(layer.id);
   return drawTiledOrLive(layer, data, view, dims, cache, onLayerError, false, tiles) ?? [];
 }
 
-/** `layer` from its own tiles when it has them and `tiles` is there to keep them, and drawn live otherwise. */
 function drawTiledOrLive<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: DrawDims, cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void, retain: LayerRetainPolicy | false, tiles: LayerTiles | undefined,
 ): DrawCommand[] | undefined {
-  const options = tileOptionsFor(layer);
-  if (options && tiles) return drawTiledLayer(layer, options, data, view, dimsFor(layer, dims, undefined), tiles, onLayerError);
-  // A tiled layer's `deps` say when every tile stales; beside a `damage`, which reports the rest, they are not all its
-  // drawing reads, so drawn live it is drawn afresh rather than kept by them.
-  return drawLayerOnce(layer, data, view, dimsFor(layer, dims, tiles), options?.damage ? undefined : cache, onLayerError, retain);
-}
-
-/** `dims` as `layer`'s `draw` is handed them: `tiles` under the layer's own id when it asked with `tilesWithin`,
- *  and otherwise none, though `dims` be those of a layer that did ask. */
-function dimsFor<TData>(layer: RenderLayer<TData>, dims: DrawDims, tiles: LayerTiles | undefined): DrawDims {
-  if (tiles && layer.tilesWithin && !layer.deps) return { ...dims, tiles: tilesUnder(tiles, layer.id) };
-  return dims.tiles ? { ...dims, tiles: undefined } : dims;
-}
-
-function drawLayerOnce<TData>(
-  layer: RenderLayer<TData>,
-  data: TData,
-  view: View,
-  dims: DrawDims,
-  cache: LayerCommandCache | undefined,
-  onLayerError: (failure: LayerDrawFailure) => void,
-  retain: LayerRetainPolicy | false,
-  resolved?: { effects: readonly Effect[] | undefined },
-): DrawCommand[] | undefined {
-  let cmds: DrawCommand[];
+  let deps: RenderLayer<TData>['deps'];
+  let options: TileOptions | undefined;
+  let space: RenderLayer<TData>['space'];
+  let childDims: DrawDims;
   try {
-    cmds = layerCommands(layer, data, view, dims, cache);
+    deps = layer.deps;
+    options = layer.tiles;
+    space = layer.space;
+    const tiled = options && space !== 'screen' && tiles;
+    childDims = !tiled && tiles && !deps && layer.tilesWithin
+      ? { ...dims, tiles: tilesUnder(tiles, layer.id) }
+      : dims.tiles ? { ...dims, tiles: undefined } : dims;
   } catch (error) {
     cache?.delete(layer.id);
     onLayerError({ layerId: layer.id, error });
-    return undefined;
+    return;
+  }
+  if (!deps) cache?.delete(layer.id);
+  if (options && space === 'screen') {
+    warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
+  }
+  let effectsFailed = false;
+  const effects = effectsFor(layer, view, childDims, (error) => {
+    effectsFailed = true;
+    onLayerError({ layerId: layer.id, error });
+  });
+
+  const tiled = options !== undefined && space !== 'screen' && tiles !== undefined;
+  // Damage describes edits that the tile-wide dependency key cannot see.
+  const commandCache = tiled || options?.damage ? undefined : cache;
+  let cmds: DrawCommand[];
+  try {
+    if (tiled && !effects && !effectsFailed) {
+      const commands = drawFromTiles(layer, options, data, view, childDims, tiles, deps);
+      if (commands !== undefined) return commands;
+    }
+    cmds = layerCommands(layer, data, view, childDims, commandCache, deps);
+  } catch (error) {
+    cache?.delete(layer.id);
+    onLayerError({ layerId: layer.id, error });
+    return;
   }
   if (cmds.length === 0) return [];
-  const effects = resolved ? resolved.effects : effectsFor(layer, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
-  const kept = retain && cache ? retainedId(layer, cache, view, retain, effects !== undefined) : undefined;
+  const kept = retain && commandCache ? retainedId(layer, commandCache, view, retain, effects !== undefined) : undefined;
   const marked = kept ? { retain: kept } : {};
-  if ((layer.space ?? 'world') === 'screen') {
+  if (space === 'screen') {
     if (effects) return [{ kind: 'group', effects, ...marked, children: cmds }];
     return kept ? [{ kind: 'group', ...marked, children: cmds }] : cmds;
   }
@@ -285,10 +268,11 @@ function layerCommands<TData>(
   view: View,
   dims: DrawDims,
   cache: LayerCommandCache | undefined,
+  readDeps: RenderLayer<TData>['deps'],
 ): DrawCommand[] {
-  if (!cache || !layer.deps) return layer.draw(data, view, dims);
+  if (!cache || !readDeps) return layer.draw(data, view, dims);
 
-  const deps = layer.deps(data, view, dims);
+  const deps = readDeps.call(layer, data, view, dims);
   const entry = cache.get(layer.id);
   if (entry && depsUnchanged(entry.deps, deps)) {
     entry.reused = true;

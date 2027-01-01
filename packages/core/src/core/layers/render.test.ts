@@ -682,3 +682,44 @@ it('composites a visibly empty mask, while hidden and failed masks leave no pass
   expect(draw({ ...mask, draw: () => { throw error; } })).toEqual([]);
   expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error });
 });
+
+it('reports a throwing tile accessor and finishes the frame', () => {
+  const error = new Error('tile options unavailable');
+  const broken: RenderLayer<null> = {
+    id: 'broken-tile-accessor', label: 'Broken', draw: () => [],
+    get tiles(): never { throw error; },
+  };
+  const next = { id: 'next', label: 'Next', draw: vi.fn(() => []) };
+  const report = vi.fn();
+  const host = { layerFrame: vi.fn(), endFrame: vi.fn(), setBudget: vi.fn(), dispose: vi.fn() };
+  drawLayers([broken, next], null, {}, undefined, VIEW, DIMS, undefined, report, undefined, undefined, false, host);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: broken.id, error });
+  expect(next.draw).toHaveBeenCalledOnce();
+  expect(host.endFrame).toHaveBeenCalledOnce();
+});
+
+it('invalidates live commands when a tiled frame fails', () => {
+  const cache: LayerCommandCache = new Map();
+  const draw = vi.fn(() => []);
+  const layer = { id: 'retry-tiled', label: 'Retry', draw, deps: () => [], tiles: {} };
+  drawOneLayer(layer, null, VIEW, DIMS, cache);
+  const host = { layerFrame: () => { throw new Error('tile failed'); } };
+  drawOneLayer(layer, null, VIEW, DIMS, cache, vi.fn(), host);
+  drawOneLayer(layer, null, VIEW, DIMS, cache);
+  expect(draw).toHaveBeenCalledTimes(2);
+});
+
+it('resolves effects even when the live layer emits no commands', () => {
+  const effects = vi.fn(() => []);
+  drawOneLayer({ id: 'empty-effects', label: 'Empty', draw: () => [], effects }, null, VIEW, DIMS);
+  expect(effects).toHaveBeenCalledExactlyOnceWith(VIEW, DIMS);
+});
+
+it('propagates a throwing error handler once on the tiled path', () => {
+  const error = new Error('effect failed');
+  const raised = new Error('handler threw');
+  const report = vi.fn(() => { throw raised; });
+  const layer = { id: 'bad-tiled-effect', label: 'Bad effect', draw: () => [], tiles: {}, effects: () => { throw error; } };
+  expect(() => drawOneLayer(layer, null, VIEW, DIMS, undefined, report, { layerFrame: vi.fn() })).toThrow(raised);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error });
+});
