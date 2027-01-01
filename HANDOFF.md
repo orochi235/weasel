@@ -151,35 +151,22 @@ new branch and land it. Not started.
 spawn a new tab to work through some of our todo backlog". Starting at the `[agent]` P2s was a session's choice, from the 2026-12-14 order above. The number it
 moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (`[agent]` P2s: 41 and 2). Skulkr is on hiatus: no queues, rounds, or fix runs.
 
-- Done and committed: `foundHidden` by node id (a9185be158), and a scope's offset for positions only (18697bead0). Both are breaking and have changesets.
-  `batch/2026-12-31b` is merged in. Nothing here has reached `main`: when a set is ready it goes through a batch of its own (`npm run test:batch`).
-- The HUD wheel (hud.widgets.list D36) and `History.batch` (labkit.trial.history D33) are written, committed, and passed on the fleet: their
-  packages' tests, the root typecheck, and lint. `History.batch` is a required member, so its changeset is `major`, as `beginSession`'s was.
-  Not run for it: `typecheck:packages`, `check:unnameable`, the full suite.
-- The hold on `main` is over (scour rename done, about 17:40), and `main` as of then is merged in here. The command is `scour`, its folder `.scour/`.
-- `scene.whenLanded` (d3 D26) is written and committed, with d3's join and transitions on it. The fleet passed core's scene, ops, and stream tests, all of d3,
-  the root typecheck, core and d3 alone, and lint. Not run: `check:unnameable`, the full suite, and a benchmark of the bare-edit path, which gained one call per edit.
-- `Op.external()` (core.core.scene.recording D26) is written and committed; the fleet passed core's scene and ops tests, history's, the root typecheck, core and history alone, and lint.
-- `setConfigs` (labkit.controls.fields D18, b672a50266): a lab's reset of several settings is one undo step. The fleet passed all of labkit, its browser tests, both
-  typechecks, and lint. A size split of `useSeveralWrites.ts` and `ControlPanel.tsx` came after, and the same runs passed again on it.
-- `canDropInto`'s `arriving` (guide-stoat 31-themes_3 D12, 1c2b1449fb): a full container refuses a duplicate, clone, paste, or insert, with its reason. The fleet passed
-  editing, diagram, routing, editor, chart, the guide, the demos, core's interactions and canvas, their browser tests, the typechecks, and lint. Its judgment calls are at the top of
-  `docs/unruled.md`: a refusal with a reason stops an insert or paste (it used to fall through to the page); a plain `false` still passes over, and never stops a copy beside its source.
-  Not run for either: `check:unnameable`, the full suite.
+- **The first eight entries went to `main` as `batch/2026-12-31c`** (TODO 178 → 170; `[agent]` P2s 41 → 33): `foundHidden` by node id, a scope's offset for positions
+  only, the HUD wheel, `History.batch`, `scene.whenLanded`, `Op.external()`, `setConfigs`, and `canDropInto`'s `arriving`, whose judgment calls are at the top of
+  `docs/unruled.md`. Scene edits, undo, redo, save, and heap measured the same before and after, within the run's noise (teitou, 12 rounds, 2026-12-31; rows in
+  `~/.local/state/weasel-batch-1231c/`). `whenLanded` callbacks and `Op.external` ops were not timed. The command is `scour` now, its folder `.scour/`.
 - Undo skips a node or layer an untracked edit replaced under the same id (core.core.scene.serialization D29, D33, D34, D40) is written and
-  committed, one commit after 2b8e021050. `opRoles.ts` says what each kit op is of; `opMemory.ts` notes that node or layer; `staleReplay.ts` skips on a mismatch.
+  committed, 03e0878425, with `main` merged in after it. It is not on `main`: it goes in the next batch. `opRoles.ts` says what each kit op is of; `opMemory.ts` notes that node or layer; `staleReplay.ts` skips on a mismatch.
   The fleet passed core's `src/core`, all of history and d3, the root typecheck, core and history alone, and eslint on the final code but for a
   three-line reshuffle of `nodeLineage.ts`'s `unrecorded`, after which only `scene.staleReplay.replaced.test.ts` reran, here. Before the size split it also passed
   editing, path-tools, diagram, routing, labkit's `trial`, and, a version earlier, all of labkit, editor, ui, and the apps. Not run: `check:unnameable`, the browser tests, the full suite.
   Benchmark: `scripts/bench-scene-undo.mjs`, rows beside it (msb-uai, then teitou for the last version). On teitou, each case is within 5% of before except a pose edit
   inside a batch of 100, 5.8% slower (0.370 to 0.391 us an op), which is the lookup that notes the node, and a save after an untracked add, about 20% slower
   (0.104 to 0.124 us an op), which now checks every edit. An entry's heap went from 86 to 77 bytes. Two calls are in `docs/unruled.md`.
-- `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off. The "history" and "d3" passes claimed
-  above for `History.batch`, `whenLanded`, and `Op.external` were not checked for this mistake.
-- **The eight entries up to 2b8e021050 are being landed by another session** ("Batch visual-red and live-lens fixes", on the maintainer's go, as that session reports it)
-  as `batch/2026-12-31c`. Until it messages: no rewriting commits up to 2b8e021050, no suite-sized run, no fast-forward of `main`. Then merge `main` in here; the undo entry
-  goes in the batch after.
-- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`, 32 left). Nothing is started.
+- Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
+  changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
+- `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
+- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing is started.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,
