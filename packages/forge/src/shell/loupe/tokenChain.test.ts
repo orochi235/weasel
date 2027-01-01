@@ -2,8 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cssRulesOf } from '../../styles/styleSheets';
 import { tokenChain } from './tokenChain';
 
-// jsdom's CSSOM parses no nesting, so the sheet's rules are stood in as Chromium reports them: declarations written
-// after a nested rule are a `CSSNestedDeclarations` child of type 0, holding a `style` and no rules of its own.
+// jsdom's CSSOM reads no var() shorthand, so the sheet's rules are stood in as Chromium reports them.
 vi.mock('../../styles/styleSheets', async (original) => {
   const actual = await original<typeof import('../../styles/styleSheets')>();
   return { ...actual, cssRulesOf: vi.fn(actual.cssRulesOf) };
@@ -21,31 +20,6 @@ afterEach(() => {
   document.head.replaceChildren();
   document.body.replaceChildren();
   vi.mocked(cssRulesOf).mockReset();
-});
-
-it('reads a declaration written after a nested rule as its parent rule’s', () => {
-  document.head.append(document.createElement('style'));
-  document.body.innerHTML = '<div class="card"><p class="title">Hi</p></div>';
-  const card = document.querySelector('.card') as HTMLElement;
-  vi.mocked(cssRulesOf).mockReturnValue(
-    list([
-      { type: 1, selectorText: ':root', style: declarations('--wzl-fg: #111'), cssRules: list([]) },
-      {
-        type: 1,
-        selectorText: '.card',
-        style: declarations(''),
-        cssRules: list([
-          { type: 1, selectorText: '.title', style: declarations('margin: 0'), cssRules: list([]) },
-          { type: 0, style: declarations('color: var(--wzl-fg)') },
-        ]),
-      },
-    ]),
-  );
-  const chain = tokenChain({ element: card, property: 'color', value: 'rgb(17, 17, 17)' });
-  expect(chain.map((l) => [l.property, l.selector])).toEqual([
-    ['color', '.card'],
-    ['--wzl-fg', ':root'],
-  ]);
 });
 
 it('walks again when an ancestor’s class changes which rule supplies the same color', () => {

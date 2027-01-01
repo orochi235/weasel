@@ -12492,3 +12492,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): Preference weight axes use a numbered suffix when the joined axis
   name would collide with a selector or another axis. The selector name continues to address its own
   options (prefs.part3_4 D47).
+
+## The loupe's Token chain (2026-12-31)
+
+- 2026-12-31 (my call): an `@container` query is not evaluated. A rule in one is credited where its value is the computed one and no rule
+  known to apply comes to the same, so an active one that changes nothing visible is passed over.
+- 2026-12-31 (my call): `inherit`, `unset`, and a `var()` with nothing to give list their own step, then the parent's, so a property can
+  appear twice in a row, as `color ← color` already did for `currentColor`.
+- 2026-12-31 (my call): text whose own color the browser sets, as a link's or a button's, has an empty chain. It used to name the nearest ancestor's rule.

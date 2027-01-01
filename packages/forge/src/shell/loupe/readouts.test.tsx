@@ -3,7 +3,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { LensCapture, LensIds, LensSettings, LensSource, LensSources } from '@weasel-js/labkit/loupe';
 import { LENS_DEFAULTS, LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { varRefs } from '../../frame/cssVarSyntax';
+import { targetOf } from '../../styles/styleRules';
 import type { ForgeComparison } from './conditions';
 import { colorAt } from './paintedColor';
 import { endpoint, payload, request, resizableHost, resizes, settle, stubBitmaps } from './pixels.fixture';
@@ -17,10 +17,10 @@ vi.mock('@weasel-js/labkit/loupe', async (original) => ({
   ...(await original<typeof import('@weasel-js/labkit/loupe')>()),
   readBitmap: () => pixels.image,
 }));
-// Counts the declarations the Token readout reads.
-vi.mock('../../frame/cssVarSyntax', async (original) => {
-  const actual = await original<typeof import('../../frame/cssVarSyntax')>();
-  return { ...actual, varRefs: vi.fn(actual.varRefs) };
+// Counts the declaring rules the Token readout reads off the sheets.
+vi.mock('../../styles/styleRules', async (original) => {
+  const actual = await original<typeof import('../../styles/styleRules')>();
+  return { ...actual, targetOf: vi.fn(actual.targetOf) };
 });
 
 function el(html: string): Element {
@@ -687,7 +687,7 @@ describe('TokenReadout', () => {
     }
   });
 
-  it('follows the chain once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
+  it('asks the sheets what they declare once, not again on a re-render that changes nothing, and again once one changes', async () => {
     const sheet = document.createElement('style');
     sheet.textContent = '.other { color: red; }';
     document.head.append(sheet);
@@ -707,7 +707,7 @@ describe('TokenReadout', () => {
       describe: String,
       interior: null,
     };
-    const reads = vi.mocked(varRefs);
+    const reads = vi.mocked(targetOf);
     try {
       const { rerender } = render(<TokenReadout {...props} />);
       expect(await screen.findByText('color ← rgb(1, 2, 3)')).toBeTruthy();
@@ -717,9 +717,9 @@ describe('TokenReadout', () => {
       rerender(<TokenReadout {...props} />);
       expect(reads.mock.calls.length).toBe(once);
 
-      sheet.textContent = '.other { color: blue; }';
+      sheet.textContent = 'p { color: rgb(4, 5, 6) !important; }';
       rerender(<TokenReadout {...props} />);
-      expect(reads.mock.calls.length).toBeGreaterThan(once);
+      expect(await screen.findByText('color ← rgb(4, 5, 6)')).toBeTruthy();
     } finally {
       sheet.remove();
     }

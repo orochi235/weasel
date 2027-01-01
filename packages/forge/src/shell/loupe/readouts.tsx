@@ -18,6 +18,7 @@ import { Fragment, useCallback, useContext, useEffect, useMemo, useState, useSyn
 import { CssVarsStateContext } from '../cssVars/cssVarsState';
 import type { ForgeComparison } from './conditions';
 import { colorAt, paintedText, paintsAt } from './paintedColor';
+import { sameColor } from './computedValue';
 import { tokenChain } from './tokenChain';
 import { createStoryWatcher } from './storyWatcher';
 import { trialAt } from './trialAt';
@@ -242,13 +243,6 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, slotSc
 
 /** A Token reading: the color's property, each custom property it passes through, and the value they end at. */
 export type TokenReading = { steps: readonly string[] } | { unavailable: string };
-
-/** Whether `declared` parses as `computed`, to within a byte per channel, the rounding a computed color takes. */
-function sameColor(declared: string, computed: string): boolean {
-  const a = tryParseColor(declared);
-  const b = tryParseColor(computed);
-  return a !== null && b !== null && a.every((v, i) => Math.abs(v - (b[i] as number)) <= 1 / 255 + 1e-9);
-}
 
 /**
  * How the color under a lens's aim is declared, read from the DOM: the lens's compared copy, or the main story when

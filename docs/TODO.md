@@ -855,15 +855,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   synchronously right before `toDataURL`), and have `@weasel-js/loupe`'s `CanvasSource` redraw path register it.
   Closes when exporting an annotated capture of `LensOverlay.stories.tsx`'s on-demand WebGL story shows its drawn
   frame.
-- **(P2) [agent] The loupe's Token chain (`packages/forge/src/shell/loupe/tokenChain.ts`) reimplements the cascade and
-  gets it wrong wherever it leaves a rule out: it links both tokens of `var(--a, var(--b))`, ends on `inherit`,
-  credits an inactive `@container` rule and a layered rule over an unlayered one, and its cache key misses
-  `:hover`-style state.** Rebuild it so each step is checked against computed values: a custom property's winning
-  declaration is one whose substituted value matches `getComputedStyle(el).getPropertyValue(name)` (ranking only
-  breaks ties, layers and container conditions included), a `var()` follows only the branch that supplies the value,
-  CSS-wide keywords follow to the parent, and the cache key includes which of the dynamic pseudo-classes match along
-  the element's ancestry. Closes when the token-chain tests cover fallback branches, `inherit`, `@container`, `@layer`
-  and a hover state, all passing.
 - **(P3) [agent] prefs `afterTaken` (`packages/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
   source slot it finds, so when a copy and its original share one origin at submission and the host gives them
   separate slots, reopening the moved original restores the copy's callback.** Give each submitted node its own

@@ -17,6 +17,32 @@ export function varRefs(text: string, into: Set<string> = new Set()): Set<string
   return into;
 }
 
+/** A `var()` in a value that stands in no other one's fallback. */
+export interface VarUse {
+  /** The custom property's name, with its `--`. */
+  readonly name: string;
+  /** What stands in where that property is not set; null where it writes none. */
+  readonly fallback: string | null;
+  readonly start: number;
+  readonly end: number;
+}
+
+export function outerVars(text: string): VarUse[] {
+  const uses: VarUse[] = [];
+  for (let token = tokenAt(text, 0); token;) {
+    let next = token.end;
+    if (token.kind === 'function' && token.value.toLowerCase() === 'var') {
+      next = closeOf(text, token.start) ?? text.length;
+      const inner = text.slice(token.end, text[next - 1] === ')' ? next - 1 : next);
+      const [name, comma] = significant(inner);
+      const custom = customName(name);
+      if (custom) uses.push({ name: custom, fallback: isDelim(comma, ',') ? inner.slice(comma!.end) : null, start: token.start, end: next });
+    }
+    token = tokenAt(text, next);
+  }
+  return uses;
+}
+
 function* declarations(block: string): Iterable<string> {
   let start = 0;
   for (let token = tokenAt(block, 0); token;) {
