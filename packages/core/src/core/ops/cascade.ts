@@ -143,7 +143,7 @@ export function captureCascade<TNode extends { id: string }>(
 
 /** Where a captured entry goes back among its parent's current children. */
 export function placeOf<TNode extends { id: string }>(
-  a: OrderedReader, entry: PlacedNode<TNode>, entries: ReadonlyMap<string, PlacedNode<TNode>>,
+  a: Pick<CascadeAdapter<TNode>, 'getNode' | 'getChildren'>, entry: PlacedNode<TNode>, entries: ReadonlyMap<string, PlacedNode<TNode>>,
 ): number | undefined {
   if (entry.next === undefined && entry.before === undefined) return entry.index;
   const parentId = entry.parentId === undefined ? parentOf(entry.node) : entry.parentId;
@@ -151,8 +151,10 @@ export function placeOf<TNode extends { id: string }>(
   if (entry.next === undefined) return resolveSlot(siblings, { index: entry.index, before: entry.before });
   let next = entry.next;
   while (next !== null) {
-    const at = siblings.indexOf(next);
-    if (at >= 0) return at;
+    if (a.getNode(next) != null) {
+      const at = siblings.indexOf(next);
+      if (at >= 0) return at;
+    }
     next = entries.get(next)?.next ?? null;
   }
   return undefined;

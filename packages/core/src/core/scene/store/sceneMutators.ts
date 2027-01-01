@@ -22,7 +22,7 @@ import { asNodeId, type LayoutMove, type Node, type Scene, type SetPoseOptions }
 
 /** The calls an op commits through: the scene's tree, read, and each field an op writes. */
 export interface SceneMutators<TData, TLayer extends string, TPose> {
-  withInsertBatch(...args: Parameters<InsertBatch<Node<TData, TLayer, TPose>>>): void;
+  insertNodes?(...args: Parameters<InsertBatch<Node<TData, TLayer, TPose>>>): void;
   getNode(id: string): Node<TData, TLayer, TPose> | undefined;
   getParent(id: string): string | null;
   /** Ordered children of `parentId`; `null` names the root siblings. */
@@ -138,7 +138,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
   const adapter: SceneMutators<TData, TLayer, TPose> & {
     getLayoutKey(layout: LayoutStrategy<TPose>): string | undefined;
   } = {
-    withInsertBatch: (entries, insert) => {
+    insertNodes: (entries, siblingIndex, fnKeys) => {
       if (!guardLifted(scene)) {
         const lockedLayers = new Set(scene.layers.filter((layer) => layer.locked).map((layer) => layer.id));
         for (const { node, parentId } of entries) {
@@ -147,7 +147,12 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
           if (!isPageStructure(node) && lockedLayers.has(node.layer)) throw new Error(`Scene: cannot add to locked layer "${node.layer}"`);
         }
       }
-      scene.batch('Insert', () => scene.unlocked(insert));
+      scene.batch('Insert', () => {
+        for (const entry of entries) {
+          const index = siblingIndex(entry.node.id), keys = fnKeys(entry.node.id);
+          scene.unlocked(() => adapter.insertNode(entry.node, index, keys, entry.parentId));
+        }
+      });
     },
     getNode: (id) => scene.get(asNodeId(id)),
     getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,

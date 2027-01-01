@@ -180,7 +180,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     setSelection: (ids) => { selection = legal(ids); },
     removeNode: (id) => removeNodes([id]),
     removeNodes,
-    withInsertBatch: placing.withInsertBatch,
+    insertNodes: placing.insertNodes,
     insertNode: placing.insert,
   };
   return { adapter, written: content.written, metLock: lock.met, settle: content.settle, getNode, update, orders };

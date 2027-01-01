@@ -105,3 +105,5 @@ export { drawnPose, leafPath, pieceData, storePiece } from '../canvas/deps/pathL
 export type { DrawnPose } from '../canvas/deps/pathLeaf';
 export { sceneInheritedPaintOf } from '../canvas/shapeTrait/inheritedPaints';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
+
+export type { InsertBatch } from '../core/ops/create';

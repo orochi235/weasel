@@ -1,3 +1,4 @@
+import type { InsertBatch } from '../ops/create';
 import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import type { ApplyOps } from '../applyOps';
 import type { NodeId } from '../scene/types';
@@ -234,6 +235,8 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  undo of a delete restore the node at the top instead of where it was.
    *  Omit only for an unordered store. */
   insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
+  /** Place a cascade as one edit, resolving sibling indexes in insertion order. */
+  insertNodes?(...args: Parameters<InsertBatch<TNode>>): void;
   /** Mutator wired by `setSelection` ops batched alongside paste. */
   setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */
