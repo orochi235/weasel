@@ -528,3 +528,37 @@ it('keeps the default canvas role until its last HUD detaches', () => {
   }
   expect(el.hasAttribute('role')).toBe(false);
 });
+
+it('releases the layer and host when a hovered widget throws on leave', () => {
+  const w = box('hovered', 0, [], {
+    onPointer: (event) => { if (event.type === 'hoverleave') throw new Error('leave failed'); },
+  }).w;
+  hud.add(w);
+  api._layer?.onUncapturedMove?.(5, 5, new Event('pointermove') as PointerEvent, IDENTITY_VIEW);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    detach();
+    expect(log).toHaveBeenCalledWith('weasel-hud: cleanup threw', expect.any(Error));
+    expect(api._layer).toBeUndefined();
+    expect(hud.attached).toBe(false);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it('releases the binding when a focused widget throws on blur', () => {
+  const w = box('focused', 0, [], {
+    onFocusChange: (focused) => { if (!focused) throw new Error('blur failed'); },
+  }).w;
+  hud.add(w);
+  hud.focus(w);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    hud.unbind();
+    expect(log).toHaveBeenCalledWith('weasel-hud: widget.onFocusChange threw', expect.any(Error));
+    expect(api._layer).toBeUndefined();
+    expect(hud.attached).toBe(false);
+  } finally {
+    log.mockRestore();
+  }
+});
