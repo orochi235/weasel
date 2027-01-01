@@ -150,6 +150,13 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
    *  view scale, as for `silhouette`. Absent, a pick takes the silhouette's own box; declare it where the silhouette
    *  is costly to build, or as `() => null` where the pose box always holds it. */
   overflowBounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeSilhouetteCtx): Bounds | null;
+  /** A conservative silhouette bound that holds at every view scale. `world` is an already framed world box.
+   *  `screenPx` is extra screen-pixel reach beyond the union of that box and the pose's. Omit either part when
+   *  it adds no reach. Return `null` when there is no such bound. A painter with a varying silhouette that may
+   *  overflow is always a pick candidate unless it supplies this bound. */
+  indexOverflowBounds?(
+    node: Node<TData, string, TPose>, pose: TPose, ctx?: Omit<NodeSilhouetteCtx, 'scale'>,
+  ): { world?: Bounds; screenPx?: number } | null;
   /** Snap to the node's pose box — its edges, corners and center — rather
    *  than its silhouette. For content whose silhouette is no drawn outline,
    *  as text's line boxes and an image's pixels are not. */
@@ -172,7 +179,7 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
   geometryGeneration?(): number;
   /** Optional: a value `silhouette` depends on beyond the node, its pose and
    *  `geometryGeneration` — the view scale, for a kind sized in screen pixels. The memoized
-   *  silhouette is built again when it changes. */
+   *  silhouette is built again when it changes. If it can overflow, see `indexOverflowBounds`. */
   silhouetteKey?(node: Node<TData, string, TPose>, ctx?: NodeSilhouetteCtx): number;
   /** Optional: the node as the rigid pieces a path effect lays one by one along a path — a text
    *  node's grapheme clusters — each in its own frame. `[]` while what they need is loading. */

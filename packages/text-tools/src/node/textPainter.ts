@@ -1,4 +1,6 @@
 import {
+  boundsOfPath,
+  poseFrameOf,
   PathBuilder,
   pathThroughPoseFrame,
   type PolygonPath,
@@ -84,6 +86,8 @@ export function textPoseOf(d: TextNodeData, p: RectPose, inherited?: InheritedPa
   };
 }
 
+const NO_INDEX_OVERFLOW = Object.freeze({});
+
 /** The node shape that paints a text node: one whose data carries a `text` string, drawn at its box pose. */
 export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:text',
@@ -93,6 +97,16 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     if (d.overflow === 'clip') return null;
     const past = overflowOf(d, pose, textLayoutScale(d, ctx?.scale));
     return past && { x: pose.x + past.x, y: pose.y + past.y, width: past.width, height: past.height };
+  },
+  indexOverflowBounds: (node, pose) => {
+    const data = node.data as TextNodeData;
+    if (data.overflow === 'clip') return NO_INDEX_OVERFLOW;
+    // Screen-sized text can reflow as the view scale changes, including through a registered layout engine.
+    if (hasScreenText(data)) return null;
+    const past = overflowOf(data, pose, 1);
+    if (!past) return NO_INDEX_OVERFLOW;
+    const world = { x: pose.x + past.x, y: pose.y + past.y, width: past.width, height: past.height };
+    return { world: poseFrameOf(pose) ? boundsOfPath(pathThroughPoseFrame({ kind: 'rect', ...world }, pose)) : world };
   },
   ladder: TEXT_LADDER,
   matches: (node) => {
@@ -200,8 +214,11 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
  *  something in `{ px }`, else 1, so world-sized text keeps its memo through a zoom. */
 export function textLayoutScale(d: Pick<TextNodeData, 'style' | 'runs'>, scale: number | undefined): number {
   if (scale === undefined || scale === 1) return 1;
-  return sizedOnScreen(d.style) || (d.runs?.some(sizedOnScreen) ?? false) ? scale : 1;
+  return hasScreenText(d) ? scale : 1;
 }
+
+const hasScreenText = (d: Pick<TextNodeData, 'style' | 'runs'>): boolean =>
+  sizedOnScreen(d.style) || (d.runs?.some(sizedOnScreen) ?? false);
 
 const sizedOnScreen = (s: Pick<TextStyle, 'fontSize' | 'letterSpacing'> | undefined): boolean =>
   typeof s?.fontSize === 'object' || typeof s?.letterSpacing === 'object';

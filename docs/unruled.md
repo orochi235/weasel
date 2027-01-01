@@ -12928,3 +12928,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2664): a cascade insert checks the locks in place when the edit starts.
   A lock restored by that insert cannot block its children or its rollback. Undoing an insert can remove the locked
   nodes it added in standalone history, as it can in scene history (`core.core.ops.create-arrange` D36, D44, D49).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): a scale-varying silhouette that can overflow the pose box needs
+  a conservative bound for the pick index to prune it. Without one, exact picking tests the node at the current zoom.
+  World-sized text can declare a world box. Unclipped screen-sized text can reflow with scale and uses the exact query
+  (`core.canvas.pickIndex` D1).

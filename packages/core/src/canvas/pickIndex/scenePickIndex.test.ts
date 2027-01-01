@@ -84,6 +84,17 @@ describe('a silhouette past the pose box', () => {
   });
   const block = (extra: Record<string, unknown> = {}) => sceneWith({ x: 0, y: 100, width: 40, height: 40 }, { data: { block: true }, ...extra });
 
+  it('keeps a painter with undeclared overflow pickable at an intermediate scale', () => {
+    drops.push(raised({
+      silhouetteKey: (_n: unknown, ctx?: { scale?: number }) => ctx?.scale === 3 ? 1 : 0,
+      silhouette: (_n: unknown, p: Box, ctx?: { scale?: number }) => rectPath(
+        p.x, p.y, ctx?.scale === 3 ? p.width + 100 : p.width, p.height,
+      ),
+    }));
+    const scene = block();
+    expect(pick(scene, pointPick(AUTO_POSE_DESCRIPTOR, 100, 110, { x: 3, y: 3 }))).toEqual(['a']);
+  });
+
   it('is picked where only the silhouette reaches, with no overflowBounds declared', () => {
     drops.push(raised());
     const scene = block();

@@ -54,19 +54,13 @@ function pad(b: Box2): void {
   b[0] -= e; b[1] -= e; b[2] += e; b[3] += e;
 }
 
-/** A view scale past any in use, at which what is sized on screen has no size in world. */
-const LARGEST = 2 ** 20;
-/** Two scales to tell by whether a silhouette is sized on screen. */
-const AT_ONE = Object.freeze({ scale: 1 }), AT_TWO = Object.freeze({ scale: 2 });
-
 const UNINHERITED = Object.freeze({ scale: 1 });
 
 /** The ctx of a node that inherits nothing and derives no path, one for every node `shapes` paints. */
 const plainCtx = createPart((shapes: NodeShapes) => Object.freeze({ scale: 1, shapes }));
 
 /** Writes the box into `out` and returns the ink's reach measured on screen,
- *  which no world box can hold: a `{ px }` stroke's, or how far a silhouette sized
- *  on screen overflows the box. */
+ *  which no world box can hold. Infinity asks the index to keep the node as a candidate at every scale. */
 export function nodeBroadBox(
   node: object & { readonly kind?: string },
   pose: unknown,
@@ -99,17 +93,20 @@ export function nodeBroadBox(
   }
   let past = 0;
   if (painter && mayOverflow(painter)) {
-    // Sized on screen, it reaches as far in pixels as it does where the view is smallest, and in world as far as
-    // where it is largest, whatever the view's scale.
-    const screen = painter.silhouetteKey !== undefined
-      && painter.silhouetteKey(node as never, AT_ONE) !== painter.silhouetteKey(node as never, AT_TWO);
-    const upright = node.kind !== 'group' && derived == null && poseFrameOf(pose) === null;
-    // The painter in hand answers for an upright box; any other goes through its frame.
-    const over = upright && !screen && painter.overflowBounds ? painter.overflowBounds(node as never, pose, ctx)
-      : findShapeOverflow(node as never, pose, screen ? { ...ctx, scale: LARGEST } : ctx);
-    if (over) grow(out, over, outsetInWorld(pose, outset));
-    const small = screen ? findShapeOverflow(node as never, pose, { ...ctx, scale: 1 / LARGEST }) : null;
-    if (small) past = Math.max(out[0] - small.x, out[1] - small.y, small.x + small.width - out[2], small.y + small.height - out[3]) / LARGEST;
+    const bound = painter.indexOverflowBounds;
+    if (bound) {
+      const overflow = bound.call(painter, node as never, pose, ctx);
+      if (overflow === null) return Infinity;
+      if (overflow.world) grow(out, overflow.world, outsetInWorld(pose, outset));
+      past = overflow.screenPx ?? 0;
+    } else if (painter.silhouetteKey !== undefined) {
+      return Infinity;
+    } else {
+      const upright = node.kind !== 'group' && derived === undefined && poseFrameOf(pose) === null;
+      const over = upright && painter.overflowBounds ? painter.overflowBounds(node as never, pose, ctx)
+        : findShapeOverflow(node as never, pose, ctx);
+      if (over) grow(out, over, outsetInWorld(pose, outset));
+    }
   }
   pad(out);
   return past + Math.max(0, ink?.outsetPx ?? 0);
