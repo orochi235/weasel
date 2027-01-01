@@ -217,7 +217,12 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
       const proposal = !layer && given === PREF_NO_MEMBER && proposes(list) && Object.hasOwn(list, option)
         ? getOwn(list, option) : PREF_NO_MEMBER;
       const partial = unmet(nextPath).some(isApart);
-      const restored = walk(was, partial ? (given === PREF_NO_MEMBER ? proposal : given) : given, nextPath);
+      const resetTo = partial && given === PREF_NO_MEMBER ? proposal : given;
+      const base = !layer && was === PREF_NO_MEMBER && option !== PREF_ELSE && partial && resetTo !== PREF_NO_MEMBER
+        ? prefScopeSupplier(scope, option, overridesOf, chainOf).value
+        : was;
+      const restored = walk(base, resetTo, nextPath);
+      if (base !== was && restored === base) return;
       const next = partial && proposal !== PREF_NO_MEMBER && same(restored, proposal) ? PREF_NO_MEMBER : restored;
       if (next !== was) out = withMember(out, option, next);
     };

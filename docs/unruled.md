@@ -12667,3 +12667,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): a key diagram exposes held state as text in the key slot, without a live
   announcement for each keystroke or a pressed state for a button (ui.components.Keycaps.diagram D31).
+
+## Preference scope resets
+
+- 2027-01-01 (the ruling's direction): A scoped reset can create an absent outer option to restore a nested default.
+  Other options in that branch keep the value they previously followed (prefs.scope-reset D16).
