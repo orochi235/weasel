@@ -1,5 +1,5 @@
 import type {
-  Action, ActionDeps, CanvasExtensionApi, ClaimableGesture, InvocationCtx, SurfaceContribution,
+  Action, ActionDeps, CanvasExtensionApi, ClaimableGesture, ImmediateParams, InvocationCtx, SurfaceContribution,
 } from '@weasel-js/core';
 import { attachStyledHud, hudStyleFor, type AttachHudOptions, type HudStyle } from './attach';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
@@ -8,7 +8,7 @@ import type { Hud } from './hud';
 import { ANY_MODS, defineAction, hitPredicate, viewToTransform, worldToScreen, type TargetPredicate } from '@weasel-js/core';
 import { claimsOf, type Widget, type HudPointerEvent } from './widget';
 import { createOpenPresses, onHud, type OpenPresses } from './openPresses';
-import type {} from './actionParamSchema';
+import type { HudWheelParams } from './actionParamSchema';
 
 /** What the HUD layer's `hitTest` resolves and hands to the actions below. */
 export interface HudHitPayload {
@@ -202,7 +202,7 @@ function wheelAction(): Action {
     requires: ['view'],
     invoker: {
       timing: 'immediate' as const,
-      run: (deps, params) => {
+      run: (deps, params?: HudWheelParams & Pick<ImmediateParams, 'world'>) => {
         const widget = liveWidgetIn(params?.affordance, 'wheel');
         if (!widget || !params) return undefined;
         const { world, clientX, clientY } = params;
