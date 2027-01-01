@@ -139,7 +139,11 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
     if (!leaf) return false;
     const key = JSON.stringify([path, ...Object.entries(at).sort(([a], [b]) => (a < b ? -1 : 1))]);
     let answer = canEdit.get(key);
-    if (answer === undefined) canEdit.set(key, (answer = canEditMember(store, places, path, leaf, at)));
+    if (answer === undefined) {
+      answer = canEditMember(store, places, path, leaf, at);
+      if (canEdit.size === 256) canEdit.delete(canEdit.keys().next().value!);
+      canEdit.set(key, answer);
+    }
     return answer;
   };
 
