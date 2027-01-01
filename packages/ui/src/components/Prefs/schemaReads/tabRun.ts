@@ -90,7 +90,7 @@ export function objectChildren(ctx: LeafContext): PrefObject['children'] | undef
     if (top === undefined) continue;
     const leaf = leafInside(top, steps.slice(n), heldAt(ctx, at));
     if (leaf?.kind === 'object') return (leaf as PrefObject).children;
-    return leaf?.kind === 'union' ? prefVariantOf(leaf as PrefUnion, unionReads(leaf as PrefUnion, ctx.value))?.[1].children : undefined;
+    return leaf?.kind === 'union' ? prefVariantOf(leaf as PrefUnion, unionReads(leaf as PrefUnion, ctx.mixed ? ctx.each[0] : ctx.value))?.[1].children : undefined;
   }
   return undefined;
 }
