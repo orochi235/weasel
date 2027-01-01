@@ -13058,3 +13058,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2696, clock D63): A recorded pass start remains pending when a
   shorter loop ends at the same elapsed time on the preceding pass's end. It is reached when the pass returns.
+
+## Clock targets that move while their documents are hidden
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, clock D59): A suspended clock loop checks unresolved target
+  visibility on its existing 250 ms timer while a targeted clock needs frames. A ref-only change reports no DOM event.

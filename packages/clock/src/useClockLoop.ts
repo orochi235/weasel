@@ -1,5 +1,5 @@
 import { outsideViewport, useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ClockRegistry, ClockTarget } from './registry';
 import type { ClockHandle } from './types';
 
@@ -181,6 +181,16 @@ export function useClockLoop(
   /** The clock the last frame came from; undefined before the first. */
   const source = useRef<Document | VisibleRafOptions['requestFrame'] | null>(undefined);
 
+  const armWatch = useCallback(function arm(request: () => void): void {
+    if (watch.current !== null || !entries.current.some((entry) => waitsForTarget(entry, seen.current))) return;
+    watch.current = setTimeout(() => {
+      watch.current = null;
+      syncObserved(entries.current, observers.current, seen.current, named.current);
+      if (surfaced(entries.current, seen.current)) request();
+      else arm(request);
+    }, TARGET_WATCH_MS);
+  }, []);
+
   const loop = useVisibleRaf(
     (timestamp, loop) => {
       syncObserved(entries.current, observers.current, seen.current, named.current);
@@ -196,7 +206,6 @@ export function useClockLoop(
         return;
       }
       let live = false;
-      let skipped = false;
       let failed: { error: unknown } | null = null;
       const listed = entries.current;
       for (const was of listed) {
@@ -206,7 +215,6 @@ export function useClockLoop(
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
           clock.rebase();
-          if (waitsForTarget(entry, seen.current)) skipped = true;
           continue;
         }
         if (clock.inert) continue;
@@ -220,23 +228,13 @@ export function useClockLoop(
         if (!clock.inert) live = true;
       }
       if (live) loop.request();
-      // A target swapped or cleared while the loop sleeps is reported by nothing, so it is looked for.
-      else if (skipped && watch.current === null) {
-        const check = (): void => {
-          watch.current = null;
-          // Judged by the same refreshed reading a frame is: a target adopted into another window is watched there.
-          syncObserved(entries.current, observers.current, seen.current, named.current);
-          if (surfaced(entries.current, seen.current)) loop.request();
-          else if (entries.current.some((e) => waitsForTarget(e, seen.current)))
-            watch.current = setTimeout(check, TARGET_WATCH_MS);
-        };
-        watch.current = setTimeout(check, TARGET_WATCH_MS);
-      }
+      else armWatch(loop.request);
       if (failed) throw failed.error;
     },
     {
       ...options,
       target: () => frameTarget(entries.current, seen.current),
+      onSuspend: () => armWatch(loop.request),
       onResume: () => {
         for (const { handle } of entries.current) handle.clock.rebase();
       },
@@ -272,6 +270,10 @@ export function useClockLoop(
 
   useEffect(() => {
     let unwakes: (() => void)[] = [];
+    const request = (): void => {
+      loop.request();
+      if (!loop.isVisible()) armWatch(loop.request);
+    };
     const attach = (): void => {
       for (const off of unwakes) off();
       unwakes = [];
@@ -282,8 +284,8 @@ export function useClockLoop(
         const { clock } = handle;
         // A clock joining the loop, or back from under a registration that shadowed its id, owes no time from before.
         if (!before.has(handle)) clock.rebase();
-        unwakes.push(clock.onWake(() => loop.request()));
-        if (!clock.inert) loop.request();
+        unwakes.push(clock.onWake(request));
+        if (!clock.inert) request();
       }
     };
     attach();
@@ -293,5 +295,5 @@ export function useClockLoop(
       for (const unwake of unwakes) unwake();
       entries.current = [];
     };
-  }, [registry, loop]);
+  }, [registry, loop, armWatch]);
 }
