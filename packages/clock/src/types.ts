@@ -79,7 +79,7 @@ export interface Clock {
    *  and `phase`, so the playhead holds its place in the content. One that ends the run before the earliest time a
    *  `mix`'s history keeps makes the mix again (see `ClockHandle.mix`). A written duration stands in for the declared
    *  one until a declaration changes the duration: an override that names none, lifting an override, and a
-   *  declaration that keeps its duration all leave it. */
+   *  declaration that keeps its duration all leave it. An active duration override takes precedence over a write. */
   duration: number;
   /** The time `elapsed` 0 is shown as; display only. */
   readonly origin: number;
