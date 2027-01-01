@@ -268,7 +268,7 @@ function worldOf(region: AffordanceRegion, xf: TargetTransform, view: View): Cus
   // needing exact rotated geometry can read `local` and reapply the rotation themselves.
   if (region.shape.kind === 'outline') {
     const { path } = region.shape;
-    return boundsOfPath(xf.identity ? path : transformPath(path, xf.toWorld));
+    return boundsOfPath(xf.identity ? path : transformPath(path, xf.toWorld, { expandCorners: true }));
   }
   const r = region.shape;
   const a = localToWorld(xf, r.x, r.y);
