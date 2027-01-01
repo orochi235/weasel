@@ -28,3 +28,23 @@ export function uniformLookedUp(name: string, lookedUp: (name: string) => boolea
 export function pathRoot(name: string): string | undefined {
   return /^([^.[\]]+)[[.]/.exec(name)?.[1];
 }
+
+/** A bulk write needs per-slot authorization only when its starting element was looked up on its own. */
+export function restrictedUniformRun(
+  name: string, authorized: (name: string) => boolean,
+): { base: string; element: number } | undefined {
+  if (!name.endsWith(']')) return undefined;
+  const { base, element } = samplerSlot(name);
+  if (element === undefined || !Number.isSafeInteger(element) || authorized(base)) return undefined;
+  return { base, element };
+}
+
+export function writeAuthorizedSlots(
+  run: { base: string; element: number }, offset: number, length: number, width: number,
+  authorized: (name: string) => boolean, write: (name: string, offset: number, length: number) => void,
+): void {
+  for (let used = 0; used < length; used += width) {
+    const name = `${run.base}[${run.element + used / width}]`;
+    if (authorized(name)) write(name, offset + used, Math.min(width, length - used));
+  }
+}

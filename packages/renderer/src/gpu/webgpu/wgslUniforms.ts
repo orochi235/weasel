@@ -18,6 +18,7 @@ export interface UniformBlock {
    *  end included, which GL would ignore too. */
   set(name: string, value: UniformValue): boolean;
   has(name: string): boolean;
+  indexedWidth(name: string): number;
   /** What `name` names as the flat array `GpuProgram.array` reports, where it is an array and not one slot of
    *  one; else undefined. */
   array(name: string): GpuUniformArray | undefined;
@@ -140,6 +141,10 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
     bytes,
     size,
     has: (name) => slotOf(name) !== undefined,
+    indexedWidth(name) {
+      const type = slotOf(name)?.type;
+      return type?.kind === 'array' ? flatCount(type.element, reflection.structs) : 0;
+    },
     declared(name) {
       const t = slotOf(name)?.type;
       return t && { type: uniformElements(t, reflection.structs).type, array: uniformArray(t, reflection.structs) !== undefined };

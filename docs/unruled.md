@@ -12091,6 +12091,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Uniform lookup authorization
 
 - 2026-12-30 (renderer.gpu D65, D71, D73): A base name and its slot-zero spelling authorize a whole uniform on both backends. Other indices authorize only their element and its members. Sampler writes authorize the slot they address, regardless of how the caller spells it.
+- 2027-01-01 (scour fix 2644): A bulk uniform write leaves unauthorized elements unchanged and uses each
+  authorized element's original offset in the supplied data.
 
 ## GLSL uniform wrappers
 

@@ -1,4 +1,4 @@
-import { checkUniformType, uniformWriteLength } from '../uniformTypes';
+import { UNIFORM_COMPONENTS, checkUniformType, uniformWriteLength } from '../uniformTypes';
 /**
  * A WGSL program: its module, the layout of its bind groups reflected from
  * the source, and the values set on it by name, held until set again as GL
@@ -17,7 +17,7 @@ import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex, pathRoot, uniformLookedUp, samplerSlot } from '../samplerIndex';
+import { checkSamplerIndex, pathRoot, uniformLookedUp, samplerSlot, restrictedUniformRun, writeAuthorizedSlots } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
@@ -362,6 +362,17 @@ export class WgpuProgram implements GpuProgram {
     if (!at) return;
     checkUniformType(name, type, at.slot.block.declared(at.member), length);
     const from = offset ?? 0;
+    if (length > UNIFORM_COMPONENTS[type] && name.endsWith(']')) {
+      const authorized = (slot: string) => this.lookedUpName(slot);
+      const run = restrictedUniformRun(name, authorized);
+      const width = run && at.slot.block.indexedWidth(at.member);
+      if (run && width && length > width) {
+        writeAuthorizedSlots(run, from, length, width, authorized, (slot, start, count) => {
+          this.write(slot, Array.prototype.slice.call(data, start, start + count) as number[]);
+        });
+        return;
+      }
+    }
     const values = offset === undefined && count === undefined ? data : Array.prototype.slice.call(data, from, from + length) as number[];
     if (at.slot.block.set(at.member, values)) at.slot.dirty = true;
   }
