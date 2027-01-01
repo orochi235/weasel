@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { PrefsMigration } from './migrate';
-import { openPrefsSync } from './open';
+import { openPrefs, openPrefsSync } from './open';
 import type { PrefsFileAdapter } from './prefsFile';
 import { FILE_TEST_MS, GATES, pause, QUIET_MS, tempFile, type TempFile, TO_NOW, until } from './prefsFile.fixture';
 import type { PrefChange, PrefsStore } from './store';
@@ -220,4 +220,14 @@ describe('a hand edit the store has not seen when it writes', () => {
     expect(heard).toEqual([[{ path: 'gates.max', value: 10, origin: 'remote' }], [{ path: 'gates.limit', value: 6, origin: 'local' }]]);
     expect([store.get('gates.max'), file.json()]).toEqual([10, { $version: 2, 'gates.max': 10, 'gates.limit': 6 }]);
   });
+});
+
+it('keeps defaults when a newer file replaces an empty first read', async () => {
+  const file = fileOf({});
+  const store = await openPrefs(GATES, { layers: [{ name: 'machine', storage: file.open() }], migrations: STRICT }) as PrefsStore<PrefGroup>;
+  stores.push(store);
+  expect(store.get('gates.max')).toBe(10);
+  file.write(text({ $version: 3, 'gates.max': 7 }));
+  await until(() => !store.writable, 'the fault');
+  expect(store.get('gates.max')).toBe(10);
 });

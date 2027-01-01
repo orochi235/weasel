@@ -99,9 +99,11 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
   };
   /** Reads `raw` as it is now, which may have changed ahead of its notice. */
   const upToDate = (): void => {
-    if (raw.revision === seen) return;
-    seen = raw.revision;
-    isRead ||= raw.writable;
+    const revision = raw.revision;
+    const read = isRead || raw.writable;
+    if (revision === seen && read === isRead) return;
+    seen = revision;
+    isRead = read;
     own.forgetLanded();
     const was = held;
     held = own.over(migrate());
