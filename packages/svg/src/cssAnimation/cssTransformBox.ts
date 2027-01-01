@@ -8,9 +8,9 @@ import type { Rect } from '@weasel-js/geom';
 import { declaredOf } from '../cascade/cascade';
 import { specifiedFrom, specifiedOf } from '../cascade/specified';
 import { cssLength, isOutermostSvg, outermostBoxOf, viewportOf } from '../properties/lengths';
-import { splitSpaces } from '../stylesheets/cssScan';
 import { userBoxOf } from './cssUserBox';
-import { lengthAlong, type LengthReader } from './cssTransformList';
+import type { LengthReader } from './cssTransformList';
+import { originPoint } from './cssOriginPoint';
 
 /** What reads a CSS length on `el` in user units: at its font size, and in the viewport its document's media queries read. */
 export const lengthReaderOf = (el: Element): LengthReader => (raw) => cssLength(raw, el);
@@ -38,14 +38,6 @@ export function referenceBoxOf(el: Element): Rect | null {
   return viewBoxOf(el);
 }
 
-const X_WORDS: Readonly<Record<string, number>> = { left: 0, center: 0.5, right: 1 };
-const Y_WORDS: Readonly<Record<string, number>> = { top: 0, center: 0.5, bottom: 1 };
-
-/** One component of an origin along an extent: a keyword's or a percentage's share of it, or a length. */
-function along(raw: string, words: Readonly<Record<string, number>>, extent: number | undefined, length: LengthReader): number | null {
-  return lengthAlong(Object.hasOwn(words, raw) ? `${words[raw] * 100}%` : raw, extent, length);
-}
-
 /** Where `el` turns in its user space, and the box a percentage is of, null where that cannot be measured. */
 export interface PlacedOrigin {
   origin: [number, number]; box: Rect | null;
@@ -64,19 +56,4 @@ export function transformOriginOf(el: Element): PlacedOrigin {
   const point = originPoint(raw, box, lengthReaderOf(el));
   if (typeof point === 'string') return unread(point);
   return { origin: [(box?.x ?? 0) + point[0], (box?.y ?? 0) + point[1]], box };
-}
-
-export function originPoint(
-  raw: string, box: Pick<Rect, 'width' | 'height'> | null, length: LengthReader,
-): [number, number] | string {
-  const parts = splitSpaces(raw.toLowerCase());
-  if (parts.length > 3 || (parts[2] !== undefined && lengthAlong(parts[2], undefined, length) !== 0)) return 'a transform-origin off the plane';
-  let [first, second = 'center'] = parts;
-  if (first === undefined) return 'an empty transform-origin';
-  // A vertical keyword first, or a horizontal one second, names the components the other way round.
-  if ((Object.hasOwn(Y_WORDS, first) && first !== 'center') || (Object.hasOwn(X_WORDS, second) && second !== 'center')) [first, second] = [second, first];
-  const x = along(first, X_WORDS, box?.width, length);
-  const y = along(second, Y_WORDS, box?.height, length);
-  if (x === null || y === null) return box ? 'a transform-origin in units the import cannot place' : 'a viewport the import cannot measure';
-  return [x, y];
 }

@@ -8,8 +8,8 @@ import { cssNumber } from '../stylesheets/cssNumber';
 import { numeric } from '../stylesheets/cssNumeric';
 import { splitSpaces } from '../stylesheets/cssScan';
 import { hasSubstitution } from '../stylesheets/cssTokens';
-import { supportedLength } from '../properties/lengths';
-import { originPoint } from './cssTransformBox';
+import { supportedLength } from '../properties/lengthSyntax';
+import { originPoint } from './cssOriginPoint';
 import { transformListOf } from './cssTransformList';
 import { pathDataOfCss } from './cssPathValue';
 
