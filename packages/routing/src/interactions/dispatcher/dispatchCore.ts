@@ -285,32 +285,30 @@ function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activa
   const { canvas } = src;
   const keys = src.keys !== false;
   const recipient = src.takeKeys ?? (() => { src.actions().activate({ keys: true }); });
+  const award = (event: Event): void => {
+    const take = (canvas ? KEY_TAKERS.get(canvas)?.[0]?.take : undefined) ?? (keys ? recipient : undefined);
+    if (take) {
+      if (KEYED.get(event) !== take) {
+        KEYED.set(event, take);
+        CLAIMED.set(event, canvas);
+        take();
+      }
+    } else if (!CLAIMED.has(event) || CLAIMED.get(event) !== canvas) {
+      CLAIMED.set(event, canvas);
+      src.actions().activate({ keys: false });
+    }
+  };
   return {
     activate: (event) => {
-      // The wheel listens in the capture phase, so an outer surface can hear an event before
-      // the one it landed in: decide by where it landed, not by who heard it first.
-      if (event !== undefined) {
-        const landed = activatingSurface(event);
-        if (landed !== null && landed !== canvas) return;
-        // Two dispatchers can share one surface: a trial's camera listens on the pane its instrument
-        // dispatches on. The first to activate keeps the event, and an instrument attaches first;
-        // one with its keyboard off leaves the keys to the next.
-        if (KEYED.has(event) || (!keys && CLAIMED.has(event))) return;
-        CLAIMED.set(event, canvas);
-        if (keys) KEYED.set(event, recipient);
+      if (event === undefined) {
+        src.actions().activate({ keys });
+        return;
       }
-      src.actions().activate({ keys });
+      const landed = activatingSurface(event);
+      if ((landed === null || landed === canvas) && !KEYED.has(event)) award(event);
     },
     activateHandled: (event) => {
-      if (canvas === null) return;
-      const takeKeys = KEY_TAKERS.get(canvas)?.[0]?.take;
-      if (takeKeys && KEYED.get(event) !== takeKeys) {
-        KEYED.set(event, takeKeys);
-        takeKeys();
-      } else if (!takeKeys && CLAIMED.get(event) !== canvas) {
-        src.actions().activate({ keys: false });
-      }
-      CLAIMED.set(event, canvas);
+      if (canvas !== null) award(event);
     },
   };
 }

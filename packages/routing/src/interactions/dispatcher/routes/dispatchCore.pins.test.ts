@@ -152,7 +152,7 @@ describe('view replacement during input', () => {
 });
 
 
-it('gives keys to the first keyboard-enabled dispatcher after a peer handles a wheel', () => {
+it.each(['wheel', 'contextmenu'])('gives keys to the first keyboard-enabled dispatcher on an unhandled %s', (type) => {
   const canvas = document.createElement('canvas');
   const first = vi.fn();
   const second = vi.fn();
@@ -164,10 +164,11 @@ it('gives keys to the first keyboard-enabled dispatcher after a peer handles a w
     takeKeys: second,
   } as unknown as DispatchCoreSources);
   try {
-    const wheel = new WheelEvent('wheel');
-    core.activate(wheel);
-    core.activateHandled(wheel);
-    expect(second).toHaveBeenCalledOnce();
+    const event = new MouseEvent(type);
+    core.activate(event);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
+    core.activateHandled(event);
     expect(first).toHaveBeenCalledOnce();
   } finally {
     removeSecond();
