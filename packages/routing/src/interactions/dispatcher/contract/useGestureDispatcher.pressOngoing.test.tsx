@@ -142,7 +142,7 @@ describe('an ongoing action bound to pointerDown, on a surface', () => {
     fire('pointerdown', 0);
     fire('pointerup', 0);
     expect(log).toEqual(passes ? ['before', 'hold start', 'hold commit'] : ['before']);
-    if (!passes) expect(capture).not.toHaveBeenCalled();
+    expect(capture).toHaveBeenCalledTimes(passes ? 1 : 0);
   });
 
   it('shows its cursor over a pointer that rests, ahead of the drag it outranks', () => {
