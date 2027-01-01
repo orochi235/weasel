@@ -6,7 +6,7 @@ import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { LaidOutGroup, LaidOutOutlineGlyph } from '@weasel-js/text';
 import { scaleVertexWidth, scaledDash, strokeHasInk, type Stroke, type StrokeTrim, type TrimAt } from '@weasel-js/paint';
 import { alignedRibbonStroke, quantizeStrokeScale, strokeMetricOf } from '@weasel-js/stroke';
-import type { GlMat3 } from '@weasel-js/geom';
+import { DEG_TO_RAD, type GlMat3 } from '@weasel-js/geom';
 import { outlineMesh } from './cache/outlineMeshCache';
 import { outlineStrokeMesh, quantizeEmWidth } from './cache/outlineStrokeMeshCache';
 import { SYNTHETIC_ITALIC_RADIANS, glyphTurn } from '@weasel-js/text';
@@ -62,7 +62,7 @@ export function outlineGroupStrokeMesh(
       const pxPerEm = quantizeStrokeScale(width.px, space.scale);
       if (!(pxPerEm > 0)) return null;
       // Dashes run the length of the contour, so the width's snapped scale would stretch them.
-      const dashed = scaledDash(emLengths(stroke, 1 / s), 1 / space.scale);
+      const dashed = scaledDash(emLengths(strokeInGlyphSpace(stroke, glyph.rotate), 1 / s), 1 / space.scale);
       return outlineStrokeMesh(
         glyph.key, glyph.d, width.px / pxPerEm, dashed, space.metric ?? undefined,
       );
@@ -72,9 +72,16 @@ export function outlineGroupStrokeMesh(
     glyph.scale > 0
       ? outlineStrokeMesh(
         glyph.key, glyph.d, quantizeEmWidth(width / glyph.scale),
-        scaledDash(emLengths(stroke, 1 / glyph.scale), 1 / glyph.scale),
+        scaledDash(emLengths(strokeInGlyphSpace(stroke, glyph.rotate), 1 / glyph.scale), 1 / glyph.scale),
       )
       : null, withAnchors);
+}
+
+function strokeInGlyphSpace(stroke: Stroke, rotate: number | undefined): Stroke {
+  const { nib } = stroke;
+  if (!nib || !rotate) return stroke;
+  const angle = Number.isFinite(nib.angle) ? nib.angle : 0;
+  return { ...stroke, nib: { ...nib, angle: angle + rotate * DEG_TO_RAD } };
 }
 
 /** An aligned glyph stroke's centered ribbon stroke at twice its width, `{ px }` widths kept in pixels. */
