@@ -8,6 +8,8 @@
  */
 
 import { rgbaToHex, tryParseColor } from '@weasel-js/core';
+import { cssUnescape } from '@weasel-js/registry';
+import { cssTokens, isDelim, tokenAt } from '../stylesheets/cssTokens';
 
 /** Result of parsing a `fill=` / `stroke=` attribute value. */
 export type ParsedColor =
@@ -16,8 +18,7 @@ export type ParsedColor =
   /** `id` is null for a reference to anything but an element of this document. */
   | { kind: 'ref'; id: string | null; fallback?: { kind: 'none' } | { kind: 'solid'; color: string; alpha: number } };
 
-const LOCAL_URL = /^url\(\s*(?:"#([^"]+)"|'#([^']+)'|#([^)\s"']+))\s*\)([\s\S]*)$/i;
-const ANY_URL = /^url\(\s*(?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|(?:[^\s"'()\\]|\\[\s\S])*)\s*\)([\s\S]*)$/i;
+const BARE_URL = /^[ \t\r\n\f]*((?:[^\s"'()\\\x00-\x1f\x7f]|\\(?:[\da-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f]))*)[ \t\r\n\f]*$/i;
 
 /**
  * The id a same-document `url(#id)` names, its id bare or quoted, and the text
@@ -26,10 +27,30 @@ const ANY_URL = /^url\(\s*(?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|(?:[^
  */
 export function parseUrlRef(s: string): { id: string | null; rest: string } | null {
   const v = s.trim();
-  const local = LOCAL_URL.exec(v);
-  if (local) return { id: (local[1] ?? local[2] ?? local[3]) as string, rest: local[4].trim() };
-  const other = ANY_URL.exec(v);
-  return other && { id: null, rest: other[1].trim() };
+  const first = tokenAt(v, 0);
+  if (!first) return null;
+  let url: string;
+  let end: number;
+  if (first.kind === 'url') {
+    if (!first.value.endsWith(')')) return null;
+    const raw = BARE_URL.exec(first.value.slice(first.value.indexOf('(') + 1, -1));
+    if (!raw) return null;
+    url = cssUnescape(raw[1]);
+    end = first.end;
+  } else if (first.kind === 'function' && first.value.toLowerCase() === 'url') {
+    const tokens = cssTokens(v, first.end);
+    let body = tokens.next().value;
+    while (body?.kind === 'space') body = tokens.next().value;
+    if (body?.kind !== 'string') return null;
+    let close = tokens.next().value;
+    while (close?.kind === 'space') close = tokens.next().value;
+    if (!close || !isDelim(close, ')')) return null;
+    url = body.value;
+    end = close.end;
+  } else {
+    return null;
+  }
+  return { id: url.startsWith('#') && url.length > 1 ? url.slice(1) : null, rest: v.slice(end).trim() };
 }
 
 /**

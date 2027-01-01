@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseUrlRef } from './color';
 import { parseSvg } from '../read/parse';
 import { isDeclarationHonored, isDeclarationInvalid, readProperty, READ_PROPERTIES } from './properties';
 import { longhandsOf } from '../cascade/shorthands';
@@ -200,5 +201,21 @@ describe('a paint-server reference with a fallback', () => {
     expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
     expect(isDeclarationHonored('fill', 'url(#a) red')).toBe(true);
     expect(isDeclarationHonored('fill', 'url(#a) none')).toBe(true);
+  });
+});
+
+describe('escaped paint URLs', () => {
+  it.each([
+    String.raw`url("#my\2d gradient")`,
+    String.raw`url(#my\2d gradient)`,
+    String.raw`url("\23 my-gradient")`,
+  ])('decodes the fragment in %s and keeps the fallback source', (url) => {
+    expect(parseUrlRef(`${url} currentColor`)).toEqual({ id: 'my-gradient', rest: 'currentColor' });
+  });
+
+  it('keeps external URLs external and rejects malformed unquoted URLs', () => {
+    expect(parseUrlRef(String.raw`url(other\2e svg#id)`)).toEqual({ id: null, rest: '' });
+    expect(parseUrlRef('url(#missing close)')).toBeNull();
+    expect(parseUrlRef(String.raw`url(#escaped\)`)).toBeNull();
   });
 });
