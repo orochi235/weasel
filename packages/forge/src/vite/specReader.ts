@@ -1,4 +1,4 @@
-import { getOwn } from '@weasel-js/registry';
+import { getOwn } from './ownKeys.ts';
 import { expressionArms } from './expressionArms.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type * as t from '@babel/types';
