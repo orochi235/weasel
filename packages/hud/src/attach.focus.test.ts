@@ -562,3 +562,26 @@ it('releases the binding when a focused widget throws on blur', () => {
     log.mockRestore();
   }
 });
+
+it('moves the focus mirror on a frame even if the widget tree did not change', () => {
+  const w = box('mirror', 0, [], {
+    accessibleTree: {
+      read: () => ({ key: 'list', role: 'listbox' }),
+      subscribe: () => () => {},
+    },
+  }).w;
+  hud.add(w);
+  hud.focus(w);
+  const id = el.getAttribute('aria-owns')!;
+  const mirror = document.getElementById(id);
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  try {
+    shadow.appendChild(el);
+    vi.mocked(api.subscribeFrame).mock.calls[0]![0](0);
+    expect(mirror).not.toBeNull();
+    expect(shadow.getElementById(id)).toBe(mirror);
+  } finally {
+    host.remove();
+  }
+});
