@@ -108,10 +108,12 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     return clear;
   }, [enabled, sync, clear]);
 
-  const { subscribeChanges } = args;
-  useEffect(() => subscribeChanges?.(() => {
+  const repick = useCallback(() => {
     if (activePointer.current !== undefined) hover(currentTarget());
-  }), [subscribeChanges, currentTarget, hover]);
+  }, [currentTarget, hover]);
+  const { subscribeChanges } = args;
+  useEffect(() => subscribeChanges?.(repick), [subscribeChanges, repick]);
+  useEffect(() => { repick(); }, [nodeAtClientPoint, repick]);
 
   const canvasRef = useCallback((element: HTMLElement | null) => {
     if (elementRef.current === element) return;

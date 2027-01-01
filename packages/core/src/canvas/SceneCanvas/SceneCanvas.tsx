@@ -129,6 +129,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     rules: { enabled, selectable, chromeVisibility: props.chromeVisibility },
     hover: {
       canvasApiRef, nodeAtPointRef: getNodeAtPointRef, scene, subscribeView: viewState.subscribeView,
+      picker: picking.getNodeAtPoint, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
       ...(props.onHover ? { onChange: props.onHover } : {}),
     },
     selection: selection.current as readonly NodeId[], viewRef, dispatcher,

@@ -148,6 +148,18 @@ describe('useHoverTracking', () => {
 });
 
 describe('useHoverTracking — the getter', () => {
+  it('reports a replacement picker under a stationary pointer', () => {
+    const canvas = document.createElement('canvas');
+    const onChange = vi.fn();
+    const { result, rerender } = renderHook(({ picker }) =>
+      useHoverTracking({ nodeAtClientPoint: picker, onChange }),
+    { initialProps: { picker: () => ({ id: asNodeId('a') }) } });
+    act(() => { result.current.canvasRef(canvas); });
+    fireMove(canvas, 1, 1);
+    rerender({ picker: () => ({ id: asNodeId('b') }) });
+    expect(onChange.mock.calls).toEqual([['a'], ['b']]);
+  });
+
   it('is the same function on every render', () => {
     const { result, rerender } = renderHook(() =>
       useHoverTracking({ nodeAtClientPoint: () => null }));

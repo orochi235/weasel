@@ -32,36 +32,42 @@ export function useSceneHover(args: {
   /** The surface's own camera, for a point no declared view claims. */
   viewRef: { readonly current: View };
   nodeAtPointRef: { readonly current: BestHitPicker | undefined };
+  picker?: BestHitPicker | undefined;
+  layerVisibility?: object | undefined;
+  layerOrder?: readonly string[] | undefined;
   onChange?: (id: NodeId | null) => void;
   /** The scene, whose changes can move a node under a still pointer. */
   scene: Pick<SceneChanges, 'subscribe'>;
   /** The surface camera's change notice, which moves the world under a still pointer. */
   subscribeView: (fn: () => void) => () => void;
 }): HoverTracking {
-  const { canvasApiRef, viewRef, nodeAtPointRef, onChange, scene, subscribeView } = args;
+  const { canvasApiRef, viewRef, nodeAtPointRef, onChange, scene, subscribeView, picker, layerVisibility, layerOrder } = args;
   const surfaceViewRegistry = useOptionalViewRegistry();
   const subscribeChanges = useCallback((changed: () => void) => {
     const offScene = scene.subscribe(changed);
     const offView = subscribeView(changed);
     return () => { offScene(); offView(); };
   }, [scene, subscribeView]);
+  const nodeAtClientPoint = useCallback((clientX: number, clientY: number) => {
+    const api = canvasApiRef.current;
+    if (!api) return null;
+    const target = surfaceViewRegistry?.resolver.at(null, clientX, clientY);
+    const at = worldPointAt(api, target, clientX, clientY);
+    if (!at) return null;
+    // A view judges its own layers; the surface's gate is the picker's default.
+    const hit = nodeAtPointRef.current?.(
+      { x: at[0], y: at[1] },
+      target?.id != null
+        ? pickViewFor(surfaceViewRegistry ?? null, target.id, viewRef.current)
+        : target?.view ?? viewRef.current,
+    );
+    return hit ? { id: hit.id as NodeId } : null;
+  // Surface gates and the live picker can change without a scene or camera event.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canvasApiRef, nodeAtPointRef, surfaceViewRegistry, viewRef, picker, layerVisibility, layerOrder]);
   return useHoverTracking({
     subscribeChanges,
-    nodeAtClientPoint: (clientX, clientY) => {
-      const api = canvasApiRef.current;
-      if (!api) return null;
-      const target = surfaceViewRegistry?.resolver.at(null, clientX, clientY);
-      const at = worldPointAt(api, target, clientX, clientY);
-      if (!at) return null;
-      // A view judges its own layers; the surface's gate is the picker's default.
-      const hit = nodeAtPointRef.current?.(
-        { x: at[0], y: at[1] },
-        target?.id != null
-          ? pickViewFor(surfaceViewRegistry ?? null, target.id, viewRef.current)
-          : target?.view ?? viewRef.current,
-      );
-      return hit ? { id: hit.id as NodeId } : null;
-    },
+    nodeAtClientPoint,
     ...(onChange ? { onChange } : {}),
   });
 }
