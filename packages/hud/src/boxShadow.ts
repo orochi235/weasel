@@ -1,4 +1,4 @@
-import { dropShadowLayers, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
+import { dropShadowCommand, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
 import { pathFromD, type Path } from '@weasel-js/geom';
 import { resolveCurrentColor, type BoxShadow } from '@weasel-js/theme';
 import type { WidgetBounds } from './widget';
@@ -52,7 +52,7 @@ function outer(b: WidgetBounds, radius: number, s: BoxShadow, color: string): Dr
   const margin = Math.max(Math.abs(s.x), Math.abs(s.y)) + Math.max(0, s.spread + s.blur / 2) + 1;
   const outside = roundRectD(b.x - margin, b.y - margin, b.width + 2 * margin, b.height + 2 * margin, 0);
   const clip = evenOddPath(outside, roundRectD(b.x, b.y, b.width, b.height, radius));
-  return { ...shadowStackCommand(dropShadowLayers(b, radius, s).paths, color), clip };
+  return { kind: 'group', clip, children: [dropShadowCommand(b, radius, s, color)] };
 }
 
 /**
