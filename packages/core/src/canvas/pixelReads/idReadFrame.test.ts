@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { PathDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import { createDebugSink } from '../../debug/createDebugSink';
 import { createDebugOverlayLayer, DEBUG_OVERLAY_ID } from '../../debug/createDebugOverlayLayer';
@@ -17,9 +17,10 @@ describe('an id read replay', () => {
     const overlay = createDebugOverlayLayer({ sink, config: { hitboxes: true } });
     expect(overlay.draw(null, view, dims)).toHaveLength(1);
     expect(overlay.draw(idReadHelpers(null), view, dims)).toEqual([]);
-    const command: PathDrawCommand = {
-      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 },
-      fill: { paint: { color: '#000' } }, pickId: 12,
+    const command: DrawCommand = {
+      kind: 'group', pickId: 12, children: [{
+        kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: { color: '#000' } },
+      }],
     };
     const draw = vi.fn<RenderLayer<unknown>['draw']>().mockReturnValue([command]);
     const layer = { id: DEBUG_OVERLAY_ID, label: 'Caller layer', space: 'screen' as const, draw };

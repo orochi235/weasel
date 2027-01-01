@@ -279,7 +279,7 @@ describe('cascade insertion locks', () => {
   it('leaves no locked node behind when another entry cannot be placed', () => {
     const s = makeScene();
     const first = { ...part('first'), locked: true };
-    const second = { ...part('second'), parent: asNodeId('missing') };
+    const second = { ...part('second'), locked: false, parent: asNodeId('missing') };
     const op = createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: second, index: 0 }] });
     expect(() => op.apply(sceneMutators(s))).toThrow();
     expect(s.get(first.id)).toBeUndefined();
