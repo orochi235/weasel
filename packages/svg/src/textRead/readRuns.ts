@@ -73,7 +73,7 @@ export function readRuns(
     else for (let n = 0; n < lines; n++) runLines.push([]);
     if (sp) {
       const inheritedDx = shifts.take(run);
-      if (!afterText && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
+      if (!afterText && run.text !== '' && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
       lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, inheritedDx);
     } else {
       lead += shifts.place(run, runLines, textStyle);

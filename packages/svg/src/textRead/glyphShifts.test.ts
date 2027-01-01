@@ -483,3 +483,7 @@ describe('glyph lists in right-to-left text', () => {
     expect(node.runs).toBeUndefined();
   });
 });
+
+it('takes the first glyph’s x after an empty line marker', () => {
+  expect(text('<text x="10"><tspan x="100" data-weasel-lines="1"/><tspan x="20">A</tspan></text>').node.x).toBe(20);
+});
