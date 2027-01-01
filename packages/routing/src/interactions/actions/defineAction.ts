@@ -5,7 +5,7 @@
 import type { CarriedItem, GestureSpec, IngestItem } from '@weasel-js/gestures';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
-import type { Action, ActionDispatch, ActionForm, ActionLabeling, ActionUnavailable, ActionVariant, Carried } from './action';
+import type { Action, ActionDispatch, ActionLabeling, ActionUnavailable, ActionVariant, Carried } from './action';
 import type { ActionSettings } from './actionSettings';
 import type { ActionParamsOf, KnownActionId } from './actionIds';
 import type { BoundGesture } from './binding';
@@ -16,9 +16,16 @@ export interface ActionVariantOf<P> extends Omit<ActionVariant, 'params'> {
   params: Readonly<P>;
 }
 
-/** {@link ActionSettings} whose `params` makes `P`'s. */
+/** A settings edit can omit siblings within a plain parameter group. Arrays and other values stay whole. */
+export type SettingsPatch<P> = {
+  [K in keyof P]?: PatchValue<P[K]>;
+};
+
+type PatchValue<T> = T extends readonly unknown[] ? T : T extends Record<string, unknown> ? SettingsPatch<T> : T;
+
+/** {@link ActionSettings} whose `params` makes a patch of `P`. */
 export interface ActionSettingsOf<P> extends Omit<ActionSettings, 'params'> {
-  params?(path: string, value: unknown): Partial<P> | null;
+  params?(path: string, value: unknown): SettingsPatch<P> | null;
 }
 
 /** `P` as `Action.preview` reads it: a drag still in flight previews with `items` it has not read. */
@@ -33,29 +40,39 @@ export type PreviewParamsOf<P> = {
  * `ActionParamSchema` entry, or an open record for an id the schema does not name. Each param may be absent where
  * the action reads them, since a palette passes none and a tuning lays only some.
  */
+type VariantActionOf<Id extends string, P> = ActionMembersOf<Id, P> & {
+  variants?: readonly ActionVariantOf<P>[];
+  settings?: undefined;
+};
+
+type SettingsActionOf<Id extends string, P> = ActionMembersOf<Id, P, SettingsPatch<P>> & {
+  variants?: undefined;
+  settings: ActionSettingsOf<P>;
+};
+
 export type ActionOf<Id extends string, P = ActionParamsOf<Id>> =
-  ActionMembersOf<Id, P> & ActionForm<ActionVariantOf<P>, ActionSettingsOf<P>>;
+  VariantActionOf<Id, P> | SettingsActionOf<Id, P>;
 
 /** The members of an {@link ActionOf} but its `variants` or `settings`. */
-export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>> extends Omit<
+export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>, Read = P> extends Omit<
   ActionDispatch & ActionLabeling,
   'id' | 'invoker' | 'enabled' | 'active' | 'preview' | 'cursor' | 'defaultBinding' | 'params'
 > {
   id: Id;
-  invoker?: Invoker<P>;
+  invoker?: Invoker<Read>;
   enabled?: (
     deps?: ActionDeps,
     at?: { x: number; y: number },
     carried?: Carried,
-    params?: Readonly<Partial<P>>,
+    params?: Readonly<Partial<Read>>,
     viewId?: string | null,
     pressId?: number,
   ) => true | ActionUnavailable;
-  active?: (deps?: ActionDeps, params?: Readonly<Partial<P>>) => boolean;
-  preview?: (deps: ActionDeps, params?: Partial<PreviewParamsOf<P>>) => (() => void) | void;
-  cursor?: CursorSpec | ((params: Partial<P> | undefined) => CursorSpec | undefined);
+  active?: (deps?: ActionDeps, params?: Readonly<Partial<Read>>) => boolean;
+  preview?: (deps: ActionDeps, params?: Partial<PreviewParamsOf<Read>>) => (() => void) | void;
+  cursor?: CursorSpec | ((params: Partial<Read> | undefined) => CursorSpec | undefined);
   defaultBinding?: GestureSpec | BoundGesture<P>[];
-  params?: PrefGroup | ((params: Readonly<Partial<P>>) => PrefGroup | null);
+  params?: PrefGroup | ((params: Readonly<Partial<Read>>) => PrefGroup | null);
 }
 
 /**
@@ -85,10 +102,17 @@ export type StatedParamsMatch<Id extends string, P, Known extends KnownActionId 
  * `defineAction<string, RulerParams>({ id, … })`.
  */
 export function defineAction<const Id extends string>(
-  action: ActionOf<Id>,
+  action: SettingsActionOf<Id, ActionParamsOf<Id>>,
+): Action & { id: NoInfer<Id> };
+export function defineAction<const Id extends string>(
+  action: VariantActionOf<Id, ActionParamsOf<Id>>,
 ): Action & { id: NoInfer<Id> };
 export function defineAction<const Id extends string, P = ActionParamsOf<Id>>(
-  action: ActionOf<Id, NoInfer<P>>,
+  action: SettingsActionOf<Id, NoInfer<P>>,
+  ...match: StatedParamsMatch<NoInfer<Id>, NoInfer<P>>
+): Action & { id: NoInfer<Id> };
+export function defineAction<const Id extends string, P = ActionParamsOf<Id>>(
+  action: VariantActionOf<Id, NoInfer<P>>,
   ...match: StatedParamsMatch<NoInfer<Id>, NoInfer<P>>
 ): Action & { id: NoInfer<Id> };
 export function defineAction(action: unknown): Action {

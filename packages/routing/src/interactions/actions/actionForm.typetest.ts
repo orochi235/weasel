@@ -22,6 +22,7 @@ declare module '../../index' {
   interface ActionParamSchema {
     'test.flip': { axis: 'x' | 'y' };
     'test.mirror': { axis: 'x' | 'y' };
+    'test.stroke': { stroke: { color: string; width: number }; stops: { at: number }[]; date: Date };
   }
 }
 
@@ -41,3 +42,14 @@ defineAction<string, { axis: number }>({ id: runtimeId, label: 'Runtime' });
 bindAction({ kind: 'drag' }, 'test.flip', { over: true });
 // @ts-expect-error a click cannot request access to text fields
 defineAction({ id: 'test.flip', label: 'Flip', defaultBinding: [{ spec: { kind: 'click' }, opts: { inFields: true } }] });
+
+defineAction({
+  id: 'test.stroke', label: 'Stroke',
+  settings: { ...settings, params: () => ({ stroke: { width: 1 } }) },
+  invoker: { timing: 'immediate', run: (_deps, params) => {
+    // @ts-expect-error a settings patch can contain stroke without its color
+    params?.stroke?.color.toUpperCase();
+    params?.stops?.[0]?.at.toFixed();
+    params?.date?.toISOString();
+  } },
+});

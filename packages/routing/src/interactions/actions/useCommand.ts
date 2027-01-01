@@ -7,7 +7,7 @@ import type { ActionForm, ActionUnavailable } from './action';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
 import type { ActionParamsOf } from './actionIds';
-import { defineAction, type ActionMembersOf, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf } from './defineAction';
+import { defineAction, type ActionMembersOf, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf, type SettingsPatch } from './defineAction';
 import { useAction } from './ActionsProvider';
 
 /** What a command offers besides its id, label and callback, its params typed `P`: its id's `ActionParamSchema`
@@ -15,18 +15,25 @@ import { useAction } from './ActionsProvider';
  *  `settings`, a form of the settings it changes, not both. A form's `read` gives the values now, and each change runs
  *  the command with the params the change makes; `read` and `params` are read each time they are asked. */
 export type CommandOptions<P = Record<string, unknown>> =
-  CommandBaseOptions<P> & ActionForm<ActionVariantOf<P>, CommandSettings<P>>;
+  | VariantCommandOptions<P>
+  | SettingsCommandOptions<P>;
+
+type VariantCommandOptions<P> = CommandBaseOptions<P> & Extract<ActionForm<ActionVariantOf<P>>, { settings?: undefined }>;
+type SettingsCommandOptions<P> = CommandBaseOptions<P, SettingsPatch<P>> & {
+  variants?: undefined;
+  settings: CommandSettings<P>;
+};
 
 /** The {@link CommandOptions} but `variants` or `settings`. */
-export interface CommandBaseOptions<P = Record<string, unknown>> {
+export interface CommandBaseOptions<P = Record<string, unknown>, Read = P> {
   /** True when the command can run, else why not: an `ActionDisabledReason`, or a sentence shown as it is.
    *  Read each time it is asked, with the params the run would get: a variant's, for one variant. */
-  enabled?: (params?: Readonly<Partial<P>>) => true | ActionUnavailable;
+  enabled?: (params?: Readonly<Partial<Read>>) => true | ActionUnavailable;
   /** Whether it reads as held down, for the variant `params` names. Read each time it is asked. */
-  active?: (params?: Readonly<Partial<P>>) => boolean;
+  active?: (params?: Readonly<Partial<Read>>) => boolean;
   /** Show what running it with `params` would do, and change nothing; returns what takes that down. Read each
    *  time it is asked. See `Action.preview`. */
-  preview?: (params?: Readonly<Partial<PreviewParamsOf<P>>>) => (() => void) | void;
+  preview?: (params?: Readonly<Partial<PreviewParamsOf<Read>>>) => (() => void) | void;
   /** Display text for its shortcut, in place of the one written out from `keys`. */
   shortcut?: string;
   /** What it does, in a sentence: a tooltip or a hint. */
@@ -62,6 +69,19 @@ export function useCommand<const Id extends string>(
   id: Id,
   label: string,
   run: (params?: Readonly<Partial<ActionParamsOf<Id>>>) => void,
+  options?: VariantCommandOptions<ActionParamsOf<Id>>,
+): void;
+export function useCommand<const Id extends string>(
+  id: Id,
+  label: string,
+  run: (params?: Readonly<SettingsPatch<ActionParamsOf<Id>>>) => void,
+  options: SettingsCommandOptions<ActionParamsOf<Id>>,
+): void;
+export function useCommand<const Id extends string>(
+  id: Id,
+  label: string,
+  run: ((params?: Readonly<Partial<ActionParamsOf<Id>>>) => void)
+    | ((params?: Readonly<SettingsPatch<ActionParamsOf<Id>>>) => void),
   options?: CommandOptions<ActionParamsOf<Id>>,
 ): void {
   const latest = useLatest({ run, options });
@@ -77,7 +97,8 @@ export function useCommand<const Id extends string>(
   const { group, shortcut, description, grade } = options ?? {};
   const action = useMemo(() => {
     const read = () => latest.current.options;
-    const a: ActionMembersOf<Id> = {
+    // The overloads tie the settings form to the callbacks that accept its patches.
+    const a: ActionMembersOf<Id, ActionParamsOf<Id>, never> = {
       id,
       label,
       invoker: { timing: 'immediate', run: (_deps, params) => latest.current.run(params) },
