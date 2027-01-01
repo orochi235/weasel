@@ -231,6 +231,11 @@ describe('a graph check on a built-in param', () => {
     for (const [param, value] of [['release', 2000], ['attack', -1], ['ratio', 0.5], ['knee', 41], ['threshold', 1]] as const) {
       expect(() => graph.check([{ kind: 'set', id: 'comp', param, value }])).toThrow(RangeError);
     }
+    const patch = { kind: 'set', id: 'comp', param: 'ratio', value: 25 } as const;
+    expect(() => graph.set('comp', 'ratio', 25)).toThrow(RangeError);
+    expect(() => graph.check([patch])).toThrow(RangeError);
+    expect(() => graph.apply([patch])).toThrow(RangeError);
+    expect(() => comp.params.ratio(25, 0)).toThrow(RangeError);
     graph.check([{ kind: 'set', id: 'comp', param: 'release', value: 1000 }, { kind: 'set', id: 'comp', param: 'makeup', value: 4 }]);
   });
 

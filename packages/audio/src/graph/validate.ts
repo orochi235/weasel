@@ -5,6 +5,16 @@ import { closesCycle, defInUse, duplicateNode, noNode, noParam, noPort } from '.
 import { reaches } from './edges';
 import type { GraphNodeDef, GraphPatch, GraphTarget } from './types';
 
+/** Validates a graph parameter write and returns the resolved ramp. */
+export function checkedRamp(
+  def: GraphNodeDef, param: string, value: number, rampMs: number | undefined, fade: number,
+): number {
+  const ramp = rampMs ?? fade;
+  checkParam(value, ramp);
+  def.checkParam?.(param, value, ramp);
+  return ramp;
+}
+
 /** What a caller can see of a live node: its port names and its params, and the defs it holds. */
 export interface ViewNode {
   readonly ports: ReadonlySet<string>;
@@ -128,8 +138,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
       case 'set': {
         const n = live(p.id);
         if (!hasOwnKey(n.params, p.param)) throw noParam(p.id, p.param);
-        checkParam(p.value, p.rampMs);
-        n.def.checkParam?.(p.param, p.value, p.rampMs ?? view.fade);
+        checkedRamp(n.def, p.param, p.value, p.rampMs, view.fade);
         break;
       }
     }

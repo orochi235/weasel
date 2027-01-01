@@ -1,12 +1,12 @@
 import type { Timers } from '../audioTime';
-import { checkParam } from '../param';
+import { getOwn } from '@weasel-js/registry';
 import { blocked, drop, findLive, logical, reaches, touches, type Edge } from './edges';
 import { createFader } from './fader';
 import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
 import { checkAttach, checkFree, held } from './claims';
 import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
-import { viewNode, type GraphView } from './validate';
+import { checkedRamp, viewNode, type GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
 export interface EditsDeps {
@@ -192,9 +192,10 @@ export function createEdits(deps: EditsDeps) {
     },
     set(id: string, param: string, value: number, rampMs?: number): void {
       const w = live(id);
-      if (!Object.hasOwn(w.run.def.params, param)) throw noParam(id, param);
-      checkParam(value, rampMs);
-      w.run.def.params[param](value, rampMs ?? fade());
+      const def = w.run.def;
+      const write = getOwn(def.params, param);
+      if (!write) throw noParam(id, param);
+      write.call(def.params, value, checkedRamp(def, param, value, rampMs, rampMs ?? fade()));
     },
     /** Cut every edge, canceling its close, then release every def. */
     dispose(): void {
