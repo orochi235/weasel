@@ -5,6 +5,7 @@
 import { findNodeShape, nodeShapesOf } from 'canvas/shapeTrait/NodeShape';
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
 import { effectLaysItems } from 'core/scene/pathEffects/effects';
+import { derivedDepOf } from 'core/scene/posing/effectivePose';
 import { sourcesOf } from 'core/scene/derived/dependents';
 import type { NodeId, Scene } from 'core/scene/types';
 
@@ -38,9 +39,8 @@ export function effectSourceFor<TData, TLayer extends string, TPose>(
 }
 
 /**
- * The path effects that `effectSourceFor` sends a `role` edit of `source` to:
- * each effect hiding `source` that shows it, in render order. What a mode
- * scoped to a hidden source lights, since the effect is what draws it.
+ * The effects that hide `source` in `role` and have a derived path to draw, in render order.
+ * Pass the owning scene or one of its readings or sessions.
  */
 export function effectsShowing<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -49,7 +49,8 @@ export function effectsShowing<TData, TLayer extends string, TPose>(
 ): NodeId[] {
   const out: NodeId[] = [];
   for (const node of scene.renderOrderNodes()) {
-    if (pathEffectOf(node) !== null && effectSourceFor(scene, node.id, role) === source) out.push(node.id);
+    if (pathEffectOf(node) === null || effectSourceFor(scene, node.id, role) !== source) continue;
+    if (derivedDepOf(scene, node.id)?.path != null) out.push(node.id);
   }
   return out;
 }
