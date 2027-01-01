@@ -44,7 +44,11 @@ export function addTypeDefs(reading: TypeDefReading, from: ts.Node, text: string
       spec === undefined
         ? memberNamed(reading, scope.find((s) => s.getName() === head), rest)
         : memberNamed(reading, importedModule(reading, from, spec), [head, ...rest]);
-    if (symbol) addTypeDef(reading, symbol, into, name);
+    const member = symbol?.getDeclarations()?.find(tsm.isEnumMember);
+    if (member) {
+      const owner = checker.getSymbolAtLocation(member.parent.name);
+      if (owner) addTypeDef(reading, owner, into, name.slice(0, name.lastIndexOf('.')));
+    } else if (symbol) addTypeDef(reading, symbol, into, name);
   }
 }
 
@@ -146,10 +150,10 @@ function referencesIn(tsm: typeof ts, text: string): Reference[] {
  */
 export function typeRefsIn(tsm: typeof ts, text: string, types: ReadonlySet<string>): ApiTypeRef[] {
   if (types.size === 0) return [];
-  return referencesIn(tsm, text).flatMap(({ name, spec, start, end, headEnd }) => {
+  return referencesIn(tsm, text).flatMap(({ name, start, end }) => {
     if (types.has(name)) return [{ start, end, type: name }];
-    const head = name.slice(0, name.indexOf('.'));
-    return spec === undefined && name.includes('.') && types.has(head) ? [{ start, end: headEnd, type: head }] : [];
+    const owner = name.slice(0, name.lastIndexOf('.'));
+    return owner && types.has(owner) ? [{ start, end: end - name.length + owner.length, type: owner }] : [];
   });
 }
 
