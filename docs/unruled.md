@@ -12776,3 +12776,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Inset shadows under unequal borders
 
 - 2027-01-01 (the ruling's direction, scour fix 2656): HUD inset shadows use the adjacent border widths to derive both axes of each padding corner. Requiring an even border was the alternative (hud.host D46).
+
+## Wide CSS colors in paints and shadows
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): Absolute wide-gamut colors in HUD shadows and other paints use the shared paint reader. It maps them to sRGB by reducing Oklab chroma at fixed lightness and hue, as it does for Oklab colors (hud.host D47).

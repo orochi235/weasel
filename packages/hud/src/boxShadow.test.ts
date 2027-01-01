@@ -1,3 +1,4 @@
+import { parseBoxShadow } from '@weasel-js/theme';
 import type { Path } from '@weasel-js/geom';
 import { pathContainsPoint } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
@@ -29,6 +30,13 @@ it('clips an inset shadow to the separate radii of each padding corner', () => {
   const { clip } = inset as { clip: Path };
   expect(pathContainsPoint(clip, 6, 8)).toBe(true);
   expect(pathContainsPoint(clip, 4, 7)).toBe(false);
+});
+
+it('draws a blurred shadow in an absolute Display P3 color', () => {
+  const layers = parseBoxShadow('0 4px 8px color(display-p3 1 0 0 / 50%)');
+  const [outer] = boxShadowCommands(box, 2, layers, 'black').under;
+  const [stack] = (outer as { children: { colorMatrix: number[] }[] }).children;
+  expect(stack!.colorMatrix[18]).toBe(0.5);
 });
 
 describe('an inset box-shadow', () => {

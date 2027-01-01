@@ -257,8 +257,22 @@ describe('parseColor: color() and the OK spaces', () => {
     close(parseColor('oklch(0.6 -0.1 30)'), parseColor('oklch(0.6 0 30)'));
   });
 
-  it('still rejects a color space it does not convert', () => {
-    expect(() => parseColor('color(display-p3 1 0 0)')).toThrow();
+  it('converts equivalent Display P3 and Lab colors and keeps their alpha', () => {
+    const p3 = parseColor('color(display-p3 0.445 0.529 0.891 / 40%)');
+    const lab = parseColor('lab(57.9% 11.4 -53.7 / 0.4)');
+    p3.forEach((channel, i) => expect(channel).toBeCloseTo(lab[i]!, 2));
+    expect(p3[3]).toBe(0.4);
+  });
+
+  it.each(['display-p3-linear', 'a98-rgb', 'prophoto-rgb', 'rec2020'])('preserves the white point of %s', (space) => {
+    close(parseColor(`color(${space} 1 1 1)`), [1, 1, 1, 1]);
+  });
+
+  it('maps neutral LCH, XYZ, and HWB colors and rejects unknown spaces', () => {
+    close(parseColor('lch(50% 0 30)'), parseColor('lab(50% 0 0)'));
+    close(parseColor('color(xyz-d65 0.950455927 1 1.08905775)'), [1, 1, 1, 1]);
+    close(parseColor('hwb(120deg 10% 20%)'), [0.1, 0.8, 0.1, 1]);
+    expect(() => parseColor('color(unrecognized 1 0 0)')).toThrow();
   });
 });
 
