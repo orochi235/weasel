@@ -2,9 +2,13 @@
  "area": "svg.textRead",
  "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
  "files": [
+  "packages/svg/src/textRead/flatText.ts",
   "packages/svg/src/textRead/glyphRises.ts",
   "packages/svg/src/textRead/glyphShifts.ts",
   "packages/svg/src/textRead/glyphTurns.ts",
+  "packages/svg/src/textRead/heldTextPaints.ts",
+  "packages/svg/src/textRead/linePlan.ts",
+  "packages/svg/src/textRead/measuredLine.ts",
   "packages/svg/src/textRead/nestedTspans.ts",
   "packages/svg/src/textRead/readRuns.ts",
   "packages/svg/src/textRead/readText.ts",
@@ -73,6 +77,54 @@
    "at": "2026-12-27T12:11:40.183Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5986734,
+   "minutes": 4.6825833333333335,
+   "at": "2026-12-31T01:28:34.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7966477000000001,
+   "minutes": 6.146166666666667,
+   "at": "2026-12-31T01:35:32.437Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5962763,
+   "minutes": 4.277816666666666,
+   "at": "2026-12-31T01:40:30.579Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6681758,
+   "minutes": 4.829833333333333,
+   "at": "2026-12-31T01:46:12.293Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1554,11 +1606,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    6
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     6
     ]
    }
   },
@@ -1597,12 +1651,16 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    5
+    5,
+    6,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     5
+     5,
+     6,
+     9
     ]
    }
   },
@@ -1687,13 +1745,17 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    7,
+    9
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     7,
+     9
     ]
    },
    "fix": [
@@ -1853,6 +1915,358 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A glyph positioned by its tspan's x list cannot open a line inside the tspan",
+   "where": "packages/svg/src/textRead/linePlan.ts:79 (planLines)",
+   "severity": "medium",
+   "scenario": "Compare `<tspan x=\"20 20\" y=\"30 60\">AB</tspan>` with `<tspan x=\"20\" y=\"30\">A</tspan><tspan x=\"20\" y=\"60\">B</tspan>`. The second glyph returns to the line start and steps down in both. Inside a single tspan, `listed` excludes its own x values, so `stepsTo` gets false and the importer records a baseline shift instead of opening the second line.",
+   "fix": [
+    "packages/svg/src/text/tspanLines.ts",
+    "packages/svg/src/textRead/nestedTspans.ts"
+   ],
+   "size": "function",
+   "cause": "line-start check excludes local x list entries",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Absolute x fitting measures zero-size text at the replacement font size",
+   "where": "packages/svg/src/textRead/readRuns.ts:62 (readRuns)",
+   "severity": "medium",
+   "scenario": "With a loaded font, import `<text font-size=\"0\" x=\"0 50\">A<tspan font-size=\"16\">B</tspan></text>`. The node uses 16 as its replacement font size. The fitter measures A's full 16px advance and subtracts it from the correction to B. A becomes zero-size only after that correction has been computed, so B lands left of x=50. The runs used for fitting and final layout need the same effective sizes.",
+   "size": "function",
+   "cause": "zero-size runs are marked after measuring positioning lists",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A link's flattened text loses a descendant's preserved trailing space",
+   "where": "packages/svg/src/textRead/flatText.ts:22 (flatParts)",
+   "severity": "medium",
+   "scenario": "Import `<text><a>A<tspan xml:space=\"preserve\">B </tspan></a></text>`. The whitespace walk keeps the last space, but flattening merges both parts based on visibility alone. The resulting run takes its preserve flag from the link, and line-end trimming changes the text from `AB ` to `AB`.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/textRead/flatText.ts",
+    "packages/svg/src/textRead/nestedTspans.ts"
+   ],
+   "size": "function",
+   "cause": "flattening discards per-part whitespace preservation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A rise at an absolute x becomes a downward line break when wrapped in its own tspan",
+   "where": "packages/svg/src/textRead/linePlan.ts:79 (planLines)",
+   "severity": "medium",
+   "scenario": "Compare `<text x=\"20\" y=\"40\">A<tspan x=\"80\" dy=\"-5\">B</tspan></text>` with `<text x=\"20 80\" y=\"40\" dy=\"0 -5\">AB</text>`. Both place B five units above A's baseline at x=80. The tspan branch calls `startsLine`, which treats any nonzero baseline change plus an own x as a line break. The root-list branch keeps the rise, and the tspan branch places B on a new model line at the box edge.",
+   "fix": [
+    "packages/svg/src/text/tspanLines.ts"
+   ],
+   "size": "function",
+   "cause": "tspan line detection accepts upward moves as line advances",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A tspan's pre-line whitespace loses line breaks without a warning",
+   "where": "packages/svg/src/textRead/textWhitespace.ts:25 (preservesSpace)",
+   "severity": "low",
+   "scenario": "Import `<text><tspan style=\"white-space:pre-line\">A&#10;B</tspan></text>`. The property reader has a specific warning for folding the required line break to a space. The whitespace walk reads it without a warning sink, and the text-level style reader only checks the outer text's cascade. The importer returns `A B` without the warning the same declaration produces on the text element.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "whitespace conversion omits its warning sink for descendants",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Explicit final blank lines depend on whitespace preservation",
+   "where": "packages/svg/src/textRead/textWhitespace.ts:95 (trimLineEnd)",
+   "severity": "medium",
+   "scenario": "Import <text>A<tspan x=\"0\" dy=\"19\" data-weasel-lines=\"1\"></tspan></text>. The planner opens a second line from the explicit marker, but trimLineEnd removes its empty run, leaving joinLines without anything to consume the pending newline. The same marker under xml:space=\"preserve\" produces A followed by a newline. The explicit line count should survive either whitespace mode.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/text/tspanLines.ts",
+    "packages/svg/src/textRead/textWhitespace.ts"
+   ],
+   "size": "function",
+   "cause": "glyphless break markers are treated as discarded whitespace",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Absolute positions are measured on ligatures that the spacing conversion breaks apart",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:50 (foldPositions)",
+   "severity": "medium",
+   "scenario": "With the registered shaper and a loaded face that ligates fi, import <text><tspan x=\"0 50\">fi</tspan></text>. The measured pen for i is a caret slot inside the fi ligature. The conversion subtracts that advance and puts the remainder on f, creating separate runs. Layout shapes those runs separately, so i now starts at the standalone f advance plus the correction computed for the ligature. Its resulting x can differ from 50. The text-level x-list fold uses the same measurement.",
+   "fix": [
+    "packages/svg/src/textRead/measuredLine.ts",
+    "packages/svg/src/textRead/glyphShifts.ts"
+   ],
+   "size": "design",
+   "cause": "positioning is measured before the run splits that change shaping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A later line's explicit indent is silently dropped",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:97 (placeRun)",
+   "severity": "medium",
+   "scenario": "Import <text x=\"10\" y=\"20\">A<tspan x=\"40\" y=\"40\">B</tspan></text>. The tspan opens a new line, so lastPlacedOnLine skips it. placeRun then skips its lone x because only dx or a multi-value x triggers positioning. The line draws B at the same left edge as A. The parser should retain the 30-unit indent or warn that it cannot, as it already does for a leading dx on a later line.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "line-opening x is excluded from both positioning and fallback warnings",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An empty x attribute can turn a baseline shift into a line break",
+   "where": "packages/svg/src/textRead/linePlan.ts:79 (planLines)",
+   "severity": "low",
+   "scenario": "Import <text y=\"20\">A<tspan x=\"\" dy=\"5\">B</tspan></text>, for example from a template whose optional x is blank. readList resolves no x, but planLines hands the element to startsLine, which tests attribute presence and opens a new line. With the empty attribute omitted the same dy keeps B in its original line and moves its baseline by five units.",
+   "fix": [
+    "packages/svg/src/text/tspanLines.ts"
+   ],
+   "size": "function",
+   "cause": "line detection uses attribute presence instead of a resolved coordinate",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Collapsed whitespace can choose the box size of zero-size text",
+   "where": "packages/svg/src/textRead/readText.ts:77 (firstRunSize)",
+   "severity": "medium",
+   "scenario": "Import <text y=\"120\" font-size=\"0\"><tspan font-size=\"100\"> </tspan><tspan font-size=\"20\">A</tspan></text>. firstRunSize sees a raw space and chooses 100, while keptText removes the space and only the 20-unit A draws. The imported box uses the 100-unit fallback for its top and height. Removing the whitespace-only tspan restores the correct 20-unit fallback.",
+   "size": "function",
+   "cause": "fallback size scans raw text instead of retained character data",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A hidden gradient can claim the only held transform for visible text",
+   "where": "packages/svg/src/textRead/heldTextPaints.ts:23 (HeldTextTable.get)",
+   "severity": "low",
+   "scenario": "Import text with a visibility-hidden tspan first, filled with a Weasel held gradient, followed by a visible tspan using a held radial gradient under a different, nonuniform gradientTransform. Reading the hidden tspan claims the shared matrix even though unpainted then discards its fill. The visible radial gradient is baked to a circle without a warning. Removing the hidden span lets its ellipse retain the held transform.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "the first gradient lookup claims the frame before the final paints are known",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "An empty line marker can replace the first visible glyph's x",
+   "where": "packages/svg/src/textRead/readRuns.ts:74 (readRuns)",
+   "severity": "medium",
+   "scenario": "A text at x=10 starts with an empty tspan at x=100 carrying data-weasel-lines=\"1\", then has a nonempty tspan at x=20. The empty marker sets firstX to 100 and the visible tspan cannot replace it. The marker positions no glyph, so the first visible glyph's x should win.",
+   "size": "line",
+   "cause": "firstX captured before checking for glyphs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The second line anchors its first positioned chunk over the whole line instead of over that chunk",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:251 (foldTextPositions)",
+   "severity": "medium",
+   "scenario": "With a loaded Latin face, import `<text x=\"100 100 200\" y=\"20 40 40\" text-anchor=\"middle\">ABC</text>`. B opens a second line and B and C are separate SVG chunks centered at 100 and 200. The fold holds B's pen at 100, centers C's chunk, and applies line compensation only to line one. The renderer then centers the full spaced-out BC line around 100, moving both glyphs away from their SVG positions.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/textRead/readText.ts"
+   ],
+   "size": "design",
+   "cause": "anchor compensation only computed for the first line",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A partially measured line silently encodes incorrect glyph positions",
+   "where": "packages/svg/src/textRead/measuredLine.ts:58 (measuredPens)",
+   "severity": "medium",
+   "scenario": "Import `<text x=\"0 40 80\">A中B</text>` with the Latin face loaded and no loaded glyph for 中, then load the CJK fallback. The missing glyph still has a cell, with zero advance, and the Latin glyphs make the line width positive. The fold accepts that measurement and stores the full 40-unit gap after 中 as tracking. Once the fallback is available, B moves right of x=80 by the newly available glyph's advance. The importer should detect the missing measurement instead of silently baking it into the spacing.",
+   "size": "design",
+   "cause": "cell count and positive total width do not establish complete measurement",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts"
+   ]
+  },
+  {
+   "id": "D78",
+   "claim": "Width estimation ignores the size change of script (superscript/subscript) runs",
+   "where": "packages/svg/src/textRead/readText.ts:61 (estimatedWidth)",
+   "severity": "medium",
+   "scenario": "Import a centered label such as `<text x=\"100\" text-anchor=\"middle\">x<tspan baseline-shift=\"super\">123</tspan></text>` before its font is loaded. The parser estimates all four characters at the full em. The renderer uses the script preset to shrink the three superscript characters. The oversized estimate is stored as the width and shifts the node's left edge when the anchor is calculated.",
+   "size": "function",
+   "cause": "fallback sizing bypasses the run font-size resolver",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -2081,14 +2495,68 @@
   "after": 19,
   "lines": 1297
  },
- "reviewAt": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
+ "reviewAt": "7dfa8ecd05499460d67bf2564264e204e278cec0",
  "drifts": [
   {
    "after": 0,
    "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
    "to": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
    "kept": 0.999
+  },
+  {
+   "after": 5,
+   "from": "94b48cf677c86ef908e27dd7cfdb2d2ac9868032",
+   "to": "7dfa8ecd05499460d67bf2564264e204e278cec0",
+   "kept": 0.968,
+   "gained": 1
   }
  ],
- "lines": 1722
+ "lines": 1722,
+ "fixMoves": [
+  {
+   "run": 2344,
+   "after": 5,
+   "from": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
+   "to": "a5dc0033ae432ef840aa43f858aa336cf35f503a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a5dc0033ae432ef840aa43f858aa336cf35f503a",
+   "to": "a5dc0033ae432ef840aa43f858aa336cf35f503a",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a5dc0033ae432ef840aa43f858aa336cf35f503a",
+   "to": "a5dc0033ae432ef840aa43f858aa336cf35f503a",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a5dc0033ae432ef840aa43f858aa336cf35f503a",
+   "to": "94b48cf677c86ef908e27dd7cfdb2d2ac9868032",
+   "changed": false
+  },
+  {
+   "id": "D56",
+   "run": null,
+   "verdict": "filed",
+   "after": 9,
+   "from": "7dfa8ecd05499460d67bf2564264e204e278cec0",
+   "to": "7dfa8ecd05499460d67bf2564264e204e278cec0",
+   "changed": false
+  }
+ ]
 }
