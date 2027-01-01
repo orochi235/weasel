@@ -16,10 +16,12 @@ export const Default: Story = {
   render: function Render(args) {
     const [gap, setGap] = useState(12);
     const [auto, setAuto] = useState(true);
+    const computedGap = 18;
+    const value = auto ? computedGap : gap;
     return (
       <PropertyList>
-        <RowScope {...args} auto={auto} onAutoChange={setAuto} autoValue="18" onReset={() => setGap(12)}>
-          <PropertyField kind="number" label="Gap" value={gap} onChange={setGap} readout={auto ? 'auto' : undefined} />
+        <RowScope {...args} auto={auto} onAutoChange={(next) => { if (!next) setGap(value); setAuto(next); }} autoValue={computedGap} onReset={() => setGap(12)}>
+          <PropertyField kind="number" label="Gap" value={value} onChange={(next) => { setGap(next); setAuto(false); }} readout={auto ? 'auto' : undefined} />
         </RowScope>
         <RowScope {...args}>
           <DialogRow label="Globs" summary="src/**/*.ts">
