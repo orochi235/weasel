@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 Outside camera writes preserve the resting position of an additive animation on a clamped axis.

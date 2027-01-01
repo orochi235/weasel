@@ -93,33 +93,22 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
   const layerId = nodeId == null ? undefined : scene.nodes.get(asNodeId(nodeId))?.layer;
   const parallax = scene.layers.find((layer) => layer.id === layerId)?.parallax;
 
-  const read = useCallback((): Reading => {
-    const box = worldBoxOf(scene, nodeId, compose);
+  const history = useMemo(() => createProjectionHistory(scene, nodeId), [scene, nodeId]);
+  const read = (): Reading => {
+    const box = history.readBox(compose);
     return { frame: box && nodeFrameOf(box), views: readViews(view, parallax) };
-  }, [scene, nodeId, compose, view, parallax]);
-
-  const held = useMemo<ProjectionSeat>(() => ({ read: null, last: null }), [scene, nodeId]);
-  let committed = false;
-  const mapping = (): Projection => {
-    const current = (committed ? held.read ?? read : read)();
-    const projection = withFallback(current, held.last);
-    if (committed) held.last = projection;
-    return projection as Projection;
   };
+  const { commit, mapping } = history.forRender(read);
 
   const toScreen = (p: OverlayPoint): OverlayPoint => forward(mapping(), p);
   const toLocal = (p: OverlayPoint): OverlayPoint => backward(mapping(), p);
   const worldToScreen = (p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p);
   const screenToWorld = (p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p);
 
-  const box = worldBoxOf(scene, nodeId, compose);
+  const box = history.readBox(compose);
   const live = width !== 0 && height !== 0 ? read() : null;
   useFollowCamera(layerId === undefined ? undefined : view, live?.views?.camera);
-  useInsertionEffect(() => {
-    committed = true;
-    held.read = read;
-    if (live) held.last = withFallback(live, held.last);
-  });
+  useInsertionEffect(() => { commit(live); });
 
   if (!box || !live?.frame || !live.views) return null;
   return { box: { x: box.x, y: box.y, width: box.width, height: box.height }, toScreen, toLocal, worldToScreen, screenToWorld, width, height };
@@ -202,9 +191,31 @@ interface Reading {
   views: OverlayViews | null;
 }
 
-interface ProjectionSeat {
-  read: (() => Reading) | null;
-  last: Reading | null;
+function createProjectionHistory<TData, TLayer extends string, TPose extends RectPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  nodeId: string | null | undefined,
+) {
+  let readCommitted: (() => Reading) | null = null;
+  let last: Reading | null = null;
+  return {
+    readBox: (compose: ((parent: TPose, child: TPose) => TPose) | undefined) => worldBoxOf(scene, nodeId, compose),
+    forRender(read: () => Reading) {
+      let committed = false;
+      return {
+        mapping(): Projection {
+          const current = (committed ? readCommitted ?? read : read)();
+          const projection = withFallback(current, last);
+          if (committed) last = projection;
+          return projection as Projection;
+        },
+        commit(live: Reading | null): void {
+          committed = true;
+          readCommitted = read;
+          if (live) last = withFallback(live, last);
+        },
+      };
+    },
+  };
 }
 
 function withFallback(live: Reading, last: Reading | null): Reading {

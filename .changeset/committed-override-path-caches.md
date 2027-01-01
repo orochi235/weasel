@@ -1,6 +1,6 @@
 ---
-"@weasel-js/core": patch
-"@weasel-js/geom": patch
+"@weasel-js/core": minor
+"@weasel-js/geom": minor
 ---
 
 Committing an in-place path override refreshes its transformed geometry and rounded corners.
