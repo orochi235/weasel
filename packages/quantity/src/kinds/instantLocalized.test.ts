@@ -192,6 +192,16 @@ describe('an instant written in a calendar other than the Gregorian', () => {
     expect(readIn(locale, text, fields)).toBeNaN();
   });
 
+  it('resolves two-digit Japanese years in their own era', () => {
+    const fields: Fields = { year: '2-digit', month: 'numeric', day: 'numeric' };
+    const display = instant({ fields, timeZone: 'UTC' });
+    const options = { locale: 'ja-JP-u-ca-japanese', unit: 'ms' };
+    for (const value of [Date.UTC(1989, 0, 7), Date.UTC(2026, 0, 1)]) {
+      const text = present(tag(value, display, 'ms'), undefined, options).text;
+      expect(parseAs(text, display, options), text).toBe(value);
+    }
+  });
+
   it('reads back historical dates across Japanese eras', () => {
     const display = instant({ fields: { dateStyle: 'long' }, timeZone: 'UTC' });
     const options = { locale: 'ja-JP-u-ca-japanese', unit: 'ms' };

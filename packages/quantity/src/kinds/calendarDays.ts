@@ -57,6 +57,8 @@ export interface CalendarDays {
   yearOf(day: Day): Month[];
   /** A day in `year` of `era`, undefined where the calendar has none in reach. */
   dayIn(era: string, year: number): Day | undefined;
+  /** The years at the first and last days of the era, in chronological order. */
+  eraYears(era: string): readonly [number, number] | undefined;
   /** The name of every month the display writes as `word`: several for a narrow `M`, March and May. */
   monthNames(word: string): readonly string[];
   /** The era the display writes as `word`. */
@@ -149,6 +151,15 @@ export function calendarDays(calendar: string, readUtc: (ms: number) => Captured
     return undefined;
   };
 
+  const latestDay = MAX_DATE_MS / DAY_MS;
+  const eraYears = (era: string): readonly [number, number] | undefined => {
+    const inside = (sampled().find((s) => s.era === era) ?? historical().find((s) => s.era === era))?.day;
+    if (inside === undefined) return undefined;
+    const first = firstWhere(-latestDay, inside, (d) => dateOf(d)?.era === era);
+    const end = firstWhere(inside, latestDay + 1, (d) => dateOf(d)?.era !== era);
+    return [dateOf(first)!.year, dateOf(end - 1)!.year];
+  };
+
   const monthOf = (day: Day): Month | undefined => {
     const at = dateOf(day);
     if (at === undefined) return undefined;
@@ -189,7 +200,7 @@ export function calendarDays(calendar: string, readUtc: (ms: number) => Captured
   const eraNamed = (word: string): string | undefined =>
     (sampled().find((s) => s.word === word) ?? historical().find((s) => s.word === word))?.era;
 
-  return { dateOf, monthOf, yearOf, dayIn, monthNames, eraNamed, yearCounted };
+  return { dateOf, monthOf, yearOf, dayIn, eraYears, monthNames, eraNamed, yearCounted };
 }
 
 /** Every unsampled era between the known Japanese dates, which lie in successive, nonrecurring eras. */
