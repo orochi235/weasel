@@ -289,3 +289,24 @@ it('resolves a single self-crossing nonzero contour into simple shells', () => {
   expect(mp).toHaveLength(2);
   expect(mp.map(([shell]) => shell.length)).toEqual([4, 4]);
 });
+
+it('converts a collapsed rectangle to empty fill', () => {
+  for (const [width, height] of [[0, 20], [20, 0], [0, 0]]) {
+    expect(pathToMultiPolygon({ kind: 'rect', x: 10, y: 10, width, height })).toEqual([]);
+  }
+  expect(pathToMultiPolygon({ kind: 'rect', x: 10, y: 10, width: -20, height: 20 })).toHaveLength(1);
+});
+
+it('discards holes of shells without fill but keeps both lobes of a bow tie', () => {
+  const hole: Ring = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]];
+  const degenerate: Ring[] = [
+    [[0, 0], [0, 0], [0, 0], [0, 0]],
+    [[0, 0], [10, 0], [20, 0], [0, 0]],
+    [[0, 0], [10, 0], [10, 10], [10, 0], [0, 0]],
+  ];
+  for (const shell of degenerate) expect(multiPolygonToPath([[shell, hole]]).commands).toHaveLength(0);
+  const bowTie: Ring = [[0, 0], [10, 10], [0, 10], [10, 0], [0, 0]];
+  const path = multiPolygonToPath([[bowTie]]);
+  expect(pathContainsPoint(path, 5, 2)).toBe(true);
+  expect(pathContainsPoint(path, 5, 8)).toBe(true);
+});

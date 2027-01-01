@@ -54,7 +54,7 @@ export function pathToMultiPolygon(
       [x, y + height],
       [x, y],
     ];
-    return [[ring]];
+    return ringsToMultiPolygon([ring], 'nonzero');
   }
 
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
@@ -305,8 +305,16 @@ function alignedRings(mp: MultiPolygon): Ring[] {
   for (const [shell, ...holes] of mp) {
     if (!shell || shell.length < 4) continue;
     const sign = Math.sign(ringArea(shell));
-    shellSign ||= sign;
-    out.push(sign === -shellSign ? shell.slice().reverse() : shell);
+    if (sign === 0) {
+      const resolved = ringsToMultiPolygon([shell], 'nonzero');
+      if (resolved.length === 0) continue;
+      const shells = alignedRings(resolved);
+      shellSign ||= Math.sign(ringArea(shells[0]));
+      for (const ring of shells) out.push(Math.sign(ringArea(resolved[0][0])) === shellSign ? ring : ring.slice().reverse());
+    } else {
+      shellSign ||= sign;
+      out.push(sign === shellSign ? shell : shell.slice().reverse());
+    }
     for (const hole of holes) {
       out.push(hole.length >= 4 && Math.sign(ringArea(hole)) === shellSign ? hole.slice().reverse() : hole);
     }
