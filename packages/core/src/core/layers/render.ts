@@ -14,6 +14,7 @@ export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, liveSources, type LiveSources, type MaybeRedrawSource, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
 import { paintedLayers, passesLayerGate } from './layerVisibility';
+import { layerAfterGate } from './gateLayer';
 import { reportLayerFailure, type LayerDrawFailure } from './layerFailure';
 
 export type { LayerDrawFailure };
@@ -186,7 +187,7 @@ function drawFromTiles<TData>(
   const plane = options.plane;
   const inner = plane ? plane.call(options, view) : view;
   if (inner === null || (plane && !viewToMat3(inner).every(Number.isFinite)) || options.live?.call(options, data)) return;
-  const at = plane ? { ...dims, inPlane: true } : dims;
+  const at: DrawDims = plane ? { ...dims, inPlane: true } : dims;
   const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), deps?.call(layer, data, inner, at), requireCoverage);
   return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
 }
@@ -228,6 +229,7 @@ function drawTiledOrLive<TData>(
   let space: RenderLayer<TData>['space'];
   let childDims: DrawDims;
   try {
+    if (layer.visible) layer = layerAfterGate(layer);
     deps = layer.deps;
     options = layer.tiles;
     space = layer.space;
@@ -250,23 +252,24 @@ function drawTiledOrLive<TData>(
     onLayerError({ layerId: layer.id, error, stage: 'effects', owner: 'layer' });
   });
 
-  const tiled = options !== undefined && space !== 'screen' && tiles !== undefined;
-  // Damage describes edits that the tile-wide dependency key cannot see.
-  const commandCache = tiled || options?.damage ? undefined : cache;
+  const tileOptions = space === 'screen' ? undefined : options;
   let cmds: DrawCommand[];
+  let kept: string | undefined;
   try {
-    if (tiled && !effects && !effectsFailed) {
-      const commands = drawFromTiles(layer, options, data, view, childDims, tiles, deps, requireCoverage);
+    if (tileOptions && tiles && !effects && !effectsFailed) {
+      const commands = drawFromTiles(layer, tileOptions, data, view, childDims, tiles, deps, requireCoverage);
       if (commands !== undefined) return commands;
     }
+    // A tile-wide key cannot describe edits in the damage feed.
+    const commandCache = deps && !(tileOptions && tiles) && !options?.damage ? cache : undefined;
     cmds = layerCommands(layer, data, view, childDims, commandCache, deps);
+    if (cmds.length === 0) return [];
+    kept = retain && commandCache ? retainedId(layer, commandCache, view, retain, effects !== undefined) : undefined;
   } catch (error) {
     cache?.delete(layer.id);
     onLayerError({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
     return;
   }
-  if (cmds.length === 0) return [];
-  const kept = retain && commandCache ? retainedId(layer, commandCache, view, retain, effects !== undefined) : undefined;
   const marked = kept ? { retain: kept } : {};
   if (space === 'screen') {
     if (effects) return [{ kind: 'group', effects, ...marked, children: cmds }];

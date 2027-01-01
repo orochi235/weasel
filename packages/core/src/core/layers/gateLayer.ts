@@ -24,13 +24,31 @@ const layerKeys = [
 type LayerKey = keyof RenderLayer<unknown>;
 type CompleteKeys = Exclude<LayerKey, typeof layerKeys[number]> extends never ? readonly LayerKey[] : never;
 
+const sources = new WeakMap<object, object>();
+
+/** The source a layer walk can draw after it has checked the gate. */
+export function layerAfterGate<TData>(layer: RenderLayer<TData>): RenderLayer<TData> {
+  return (sources.get(layer) as RenderLayer<TData> | undefined) ?? layer;
+}
+
 /** Wrap a render layer so it only draws, and is only hit, while `visible()`
  *  is true. The predicate is consulted per frame. */
 export function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TData> {
   const { layer, visible } = opts;
+  const open = () => visible() && (layer.visible?.() ?? true);
+  const source = layerAfterGate(layer);
+  const draw: RenderLayer<TData>['draw'] = (...args) => open() ? source.draw(...args) : [];
+  const deps: NonNullable<RenderLayer<TData>['deps']> = (...args) => open() ? source.deps?.(...args) ?? [] : [];
+  const hitTest: NonNullable<RenderLayer<TData>['hitTest']> = (...args) => open() ? source.hitTest?.(...args) ?? null : null;
   const wrapped: RenderLayer<TData> = {
-    visible: () => visible() && (layer.visible?.() ?? true),
-  } as RenderLayer<TData>;
+    get id() { return source.id; },
+    get label() { return source.label; },
+    visible: open,
+    draw,
+    get deps() { return source.deps ? deps : undefined; },
+    get hitTest() { return source.hitTest ? hitTest : undefined; },
+  };
+  sources.set(wrapped, source);
   const bound = new WeakMap<WeakKey, unknown>();
   for (const key of layerKeys satisfies CompleteKeys) {
     if (Object.hasOwn(wrapped, key)) continue;

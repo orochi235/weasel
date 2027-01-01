@@ -14,8 +14,8 @@ export function passesLayerGate<TData>(
 }
 
 /**
- * Resolve one layer's visibility: `alwaysOn` wins, then an explicit entry in
- * `visibility`, then `defaultVisible`, defaulting to shown.
+ * Resolve one layer's visibility. A live gate can hide any layer. Stack defaults
+ * are decided by `alwaysOn`, explicit `visibility`, and then `defaultVisible`.
  */
 export function isLayerVisible<TData>(
   layer: RenderLayer<TData>,

@@ -84,6 +84,7 @@ describe('gateLayer', () => {
     expect(gated.hitTest!(0, 0, undefined, stubView, stubDims)).toBe(hit);
     visible = false;
     expect(isLayerPainted(gated, {}, undefined)).toBe(false);
+    expect(gated.hitTest!(0, 0, undefined, stubView, stubDims)).toBeNull();
   });
 
   it('skips a nested closed mask gate before evaluating dependencies', () => {

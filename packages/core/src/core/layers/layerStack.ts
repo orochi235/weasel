@@ -1,6 +1,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { backgroundFillCommands } from './backgroundFill';
+import { reportLayerFailure } from './layerFailure';
 import { drawOneLayer, paintedLayers, type Dims, type RenderLayer } from './render';
 
 /** Layers drawn together onto one surface: what they draw with, and the surface they fill. */
@@ -29,7 +30,10 @@ export function layerStackCommands<TData>(stack: LayerStack<TData>, dpr: number)
   const out: DrawCommand[] = stack.background
     ? backgroundFillCommands({ kind: 'solid', color: stack.background }, dims)
     : [];
-  const layers = stack.layersArePainted ? stack.layers : paintedLayers(stack.layers, stack.layerVisibility ?? {}, stack.layerOrder);
+  const layers = stack.layersArePainted ? stack.layers : paintedLayers(
+    stack.layers, stack.layerVisibility ?? {}, stack.layerOrder, undefined,
+    (layerId, error) => reportLayerFailure({ layerId, error, stage: 'draw', owner: 'layer' }),
+  );
   for (const layer of layers) {
     for (const c of drawOneLayer(layer, stack.data, stack.view, dims)) out.push(c);
   }

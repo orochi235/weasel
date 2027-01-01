@@ -167,7 +167,8 @@ slot config.
 - **A dangling anchor or a cycle** sends the entry to the top with a `console.warn`. Entries anchored to it go
   with it, in their order.
 - **Both `after` and `before` throws**, as does a value under a non-standard key that is neither `{ layer }`,
-  `null`, nor `undefined`. An empty string names no anchor.
+  `null`, nor `undefined`. An empty string names no anchor. The grid, cell highlight, scene, and selection
+  overlay slots have fixed positions and reject anchors.
 
 ### Tool overlays
 
@@ -207,7 +208,7 @@ function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TData>;
 
 A closed gate removes the layer from painting and hit-testing, even if it is marked `alwaysOn`. A hidden
 layer contributes no compositing pass, and hover leave still clears any previous hover. Nested gates must
-all be open. Use `drawOneLayer` for standalone draws and `isLayerPainted` before calling `hitTest` directly.
+all be open. `RenderLayer.visible` declares a live visibility gate for the layer walk.
 A rule `chromeVisibility` can express belongs there instead.
 
 ### Background fill

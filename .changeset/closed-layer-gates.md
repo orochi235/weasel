@@ -1,9 +1,9 @@
 ---
-"@weasel-js/core": major
+"@weasel-js/core": minor
 ---
 
 Closing a render-layer gate removes its painting and input pass.
 
-Call `drawOneLayer` to respect visibility in a standalone draw. When calling a layer's hit test directly, check `isLayerPainted` first. The layer's callbacks expose the underlying methods, and the new `visible` predicate declares the gate.
+A layer can declare a live visibility gate with the new `visible` predicate.
 
-<!-- entry: fix visual api breaking -->
+<!-- entry: fix visual api -->
