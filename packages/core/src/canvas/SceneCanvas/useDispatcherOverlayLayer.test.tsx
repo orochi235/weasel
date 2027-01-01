@@ -12,7 +12,7 @@ import type {
   ImageDrawCommand,
   PathDrawCommand,
 } from '@weasel-js/renderer';
-import { polylineFromPoints, PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
+import { polylineFromPoints, PATH_C, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { getImageBitmap } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import type { Dispatcher } from '@weasel-js/routing';
@@ -169,7 +169,7 @@ describe('useDispatcherOverlayLayer', () => {
     expect(paths[0].path).toEqual({ kind: 'rect', x: 0, y: 0, width: 200, height: 200 });
   });
 
-  it('draws the pencil ghost as an open, unfilled run', () => {
+  it('draws the pencil ghost as the open, unfilled curve it will store', () => {
     const samples = [
       { x: 0, y: 0 },
       { x: 20, y: 5 },
@@ -191,7 +191,7 @@ describe('useDispatcherOverlayLayer', () => {
     expect(paths).toHaveLength(1);
     const path = paths[0].path as Extract<PathDrawCommand['path'], { kind: 'polygon' }>;
     expect(path.kind).toBe('polygon');
-    expect([...path.commands]).toEqual([PATH_M, PATH_L, PATH_L, PATH_L]);
+    expect([...path.commands]).toEqual([PATH_M, PATH_C, PATH_C]);
     expect([...path.commands]).not.toContain(PATH_Z);
     expect(paths[0].fill).toBeUndefined();
   });
