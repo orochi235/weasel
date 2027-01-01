@@ -34,7 +34,11 @@ export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T)
       changed.push(entry);
     }
     for (const { list, answer } of changed) {
-      list.dispatchEvent(Object.assign(new Event('change'), { media: list.media, matches: answer }));
+      const init = { media: list.media, matches: answer };
+      const event = typeof MediaQueryListEvent === 'function'
+        ? new MediaQueryListEvent('change', init)
+        : Object.assign(new Event('change'), init);
+      list.dispatchEvent(event);
     }
   };
   const queued: T[] = [];
