@@ -89,7 +89,11 @@ export interface MeasuredGap { gap: SpacingGap; span: Range }
  *  filters. Quadratic in `targets`, so a caller matching every frame keeps
  *  the result while the targets stand still. */
 export function measureGapSpans(targets: readonly Bounds[], axis: Axis): MeasuredGap[] {
-  const finite = coveredBoxes(targets);
+  const unique = new Map<string, Bounds>();
+  for (const box of coveredBoxes(targets)) {
+    unique.set(`${box.x},${box.y},${box.width},${box.height}`, box);
+  }
+  const finite = [...unique.values()];
   // Who is nearest is not symmetric: a box's nearest to its right can stand in other rows than the one whose nearest
   // to the left it is, so both sides are walked.
   const out = finite.flatMap((a) => [...neighborGaps(a, axis, 'after', finite), ...neighborGaps(a, axis, 'before', finite)]);
