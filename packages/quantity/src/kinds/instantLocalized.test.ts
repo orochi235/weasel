@@ -33,6 +33,21 @@ describe('an instant read in its locale\'s own form', () => {
     expect(read('February 29 BC', fields, 'UTC', Date.UTC(2026, 0, 1))).toBe('0000-02-29T00:00Z');
   });
 
+  it('reads an hour with no minute when a clock change skips its start', () => {
+    const fields: Fields = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', hourCycle: 'h23', second: 'numeric' };
+    const timeZone = 'Australia/Lord_Howe';
+    const display = instant({ fields, timeZone });
+    const text = present(tag(Date.parse('2026-10-03T15:45:10Z'), display, 'ms'), undefined, en).text;
+    expect(read(text, fields, timeZone)).toBe('2026-10-03T15:30:10.000Z');
+  });
+
+  it('reads the displayed flexible day period when the minute is omitted', () => {
+    const display = instant({ timeZone: 'UTC', fields: { hour: 'numeric', hour12: true, dayPeriod: 'long' } });
+    const text = present(tag(Date.UTC(1970, 0, 1, 12, 30), display, 'ms'), undefined, en).text;
+    const value = parseAs(text, display, en);
+    expect(present(tag(value, display, 'ms'), undefined, en).text).toBe(text);
+  });
+
   it('holds only an hour the clock has', () => {
     expect(read('Nov 26, 2026, 02:32 pm', medium)).toBe('2026-11-26T14:32Z');
     expect(read('Nov 26, 2026, 12:32 AM', medium)).toBe('2026-11-26T00:32Z');

@@ -97,6 +97,7 @@ function instantsOn(days: Iterable<GregorianDate>, shown: Captured, shape: Shape
   const times = shownTimes(shown);
   const hourShown = shown.numbers.has('hour');
   const at = shown.numbers.has('second') ? instantsInZone : instantsFrom;
+  const lastMinute = hourShown && !shown.numbers.has('minute') ? 59 : 0;
   const zoneName = shown.words.get('timeZoneName');
   // Another date can only help where a clock change skips the time, or where the zone's name turns within a month.
   let tries = zoneName === undefined ? 8 : 64;
@@ -106,7 +107,10 @@ function instantsOn(days: Iterable<GregorianDate>, shown: Captured, shape: Shape
     for (const time of times) {
       const instants = at({ ...day, ...time }, timeZone);
       if (!hourShown) instants.sort((a, b) => a - b);
-      const hit = instants.find((ms) => shape.writes(ms, shown));
+      let hit = instants.find((ms) => shape.writes(ms, shown));
+      for (let minute = 1; hit === undefined && minute <= lastMinute; minute++) {
+        hit = instantsInZone({ ...day, ...time, minute }, timeZone).find((ms) => shape.writes(ms, shown));
+      }
       if (hit === undefined) continue;
       if (!hourShown) return [hit];
       hits.push(hit);
