@@ -87,3 +87,32 @@ it('settles only the opening that supplied close, using the latest callbacks', (
   expect(staleDone).not.toHaveBeenCalled();
   expect(done).toHaveBeenCalledTimes(1);
 });
+
+
+it('uses the current cancel handler for a retained close while held and retires close on unmount', () => {
+  const staleCancel = vi.fn();
+  const cancel = vi.fn();
+  const done = vi.fn();
+  let close!: () => void;
+  const body = (settle: () => void) => {
+    close = settle;
+    return null;
+  };
+  const view = (disabled: boolean, onCancel: () => void) => (
+    <DialogRow label="Globs" summary="a" disabled={disabled} onDone={done} onCancel={onCancel}>{body}</DialogRow>
+  );
+  const { rerender, unmount } = renderWithIcons(view(false, staleCancel));
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Edit Globs' }));
+  open();
+  const first = close;
+  rerender(view(true, cancel));
+  act(first);
+  expect(staleCancel).not.toHaveBeenCalled();
+  expect(cancel).toHaveBeenCalledTimes(1);
+  rerender(view(false, cancel));
+  open();
+  const second = close;
+  unmount();
+  act(second);
+  expect(done).not.toHaveBeenCalled();
+});

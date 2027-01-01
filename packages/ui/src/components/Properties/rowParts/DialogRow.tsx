@@ -76,6 +76,7 @@ export function DialogRow({
   const { disabled: held, reason } = useDisabled({ disabled: own, disabledReason });
   const { readOnly, reason: readOnlyReason } = useReadOnly();
   const [session, setSession] = useState<DialogSession | null>(null);
+  const [open, setOpen] = useState(false);
   const active = useRef<DialogSession | null>(null);
   const settlement = useLatest({ held, onDone, onCancel });
   useLayoutEffect(() => () => { active.current = null; }, []);
@@ -85,7 +86,7 @@ export function DialogRow({
     const settle = (dismiss: boolean): void => {
       if (active.current !== opening) return;
       active.current = null;
-      setSession(null);
+      setOpen(false);
       const { held, onDone, onCancel } = settlement.current;
       const callback = held || (dismiss && onCancel) ? onCancel : onDone;
       callback?.();
@@ -93,6 +94,7 @@ export function DialogRow({
     const opening: DialogSession = { close: () => settle(false), exit: () => settle(true) };
     active.current = opening;
     setSession(opening);
+    setOpen(true);
     onOpen?.();
   };
   return (
@@ -114,7 +116,7 @@ export function DialogRow({
       {/* The row's hold reaches through the portal; Cancel and the close button stay live under it. */}
       <Unheld>
         <Dialog
-          open={session !== null}
+          open={open}
           dismissable
           onOpenChange={(next) => { if (!next) session?.exit(); }}
           title={title ?? label}
