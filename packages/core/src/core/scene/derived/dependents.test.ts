@@ -96,7 +96,7 @@ describe('sceneDependentsOf', () => {
     expect(sceneDependentsOf(s, asNodeId('unreferenced'))).toEqual([]);
 
     s.add({ ...mark, id: source });
-    s.remove(source, { keep: [reader] });
+    s.removeMany([source], { keep: [reader] });
     expect(s.get(source)).toBeUndefined();
     expect(sceneDependentsOf(s, source)).toEqual([reader, downstream]);
   });
