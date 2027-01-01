@@ -34,6 +34,11 @@ function viewOf(
   ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[], fadeMs: number,
 ): GraphView {
   const closing = new Set<string>();
+  const inHook = new Set<GraphNodeDef>();
+  for (const w of nodes.values()) {
+    if (w.run.hook) inHook.add(w.run.def);
+    for (const old of w.outgoing) if (old.run.hook) inHook.add(old.run.def);
+  }
   for (const e of edges) {
     if (e.state !== 'closing') continue;
     for (const w of [e.from, e.to]) if (w && nodes.get(w.id) === w) closing.add(w.id);
@@ -41,6 +46,7 @@ function viewOf(
   return {
     context: ctx,
     held,
+    inHook,
     nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def))])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
     fade: fadeMs,

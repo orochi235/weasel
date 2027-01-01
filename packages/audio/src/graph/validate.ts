@@ -38,6 +38,7 @@ export interface GraphView {
   readonly nodes: ReadonlyMap<string, ViewNode>;
   /** Whether some graph holds `def`: live, leaving or fading out from a replace, in this graph or another. */
   held(def: GraphNodeDef): boolean;
+  readonly inHook?: ReadonlySet<GraphNodeDef>;
   readonly edges: readonly ViewEdge[];
   /** The fade an edit made now takes, ms, and a `set`'s ramp when it gives none. At 0 edits land at once: an edge
    *  closes and a replaced def leaves synchronously. */
@@ -74,6 +75,7 @@ export function validatePatches(view: GraphView, patches: readonly GraphPatch[])
     taken.add(def);
   };
   const free = (def: GraphNodeDef): void => {
+    if (view.inHook?.has(def)) return;
     taken.delete(def);
     freed.add(def);
   };
