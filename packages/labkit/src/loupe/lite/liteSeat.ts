@@ -40,6 +40,22 @@ export function carriedFrom(from: Element, seat: Element): CarriedTheme {
 export const litePortalHost = (host: HTMLElement): HTMLElement =>
   nearestPortalHost(host) ?? host.ownerDocument.body;
 
+/** Rechecks placement at the next commit when an ancestor's theme attributes change. */
+export function watchPlacementTheme(host: HTMLElement, changed: () => void): () => void {
+  const Observer = host.ownerDocument.defaultView?.MutationObserver;
+  if (!Observer) return () => {};
+  const observer = new Observer((records) => {
+    if (
+      records.some(({ attributeName }) => isCarried(attributeName) || attributeName === PORTAL_HOST)
+    )
+      changed();
+  });
+  for (let el: Element | null = host; el; el = composedParentOf(el)) {
+    observer.observe(el, { attributes: true });
+  }
+  return () => observer.disconnect();
+}
+
 /**
  * Where a lite lens over `host` outside a lab is seated: in the nearest portal host, so it inherits every theme axis
  * there, and in the browser's top layer, where no ancestor clips or transforms it. There only CSS `zoom` still scales

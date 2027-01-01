@@ -5,7 +5,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useReducer, us
 import { labBodyOf } from '../../lab/labBody';
 import { watchMoves } from '../watchMoves';
 import type { HostPointer } from './hostLoupe';
-import { carriedFrom, litePortalHost } from './liteSeat';
+import { carriedFrom, litePortalHost, watchPlacementTheme } from './liteSeat';
 
 function readPlacement(host: HTMLElement) {
   const body = labBodyOf(host);
@@ -46,15 +46,19 @@ export function useFollowHost(
   const follow = useLatest(followPointer);
   const [revision, moved] = useReducer((n: number) => n + 1, 0);
   const previous = useRef<ReturnType<typeof readPlacement> | null>(null);
-  const check = useCallback(() => {
-    if (!el) return;
-    const next = readPlacement(el);
-    const was = previous.current;
-    if (was && was.seat === next.seat && deepEqual(was.values, next.values)) return;
-    previous.current = next;
-    follow.current();
-    moved();
-  }, [el, follow]);
+  const check = useCallback(
+    (forceAim = false) => {
+      if (!el) return;
+      const next = readPlacement(el);
+      const was = previous.current;
+      const changed = !was || was.seat !== next.seat || !deepEqual(was.values, next.values);
+      if (changed || forceAim) follow.current();
+      if (!changed) return;
+      previous.current = next;
+      moved();
+    },
+    [el, follow],
+  );
   const frames = useVisibleRaf(
     (_time, loop) => {
       check();
@@ -66,9 +70,11 @@ export function useFollowHost(
     if (!visible || !el) return;
     check();
     frames.request();
-    const off = watchMoves(el, check);
+    const off = watchMoves(el, () => check(true));
+    const offTheme = watchPlacementTheme(el, () => check());
     return () => {
       off();
+      offTheme();
       frames.cancel();
       previous.current = null;
     };
