@@ -1,4 +1,4 @@
-import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
+import { createMemoryAdapter, createRecordCache, type StorageChange } from '@weasel-js/storage';
 import { autoRecord, emptyRecord, recordValue, stampRecord } from './stamp';
 import { describe, expect, it, vi } from 'vitest';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
@@ -261,6 +261,43 @@ describe('watchPrefsVersion', () => {
     await createMemoryAdapter(backing).set('p.view.density', { $at: 3, value: 7 });
     await vi.waitFor(() => expect(cache.writable).toBe(false));
     warn.mockRestore();
+  });
+
+  it.each([stampRecord(9, 2), autoRecord(2), emptyRecord(2)])('stops on a newer peer record over a queued local write', async (record) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const backing = new Map<string, unknown>([['p.$version', 1]]);
+      const cache = createRecordCache({
+        storage: createMemoryAdapter(backing), prefix: 'p.', initial: [[VERSION_RECORD, 1]], debounceMs: 1000,
+      });
+      watchPrefsVersion(cache, [renameGrid]);
+      cache.set('density', stampRecord(4, 1));
+      await createMemoryAdapter(backing).set('p.density', record);
+      expect(cache.writable).toBe(false);
+      await cache.flush();
+      expect(backing.get('p.density')).toEqual(record);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it.each([stampRecord(9, 2), autoRecord(2), emptyRecord(2)])('stops on a newer peer record arriving with a version deletion', async (record) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      let send = (_changes: StorageChange[]): void => {};
+      const write = vi.fn(async () => {});
+      const cache = createRecordCache({
+        storage: { ...createMemoryAdapter(), set: write, subscribe: (_, listen) => { send = listen; return () => {}; } },
+        prefix: 'p.', initial: [[VERSION_RECORD, 1]],
+      });
+      watchPrefsVersion(cache, [renameGrid]);
+      send([['p.$version', undefined], ['p.density', record]]);
+      expect(cache.writable).toBe(false);
+      await cache.flush();
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('writes its version back, and migrates nothing, when another writer clears the store', async () => {

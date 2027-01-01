@@ -30,7 +30,7 @@ function forClient<Configured extends Hook<LoadingHandler>>(
 ): Configured | undefined {
   if (!hook) return undefined;
   const handler = typeof hook === 'function' ? hook : hook.handler;
-  const wrapped = function (this: LoadingContext, ...args: never[]) {
+  const wrapped = async function (this: LoadingContext, ...args: never[]) {
     const client = clientFor(this.environment);
     const context = new Proxy(this, {
       get(target, key) {
@@ -39,7 +39,14 @@ function forClient<Configured extends Hook<LoadingHandler>>(
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
-    return Reflect.apply(handler, context, args) as unknown;
+    try {
+      return await (Reflect.apply(handler, context, args) as unknown);
+    } catch (error) {
+      if (error instanceof Error && Object.isExtensible(error)) throw error;
+      const issue = new Error(error instanceof Error ? error.message : String(error), { cause: error });
+      if (error instanceof Error) issue.stack = error.stack;
+      throw issue;
+    }
   };
   return (typeof hook === 'function' ? wrapped : { ...hook, handler: wrapped }) as Configured;
 }
