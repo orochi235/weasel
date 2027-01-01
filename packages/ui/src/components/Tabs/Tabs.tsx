@@ -170,7 +170,7 @@ export function Tab({ children, className, disabled, disabledReason, href, inert
   const markHeld = useHeldAriaRef(disabled, disabledReason, el);
   const held = disabled ? { 'aria-disabled': true } : {};
   const ref = useCallback((node: HTMLElement | null) => {
-    if (node && inert !== undefined) node.inert = inert;
+    if (node && node.inert !== (inert === true)) node.inert = inert === true;
     return markHeld(node);
   }, [markHeld, inert]);
   const tipId = useId();

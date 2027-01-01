@@ -56,8 +56,11 @@ function leafInside(leaf: PrefLeaf, path: string, held: Held): PrefLeaf | undefi
   });
   if (!Array.isArray(found)) return undefined;
   return found.find(({ variants }) => !held || variants?.every(({ at, key }) => {
-    const union = leafInside(leaf, at, held);
-    return union?.kind === 'union' && prefVariantOf(union as PrefUnion, unionReads(union as PrefUnion, read(at)))?.[0] === key;
+    const parent = leafInside(leaf, at, held);
+    if (parent?.kind !== 'union') return false;
+    const union = parent as PrefUnion;
+    const chosen = prefVariantOf(union, unionReads(union, prefValueOrDefault(union, read(at))));
+    return chosen === undefined || chosen[0] === key;
   }) !== false)?.leaf;
 }
 
