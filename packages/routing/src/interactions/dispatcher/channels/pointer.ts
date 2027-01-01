@@ -4,9 +4,9 @@ import { releasedOver } from '../surface/pointerHit';
  * and does for it what needs a DOM — sessions, timers, haptics.
  */
 import {
-  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, nativeMenus, pointerDownEvent, pressButtonOf,
+  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, nativeMenus, pointerDownEvent, pressButtonOf,
   pressedElementOf, stylusOf,
-  type ClickMemory, type HeldPress, type LongPressStore, type NativeMenus, type PointerButton, type PointerSample,
+  type ClickMemory, type NativeMenus, type PointerButton, type PointerSample,
   type PressSample,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -14,9 +14,9 @@ import { heldWithin, openPointerSession, type PointerSession, type PointerSessio
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../surface/gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
-import { pressOpens } from '../records/pressOpens';
 import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
+import { holdPublisher } from './holdPublisher';
 import { heldMoves } from './heldMoves';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
@@ -102,36 +102,6 @@ const sampleOf = (e: PointerEvent): PointerSample => ({
   ...stylusOf(e),
 });
 
-/** Publishes the press being held, with whether holding it to the end would
- *  fire anything: the two dispatches a long-press makes, predicted without invoking.
- *  The press ends in the store it was published to, though the options have named another since. */
-export function holdPublisher(core: PointerDispatchCore, longPress: PointerInputOptions['longPress']) {
-  let published: LongPressStore | null = null;
-  return (pending: HeldPress | null): void => {
-    const store = longPress()?.state ?? null;
-    if (published !== null && (!pending || published !== store)) published.set(null);
-    published = pending ? store : null;
-    if (!store || !pending) return;
-    const { press } = pending;
-    const local = core.toCanvasLocal(press.clientX, press.clientY);
-    if (!local) { store.set(null); return; }
-    const evs = longPressEvents(press);
-    const d = core.dispatcherNow();
-    store.set({
-      pointerId: pending.pointerId,
-      pointerType: pending.pointerType,
-      client: { x: press.clientX, y: press.clientY },
-      local,
-      world: { ...press.world },
-      viewId: core.target().id,
-      startedAt: pending.startedAt,
-      duration: pending.duration,
-      armed: d.resolveOnly(evs.longpress, core.ctxNow()) !== null
-        || d.resolveOnly(evs.contextmenu, core.ctxNow()) !== null,
-    });
-  };
-}
-
 /** Whether the routed view's dispatcher has a gesture of this pointer's in flight. */
 const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
   core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
@@ -143,8 +113,11 @@ function pressRoute(core: PointerDispatchCore, press: PressSample, button: Point
   const ctx = core.ctxNow();
   if (d.resolveOnly(ev, ctx)) return 'capture';
   if (button !== 'primary') return 'leave';
-  if (pressOpens(d, ev, ctx)) return 'capture';
-  const canOpen = d.resolveAll({ ...ev, stage: 'press' }, ctx, { evaluateShadowed: true }).some(
+  const staged = { ...ev, stage: 'press' } as const;
+  const timing = d.resolveOnly(staged, ctx)?.action.invoker?.timing;
+  if (timing === 'ongoing') return 'capture';
+  if (timing !== 'immediate') return 'leave';
+  const canOpen = d.resolveAll(staged, ctx, { evaluateShadowed: true }).some(
     ({ action, verdict }) => action.invoker?.timing === 'ongoing'
       && (verdict.kind === 'would-fire' || verdict.kind === 'shadowed'),
   );

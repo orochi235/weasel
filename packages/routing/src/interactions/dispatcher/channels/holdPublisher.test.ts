@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createLongPressStore, type HeldPress, type LongPressStore } from '@weasel-js/gestures';
 import type { PointerDispatchCore } from '../dispatchCore';
-import { holdPublisher } from './pointer';
+import { holdPublisher } from './holdPublisher';
 
 const core = {
   dispatcherNow: () => ({ resolveOnly: () => null }),
