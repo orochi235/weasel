@@ -59,7 +59,7 @@ export function originOf(source: SnapshotSource, now: Snapshot, path: string, re
   const leaf = source.leaves.get(path);
   if (!leaf) return { from: 'default', at: {} };
   const selection = selectionOf(source, now, read);
-  const lists = repairedOverridesOf(leaf, source.validators);
+  const lists = repairedOverridesOf(leaf, source);
   const at: Record<string, string> = {};
   let held = now.held.get(path);
   let given = scopeGivenBy(source, leaf);
@@ -88,7 +88,7 @@ export function overridesBelow(source: SnapshotSource, now: Snapshot, path: stri
   const leaf = source.leaves.get(path);
   if (!leaf || now.auto.has(path)) return [];
   const selection = selectionOf(source, now, read);
-  const lists = repairedOverridesOf(leaf, source.validators);
+  const lists = repairedOverridesOf(leaf, source);
   let held = now.held.get(path);
   let given = scopeGivenBy(source, leaf);
   while (isPrefScope(held) && held.$by !== selector) {

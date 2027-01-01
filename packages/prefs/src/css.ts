@@ -162,9 +162,10 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
   const leaves = new Map([...prefLeaves(store.schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
   const selectors = prefSelectors(leaves);
   const admitted = admittedSelectors(store.schema);
+  const source = { selectors, admitted };
   const defaults = Object.fromEntries([...selectors.keys()].map((path) => {
     const leaf = leaves.get(path)!;
-    const held = unsetHeldOf({ selectors, admitted }, leaf);
+    const held = unsetHeldOf(source, leaf);
     return [path, typeof held === 'string' ? held : leaf.default as string];
   }));
   const base = store.values({ at: defaults });
@@ -189,7 +190,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     if (own) for (const option of own) declare([[path, option]], path, leaf, option);
     const held = store.scope(path);
     if (!held) continue;
-    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, repairedOverridesOf(leaf), store.chainOf)) {
+    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, repairedOverridesOf(leaf, source), store.chainOf)) {
       declare(under, path, leaf, value);
     }
   }

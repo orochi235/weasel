@@ -47,7 +47,7 @@ export function ownHeldOf(source: SnapshotSource, leaf: PrefLeaf, record: unknow
  *  option its record would otherwise leave to a layer behind it. `PREF_NO_MEMBER` where `held` is nothing at every one. */
 export function pinnedOf(source: SnapshotSource, leaf: PrefLeaf, held: unknown): unknown {
   const { chainOf } = source;
-  const lists = repairedOverridesOf(leaf, source.validators);
+  const lists = repairedOverridesOf(leaf, source);
   const filled = (value: unknown, schema: unknown): unknown => {
     if (value === PREF_NO_MEMBER) return encodeMember(leaf, prefStoredDefault(leaf));
     if (value === undefined) return emptyOf(leaf);
@@ -95,7 +95,7 @@ export function ownWrites({ source, cache, current, version, migrations }: OwnWr
    * read that value. Clearing an option that held nothing answers `stored` itself, unchanged.
    */
   const written = (leaf: PrefLeaf, own: Pick<OwnHeld, 'stored' | 'kept' | 'layer'>, under: PrefSelection, now: PrefSelection, next: unknown): unknown => {
-    const lists = repairedOverridesOf(leaf, source.validators);
+    const lists = repairedOverridesOf(leaf, source);
     /** The option a write at `option` lands on: its nearest that a closed list names, else the shared value. */
     const landing = (by: string, option: string | undefined): string => {
       if (option === undefined || option === PREF_ELSE) return PREF_ELSE;

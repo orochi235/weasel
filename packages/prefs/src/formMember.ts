@@ -70,7 +70,7 @@ function heldAfter(target: Target, at: PrefSelection): unknown {
   const stored = record.is === 'value' ? record.value : undefined;
   const tried = triedIn(source)(leaf);
   if (!several) return readStored(tried, leaf, stored, () => pinnedUnsetHeld(source, leaf));
-  return foldLayers([fittingValue(tried, leaf, stored), ...behind(target)], pinnedUnsetHeld(source, leaf), repairedOverridesOf(leaf, source.validators), source.chainOf, prefStoredDefault(leaf));
+  return foldLayers([fittingValue(tried, leaf, stored), ...behind(target)], pinnedUnsetHeld(source, leaf), repairedOverridesOf(leaf, source), source.chainOf, prefStoredDefault(leaf));
 }
 
 /** Adds to `named` the options `held` is split by, under each selector's path. */
@@ -91,7 +91,7 @@ function optionsIn({ over, leaf }: Target, held: readonly unknown[]): Map<string
   const named = new Map<string, Set<string>>();
   for (const each of held) nameOptions(named, each);
   for (const by of declaredSelectorsOf(leaf) ?? []) {
-    const list = repairedOverridesOf(leaf, over.source.validators)(by);
+    const list = repairedOverridesOf(leaf, over.source)(by);
     named.set(by, new Set([...(named.get(by) ?? []), ...(list ? prefOverrideOptions(list) : [])]));
   }
   for (const options of named.values()) options.add(PREF_ELSE);
@@ -122,7 +122,7 @@ function readsApart(store: PrefsStore<PrefGroup>, places: FormPlaces, target: Ta
   const { chainOf } = source;
   const [selector, layer] = [places.selector!, places.layer?.name];
   const isPast = (option: string | undefined): boolean => option !== undefined && isBelow(chainOf, selector, option, places.option);
-  const lists = repairedOverridesOf(leaf, source.validators);
+  const lists = repairedOverridesOf(leaf, source);
   const isPastIn = (held: readonly unknown[]): boolean =>
     isPast(getOwn(askLayers(held, scopeGivenBy(source, leaf), resolveSelection(source, now.selectorsHeld, at), lists, chainOf).reached, selector));
 

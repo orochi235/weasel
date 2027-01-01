@@ -276,7 +276,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     if (isAuto) return { is: nearest ? 'auto' : 'unset', value: autoHeld(leaf).value };
     if (!nearest) return { is: 'unset', value: unsetHeld(leaf).value };
     const values = asked.filter(({ is }) => is === 'value').map(({ value }) => value);
-    return { is: 'value', value: foldLayers(values, unsetHeld(leaf).value, repairedOverridesOf(leaf, source.validators), source.chainOf, prefStoredDefault(leaf)) };
+    return { is: 'value', value: foldLayers(values, unsetHeld(leaf).value, repairedOverridesOf(leaf, source), source.chainOf, prefStoredDefault(leaf)) };
   };
   const leavesFrom = (holdings: Holdings, index: number): LeavesHeld => {
     const held = new Map<string, unknown>();

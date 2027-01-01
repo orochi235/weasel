@@ -122,7 +122,7 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
     const asked = view.asked(path, indexOf(read?.layer));
     if (now.auto.has(path)) return { ...folded, ...(asked[0] ? { layer: names[asked[0].index]! } : {}) };
     const values = asked.filter(({ is }) => is === 'value');
-    const { index, value, at } = askLayers(values.map((held) => held.value), scopeGivenBy(source, leaf), selectionOf(source, now, read), repairedOverridesOf(leaf, source.validators), chainOf);
+    const { index, value, at } = askLayers(values.map((held) => held.value), scopeGivenBy(source, leaf), selectionOf(source, now, read), repairedOverridesOf(leaf, source), chainOf);
     // Read at the option the schema gave it for, a layer asked before the schema could answer.
     if (index < 0) return { from: value === FOLD_NOTHING ? 'default' : 'proposed', at: folded.at };
     fillOrigin(source, path, leaf, read, at);
@@ -140,7 +140,7 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
       const leaf = leaves.get(path)!;
       const values = several.asked(path, indexOf(read?.layer)).filter(({ is }) => is === 'value').map(({ value }) => value);
       const selection = selectionOf(source, now, read);
-      const answers = options.map((option) => ({ option, ...askLayers(values, scopeGivenBy(source, leaf), { ...selection, [selector]: option }, repairedOverridesOf(leaf, source.validators), chainOf) }));
+      const answers = options.map((option) => ({ option, ...askLayers(values, scopeGivenBy(source, leaf), { ...selection, [selector]: option }, repairedOverridesOf(leaf, source), chainOf) }));
       const own = answers.filter(({ option, reached }) => getOwn(reached, selector) === option);
       return [...own.filter(({ index }) => index >= 0), ...own.filter(({ index }) => index < 0)].map(({ option }) => option);
     },
@@ -150,7 +150,7 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
       const now = snapshots.current();
       const selection = selectionOf(source, now, read);
       const answers = (value: unknown, schema: unknown): boolean =>
-        askLayers([value], schema, selection, repairedOverridesOf(leaf, source.validators), chainOf).index === 0;
+        askLayers([value], schema, selection, repairedOverridesOf(leaf, source), chainOf).index === 0;
       if (several) {
         return several.holdings(path).filter(({ is, value }) => is === 'auto' || (is === 'value' && answers(value, scopeGivenBy(source, leaf)))).map(({ index }) => names[index]!);
       }

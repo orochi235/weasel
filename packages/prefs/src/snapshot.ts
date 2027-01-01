@@ -88,7 +88,7 @@ export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'sel
   if (!isPrefScope(held)) return held;
   const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
   const order = selectors && ((path: string) => optionsOf(selectors, path));
-  return blendPref(leaf, weighScope(held, weights, prefStoredDefault(leaf), repairedOverridesOf(leaf, source.validators), order, source.chainOf), source.blends);
+  return blendPref(leaf, weighScope(held, weights, prefStoredDefault(leaf), repairedOverridesOf(leaf, source), order, source.chainOf), source.blends);
 }
 
 /** The option the selector at `path` itself reads in `now` with the selectors at `selection`, or weighing `weights`. It is the one `selection`
@@ -173,7 +173,7 @@ export function snapshotOf(source: SnapshotSource, { held, unset, auto }: Leaves
   for (const [path, leaf] of source.leaves) {
     const value = held.get(path);
     if (isPrefScope(value)) scopes.set(path, value);
-    for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
+    for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
     const read = readSelectors.has(path) ? selectorOption(source, { held, selectorsHeld }, path, selection) : resolveHeld(source, leaf, value, weights);
     byPath.set(path, read);
     assignPrefValueAt(tree, path, read);
@@ -287,7 +287,7 @@ export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<strin
       return;
     }
     visiting.add(path);
-    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) if (getOwn(weights, dependency) === undefined) resolve(dependency);
+    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source))) if (getOwn(weights, dependency) === undefined) resolve(dependency);
     const read = resolveHeld(source, leaf, value, weightsUnder(selectors, selection, weights, source.admitted));
     if (!Object.hasOwn(selection, path)) select(path, options.includes(read as string) ? read : leaf.default);
     visiting.delete(path);
