@@ -12679,7 +12679,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Stored infinity in encoded preferences
 
 - 2027-01-01 (the ruling's direction, scour fix 2647): An encoded number stores numeric infinities using
-  a reserved object marker, leaving the strings `'Infinity'` and `'-Infinity'` available to encodings. Old
+  an object marker that escapes encoded values of the same shape, leaving the strings `'Infinity'` and `'-Infinity'` available to encodings. Old
   ambiguous strings on an encoded leaf are read as strings (prefs.css-defaults D19).
 
 ## Multiple kit settings bridges

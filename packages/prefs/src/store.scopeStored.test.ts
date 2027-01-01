@@ -234,14 +234,14 @@ it('keeps returned scopes and value trees stable and protected from edits', asyn
   }
 });
 
-it.each(['Infinity', '-Infinity', Infinity, -Infinity])('round-trips encoded %s through JSON storage', async (value) => {
+it.each(['Infinity', '-Infinity', Infinity, -Infinity, { $infinity: 1 }, { $infinity: 0, value: { $infinity: -1 } }])('round-trips encoded %s through JSON storage', async (value) => {
   const { store, reopened } = make({ encoding: { read: (stored: unknown) => stored, write: (shown: unknown) => shown } });
   try {
     store.set('gap', value, at('light'));
-    expect(store.get('gap', at('light'))).toBe(value);
+    expect(store.get('gap', at('light'))).toEqual(value);
     const other = reopened();
     try {
-      expect(other.get('gap', at('light'))).toBe(value);
+      expect(other.get('gap', at('light'))).toEqual(value);
     } finally {
       await other.close();
     }
