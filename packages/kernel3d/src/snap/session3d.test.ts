@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapCollect, type SnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, reconcileSpecs, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapCollect, type SnapSource } from '@weasel-js/core';
 import { add, dot, intersectRayPlane, normalize, pointOnRay, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, cameraBasis, createCamera } from '../orbit/camera';
@@ -622,6 +622,30 @@ describe('createSnap3dDep: a required plane the gesture runs along', () => {
 });
 
 describe('createSnap3dDep: a world whose level-of-detail record is replaced', () => {
+  it('refreshes exclusions when a group starts consuming children without a new LOD record', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const spec = { kind: 'group', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} } as const;
+    const group = world.scene.add(spec);
+    const before = { ...spec, id: group };
+    const lod = createLodState();
+    const walk = lod.begin('w');
+    walk.record(group, { rung: 'box', skip: true });
+    walk.end();
+    world.lod = lod;
+    const told: SnapCollect<Vec3>[] = [];
+    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['geometry'], collect(q) { told.push(q); return []; } };
+    const move = moveOf(world, ids[0]!);
+    const session = createSnap3dDep(world, { sources: [spy] }).begin({ gesture: 'move', ids: [ids[0]!], press: move.press });
+    session.at(move.press, FREE);
+    world.scene.setPose(group, pose3({ x: 1, y: 0, z: 0 }));
+    session.at(move.press, FREE);
+    reconcileSpecs(world.scene, [before], [{ ...before, consumesChildren: true }]);
+    session.at(move.press, FREE);
+    expect(told[0]!.exclude).toEqual([ids[0], group]);
+    expect(told[1]!.exclude).toBe(told[0]!.exclude);
+    expect(told[2]!.exclude).toEqual([ids[0]]);
+  });
+
   it('offers sources what the new record drew, though both have finished one walk', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
     const pile = () => {

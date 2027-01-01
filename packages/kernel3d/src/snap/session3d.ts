@@ -226,22 +226,30 @@ function facingAlong(sight: Vec3, along: Vec3): Vec3 | null {
 /** What sources are told of the nodes the gesture's view shows. */
 type Offering = Pick<SnapCollect<Vec3>, 'exclude' | 'drawnAs' | 'drawnGeneration'>;
 
+let nextOfferingGeneration = 0;
+
 /** The nodes that offer nothing, read each frame: what the gesture moves, and what its view does not draw as itself. The
  *  same list while neither changes, so what is worked out from it can be kept. */
 function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Session3dInputs<TData, TLayer>): () => Offering {
   const own = req.exclude ?? req.ids ?? [];
-  let last: { lod: LodState; generation: number | undefined; offering: Offering } | null = null;
+  let last: { lod: LodState; generation: number | undefined; version: number; offering: Offering } | null = null;
   return () => {
     const lod = lodStateOf(world, viewId);
     if (!lod) return { exclude: own };
     const generation = lod.generation?.();
-    if (last?.lod === lod && generation !== undefined && last.generation === generation) return last.offering;
+    const version = world.scene.getVersion();
+    const sameLod = last?.lod === lod && generation !== undefined && last.generation === generation;
+    if (sameLod && last?.version === version) return last.offering;
     const folded = Array.from(foldedIn(world.scene, lod), ([id]) => id);
+    const previous = last?.offering.exclude;
+    const sameExcluded = previous?.length === own.length + folded.length
+      && folded.every((id, i) => id === previous[own.length + i]);
     const offering: Offering = {
-      exclude: folded.length > 0 ? [...own, ...folded] : own,
-      drawnAs: drawnAsIn(world.scene as never, lod), drawnGeneration: generation ?? NaN,
+      exclude: sameExcluded ? previous : folded.length > 0 ? [...own, ...folded] : own,
+      drawnAs: drawnAsIn(world.scene as never, lod),
+      drawnGeneration: generation === undefined ? NaN : sameLod && sameExcluded ? last!.offering.drawnGeneration! : ++nextOfferingGeneration,
     };
-    last = { lod, generation, offering };
+    last = { lod, generation, version, offering };
     return offering;
   };
 }
