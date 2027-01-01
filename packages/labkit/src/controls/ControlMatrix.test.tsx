@@ -5,7 +5,7 @@ import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
-import { f } from '../config/builder';
+import { EnumNode, f } from '../config/builder';
 import { withConfigValueAt } from '../config/path';
 import { resolveConfigSchema } from '../config/resolve';
 import { ControlMatrix, type ControlMatrixColumn } from './ControlMatrix';
@@ -282,7 +282,15 @@ describe('<ControlMatrix>', () => {
     const clearable = resolveConfigSchema(
       f.schema({
         looks: f.group({
-          window: f.group({ shading: f.enum(undefined, ['flat', 'soft']).label('Shading') }),
+          window: f.group({
+            shading: new EnumNode('flat', {
+              clearable: true,
+              options: [
+                { value: 'flat', label: 'flat' },
+                { value: 'soft', label: 'soft' },
+              ],
+            }).label('Shading'),
+          }),
         }),
       }),
     );

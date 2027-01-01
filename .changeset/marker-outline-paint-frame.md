@@ -1,7 +1,7 @@
 ---
-"@weasel-js/renderer": patch
-"@weasel-js/pdf": patch
-"@weasel-js/p-touch": patch
+"@weasel-js/renderer": minor
+"@weasel-js/pdf": minor
+"@weasel-js/p-touch": minor
 ---
 
 Exported screen-sized marker outlines keep the width and local paint alignment of the live renderer.

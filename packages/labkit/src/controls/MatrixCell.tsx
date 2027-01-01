@@ -189,21 +189,7 @@ export function MatrixCell({
     reading = summary ? summary(shown) : summaryOf(field, leaf, shown, locale);
     const valueClass =
       field?.kind === 'number' ? 'lk-control-matrix__value is-number' : 'lk-control-matrix__value';
-    control = (
-      <button
-        type="button"
-        aria-label={label}
-        aria-describedby={valueId}
-        aria-haspopup="dialog"
-        className={valueClass}
-        {...hold}
-        onClick={(e) => {
-          if (!unpinned(e) && !held) onOpen(e.currentTarget);
-        }}
-      >
-        <span id={valueId}>{reading}</span>
-      </button>
-    );
+    control = valueCell({ valueClass, valueId, reading, label, hold, held, unpinned, onOpen });
   }
 
   // A narrow column can cut a number short, so its tooltip reads it whole.
@@ -224,6 +210,42 @@ export function MatrixCell({
       <Focusable>{control}</Focusable>
       {hasTip && <Tooltip>{tip}</Tooltip>}
     </TooltipTrigger>
+  );
+}
+
+function valueCell({
+  valueClass,
+  valueId,
+  reading,
+  label,
+  hold,
+  held,
+  unpinned,
+  onOpen,
+}: {
+  valueClass: string;
+  valueId: string;
+  reading: ReactNode;
+  label: string;
+  hold: HoldAttrs;
+  held: boolean;
+  unpinned: (e: MouseEvent) => boolean;
+  onOpen: (el: HTMLElement) => void;
+}): ReactElement<DOMAttributes<HTMLElement>, string> {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby={valueId}
+      aria-haspopup="dialog"
+      className={valueClass}
+      {...hold}
+      onClick={(e) => {
+        if (!unpinned(e) && !held) onOpen(e.currentTarget);
+      }}
+    >
+      <span id={valueId}>{reading}</span>
+    </button>
   );
 }
 

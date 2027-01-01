@@ -283,7 +283,7 @@ describe('paintShading', () => {
         kind: 'group',
         transform: placement,
         keepPaintFrame: true,
-        children: [filled({ ...paint, units: 'local', stops: redBlue })],
+        children: [filled({ ...paint, units: 'local' as const, stops: redBlue })],
       }],
     }]);
     expect(skipped).toEqual([]);

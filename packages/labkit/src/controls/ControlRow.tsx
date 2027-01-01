@@ -15,18 +15,12 @@ import {
   PrefWords,
   prefDrawsActionRow,
   prefDrawsNoControl,
-  withRowControl,
 } from '@weasel-js/ui/components/Prefs';
 import {
-  BareRow,
-  PropertyControl,
-  type PropertyControlProps,
-  PropertyField,
   PropertyRow,
   type PropertyRowLayout,
   PropertySpan,
   RowScope,
-  type RowScopeProps,
 } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
@@ -36,10 +30,11 @@ import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { aliasTargetsOf, isRowActive } from '../config/visible';
 import { CompoundRow } from './CompoundRow';
 import { CurveRow } from './CurveRow';
-import { type ControlPack, spansGrid } from './controlPack';
+import type { ControlPack } from './controlPack';
+import { FieldRow, spanned } from './FieldRow';
 import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
-import { inDialog, summarizeLeaf } from './inDialog';
+import { inDialog } from './inDialog';
 import { type LabConfigInput, labReader, labRowContext } from './labSource';
 import { useRowAuto } from './rowAuto';
 import { UnwiredRow } from './rows';
@@ -196,11 +191,6 @@ const withoutAuto = (leaf: PrefLeaf): PrefLeaf => {
   return rest as PrefLeaf;
 };
 
-const spanned = (row: ReactNode): ReactNode =>
-  row === null || row === undefined || row === false ? null : (
-    <PropertySpan className="lk-control-custom">{row}</PropertySpan>
-  );
-
 /** An action leaf's row: an icon alone, which the row's label names. Not a `<label>`: that would hand a click on
  *  its text to the button. */
 function ActionRow({
@@ -324,38 +314,17 @@ function LeafRow<TC extends Record<string, unknown>>({
       />
     );
 
-  // Too much for a row, so the row opens it in a dialog.
-  if (prefIsCompound(leaf)) {
-    const summary = summarizeLeaf(leaf, value);
-    const dialog = {
-      label,
-      summary,
-      readout: autoReadout,
-      layout,
-      description,
-      disabled,
-      disabledReason: leaf.disabledReason,
-    };
+  if (prefIsCompound(leaf))
     return (
       <RowScope {...state}>
         <CompoundRow
-          dialog={dialog}
-          control={{
-            path,
-            leaf,
-            resolved,
-            // Its conditions read the values in effect, an auto sibling's resolved one, as the panel's rows do.
-            config: shown,
-            renderers,
-            over,
-            external: inside !== undefined,
-          }}
+          dialog={{ ...row, disabled }}
+          control={{ ...at, config: shown, renderers, external: inside !== undefined }}
           value={value}
           setValue={write}
         />
       </RowScope>
     );
-  }
 
   if (leaf.kind === 'curve')
     return (
@@ -387,50 +356,4 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (field === null)
     return <UnwiredRow label={label} kind={leaf.kind} description={description} />;
   return <FieldRow field={field} block={leaf.block === true} pack={pack} row={row} state={state} />;
-}
-
-/** A built-in leaf's row: its field under its label, or for a `block` leaf its control alone across the row, named
- *  by the leaf. */
-export function FieldRow({
-  field,
-  block,
-  pack,
-  row,
-  state,
-}: {
-  field: PropertyControlProps;
-  block: boolean;
-  pack: ControlPack;
-  row: {
-    label: string;
-    description: string | undefined;
-    layout: PropertyRowLayout | undefined;
-    readout: ReactNode;
-  };
-  state: Omit<RowScopeProps, 'children'>;
-}) {
-  if (block)
-    return spanned(
-      <RowScope {...state}>
-        <BareRow error={state.error}>
-          <PropertyControl {...field} name={row.label} />
-        </BareRow>
-      </RowScope>,
-    );
-  switch (field.kind) {
-    case 'string':
-    case 'number':
-    case 'enum':
-      return (
-        <RowScope {...state}>
-          <PropertyField {...field} {...row} span={spansGrid(field, pack)} />
-        </RowScope>
-      );
-    default:
-      return (
-        <RowScope {...state}>
-          <PropertyField {...withRowControl(field, 'lab')} {...row} />
-        </RowScope>
-      );
-  }
 }

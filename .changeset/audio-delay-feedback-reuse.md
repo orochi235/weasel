@@ -1,5 +1,5 @@
 ---
-"@weasel-js/audio": patch
+"@weasel-js/audio": minor
 ---
 
 Reusing a released delay node restores its feedback. Custom graph definitions can implement attach to restore resources released by dispose.

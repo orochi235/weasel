@@ -1,4 +1,4 @@
-import { cubicAxisExtremaTs, cubicBounds, cubicPointAt, lerp } from '@weasel-js/geom';
+import { cubicAxisExtremaTs, cubicBounds, cubicPointAt } from '@weasel-js/geom';
 import { pointsMatch, straightEdge, toleranceOf, type Edge } from './edgeGeometry';
 import { blossomAt, patchEdge, type MeshPatch, type MeshPoint } from './surface';
 
