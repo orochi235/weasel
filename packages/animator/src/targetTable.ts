@@ -235,7 +235,7 @@ export function createTargetTable<S extends ShownArray>(
     rows: index.rows,
     holds: () => (holds ??= createHoldStore(n, committed.length / n, (row, out, at) => {
       for (let k = 0; k < n; k++) out[at + k] = committed[row * n + k]!;
-    })),
+    }, undefined, undefined, (owner) => movers.alone(owner) ? undefined : (row) => rowTargets.states[row]?.owner === owner)),
   };
   const rowTargets = createRowTargets(n, rows, () => committed, commit);
 

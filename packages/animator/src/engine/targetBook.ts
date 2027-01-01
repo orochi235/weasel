@@ -168,7 +168,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     },
     settle() {
       adjustments.settle();
-      for (const store of stores.keys()) store.frame();
+      for (const store of stores.keys()) store.frame(token);
       for (const t of tables.keys()) t.settle(token);
     },
     releaseDeparted: adjustments.releaseDeparted,

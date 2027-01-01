@@ -1,3 +1,4 @@
+import type { TargetOwner } from '../target';
 import { ADD, createFold, MIX, REPLACE, type FoldLayer, type HoldComposite } from './holdFold';
 
 /**
@@ -57,7 +58,7 @@ export interface HoldStore {
   /** Drops `layer`, which holds no row. */
   drop(layer: HoldLayer): void;
   /** Asks the sources of every row held by a hold that is not fixed, and folds those rows. */
-  frame(): void;
+  frame(owner?: TargetOwner): void;
   /** Asks `row`'s sources and folds it against its committed value now. */
   refold(row: number): void;
   /** Folds `row`'s holds against `committed` from `at`, leaving out `skip`: what they add to
@@ -124,6 +125,7 @@ function ask(l: Layer, row: number, n: number): void {
 export function createHoldStore(
   axes: number, rows: number, read: (row: number, out: Float64Array, at: number) => void,
   angles?: readonly number[], rotations?: readonly number[],
+  ownsRows?: (owner: TargetOwner) => ((row: number) => boolean) | undefined,
 ): HoldStore {
   const n = axes;
   const blocks = rotations && rotations.length > 0 ? Int32Array.from(rotations) : null;
@@ -229,13 +231,16 @@ export function createHoldStore(
       store.cover.fill(0, row * n, (row + 1) * n);
     },
     drop,
-    frame() {
-      for (const l of layers) for (const row of l.asked) ask(l, row, n);
+    frame(owner) {
+      const owns = owner && ownsRows?.(owner);
+      for (const l of layers) {
+        for (const row of l.asked) if (!owns || owns(row)) ask(l, row, n);
+      }
       // A row asked in two layers is folded once.
       pass += 1;
       for (const l of layers) {
         for (const row of l.asked) {
-          if (store.folded[row] === pass) continue;
+          if (store.folded[row] === pass || (owns && !owns(row))) continue;
           store.folded[row] = pass;
           settle(row);
         }
