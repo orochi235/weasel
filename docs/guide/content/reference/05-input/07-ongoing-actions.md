@@ -266,9 +266,11 @@ ongoing action through, the way a drag drives one through a gesture. It goes thr
 
 | `OngoingAction` member | Does |
 |---|---|
-| `input(params): boolean` | Opens the action on the first call and moves it on every later one: the live preview. Returns whether an edit is open after the call, `false` when no action is reachable or it refused to open. |
+| `input(params?): boolean` | Opens the action on the first call and moves it on every later one: the live preview. Returns whether an edit is open after the call, `false` when no action is reachable or it refused to open. |
 | `commit(params?)` | Moves to `params`, if given, and ends the edit as one undoable edit. With nothing open, a commit with params is a whole edit on its own (a click on a swatch). |
 | `cancel()` | Ends an open edit without keeping it. |
+
+Use `input()` followed by `commit()` for a whole edit without parameters.
 
 - The returned object is stable for the component's life. All three do nothing when no action is reachable, so a
   control renders the same with or without a canvas in scope.
