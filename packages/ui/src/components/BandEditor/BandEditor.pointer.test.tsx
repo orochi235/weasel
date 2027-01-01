@@ -29,6 +29,7 @@ describe('a Ctrl+click on a Mac, the secondary click there', () => {
       <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={0} onChange={onChange} onSelectionChange={onSelectionChange} />,
     );
     fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0, ctrlKey: true });
+    fireEvent.pointerUp(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0, ctrlKey: true });
     fireEvent.pointerDown(container.querySelector('[data-band-index="2"]')!, { clientX: 300, clientY: 20, button: 0, ctrlKey: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(onSelectionChange).not.toHaveBeenCalled();
@@ -58,8 +59,25 @@ describe('a ruler click near a tick', () => {
     const ruler = container.querySelector('[data-band-ruler]')!;
     // 162px of the 400px track is 40.5, two pixels off the tick at 40.
     fireEvent.pointerDown(ruler, { clientX: 162, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler, { clientX: 162, clientY: 5, button: 0 });
     expect(onChange.mock.calls[0]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40, 60]);
     fireEvent.pointerDown(ruler, { clientX: 162, clientY: 5, button: 0, altKey: true });
+    fireEvent.pointerUp(ruler, { clientX: 162, clientY: 5, button: 0, altKey: true });
     expect(onChange.mock.calls[1]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40.5, 60]);
   });
+});
+
+it.each(['cancel', 'escape', 'drag'])('keeps the bands when a ruler press ends with %s', (ending) => {
+  const onChange = vi.fn();
+  const { container } = render(<BandEditor value={BANDS} min={0} max={100} scale="linear" onChange={onChange} />);
+  const ruler = container.querySelector('[data-band-ruler]')!;
+  fireEvent.pointerDown(ruler, { clientX: 40, clientY: 5, pointerId: 1, button: 0 });
+  expect(onChange).not.toHaveBeenCalled();
+  if (ending === 'cancel') fireEvent.pointerCancel(document, { pointerId: 1 });
+  else if (ending === 'escape') fireEvent.keyDown(document, { key: 'Escape' });
+  else {
+    fireEvent.pointerMove(document, { clientX: 140, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 140, clientY: 50, pointerId: 1 });
+  }
+  expect(onChange).not.toHaveBeenCalled();
 });

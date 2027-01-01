@@ -12,7 +12,8 @@ import {
   type Tone,
   type Tones,
 } from '@weasel-js/quantity';
-import { linearScale, logScale, type ContinuousScaleFactory } from '@weasel-js/scale';
+import { linearScale } from '@weasel-js/scale';
+import { prefNumberScale } from '../Prefs/leafDrawing/prefNumberScale';
 import { BandEditor } from '@weasel-js/ui/components/BandEditor';
 import type { Band, BandEditorProps } from '@weasel-js/ui/components/BandEditor';
 import s from './BandEditor.stories.module.css';
@@ -77,7 +78,7 @@ type Edited = { min: number; max: number; bands: Band<Slice>[] };
 
 /** `bands` moved from `was`'s range to `now`'s, each seam keeping its place along the track. */
 function refit(bands: Band<Slice>[], was: [number, number], now: [number, number], scale: Props['scale']): Band<Slice>[] {
-  const factory: ContinuousScaleFactory = typeof scale === 'function' ? scale : scale === 'linear' ? linearScale : logScale;
+  const factory = prefNumberScale(scale ?? 'log', 'BandEditor') ?? linearScale;
   const from = factory({ domain: was, range: [0, 1] });
   const to = factory({ domain: now, range: [0, 1] });
   return bands.map((band, i) => ({ ...band, from: i === 0 ? now[0] : to.invert(from.position(band.from)) }));

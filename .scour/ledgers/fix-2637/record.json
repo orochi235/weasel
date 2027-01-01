@@ -1,0 +1,532 @@
+{
+ "run": 2637,
+ "areas": [
+  {
+   "area": "ui.components.Prefs.pane",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01f85c61efbb807a1a782012f9a35d577a73efad",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarMenu.tsx",
+        "packages/routing/src/menus/resolveMenu.ts",
+        "packages/ui/src/components/PrefsBar/barNodes.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PrefsBar/barNodes.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRail.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRail.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRail.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/GroupTabs.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/RailLayout.tsx",
+        "packages/ui/src/components/Prefs/Prefs.module.css",
+        "packages/ui/src/components/Prefs/railWidth.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Menu rows ignore caller-disabled paths, scour | fixed 02cafac726. Resource-cost: The trigger checks its leaf paths on render.",
+       "sha": "02cafac726"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Menu conditions miss displayed defaults, scour | fixed 02cafac726.",
+       "sha": "02cafac726"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Disabled menu traps its enable switch, scour | fixed 02cafac726. The menu-opening rule is recorded in `docs/unruled.md`.",
+       "sha": "02cafac726"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Bars and popovers omit group resets, scour | fixed 39749890e9.",
+       "sha": "39749890e9"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Redirect to the current page leaves it folded away, scour | fixed f8e0e391da.",
+       "sha": "f8e0e391da"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Clearing a filter discards a manual fold, scour | fixed f8e0e391da. The fold rule is recorded in `docs/unruled.md`.",
+       "sha": "f8e0e391da"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Disabled page titles stay at normal emphasis, scour | fixed 7bbb3bdb36.",
+       "sha": "7bbb3bdb36"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Empty tab lists retain the previous pick, scour | fixed 401910779e.",
+       "sha": "401910779e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Splitter starts at the wrong width, scour | fixed 922b1aee1e.",
+       "sha": "922b1aee1e"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2637-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1106,
+       "total": 1106
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7728292687500001,
+     "minutes": 12.729656250000001
+    }
+   ]
+  },
+  {
+   "area": "ui.components.BandEditor",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01f85c61efbb807a1a782012f9a35d577a73efad",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx",
+        "packages/ui/src/components/BandEditor/useBandEdits.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/bandCommands.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandRuler.tsx",
+        "packages/ui/src/components/BandEditor/BandEditor.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandStrip.tsx",
+        "packages/ui/src/components/Slider/sliderDrags.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/useBandEdits.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/useBandEdits.ts",
+        "packages/ui/src/components/BandEditor/useTrackPointer.ts",
+        "packages/ui/src/components/BandEditor/BandEditor.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandStrip.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx",
+        "packages/ui/src/components/BandEditor/bandCommands.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx",
+        "packages/ui/src/components/BandEditor/bandCommands.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/useBandEdits.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx",
+        "packages/ui/src/components/BandEditor/useBandEdits.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/useBandEdits.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandStrip.tsx",
+        "packages/ui/src/components/BandEditor/BandEditor.tsx",
+        "packages/ui/src/components/Slider/useSliderInput.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.module.css"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.module.css"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/BandEditor/BandEditor.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] One-shot edits skip preview, scour | fixed 9c14b6e0b7.",
+       "sha": "9c14b6e0b7"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Declined split moves selection, scour | fixed f28f28382a.",
+       "sha": "f28f28382a"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Merge loses focus on a surviving band, scour | fixed f28f28382a.",
+       "sha": "f28f28382a"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Declined merge moves selection and focus, scour | fixed f28f28382a. The accepted-value rule is recorded in `docs/unruled.md`.",
+       "sha": "f28f28382a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Canceled ruler press splits a band, scour | fixed 082377ffc2.",
+       "sha": "082377ffc2"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Controls in band content cannot be clicked, scour | fixed e7f1c0af34. The pointer ownership rule is recorded in `docs/unruled.md`.",
+       "sha": "e7f1c0af34"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Range drag commits past a tightened limit, scour | fixed 6d7f067801.",
+       "sha": "6d7f067801"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Range handles jump when grabbed off-center, scour | fixed 6d7f067801.",
+       "sha": "6d7f067801"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Disabled band button can steal focus, scour | fixed 3a329b7b9c.",
+       "sha": "3a329b7b9c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Merge transfers a removed band’s tag, scour | fixed 18172046f6.",
+       "sha": "18172046f6"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Split transfers tags after seam normalization, scour | fixed 18172046f6.",
+       "sha": "18172046f6"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Rollback can publish descending seams, scour | fixed 1e0b30195d.",
+       "sha": "1e0b30195d"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Removing a range handle leaves its preview open, scour | fixed 8fc1b88c14.",
+       "sha": "8fc1b88c14"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Immovable range handle sends callbacks, scour | fixed 63a6d6c293.",
+       "sha": "63a6d6c293"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Second pointer can edit during a held seam, scour | fixed 3a402576b6.",
+       "sha": "3a402576b6"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Off-range tick blocks a ruler split, scour | fixed 3aabd224f9.",
+       "sha": "3aabd224f9"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Inverse-power rescale can reverse the range, scour | fixed 52e92fbd95.",
+       "sha": "52e92fbd95"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Range press leaves focus on the previous control, scour | fixed dc534591dd.",
+       "sha": "dc534591dd"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Unbounded handles announce false limits, scour | fixed 6da929a746. The role choice is recorded in `docs/unruled.md`.",
+       "sha": "6da929a746"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Narrow band buttons paint past their seams, scour | fixed 870bae815c.",
+       "sha": "870bae815c"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Seam hit areas cover narrow bands, scour | fixed 26d235800f and fede12e17c. The hit-area rule is recorded in `docs/unruled.md`. Resource-cost: One hit target and two neighboring position calculations per seam render.",
+       "sha": "26d235800f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Zero minimum crashes the log-scale story, scour | fixed 887185275c.",
+       "sha": "887185275c"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2637-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1106,
+       "total": 1106
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.8891382125000002,
+     "minutes": 31.116937500000002
+    }
+   ]
+  },
+  {
+   "area": "ui.components.dialog-disclosure-details",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01f85c61efbb807a1a782012f9a35d577a73efad",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Dialog/Dialog.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Inline dialog drops its fragment ID, scour | fixed b422fb8029.",
+       "sha": "b422fb8029"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2637-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1106,
+       "total": 1106
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.08586991875000001,
+     "minutes": 1.41440625
+    }
+   ]
+  }
+ ],
+ "commit": "01f85c61efbb807a1a782012f9a35d577a73efad",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T03:03:21.623Z"
+}

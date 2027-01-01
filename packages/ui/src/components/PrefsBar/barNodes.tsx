@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
-import { isPrefLeaf, prefAliasName, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, prefAliasName, prefLeaves, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { BarMenu, type BarMenuSources } from '../Bar/menus/BarMenu';
 import { barMenuRoot } from '../Bar/menus/barMenuRoot';
@@ -30,7 +30,7 @@ export interface BarCell {
 export type BarNode =
   | ({ kind: 'leaf' } & BarLeafNode)
   | ({ kind: 'cell' } & BarCell)
-  | { kind: 'run'; path: string; nodes: readonly BarNode[] }
+  | { kind: 'run'; path: string; nodes: readonly BarNode[]; end?: ReactNode }
   | { kind: 'opens'; path: string; name: string; icon?: IconSpec; body: () => ReactNode }
   | { kind: 'menu'; path: string; name: string; group: PrefGroup; sources: BarMenuSources };
 
@@ -73,6 +73,7 @@ export function groupBarNodes(
   open: (group: PrefGroup, path: string) => ReactNode,
   menu?: BarMenuSources,
   shows: (path: string, node: PrefLeaf | PrefGroup) => boolean = shownByDefault,
+  end?: (group: PrefGroup, path: string) => ReactNode,
 ): BarNode[] {
   const out: BarNode[] = [];
   for (const [key, child] of Object.entries(group.children)) {
@@ -85,7 +86,7 @@ export function groupBarNodes(
     } else if (opensFromBar(child.as)) {
       out.push({ kind: 'opens', path: at, name: child.name, ...(child.icon ? { icon: child.icon } : {}), body: () => open(child, at) });
     } else {
-      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows) });
+      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows, end), end: end?.(child, at) });
     }
   }
   return out;
@@ -97,6 +98,13 @@ const shownByDefault = (_path: string, node: PrefLeaf | PrefGroup): boolean =>
 /** True for a group form a bar opens from a button, having no line to draw it on. */
 export function opensFromBar(as: string | undefined): boolean {
   return as === 'page' || as === 'tab' || as === 'panel' || as === 'menu';
+}
+
+function menuLeavesDisabled(group: PrefGroup, path: string, disabledAt?: (at: string) => boolean): boolean {
+  if (!disabledAt) return false;
+  const leaves = prefLeaves(group);
+  for (const at of leaves.keys()) if (!disabledAt(`${path}.${at}`)) return false;
+  return leaves.size > 0;
 }
 
 /** How {@link barNodeChildren} draws a bar's nodes. */
@@ -144,11 +152,12 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
         else if (node.kind === 'menu') {
           const { group, sources } = node;
           const menu = <BarMenu label={node.name} icon={resolveIcon(group.icon)} description={group.description} schema={barMenuRoot(group, node.path)} {...sources} />;
-          // The menu's rows are resolved without the conditions above them, so its button holds them all.
-          item(node.path, container, false, <Disabled when={draw.disabledAt?.(node.path) === true}>{menu}</Disabled>);
+          const off = draw.disabledAt?.(node.path) === true || menuLeavesDisabled(group, node.path, sources.disabledAt);
+          item(node.path, container, false, <Disabled when={off}>{menu}</Disabled>);
         } else {
           out.push(<BarDivider key={`${node.path}:before`} of={node.path} />);
           walk(node.nodes, node.path);
+          if (node.end) item(`${node.path}:reset`, node.path, false, node.end);
           out.push(<BarDivider key={`${node.path}:after`} of={node.path} />);
         }
       }

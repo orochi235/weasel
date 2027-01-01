@@ -49,6 +49,7 @@ describe('a band editor in another’s label, with as many bands', () => {
     // A click on the outer ruler at 10 splits the first band, so `b` is the third.
     const ruler = [...document.querySelectorAll('[data-band-ruler]')].at(-1)!;
     fireEvent.pointerDown(ruler, { button: 0, clientX: 40, clientY: 5 });
+    fireEvent.pointerUp(ruler, { button: 0, clientX: 40, clientY: 5 });
     expect(froms(outer)).toEqual([[0, 10, 20, 60]]);
     expect(band('outer b')).toHaveFocus();
     expect(inner).not.toHaveBeenCalled();
