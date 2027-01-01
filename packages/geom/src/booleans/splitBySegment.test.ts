@@ -709,3 +709,24 @@ it('pairs closed knife chords cyclically when every exit is also an entry', () =
   const cut = [{ x: 5, y: 5 }, { x: 15, y: 15 }, { x: 25, y: 5 }, { x: 15, y: -5 }, { x: 5, y: 5 }];
   expect(splitPathByPolyline(path, cut)).toHaveLength(8);
 });
+
+it.each([
+  [[{ x: 5, y: 0 }, { x: 8, y: 5 }, { x: 5, y: 10 }, { x: 2, y: 5 }, { x: 5, y: 0 }], [30, 35, 35]],
+  [[{ x: 3, y: 0 }, { x: 7, y: 0 }, { x: 7, y: 10 }, { x: 3, y: 10 }, { x: 3, y: 0 }], [30, 30, 40]],
+] as const)('returns connected remainders when the loop touches opposite sides', (cut, areas) => {
+  expect(splitPathByPolyline(rectPath(0, 0, 10, 10), cut)?.map(area).sort((a, b) => a - b)).toEqual(areas);
+});
+
+it('traces a loop remainder across its contacts with the outline and a hole', () => {
+  const path = pathFromD('M0 0H20V20H0Z M8 4V12H12V4Z');
+  const loop = [{ x: 10, y: 0 }, { x: 13, y: 2 }, { x: 10, y: 4 }, { x: 7, y: 2 }, { x: 10, y: 0 }];
+  expect(splitPathByPolyline(path, loop)?.map(area)).toEqual([356, 12]);
+});
+
+it('returns islands the knife missed together after the loop pieces', () => {
+  const path = pathFromD('M0 0H10V10H0Z M20 0H30V10H20Z M40 0H50V10H40Z');
+  const ring = [{ x: 22, y: 2 }, { x: 26, y: 2 }, { x: 26, y: 6 }, { x: 22, y: 6 }, { x: 22, y: 2 }];
+  expect(splitPathByPolyline(path, ring)?.map(area)).toEqual([84, 16, 200]);
+  const chordAndRing = [{ x: -1, y: 5 }, { x: 11, y: 5 }, { x: 18, y: -2 }, ...ring];
+  expect(splitPathByPolyline(path, chordAndRing)?.map(area)).toEqual([50, 50, 84, 16, 100]);
+});

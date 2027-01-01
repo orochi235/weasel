@@ -85,8 +85,10 @@ export function splitPathByPolyline(
   const loops = interiorLoops(pts, boundaries);
   const frame = frameOf(path);
   const chorded = knife(boundaries, pts, frame, pts.length);
-  const regions = chorded ?? [boundaries];
-  const looped = loops.length > 0 && cutOutLoops(regions, loops, frame);
+  const regions = chorded?.regions ?? [];
+  const missed = chorded?.missed ?? boundaries;
+  const looped = loops.length > 0 && cutOutLoops(regions, missed, loops, frame);
+  if (!looped && missed.length > 0) regions.push(missed);
   return chorded || looped ? regions.map((r) => toPath(r, outRule)) : null;
 }
 
@@ -104,7 +106,12 @@ function resolveBoundaries(path: Path, opts: SplitBySegmentOptions): Contour[] {
 
 /** The regions the chords of `cut` divide `boundaries` into, each with its fill on every contour's left, or null when
  *  no chord is cut. `frame` is the point their coordinates are stored from. */
-function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number): Contour[][] | null {
+interface KnifeRegions {
+  regions: Contour[][];
+  missed: Contour[];
+}
+
+function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number): KnifeRegions | null {
   const crossings = findCrossings(boundaries, cut);
   const links = new Map<Crossing, Link>();
   const accepted: Point[][] = [];
@@ -128,12 +135,14 @@ function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number
   const holes = [...untouched.filter((c) => signedArea(c) < 0), ...tracedHoles];
   const traced = assembleRegions([...outers, ...islands], holes).slice(0, outers.length);
   const regions: Contour[][] = traced.filter((r) => !isRounding(r, frame));
-  if (islands.length > 0) {
-    const leftover = [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c)));
-    regions.push(leftover);
-  }
-  if (!deferred || budget <= 1) return regions;
-  return regions.flatMap((r) => knife(r, cut, frame, budget - 1) ?? [r]);
+  const missed = islands.length > 0 ? [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c))) : [];
+  if (!deferred || budget <= 1) return { regions, missed };
+  const pieces = regions.flatMap((r) => {
+    const after = knife(r, cut, frame, budget - 1);
+    return after ? [...after.regions, ...(after.missed.length ? [after.missed] : [])] : [r];
+  });
+  const after = missed.length > 0 ? knife(missed, cut, frame, budget - 1) : null;
+  return after ? { regions: pieces.concat(after.regions), missed: after.missed } : { regions: pieces, missed };
 }
 
 /**

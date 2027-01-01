@@ -5,6 +5,9 @@ import { nearlyParallel, lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
 import { type Contour, evalSeg, reverseContour, signedArea } from './contourSegments';
 import { type Crossing, findCrossings } from './cutCrossings';
+import { loopLinks } from './chordContacts';
+import { traceLoops } from './cutLoops';
+import { assembleRegions } from './cutRegions';
 import { contourWithin, isRounding, onOutline, windingAt } from './contours';
 
 export function distinctPoints(cut: readonly Point[]): Point[] {
@@ -195,29 +198,43 @@ function loopInside(loop: Point[], boundaries: Contour[]): boolean {
   return inside;
 }
 
-/**
- * Cut each loop out of the region holding it: the loop, with whatever of that
- * region it encloses, becomes a region of its own, and the loop becomes a hole
- * in what is left. A loop too small for coordinates stored from `frame` to draw
- * cuts nothing. Edits `regions` in place; returns whether any loop cut.
- */
-export function cutOutLoops(regions: Contour[][], loops: Point[][], frame: Point): boolean {
+function connected(contours: Contour[]): Contour[][] {
+  return assembleRegions(contours.filter((c) => signedArea(c) > 0), contours.filter((c) => signedArea(c) < 0));
+}
+
+function loopRegions(boundaries: Contour[], ring: Contour): Contour[][] {
+  const links = loopLinks(boundaries, ring);
+  if (links.size === 0) return connected([...boundaries, ring]);
+  const { loops, untouched } = traceLoops(boundaries, links);
+  return connected([...loops, ...untouched]);
+}
+
+/** Cut interior loops out of their connected owners, keeping all missed components together at the end. */
+export function cutOutLoops(regions: Contour[][], missed: Contour[], loops: Point[][], frame: Point): boolean {
   let cut = false;
+  const untouched = connected(missed);
   for (const loop of loops) {
     let ring: Contour = loop.map((p, i) => [p, loop[(i + 1) % loop.length]]);
     if (isRounding([ring], frame)) continue;
     if (signedArea(ring) < 0) ring = reverseContour(ring);
     const probe = polygonRegion(loop).interiorPoint();
     if (!probe) continue;
-    const owners = regions.flatMap((r, i) => loopInside(loop, r) ? [i] : []);
-    const at = owners.length === 1 ? owners[0] : owners.find((i) => windingAt(probe, regions[i]) !== 0) ?? -1;
-    if (at < 0) continue;
-    const within = (c: Contour): boolean => contourWithin(c, ring);
-    const region = regions[at];
-    regions[at] = [...region.filter((c) => !within(c)), reverseContour(ring)];
-    regions.push([ring, ...region.filter(within)]);
+    const owners = [...regions, ...untouched].flatMap((r, i) => loopInside(loop, r) ? [{ r, i }] : []);
+    const owner = owners.length === 1 ? owners[0] : owners.find(({ r }) => windingAt(probe, r) !== 0);
+    if (!owner) continue;
+    const { r, i } = owner;
+    const inside: Contour[] = [], outside: Contour[] = [];
+    for (const c of r) (contourWithin(c, ring) ? inside : outside).push(c);
+    const remainder = loopRegions(outside, reverseContour(ring));
+    if (i < regions.length) regions.splice(i, 1, ...remainder);
+    else {
+      untouched.splice(i - regions.length, 1);
+      regions.push(...remainder);
+    }
+    regions.push(...loopRegions(inside, ring));
     cut = true;
   }
+  if (cut && untouched.length > 0) regions.push(untouched.flat());
   return cut;
 }
 
