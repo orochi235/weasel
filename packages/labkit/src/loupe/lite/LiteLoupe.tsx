@@ -23,7 +23,7 @@ import { showInTopLayer } from './liteSeat';
 import { liteSourceOf } from './liteSource';
 import { LabOwnedLiteContext, type ReadThroughLens, useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
-import { useRoutedRemeasure } from './useHostMoves';
+import { useHostMoves, useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, type LitePlacement, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
@@ -162,8 +162,8 @@ export function LiteLoupe({
   useSecondLoupeWarning();
   const { host, own, wraps } = useLiteHost(hostRef, camera);
   const hostLatest = useLatest(host);
-  const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
-  const options = useResolvedLite(liteOptions, reportLens);
+  const damage = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
+  const options = useResolvedLite(liteOptions, damage.report);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const routed = !source && regions ? liteSourceOf(regions, options.mode) : null;
   const shows = source ?? routed;
@@ -193,6 +193,7 @@ export function LiteLoupe({
     cornerRadius,
   });
 
+  useHostMoves(host, loupe.visible && damage.tracking, damage.moved);
   useReadByLab(host, loupe.read);
   useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const [refused, setRefused] = useState(false);

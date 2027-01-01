@@ -70,7 +70,7 @@ export function useLensDamage(
   hollow: boolean | undefined,
   onLens: ((lens: LoupeLens | null) => void) | undefined,
   host: RefObject<RefObject<HTMLElement | null>>,
-): (lens: LoupeLens | null) => void {
+) {
   const tiles = useSurfaceOptional();
   // With the host it was drawn over, which may have moved since, been replaced by another, or been detached from its ref
   // by an unmount.
@@ -100,5 +100,12 @@ export function useLensDamage(
       was.current = null;
     };
   }, [damage, host]);
-  return report;
+  const moved = useCallback(() => {
+    const previous = was.current;
+    if (!previous) return;
+    const now = drawnOf(last.current, host.current.current);
+    if (!now || (previous.host === now.host && sameBox(previous.at, now.at))) return;
+    if (invalidate(damageLatest, [previous, now])) was.current = now;
+  }, [damageLatest, host]);
+  return { report, moved, tracking: damage !== null && damage !== undefined };
 }
