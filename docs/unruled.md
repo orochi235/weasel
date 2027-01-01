@@ -12746,3 +12746,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2653): A new aim or aim mode supersedes an owed color sample. An ignored aim still
   settles any sample that is due.
+
+## Boolean Merge paint matching
+
+- 2027-01-01 (scour fix 2653): Merge unites trims only when their surviving fill and stroke match.
+  Bounds-relative paint must also share its placement.

@@ -57,7 +57,7 @@ what a host rebinds it by. The keymap carries only the holds; the actions come f
 | `'divide'` | `pathfinderDivideAction` | `pathfinder.divide` | Divide | `Divide` | D | One piece per set of operands covering some region (`pathDividePieces`); pieces with fewer sources first. | The topmost operand covering it. |
 | `'crop'` | `pathfinderCropAction` | `pathfinder.crop` | Crop | `Crop` | C | Each operand below the topmost, clipped to it. The topmost is the mask and is deleted; an operand wholly outside it is dropped. | Its own operand. |
 | `'trim'` | `pathfinderTrimAction` | `pathfinder.trim` | Trim | `Trim` | T | Each operand less what the operands in front of it cover; one wholly hidden is dropped. | Its own operand. |
-| `'merge'` | `pathfinderMergeAction` | `pathfinder.merge` | Merge | `Merge` | R | Trim, then the pieces whose operands wear the same fill united into one path, of several contours where they do not touch. | The topmost operand in it. |
+| `'merge'` | `pathfinderMergeAction` | `pathfinder.merge` | Merge | `Merge` | R | Trim, then the pieces whose operands wear the same fill and stroke united into one path, of several contours where they do not touch. | The topmost operand in it. |
 
 Every Pathfinder action has `group: 'pathfinder'`, `eligible: { capability: 'shape.create' }`, an immediate
 invoker, a `preview`, and `requires: ['operands', 'scene', 'booleansAdapter', 'view', 'previewPaths', 'notices']`.
@@ -68,8 +68,7 @@ None takes params.
 - **Strokes count as `PATHFINDER_STROKES`, `'unfilled'`**: an unfilled stroked operand, a line say, gives the
   region its stroke covers ([Operands](#operands)). The view's scale goes with it, so a stroke sized in screen
   pixels is outlined at the width it shows.
-- **Merge compares resolved fills**: two operands unite when `resolveFill` of their paint serializes alike. A
-  bounds-relative fill also requires the same bounds and transform. An operand whose paint the adapter cannot read
+- **Merge compares resolved fill and stroke**. A bounds-relative paint also requires the same bounds and transform. An operand whose paint the adapter cannot read
   unites with nothing.
 - **Empty pieces are dropped**, and an operation that leaves none makes nothing.
 - **`enabled`** answers `SelectionRequired` with no adapter or fewer than two selected; `NotApplicable` when the

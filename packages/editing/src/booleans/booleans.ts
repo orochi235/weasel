@@ -5,7 +5,7 @@
  */
 import { boundsOfPath, type Affine, type Path } from '@weasel-js/geom';
 import type { NodeId, PathPaint } from '@weasel-js/core';
-import { paintKey, resolveFill } from '@weasel-js/paint';
+import { paintKey, resolveFill, resolveStroke, strokeKey } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';
 import { booleanPieces, type ResultPiece } from './pieces';
@@ -177,18 +177,21 @@ function planBooleanOp(
 ): { entries: Entry[]; pieces: ResultPiece[] } | Exclude<BooleanOpResult, { kind: 'applied' }> {
   const entries = resolveEntries(adapter, sel, op, opts);
   if ('kind' in entries) return entries;
-  // Merge unites the operands that wear one fill; one whose paint is unknown is united with nothing.
-  const fillKey = (i: number): unknown => {
+  const wornPaintKey = (i: number): unknown => {
     const { id, operand } = entries[i]!;
     const paint = operand.paint ?? adapter.getPaint?.(id);
     if (!paint) return i;
-    const fill = resolveFill(paint.fill)?.paint;
-    const key = paintKey(fill);
-    if (!fill || !('units' in fill) || fill.units !== 'bounds') return key;
-    const { x, y, width, height } = boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path);
-    return JSON.stringify([key, x, y, width, height, adapter.getStrokeFrame?.(id) ?? null]);
+    const fill = resolveFill(paint.fill);
+    const stroke = resolveStroke(paint.stroke);
+    const lineKey = strokeKey(stroke);
+    const relative = [fill?.paint, lineKey === 'none' ? undefined : stroke?.paint]
+      .some((p) => p && 'units' in p && p.units === 'bounds');
+    const placement = relative
+      ? [boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path), adapter.getStrokeFrame?.(id) ?? null]
+      : null;
+    return JSON.stringify([paintKey(fill?.paint), fill?.rule ?? 'nonzero', lineKey, placement]);
   };
-  const pieces = booleanPieces(op, entries.map((e) => e.operand.path), fillKey);
+  const pieces = booleanPieces(op, entries.map((e) => e.operand.path), wornPaintKey);
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };
   return { entries, pieces };
 }
