@@ -1,4 +1,5 @@
 import { isBuiltinPref, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import { useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { enumControlAt, prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import type { ResolvedConfig } from '../config/types';
 import type { ControlMatrixColumn } from './ControlMatrix';
@@ -6,6 +7,19 @@ import { ControlRow, FieldRow } from './ControlRow';
 import { useFieldChoices } from './fieldChoices';
 import { leafValueAt, siblingsAt } from './fields';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
+
+const optionSelector = 'input[type="radio"], button[role="radio"], button[aria-pressed]';
+
+function enabledOption(target: EventTarget): HTMLElement | null {
+  if (!(target instanceof Element)) return null;
+  const option =
+    target.closest(optionSelector) ??
+    target.closest('label[data-rac]')?.querySelector('input[type="radio"]');
+  return option instanceof HTMLElement &&
+    !option.closest(':disabled, [aria-disabled="true"], [data-held="disabled"]')
+    ? option
+    : null;
+}
 
 /** The open popover: which cell, and the element it hangs off. */
 export interface OpenCell {
@@ -43,6 +57,7 @@ export function MatrixEditor({
   disabled: boolean;
 }) {
   const { path } = open;
+  const writable = useControlAccess({ disabled }).state === 'enabled';
   // The matrix hands the open cell the fields of the schema its leaf lives in.
   const choices = useFieldChoices();
   // The field is the leaf the cell draws, at its path: an alias's target, where the cell is an alias.
@@ -64,27 +79,16 @@ export function MatrixEditor({
     return (
       // biome-ignore lint/a11y/noStaticElementInteractions: Observe activation from the controls inside this editor.
       <div
-        onClick={(event) => {
-          if (!(event.target instanceof Element)) return;
-          const option = event.target.closest(
-            'input[type="radio"], button[role="radio"], button[aria-pressed]',
-          );
-          if (
-            !disabled &&
-            option &&
-            !option.matches(':disabled, [aria-disabled="true"], [data-readonly] *')
-          )
-            close();
+        onClickCapture={(event) => {
+          if (writable && enabledOption(event.target)) close();
         }}
-        onKeyDown={(event) => {
-          if (
-            event.key === 'Enter' &&
-            event.target instanceof HTMLInputElement &&
-            event.target.type === 'radio'
-          ) {
-            event.preventDefault();
-            event.target.click();
-          }
+        onKeyDownCapture={(event) => {
+          if (!writable || (event.key !== 'Enter' && event.key !== ' ')) return;
+          const option = enabledOption(event.target);
+          if (!option || (event.key === ' ' && option instanceof HTMLInputElement)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) option.click();
         }}
       >
         <FieldRow
