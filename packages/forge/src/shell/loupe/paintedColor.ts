@@ -109,16 +109,15 @@ const probeSheets = createPart((doc: Document): CSSStyleSheet | null => {
 type Restore = () => void;
 
 /**
- * Stands every element in `tree` up for a hit test: an inline `pointer-events: … !important` beats any stylesheet,
- * so it is taken out of the element's `style` attribute, which `Restore` puts back as it was, character for character.
+ * Stand up elements whose author rules beat the probe sheet. Restore the original style attribute verbatim.
  */
 function liftInline(tree: Element | ShadowRoot): Restore {
   const lifted: [HTMLElement, string | null][] = [];
-  const all = tree.querySelectorAll<HTMLElement>('[style*="pointer-events" i]');
+  const all = tree.querySelectorAll<HTMLElement>('*');
   for (const el of tree.nodeType === Node.ELEMENT_NODE ? [tree as HTMLElement, ...all] : all) {
-    if (el.style.getPropertyPriority('pointer-events') !== 'important') continue;
+    if (!el.style || getComputedStyle(el).pointerEvents === 'auto') continue;
     lifted.push([el, el.getAttribute('style')]);
-    el.style.removeProperty('pointer-events');
+    el.style.setProperty('pointer-events', 'auto', 'important');
   }
   return () => {
     for (const [el, style] of lifted) {
