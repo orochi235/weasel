@@ -1,4 +1,3 @@
-import { setOwn } from '@weasel-js/registry';
 /**
  * The active fill and stroke: what the next shape is painted with, and which of the two a color pick, the
  * none toggle or an alpha slider edits. The paints are the shape tools' shared `fill` and `stroke` options, held
@@ -8,7 +7,7 @@ import {
   DEFAULT_FILL_COLOR, DEFAULT_STROKE_COLOR, paintAlpha, paintWithAlpha, paintWithColor, type Paint, type PaintSlot,
 } from '@weasel-js/paint';
 import { batchToolOptions, createToolOptionValues, SHARED_TOOL_OPTIONS, type ToolOptionValues } from '@weasel-js/routing';
-import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { createEmitter, getOwn, setOwn, type Emitter } from '@weasel-js/registry';
 import { toolOptionPaint } from '../tools/shared/styleOptions';
 
 /** A paint a new shape takes, as a node holds one: `null` is none. */
@@ -148,6 +147,63 @@ function subscribeTo(
   return () => { offValues(); offWrote(); offFocus(); };
 }
 
+type SavedPair = Partial<ActivePaintPair>;
+
+function savedPaints(values: ToolOptionValues, writing: () => boolean) {
+  const entries = new Map<ToolOptionValues, { pair: SavedPair; off?: () => void }>();
+  let connected = true;
+  let offLayer: (() => void) | undefined;
+  const backing = () => values.backingFor?.(SHARED_TOOL_OPTIONS);
+  const forgetPainted = (store: ToolOptionValues, pair: SavedPair): void => {
+    const held = store.get(SHARED_TOOL_OPTIONS);
+    if (held.fill !== null) delete pair.fill;
+    if (held.stroke !== null) delete pair.stroke;
+  };
+  const update = (): void => {
+    const layer = backing();
+    for (const [store, entry] of entries) {
+      const { pair } = entry;
+      const expired = layer && store !== layer.current && store !== layer.base;
+      const empty = pair.fill === undefined && pair.stroke === undefined;
+      if (!connected || expired || empty) {
+        entry.off?.();
+        delete entry.off;
+        if (expired || empty) entries.delete(store);
+      } else {
+        entry.off ??= store.subscribe(() => {
+          if (!writing()) forgetPainted(store, pair);
+          update();
+        });
+      }
+    }
+    if (layer && connected && entries.size) offLayer ??= values.subscribe(update);
+    else {
+      offLayer?.();
+      offLayer = undefined;
+    }
+  };
+  return {
+    current(): SavedPair {
+      const store = backing()?.current ?? values;
+      const found = entries.get(store);
+      if (found) return found.pair;
+      const pair: SavedPair = {};
+      entries.set(store, { pair });
+      return pair;
+    },
+    update,
+    connect() {
+      connected = true;
+      for (const [store, { pair }] of entries) forgetPainted(store, pair);
+      update();
+    },
+    release() {
+      connected = false;
+      update();
+    },
+  };
+}
+
 /** Active paints over `values`' shared `fill` and `stroke`, with the focus held beside them. */
 export function createActivePaints(options: CreateActivePaintsOptions = {}): ActivePaints {
   const values = options.values ?? createToolOptionValues();
@@ -160,27 +216,19 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   // once, after the second.
   let writing = false;
   const wrote = createEmitter();
-  // The paint each slot's none toggle took from it. Any other write to the slot drops it.
-  const beforeNone: Partial<Record<PaintSlot, ActivePaint>> = {};
-  let connected = true;
-  let offSaved: (() => void) | undefined;
-  const listenWhileSaved = (): void => {
-    if (connected && (beforeNone.fill !== undefined || beforeNone.stroke !== undefined)) {
-      offSaved ??= values.subscribe(heard);
-    } else if (offSaved) {
-      const off = offSaved;
-      offSaved = undefined;
-      off();
+  const saved = savedPaints(values, () => writing);
+  const savedPaintsForWrite = (slots: readonly PaintSlot[], paint: ActivePaint | undefined): void => {
+    const pair = saved.current();
+    for (const slot of slots) {
+      if (paint === undefined) delete pair[slot];
+      else setOwn(pair, slot, paint);
     }
+    saved.update();
   };
   const BOTH: readonly PaintSlot[] = ['fill', 'stroke'];
-  const write = (next: ActivePaintPair, slots = BOTH, saved?: ActivePaint): ActivePaintPair => {
+  const write = (next: ActivePaintPair, slots = BOTH, savedPaint?: ActivePaint): ActivePaintPair => {
     const cur = paints();
-    for (const slot of slots) {
-      if (saved === undefined) delete beforeNone[slot];
-      else setOwn(beforeNone, slot, saved);
-    }
-    listenWhileSaved();
+    savedPaintsForWrite(slots, savedPaint);
     writing = true;
     try {
       batchToolOptions(values, () => {
@@ -205,18 +253,9 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
       write({ ...paints(), [slot]: null }, [slot], now);
       return null;
     }
-    const back = restore !== undefined ? restore : beforeNone[slot] ?? defaults()[slot];
+    const back = restore !== undefined ? restore : getOwn(saved.current(), slot) ?? defaults()[slot];
     return setSlot(slot, spelled(back));
   };
-  // `values` is shared with the tool options: a paint another writer puts in a slot drops what its toggle saved.
-  const heard = (): void => {
-    if (writing) return;
-    const held = values.get(SHARED_TOOL_OPTIONS);
-    if (held.fill !== null) delete beforeNone.fill;
-    if (held.stroke !== null) delete beforeNone.stroke;
-    listenWhileSaved();
-  };
-
   let last: ActivePaintsState | null = null;
   const get = (): ActivePaintsState => {
     const { fill, stroke } = paints();
@@ -233,14 +272,8 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   };
 
   return {
-    connect() {
-      connected = true;
-      heard();
-    },
-    release() {
-      connected = false;
-      listenWhileSaved();
-    },
+    connect: saved.connect,
+    release: saved.release,
     get,
     subscribe: (listener) => subscribeTo(values, { wrote, focusChanged }, () => writing, listener),
     setFill: (paint) => { setSlot('fill', spelled(paint)); },

@@ -12754,3 +12754,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2653): Boolean pieces keep a source's bounds-relative paint where the source drew it.
   Preview and commit both express the paint on the new path's bounds in the original drawing frame.
+
+## Saved paint during replay
+
+- 2027-01-01 (scour fix 2653): A none toggle belongs to the backing tool option store whose paint it took.
+  Replay can make and discard its own saves. Edits to the underlying user paint still clear that store's save.
