@@ -3,7 +3,7 @@ import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand, ShaderDrawCommand } from './DrawCommand';
 import type { Effect } from './effects/types';
 import { _resetProgramRegistryForTests, registerProgram, type ProgramSource } from './shaders/registerProgram';
-import { commandBox } from './paintedBounds';
+import { commandBox, commandsBox } from './paintedBounds';
 
 const ANYWHERE = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
 const GLSL_FRAG = 'out vec4 o; void main() { o = vec4(1.0); }';
@@ -43,4 +43,13 @@ describe('commandBox', () => {
     const anchored = 'fn fragment(in: Varyings) -> vec4f { return vec4f(in.position.x - kit.fragOrigin.x); }';
     expect(box(shader('wgsl-origin', { wgsl: { frag: anchored } }))).toEqual({ minX: 10, minY: 20, maxX: 40, maxY: 60 });
   });
+});
+
+it('excludes paths and strokes that paint nothing from painted bounds', () => {
+  const path = { kind: 'rect', x: 0, y: 0, width: 5, height: 5 } as const;
+  const empty = { kind: 'path', path, stroke: { width: 100 } } as const;
+  const filled = { ...empty, fill: { paint: { kind: 'solid', color: [0, 0, 0, 1] } } } as DrawCommand;
+  expect(commandsBox([empty])).toBeNull();
+  expect(commandsBox([filled, { ...empty, path: { ...path, x: 100 } }]))
+    .toEqual({ x: 0, y: 0, width: 5, height: 5 });
 });

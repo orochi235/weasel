@@ -4,8 +4,8 @@ import { refreshTextForLayout } from './textLayout';
 import { createPart } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
-import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
-import { drawnPxAt, markerGeneration, markerOf, markerReach, widestStrokeWidth } from '@weasel-js/stroke';
+import { DEFAULT_MITER_LIMIT, hasMarker, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
+import { drawnPxAt, markerGeneration, markerOf, markerReach, widestStrokeWidth, widthHasInk } from '@weasel-js/stroke';
 import {
   SPRITE_STRIDE, type DrawCommand, type ImageDrawCommand, type PathDrawCommand, type ShaderDrawCommand,
   type SpritesDrawCommand,
@@ -297,7 +297,11 @@ export function paintedBox(
   cmd: PathDrawCommand | ImageDrawCommand | TileDrawCommand | SpritesDrawCommand, m: GlMat3,
 ): ScreenBox | null {
   switch (cmd.kind) {
-    case 'path': return pathBox(cmd.path, cmd.stroke, m);
+    case 'path': {
+      const stroke = cmd.stroke && (cmd.stroke.paint || hasMarker(cmd.stroke)) &&
+        widthHasInk(resolveScreenLength(cmd.stroke.width ?? 1, 1)) ? cmd.stroke : undefined;
+      return cmd.fill?.paint || stroke ? pathBox(cmd.path, stroke, m) : EMPTY;
+    }
     case 'tile':
     case 'image': return screenBox(cmd.x, cmd.y, cmd.x + cmd.width, cmd.y + cmd.height, m);
     case 'sprites': return spritesBox(cmd.sprites, m);

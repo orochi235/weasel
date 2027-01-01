@@ -2,7 +2,8 @@
  * Where the nodes a gesture would add paint in a tiled scene layer. A tile outlives the gesture, so no
  * bake holds them; the layer is drawn live over these boxes while they are proposed (`TileOptions.over`).
  */
-import { commandsBox, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
+import { viewToMat3, type DrawCommand } from '@weasel-js/renderer';
+import { commandBox } from '@weasel-js/renderer/internal';
 import type { TileBox } from '@weasel-js/tiles';
 import type { LayerDims } from 'core/layers/dims';
 import type { View } from 'core/viewport/view';
@@ -50,18 +51,13 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
   const transform = viewToMat3(view);
   const out: TileBox[] = [];
   for (const node of group.children) {
-    if (!paints(node)) continue;
     // Measured on screen, where a screen-sized stroke has its width.
-    const b = commandsBox([{ kind: 'group', transform, children: [node] }]);
-    if (b === null) return 'all';
-    const xs = [b.x - EDGE_PX, b.x + b.width + EDGE_PX].map((x) => x / view.scale.x + view.x);
-    const ys = [b.y - EDGE_PX, b.y + b.height + EDGE_PX].map((y) => y / view.scale.y + view.y);
+    const { minX, minY, maxX, maxY } = commandBox(node, transform, 1);
+    if (minX > maxX || minY > maxY) continue;
+    if (!(Number.isFinite(minX) && Number.isFinite(minY) && Number.isFinite(maxX) && Number.isFinite(maxY))) return 'all';
+    const xs = [minX - EDGE_PX, maxX + EDGE_PX].map((x) => x / view.scale.x + view.x);
+    const ys = [minY - EDGE_PX, maxY + EDGE_PX].map((y) => y / view.scale.y + view.y);
     out.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
   }
   return out;
-}
-
-/** Whether `cmd` holds anything but empty groups. */
-function paints(cmd: DrawCommand): boolean {
-  return cmd.kind !== 'group' || cmd.children.some(paints);
 }
