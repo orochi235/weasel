@@ -46,17 +46,22 @@ export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
 }
 
 // Events a surface prevented only to keep the page from zooming, which any surface may still take.
-const HELD_FROM_PAGE = new WeakSet<Event>();
+const HELD_FROM_PAGE = new WeakMap<Event, Event['preventDefault']>();
+
+function preventByWidget(this: Event): void {
+  const prevent = HELD_FROM_PAGE.get(this);
+  if (!prevent) return;
+  HELD_FROM_PAGE.delete(this);
+  this.preventDefault = prevent;
+  prevent.call(this);
+}
 
 function holdFromPage(e: Event): void {
   if (e.defaultPrevented || !e.cancelable) return;
   const prevent = e.preventDefault;
   prevent.call(e);
-  HELD_FROM_PAGE.add(e);
-  e.preventDefault = () => {
-    HELD_FROM_PAGE.delete(e);
-    prevent.call(e);
-  };
+  HELD_FROM_PAGE.set(e, prevent);
+  e.preventDefault = preventByWidget;
 }
 
 /** Whether a surface nested inside took `e`, or a widget handling the pinch itself prevented it. */
