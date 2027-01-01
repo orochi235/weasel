@@ -10,7 +10,7 @@ import { gestureIdFor } from '../surface/gestureIds';
 import type { GestureRecord, PassedOn } from './gestureRecord';
 import { ctxFor, endCtxFor, endGesture, runOnEnd, type GestureRun } from './gestureRun';
 import { isEmptyOngoingHandle, type OpenedBy } from './inFlightGestures';
-import { carriedBy, gatePointOf, immediateRunParams } from '../surface/inputFacts';
+import { carriedBy, gatePointOf } from '../surface/inputFacts';
 import { deferredStart } from './deferredStart';
 import { inputContinues } from '../routes/invokerFit';
 import { uiInvocationCtx } from './invocationCtx';
@@ -164,10 +164,7 @@ export function invokeAction(
   const { invoker } = action;
   if (invoker?.timing === 'immediate') {
     try {
-      const runParams = immediateRunParams(event, params, {
-        action, binding: match.binding, viewId: run.viewId(), apple: run.apple(),
-      });
-      if (withImmediateOrigin(deps, originFor(run, event), () => invoker.run(deps, runParams)) === 'pass') return 'empty-handle';
+      if (withImmediateOrigin(deps, originFor(run, event), () => invoker.run(deps, params)) === 'pass') return 'empty-handle';
     } catch (err) {
       console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
     }

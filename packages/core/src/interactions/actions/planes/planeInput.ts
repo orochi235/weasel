@@ -87,6 +87,14 @@ export function carryPose<P>(d: PoseDescriptor<P>, pose: P, m: PlaneMap | null):
   return d.remapBounds(pose, b, rectToPlane(m, b));
 }
 
+function invocationLayer(
+  layerOf: EditedLayerOf, deps: ActionDeps, params: Readonly<Record<string, unknown>> | undefined, at?: WorldPoint,
+): string | undefined {
+  const press = params?.['press'] as WorldPoint | undefined;
+  const world = params?.['world'] as WorldPoint | undefined;
+  return layerOf(deps, affordanceIn(params), press ?? world ?? at);
+}
+
 /** `action`, with its input carried into the plane of the layer `layerOf`
  *  names. An action editing a layer with no `parallax`, or invoked with no
  *  scene or view to read a plane from, sees its input as it would unwrapped.
@@ -100,7 +108,7 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
   const requires = [...new Set([...declared, 'scene', 'operands', 'view'])];
   const gate = action.enabled;
   const enabled: Action['enabled'] = gate && ((deps, at, carried, params, ...rest) => {
-    const plane = deps ? livePlane(deps, layerOf(deps, affordanceIn(params), at), declared, null) : null;
+    const plane = deps ? livePlane(deps, invocationLayer(layerOf, deps, params, at), declared, null) : null;
     if (plane === null) return gate(deps, at, carried, params, ...rest);
     return gate(plane.deps, at && toPlane(plane.map(), at), carried, params, ...rest);
   });
@@ -114,7 +122,7 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
         run(deps: ActionDeps, params?: Readonly<Pick<ImmediateParams, 'world' | 'press'>> & Record<string, unknown>): void | 'pass' {
           const { world, press } = params ?? {};
           // The grabbed affordance names the layer as it does for an ongoing invocation; the press picks the page.
-          const plane = livePlane(deps, layerOf(deps, affordanceIn(params), press ?? world), declared, null);
+          const plane = livePlane(deps, invocationLayer(layerOf, deps, params), declared, null);
           if (plane === null) return inner.run(deps, params);
           if (!world && !press) return inner.run(plane.deps, params);
           const m = plane.map();
@@ -279,7 +287,7 @@ function livePlane(
 
   const watch = press?.watch;
   const pressSample = watch?.samples[0];
-  const pressMap = press && (pressSample ? mapAt(pressSample.camera, pressSample.layers.get(layer)) : map());
+  const pressMap = pressSample ? mapAt(pressSample.camera, pressSample.layers.get(layer)) : press ? map() : IDENTITY;
   const start0 = press && toPlane(pressMap, press.at);
   let entered = false;
   const active = (): boolean => entered || parallax() !== undefined || watch?.parallaxLayers.has(layer) === true;
@@ -328,7 +336,7 @@ function livePlane(
           current,
           delta: { x: current.x - start.x, y: current.y - start.y },
           ...(d.points ? { points: trail(d.points, ending) } : {}),
-          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap ?? m, aff.fixedPoint) } } : {}),
+          ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap, aff.fixedPoint) } } : {}),
         };
       }
       if (c.deps === bag) out.deps = deps;
