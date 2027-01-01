@@ -19,7 +19,7 @@ function readPlacement(host: HTMLElement) {
       top: seat.clientTop,
       scrollLeft: seat.scrollLeft,
       scrollTop: seat.scrollTop,
-      carried: body ? undefined : carriedFrom(host, seat),
+      carried: body ? undefined : [...carriedFrom(host, seat)],
     },
   };
 }
