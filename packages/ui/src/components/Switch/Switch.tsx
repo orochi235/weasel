@@ -67,6 +67,11 @@ export const Switch = forwardRef(function Switch(
       setOwn(next);
       onChange?.(next, modifiersOf(undefined));
     },
+    onChange: (on, modifiers) => {
+      const next = indeterminate || on;
+      setOwn(next);
+      onChange?.(next, modifiers);
+    },
   });
   // ARIA gives `switch` no mixed state, so a mixed one speaks as a checkbox. React Aria writes no aria-checked, and
   // writes its role only when the role it renders changes, so neither is put back under this.

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { modifiersOf, type ToggleModifiers } from '../toggleModifiers';
 import { useLatest } from '@weasel-js/react';
 
 /**
@@ -18,6 +19,7 @@ export interface ToggleFormResetOptions {
   refuses: boolean;
   /** Takes the reset's selection: called once a reset went ahead, when that differs from what the box draws. */
   onReset: (selected: boolean) => void;
+  onChange: (selected: boolean, modifiers: ToggleModifiers) => void;
 }
 
 /** What {@link useToggleFormReset} gives the box. */
@@ -49,6 +51,24 @@ export function useToggleFormReset(input: RefObject<HTMLInputElement | null>, op
     el.checked = now.checked;
     el.indeterminate = now.indeterminate;
     if (!now.owner && !now.refuses && now.initial !== now.checked) now.onReset(now.initial);
+  }, (el, cancel) => {
+    // A native reset can leave React’s tracked value equal to the next click’s value.
+    let click: MouseEvent | undefined;
+    const remember = (e: MouseEvent) => { click = e; };
+    const change = () => {
+      const now = latest.current;
+      const selected = el.checked;
+      cancel();
+      el.checked = now.checked;
+      el.indeterminate = now.indeterminate;
+      if (!now.refuses) now.onChange(selected, modifiersOf(click));
+    };
+    el.addEventListener('click', remember, true);
+    el.addEventListener('change', change);
+    return () => {
+      el.removeEventListener('click', remember, true);
+      el.removeEventListener('change', change);
+    };
   });
 }
 
@@ -57,13 +77,17 @@ export function useFormResetJob<E extends HTMLElement>(
   root: RefObject<E | null>,
   matches: (el: E, target: EventTarget | null) => boolean,
   report: (el: E) => void,
+  whilePending?: (el: E, cancel: () => void) => () => void,
 ): ToggleFormReset {
   const event = useRef<Event | null>(null);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const latest = useLatest({ matches, report });
+  const stopWatching = useRef<(() => void) | undefined>(undefined);
+  const latest = useLatest({ matches, report, whilePending });
   const cancel = useCallback(() => {
     clearTimeout(pending.current);
     pending.current = undefined;
+    stopWatching.current?.();
+    stopWatching.current = undefined;
   }, []);
   useEffect(() => {
     const doc = root.current?.ownerDocument;
@@ -73,8 +97,9 @@ export function useFormResetJob<E extends HTMLElement>(
       if (!el || !latest.current.matches(el, e.target)) return;
       event.current = e;
       cancel();
+      stopWatching.current = latest.current.whilePending?.(el, cancel);
       pending.current = afterDispatch(() => {
-        pending.current = undefined;
+        cancel();
         event.current = null;
         if (!e.defaultPrevented && root.current === el && el.isConnected) latest.current.report(el);
       });

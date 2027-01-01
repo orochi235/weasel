@@ -134,6 +134,9 @@ function useGroupFormReset<V extends string | number>(
       if (selected) next.add(item.value);
       else next.delete(item.value);
     }
-    if (changed) onChange([...next]);
+    if (!changed) return;
+    const visible = new Set(items.map((item) => item.value));
+    const selected = items.filter((item) => next.has(item.value)).map((item) => item.value);
+    onChange([...selected, ...value.filter((key) => !visible.has(key))]);
   });
 }
