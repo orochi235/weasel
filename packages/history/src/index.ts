@@ -2,9 +2,9 @@ export { createHistory, touchedIdsOf, withoutSerializedOps, HistoryRestoreError 
 /** @internal */
 export { _heldOpsInternal } from './history';
 /** @internal */
-export { _journalMarkerInternal, _journalOpenedSinceInternal, _journalUnclosedInternal } from './journal';
+export { _journalUnclosedInternal } from './journal';
 /** @internal */
-export { _ownJournalInternal, _standingForInternal } from './journalHandles';
+export { _journalMarkerInternal, _journalOpenedSinceInternal, _ownJournalInternal, _standingForInternal } from './journalHandles';
 export { commitJournalsWithin } from './journal';
 export type {
   HistoryRecovery,

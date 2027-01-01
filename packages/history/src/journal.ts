@@ -2,7 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
 import { cancelSteps } from './cancelSteps';
 import { entryMethods } from './journalEntries';
-import { _ownJournalInternal } from './journalHandles';
+import { _ownJournalInternal, registerOpenJournal, unregisterOpenJournal } from './journalHandles';
 import { appliedIn, closeScope, openScope, type WriteScope } from './writeLog';
 import { holdingSkips } from './heldSkips';
 import type { Halves } from './runs';
@@ -25,7 +25,6 @@ export function _refuseWhileActiveInternal(active: Journal | null, except?: Jour
 }
 
 interface Parts {
-  openedAt: number;
   /** The history it was opened on. */
   owner: History;
   /** The history holding its own entries. */
@@ -45,19 +44,6 @@ interface Parts {
 }
 
 const PARTS = new WeakMap<Journal, Parts>();
-let journalSequence = 0;
-
-/** A marker for journals opened during a caller's operation. */
-export function _journalMarkerInternal(): number {
-  return journalSequence;
-}
-
-/** Whether this journal is still open and was opened after the marker. */
-export function _journalOpenedSinceInternal(journal: Journal, marker: number): boolean {
-  const own = _ownJournalInternal(journal);
-  return RESUMERS.has(own) && (PARTS.get(own)?.openedAt ?? 0) > marker;
-}
-
 /** The history holding an unclosed journal's entries. Not part of the public API. */
 export function _journalHistoryInternal(journal: Journal): History | undefined {
   return PARTS.get(journal)?.inner;
@@ -298,6 +284,7 @@ export function createJournalInternal(
   const close = () => {
     state = 'closed';
     RESUMERS.delete(journal);
+    unregisterOpenJournal(journal);
     const enclosing = ENCLOSING.get(journal);
     if (enclosing) PARTS.get(enclosing)?.children.delete(journal);
     onState?.('closed');
@@ -380,8 +367,8 @@ export function createJournalInternal(
     },
   };
 
+  registerOpenJournal(journal);
   PARTS.set(journal, {
-    openedAt: ++journalSequence,
     owner: parent,
     inner,
     children,
