@@ -43,6 +43,7 @@ export interface SnapshotSource extends SelectorSource {
   cache: StoreCache;
   /** The options each option of a selector follows; absent where none follows another. */
   chainOf?: PrefChainOf;
+  lineageRevision?(selector: string): number;
   validators?: Readonly<Record<string, PrefValidator>>;
   blends?: Readonly<Record<string, PrefBlend>>;
 }

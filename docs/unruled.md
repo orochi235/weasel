@@ -12702,3 +12702,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2650): A form edit targeting a selection refuses a whole
   scope value. To replace the whole scope, call the store's `set` directly.
+
+## Live selector parents in preference forms
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A change to a live selector's parents invalidates
+  member editability for forms that use the selector, including queries for options the form never lists.

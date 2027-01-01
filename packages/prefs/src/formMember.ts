@@ -207,8 +207,7 @@ export function memberGrounds(store: PrefsStore<PrefGroup>, places: FormPlaces, 
   const selectors = new Set([...(declaredSelectorsOf(leaf) ?? []), ...splits.flatMap((each) => [...prefStoredSelectors(each)])]);
   if (!mayBlank && [...selectors].every((by) => by === places.selector)) return isBlocked;
   const { stored, held } = heldNow(target);
-  const chainOf = store.chainOf;
-  const followed = [...optionsIn(target, held)].map(([by, options]) => [by, [...options, ...(by === places.selector ? [places.option] : [])].map((id) => [id, chainOf?.(by, id)])]);
+  const followed = [...selectors].map((by) => [by, over.source.lineageRevision?.(by)]);
   const current = [...selectors].map((by) => [by, isLeafSelector(store.schema, by) ? store.get(by as never) : undefined]);
   return [isBlocked, stored, held[0], behind(target), now.auto.has(path), followed, current];
 }

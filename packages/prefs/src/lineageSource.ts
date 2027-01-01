@@ -17,7 +17,7 @@ import { isPrefSelector } from './splitCheck';
  */
 export function lineageSource(
   leaves: ReadonlyMap<string, PrefLeaf>, admitted: ReadonlySet<string>, lineage: PrefLineage = {},
-): { chainOf: PrefChainOf | undefined; subscribe(changed: () => void): () => void } {
+): { chainOf: PrefChainOf | undefined; revisionOf(selector: string): number; subscribe(changed: () => void): () => void } {
   const warn = (text: string): void => console.warn(`[prefs] ${text}`);
   const parents = new Map<string, PrefParentOf>();
   const live: [selector: string, given: PrefLiveParents][] = [];
@@ -36,12 +36,14 @@ export function lineageSource(
       live.push([selector, given]);
     }
   }
-  if (parents.size === 0) return { chainOf: undefined, subscribe: () => () => {} };
+  if (parents.size === 0) return { chainOf: undefined, revisionOf: () => 0, subscribe: () => () => {} };
 
   const warnWalk = createWarnOnce();
   const walk = prefChainOf((selector) => parents.get(selector), (message) => warnWalk(`[prefs] ${message}`));
   const chains = new Map([...parents.keys()].map((selector) => [selector, new Map<string, readonly string[]>()]));
+  const revisions = new Map<string, number>();
   return {
+    revisionOf: (selector) => revisions.get(selector) ?? 0,
     chainOf: (selector, option) => {
       const known = chains.get(selector);
       if (!known) return walk(selector, option);
@@ -68,6 +70,7 @@ export function lineageSource(
         for (const [selector, given] of live) {
           stops.push([selector, given.subscribe(() => {
             chains.get(selector)!.clear();
+            revisions.set(selector, (revisions.get(selector) ?? 0) + 1);
             changed();
           })]);
         }
