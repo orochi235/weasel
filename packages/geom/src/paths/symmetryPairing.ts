@@ -9,6 +9,7 @@ import { paramAtLength, pointAt, segLength, type Seg } from './cornerSegments';
 import { cornerShapeK } from './cornerShape';
 import type { Point } from './cubicMath';
 import { reciprocalMatching } from './reciprocalMatching';
+import { cornerTrims } from './refitCorners';
 
 function near(a: Point | undefined, b: Point | undefined, tol: number): boolean {
   if (!a || !b) return a === b;
@@ -56,8 +57,9 @@ function edge(a: PenAnchor, b: PenAnchor): Seg {
 
 function cornerLands(m: Affine, a: Subpath, i: number, b: Subpath, j: number, flip: boolean, tol: number): boolean {
   const ca = a.anchors[i].corner, cb = b.anchors[j].corner;
-  const ac = ca && ca.radius > 0 ? cornerCuts(a, i, ca.radius) : undefined;
-  const bc = cb && cb.radius > 0 ? cornerCuts(b, j, cb.radius) : undefined;
+  const at = a.trims?.[i], bt = b.trims?.[j];
+  const ac = at ? cornerCuts(a, i, at) : undefined;
+  const bc = bt ? cornerCuts(b, j, bt) : undefined;
   if (!ac || !bc) return ac === bc;
   return cornerShapeK(ca!.shape) === cornerShapeK(cb!.shape)
     && near(image(m, ac[0]), bc[flip ? 1 : 0], tol)
@@ -77,6 +79,7 @@ interface Subpath {
   closed: boolean;
   anchors: readonly PenAnchor[];
   landed: readonly Landed[];
+  trims: readonly number[] | undefined;
 }
 
 /** How a subpath runs along the one it lands on: its first anchor on anchor `offset`, the rest following it,
@@ -97,7 +100,9 @@ function subpathsOf(set: AnchorSet, m: Affine): Subpath[] {
   set.anchors.forEach((anchors, sub) => {
     if (anchors.length > 0) {
       const landed = anchors.map((a) => ({ at: image(m, a), inHandle: image(m, a.inHandle), outHandle: image(m, a.outHandle) }));
-      out.push({ first, closed: set.closed[sub], anchors, landed });
+      const closed = set.closed[sub];
+      const trims = anchors.some((a) => (a.corner?.radius ?? 0) > 0) ? cornerTrims(anchors, closed).trim : undefined;
+      out.push({ first, closed, anchors, landed, trims });
     }
     first += anchors.length;
   });

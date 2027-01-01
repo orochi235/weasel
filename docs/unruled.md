@@ -12817,3 +12817,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   custom pieces retain the painted parts of their source. A whole-shape operation uses the topmost source's main
   paint because it creates one path. Shape Builder keeps the geometry of a merged face beyond its primary source
   and gives that area the primary source's main paint.
+
+## Corner symmetry
+
+- 2027-01-01 (scour fix 2658): Symmetry compares the clamped cuts each corner draws. Stored radii may differ where their drawn cuts agree.
