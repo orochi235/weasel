@@ -197,7 +197,8 @@ export interface ClockHandle {
   /** Plays the clock forward to `elapsed` ms from the start, clamped to the run, in frames nothing shows, and leaves
    *  it paused there, exactly. How a clock that is not seekable reaches a time: where `seek` moves there at once, this
    *  runs what is built up by running. It never goes back: a time already passed only pauses it. The host times it
-   *  syncs to are its own, so the next real sync counts from nothing. Throws a `RangeError` on a time that is NaN or,
+   *  syncs to are its own, so the next real sync counts from nothing. A listener can restart or resume the clock
+   *  when it hears the end. Throws a `RangeError` on a time that is NaN or,
    *  for a run that never ends, `Infinity`. */
   runTo(elapsed: number, options?: RunToOptions): void;
   /** Takes up `spec`'s `duration` and `loop` when each differs from the last declaration's (one kept leaves a

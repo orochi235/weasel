@@ -76,7 +76,7 @@ function advance(run: Run, timestamp: number, before: number): boolean {
 }
 
 /** Syncs the run to `timestamp`. `settle` places it where the sync should leave it, before anyone hears of it. */
-export function syncTo(run: Run, hub: Hub, timestamp: number, settle?: () => void): void {
+export function syncTo(run: Run, hub: Hub, timestamp: number, settle?: (stopped: boolean) => boolean): void {
   if (!Number.isFinite(timestamp)) throw new RangeError(`a clock syncs to a finite time, not ${timestamp}`);
   const wasChanged = run.changed;
   const before = run.elapsed;
@@ -86,9 +86,9 @@ export function syncTo(run: Run, hub: Hub, timestamp: number, settle?: () => voi
   run.wakeFired = false;
   run.slept = isInert(run);
   if (run.elapsed !== before) run.edge = false;
-  settle?.();
+  const settled = settle?.(notify) ?? false;
   // Heard once the sync is done, so a change a subscriber makes is not overwritten by the sync's own bookkeeping.
-  if (notify) {
+  if (notify || settled) {
     hub.subs.emit();
     run.slept = isInert(run);
   }
@@ -112,36 +112,45 @@ export function runForward(run: Run, hub: Hub, clock: Clock, target: number, opt
     run.owed = null;
     hub.subs.emit();
   }
-  const settle = (): void => {
-    // The steps' sum can round to either side of it.
-    run.elapsed = at;
+  const place = (): void => {
+    // The steps' sum can round to either side of the target.
+    run.elapsed = Math.min(at, run.span);
     run.edge = line === 'end';
   };
   if (at > run.elapsed) {
     let now = 0;
+    let last = false;
+    let done = false;
+    const settle = (stopped: boolean): boolean => {
+      if (!stopped && !last && run.elapsed < run.span) return false;
+      done = true;
+      if (last) place();
+      const paused = run.rate !== 0;
+      if (paused) run.rate = 0;
+      clock.rebase();
+      return paused;
+    };
     clock.rebase();
     clock.rate = speed;
-    syncTo(run, hub, now);
+    if (run.rate !== speed || run.t.ramping !== null) return;
+    syncTo(run, hub, now, settle);
     // Counted rather than run until it arrives, since a sum of steps can stall a hair short.
-    for (let left = Math.max(1, Math.ceil((at - run.elapsed) / step)); left > 0 && run.rate !== 0; left--) {
-      const ahead = at - run.elapsed;
-      now += Math.min(step, ahead) / speed;
-      const last = left === 1 || ahead <= step;
-      syncTo(run, hub, now, last ? settle : undefined);
-      if (last) break;
+    for (let left = Math.max(1, Math.ceil((at - run.elapsed) / step)); left > 0 && !done && run.rate === speed; left--) {
+      const ahead = Math.min(at, run.span) - run.elapsed;
+      now += Math.max(0, Math.min(step, ahead)) / speed;
+      last = left === 1 || ahead <= step;
+      syncTo(run, hub, now, settle);
     }
-    clock.rate = 0;
-    clock.rebase();
     return;
   }
-  // Rebased before anyone hears the pause, so the next real sync counts from nothing on every way out, even for a
-  // subscriber that resumes the clock.
+  const pass = passAt(run);
+  const phase = phaseAt(run);
+  if (at === run.elapsed) place();
+  const moved = passAt(run) !== pass || phaseAt(run) !== phase;
   clock.rebase();
-  clock.rate = 0;
-  if (at < run.elapsed) return;
-  const was = { pass: passAt(run), phase: phaseAt(run) };
-  settle();
-  if (passAt(run) === was.pass && phaseAt(run) === was.phase) return;
-  change(run, hub);
-  hub.subs.emit();
+  if (run.rate !== 0 || run.t.ramping !== null) clock.rate = 0;
+  else if (moved) {
+    change(run, hub);
+    hub.subs.emit();
+  }
 }
