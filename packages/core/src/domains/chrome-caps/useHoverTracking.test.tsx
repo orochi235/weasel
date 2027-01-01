@@ -1,13 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useEffect } from 'react';
 import { useHoverTracking } from './useHoverTracking';
 import { asNodeId } from '../../core/scene/types';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 
-function fireMove(el: Element, clientX: number, clientY: number): void {
-  const ev = new Event('pointermove', { bubbles: true }) as PointerEvent;
+function fireMove(el: Element, clientX: number, clientY: number, pointerId = 1, type = 'pointermove'): void {
+  const ev = new Event(type, { bubbles: type === 'pointermove' }) as PointerEvent;
   Object.defineProperties(ev, {
+    pointerId: { value: pointerId },
     clientX: { value: clientX },
     clientY: { value: clientY },
   });
@@ -15,7 +16,7 @@ function fireMove(el: Element, clientX: number, clientY: number): void {
 }
 
 function fireLeave(el: Element): void {
-  el.dispatchEvent(new Event('pointerleave', { bubbles: true }));
+  fireMove(el, 0, 0, 1, 'pointerleave');
 }
 
 function renderHoverHook(opts: {
@@ -58,6 +59,47 @@ describe('useHoverTracking', () => {
     });
     expect(seen).toEqual(['a', 'b', null, 'a', null]);
     cleanup();
+  });
+
+  it('picks on entry and falls back to the remaining pointer on cancel or leave', () => {
+    const { canvas, getHover, cleanup } = renderHoverHook({
+      getNodeAtPoint: (x) => ({ id: asNodeId(String(x)) }),
+    });
+    fireMove(canvas, 10, 10, 1, 'pointerenter');
+    expect(getHover()).toBe('10');
+    for (const type of ['pointercancel', 'pointerleave']) {
+      fireMove(canvas, 20, 20, 2);
+      expect(getHover()).toBe('20');
+      fireMove(canvas, 20, 20, 2, type);
+      expect(getHover()).toBe('10');
+    }
+    cleanup();
+  });
+
+  it('clears a captured pointer outside and picks again when it returns over a child', () => {
+    const { canvas, getHover, cleanup } = renderHoverHook({
+      getNodeAtPoint: () => ({ id: asNodeId('a') }),
+    });
+    const child = document.createElement('span');
+    canvas.appendChild(child);
+    Object.defineProperty(canvas, 'hasPointerCapture', { value: () => true });
+    const hit = vi.fn().mockReturnValue(child);
+    const descriptor = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: hit });
+    try {
+      fireMove(canvas, 10, 10);
+      expect(getHover()).toBe('a');
+      hit.mockReturnValue(document.body);
+      fireMove(canvas, 20, 20);
+      expect(getHover()).toBeNull();
+      hit.mockReturnValue(child);
+      fireMove(canvas, 10, 10);
+      expect(getHover()).toBe('a');
+    } finally {
+      if (descriptor) Object.defineProperty(document, 'elementFromPoint', descriptor);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+      cleanup();
+    }
   });
 
   it('returns null before any pointer event', () => {
