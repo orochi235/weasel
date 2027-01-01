@@ -1,4 +1,4 @@
-import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
+import { createSnapDetail, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
 import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
   add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
@@ -21,6 +21,7 @@ const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 /** What a 3D session runs on. */
 export interface Session3dInputs<TData, TLayer extends string> {
   req: SnapBegin;
+  layerIsPainted?: SnapBegin['layerIsPainted'];
   world: World3d<TData, TLayer>;
   /** In source order: earlier wins a full tie. */
   sources: readonly SnapSource<Vec3>[];
@@ -230,26 +231,31 @@ let nextOfferingGeneration = 0;
 
 /** The nodes that offer nothing, read each frame: what the gesture moves, and what its view does not draw as itself. The
  *  same list while neither changes, so what is worked out from it can be kept. */
-function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Session3dInputs<TData, TLayer>): () => Offering {
+function offeringOf<TData, TLayer extends string>({ req, world, viewId, layerIsPainted }: Session3dInputs<TData, TLayer>): () => Offering {
   const own = req.exclude ?? req.ids ?? [];
-  let last: { lod: LodState; generation: number | undefined; version: number; offering: Offering } | null = null;
+  const visibility = layerIsPainted
+    ? createSnapDetail({ scene: world.scene as never, lod: () => lodStateOf(world, viewId), layerIsPainted })
+    : undefined;
+  let last: { lod: LodState; generation: number | undefined; version: number; visibility: number | undefined; offering: Offering } | null = null;
   return () => {
     const lod = lodStateOf(world, viewId);
-    if (!lod) return { exclude: own };
+    const detail = visibility?.();
+    if (!lod) return { exclude: own, ...detail };
     const generation = lod.generation?.();
     const version = world.scene.getVersion();
     const sameLod = last?.lod === lod && generation !== undefined && last.generation === generation;
-    if (sameLod && last?.version === version) return last.offering;
+    const sameVisibility = last?.visibility === detail?.drawnGeneration;
+    if (sameLod && sameVisibility && last?.version === version) return last.offering;
     const folded = Array.from(foldedIn(world.scene, lod), ([id]) => id);
     const previous = last?.offering.exclude;
     const sameExcluded = previous?.length === own.length + folded.length
       && folded.every((id, i) => id === previous[own.length + i]);
     const offering: Offering = {
       exclude: sameExcluded ? previous : folded.length > 0 ? [...own, ...folded] : own,
-      drawnAs: drawnAsIn(world.scene as never, lod),
-      drawnGeneration: generation === undefined ? NaN : sameLod && sameExcluded ? last!.offering.drawnGeneration! : ++nextOfferingGeneration,
+      drawnAs: detail?.drawnAs ?? drawnAsIn(world.scene as never, lod),
+      drawnGeneration: generation === undefined ? NaN : sameLod && sameExcluded && sameVisibility ? last!.offering.drawnGeneration! : ++nextOfferingGeneration,
     };
-    last = { lod, generation, version, offering };
+    last = { lod, generation, version, visibility: detail?.drawnGeneration, offering };
     return offering;
   };
 }

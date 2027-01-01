@@ -243,6 +243,7 @@ export function CanvasView(props: CanvasViewProps): null {
     registry, id, background, drawnLayers, camera, rectNow, helpersRef,
   });
   const dispatchDeps = useViewDispatchDeps({
+    layerIsPainted,
     viewId: id, dispatcher, classifyTarget, getDebug, brought: () => live.current.deps, own: ownDeps,
     projected: { nodeAtPoint, worldToClient: toClient, ...(colorAt ? { colorAt } : {}) }, depRegistryRef,
   });

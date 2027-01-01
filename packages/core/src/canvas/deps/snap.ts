@@ -9,7 +9,7 @@ import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { useOptionalViewRegistry } from 'canvas/subviews/viewRegistry';
 import type { DebugSink } from '@weasel-js/routing';
-import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
+import type { SnapBegin, SnapDep } from 'interactions/actions/depTypes/snapDep';
 import type { View } from 'core/viewport/view';
 import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 import type { LodDrawn } from 'canvas/lod/lodState';
@@ -52,6 +52,7 @@ export interface SnapSessionSources {
   anchors?: SnapAnchors;
   /** What the view `viewId` names, the canvas's own for none, draws each node as, read each frame. */
   lod?: (viewId: string | null) => LodDrawn | undefined;
+  layerIsPainted?: SnapBegin['layerIsPainted'];
   /** The canvas's debug sink, read when a session begins: each frame's
    *  candidates are recorded into it. */
   debug?: () => DebugSink | null | undefined;
@@ -95,6 +96,9 @@ export function useSnapDepSource(
       const reachPx = s.reachPx ?? kitSettings.get('targets.snapPx') ?? DEFAULT_SNAP_PX;
       // The view the gesture runs in, whose camera measures both the probes and the reach.
       const viewApi = (): ViewApi | undefined => (req.viewId != null ? views?.get(req.viewId)?.target.deps?.().view : undefined);
+      const gate = req.layerIsPainted ?? (req.viewId == null
+        ? s.layerIsPainted ?? deps.get('view')?.layerIsPainted
+        : (layer: string) => viewApi()?.layerIsPainted?.(layer) ?? true);
       const session = createSceneSession2d({
         req,
         scene: s.scene,
@@ -102,10 +106,7 @@ export function useSnapDepSource(
         sources,
         view: () => viewApi()?.get() ?? viewRef.current,
         reachPx,
-        layerIsPainted: (layer) => {
-          const asking = req.viewId == null ? deps.get('view') : viewApi();
-          return asking?.layerIsPainted?.(layer) ?? true;
-        },
+        ...(gate ? { layerIsPainted: gate } : {}),
         ...(s.poseDescriptor ? { poseDescriptor: s.poseDescriptor } : {}),
         ...(s.originProjection ? { originProjection: s.originProjection } : {}),
         ...(s.anchors ? { anchors: s.anchors } : {}),

@@ -200,6 +200,7 @@ export type { GeneratedShape, PolygonGenerator, ShapeGenerator, StarGenerator } 
 export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope';
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
+export { createSnapDetail } from '../domains/snap/detail';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';
 export type { SnapOutcomeStore, SnapOutcomeWriter } from '../domains/snap/outcomeStore';
 export { createSnapReach2d } from '../domains/snap/reach';

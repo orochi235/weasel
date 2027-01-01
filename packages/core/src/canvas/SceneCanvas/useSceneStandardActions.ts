@@ -200,6 +200,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
       }),
       sources: snap.sources,
       lod: snap.lod,
+      ...(layerGate?.layerIsPainted ? { layerIsPainted: layerGate.layerIsPainted } : {}),
       ...(snap.registry ? { registry: snap.registry } : {}),
       ...(props.snap?.reachPx !== undefined ? { reachPx: props.snap.reachPx } : {}),
       ...(props.snap?.enabled !== undefined ? { enabled: props.snap.enabled } : {}),

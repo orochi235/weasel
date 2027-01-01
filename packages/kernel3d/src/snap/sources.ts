@@ -23,7 +23,7 @@ function boxesNear<TData, TLayer extends string>(world: World3d<TData, TLayer>, 
   return snapBoxes(world, q.exclude, q.probes.map((p) => {
     const { min, max } = q.reachBounds(p);
     return [min.x, min.y, min.z, max.x, max.y, max.z];
-  }));
+  }), q.drawnAs);
 }
 
 /** The boxes that meet some probe's reach along one axis at least: every box with a side or center plane in reach. */
@@ -37,7 +37,7 @@ function boxesInSlabs<TData, TLayer extends string>(world: World3d<TData, TLayer
       return slab;
     });
   });
-  return snapBoxes(world, q.exclude, slabs);
+  return snapBoxes(world, q.exclude, slabs, q.drawnAs);
 }
 
 const centerOf = (box: Aabb): Vec3 => scale(add(box.min, box.max), 0.5);

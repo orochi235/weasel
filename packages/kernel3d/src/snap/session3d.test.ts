@@ -621,6 +621,33 @@ describe('createSnap3dDep: a required plane the gesture runs along', () => {
   });
 });
 
+it('reads a view layer gate during a gesture even when the view has no LOD record', () => {
+  const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })]);
+  const box = boxSnapSource(world);
+  const seen: { generation: number | undefined; count: number }[] = [];
+  const source: SnapSource<Vec3> = {
+    ...box,
+    collect(q) {
+      const candidates = [...box.collect(q)];
+      seen.push({ generation: q.drawnGeneration, count: candidates.length });
+      return candidates;
+    },
+  };
+  let paint = false;
+  const layerIsPainted = () => paint;
+  const press = projectPoint({ x: 0, y: 0, z: 0 }, world.viewport())!;
+  const session = createSnap3dDep(world, { sources: [source], reachPx: 100 }).begin({ gesture: 'point', press, layerIsPainted });
+  session.at(press, FREE);
+  session.at(press, FREE);
+  paint = true;
+  session.at(press, FREE);
+  expect(ids).toHaveLength(1);
+  expect(seen[0]!.count).toBe(0);
+  expect(seen[1]).toEqual(seen[0]);
+  expect(seen[2]!.count).toBeGreaterThan(0);
+  expect(seen[2]!.generation).not.toBe(seen[0]!.generation);
+});
+
 describe('createSnap3dDep: a world whose level-of-detail record is replaced', () => {
   it('refreshes exclusions when a group starts consuming children without a new LOD record', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);

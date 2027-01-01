@@ -175,6 +175,8 @@ export interface Snap3dOptions {
   /** The view whose camera a gesture is cast through, unless the gesture's `SnapBegin.viewId` names one. Default the
    *  surface's. */
   viewId?: string | null;
+  /** Live layer gate for the surface view. */
+  layerIsPainted?: (layer: string) => boolean;
 }
 
 let warnedGestureSources = false;
@@ -209,6 +211,7 @@ export function createSnap3dDep<TData, TLayer extends string>(
       const sources = listed.filter((s) => !omit.has(s.id));
       return createSession3d({
         req, world, sources, store, viewId: req.viewId !== undefined ? req.viewId : opts.viewId,
+        layerIsPainted: req.layerIsPainted ?? (req.viewId === undefined || req.viewId === opts.viewId ? opts.layerIsPainted : undefined),
         reachPx: opts.reachPx ?? opts.kitSettings?.get('targets.snapPx') ?? DEFAULT_SNAP_PX,
       });
     },
