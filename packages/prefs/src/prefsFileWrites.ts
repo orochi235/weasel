@@ -5,7 +5,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { after } from '@weasel-js/registry';
 import { toJson } from '@weasel-js/storage';
-import { isUnchanged, linkedFrom, parsed, readFile, refuseReadOnly, replaceFile, sweepLeft } from './prefsFileDisk';
+import { isUnchanged, linkedFrom, parsed, readFile, refuseReadOnly, replaceFile, sweepLeft, syncDirectory } from './prefsFileDisk';
 import { type LockHold, locked, lockHolder } from './prefsFileLock';
 import { isVersionKey, layerKeysIn, layerRecordsIn, valuesToWrite } from './prefsFileRecords';
 import { type LastSeen, valuesOf } from './prefsFileSeen';
@@ -99,7 +99,7 @@ interface Tried {
 
 /** Puts `writes` in `file`, whose lock is held. `undefined` where it has to be tried again: it changed meanwhile, the lock was
  *  lost, or the file was there a moment ago and may be put back. */
-function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld }: LockHold, prefixes: ReadonlySet<string>): Tried | undefined {
+function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld }: LockHold, prefixes: ReadonlySet<string>, firstCreated?: string): Tried | undefined {
   sweepLeft(file);
   const read = readFile(file);
   const found = parsed(read);
@@ -117,6 +117,7 @@ function rewrite(path: string, file: string, writes: readonly FileWrite[], seen:
   }
   if (text === undefined) return { tell: seen.now(found), refused };
   if (!replaceFile(file, text, () => isHeld() && (path === file || linkedFrom(path).at(-1) === file) && isUnchanged(read))) return undefined;
+  syncDirectory(dirname(file), firstCreated);
   return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.filter(isTaken(refused)).map(({ key }) => key)) }), refused };
 }
 
@@ -124,6 +125,7 @@ function rewrite(path: string, file: string, writes: readonly FileWrite[], seen:
 export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen, prefixes: ReadonlySet<string>): Promise<Refused> {
   const until = Date.now() + LOCK_WAIT_MS;
   let tries = 0;
+  const created = new Map<string, string>();
   for (let isGone = false; ;) {
     const file = linkedFrom(path).at(-1)!;
     const lock = `${file}.lock`;
@@ -137,9 +139,10 @@ export async function writeFile(path: string, writes: readonly FileWrite[], seen
         seen.now(undefined)();
         return NONE_REFUSED;
       }
-      mkdirSync(dirname(file), { recursive: true });
+      const firstCreated = mkdirSync(dirname(file), { recursive: true });
+      if (firstCreated !== undefined) created.set(file, firstCreated);
     }
-    const done = locked(lock, (hold) => rewrite(path, file, writes, seen, isGone, hold, prefixes));
+    const done = locked(lock, (hold) => rewrite(path, file, writes, seen, isGone, hold, prefixes, created.get(file)));
     if (done?.answer) {
       const { tell, refusal, refused } = done.answer;
       // With the lock let go of, as those who hear may do anything; and before the writes count as made, so that a cache

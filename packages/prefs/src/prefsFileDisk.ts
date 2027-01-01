@@ -2,7 +2,7 @@
 // its place.
 
 import {
-  accessSync, chmodSync, closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync,
+  accessSync, chmodSync, closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync,
   statSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
@@ -118,8 +118,23 @@ export function refuseReadOnly(path: string): void {
   throw new Error(`[prefs] ${path} was not written: it is read-only`, { cause });
 }
 
+/** Flushes the replacement and any directories created to reach it. */
+export function syncDirectory(path: string, firstCreated?: string): void {
+  if (process.platform === 'win32') return;
+  const last = firstCreated === undefined ? path : dirname(firstCreated);
+  for (let directory = path; ; directory = dirname(directory)) {
+    const fd = openSync(directory, 'r');
+    try {
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    if (directory === last) return;
+  }
+}
+
 /** Puts a file holding `text` in place of the one at `path`, at once: whoever reads it reads the old or the new, whole, though
- *  the power fail. Once that is ready `isStill` is asked whether to, and nothing changes where it says not. Answers whether
+ *  the power fail after the directory is flushed where supported. Once that is ready `isStill` is asked whether to, and nothing changes where it says not. Answers whether
  *  it was put there. */
 export function replaceFile(path: string, text: string, isStill: () => boolean): boolean {
   const temporary = `${path}.${ownSuffix()}.tmp`;
