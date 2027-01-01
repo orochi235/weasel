@@ -154,7 +154,12 @@ function rectContours({ x, y, width: w, height: h }: RectPath, opts: CubicContou
 
 /** The path drawing `contours`: a straight segment as `L`, the rest as `C`. It takes `like`'s fill settings, as
  *  {@link PathBuilder.like} does, and is measured from an origin picked for its points. */
-export function cubicContoursToPath(
+export function cubicContoursToPath(contours: readonly CubicContour[], like?: Path): PolygonPath {
+  return writeCubicContours(contours, like);
+}
+
+/** @internal Write contours in a chosen coordinate frame. */
+export function writeCubicContours(
   contours: readonly CubicContour[], like?: Path, origin?: { readonly x: number; readonly y: number },
 ): PolygonPath {
   const b = like ? PathBuilder.like(like) : new PathBuilder();

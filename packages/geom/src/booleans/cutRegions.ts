@@ -1,6 +1,7 @@
 /** Grouping traced loops into regions, and writing contours back out as paths. */
 
 import type { PolygonPath, PathFillRule } from '../path';
+import type { Point } from '../paths/cubicMath';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { type Contour, signedArea } from './contourSegments';
 import { type Subpath, contourWithin } from './contours';

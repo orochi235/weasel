@@ -9,7 +9,7 @@
  */
 import type { Path, PolygonPath } from '../path';
 import {
-  cubicContoursToPath, pathToCubicContours, reverseContour, splitSegment,
+  writeCubicContours, pathToCubicContours, reverseContour, splitSegment,
   type CubicContour, type CubicSegment,
 } from './cubicContours';
 import { lerp } from '../scalar';
@@ -78,7 +78,7 @@ export function prepareTween(a: Path, b: Path, opts: TweenPathsOptions = {}): Pa
       // A contour one shape lacks is absent at that shape's end, not a point there.
       const held = t <= 0 ? ca.length : t >= 1 ? cb.length : n;
       const out = pairs.slice(0, held).map(([x, y]) => lerpContour(x, y, t));
-      return cubicContoursToPath(out, t < 0.5 ? a : b, { x: lerp(oa.x, ob.x, t), y: lerp(oa.y, ob.y, t) });
+      return writeCubicContours(out, t < 0.5 ? a : b, { x: lerp(oa.x, ob.x, t), y: lerp(oa.y, ob.y, t) });
     },
   };
 }
