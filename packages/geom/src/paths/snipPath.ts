@@ -70,15 +70,13 @@ export function snipPathAt(
   const scaled = sx !== 1 || sy !== 1;
   // An affine map keeps each segment's parameter, so the nearest `t` found on the scaled segment holds on the path.
   const measured = scaled ? { x: probe.x * sx, y: probe.y * sy } : probe;
-  type Hit = { sub: ParsedSubpath; at: number; distance: number; dot: boolean };
+  type Hit = { sub: ParsedSubpath; at: number; distance: number };
   let hit: Hit | null = null;
   subs.forEach((sub) => {
-    const first = sub.segs[0][0];
-    const dot = sub.segs.every((s) => s.every((p) => p.x === first.x && p.y === first.y));
     sub.segs.forEach((s, k) => {
       const n = nearestOnSeg(scaled ? s.map((q) => ({ x: q.x * sx, y: q.y * sy })) : s, measured);
-      if (!hit || n.distance < hit.distance || (n.distance === hit.distance && hit.dot && !dot)) {
-        hit = { sub, at: k + n.t, distance: n.distance, dot };
+      if (!hit || n.distance < hit.distance || (n.distance === hit.distance && hit.sub.dot && !sub.dot)) {
+        hit = { sub, at: k + n.t, distance: n.distance };
       }
     });
   });
@@ -86,7 +84,7 @@ export function snipPathAt(
   if (!found || found.distance > (opts.radius ?? Infinity)) return null;
 
   const { segs, closed, index } = found.sub;
-  if (found.dot) return snipDot(path, cutters, subs, found.sub);
+  if (found.sub.dot) return snipDot(path, cutters, subs, found.sub);
   const n = segs.length;
   const touches = crossingStops(path, cutters)
     .filter((s) => s.sub === index)
