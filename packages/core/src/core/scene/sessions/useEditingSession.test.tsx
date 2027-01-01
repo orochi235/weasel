@@ -87,6 +87,34 @@ describe('useEditingSession', () => {
     expect(held.readOnly).toBe(false);
   });
 
+  it.each([false, true])('takes a replacement source’s value of %s after a local override', (readOnly) => {
+    const { scene } = makeScene();
+    const first = createEditingSession(scene, { readOnly });
+    const second = createEditingSession(scene, { readOnly });
+    const { result, rerender } = renderHook(({ source }) => useEditingSession(source), { initialProps: { source: first } });
+    act(() => result.current.setReadOnly(!readOnly));
+    rerender({ source: second });
+    expect(result.current.readOnly).toBe(readOnly);
+  });
+
+  it('turns a chain of followers before a child can write in the source commit', () => {
+    const { scene, id } = makeScene();
+    const wrote: boolean[] = [];
+    function Follower({ source, x }: { source: Session; x: number }) {
+      const follower = useEditingSession(source);
+      return <Writer session={follower} id={id} x={x} wrote={wrote} />;
+    }
+    function Source({ readOnly, x }: { readOnly: boolean; x: number }) {
+      const source = useEditingSession(scene, { readOnly });
+      const follower = useEditingSession(source);
+      return <Follower source={follower} x={x} />;
+    }
+    const view = render(<Source readOnly={false} x={1} />);
+    view.rerender(<Source readOnly x={2} />);
+    view.rerender(<Source readOnly={false} x={3} />);
+    expect(wrote).toEqual([true, false, true]);
+  });
+
   it('an explicit option wins over the source', () => {
     const { scene } = makeScene();
     const source = createEditingSession(scene);

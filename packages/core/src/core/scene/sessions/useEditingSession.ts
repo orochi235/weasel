@@ -1,6 +1,6 @@
-import { useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useInsertionEffect, useLayoutEffect, useState } from 'react';
 import {
-  createEditingSession, isEditingSession, tellReadOnlyTurned, turnReadOnlyQuietly, type EditingSession,
+  createEditingSession, followReadOnlyQuietly, isEditingSession, tellReadOnlyTurned, turnReadOnlyQuietly, type EditingSession,
   type EditingSessionOptions,
 } from './editingSession';
 import type { Scene } from '../types';
@@ -27,27 +27,13 @@ export function useEditingSession<TData, TLayer extends string, TPose>(
   if (fresh !== held) setHeld(fresh);
   const loose = fresh as unknown as EditingSession<unknown, string, unknown>;
 
-  const turned = useRef(false);
-  // Before every layout effect, a child's included; subscribers hear of it in the layout effect below.
-  useInsertionEffect(() => { turned.current = turnReadOnlyQuietly(loose, readOnly); }, [loose, readOnly]);
-  useLayoutEffect(() => {
-    if (!turned.current) return;
-    turned.current = false;
-    tellReadOnlyTurned(loose);
-  }, [loose, readOnly]);
+  const follows = options.readOnly === undefined ? source as unknown as typeof loose | null : null;
+  const own = options.readOnly ?? false;
+  useInsertionEffect(() => {
+    if (follows !== null) return followReadOnlyQuietly(loose, follows);
+    turnReadOnlyQuietly(loose, own);
+  }, [loose, follows, own]);
+  useLayoutEffect(() => { tellReadOnlyTurned(loose); }, [loose, follows, own]);
 
-  const follows = options.readOnly === undefined ? source : null;
-  useLayoutEffect(() => {
-    if (follows === null) return;
-    // From what render read, so a host's own setReadOnly stands until the source turns.
-    let last = readOnly;
-    const sync = () => {
-      if (follows.readOnly === last) return;
-      last = follows.readOnly;
-      fresh.setReadOnly(last);
-    };
-    sync();
-    return follows.subscribe(sync);
-  }, [fresh, follows, readOnly]);
   return fresh;
 }
