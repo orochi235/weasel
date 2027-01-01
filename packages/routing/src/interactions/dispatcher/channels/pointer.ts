@@ -126,12 +126,13 @@ function pressRoute(core: PointerDispatchCore, press: PressSample, button: Point
 
 /** Finish a deferred claim once dispatch has shown whether the press opened a gesture. */
 function settlePress(
-  session: PointerSession, pointerId: number, core: PointerDispatchCore, onlyOpened: boolean,
+  session: PointerSession, press: PressSample, core: PointerDispatchCore, onlyOpened: boolean,
   fallthrough: boolean, onControl: boolean, claims: ReturnType<typeof pressClaims>,
 ): void {
   if (!fallthrough && !onlyOpened) return;
+  const { pointerId } = press;
   if (!opened(core, pointerId)) {
-    session.cancel();
+    if (onlyOpened || !core.dispatcherNow().resolveOnly(pointerDownEvent(press), core.ctxNow())) session.cancel();
   } else if (!onControl && !onlyOpened) {
     claims.captured(pointerId);
     session.capture();
@@ -355,7 +356,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       if (late) claims.uncaptured(press);
       touch.pressed();
       recognizer.press(press);
-      settlePress(session, e.pointerId, core, opts.onlyOpened === true, route === 'wait', onControl, claims);
+      settlePress(session, press, core, opts.onlyOpened === true, route === 'wait', onControl, claims);
     },
     onHoverMove(e) {
       if (sessions.has(e.pointerId)) return;
