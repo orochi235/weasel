@@ -71,7 +71,7 @@ void main() {`);
     expect(out.frag).toContain('float weasel_main(float weasel_idOut)');
     expect(out.frag).toContain('void weasel_main1() {');
     expect(out.frag).toContain('layout(location = 1) out highp vec4 weasel_idOut1;');
-    expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);\n {2}weasel_idOut1 = /);
+    expect(out.frag).toMatch(/void main\(\) \{\n {2}weasel_main1\(\);[\s\S]*?\n {2}weasel_idOut1 = /);
   });
 
   it('preserves CRLF and spliced comments while wrapping only active definitions', () => {

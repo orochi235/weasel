@@ -38,7 +38,7 @@ export function outlineGroupMesh(group: LaidOutGroup, dx: number, dy: number): M
  * `stroke` is the group's own unless given.
  */
 interface StrokeRibbonCache {
-  generation: number;
+  generation: ReturnType<typeof outlineGeneration>;
   fillRule: ReturnType<typeof defaultOpenFill>;
   dx: number;
   dy: number;

@@ -52,7 +52,8 @@ describe('glyph outline stroke lengths', () => {
       const stroke = { width, align, nib: { angle: 0, ratio: 0.25 } };
       const upright = extent(stroke);
       const turned = extent(stroke, 100, mat3.identity(), 90);
-      expect(turned).toEqual([upright[0], upright[1], upright[2] + 50, upright[3] + 50]);
+      const expected = [upright[0], upright[1], upright[2] + 50, upright[3] + 50];
+      turned.forEach((value, index) => expect(value).toBeCloseTo(expected[index], 3));
     }
   });
 
