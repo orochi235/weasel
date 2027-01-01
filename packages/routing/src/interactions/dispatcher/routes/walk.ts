@@ -190,23 +190,34 @@ function once<T>(read: () => T): () => T {
   return () => (held ??= { value: read() }).value;
 }
 
-export const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
-  resolveParams(bindingOptionsOf(match.binding)?.params);
+const PARAMS_THREW = Symbol('binding params threw');
+type BindingParams = Record<string, unknown> | undefined | typeof PARAMS_THREW;
+
+export function paramsOfMatch(match: MatchResult): BindingParams {
+  try {
+    return resolveParams(bindingOptionsOf(match.binding)?.params);
+  } catch (err) {
+    console.error(`weasel dispatcher: binding params for action "${match.binding.actionId}" threw`, err);
+    return PARAMS_THREW;
+  }
+}
 
 /** Why the walk would not ask `match`'s `enabled` gate at all, or `null` when it would: its action is ineligible or
  *  unregistered, or the active mode bars the variant. `params` resolves the binding's, and is left out while they are
  *  not to be read. */
 export function gateBar(
-  r: Ranking, match: MatchResult, params?: () => Record<string, unknown> | undefined,
+  r: Ranking, match: MatchResult, params?: () => BindingParams,
   passed?: ReadonlySet<string>,
-): 'ineligible' | 'unregistered' | 'mode' | 'already-passed' | null {
+): 'ineligible' | 'unregistered' | 'mode' | 'already-passed' | 'dependency-threw' | null {
   if (!r.eligible(match)) return 'ineligible';
   const { actionId } = match.binding;
   const action = r.actionMap.get(actionId);
   if (!action) return 'unregistered';
   if (passed?.has(actionId)) return 'already-passed';
   if (actionId !== TOOL_OFFHAND_ID || !params) return null;
-  return offhandAllowed(r.ruleCtx?.allowedCapabilities, params()) ? null : 'mode';
+  const resolved = params();
+  if (resolved === PARAMS_THREW) return 'dependency-threw';
+  return offhandAllowed(r.ruleCtx?.allowedCapabilities, resolved) ? null : 'mode';
 }
 
 /** What `match`'s binding hands `action`'s invoker besides params: the options an ongoing action's `start` is handed or
@@ -268,7 +279,7 @@ export function walk(
     }
     const bar = gateBar(r, match, shadowed ? undefined : readParams, passed);
     if (bar === 'ineligible') continue;
-    if (bar === 'mode' || bar === 'already-passed') { push({ kind: 'barred', reason: bar }); continue; }
+    if (bar === 'mode' || bar === 'already-passed' || bar === 'dependency-threw') { push({ kind: 'barred', reason: bar }); continue; }
     if (unread) { push({ kind: 'not-asked' }); continue; }
     if (!action) {
       if (shadowed) { push({ kind: 'not-asked' }); continue; }
@@ -277,6 +288,7 @@ export function walk(
       continue;
     }
     const params = readParams();
+    if (params === PARAMS_THREW) { push({ kind: 'barred', reason: 'dependency-threw' }); continue; }
     const earlier = tried.get(actionId, params);
     const of = repeated(earlier, match, action);
     if (of) { push({ kind: 'duplicate' }, of); continue; }

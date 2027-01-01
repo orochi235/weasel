@@ -36,6 +36,25 @@ describe('two bindings of one action with different params', () => {
     expect(run.mock.calls[0][1]).toMatchObject({ to: 'back' });
   });
 
+  it('walks the next binding when reading params throws', () => {
+    const { action, run } = reorder();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      action.defaultBinding = [
+        { spec: { kind: 'key', key: 'a' }, opts: { views: ['main'], params: () => { throw new Error('settings unavailable'); } } },
+        { spec: { kind: 'key', key: 'a' }, opts: { params: { to: 'back' } } },
+      ];
+      const d = createDispatcher();
+      const ctx = makeCtx({ actions: makeRegistry([action]), viewId: 'main' });
+      expect(d.resolveOnly(keyAEvent, ctx)?.params).toEqual({ to: 'back' });
+      expect(d.handleInput(keyAEvent, ctx)).toBe('handled');
+      expect(run).toHaveBeenCalledOnce();
+      expect(error).toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('predicts the second as the winner', () => {
     const { action } = reorder();
     const ctx = makeCtx({ actions: makeRegistry([action]), viewId: 'main' });
