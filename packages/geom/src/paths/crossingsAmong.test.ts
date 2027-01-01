@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cubicEvalAt } from '../curve';
 import { crossingsAmong } from './crossingsAmong';
-import { lineSegment, type CubicSegment } from './cubicContours';
+import { lineSegment, splitSegment, type CubicSegment } from './cubicContours';
 import { pathToCubicContours } from './cubicContours';
 import { overlapCuts, type Cut } from './straightOverlaps';
 import { pathFromD } from './pathFromD';
@@ -177,4 +177,20 @@ it('cuts both passes of a straight cubic at the ends of an overlapping edge', ()
   expect(cuts[0].filter(({ p }) => p[0] === 20)).toHaveLength(2);
   expect(cuts[0].filter(({ p }) => p[0] === 40)).toHaveLength(2);
   expect(cuts[0].some(({ t }) => t === 0.5)).toBe(true);
+});
+
+it('cuts the other branch of a loop outside a coincident stretch', () => {
+  const loop: CubicSegment = { c: [18, -9, -14, 13, -14, -13, 18, 9], line: false };
+  const [half] = splitSegment(loop, 0.5);
+  const [a, b, c, d, e, f, g, h] = half.c;
+  const reversed: CubicSegment = { c: [g, h, e, f, c, d, a, b], line: false };
+  for (const copy of [half, reversed]) {
+    for (const ordered of [[loop, copy], [copy, loop]]) {
+      const cuts: Cut[][] = [[], []];
+      overlapCuts(ordered, cuts, 1e-9);
+      for (const list of cuts) {
+        expect(list.some(({ p }) => Math.hypot(...p) < 1e-8)).toBe(true);
+      }
+    }
+  }
 });
