@@ -164,7 +164,7 @@ describe.each([
     expect(outer.style.cursor).toBe('');
   });
 
-  it('restores the outer cursor when a captured nested release physically hits it', async () => {
+  it.each([true, false])('uses the physical hit for a captured release (outer hit: %s)', async (outerHit) => {
     const { container } = render(<Root><Nested outerPeek={() => {}} outerHover={() => {}} /></Root>);
     const outer = container.firstElementChild as HTMLElement;
     const inner = outer.querySelector('canvas')!;
@@ -172,7 +172,7 @@ describe.each([
       elementFromPoint: Object.getOwnPropertyDescriptor(document, 'elementFromPoint'),
       hasPointerCapture: Object.getOwnPropertyDescriptor(inner, 'hasPointerCapture'),
     };
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => outer });
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => outerHit ? outer : inner });
     Object.defineProperty(inner, 'hasPointerCapture', { configurable: true, value: () => true });
     try {
       pointer(outer, 'pointermove', 1);
@@ -180,7 +180,7 @@ describe.each([
       pointer(inner, 'pointerdown', 1);
       pointer(inner, 'pointerup', 1);
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(outer.style.cursor).toBe('grab');
+      expect(outer.style.cursor).toBe(outerHit ? 'grab' : '');
     } finally {
       if (descriptors.elementFromPoint) Object.defineProperty(document, 'elementFromPoint', descriptors.elementFromPoint);
       else Reflect.deleteProperty(document, 'elementFromPoint');

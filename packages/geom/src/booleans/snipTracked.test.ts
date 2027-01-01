@@ -80,4 +80,7 @@ it.each([
   const tracked = snipPathByPolylineTracked(whole, cutter)!.at(-1)!;
   expect(tracked.path).toEqual(missed);
   expect(places(whole, tracked)).toEqual(anchors);
+  const crossed = snipPathsAtCrossingsTracked([whole, line(5, -1, 5, 1)])[0]!.at(-1)!;
+  expect(crossed.path).toEqual(missed);
+  expect(places(whole, crossed)).toEqual(anchors);
 });

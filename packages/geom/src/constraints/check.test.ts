@@ -324,3 +324,19 @@ it.each([0, 10])('checks two fixed slot references to the same stored anchor (se
   expect(conflictingPathConstraints([line, line], constraints, { reference: [P(0, 0), undefined, P(0, y)] }))
     .toEqual(y === 0 ? [] : [0, 1]);
 });
+
+it('solves a projected on-path constraint when a tangent is already degenerate', () => {
+  const a = { ...P(0, 0), inHandle: P(0, 0), outHandle: P(0, 10) };
+  const constraints = [
+    { kind: 'fixed', anchor: 0 },
+    { kind: 'fixed', anchor: 1 },
+    { kind: 'fixed', anchor: 2 },
+    { kind: 'tangent', anchor: 0 },
+    { kind: 'onPath', anchor: 2, segment: [0, 1] },
+  ] as const;
+  const result = solveConstraints([a, P(10, 0), P(5, 0)], constraints, {
+    projections: [undefined, undefined, undefined, undefined, [undefined, view(0, 1), undefined]],
+  });
+  expect(result.converged).toBe(true);
+  expect(result.points[0].outHandle?.y).toBeCloseTo(0, 6);
+});
