@@ -19,16 +19,18 @@ import {
   movesFrom,
   untilSettled,
   worldOf,
+  type LayoutAxes,
   type LayoutOptions,
   type LayoutPorts,
   type LayoutResult,
   type Slot,
 } from '../layout';
-import { expand } from './expand';
+import { expand, type Expanded } from './expand';
 import { orderRows } from './order';
 import { levelRoutes, type ClusterLabelBox } from './level';
 import { holdPins } from './pins';
 import { turnOutward } from './inward';
+import type { Rows } from './types';
 import { boxReach } from './reach';
 import { placeAcross } from './place';
 import { simplexRanks } from './rank';
@@ -200,7 +202,6 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
 
   const waypoints = new Map<string, Vec2[]>();
   const labels = new Map<string, Vec2>();
-  const labelEdges = new Map([...expanded.labels].map(([edge, id]) => [id, edge]));
   const rankOf = new Map<string, number>();
   rows.forEach((row, r) => row.forEach((n) => rankOf.set(n.id, r)));
   const reach = boxReach(graph, rows, axes, { bands, slots });
@@ -231,20 +232,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
 
   const ports = layeredPorts(graph, ranks, opts.direction);
   const boxes = new Map(graph.nodes.map((n) => [n.id, { ...n.bounds, ...moves.get(n.id) }]));
-  const labelBoxes: ClusterLabelBox[] = [];
-  if (expanded.labelSpans.size > 0) {
-    for (const row of rows) for (const n of row) {
-      const span = expanded.labelSpans.get(n.id);
-      const near = span && n.cluster && labels.get(labelEdges.get(n.id)!);
-      if (!span || !near || !n.cluster) continue;
-      const depth = extent(n.bounds, axes.rank);
-      const cross = crossAt.get(n.id)! + span[0] + coordOf(offset, axes.cross);
-      const rank = coordOf(near, axes.rank) - depth / 2;
-      const width = span[1] - span[0];
-      const box = axes.cross === 0 ? { x: cross, y: rank, width, height: depth } : { x: rank, y: cross, width: depth, height: width };
-      labelBoxes.push({ cluster: n.cluster, box });
-    }
-  }
+  const labelBoxes = levelLabelBoxes(expanded, rows, labels, crossAt, offset, axes);
   const level = levelRoutes({ graph, boxes, axes, rankGap, labelBoxes, ...(opts.direction !== undefined ? { direction: opts.direction } : {}) });
   for (const [edge, named] of level.ports) {
     ports.set(edge, named);
@@ -253,4 +241,27 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   }
   for (const [edge, points] of level.waypoints) waypoints.set(edge, points);
   return { plan: { moves, ranks, back, waypoints, labels, ports, unheld }, level: new Set(level.ports.keys()) };
+}
+
+function levelLabelBoxes(
+  expanded: Expanded, rows: Rows, labels: ReadonlyMap<string, Vec2>, crossAt: ReadonlyMap<string, number>,
+  offset: Vec2, axes: LayoutAxes,
+): ClusterLabelBox[] {
+  const boxes: ClusterLabelBox[] = [];
+  if (expanded.labelSpans.size === 0) return boxes;
+  const labelEdges = new Map([...expanded.labels].map(([edge, id]) => [id, edge]));
+  const shift = coordOf(offset, axes.cross);
+  for (const row of rows) for (const n of row) {
+    const span = expanded.labelSpans.get(n.id);
+    if (!span || !n.cluster) continue;
+    const near = labels.get(labelEdges.get(n.id)!);
+    if (!near) continue;
+    const depth = extent(n.bounds, axes.rank);
+    const cross = crossAt.get(n.id)! + span[0] + shift;
+    const rank = coordOf(near, axes.rank) - depth / 2;
+    const width = span[1] - span[0];
+    const box = axes.cross === 0 ? { x: cross, y: rank, width, height: depth } : { x: rank, y: cross, width: depth, height: width };
+    boxes.push({ cluster: n.cluster, box });
+  }
+  return boxes;
 }

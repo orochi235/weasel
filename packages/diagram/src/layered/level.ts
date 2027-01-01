@@ -147,7 +147,8 @@ function clusterBoxes(graph: Graph, boxes: ReadonlyMap<string, Bounds>, labels: 
 
 function endPoint(node: GraphNode | GraphCluster, box: Bounds, name: string | undefined, aim: Vec2): PlacedPort {
   const dep = { id: node.id, kind: 'mark' as const, data: null };
-  const opts = { read: () => node };
+  const { ports, outline, labeled } = node;
+  const opts = { read: () => ({ ports, outline, labeled }) };
   return resolvePort(name, aim, (id) => portSitesOf(dep, box, id, opts), () => portsOf(dep, box, opts))
     ?? { point: centerOfBounds(box), normal: null };
 }

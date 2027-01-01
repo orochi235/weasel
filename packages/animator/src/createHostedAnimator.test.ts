@@ -115,7 +115,7 @@ it('cleans up foreign override motion and work started by a trim subscriber befo
   const unsubscribe = registry.subscribe(() => {
     if (registry.has('seed')) return;
     registry.set('seed', { end: 0.75 });
-    first.animator.tween({ from: 0, to: 1, ms: 100 });
+    first.animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
   });
   first.dispose();
   expect(first.animator.isActive()).toBe(false);
