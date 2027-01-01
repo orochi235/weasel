@@ -176,18 +176,18 @@ export class LineTracker {
    *  Call once per tspan, in order. `afterText` is whether any text precedes it: the first line's own placement is no
    *  break, and not a pitch. A tspan with no glyphs (`glyphs` false) positions no character, so it moves nothing and
    *  opens no line unless it states one, as weasel's writer does for breaks. */
-  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number; x?: ListedX } = {}, glyphs = true): number | null {
+  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number; x?: ListedX; ownX?: boolean } = {}, glyphs = true): number | null {
     if (!glyphs && !statesLines(tspan)) return null;
     const from = this.lineY;
     const y = tspan.hasAttribute('y') ? readFirstLength(tspan, 'y', this.at, this.onWarn) : inherited.y;
     const dy = tspan.hasAttribute('dy') ? readFirstLength(tspan, 'dy', 0, this.onWarn) : inherited.dy ?? 0;
     const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
-    const ownX = tspan.hasAttribute('x');
+    const ownX = inherited.ownX ?? Number.isFinite(readFirstLength(tspan, 'x', NaN, () => {}));
     if (!ownX && !(stated >= 0)) return this.stepsTo(y, dy, inherited.x === 'start', afterText);
     this.move(y, dy);
     if (!afterText && this.first === undefined && statesLines(tspan)) this.keepsTop = true;
     // Only a vertical move of its own steps down: an `x` alone keeps a pen raised by earlier glyphs where it is.
-    const moved = (y !== undefined || dy !== 0) && Math.abs(this.at - from) >= 1e-9;
+    const moved = (y !== undefined || dy !== 0) && this.at - from >= 1e-9;
     if (!(ownX || inherited.x !== undefined) || !(moved || stated > 0)) return null;
     this.lineY = this.at;
     const fits = !(stated > MAX_STATED_LINES);

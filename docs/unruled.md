@@ -12707,3 +12707,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the fixer's call, scour fix 2651): group setters merge only fields of object prefs. A union value
   must include its discriminator, and other kinds accept their whole values (`prefs.hooks-notices` D7 and D12).
+
+## SVG text line openings (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2651): an absolute x with an upward baseline shift stays on
+  its line even when a tspan supplies the x. The tspan's explicit line count still controls recorded line
+  breaks (`svg.textRead` D67).

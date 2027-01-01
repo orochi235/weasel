@@ -72,11 +72,12 @@ export function planLines(
       return x === undefined ? undefined : x + (own.dx[i] ?? lists.dx[at + i] ?? 0);
     };
     const listed = (i: number): ListedX | undefined => {
-      if (i < own.x.length || at + i >= lists.x.length) return undefined;
-      return Math.abs(drawnAt(i)! - start) < 1e-6 ? 'start' : 'elsewhere';
+      const drawn = drawnAt(i);
+      if (drawn === undefined) return undefined;
+      return Math.abs(drawn - start) < 1e-6 ? 'start' : 'elsewhere';
     };
     const step = (i: number): number | null => (i === 0 && tspan
-      ? tracker.startsLine(tspan, afterText, { y: lists.y[at], dy: lists.dy[at], x: listed(0) })
+      ? tracker.startsLine(tspan, afterText, { y: lists.y[at], dy: lists.dy[at], x: listed(0), ownX: own.x.length > 0 })
       : tracker.stepsTo(
         i < own.y.length ? own.y[i] : lists.y[at + i], own.dy[i] ?? lists.dy[at + i] ?? 0, listed(i) === 'start', afterText,
       ));
