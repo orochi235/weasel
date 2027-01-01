@@ -269,15 +269,15 @@ it('selects a different custom painter after a resize crosses a pose threshold',
 
 
 it.each(['operand', 'clip'] as const)('refreshes a Boolean %s when its painter’s geometry generation changes', (role) => {
-  const scene = createScene<object, 'main' | 'clip', RectPose>({
-    systemLayers: [{ id: 'main' }, { id: 'clip', visible: false }],
+  const scene = createScene<object, 'base' | 'clip' | 'main', RectPose>({
+    systemLayers: [{ id: 'base' }, { id: 'clip', visible: false }, { id: 'main' }],
   });
-  const spec = { layer: 'main', pose: { x: 0, y: 0, width: 20, height: 10 }, data: {} } as const;
+  const spec = { layer: 'base', pose: { x: 0, y: 0, width: 20, height: 10 }, data: {} } as const;
   const boolean = scene.add({ ...spec, kind: 'group', dependsOn: 'children', derivePath: booleanOfChildren });
   const custom = role === 'operand'
     ? scene.add({ ...spec, kind: 'mark', parent: boolean })
     : scene.add({ ...spec, kind: 'group', parent: boolean, layer: 'clip', clip: 'outline' });
-  if (role === 'clip') scene.add({ ...spec, kind: 'mark', parent: custom });
+  if (role === 'clip') scene.add({ ...spec, kind: 'mark', parent: custom, layer: 'main' });
   let generation = 0;
   const drop = nodeShapesOf(scene).register({
     id: 'test:growing-silhouette',
