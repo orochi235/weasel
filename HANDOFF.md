@@ -13,13 +13,12 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 
 Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**In flight: batch 2027-01-01d**, branch `batch/2027-01-01d` in this worktree. It carries 1d5fba94b6 from the todo pass (effect targets not in use are held to 256 MB within a frame) and this
-session's fix to `scripts/vitest-overlap.mjs`: onto called a run red whose only timeouts had passed alone, because the count of tests went out before the rerun.
-- The run is out on the sha in `~/.local/state/weasel-batch-0101d/sha`, into `batch.log` there (checks first, then the run; `batch-exit:` ends it). Green, land it as below and send the todo pass
-  the landed sha, the tested sha, and the job ids. `animator`'s `loop.passes.test.ts` will likely time out and pass alone; with the fix, the run should then exit 0.
+**Nothing in flight, and no branch is waiting** (2027-01-01, evening). This worktree is on `batch/2027-01-01e`, which holds only this handoff: merge the next ready sha into it.
 
 **Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, 2027-01-01b (e247a80e27), and 2027-01-01c (e52fe7b8fc, tested as
-0d401bcda1: a canvas past the GPU's size limit, the schema editors' panes giving way, and scour's 2669 and 2679). The todo pass is pushing 01c. Its job reads "2 failed" in onto: `loop.passes` timed out, and passed alone. `git rev-list --count origin/main..main` says what is unpushed.
+0d401bcda1: a canvas past the GPU's size limit, the schema editors' panes giving way, and scour's 2669 and 2679). 01c's job reads "2 failed" in onto: `loop.passes` timed out, and
+passed alone. 2027-01-01d (b2ee9dd951, tested as 334faaec70) has the todo pass's 256 MB cap on effect targets, and the fix that has onto take the verdict of that second run
+(`scripts/vitest-overlap.mjs`). The todo pass has pushed 01c and been sent 01d. `git rev-list --count origin/main..main` says what is unpushed.
 
 **The blits fix is on blits' local `main`** (cdbec0962, 2027-01-01), unpushed and unreleased. Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about
 its subject, so N ending in one frame cost N squared, and `packages/animator/src/loop.passes.test.ts` fails in most full runs. 5,000 ending in one frame now take 17.5 ms in blits alone, from 1,034. A
@@ -29,6 +28,9 @@ motion several mixes play is still asked at every drop on each.
   merges. The log is `~/.local/state/blits-drop-index/base/hardening.log`. The blits worktree `v1-11-rows` is on a branch named `fix-hardening`, so ask there before starting on them.
 
 **What earlier batches taught:**
+- **Read how a red run ended before rerunning it.** A `fleet-fail:` line can be a timeout whose file then passed alone, near the end of the log. Since 01d such a run exits 0. Its
+  `onto: withdraw` lines need an onto from 2027-01-01 or later on the node, and an older one drops them.
+- **A fix to prefs-editor's layout needs its browser tests before its batch:** jsdom measures nothing, and passed a fix that drew every pane at its narrowest.
 - **A test on `npm run load-failures` can be a slow engine rather than a busy node.** Time it at several sizes before raising a limit.
 - **The hourly promotion commits TODO entries to `main`** ("todo: load failures"), which moves it during a run. Merge `main` into the batch, then
   `npm run test:fleet -- HEAD --since <tested sha>` (4 minutes) covers the difference.
@@ -40,7 +42,7 @@ motion several mixes play is still asked at every drop on each.
 
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
-  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-0101c/` is the template: checks first, then the run. Start it in a session of its own (python's `start_new_session=True`), or it dies with this one.
+  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-0101d/` is the template: checks first, then the run. Start it in a session of its own (python's `start_new_session=True`), or it dies with this one.
 - Checks a branch has not run go first, as `node scripts/fleet-test.mjs <sha> --tests typecheck lint <checks>`; exports go through `node scripts/fleet-ci.mjs unnameable <sha>`. Both
   batches that went red did so on a check their author had not run, and both were fixed here in a few lines rather than sent back.
 - Green, `main` fast-forwards from `~/src/weasel`. Then message the author, and send the todo pass the landed sha, the tested sha where it differs, and the three job ids

@@ -6,6 +6,7 @@
     > .readoutPair,
     > input[type='range'],
     > .numberField,
+    > output,
     > .fieldUnitGroup,
     > .textField,
     > input[type='text'],
@@ -22,6 +23,10 @@
 /* Alone on its line, a label longer than the row breaks between its words. */
 .rowInline > .rowLabel {
   max-inline-size: 100%;
+}
+
+.rowInline > output {
+  flex: 0 1 max-content;
 }
 
 /* The track breaks the line at its floor, and grows no wider than the track a row draws beside a short label. */

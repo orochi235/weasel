@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { readModuleCss } from '../testing/readModuleCss';
-import { holdOverlayFrame, overlayFrameFor } from './overlayFrame';
+import { boundaryInFrame, holdOverlayFrame, overlayFrameFor } from './overlayFrame';
 
 afterEach(() => {
   document.body.removeAttribute('style');
@@ -24,4 +24,35 @@ it('gives a positioned body a frame, which is the overlay\'s containing block, a
   expect(frame.parentElement).toBe(document.body);
   release();
   expect(frame.parentElement).toBeNull();
+});
+
+it('releases a shared boundary when the last overlay using it closes', () => {
+  document.body.style.position = 'relative';
+  const frame = overlayFrameFor(document.body)!;
+  const boundary = document.createElement('div');
+  const standIn = boundaryInFrame(boundary, frame);
+  const first = holdOverlayFrame(document.body, frame, boundary);
+  const second = holdOverlayFrame(document.body, frame, boundary);
+  expect(standIn.parentElement).toBe(frame);
+  first();
+  expect(standIn.parentElement).toBe(frame);
+  second();
+  expect(standIn.parentElement).toBeNull();
+});
+
+it('gives independently positioned overlays separate frames under the same host', () => {
+  document.body.style.position = 'relative';
+  const first = overlayFrameFor(document.body, true)!;
+  const second = overlayFrameFor(document.body, true)!;
+  const releaseFirst = holdOverlayFrame(document.body, first);
+  const releaseSecond = holdOverlayFrame(document.body, second);
+  try {
+    expect(first).not.toBe(second);
+    releaseFirst();
+    expect(first.parentElement).toBeNull();
+    expect(second.parentElement).toBe(document.body);
+  } finally {
+    releaseFirst();
+    releaseSecond();
+  }
 });

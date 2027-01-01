@@ -447,8 +447,9 @@ for the timeout counts as lost, and the next carries everything.
 
 An animation is code, so the worker module registers each `WorkerAnimation` under a key, and the page plays it by
 that key. A program receives a `WorkerAnimationContext` (`animator`, the worker's `scene`, `params`) and returns
-the `AnimationHandle` to steer, or nothing. Its color and trim overrides paint as an `animator` does on the page;
-a write to the worker's scene is overwritten by the page's next change.
+the `AnimationHandle` to steer, or nothing. Its color and trim overrides paint as an `animator` does on the page.
+The program's pose overrides and proposed nodes stand alongside the page's. A write to the worker's document
+state is overwritten by the page's next change.
 
 | `WorkerAnimator` | Meaning |
 |---|---|

@@ -42,8 +42,8 @@ with `params` that cross as data. A program returns the handle of what it starte
 cancel, pause or rescale it, and the animator's own `pauseKey`, `cancelAll` and the rest reach the
 worker the same way. `animator` is not a prop of a worker view. Animations change paint: vertex
 colors and stroke trims, through the animator's override registries. A program that writes to the
-worker's copy of the scene is overwritten by the page's next change to it, since the page's scene
-is the document.
+worker's document state is overwritten by the page's next change to it. The program's pose
+overrides and proposed nodes stand alongside the page's as separate writers.
 
 `alphaFor` is the one function a worker view takes: the page calls it for every node each frame
 and sends the alphas that changed.

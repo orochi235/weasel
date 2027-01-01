@@ -41,9 +41,9 @@ const fraction = fc.record({ x: spread(-1, 2), y: spread(-1, 2) });
 const clear = (fill: Shaped, p: { x: number; y: number }, by: number): boolean => Math.hypot(p.x - fill.center.x, p.y - fill.center.y) > by;
 
 describe('a radial or conic gradient carried through a map, property', () => {
-  it('draws through any affine map what it drew before it', () => {
+  it('draws through any affine map what it drew before it', async () => {
     const t = tally();
-    fc.assert(fc.property(shaped('local', at, spread(1, 40)), linear, at, at, (fill, m, move, p) => {
+    await fc.assert(fc.property(shaped('local', at, spread(1, 40)), linear, at, at, (fill, m, move, p) => {
       fc.pre(clear(fill, p, 1));
       const map: Affine = [...m, move.x, move.y];
       const placed = placedPaintThrough(fill, map) as Shaped;
@@ -55,8 +55,8 @@ describe('a radial or conic gradient carried through a map, property', () => {
     t.atLeast('conic-gradient stretched', 100);
   });
 
-  it('keeps no transform for a map that only turns, scales, and moves', () => {
-    fc.assert(fc.property(shaped('local', at, spread(1, 40)), spread(-3, 3), spread(0.2, 4), at, (fill, turn, by, p) => {
+  it('keeps no transform for a map that only turns, scales, and moves', async () => {
+    await fc.assert(fc.property(shaped('local', at, spread(1, 40)), spread(-3, 3), spread(0.2, 4), at, (fill, turn, by, p) => {
       fc.pre(fill.transform === undefined && clear(fill, p, 1));
       const [c, s] = [Math.cos(turn) * by, Math.sin(turn) * by];
       const map: Affine = [c, s, -s, c, 7, -3];
@@ -67,8 +67,8 @@ describe('a radial or conic gradient carried through a map, property', () => {
     }), runs(300));
   });
 
-  it('draws in a box what it states in fractions of it, and comes back', () => {
-    fc.assert(fc.property(shaped('bounds', fraction, spread(0.05, 2)), box, fraction, (fill, b, p) => {
+  it('draws in a box what it states in fractions of it, and comes back', async () => {
+    await fc.assert(fc.property(shaped('bounds', fraction, spread(0.05, 2)), box, fraction, (fill, b, p) => {
       fc.pre(clear(fill, p, 0.05));
       const [x, y] = [b.x + p.x * b.width, b.y + p.y * b.height];
       const local = paintToLocalUnits(fill, b) as Shaped;
