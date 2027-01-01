@@ -285,6 +285,7 @@ export function createLensApiBinding<C>(scene: LensScene<C>, refsOf: () => LensA
       if (lensId !== null) holds.follow(lensId, client);
     },
     heldPose: holds.heldPose,
+    rememberFollow: holds.rememberFollow,
     unfollow: holds.release,
     sourceAvailable: (kind: LensSourceKind) =>
       sourceStatus(getOwn(refsOf().sources.current, kind), aimOf()),

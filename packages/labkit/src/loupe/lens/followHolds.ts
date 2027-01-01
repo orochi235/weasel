@@ -94,7 +94,7 @@ export function createFollowHolds<C>(
     held.set = aimed;
     held.hold.set([[aimed.id as never, aimed.pose]]);
   };
-  return {
+  const api = {
     follow(lensId: string, client: LoupePoint) {
       const frame = frameOf();
       const at = !disposed && frame ? toScene(client, frame) : null;
@@ -113,6 +113,15 @@ export function createFollowHolds<C>(
       watchFrame();
       hold(lensId);
     },
+    rememberFollow(lensId: string) {
+      const captured = holds.get(lensId);
+      if (!captured) return undefined;
+      const { client, aim } = captured;
+      return () => {
+        if (holds.get(lensId) === captured && settingsOf(scene, lensId)?.aim === aim)
+          api.follow(client, lensId);
+      };
+    },
     release,
     refreshRefs() {
       if (unsubscribe === null) return;
@@ -126,4 +135,5 @@ export function createFollowHolds<C>(
       for (const lensId of [...holds.keys()]) release(lensId);
     },
   };
+  return api;
 }
