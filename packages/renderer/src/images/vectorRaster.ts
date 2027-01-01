@@ -72,9 +72,13 @@ export function createVectorRaster(
   };
 }
 
+/** Whether a raster exceeds the maximum texture side. */
+export const exceedsVectorTextureSide = ({ width, height }: ImageRasterSize, side: number): boolean =>
+  Math.max(width, height) > side;
+
 /** Whether a raster is past what {@link scaleCap} allows, by its side or by its pixels. */
-export const exceedsVectorRasterCap = ({ width, height }: ImageRasterSize, side: number): boolean =>
-  Math.max(width, height) > side || width * height > MAX_VECTOR_RASTER_PIXELS;
+const exceedsVectorRasterCap = (size: ImageRasterSize, side: number): boolean =>
+  exceedsVectorTextureSide(size, side) || size.width * size.height > MAX_VECTOR_RASTER_PIXELS;
 
 /** Whether `answer` serves a picture asked for at `target` better than `held`. One a renderer may be unable to upload
  *  loses to any that fits; then one covering `target` beats one short of it, the smaller of two that cover it wins,

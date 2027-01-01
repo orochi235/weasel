@@ -25,7 +25,7 @@ import {
 } from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
-import { exceedsVectorRasterCap, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
+import { exceedsVectorTextureSide, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
 import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
@@ -196,6 +196,13 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   ).finally(inFlight.settle);
 }
 
+/** The bitmap a renderer can use, without starting any work. */
+function drawableBitmap(entry: Entry | undefined, side?: number): ImageBitmap | undefined {
+  const bitmap = entry?.bitmap;
+  return entry?.vector && bitmap && exceedsVectorTextureSide(bitmap, side ?? maxImageTextureSide())
+    ? undefined : bitmap;
+}
+
 /** Synchronous read. Returns the decoded bitmap when ready; otherwise returns
  *  `undefined` and lazily starts a de-duped async load for `src`.
  *
@@ -217,16 +224,15 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     entry.readAt = ++reads;
     if (entry.status === 'error') noteFailedRead(src, reads);
     else if (entry.failureReads) recordFailureRead(reads, entry.failureReads);
-    if (drawnAt && entry.vector) {
+    if (entry.vector) {
       const side = maxImageTextureSide();
-      maybeReraster(src, entry, entry.vector, drawnAt, side);
-      const current = cache.get(src);
-      const bitmap = current?.bitmap;
-      return current?.vector && bitmap && exceedsVectorRasterCap(bitmap, side) ? undefined : bitmap;
+      const size = drawnAt ?? (drawableBitmap(entry, side) ? undefined : entry.vector.natural);
+      if (size) maybeReraster(src, entry, entry.vector, size, side);
+      return drawableBitmap(cache.get(src), side);
     }
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
-  return cache.get(src)?.bitmap;
+  return drawableBitmap(cache.get(src));
 }
 
 /**
@@ -272,13 +278,18 @@ export function heldImageBitmapFor(src: string): ImageBitmap | undefined {
   return mintedHere(src) ? namedBitmap(src) : cache.get(src)?.bitmap;
 }
 
-/** {@link heldImageBitmapFor} for a picture standing in while another loads: it counts toward what the budget keeps,
+/** A held bitmap for a renderer, without starting a load or recording a read. */
+export function heldDrawableBitmapFor(src: string): ImageBitmap | undefined {
+  return mintedHere(src) ? namedBitmap(src) : drawableBitmap(cache.get(src));
+}
+
+/** {@link heldDrawableBitmapFor} for a picture standing in while another loads: it counts toward what the budget keeps,
  *  since one dropped would not load again.
  *  @internal */
 export function standInImageBitmap(src: string): ImageBitmap | undefined {
   const entry = cache.get(src);
   if (entry) entry.readAt = ++reads;
-  return heldImageBitmapFor(src);
+  return mintedHere(src) ? namedBitmap(src) : drawableBitmap(entry);
 }
 
 /** Whether a load of `src`, or a re-raster of a vector source at another size, is in flight:
