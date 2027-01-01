@@ -5,6 +5,9 @@
  * canvas takes the input; it may hold no layer at all.
  */
 
+import { createPart } from '@weasel-js/registry';
+import { sceneLayerKey } from '../../sceneView/sceneLayerPaint';
+
 /** One canvas of the stack and the layer ids it paints, bottom first. */
 export interface LayerRun {
   by: 'page' | 'worker';
@@ -28,5 +31,11 @@ export function layerRuns(ids: readonly string[], byWorker: (id: string) => bool
 /** A key that changes exactly when the stack's canvases do: the runs' owners and how many. */
 export const runsKey = (runs: readonly LayerRun[]): string => runs.map((r) => r.by[0]).join('');
 
-/** Whether layer `id` is one the scene slot built: `scene`, or `scene:<layerId>`. */
-export const isSceneLayer = (id: string): boolean => id === 'scene' || id.startsWith('scene:');
+const sceneLayerKeys = createPart((layers: readonly { id: string }[]) =>
+  new Set(layers.length === 0 ? ['scene'] : layers.map((layer) => sceneLayerKey(layer.id))),
+);
+
+/** Whether layer `id` is carried by the scene slot for these scene layers. */
+export function isSceneLayer(id: string, layers: readonly { id: string }[]): boolean {
+  return sceneLayerKeys(layers).has(id);
+}

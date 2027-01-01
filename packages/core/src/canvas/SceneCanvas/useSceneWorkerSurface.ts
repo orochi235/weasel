@@ -78,7 +78,7 @@ export function useSceneWorkerSurface(
   useImperativeHandle(lodRef, () => (painting ? { options, dpr } : null) as WorkerLod, [painting, options, dpr]);
   return useMemo<CanvasWorkerSurface | undefined>(() => (painting ? {
     start: () => latest.current.worker!(),
-    paints: isSceneLayer,
+    paints: (id) => isSceneLayer(id, latest.current.scene.layers),
     inputs: () => workerInputs(latest.current),
     ...(timeout !== undefined ? { timeout } : {}),
   } : undefined), [painting, latest, timeout]);
