@@ -93,6 +93,21 @@ describe('createArrangeOp', () => {
     expect(scene.get(asNodeId('a'))!.pose).toBe(10);
   });
 
+  it.each([false, true])('leaves locked nodes already at the destination alone (rebuilt: %s)', (rebuild) => {
+    const scene = createScene<unknown, 'main', number>({
+      composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'main' }],
+    });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: 10, data: null });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: 20, data: null });
+    scene.setLocked(b, true);
+    const op = createArrangeOp({ placed: [{ id: a, from: 10, to: 30 }, { id: b, from: 20, to: 20 }] });
+    const run = rebuild ? defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))! : op;
+    run.apply(sceneMutators(scene));
+    expect(scene.get(a)?.pose).toBe(30);
+    expect(scene.get(b)?.pose).toBe(20);
+  });
+
   it('reports a no-op when every node already holds its destination', () => {
     const store = poseStore({ a: 30, b: 5 });
     const op = createArrangeOp({ placed: [{ id: 'a', from: 10, to: 30 }, { id: 'b', from: 1, to: 5 }] });
