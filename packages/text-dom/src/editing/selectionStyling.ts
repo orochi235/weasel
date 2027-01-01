@@ -85,7 +85,7 @@ function nodeRewrite(
 
 /** What the styling commands read and write of the edit they style. */
 export interface SelectionStylingHost {
-  readonly overlayRef: { readonly current: HTMLDivElement | null };
+  readonly openOverlay: () => HTMLDivElement | null;
   readonly editingIdRef: { readonly current: string | null };
   readonly optsRef: { readonly current: EditSavers & Pick<UseTextEditOptions, 'isPlain'> };
   /** The open edit's draft, whose caret holder a rewrite reads the runs without. */
@@ -107,14 +107,14 @@ export interface SelectionStylingHost {
 /** `applyStyleToSelection` and `toggleStyle` for the edit `host` describes. */
 export function useSelectionStyling(host: SelectionStylingHost) {
   const {
-    overlayRef, editingIdRef, optsRef, draftRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
+    openOverlay, editingIdRef, optsRef, draftRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
     pendingAt, armPending, selectionRef, publishRange,
   } = host;
   // The open overlay scroller's `focus`, which keeps a clipped box's scroll.
   const focusRef = useRef<(() => void) | null>(null);
   /** Apply `patch` to the selection; whether it rewrote the overlay, which then has a draft to send. */
   const applyStyle = useCallback(function applyStyle(patch: RunStylePatch): boolean {
-    const overlay = overlayRef.current;
+    const overlay = openOverlay();
     if (!overlay) return false;
     // An empty patch would still round-trip the runs through
     // `applyStyleToRange`, whose normalization applies to the whole array.
@@ -186,23 +186,23 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // when the patch came from chrome the selection is in that control.
     publishRange(overlay, range);
     return true;
-  }, [publishRange, armPending, editingIdRef, optsRef, draftRef, styleOf, restyleNode, pendingAt, selectionRef, baseRef, overlayRef]);
+  }, [publishRange, armPending, editingIdRef, optsRef, draftRef, styleOf, restyleNode, pendingAt, selectionRef, baseRef, openOverlay]);
 
   /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it.
    *  Plain text takes none. The draft goes out once the step is recorded: the host may carry the history off with it. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
+    const overlay = openOverlay();
     const id = editingIdRef.current;
-    if (id !== null && isPlainText(optsRef.current, id)) return;
+    if (!overlay || id === null || isPlainText(optsRef.current, id)) return;
     historyRef.current?.before('other');
     const rewrote = applyStyle(patch);
     historyRef.current?.after();
     historyRef.current?.seal();
-    const overlay = overlayRef.current;
-    if (rewrote && overlay) sendDraft(overlay);
-  }, [applyStyle, historyRef, editingIdRef, optsRef, overlayRef, sendDraft]);
+    if (rewrote) sendDraft(overlay);
+  }, [applyStyle, historyRef, editingIdRef, optsRef, openOverlay, sendDraft]);
 
   const toggleStyle = useCallback((toggle: StyleToggle) => {
-    const overlay = overlayRef.current;
+    const overlay = openOverlay();
     if (!overlay) return;
     const range = readSelectionOffsets(overlay) ?? selectionRef.current;
     if (!range) return;
@@ -218,7 +218,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
       : styleAtRange(runs, range.start, range.end, { style: nodeStyle });
     const over = collapsed ? undefined : { runs, start: range.start, end: range.end };
     applyStyleToSelection(patchForToggle(current, toggle, nodeStyle, over));
-  }, [applyStyleToSelection, editingIdRef, styleOf, pendingAt, selectionRef, overlayRef]);
+  }, [applyStyleToSelection, editingIdRef, styleOf, pendingAt, selectionRef, openOverlay]);
 
   return { applyStyleToSelection, toggleStyle, focusRef };
 }

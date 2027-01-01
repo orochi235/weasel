@@ -311,3 +311,21 @@ describe('useTextEdit — range styling read against the node', () => {
     expect(result.current.effectiveStyle?.italic).toBe(false);
   });
 });
+
+it.each(['switch', 'cancel', 'reopen'] as const)('ignores styling on the closed overlay after %s', (transition) => {
+  const h = makeRichHarness({ a: { text: 'abc', runs: [{ text: 'abc' }] }, b: { text: 'def', runs: [{ text: 'def' }] } });
+  const { result } = renderHook(() => useTextEdit(h.opts));
+  act(() => result.current.startEdit('a'));
+  const overlay = getOverlay(h.container)!;
+  const before = overlay.innerHTML;
+  act(() => {
+    if (transition === 'switch') result.current.startEdit('b');
+    else {
+      result.current.cancelEdit();
+      if (transition === 'reopen') result.current.startEdit('a');
+    }
+    result.current.applyStyleToSelection({ italic: true });
+    result.current.toggleStyle('bold');
+    expect(overlay.innerHTML).toBe(before);
+  });
+});

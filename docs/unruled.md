@@ -12697,3 +12697,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2647): Bridge attributes follow stylesheet mount order. Updating an
   older bridge leaves a newer bridge's claim in effect, including for a name the older bridge starts setting after
   mount. Writes taking precedence was the alternative (prefs.css-defaults D13).
+
+## Styling between text edit sessions (2027-01-01)
+
+- 2027-01-01 (the fixer's call, scour fix 2651): selection styling commands have no effect until the current edit has
+  a mounted overlay, including when the same node is reopened in one event (`text-dom.harness` D53).
