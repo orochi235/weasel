@@ -91,13 +91,36 @@ export interface Hud extends FocusScope<Widget> {
   list(opts: ListOptions): ListWidget;
 }
 
+function createHudFrames(host: () => HudHost | null) {
+  const subs = createEmitter();
+  let active: (() => void) | null = null;
+  const attach = () => {
+    if (!active && subs.size > 0) active = host()?.subscribeFrame(subs.emit) ?? null;
+  };
+  const detach = () => {
+    const off = active;
+    active = null;
+    off?.();
+  };
+  return {
+    attach, detach,
+    subscribe(fn: () => void) {
+      const off = subs.subscribe(fn);
+      attach();
+      return () => {
+        off();
+        if (subs.size === 0) detach();
+      };
+    },
+  };
+}
+
 /** Create an empty, unbound HUD. */
 export function createHud(): Hud {
   const list: Widget[] = [];
   const removing = new Set<Widget>();
   let host: HudHost | null = null;
-  const frameSubs = createEmitter();
-  let hostFrameSub: (() => void) | null = null;
+  const frames = createHudFrames(() => host);
 
   const canTakeFocus = () => !leaving && (!host || canvasBinding.get(host)?.painted() !== false);
   const requestRedraw = () => { host?.requestRedraw(); };
@@ -124,13 +147,6 @@ export function createHud(): Hud {
       removing.delete(widget);
     }
     requestRedraw();
-  };
-
-  // One subscription on the host fans out to all of ours, so a subscriber
-  // taken while unbound is not lost and bind/unbind stays cheap.
-  const attachFrames = () => {
-    if (hostFrameSub || !host || frameSubs.size === 0) return;
-    hostFrameSub = host.subscribeFrame(frameSubs.emit);
   };
 
   /** A factory method: `create` with redraws and removal wired in, its widget added to the HUD. */
@@ -179,7 +195,7 @@ export function createHud(): Hud {
     bind(h) {
       if (host) throw new Error('weasel-hud: HUD is already bound to a host.');
       host = h;
-      attachFrames();
+      frames.attach();
       if (list.length > 0) requestRedraw();
     },
     unbind() {
@@ -190,9 +206,8 @@ export function createHud(): Hud {
         focus.set(null, false);
       } finally {
         try {
-          hostFrameSub?.();
+          frames.detach();
         } finally {
-          hostFrameSub = null;
           try { release?.(); } finally {
             host = null;
             leaving = false;
@@ -200,14 +215,7 @@ export function createHud(): Hud {
         }
       }
     },
-    subscribeFrame(fn) {
-      const off = frameSubs.subscribe(fn);
-      attachFrames();
-      return () => {
-        off();
-        if (frameSubs.size === 0) { hostFrameSub?.(); hostFrameSub = null; }
-      };
-    },
+    subscribeFrame: frames.subscribe,
     rect: factory(createRect),
     text: factory(createText),
     image: factory(createImage),

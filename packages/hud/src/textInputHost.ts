@@ -29,14 +29,7 @@ function hostAround(t: EventTarget | null, el: Element): boolean {
   return false;
 }
 
-/**
- * A hidden `<input>` that holds DOM focus in place of `element`, the canvas, while the focused widget's
- * {@link HudTextInput} has an edit running, so an input method composes into it. It sits over the edit's caret,
- * where the platform puts its candidate window. Keys on it go to `on`'s handlers, as the canvas's would; composition
- * goes to the widget. Returns the input and a detach.
- */
-export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandlers): { input: HTMLInputElement; place(): void; detach(): void } {
-  const doc = element.ownerDocument;
+function createHiddenInput(doc: Document): HTMLInputElement {
   const input = doc.createElement('input');
   input.type = 'text';
   input.tabIndex = -1;
@@ -50,10 +43,10 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     pointerEvents: 'none',
   });
   doc.body.appendChild(input);
+  return input;
+}
 
-  let source: { widget: Widget; text: HudTextInput; off(): void } | null = null;
-  const target = () => (source && on.canHold(source.widget) ? source.text : undefined);
-
+function placeCaret(element: HTMLElement, input: HTMLInputElement) {
   let rect: { x: number; y: number; width: number; height: number } | null = null;
   // The input is the page's, fixed in client px; the widget's rect is the canvas's CSS px.
   const place = () => {
@@ -76,14 +69,57 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     input.value = '';
     if (input.ownerDocument.activeElement === input) element.focus({ preventScroll: true });
   };
+  return {
+    show(next: NonNullable<typeof rect>) {
+      rect = next;
+      layout.start();
+      place();
+    },
+    release,
+    stop: layout.stop,
+  };
+}
+
+function wireClipboard(input: HTMLInputElement, target: () => HudTextInput | undefined): void {
+  // The input holds no text of its own, so the clipboard reads and writes the edit's selection instead.
+  const onCopy = (e: ClipboardEvent) => {
+    const t = target();
+    if (!t || !e.clipboardData) return;
+    e.preventDefault();
+    const text = e.type === 'cut' ? t.cut?.() : t.selection?.();
+    if (text) e.clipboardData.setData('text/plain', text);
+  };
+  const onPaste = (e: ClipboardEvent) => {
+    const t = target();
+    if (!t || !e.clipboardData) return;
+    e.preventDefault();
+    // A one-line field drops line breaks from what is pasted, as a text input does.
+    const text = e.clipboardData.getData('text/plain').replace(/[\r\n]/g, '');
+    if (text) t.insert(text);
+  };
+  input.addEventListener('copy', onCopy);
+  input.addEventListener('cut', onCopy);
+  input.addEventListener('paste', onPaste);
+}
+
+/**
+ * A hidden `<input>` that holds DOM focus in place of `element`, the canvas, while the focused widget's
+ * {@link HudTextInput} has an edit running, so an input method composes into it. It sits over the edit's caret,
+ * where the platform puts its candidate window. Keys on it go to `on`'s handlers, as the canvas's would; composition
+ * goes to the widget. Returns the input and a detach.
+ */
+export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandlers): { input: HTMLInputElement; place(): void; detach(): void } {
+  const input = createHiddenInput(element.ownerDocument);
+  const caret = placeCaret(element, input);
+
+  let source: { widget: Widget; text: HudTextInput; off(): void } | null = null;
+  const target = () => (source && on.canHold(source.widget) ? source.text : undefined);
 
   const sync = () => {
     const w = hud.focused;
     const state = w && source?.widget === w && on.canHold(w) ? source.text.read() : null;
-    if (!state) { release(); return; }
-    rect = state.rect;
-    layout.start();
-    place();
+    if (!state) { caret.release(); return; }
+    caret.show(state.rect);
     if (state.label) input.setAttribute('aria-label', state.label);
     else input.removeAttribute('aria-label');
     // Only focus the canvas held is handed on: a widget focused from code while the page's focus is elsewhere
@@ -137,22 +173,6 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     if (ie.inputType.startsWith('insert') && text) target()?.insert(text);
     input.value = '';
   };
-  // The input holds no text of its own, so the clipboard reads and writes the edit's selection instead.
-  const onCopy = (e: ClipboardEvent) => {
-    const t = target();
-    if (!t || !e.clipboardData) return;
-    e.preventDefault();
-    const text = e.type === 'cut' ? t.cut?.() : t.selection?.();
-    if (text) e.clipboardData.setData('text/plain', text);
-  };
-  const onPaste = (e: ClipboardEvent) => {
-    const t = target();
-    if (!t || !e.clipboardData) return;
-    e.preventDefault();
-    // A one-line field drops line breaks from what is pasted, as a text input does.
-    const text = e.clipboardData.getData('text/plain').replace(/[\r\n]/g, '');
-    if (text) t.insert(text);
-  };
   const onBlur = (e: FocusEvent) => {
     // A window switch: the input stays the active element and gets DOM focus back on return.
     if (input.ownerDocument.activeElement === input) return;
@@ -174,9 +194,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   input.addEventListener('compositionupdate', onUpdate);
   input.addEventListener('compositionend', onEnd);
   input.addEventListener('input', onInput);
-  input.addEventListener('copy', onCopy);
-  input.addEventListener('cut', onCopy);
-  input.addEventListener('paste', onPaste);
+  wireClipboard(input, target);
   input.addEventListener('blur', onBlur);
   element.addEventListener('focus', onElementFocus);
   const unfocus = hud.subscribeFocus(follow);
@@ -187,7 +205,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     } finally {
       source = null;
       element.removeEventListener('focus', onElementFocus);
-      release();
+      caret.release();
       input.remove();
     }
   };
@@ -197,7 +215,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     place() {
       const next = element.ownerDocument;
       if (input.ownerDocument === next) return;
-      layout.stop();
+      caret.stop();
       next.body.appendChild(input);
       sync();
     },
