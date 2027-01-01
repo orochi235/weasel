@@ -12964,3 +12964,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): A retained target's public commit throws once row removal
   or override release closes it, and `canMove` reports false. The engine can still commit where
   an animation stopped during row removal.
+
+## Own keys of tables with optional properties
+
+- 2027-01-01 (the ruling's direction): `hasOwnKey` returns a plain boolean for tables with optional
+  properties. This gives up narrowing on a hit as well as on a miss, which cannot rule out an absent optional key.

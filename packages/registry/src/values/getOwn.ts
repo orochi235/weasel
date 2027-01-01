@@ -25,10 +25,15 @@ export type NarrowsBy<K> =
     : [Extract<K, 'NaN' | 'Infinity' | '-Infinity'>] extends [never] ? true
     : false;
 
+/** Whether all keys are required and their runtime spellings permit narrowing. */
+export type NarrowsOwnKey<T extends object> = NarrowsBy<keyof T> extends true
+  ? [T] extends [Required<T>] ? true : false
+  : false;
+
 /** Tests for an own property. On a table of literal keys it narrows the probe to those keys in their runtime form, a
- *  numeric key and its canonical string spelling naming the same property. On a table keyed by a broad type, or by
- *  `NaN` or an infinity, it answers a plain boolean: a narrowing there would rule out, on a miss, probes it does not. */
-export function hasOwnKey<T extends object>(table: T & (NarrowsBy<keyof T> extends true ? never : unknown), key: PropertyKey): boolean;
+ *  numeric key and its canonical string spelling naming the same property. Optional keys, broad keys,
+ *  `NaN`, and infinities make a miss inconclusive, so those tables get a plain boolean. */
+export function hasOwnKey<T extends object>(table: T & (NarrowsOwnKey<T> extends true ? never : unknown), key: PropertyKey): boolean;
 export function hasOwnKey<T extends object>(
   table: T,
   key: PropertyKey,
