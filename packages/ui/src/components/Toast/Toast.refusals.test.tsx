@@ -75,6 +75,26 @@ describe('ToastRegion and a refused command', () => {
     expect(told[0]!.closest('.second')).not.toBeNull();
   });
 
+  it('keeps mount order when an older region opts out and back in', () => {
+    const a = createToastQueue();
+    const b = createToastQueue();
+    const regions = (first: boolean, second: boolean) => (
+      <App>
+        <ToastRegion queue={a} refusals={first} />
+        <ToastRegion queue={b} refusals={second} />
+      </App>
+    );
+    const { rerender } = renderWithIcons(regions(true, true));
+    rerender(regions(false, true));
+    rerender(regions(true, true));
+    press();
+    expect(racQueueOf(a).visibleToasts).toHaveLength(0);
+    expect(racQueueOf(b).visibleToasts).toHaveLength(1);
+    rerender(regions(true, false));
+    press();
+    expect(racQueueOf(a).visibleToasts).toHaveLength(1);
+  });
+
   it('keeps telling the latest region when an older one on the same queue unmounts', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const a = createToastQueue();

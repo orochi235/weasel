@@ -94,6 +94,27 @@ describe("a form's reset", () => {
     expect(read).toBe('r');
   });
 
+  it.each([false, true])('keeps a change in the same task as reset, controlled: %s', async (controlled) => {
+    const onChange = vi.fn();
+    function Owner() {
+      const [key, setKey] = useState<string | null>('r');
+      return inForm(<Select aria-label="Color" name="color" options={OPTIONS}
+        defaultSelectedKey="r" selectedKey={controlled ? key : undefined} onSelectionChange={(next) => {
+          onChange(next);
+          setKey(next);
+        }} />);
+    }
+    render(<Owner />);
+    act(() => {
+      document.querySelector('form')!.reset();
+      step(colorTrigger());
+    });
+    await act(() => new Promise((done) => setTimeout(done, 0)));
+    expect(colorTrigger()).toHaveTextContent('Green');
+    expect(submitted()).toBe('g');
+    expect(onChange.mock.calls).toEqual([['g']]);
+  });
+
   it('is left alone when a listener cancels it', async () => {
     const onChange = vi.fn();
     render(

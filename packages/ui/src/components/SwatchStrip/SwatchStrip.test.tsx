@@ -112,6 +112,19 @@ describe('SwatchStrip', () => {
     expect(screen.getByRole('button', { name: 'Blue' })).toBeInTheDocument();
   });
 
+  it.each([false, true])('keeps the initial palette after reordering, initially empty: %s', (empty) => {
+    const onSelect = vi.fn();
+    const onPaletteChange = vi.fn();
+    const strip = (palettes: SwatchPalette[]) => (
+      <SwatchStrip palettes={palettes} onSelect={onSelect} onPaletteChange={onPaletteChange} />
+    );
+    const { rerender } = render(strip(empty ? [] : [WARM, COOL]));
+    if (empty) rerender(strip([WARM, COOL]));
+    rerender(strip([COOL, WARM]));
+    expect(screen.getByRole('group', { name: 'Warm' })).toBeInTheDocument();
+    expect(onPaletteChange).not.toHaveBeenCalled();
+  });
+
   it('shows one palette with no picker', () => {
     render(<SwatchStrip palettes={[WARM]} onSelect={() => {}} />);
     expect(screen.queryByRole('button', { name: /Palette/ })).toBeNull();

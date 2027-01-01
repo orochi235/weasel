@@ -44,7 +44,8 @@ export function createHolderRecord(): HolderRecord {
       expected = own.slice(0, start) + insert + own.slice(Math.max(start, end));
     },
     settle(text) {
-      const holds = text === expected ? false : text === `${expected}\n` ? true : endsIn(text);
+      const holds = expected !== null && text === expected ? false
+        : expected !== null && text === `${expected}\n` ? true : endsIn(text);
       set(text, holds);
     },
   };

@@ -138,7 +138,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/dispatcher/dispatchCore.ts', ['`CLAIMED` and `KEYED` are overwritten with the surface that last took an event and read without being made; `KEY_TAKERS` is replaced as dispatchers attach and leave', 3]],
   ['packages/svg/src/cascade/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],
   ['packages/svg/src/text/lateBox.ts', 'set to the measure a painter\'s text was lowered with, copied to the runs made from its own, and read without being made'],
-  ['packages/ui-input/src/selection.ts', 'set from the caller\'s mode and value, and copied between edits'],
+  ['packages/ui-input/src/selectionModels.ts', 'set to the run an edit was made in, copied to an edit that stands in for it, and read without being made'],
   ['packages/text-tools/src/editor/hostTextEditors.ts', 'set to the scene a canvas shows, overwritten when it is given another, and read with a fallback without being made'],
   ['packages/ui/src/components/Along/runTextMask.ts', 'set to the inline text-shadow a source had when its shadow was taken away, overwritten when the consumer writes over the mask, and deleted when it is given back'],
   ['packages/ui/src/components/Badge/composeOutline.ts', 'the entry turns on the box the base was drawn for and is replaced when it changes'],
@@ -147,7 +147,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx', 'set to the focus move an arrow key asks for, deleted once it is followed or dropped, and read without being made'],
   ['packages/ui/src/components/Dialog/useContainedDismissal.ts', 'the modals open in one root, deleted when the last of them closes'],
   ['packages/ui/src/components/Prefs/drag/dropTarget.ts', 'replaced with a fresh measurement'],
-  ['packages/ui/src/components/Toast/queue.ts', ['set in a constructor and read as a lookup; or read without being made', 2]],
+  ['packages/ui/src/components/Toast/queue.ts', ["set in a constructor and read as a lookup; or a document's running toast transitions, deleted when the last one settles", 2]],
   ['packages/ui/src/components/Tooltip/escapePassesThrough.ts', 'the hold open tooltips share on one Escape, deleted when the last of them has heard it'],
   ['packages/ui/src/overlays/overlayFrame.ts', ['a frame test overwritten with measured sizes; or holds the boundary made beside the frame; or counts the overlays holding a frame, rewritten on each hold and release', 3]],
 ]);

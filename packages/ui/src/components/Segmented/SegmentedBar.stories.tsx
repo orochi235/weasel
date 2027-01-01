@@ -149,11 +149,9 @@ export const MultipleWithMixed: Story = {
         ]}
         value={v}
         mixedValues={mixed}
-        onChange={(next) => {
+        onChange={(next, nextMixed) => {
           setV(next);
-          // A click resolves the segment it touched — keep only the values
-          // whose on/off state didn't change.
-          setMixed((m) => m.filter((x) => next.includes(x) === v.includes(x)));
+          setMixed(nextMixed);
         }}
         aria-label="Text style"
       />

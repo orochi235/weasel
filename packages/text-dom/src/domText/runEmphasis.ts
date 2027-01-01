@@ -55,9 +55,7 @@ function readWeight(el: Element, parent: StyleState): Pick<StyleState, 'bold' | 
     : value === 'bolder' || value === 'lighter' ? relativeWeight(value, parent.fontWeight ?? (parent.bold ? 700 : 400))
     : Number(value);
   if (!(weight > 0)) return { bold: parent.bold, fontWeight: parent.fontWeight };
-  // 700 and 400 are the bold flag on and off, which is what pasted markup means by them. A run's own weight is written
-  // with an attribute beside the CSS, so a stored 400 or 700 comes back as the weight it was.
-  return { bold: weight === 700, fontWeight: weight === 700 || weight === 400 ? undefined : weight };
+  return { bold: weight === 700, fontWeight: weight === 700 ? undefined : weight };
 }
 
 function readItalic(el: Element, parent: StyleState): boolean | undefined {

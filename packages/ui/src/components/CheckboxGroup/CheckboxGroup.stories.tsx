@@ -39,7 +39,7 @@ export const SwitchRow: Story = {
     return (
       <CheckboxGroup aria-label={ariaLabel} control="switch" orientation="horizontal" sweep
         items={items} value={value} mixedValues={mixed}
-        onChange={(next) => { setValue(next); setMixed((was) => was.filter((v) => !next.includes(v))); }} />
+        onChange={(next, nextMixed) => { setValue(next); setMixed(nextMixed); }} />
     );
   },
 };

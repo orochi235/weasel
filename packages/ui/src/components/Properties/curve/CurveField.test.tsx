@@ -171,6 +171,13 @@ describe('CurveField', () => {
     expect(onChange).toHaveBeenLastCalledWith([0, 0.35, 1, 1]);
   });
 
+  it.each([[1, 1], [0.92, 0.9]])('snaps a height of %s near an off-grid boundary to %s', (y, expected) => {
+    const onChange = vi.fn();
+    render(<CurveField values={[0, 0, 1, 0]} min={0} max={1} step={0.3} width={200} onChange={onChange} />);
+    drag([], [{ x: 0, y }, { x: 1, y: 0 }]);
+    expect(onChange).toHaveBeenCalledWith([0, expected, 1, 0]);
+  });
+
   it('holds a flip to the step grid and the range, as a drag is, and resets to the declared default as given', () => {
     const onChange = vi.fn();
     render(
@@ -260,6 +267,43 @@ describe('CurveField edits its flat values, judged from where each edit began', 
     expect(calls.filter((c) => c.startsWith('input')).at(-1)).toBe('input 0,0.25,1,0.75');
   });
 
+  it('ends the edit without restoring an anchor removed by the owner', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const field = (values: number[]) => (
+      <CurveField values={values} min={0} max={1} step={0.1} width={200} onInput={onInput} onChange={onChange} onCancel={onCancel} />
+    );
+    const { rerender } = render(field([0, 0, 0.5, 0.4, 1, 1]));
+    act(() => props().onInput([{ x: 0, y: 0 }, { x: 0.5, y: 0.65 }, { x: 1, y: 1 }]));
+    rerender(field([0, 0, 1, 1]));
+    act(() => props().onCancel());
+    expect(onInput.mock.calls).toEqual([[[0, 0, 0.5, 0.7, 1, 1]]]);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('keeps external changes to other anchors when the drag commits: %s', (commit) => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const field = (values: number[]) => (
+      <CurveField values={values} min={0} max={1} step={0.1} width={200} onInput={onInput} onChange={onChange} onCancel={onCancel} />
+    );
+    const { rerender } = render(field([0, 0, 0.2, 0.3, 0.5, 0.4, 1, 1]));
+    act(() => props().onInput([{ x: 0, y: 0 }, { x: 0.2, y: 0.3 }, { x: 0.5, y: 0.65 }, { x: 1, y: 1 }]));
+    rerender(field([0, 0, 0.5, 0.7, 1, 0.83]));
+    if (commit) {
+      act(() => props().onChange([{ x: 0, y: 0 }, { x: 0.5, y: 0.8 }, { x: 1, y: 0.83 }]));
+      expect(onChange).toHaveBeenCalledWith([0, 0, 0.5, 0.8, 1, 0.83]);
+      expect(onCancel).not.toHaveBeenCalled();
+    } else {
+      act(() => props().onCancel());
+      expect(onInput).toHaveBeenLastCalledWith([0, 0, 0.5, 0.4, 1, 0.83]);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('cancels a drag that snaps back to where it began', () => {
     const calls: string[] = [];
     render(<Live start={[0, 0.5, 1, 1]} step={0.1} calls={calls} />);
@@ -271,9 +315,26 @@ describe('CurveField edits its flat values, judged from where each edit began', 
 
   it('flips horizontally without snapping heights, so flipping back restores the curve', () => {
     const onChange = vi.fn();
-    render(<CurveField values={[0, 0.25, 1, 0.75]} min={0} max={1} step={0.1} width={200} onChange={onChange} />);
+    const original = [0, 0.25, 0.8, 0.42, 1, 0.75];
+    const field = (values: number[]) => <CurveField values={values} min={0} max={1} step={0.1} width={200} onChange={onChange} />;
+    const { rerender } = render(field(original));
     screen.getByRole('button', { name: /flip horizontally/i }).click();
-    expect(onChange.mock.calls).toEqual([[[0, 0.75, 1, 0.25]]]);
+    expect(onChange.mock.calls).toEqual([[[0, 0.75, 0.2, 0.42, 1, 0.25]]]);
+    rerender(field(onChange.mock.calls[0]![0]));
+    screen.getByRole('button', { name: /flip horizontally/i }).click();
+    expect(onChange).toHaveBeenLastCalledWith(original);
+  });
+
+  it.each([
+    { axis: 'horizontally', values: [0, 0.1, 0.2, 0.15, 0.8, 0.15, 1, 0.1] },
+    { axis: 'vertically', values: [0, 0.15, 1, 0.15] },
+  ])('leaves a decimal curve symmetric $axis unchanged', ({ axis, values }) => {
+    const onChange = vi.fn();
+    const onInput = vi.fn();
+    render(<CurveField values={values} min={0.1} max={0.2} step={0.1} width={200} onChange={onChange} onInput={onInput} />);
+    screen.getByRole('button', { name: new RegExp(axis, 'i') }).click();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInput).not.toHaveBeenCalled();
   });
 
   it('reports nothing for a flip that leaves the curve as it was', () => {

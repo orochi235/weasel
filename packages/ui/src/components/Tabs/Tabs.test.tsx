@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 import { Disabled } from '../Disabled';
 import { Tabs, TabList, Tab, TabPanel } from './Tabs';
 
@@ -30,6 +30,25 @@ describe('Tabs', () => {
     fireEvent.click(screen.getByText('B'));
     expect(screen.getByText('panel-b')).toBeTruthy();
     expect(screen.queryByText('panel-a')).toBeNull();
+  });
+
+  it('moves to the next tab to the left in a vertical-rl block flow', () => {
+    render(
+      <Tabs orientation="vertical">
+        <TabList style={{ writingMode: 'vertical-rl' }} aria-label="Flow">
+          <Tab id="a">A</Tab><Tab id="b">B</Tab><Tab id="c">C</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+        <TabPanel id="b">panel-b</TabPanel>
+        <TabPanel id="c">panel-c</TabPanel>
+      </Tabs>,
+    );
+    const first = screen.getByRole('tab', { name: 'A' });
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: 'ArrowLeft' });
+    expect(screen.getByRole('tab', { name: 'B' })).toHaveFocus();
+    expect(screen.getByText('panel-b')).toBeInTheDocument();
   });
 
   it('does not switch to a disabled tab', () => {

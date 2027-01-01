@@ -22,7 +22,6 @@ import { cli } from './lib/help.mjs';
 /** Paths that may build a `Set` of functions, and why. `[why, uses]` covers more than one use. */
 const ALLOWED = new Map([
   ['packages/gestures/src/ui/heldPointers.ts', "not subscribers: the unsubscribes of one reader's subscriptions, run when it is released"],
-  ['packages/ui/src/components/Toast/queue.ts', 'not subscribers: the default-ttl readers of the mounted regions, of which only the latest is read'],
   ['packages/forge/src/shell/framePool.ts', 'not subscribers: the stop for each frame still loading, whose count sizes the pool'],
   ['packages/core/src/core/scene/store/notifier.ts', 'not subscribers: the notices one hold queued, deduplicated, run once when it settles and cleared'],
   ['packages/labkit/src/trial/trialHistory.ts', 'not subscribers: the re-renders a mount or release put off from an insertion effect, deduplicated, run once from layout and cleared'],

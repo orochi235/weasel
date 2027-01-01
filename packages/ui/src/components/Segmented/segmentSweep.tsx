@@ -14,7 +14,7 @@
 import { useControlDrags } from '@weasel-js/routing/react';
 import { createSweepDrag, type ControlDrag, type ModifierState } from '@weasel-js/routing';
 import { useLatest, useListenOn } from '@weasel-js/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { SLOT_ATTR } from './segmentCell';
 import { createLiveSelectionModel, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
@@ -61,6 +61,8 @@ export interface SegmentSweeperProps<V> {
   values: readonly V[];
   /** Whether segment `index` can be swept: not disabled. */
   sweepable(index: number): boolean;
+  held: boolean;
+  started(): void;
   model: SelectionModel;
   sweep: SegmentSweep<V>;
   /** A sweep that leaves nothing on turns everything on as it ends. */
@@ -77,7 +79,8 @@ export interface SegmentSweeperProps<V> {
  *  that pointer releases, is canceled, or presses again; another pointer's press leaves it held. A click no pointer made
  *  (`detail` 0: a key, assistive tech, `.click()`) is never refused. It listens in the document `root` is in, and a
  *  guard whose bar has unmounted ignores `swept`. */
-export function useSweepGuard(root: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: (click: { detail: number }) => boolean } {
+export function useSweepGuard(root: RefObject<Element | null>) {
+  const active = useRef(false);
   const just = useRef(false);
   const listening = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
@@ -89,7 +92,20 @@ export function useSweepGuard(root: RefObject<Element | null>): { swept: (how?: 
     };
   }, []);
   return {
-    swept: (how = 'commit', pointer) => {
+    started: (): void => { active.current = true; },
+    refusesKey: (event: KeyboardEvent, selector: string, followsFocus = false): boolean => {
+      if (!active.current) return false;
+      const { key, target, currentTarget } = event;
+      if (key !== ' ' && key !== 'Enter'
+          && !(followsFocus && (key.startsWith('Arrow') || key === 'Home' || key === 'End'))) return false;
+      const control = (target as Element).closest(selector);
+      if (!control || !currentTarget.contains(control)) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      return true;
+    },
+    swept: (how: SweepEnd = 'commit', pointer?: number): void => {
+      active.current = false;
       listening.current?.();
       if (!mounted.current) return;
       just.current = true;
@@ -126,7 +142,7 @@ export function useSweepGuard(root: RefObject<Element | null>): { swept: (how?: 
       doc.addEventListener('pointerdown', pressed, true);
       listening.current = stop;
     },
-    sweeping: (click) => just.current && click.detail !== 0,
+    sweeping: (click: { detail: number }) => active.current || (just.current && click.detail !== 0),
   };
 }
 
@@ -174,7 +190,7 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
  * held) scrolls the row. None while `props` is null.
  */
 export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, props: SegmentSweeperProps<V> | null): readonly ControlDrag[] {
-  const latest = useLatest(props!);
+  const latest = useLatest(props);
   const pointer = usePressingPointers(rootRef, props !== null);
   // Counts each commit that drew the values in another order, so a sweep sees a reorder it had no step during.
   const order = useRef<{ values: readonly V[]; moves: number }>({ values: [], moves: 0 });
@@ -183,17 +199,19 @@ export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, 
     if (!sameValues(order.current.values, values)) order.current = { values, moves: order.current.moves + 1 };
   });
   const drags = useMemo(() => [createSweepDrag<number>({
-    surface: () => latest.current.rootRef.current,
+    surface: () => latest.current?.rootRef.current ?? null,
     keyOf: (el) => {
       // A bar nested in a segment's slot numbers its own segments, and they are not this bar's.
       const slot = el.closest(`[${SLOT_ATTR}]`);
-      if (slot && latest.current.rootRef.current?.contains(slot)) return undefined;
+      if (slot && latest.current?.rootRef.current?.contains(slot)) return undefined;
       const raw = el.getAttribute(SWEEP_INDEX_ATTR);
       const index = raw === null ? NaN : Number(raw);
-      return Number.isInteger(index) && latest.current.sweepable(index) ? index : undefined;
+      return Number.isInteger(index) && latest.current?.sweepable(index) ? index : undefined;
     },
     begin: ({ key, ctx }) => {
       const p = latest.current;
+      if (!p || p.held) return null;
+      const current = () => latest.current ?? p;
       const state = p.model.stateOf(key);
       if (typeof p.sweep === 'function' && !p.sweep({ value: p.values[key]!, state, modifiers: ctx.modifiers })) return null;
       // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, even
@@ -201,37 +219,39 @@ export function useSegmentSweepDrags<V>(rootRef: RefObject<HTMLElement | null>, 
       const pressed = p.values;
       // Each step reports through the bar's latest model, and renders before the next, so its handler sees the
       // value it now holds even when one move reaches several segments.
-      const model = createLiveSelectionModel(() => latest.current.model);
-      const sweepable = (index: number): boolean => latest.current.sweepable(index);
+      const model = createLiveSelectionModel(() => current().model);
+      const sweepable = (index: number): boolean => current().sweepable(index);
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
       const moves = order.current.moves;
-      const moved = (): boolean => order.current.moves !== moves || !sameValues(latest.current.values, pressed);
+      const moved = (): boolean => order.current.moves !== moves || !sameValues(current().values, pressed);
       const by = pointer.current.last;
       const finish = (end: 'commit' | 'cancel'): void => {
         // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
         const how: SweepEnd = end === 'cancel' && (by === undefined || !pointer.current.down.has(by)) ? 'lost' : end;
-        latest.current.swept(how, by);
+        current().swept(how, by);
         if (how === 'commit') {
-          const { refill, values, sweepable: usable } = latest.current;
+          const { refill, values, sweepable: usable } = current();
           // A refill is a step of the sweep's own edit, read against what the sweep leaves drawn.
-          const shown = (i: number): SelectState => run.drafted(i) ?? latest.current.model.stateOf(i);
+          const shown = (i: number): SelectState => run.drafted(i) ?? current().model.stateOf(i);
           if (refill && model.mode === 'multiple' && values.every((_, i) => shown(i) === 'off')) {
             run.apply(new Map(values.flatMap((_, i) => (usable(i) ? [[i, true] as const] : []))));
           }
           run.commit();
         } else run.cancel();
-        latest.current.onDraft?.(null);
+        current().onDraft?.(null);
       };
       return {
+        live: () => latest.current !== null && !latest.current.held,
         enter: ({ key: index }) => {
+          current().started();
           // Every step passes here, the first one too, which the sweep enters from the press without asking `keyOf`:
           // a segment, or the whole bar, held since the press is not changed.
-          if (moved() || !latest.current.sweepable(index)) return;
+          if (moved() || !current().sweepable(index)) return;
           flushSync(() => {
             run.reach(index);
-            latest.current.onDraft?.((i) => run.drafted(i));
+            current().onDraft?.((i) => run.drafted(i));
           });
         },
         end: finish,
