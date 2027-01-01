@@ -49,13 +49,6 @@ describe('settleAcross, a node between two pins with no room', () => {
   });
 });
 
-it('includes a pinned member margin in the clearance for its cluster column', () => {
-  const c = { ...node('c', 0, 'C'), margin: { top: 0, right: 24, bottom: 0, left: 0 } };
-  const p = node('p', 100);
-  const clusters = [{ id: 'C', members: ['c'], inset: { top: 0, right: 0, bottom: 0, left: 0 } }];
-  expect(settle([c, p], clusters, { c: 0, p: 100 })).toBeUndefined();
-});
-
 it('moves a spanning cluster as a unit when it cannot fit between two pins', () => {
   const [p, q, c0, c1] = [node('p', 0), node('q', 120), node('c0', 60, 'C'), node('c1', 60, 'C')];
   const clusters = [{ id: 'C', members: ['c0', 'c1'], inset: { top: 0, right: 0, bottom: 0, left: 0 } }];
@@ -63,4 +56,22 @@ it('moves a spanning cluster as a unit when it cannot fit between two pins', () 
   expect(out).toBeDefined();
   expect(out!.get('c0')).toEqual(out!.get('c1'));
   expect(out!.get('c0')! <= -100 || out!.get('c0')! >= 220).toBe(true);
+});
+
+it('keeps authored cluster order when placing pinned and free members', () => {
+  const nodes = [node('a', 0, 'C'), node('b', 100, 'C')];
+  const clusters = [{ id: 'C', members: ['a', 'b'], ordered: ['a', 'b'], inset: INSET }];
+  expect(settle(nodes, clusters, { a: 0, b: -100 })).toBeUndefined();
+  expect(settle(nodes, clusters, { b: -100 })?.get('a')).toBeLessThan(-100);
+});
+
+it.each([1, -1])('moves a free member away from an outside pin on side %i', (direction) => {
+  const c = node('c', 0, 'C');
+  const d = node('d', direction * 100, 'C');
+  const p = node('p', direction * 150);
+  const clusters = [{ id: 'C', members: ['c', 'd'], inset: INSET }];
+  const out = settle([c, d, p], clusters, { c: 0, p: p.bounds.x });
+  expect(out?.get('c')).toBe(0);
+  expect(out?.get('p')).toBe(p.bounds.x);
+  expect(out?.get('d')).toBe(-direction * 100);
 });

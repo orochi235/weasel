@@ -58,19 +58,19 @@ export function footprintNode(node: GraphNode): GraphNode {
 
 /** Run `plan` over `graph` with every node at its footprint, and hand back
  *  moves for the nodes' own boxes, now or once `plan` answers. */
-export function planWithMargins(graph: Graph, plan: (graph: Graph) => LayoutPlan): LayoutPlan;
-export function planWithMargins(
+export function planWithMargins<T extends LayoutPlan>(graph: Graph, plan: (graph: Graph) => T): T;
+export function planWithMargins<T extends LayoutPlan>(
   graph: Graph,
-  plan: (graph: Graph) => LayoutPlan | Promise<LayoutPlan>,
-): LayoutPlan | Promise<LayoutPlan>;
-export function planWithMargins(
+  plan: (graph: Graph) => T | Promise<T>,
+): T | Promise<T>;
+export function planWithMargins<T extends LayoutPlan>(
   graph: Graph,
-  plan: (graph: Graph) => LayoutPlan | Promise<LayoutPlan>,
-): LayoutPlan | Promise<LayoutPlan> {
+  plan: (graph: Graph) => T | Promise<T>,
+): T | Promise<T> {
   if (!graph.nodes.some((n) => n.margin !== undefined)) return plan(graph);
   const nodes = graph.nodes.map(footprintNode);
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const back = (out: LayoutPlan): LayoutPlan => {
+  const back = (out: T): T => {
     const moves = new Map<string, Vec2>();
     for (const [id, at] of out.moves) {
       const m = graph.node(id)?.margin;

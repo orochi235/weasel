@@ -1,4 +1,6 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import type { TargetAxes } from '../target';
+import { isUnit, rotationBlocks } from './offsetMath';
 
 /** How a value maps to the flat numbers blits moves, and back. */
 export interface Axes<T> {
@@ -129,4 +131,24 @@ export function axesOf<T>(sample: T): Axes<T> | null {
       },
     }) as unknown as Pick<Axes<T>, 'add' | 'write'>,
   };
+}
+
+/** `value` as the target's axes, refused where it is not the target's shape or not finite. */
+export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[] {
+  const a = requireShape(axes, axes.to(value), what);
+  // A velocity's rotation is a rate of change, not a rotation, so only values are held to unit length.
+  if (what !== 'velocity' && what !== 'setVelocity') {
+    for (const at of rotationBlocks(axes) ?? []) {
+      if (!isUnit(a, at)) throw new Error(`animator: \`${what}\` has a rotation at axis ${at} that is not a unit quaternion`);
+    }
+  }
+  return a;
+}
+
+/** `a`, refused where it does not hold the target's count of axes, each finite. */
+function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
+  if (a.length !== axes.count || !allFinite(a)) {
+    throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
+  }
+  return a;
 }

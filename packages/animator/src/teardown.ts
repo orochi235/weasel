@@ -1,19 +1,23 @@
 import type { ColorOverrideRegistry } from './colorRegistry';
+import { each } from './engine/table';
 import type { TrimOverrideRegistry } from './trimRegistry';
-import type { Animator } from './types';
 
-/** Cancels everything `animator` runs and clears its override registries, which are cleared
- *  though a cancel throws; the throw goes on after. */
+export const quietRegistry = Symbol('quietRegistry');
+export const teardownRegistry = Symbol('teardownRegistry');
+
+/** Cancels motion and clears overrides, including work started by cleanup callbacks. */
 export function tearDown(
-  animator: Pick<Animator, 'cancelAll'>, colors: Pick<ColorOverrideRegistry, 'clearAll'>, trims: Pick<TrimOverrideRegistry, 'clearAll'>,
+  cancel: () => void, colors: ColorOverrideRegistry, trims: TrimOverrideRegistry,
+  finalPass: (finish: () => void) => void,
 ): void {
-  try {
-    animator.cancelAll();
-  } finally {
-    try {
-      colors.clearAll();
-    } finally {
-      trims.clearAll();
-    }
-  }
+  each([
+    cancel,
+    () => colors[teardownRegistry](true),
+    () => trims[teardownRegistry](true),
+    () => finalPass(() => colors[quietRegistry](() => trims[quietRegistry](() => each([
+      cancel,
+      () => colors[teardownRegistry](false),
+      () => trims[teardownRegistry](false),
+    ], (step) => step())))),
+  ], (step) => step());
 }

@@ -32,7 +32,7 @@ import { DIAGRAM_MARK, MARK_DERIVE_POSE } from './marks';
 import { centerOfBounds, frameFor } from './layoutFrame';
 import { carried } from './labelPlace';
 import { DIAGRAM_OFF_PAGE_TAG, OFF_PAGE_TAG_DERIVE_POSE } from './offPage/tag';
-import { facing, portSitesOf, portsOf, siteToward, type PortsOptions } from './ports';
+import { portSitesOf, portsOf, resolvePort, type PortsOptions } from './ports';
 import { selfLoop } from './selfLoop';
 import { endAims } from './endAims';
 import { diagramEdgeOf, type EdgeEnd } from './edgeTrait';
@@ -58,11 +58,7 @@ export function resolveEnd<TPose>(
   opts: PortsOptions<TPose>,
   allPorts: (d: DerivedDep<TPose>) => Port[],
 ): Port | undefined {
-  if (end.port !== undefined) {
-    const site = siteToward(portSitesOf(dep.node as never, dep.pose, end.port, opts), toward);
-    if (site !== undefined) return site;
-  }
-  return facing(allPorts(dep), toward);
+  return resolvePort(end.port, toward, (name) => portSitesOf(dep.node as never, dep.pose, name, opts), () => allPorts(dep));
 }
 
 /** The router an edge is drawn with: the one it names, else `routers`' own `straight`, else the shipped one. */

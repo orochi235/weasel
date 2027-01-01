@@ -58,8 +58,8 @@ export interface GraphNode {
   outline?: Outline;
   /** Whether it holds rows, which its `outline` may leave room for. Default false. */
   labeled?: boolean;
-  /** How far past `bounds` it reaches (`DiagramNode.margin`). `planOf` lays
-   *  it out as that much bigger. */
+  /** How far past `bounds` it reaches (`DiagramNode.margin`). `planOf` and the layered layout use
+   *  the bounds grown by this margin. */
   margin?: ClusterInset;
 }
 

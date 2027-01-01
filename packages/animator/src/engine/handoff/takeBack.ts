@@ -8,7 +8,7 @@ import type { Motion } from './motion';
 
 /** What a taken-back run's continuation keeps of the call that started it. */
 export interface Carried<T> {
-  target: Target<T>;
+  target: Target<T, string>;
   cancelKey?: string;
   label?: string;
   /** A spring or a coast, with its constants and destination, which carries on as physics

@@ -2,6 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { createTargetTable, rowTableOf } from './targetTable';
 
 describe("a target table's rows", () => {
+  it.each(['committed', 'shown'] as const)('copies a row from an overlapping %s view', (source) => {
+    const table = createTargetTable({ axes: 2 });
+    table.add([1, 2]);
+    const row = table.add([3, 4]);
+    table.set(row, table[source].subarray(1, 3));
+    expect(table.committed.slice(2, 4)).toEqual(new Float64Array([2, 3]));
+    expect([...table.shown.slice(2, 4)]).toEqual([2, 3]);
+  });
+
   it('refuses to remove a row twice, so no two adds answer one row', () => {
     const t = createTargetTable({ axes: 1 });
     const a = t.add([0]);

@@ -16,7 +16,7 @@ export type Interrupt = boolean | 'target';
 /** What every animation on a {@link Target} takes. */
 export interface OnTarget<T> {
   /** The value to move. */
-  target: Target<T>;
+  target: Target<T, string>;
   /** Told this animation's own value each frame: its destination plus what it has left to travel. */
   onTick?: (value: T) => void;
   onDone?: () => void;

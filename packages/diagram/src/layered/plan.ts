@@ -5,6 +5,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { packClusters } from '../cluster';
 import { rankedGaps } from '../chainClusters';
+import { planWithMargins } from '../footprint';
 import type { Graph, GraphEdge } from '../graph';
 import { backEdges } from './cycles';
 import {
@@ -12,21 +13,24 @@ import {
   DEFAULT_RANK_GAP,
   anchorOffset,
   axesFor,
+  coordOf,
   extent,
   pinnedSet,
   movesFrom,
   untilSettled,
   worldOf,
+  type LayoutAxes,
   type LayoutOptions,
   type LayoutPorts,
   type LayoutResult,
   type Slot,
 } from '../layout';
-import { expand } from './expand';
+import { expand, type Expanded } from './expand';
 import { orderRows } from './order';
-import { levelRoutes } from './level';
+import { levelRoutes, type ClusterLabelBox } from './level';
 import { holdPins } from './pins';
 import { turnOutward } from './inward';
+import type { Rows } from './types';
 import { boxReach } from './reach';
 import { placeAcross } from './place';
 import { simplexRanks } from './rank';
@@ -67,6 +71,10 @@ const LABEL_GAP = 0.75;
 const MIN_GAP = 0.25;
 /** The layered layout, with the ranks and edge routes it settled on. */
 export function layeredPlan(graph: Graph, opts: LayoutOptions = {}): LayeredPlan {
+  return planWithMargins(graph, (footprints) => planFootprints(footprints, opts));
+}
+
+function planFootprints(graph: Graph, opts: LayoutOptions): LayeredPlan {
   // A pass can leave nodes in an order the next seeded run reads differently: an
   // outsider moved out of a cluster's column, or a node beside a second pin off its
   // slot. Barycenter ordering reorders on every run, so it has no arrangement to
@@ -144,7 +152,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   };
   let packed = across();
   for (let turn = 0; turn < rows.length; turn++) {
-    const turned = turnOutward({ graph, rows, crossAt: packed, axes, pinned, hops: expanded.hops, wires: expanded.wires });
+    const turned = turnOutward({ graph, rows, crossAt: packed, axes, pinned, hops: expanded.hops, wires: expanded.wires, labelSpans: expanded.labelSpans });
     if (turned === undefined) break;
     rows = turned;
     packed = across();
@@ -224,7 +232,8 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
 
   const ports = layeredPorts(graph, ranks, opts.direction);
   const boxes = new Map(graph.nodes.map((n) => [n.id, { ...n.bounds, ...moves.get(n.id) }]));
-  const level = levelRoutes({ graph, boxes, axes, rankGap, ...(opts.direction !== undefined ? { direction: opts.direction } : {}) });
+  const labelBoxes = levelLabelBoxes(expanded, rows, labels, crossAt, offset, axes);
+  const level = levelRoutes({ graph, boxes, axes, rankGap, labelBoxes, ...(opts.direction !== undefined ? { direction: opts.direction } : {}) });
   for (const [edge, named] of level.ports) {
     ports.set(edge, named);
     waypoints.delete(edge);
@@ -232,4 +241,27 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   }
   for (const [edge, points] of level.waypoints) waypoints.set(edge, points);
   return { plan: { moves, ranks, back, waypoints, labels, ports, unheld }, level: new Set(level.ports.keys()) };
+}
+
+function levelLabelBoxes(
+  expanded: Expanded, rows: Rows, labels: ReadonlyMap<string, Vec2>, crossAt: ReadonlyMap<string, number>,
+  offset: Vec2, axes: LayoutAxes,
+): ClusterLabelBox[] {
+  const boxes: ClusterLabelBox[] = [];
+  if (expanded.labelSpans.size === 0) return boxes;
+  const labelEdges = new Map([...expanded.labels].map(([edge, id]) => [id, edge]));
+  const shift = coordOf(offset, axes.cross);
+  for (const row of rows) for (const n of row) {
+    const span = expanded.labelSpans.get(n.id);
+    if (!span || !n.cluster) continue;
+    const near = labels.get(labelEdges.get(n.id)!);
+    if (!near) continue;
+    const depth = extent(n.bounds, axes.rank);
+    const cross = crossAt.get(n.id)! + span[0] + shift;
+    const rank = coordOf(near, axes.rank) - depth / 2;
+    const width = span[1] - span[0];
+    const box = axes.cross === 0 ? { x: cross, y: rank, width, height: depth } : { x: rank, y: cross, width: depth, height: width };
+    boxes.push({ cluster: n.cluster, box });
+  }
+  return boxes;
 }
