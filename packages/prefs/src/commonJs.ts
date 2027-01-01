@@ -80,6 +80,9 @@ export class CommonJsGraph {
     } finally {
       this.modules = scriptsOf(cache);
       putScripts(cache, processModules);
+      for (const extension of Object.keys(extensions)) {
+        if (!Object.hasOwn(loaders, extension)) Reflect.deleteProperty(extensions, extension);
+      }
       Object.assign(extensions, loaders);
     }
   }
