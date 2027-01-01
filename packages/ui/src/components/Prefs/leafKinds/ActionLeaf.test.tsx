@@ -231,9 +231,9 @@ describe('ActionLeaf', () => {
     expect(recover).not.toBeDisabled();
     fireEvent.click(recover);
     expect(recover).toBeDisabled();
-    await act(async () => { finishFirst(); await first.promise; });
+    await act(async () => { first.resolve(); await first.promise; });
     expect(recover).toBeDisabled();
-    await act(async () => { finishSecond(); await second.promise; });
+    await act(async () => { second.resolve(); await second.promise; });
     expect(recover).not.toBeDisabled();
   });
 
@@ -249,14 +249,14 @@ describe('ActionLeaf', () => {
     const button = () => screen.getByRole('button', { name: 'Save' });
     fireEvent.click(button());
     rerender(draw('second', second));
-    expect(button()).not.toHaveAttribute('aria-disabled', 'true');
+    expect(button()).not.toBeDisabled();
     fireEvent.click(button());
     rerender(draw('first', first));
-    expect(button()).toHaveAttribute('aria-disabled', 'true');
+    expect(button()).toBeDisabled();
     await act(async () => finishSecond());
-    expect(button()).toHaveAttribute('aria-disabled', 'true');
+    expect(button()).toBeDisabled();
     await act(async () => finishFirst());
-    expect(button()).not.toHaveAttribute('aria-disabled', 'true');
+    expect(button()).not.toBeDisabled();
   });
 
   it('clears its pending state when the promise `run` returned rejects, raising nothing of its own', async () => {
