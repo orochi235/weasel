@@ -73,9 +73,9 @@ describe('ToggleChips', () => {
     render(<ToggleChips items={ITEMS} value={['b']} mixedValues={['d']} onChange={onChange} />);
     const buttons = screen.getAllByRole('button');
     fireEvent.click(buttons[0]!);
-    expect(onChange).toHaveBeenLastCalledWith(['b', 'a'], []);
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'a'], ['d']);
     fireEvent.click(buttons[1]!);
-    expect(onChange).toHaveBeenLastCalledWith([], []);
+    expect(onChange).toHaveBeenLastCalledWith([], ['d']);
     fireEvent.click(buttons[3]!);
     expect(onChange).toHaveBeenLastCalledWith(['b', 'd'], []);
   });

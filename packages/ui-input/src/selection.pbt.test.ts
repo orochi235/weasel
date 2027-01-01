@@ -22,18 +22,19 @@ interface Config { mode: 'single' | 'multiple' | 'each'; allowDeselect: boolean;
 
 /** What the model holds: the value as the component last rendered it, and how many commits, previews and cancels
  *  were reported. */
-interface Model { single: V | null; multiple: V[]; each: boolean[]; reports: number; inputs: number; cancels: number }
+interface Model { single: V | null; multiple: V[]; mixed: V[]; each: boolean[]; reports: number; inputs: number; cancels: number }
 
 interface Real {
   cfg: Config;
   single: V | null;
   multiple: V[];
+  mixed: V[];
   each: boolean[];
   reports: number;
   inputs: number;
   cancels: number;
   /** What a previewing caller holds to restore on cancel, from its first preview: the value, or each item's state. */
-  before: { single: V | null; multiple: V[] } | null;
+  before: { single: V | null; multiple: V[]; mixed: V[] } | null;
   eachBefore: Map<number, boolean>;
   /** A fresh model over the value as last reported: a re-render. */
   model(): SelectionModel;
@@ -42,15 +43,15 @@ interface Real {
 const t = tally();
 
 function makeReal(cfg: Config, init: Model): Real {
-  const hold = (): void => { r.before ??= { single: r.single, multiple: [...r.multiple] }; };
+  const hold = (): void => { r.before ??= { single: r.single, multiple: [...r.multiple], mixed: [...r.mixed] }; };
   const commit = (): void => { r.reports++; r.before = null; };
   const cancel = (): void => {
     r.cancels++;
-    if (r.before) ({ single: r.single, multiple: r.multiple } = r.before);
+    if (r.before) ({ single: r.single, multiple: r.multiple, mixed: r.mixed } = r.before);
     r.before = null;
   };
   const r: Real = {
-    cfg, single: init.single, multiple: [...init.multiple], each: [...init.each], reports: 0, inputs: 0, cancels: 0,
+    cfg, single: init.single, multiple: [...init.multiple], mixed: [...init.mixed], each: [...init.each], reports: 0, inputs: 0, cancels: 0,
     before: null, eachBefore: new Map(),
     model() {
       if (cfg.mode === 'single') {
@@ -61,8 +62,8 @@ function makeReal(cfg: Config, init: Model): Real {
       }
       if (cfg.mode === 'multiple') {
         return createSelectionModel<V>({
-          mode: 'multiple', value: r.multiple, onChange: (v) => { r.multiple = v; commit(); }, mixedValues: cfg.mixed,
-          ...(cfg.preview ? { onInput: (v: V[]) => { hold(); r.multiple = v; r.inputs++; } } : {}), onCancel: cancel,
+          mode: 'multiple', value: r.multiple, onChange: (v, mixed) => { r.multiple = v; r.mixed = mixed; commit(); }, mixedValues: r.mixed,
+          ...(cfg.preview ? { onInput: (v: V[], mixed: V[]) => { hold(); r.multiple = v; r.mixed = mixed; r.inputs++; } } : {}), onCancel: cancel,
         }, VALUES);
       }
       return createEachSelectionModel(r.each.map((selected, i) => ({
@@ -85,7 +86,7 @@ const isOn = (m: Model, cfg: Config, i: number): boolean =>
 
 function stateOf(m: Model, cfg: Config, i: number): SelectState {
   if (isOn(m, cfg, i)) return 'on';
-  return cfg.mode !== 'each' && cfg.mixed.includes(VALUES[i]!) ? 'mixed' : 'off';
+  return cfg.mode !== 'each' && m.mixed.includes(VALUES[i]!) ? 'mixed' : 'off';
 }
 
 /** Set item `i` on or off in the model, as one edit step does; whether it changed. Counted as a commit unless
@@ -97,8 +98,10 @@ function setIn(m: Model, cfg: Config, i: number, on: boolean, counted = true): b
     if (next === m.single) return false;
     m.single = next;
   } else if (cfg.mode === 'multiple') {
-    if (m.multiple.includes(v) === on) return false;
-    m.multiple = on ? [...m.multiple, v] : m.multiple.filter((w) => w !== v);
+    const wasOn = m.multiple.includes(v);
+    if (wasOn === on && !m.mixed.includes(v)) return false;
+    if (wasOn !== on) m.multiple = on ? [...m.multiple, v] : m.multiple.filter((w) => w !== v);
+    m.mixed = m.mixed.filter((w) => w !== v);
   } else {
     if (m.each[i] === on) return false;
     m.each[i] = on;
@@ -115,6 +118,7 @@ function check(m: Model, r: Real): void {
   expect(r.cancels).toBe(m.cancels);
   expect(r.single).toBe(m.single);
   expect(new Set(r.multiple)).toEqual(new Set(m.multiple));
+  expect(r.mixed).toEqual(m.mixed);
   expect(r.multiple.length).toBe(m.multiple.length);
   expect(r.each).toEqual(m.each);
 }
@@ -139,9 +143,10 @@ class Press implements fc.Command<Model, Real> {
   toString = () => `press(${this.i})`;
 }
 
-const copy = (m: Model): Model => ({ ...m, multiple: [...m.multiple], each: [...m.each] });
+const copy = (m: Model): Model => ({ ...m, multiple: [...m.multiple], mixed: [...m.mixed], each: [...m.each] });
 
 const sameValue = (a: Model, b: Model): boolean => a.single === b.single
+  && a.mixed.length === b.mixed.length && a.mixed.every((v) => b.mixed.includes(v))
   && a.multiple.length === b.multiple.length && a.multiple.every((v) => b.multiple.includes(v)) && a.each.every((on, i) => on === b.each[i]);
 
 class Sweep implements fc.Command<Model, Real> {
@@ -176,7 +181,7 @@ class Sweep implements fc.Command<Model, Real> {
     if (this.revert) {
       if (cfg.mode === 'each') for (const i of reached) step(i, start.each[i]!);
       else if (!sameValue(draft, start)) {
-        Object.assign(draft, { single: start.single, multiple: [...start.multiple] });
+        Object.assign(draft, { single: start.single, multiple: [...start.multiple], mixed: [...start.mixed] });
         if (cfg.preview) m.inputs++;
       }
       sweep.revert();
@@ -205,6 +210,7 @@ class Sweep implements fc.Command<Model, Real> {
     const end = this.cancel ? start : draft;
     m.single = end.single;
     m.multiple = [...end.multiple];
+    m.mixed = [...end.mixed];
     m.each = [...end.each];
     t.count(this.cancel ? 'cancel' : left ? 'commit:noop' : 'commit');
     if (this.revert) t.count('revert');
@@ -260,12 +266,13 @@ describe('selection — stateful model', () => {
       const start: Model = {
         single: cfg.mode === 'single' ? (init[0] ?? null) : null,
         multiple: cfg.mode === 'multiple' ? init : [],
+        mixed: cfg.mixed,
         each: VALUES.map((v) => cfg.mode === 'each' && init.includes(v)),
         reports: 0,
         inputs: 0,
         cancels: 0,
       };
-      fc.modelRun(() => ({ model: { ...start, multiple: [...start.multiple], each: [...start.each] }, real: makeReal(cfg, start) }), cmds);
+      fc.modelRun(() => ({ model: copy(start), real: makeReal(cfg, start) }), cmds);
     }), runs(RUNS));
     for (const k of ['press', 'commit', 'cancel', 'revert', 'activate', 'activate:disabled']) t.atLeast(k, 50);
     for (const k of ['commit:noop', 'landed']) t.atLeast(k, 3);
