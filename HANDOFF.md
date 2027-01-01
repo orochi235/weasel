@@ -171,7 +171,17 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
   changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
 - `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
-- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing is started.
+- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
+  live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
+  no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
+  `c0756cad9e` (batch 31d, the undo entry) was pushed that way.
+- **Sent to it for batch 31e:** ui `Bar`'s center line (f32ffd4399, leave that commit as it is) and the hotkey holds (e12b099cad). Their calls are in `docs/unruled.md`.
+  When 31e lands and its runs check out, push it.
+- **The WGSL parser** is on `todo/wgsl-parser` (worktree `.worktrees/todo-agent`), written by an agent: 3c0cd9591f, 721ef1a80c, 72ff26b881. Read the agent's diff against its
+  eleven scenarios, then send the tip for the next batch. It was not sent, and its diff has not been reviewed.
+- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing else is started. Ones that looked self-contained: the theme editor's Inspect shorthand,
+  CSF `useArgs` counts, the loupe's Token chain, paint kind program scope. Clock D42 waits on a blits release.
+- This worktree has no built packages, so no dev server starts in it. Browser work goes through a `*.browser.test.tsx` on the fleet with `--out` for screenshots, about a minute a run.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,
