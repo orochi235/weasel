@@ -797,3 +797,28 @@ describe('a middle press', () => {
     expect(h.events[0]).not.toHaveProperty('pointerButton');
   });
 });
+
+describe('an inferred release', () => {
+  it.each(['touch', 'pen'] as const)('reports pointerup without synthesizing a %s click', (pointerType) => {
+    const h = harness({ handles: ['click', 'doubleclick'] });
+    h.down(1, 0, { pointerType });
+    h.recognizer.release({ ...h.at(1, 0), unseen: true });
+    expect(h.log).toEqual(['press', 'pointerup']);
+  });
+
+  it('ends a two-finger hand without tapping', () => {
+    const h = harness({ handles: ['multitouchtap'] });
+    h.down(1, 0, { pointerType: 'touch' });
+    h.down(2, 40, { pointerType: 'touch' });
+    h.recognizer.release({ ...h.at(1, 0), unseen: true });
+    h.recognizer.release(h.at(2, 40));
+    expect(h.kinds()).not.toContain('multitouchtap');
+  });
+
+  it('does not open a context menu for an unseen secondary release', () => {
+    const h = harness({ handles: ['contextmenu'] });
+    h.down(1, 0, { button: 'secondary' });
+    h.recognizer.release({ ...h.at(1, 0), unseen: true });
+    expect(h.kinds()).not.toContain('contextmenu');
+  });
+});

@@ -224,7 +224,7 @@ function liftFinger(before: number, s: PointerSample, sink: RecognizerSink, touc
   touches.lifted(s.pointerId, { x: s.clientX, y: s.clientY });
   if (before !== 2) return;
   const fingers = touches.finish(at);
-  if (fingers !== null) sink.dispatch({ kind: 'multitouchtap', fingers, ...modifiersOf(s) });
+  if (fingers !== null && !s.unseen) sink.dispatch({ kind: 'multitouchtap', fingers, ...modifiersOf(s) });
 }
 
 /** Build a recognizer holding no pointers. It touches no DOM: time and timers come from `opts.clock`. */
@@ -337,6 +337,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
     },
 
     release(s) {
+      if (s.unseen) clicks.last = null;
       const rec = held.get(s.pointerId);
       // A pointer never pressed here takes no part in what the held ones are doing.
       if (rec) {
@@ -353,7 +354,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       // A press still buffered and not crossed never traveled the drag threshold, and nothing
       // else spent it. Without this, a tool binding `click` but not `drag`
       // would click on the release of a drag clear across the canvas.
-      if (!rec?.buffered || rec.crossed) return {};
+      if (s.unseen || !rec?.buffered || rec.crossed) return {};
       if (rec.button === 'secondary') sink.dispatch(longPressEvents(rec.down).contextmenu);
       if (rec.button !== 'primary') return {};
       const at = endingAt(s, rec)!;
