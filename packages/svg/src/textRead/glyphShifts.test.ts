@@ -487,3 +487,7 @@ describe('glyph lists in right-to-left text', () => {
 it('takes the first glyph’s x after an empty line marker', () => {
   expect(text('<text x="10"><tspan x="100" data-weasel-lines="1"/><tspan x="20">A</tspan></text>').node.x).toBe(20);
 });
+
+it.each(['', ' xml:space="preserve"'])('keeps an explicit trailing line with whitespace attributes %s', (space) => {
+  expect(text(`<text${space}>A<tspan x="0" dy="19" data-weasel-lines="1"/></text>`).node.text).toBe('A\n');
+});

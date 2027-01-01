@@ -71,16 +71,20 @@ export function readRuns(
     appendAll(seps, sp ? breaksOf(sp, lines) : Array<string>(lines).fill('\n'));
     if (!afterText) leading += lines;
     else for (let n = 0; n < lines; n++) runLines.push([]);
+    if (run.text === '') {
+      runLines[runLines.length - 1].push(preservedRun(run));
+      continue;
+    }
     if (sp) {
       const inheritedDx = shifts.take(run);
-      if (!afterText && run.text !== '' && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
+      if (!afterText && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
       lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, inheritedDx);
     } else {
       lead += shifts.place(run, runLines, textStyle);
     }
     raiseRuns(runLines[runLines.length - 1], rises, fontSize, textStyle);
     turnRuns(runLines[runLines.length - 1], turns.take(glyphCount(run.text), sp ? turnsOf(sp, onWarn) : undefined));
-    if (run.text !== '') afterText = true;
+    afterText = true;
   }
   for (const line of runLines) trimLineEnd(line);
   // A zero-size text is read at a size of its own, so the runs taking that zero are scaled to nothing.
