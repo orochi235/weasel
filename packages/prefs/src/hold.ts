@@ -1,28 +1,9 @@
 // Keeping a store in memory for a while, over values set for that while.
 
-import { setOwn } from '@weasel-js/registry';
-import { isPrefScope, repairPrefValue, type PrefSelection } from '@weasel-js/prefs-schema';
+import type { PrefSelection } from '@weasel-js/prefs-schema';
 import type { OpenedLayers } from './layeredSource';
-import { readSelectorsOf, writtenSelectorsOf } from './selectors';
+import { applyPreferencePatch } from './patchWrites';
 import type { Snapshot, Snapshots, SnapshotSource } from './snapshot';
-
-/** The writes setting `values`, by leaf path, over what a store holds: each lands where a read under the selectors
- *  among them finds it, whatever order they come in. A path that names no leaf is left out. */
-export function heldWrites(source: SnapshotSource, values: Readonly<Record<string, unknown>>): [path: string, value: unknown, at: PrefSelection][] {
-  const selectors = readSelectorsOf(source);
-  const at: Record<string, string> = {};
-  const writes = Object.entries(values).flatMap(([path, value]) => {
-    const leaf = source.leaves.get(path);
-    if (!leaf) return [];
-    // A whole scope replaces what is held under any selection. A selector's own value settles what is split by it.
-    if (isPrefScope(value)) return [{ path, value, rank: 0 }];
-    if (!selectors.has(path)) return [{ path, value, rank: 3 }];
-    const option = repairPrefValue(leaf, value, source.validators);
-    if (typeof option === 'string') setOwn(at, path, option);
-    return [{ path, value, rank: writtenSelectorsOf(source, leaf).length === 0 ? 1 : 2 }];
-  });
-  return writes.sort((a, b) => a.rank - b.rank).map(({ path, value }) => [path, value, at]);
-}
 
 /** What a store's holds are made over. */
 export interface HoldsSource {
@@ -58,7 +39,7 @@ export function storeHolds({ source, opened, snapshots, write, batch, tell, isCl
         batch(() => {
           holding = mine;
           swapped(opened.hold);
-          for (const [path, value, at] of heldWrites(source, values)) write(path, value, at);
+          applyPreferencePatch(source, Object.entries(values), (path) => snapshots.current().byPath.get(path), write);
         });
       } catch (error) {
         if (holding === mine) {

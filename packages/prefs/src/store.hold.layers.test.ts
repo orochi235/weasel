@@ -150,3 +150,15 @@ describe('holding values in a store of several layers', () => {
     expect([store.get('n'), store.get('m')]).toEqual([0, 0]);
   });
 });
+
+it('holds dependent values under the selector that the store can read', () => {
+  const store = openPrefsSync(group({
+    mode: { ...MODE, layers: ['project'] },
+    gap: number({ scopes: [{ selector: 'mode' }] }),
+  }), { layers: [{ name: 'user', storage: testStorage().storage }] });
+  const before = store.get('mode');
+  const release = store.hold({ mode: before === 'dark' ? 'light' : 'dark', gap: 10 });
+  expect(store.get('mode')).toBe(before);
+  expect(store.get('gap')).toBe(10);
+  release();
+});
