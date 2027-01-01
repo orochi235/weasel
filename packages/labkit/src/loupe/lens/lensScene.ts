@@ -224,8 +224,9 @@ export function lensShapeOf<C>(
 export function setLensOps<C>(
   scene: LensScene<C>,
   lensId: string,
-  patch: Partial<Omit<LensSettings<C>, 'aim'>>,
+  patch: Partial<Omit<LensSettings<C>, 'aim'>> & { aim?: never },
 ): Op[] {
+  if (Object.hasOwn(patch, 'aim')) throw new TypeError('Use setAimOps to change the lens aim.');
   const from = bodyOf(scene, lensId);
   if (from === null) return [];
   const ids = idsFor(lensId);
