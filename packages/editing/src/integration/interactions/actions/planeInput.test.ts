@@ -564,6 +564,32 @@ describe('a parallax drag under a moving camera', () => {
     expect(b).toHaveLength(3);
   });
 
+  it('keeps the parallax in force for samples before and after the drag starts', () => {
+    const { seen, invoker } = recording(true);
+    const scene = sky();
+    const press = { x: 110, y: 60 };
+    const before = { x: 115, y: 60 };
+    const after = { x: 120, y: 60 };
+    const later = { x: 130, y: 60 };
+    const changed = { pan: 1, zoom: 0 };
+    const d = driven(scene, invoker, { now: CAMERA }, press);
+    scene.setLayerParallax('sky', changed);
+    d.sample(before);
+    d.start();
+    d.sample(after);
+    d.move(after);
+    scene.setLayerParallax('sky', undefined);
+    d.sample(later);
+    d.move(later);
+    expect(seen[2]!.ctx.drag!.start).toEqual(inSky(CAMERA, press));
+    expect(seen[2]!.ctx.drag!.points).toEqual([
+      inSky(CAMERA, press),
+      toPlane(planeMap(CAMERA, changed), before),
+      toPlane(planeMap(CAMERA, changed), after),
+      later,
+    ]);
+  });
+
   it('goes on from the cameras a passing watch kept when it takes a drag over', () => {
     const passer = recording(true);
     const camera = { now: CAMERA };
@@ -630,8 +656,8 @@ describe('a layer that gains parallax under a held drag', () => {
     expect(seen[1]!.drag!.delta).toEqual({ x: 5, y: 0 });
     scene.setLayerParallax('sky', SKY);
     handle.onMove!(ctxOf(scene, { x: 110, y: 60 }, { x: 120, y: 60 }));
-    // 10 camera units right of the press is 20 in the 2x sky.
-    expect(seen[2]!.drag!.delta).toEqual({ x: 20, y: 0 });
+    expect(seen[2]!.drag!.start).toEqual({ x: 110, y: 60 });
+    expect(seen[2]!.drag!.delta).toEqual({ x: 30, y: 60 });
   });
 });
 
