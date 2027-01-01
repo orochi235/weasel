@@ -7,12 +7,12 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 
 const SQUARE = 'M0 -0.5L0.5 -0.5L0.5 0L0 0Z';
 
-function extent(stroke: Stroke, scale = 100, transform: GlMat3 = mat3.identity()): [number, number, number, number] {
+function extent(stroke: Stroke, scale = 100, transform: GlMat3 = mat3.identity(), rotate = 0): [number, number, number, number] {
   const group = {
     family: 'squares', weight: 400, style: 'normal', synthetic: { bold: false, italic: false },
     source: 'outline', page: 0, fill: null, quadData: [], quads: [],
     stroke: { paint: { kind: 'solid', color: '#000' }, ...stroke },
-    glyphs: [{ d: SQUARE, key: `stroke-lengths-${scale}`, x: 0, baselineY: 0, scale }],
+    glyphs: [{ d: SQUARE, key: `stroke-lengths-${scale}`, x: 0, baselineY: 0, scale, rotate }],
   } as unknown as LaidOutGroup;
   const mesh = outlineGroupStrokeMesh(group, 0, 0, transform)!;
   const xs: number[] = [], ys: number[] = [];
@@ -45,6 +45,15 @@ describe('glyph outline stroke lengths', () => {
       extent({ width: { px: 2 }, align, trim: { end: { length: 25 } } }, 100, stretch)[1];
     expect(trimmed('center')).toBeCloseTo(25, 1);
     expect(trimmed('inner')).toBeCloseTo(25, 1);
+  });
+
+  it.each([4, { px: 4 }])('keeps the authored nib direction for a rotated glyph at width %j', (width) => {
+    for (const align of ['center', 'outer'] as const) {
+      const stroke = { width, align, nib: { angle: 0, ratio: 0.25 } };
+      const upright = extent(stroke);
+      const turned = extent(stroke, 100, mat3.identity(), 90);
+      expect(turned).toEqual([upright[0], upright[1], upright[2] + 50, upright[3] + 50]);
+    }
   });
 
   it('reads a trim edge given as a length in world units', () => {
