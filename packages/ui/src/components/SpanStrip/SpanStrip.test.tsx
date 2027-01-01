@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { Disabled, ReadOnly } from '../Disabled';
 import { SpanStrip } from './SpanStrip';
 import { SpanStrips, rulerTicks } from './SpanStrips';
 import { atFraction, msAtFraction, placeSpans, spanAt, spokenAt, stripWindow, type SpanStripSpan } from './spanLayout';
@@ -268,6 +269,34 @@ describe('SpanStrip', () => {
     slider.getBoundingClientRect = rect;
     fireEvent.pointerDown(slider, { clientX: 100, pointerId: 2 });
     expect(onSeek).toHaveBeenLastCalledWith(500, true);
+  });
+
+  it.each([
+    { source: 'prop', kind: 'disabled', attr: 'aria-disabled' },
+    { source: 'prop', kind: 'readOnly', attr: 'aria-readonly' },
+    { source: 'scope', kind: 'disabled', attr: 'aria-disabled' },
+    { source: 'scope', kind: 'readOnly', attr: 'aria-readonly' },
+  ] as const)('refuses seeking when held by $kind $source', ({ source, kind, attr }) => {
+    const onSeek = vi.fn();
+    const Scope = kind === 'disabled' ? Disabled : ReadOnly;
+    const strip = (held: boolean) => (
+      <Scope when={source === 'scope' && held}>
+        <SpanStrip spans={SPANS} at={450} aria-label="lane" onSeek={onSeek} {...{ [kind]: source === 'prop' && held }} />
+      </Scope>
+    );
+    const { rerender } = render(strip(false));
+    let slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 22, right: 200, bottom: 22, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+    expect(onSeek.mock.calls).toEqual([[500, true]]);
+    rerender(strip(true));
+    slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute(attr, 'true');
+    expect(slider).not.toHaveAttribute('data-seekable');
+    fireEvent.pointerUp(slider, { clientX: 150, pointerId: 1 });
+    fireEvent.pointerDown(slider, { clientX: 150, pointerId: 2 });
+    fireEvent.keyDown(slider, { key: 'Home' });
+    expect(onSeek.mock.calls).toEqual([[500, true], [450, false]]);
   });
 
   it('seeks only on a primary-button press', () => {
