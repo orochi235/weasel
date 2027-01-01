@@ -79,8 +79,10 @@ export function shapeOf(locale: string, fields: Intl.DateTimeFormatOptions, time
     for (const [i, { field, as }] of groups.entries()) {
       const run = m[i + 1]!;
       const n = as === 'word' ? undefined : /^\d+$/.test(run) ? Number(run) : spellings.get(wordKey(run));
-      if (field === 'fractionalSecond' && as === 'number') numbers.set(field, Number(run.slice(0, 3).padEnd(3, '0')));
-      else if (n !== undefined) numbers.set(field, n);
+      if (field === 'fractionalSecond' && as === 'number') {
+        if (/[1-9]/.test(run.slice(3))) return undefined;
+        numbers.set(field, Number(run.slice(0, 3).padEnd(3, '0')));
+      } else if (n !== undefined) numbers.set(field, n);
       else words.set(field, wordKey(run));
     }
     return { numbers, words };

@@ -48,6 +48,13 @@ describe('an instant read in its locale\'s own form', () => {
     expect(present(tag(value, display, 'ms'), undefined, en).text).toBe(text);
   });
 
+  it('rejects excess nonzero fraction digits in localized text', () => {
+    const display = instant({ timeZone: 'UTC', fields: { second: 'numeric', fractionalSecondDigits: 3 } });
+    const text = present(tag(123, display, 'ms'), undefined, en).text;
+    expect(parseAs(text.replace('123', '1239'), display, en)).toBeNaN();
+    expect(parseAs(text.replace('123', '1230'), display, en)).toBe(123);
+  });
+
   it('holds only an hour the clock has', () => {
     expect(read('Nov 26, 2026, 02:32 pm', medium)).toBe('2026-11-26T14:32Z');
     expect(read('Nov 26, 2026, 12:32 AM', medium)).toBe('2026-11-26T00:32Z');
