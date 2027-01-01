@@ -12697,3 +12697,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2647): Bridge attributes follow stylesheet mount order. Updating an
   older bridge leaves a newer bridge's claim in effect, including for a name the older bridge starts setting after
   mount. Writes taking precedence was the alternative (prefs.css-defaults D13).
+## Preference scope resets
+
+- 2027-01-01 (the ruling's direction): A scoped reset can create an absent outer option to restore a nested default.
+  Other options in that branch keep the value they previously followed (prefs.scope-reset D16).
+- 2027-01-01 (the ruling's direction): A cascade reaches descendants through every option of an unnamed outer selector,
+  whichever selector the saved value splits by first (prefs.scope-reset D28).
+- 2027-01-01 (the ruling's direction): A read-only preference layer keeps following storage after a writer sharing
+  its cache stops persisting. It then reads the stored records through its own subscription (prefs.migrate-open D37).

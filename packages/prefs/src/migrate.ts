@@ -22,7 +22,7 @@ export type { PrefsMigration };
 export function runPrefsMigrations(
   cache: OwnedRecordCache,
   migrations: readonly PrefsMigration[],
-  { stampAll = true }: { stampAll?: boolean } = {},
+  { stampAll = true, onStop }: { stampAll?: boolean; onStop?: () => void } = {},
 ): boolean {
   const target = migrations.length;
   const raw = cache.get(VERSION_RECORD);
@@ -31,6 +31,7 @@ export function runPrefsMigrations(
       `[prefs] "${cache.prefix}" has an unreadable ${VERSION_RECORD} (${JSON.stringify(raw)}); opening read-only`,
     );
     cache.stopWriting();
+    onStop?.();
     return false;
   }
   const stored = cache.has(VERSION_RECORD) ? (raw as number) : 0;
@@ -40,6 +41,7 @@ export function runPrefsMigrations(
       `[prefs] "${cache.prefix}" was written at version ${found.newest}, newer than this build's ${target}; opening read-only`,
     );
     cache.stopWriting();
+    onStop?.();
     return false;
   }
   if (!cache.writable) return false;
@@ -51,6 +53,7 @@ export function runPrefsMigrations(
       result.error,
     );
     cache.stopWriting();
+    onStop?.();
     return false;
   }
   const changes = stored === target ? result.changes : [...result.changes, [VERSION_RECORD, target] as const];
@@ -73,6 +76,7 @@ export function runPrefsMigrations(
 export function watchPrefsVersion(
   cache: OwnedRecordCache,
   migrations: readonly PrefsMigration[],
+  onStop?: () => void,
 ): () => void {
   const target = migrations.length;
   // Once this cache has held a version, the records it holds are this
@@ -82,7 +86,8 @@ export function watchPrefsVersion(
   const migrate = (): void => {
     const cleared = versioned && !cache.has(VERSION_RECORD);
     if (cleared) cache.set(VERSION_RECORD, target);
-    else if (!runPrefsMigrations(cache, migrations, { stampAll: false })) return;
+    const changed = runPrefsMigrations(cache, migrations, { stampAll: false, onStop });
+    if (!cache.writable || (!cleared && !changed)) return;
     versioned = true;
     void cache.flush();
   };
@@ -93,33 +98,33 @@ export function watchPrefsVersion(
     // Sent at once: a list without the stored ones may be on its way.
     if (settleLateLocks(cache, target)) void cache.flush();
   });
-  const heard = (version: unknown): void => {
-    if (!isVersion(version)) {
+  const canAccept = (changes: [string, unknown][]): boolean => {
+    const version = changes.find(([name, value]) => name === VERSION_RECORD && value !== undefined)?.[1];
+    const newest = findRecords(changes, target, target).newest;
+    if (version !== undefined && !isVersion(version)) {
       console.warn(
         `[prefs] "${cache.prefix}" has an unreadable ${VERSION_RECORD} (${JSON.stringify(version)}) from another writer; no longer persisting`,
       );
-      cache.stopWriting();
-    } else if (version > target) {
+    } else {
+      const at = Math.max(version ?? target, newest);
+      if (at <= target) return true;
       console.warn(
-        `[prefs] "${cache.prefix}" was migrated to version ${version} by another writer; this build knows ${target}; no longer persisting`,
+        `[prefs] "${cache.prefix}" was migrated to version ${at} by another writer; this build knows ${target}; no longer persisting`,
       );
-      cache.stopWriting();
     }
+    cache.stopWriting();
+    onStop?.();
+    return false;
   };
-  // A newer version counts even where this cache kept its own write over it.
   const stopOverruled = cache.onOverruled((changes) => {
+    if (!canAccept(changes)) return;
     for (const [name, value] of changes) {
-      if (value === undefined) continue;
-      if (name === VERSION_RECORD) heard(value);
-      else if (name === LOCKS_RECORD) foundLateLocks(cache, value, migrations);
+      if (name === LOCKS_RECORD && value !== undefined) foundLateLocks(cache, value, migrations);
     }
   });
   const stopChanges = cache.subscribe((changes) => {
     const remote = changes.filter((change) => change.origin === 'remote');
-    for (const change of remote) {
-      if (change.name === VERSION_RECORD && change.value !== undefined) heard(change.value);
-    }
-    if (remote.length > 0 && cache.writable) migrate();
+    if (remote.length > 0 && cache.writable && canAccept(remote.map(({ name, value }) => [name, value]))) migrate();
     versioned ||= cache.has(VERSION_RECORD);
   });
   return () => {

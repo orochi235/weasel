@@ -6,7 +6,7 @@
 import type { GesturePreviewSource } from '../frame/gestureBounds';
 
 /** The ids `source` previews on this lookup. */
-function previewedBy(source: GesturePreviewSource): ReadonlySet<string> | null {
+export function previewedBy(source: GesturePreviewSource): ReadonlySet<string> | null {
   const ids = source.previewIds?.();
   if (!ids) return null;
   return ids instanceof Set ? ids : new Set(ids);
@@ -49,7 +49,13 @@ export function previewLookup(
   sources: readonly GesturePreviewSource[],
   readData: (source: GesturePreviewSource, id: string) => unknown = dataOf,
 ): PreviewLookup {
-  const owners = sources.map((s) => [s, previewedBy(s)] as const);
+  return previewLookupFor(sources.map((s) => [s, previewedBy(s)] as const), readData);
+}
+
+export function previewLookupFor(
+  owners: readonly (readonly [GesturePreviewSource, ReadonlySet<string> | null])[],
+  readData: (source: GesturePreviewSource, id: string) => unknown = dataOf,
+): PreviewLookup {
   return {
     pose: (id) => firstOwned(owners, id, poseOf, posed, null),
     data: (id) => firstOwned(owners, id, readData, given, undefined),

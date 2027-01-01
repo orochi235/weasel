@@ -7,7 +7,7 @@ import { isHandEdited, openHandEdited } from './handEdited';
 import type { OpenedSource } from './layers';
 import { runPrefsMigrations, watchPrefsVersion } from './migrate';
 import type { PrefsMigration } from './migrated';
-import { migratedView } from './readOnlyCaches';
+import { migratedView, type MigratedView } from './readOnlyCaches';
 
 /** What storage a cache is open on, and how. */
 export interface CacheRequest {
@@ -44,6 +44,9 @@ interface Entry {
   /** What those who let go of it asked to have called once nothing is left to send. */
   drained: (() => void)[];
   stopWatch?: () => void;
+  stopped?: boolean;
+  readers: Set<MigratedView>;
+  readCache?: OwnedRecordCache;
 }
 
 const canListNow = (storage: StorageAdapter): storage is SyncStorageAdapter => storage.listSync !== undefined;
@@ -73,6 +76,7 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
     if (byPrefix?.size === 0) byStorage.delete(storage);
     entry.stopWatch?.();
     entry.stopWatch = undefined;
+    void entry.readCache?.close();
     void entry.cache.close();
   };
   /** The entry for `asked`, opened where there is none: with `now`, read on return where its storage can be. */
@@ -92,9 +96,23 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
     const openOn = (from: StorageAdapter): OwnedRecordCache =>
       (now && canListNow(from) ? openRecordsSync({ storage: from, prefix }, onWritesDrained) : openRecordsUnread({ storage: from, prefix }, onWritesDrained));
     const cache = isHandEdited(storage) ? openHandEdited(storage, { prefix, layer: name ?? prefix, migrations, open: openOn }) : openOn(storage);
-    const entry: Entry = { cache, holders: 0, writers: 0, drained: [] };
+    const entry: Entry = { cache, holders: 0, writers: 0, drained: [], readers: new Set() };
     byPrefix.set(prefix, entry);
     return { entry, isNew: true };
+  };
+
+  const readerFor = (entry: Entry, { storage, prefix }: CacheRequest): OwnedRecordCache => {
+    if (!entry.stopped) return entry.cache;
+    return entry.readCache ??= canListNow(storage) ? openRecordsSync({ storage, prefix }) : openRecordsUnread({ storage, prefix });
+  };
+
+  const stopWriter = (entry: Entry, asked: CacheRequest): void => {
+    if (entry.stopped) return;
+    entry.stopped = true;
+    entry.stopWatch?.();
+    if (entry.readers.size === 0) return;
+    const reader = readerFor(entry, asked);
+    for (const view of entry.readers) view.follow(reader);
   };
 
   return {
@@ -117,15 +135,22 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
       try {
         let migrated = false;
         const isEdited = isHandEdited(asked.storage);
-        if (isWriter && !isEdited && !entry.stopWatch) {
+        if (isWriter && !isEdited && !entry.stopWatch && !entry.stopped) {
           // Watched before migrations run, so that a peer's version bump during the open's own flush is heard, and unread
           // too: a late read reports its records' version the same way.
-          entry.stopWatch = watchPrefsVersion(cache, migrations);
-          migrated = runPrefsMigrations(cache, migrations);
+          const onStop = () => stopWriter(entry, asked);
+          entry.stopWatch = watchPrefsVersion(cache, migrations, onStop);
+          migrated = runPrefsMigrations(cache, migrations, { onStop });
         }
-        const view = isWriter ? cache : isEdited ? onlyRead(cache) : migratedView(cache, migrations);
+        const reader = isWriter || isEdited ? undefined : migratedView(readerFor(entry, asked), migrations);
+        if (reader) entry.readers.add(reader);
+        const view = reader ?? (isWriter ? cache : onlyRead(cache));
         const stop: OpenedSource['stop'] = (drained) => {
           if (!isWriter) void view.close();
+          if (reader && entry.readers.delete(reader) && entry.readers.size === 0) {
+            void entry.readCache?.close();
+            entry.readCache = undefined;
+          }
           letGo(drained);
         };
         return { cache: areLent ? lent(view, stop) : view, stop, migrated };

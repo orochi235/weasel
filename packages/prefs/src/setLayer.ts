@@ -2,7 +2,7 @@
 // the layers a store has: reading them, and sending what was written to them,
 // those it has left behind included.
 
-import { createEmitter, createKeyedEmitter } from '@weasel-js/registry';
+import { createEmitter, createKeyedEmitter, type Emitter } from '@weasel-js/registry';
 import { emptyLayer, isFixedSource, type LayerCache, type LayerState, type PrefCacheLayers, type PrefLayerSource, type StoreCache } from './layers';
 import type { OpenedLayers } from './layeredSource';
 import type { Snapshot, Snapshots } from './snapshot';
@@ -28,16 +28,97 @@ export interface LayerReplacing extends Pick<StoreCache, 'read' | 'whenRead' | '
 const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boolean =>
   a !== undefined && 'storage' in a && 'storage' in b && a.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
 
+function followRead<T>(promise: Promise<T>, wait: { hear?: (result: T) => void; fail?: (error: unknown) => void }): void {
+  void promise.then((result) => wait.hear?.(result), (error: unknown) => wait.fail?.(error));
+}
+
+interface LayersWaitedFor {
+  stored: OpenedLayers['stored'];
+  afterReplace: Emitter['subscribe'];
+  /** Hear the store close, with the detached cache it reads from then on. */
+  onEnd: Emitter<[detached: StoreCache]>['subscribe'];
+  isClosed: () => boolean;
+}
+
+/** What `answer` makes of what `ask` answers of each layer there is by the time all have: one replaced is waited for no
+ *  more, and the one in its place is. Once the store closes, what `ask` answers of its detached cache. */
+function waitForLayers<T>(
+  { stored, afterReplace, onEnd, isClosed }: LayersWaitedFor, ask: (cache: StoreCache) => Promise<T>, answer: (results: T[]) => T,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    type Wait = { done: false; hear?: (result: T) => void; fail?: (error: unknown) => void } | { done: true; result: T };
+    const pending = new Map<LayerCache, Wait>();
+    const forget = (wait: Wait): void => {
+      if (!wait.done) {
+        delete wait.hear;
+        delete wait.fail;
+      }
+    };
+    const finish = (): void => {
+      stop();
+      stopEnd();
+      for (const wait of pending.values()) forget(wait);
+      pending.clear();
+    };
+    const settle = (): void => {
+      const results: T[] = [];
+      for (const wait of pending.values()) {
+        if (!wait.done) return;
+        results.push(wait.result);
+      }
+      finish();
+      resolve(answer(results));
+    };
+    let generation = 0;
+    const again = (): void => {
+      if (isClosed()) return;
+      const current = ++generation;
+      const caches = new Set(stored.map(({ cache }) => cache));
+      for (const [cache, wait] of pending) {
+        if (caches.has(cache)) continue;
+        forget(wait);
+        pending.delete(cache);
+      }
+      for (const cache of caches) {
+        if (pending.has(cache)) continue;
+        const wait: Extract<Wait, { done: false }> = {
+          done: false,
+          hear: (result) => {
+            forget(wait);
+            pending.set(cache, { done: true, result });
+            settle();
+          },
+          fail: (error) => {
+            finish();
+            reject(error);
+          },
+        };
+        pending.set(cache, wait);
+        followRead(ask(cache), wait);
+        if (isClosed() || current !== generation) return;
+      }
+      settle();
+    };
+    const stop = afterReplace(again);
+    const stopEnd = onEnd((detached) => {
+      finish();
+      resolve(ask(detached));
+    });
+    again();
+  });
+}
+
 export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
   /** The caches of replaced layers, each until it has nothing left to send. */
   const left = new Set<{ cache: LayerCache }>();
   /** Whether one of them was left with a write that will never land. */
   let isLost = false;
   /** What waits on layers that may be replaced before it is done. */
-  const askedAgain = createKeyedEmitter<undefined>();
+  const askedAgain = createEmitter();
   const replacing = createKeyedEmitter<undefined>();
   const ended = createEmitter<[detached: StoreCache]>();
-  let replaced = 0;
+  let notifying = false;
+  const waiting: LayersWaitedFor = { stored: opened.stored, afterReplace: askedAgain.subscribe, onEnd: ended.subscribe, isClosed };
 
   const leave = ({ cache, stop }: LayerState): void => {
     // An emptied layer was sent nothing.
@@ -50,34 +131,6 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
     }));
   };
   const allLanded = async (answers: Promise<boolean>[]): Promise<boolean> => (await Promise.all(answers)).every(Boolean) && !isLost;
-
-  /** What `ask` answers of the layers there are by the time it does: it is asked again whenever one is replaced. */
-  const ofLayersNow = <T>(ask: (cache: StoreCache) => Promise<T>): Promise<T> => new Promise((resolve, reject) => {
-    let isDone = false;
-    const finish = (): void => {
-      isDone = true;
-      stop();
-      stopEnded();
-    };
-    const again = (): void => {
-      const at = replaced;
-      ask(opened.storedNow()).then((answer) => {
-        if (at !== replaced || isDone) return;
-        finish();
-        resolve(answer);
-      }, (error: unknown) => {
-        if (at !== replaced || isDone) return;
-        finish();
-        reject(error);
-      });
-    };
-    const stop = open ? askedAgain.subscribe(undefined, again) : () => {};
-    const stopEnded = ended.subscribe((detached) => {
-      finish();
-      resolve(ask(detached));
-    });
-    again();
-  });
 
   /** Why the layer called `name` can't be replaced. */
   const refusalOf = (name: string): string | undefined => {
@@ -105,13 +158,24 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         return source ? isSameSource(has, source) : isEmpty;
       };
       if (isKept()) return;
-      replacing.emit(undefined);
+      if (!notifying) {
+        notifying = true;
+        try {
+          replacing.emit(undefined);
+        } finally {
+          notifying = false;
+        }
+      }
       // Whoever heard may have closed the store, or replaced the layer itself.
       if (isClosed() || isKept()) return;
       const was = opened.stored[index]!;
       // Nothing may have been read yet, and what the new source changes is told by comparing with this.
       const before = snapshots.current();
       const next: LayerState = source ? { ...open!(name, source), readOnly: isFixedSource(source), isEmpty: false, source } : emptyLayer();
+      if (isClosed()) {
+        next.stop?.();
+        return;
+      }
       const putBack = opened.replace(index, next);
       let changed: string[] | undefined;
       try {
@@ -122,13 +186,18 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         next.stop?.();
         throw error;
       }
+      if (isClosed()) {
+        putBack();
+        next.stop?.();
+        was.stop?.();
+        return;
+      }
       leave(was);
-      replaced++;
-      askedAgain.emit(undefined);
+      askedAgain.emit();
       if (changed) tell(changed, before);
     },
-    read: () => ofLayersNow((cache) => cache.read()),
-    whenRead: () => ofLayersNow((cache) => cache.whenRead()),
+    read: () => waitForLayers(waiting, (cache) => cache.read(), (results) => results.every(Boolean)),
+    whenRead: () => waitForLayers(waiting, (cache) => cache.whenRead(), () => undefined),
     flush: () => allLanded([opened.storedNow().flush(), ...[...left].map(({ cache }) => cache.flush())]),
     close: () => {
       const closing = [opened.storedNow().close(), ...[...left].map(({ cache }) => cache.close())];

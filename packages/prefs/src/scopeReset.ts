@@ -4,6 +4,7 @@
 
 import { getOwn } from '@weasel-js/registry';
 import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefChainOf, type PrefOverridesLookup, type PrefScope, type PrefSelection } from '@weasel-js/prefs-schema';
+import { proposes } from './repairedOverrides';
 import { PREF_NO_MEMBER, prefScopeSupplier, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 
 /** The options a reset reaches. */
@@ -75,6 +76,13 @@ export function givenMemberOf(given: unknown, by: string, option: string, overri
   return ownMemberOf(given, by, option);
 }
 
+/** A nested proposal supplied by a closed list. */
+export function nestedProposalOf(by: string, option: string, overridesOf: PrefOverridesLookup): unknown {
+  const list = overridesOf(by);
+  const proposed = proposes(list) ? getOwn(list, option) : undefined;
+  return isPrefScope(proposed) ? proposed : PREF_NO_MEMBER;
+}
+
 /** The options of `by` that `given` holds something for, as {@link givenMemberOf} has it. */
 function givenOptionsOf(given: unknown, by: string, overridesOf: PrefOverridesLookup): readonly string[] {
   if (!isPrefScope(given)) return proposalsOf(overridesOf, by);
@@ -122,6 +130,7 @@ interface Step {
   option: string;
   /** Whether that is an option below the one the caller named. */
   below: boolean;
+  descendantsOnly?: boolean;
 }
 
 const isOwn = (step: Step | undefined): boolean => step !== undefined && step.option !== PREF_ELSE;
@@ -174,7 +183,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
   const putBack = (node: unknown, from: unknown): unknown => (same(node, from) ? node : from);
 
   const walkValue = (node: unknown, from: unknown, path: readonly Step[]): unknown => {
-    if (belowOnly && !isBelowOne(path)) return node;
+    if ((belowOnly || path.some((step) => step.descendantsOnly)) && !isBelowOne(path)) return node;
     // A shared value may be split by any selector left. An option's own stands for all their options, and is split only
     // to hold apart one the caller named.
     const isOptions = path.some(isOwn);
@@ -188,18 +197,10 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     const split = withMember({ $by: by, $in }, PREF_ELSE, node);
     const next = walkScope(split, from, path);
     if (next === split) return node;
-    if (node === PREF_NO_MEMBER && !layer && unshared !== PREF_NO_MEMBER && proposals.length > 0) return withUnshared(next, by, proposals);
+    if (node === PREF_NO_MEMBER && !layer && unshared !== PREF_NO_MEMBER && proposals.length > 0) return withUnshared(next, by, proposals, askedOf(by), cascade.has(by), chainOf, unshared);
     // Left out where it holds no option apart. One that shares a split stays, since a value is read in the order it is split.
     const idle = isPrefScope(next) && Object.keys(next.$in).length === 0 && proposals.length === 0 && Object.hasOwn(next, PREF_ELSE);
     return idle && !isPrefScope(next[PREF_ELSE]) ? next[PREF_ELSE] : next;
-  };
-
-  /** `next`, made by the reset where nothing was shared, with what each of `proposals` out of its reach read until then. */
-  const withUnshared = (next: unknown, by: string, proposals: readonly string[]): unknown => {
-    if (!isPrefScope(next) || next.$by !== by) return next;
-    const asked = askedOf(by);
-    const isReached = (option: string): boolean => option === asked || (cascade.has(by) && isBelow(chainOf, by, option, asked));
-    return proposals.filter((option) => !Object.hasOwn(next.$in, option) && !isReached(option)).reduce((out, option) => withMember(out, option, unshared), next);
   };
 
   const walkScope = (scope: PrefScope, from: unknown, path: readonly Step[]): unknown => {
@@ -208,18 +209,36 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     // No write makes a value for an option of a selector the pref no longer declares, so it is the one read there.
     const target = selectors.includes(by) ? askedOf(by) : supplierIn(scope, askedOf(by));
     let out = scope;
-    const visit = (option: string, below: boolean): void => {
+    const visit = (option: string, below: boolean, descendantsOnly = false): void => {
       const was = ownMemberOf(scope, by, option);
-      const next = walk(was, givenMemberOf(from, by, option, overridesOf), [...path, { by, option, below }]);
+      const nextPath = [...path, { by, option, below, descendantsOnly }];
+      const given = givenMemberOf(from, by, option, overridesOf);
+      const proposal = !layer && given === PREF_NO_MEMBER ? nestedProposalOf(by, option, overridesOf) : PREF_NO_MEMBER;
+      const missing = !layer && !belowOnly && was === PREF_NO_MEMBER && option !== PREF_ELSE;
+      const partial = (proposal !== PREF_NO_MEMBER || (missing && given !== PREF_NO_MEMBER))
+        && selectors.some((selector) => isApart(selector) && !nextPath.some((step) => step.by === selector));
+      const resetTo = partial && given === PREF_NO_MEMBER ? proposal : given;
+      const base = missing && partial && resetTo !== PREF_NO_MEMBER
+        ? prefScopeSupplier(scope, option, overridesOf, chainOf).value
+        : was;
+      const restored = walk(base, resetTo, nextPath);
+      if (base !== was && restored === base) return;
+      const next = partial && proposal !== PREF_NO_MEMBER && same(restored, proposal) ? PREF_NO_MEMBER : restored;
       if (next !== was) out = withMember(out, option, next);
     };
     if (canHold(by, target)) visit(target, false);
-    if (isWhole || cascade.has(by)) {
+    const across = cascade.size > 0 && !named.has(by) && !isWhole;
+    if (isWhole || cascade.has(by) || across) {
       const top = selectors.includes(by) ? target : askedOf(by);
-      for (const option of new Set([...Object.keys(scope.$in), ...givenOptionsOf(from, by, overridesOf), PREF_ELSE])) {
-        if (option !== target && canHold(by, option) && (isWhole || isBelow(chainOf, by, option, top))) visit(option, option !== PREF_ELSE);
+      const options = new Set([...Object.keys(scope.$in), ...givenOptionsOf(from, by, overridesOf), PREF_ELSE]);
+      for (const option of options) {
+        if (across && ownMemberOf(scope, by, option) === PREF_NO_MEMBER) continue;
+        if (option !== target && canHold(by, option) && (across || isWhole || isBelow(chainOf, by, option, top))) {
+          visit(option, !across && option !== PREF_ELSE, across);
+        }
       }
     }
+    if (out === scope && path.some((step) => step.descendantsOnly)) return out;
     if (!isLeftEmpty(out, from, path, target)) return out;
     const left = heldApart(scope, from, path);
     return same(left, scope) ? scope : left;
@@ -237,20 +256,40 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
   /** Whether `scope`, what is left of a split, holds nothing, where its option would read the default rather than follow
    *  again, or hold what the schema gives it. */
   const isLeftEmpty = (scope: PrefScope, from: unknown, path: readonly Step[], target: string): boolean => {
-    if (layer) return path.length > 0 && !layer.holds(scope);
-    if (isBelowOne(path)) return isHollow(scope);
+    if (layer) return path.length > 0 && !hasStoredMember(scope);
+    if (isBelowOne(path)) return isHollow(scope, isApart, overridesOf);
     if (from !== PREF_NO_MEMBER) return false;
-    const isEmpty = !Object.keys(scope.$in).some((option) => canHold(scope.$by, option)) && !Object.hasOwn(scope, PREF_ELSE);
+    const isEmpty = Object.keys(scope.$in).length === 0 && !Object.hasOwn(scope, PREF_ELSE);
     return isEmpty && isOwn(path.at(-1)) && target === PREF_ELSE && [...path, { by: scope.$by }].some(({ by }) => named.has(by))
       && !unmet(path).some((by) => by !== scope.$by && isApart(by));
   };
 
-  /** Whether `node` holds nothing, and no list proposes a value for the options out of reach. */
-  const isHollow = (node: unknown): boolean =>
-    node === PREF_NO_MEMBER || (isPrefScope(node) && !(isApart(node.$by) && proposalsOf(overridesOf, node.$by).length > 0)
-      && [...Object.keys(node.$in).filter((option) => canHold(node.$by, option)), PREF_ELSE].every((option) => isHollow(ownMemberOf(node, node.$by, option))));
-
   return walk(held, given, []);
+}
+
+/** What the unvisited options previously read when nothing was shared. */
+function withUnshared(
+  next: unknown, by: string, proposals: readonly string[], asked: string, cascade: boolean, chainOf: PrefChainOf | undefined, value: unknown,
+): unknown {
+  if (!isPrefScope(next) || next.$by !== by) return next;
+  const isReached = (option: string): boolean => option === asked || (cascade && isBelow(chainOf, by, option, asked));
+  return proposals.filter((option) => !Object.hasOwn(next.$in, option) && !isReached(option)).reduce((out, option) => withMember(out, option, value), next);
+}
+
+/** Whether there is nothing stored or proposed for the options outside the reset. */
+function isHollow(node: unknown, isApart: (by: string) => boolean, overridesOf: PrefOverridesLookup): boolean {
+  if (node === PREF_NO_MEMBER) return true;
+  if (!isPrefScope(node) || (isApart(node.$by) && proposalsOf(overridesOf, node.$by).length > 0)) return false;
+  return [...Object.values(node.$in), ownMemberOf(node, node.$by, PREF_ELSE)]
+    .every((member) => isHollow(member, isApart, overridesOf));
+}
+
+/** A saved option can outlive its schema and become readable again later. */
+export function hasStoredMember(held: unknown): boolean {
+  if (held === PREF_NO_MEMBER) return false;
+  if (!isPrefScope(held)) return true;
+  return (Object.hasOwn(held, PREF_ELSE) && hasStoredMember(held[PREF_ELSE]))
+    || Object.values(held.$in).some(hasStoredMember);
 }
 
 /** `held` with each scope that no option splits, and no list proposes a value for, read as what it shares: two values

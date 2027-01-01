@@ -252,7 +252,7 @@ export function readAfterReset(w: World, held: unknown, given: unknown, full: Pr
     // A split that holds nothing goes with any reset that reaches it, and its option follows again.
     if (hollow) return undefined;
     // The value here stands for more options than the one named, so all it can do is hold that one apart.
-    if (isOwn && v === undefined) return now.value;
+    if (isOwn && v === undefined) return w.defaultScope ? undefined : now.value;
     if (w.defaultScope && finer.length > 1) return undefined;
     // Split by the first, and that option's value only by those named.
     const splits = finer.filter(({ by }, i) => i === 0 || named.includes(by));

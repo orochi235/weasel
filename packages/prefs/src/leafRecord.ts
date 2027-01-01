@@ -1,8 +1,9 @@
-import { isPlainObject } from '@weasel-js/registry';
-import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { isPrefScope, PREF_ELSE, prefOverrideOptions, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
 import { prefIsClearable, prefOverridesLookup, prefStoredDefault, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
 import { holdersOf, knownSelectorsOf, type SelectorSource } from './selectors';
+import { hasStoredMember } from './scopeReset';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 
 /** What a leaf's record says of it: nothing stored, auto, pinned empty, or pinned at `value`, unrepaired, a scope
@@ -42,8 +43,29 @@ export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Reado
 
 /** `scope` as the leaf reads it, its values as they are: `undefined` for one split by a selector `source` lacks, or by
  *  one twice, and without a member of an option or a group its selector lacks or its closed list leaves out. */
-export const readableScope = (source: SelectorSource, leaf: PrefLeaf, scope: unknown): unknown =>
-  repairScope(scope, knownSelectorsOf(source), (path) => holdersOf(source, path), (member) => member, prefOverridesLookup(leaf));
+export function readableScope(source: SelectorSource, leaf: PrefLeaf, scope: unknown, followSaved = false): unknown {
+  const overrides = prefOverridesLookup(leaf);
+  const read = repairScope(scope, knownSelectorsOf(source), (path) => holdersOf(source, path), (member) => member, overrides);
+  if (!followSaved) return read;
+  const follow = (stored: unknown, value: unknown, root = false): unknown => {
+    if (!isPrefScope(stored) || !isPrefScope(value)) return value;
+    const entries: [string, unknown][] = [];
+    for (const [option, member] of Object.entries(value.$in)) {
+      const next = follow(getOwn(stored.$in, option), member);
+      if (next !== undefined || member === undefined) entries.push([option, next]);
+    }
+    const shared = follow(stored[PREF_ELSE], value[PREF_ELSE]);
+    const hasShared = Object.hasOwn(value, PREF_ELSE) && (shared !== undefined || value[PREF_ELSE] === undefined);
+    if (entries.length === Object.keys(value.$in).length && hasShared === Object.hasOwn(value, PREF_ELSE)
+      && Object.is(shared, value[PREF_ELSE]) && entries.every(([option, member]) => Object.is(member, getOwn(value.$in, option)))
+      && (hasShared || entries.length > 0 || !hasStoredMember(stored))) return value;
+    const list = overrides(value.$by);
+    if (!root && !hasShared && entries.length === 0 && (!list || Array.isArray(list) || prefOverrideOptions(list).length === 0)) return undefined;
+    const out = { $by: value.$by, $in: Object.fromEntries(entries) };
+    return hasShared ? { ...out, [PREF_ELSE]: shared } : out;
+  };
+  return follow(scope, read, true);
+}
 
 /** What `record` says of the leaf it is stored for, `undefined` being no record. A mark the leaf cannot hold, auto on
  *  one that does not opt in or empty on one that must hold a value, is nothing stored, and so is a scope it cannot read. */
@@ -53,6 +75,6 @@ export function leafRecordOf(source: SelectorSource, leaf: PrefLeaf, record: unk
   if (isEmptyRecord(record)) return { is: canPinEmpty(leaf) ? 'empty' : 'unset' };
   const value = recordValue(record);
   if (!isPrefScope(value)) return { is: 'value', value };
-  const read = readableScope(source, leaf, value);
+  const read = readableScope(source, leaf, value, true);
   return read === undefined ? { is: 'unset' } : { is: 'value', value: read };
 }

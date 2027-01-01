@@ -11,10 +11,11 @@ import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
 import { emptyMemberOf, leafRecordOf } from './leafRecord';
 import type { PrefsMigration } from './migrated';
 import { ownHeldOf, type OwnHeld, ownWrites, type OwnWritesSource } from './ownWrites';
+import { repairedOverridesOf } from './repairedOverrides';
 import { readValue } from './readAt';
 import { originOf, scopeGivenBy } from './scopeQueries';
 import { sameHeld } from './sameLeafValue';
-import { resetScope, sameScope, type ScopeReach } from './scopeReset';
+import { hasStoredMember, resetScope, sameScope, type ScopeReach } from './scopeReset';
 import { readStored, resolveSelection, type ScopeCascade, scopeReachOf, type Snapshot, type SnapshotSource, unsetHeldOf } from './snapshot';
 import { autoRecord, recordValue, stampRecord } from './stamp';
 import { editKey, type LeafWrite, type prefWrites, recordWrite, type RecordWrite } from './storeWrites';
@@ -97,7 +98,7 @@ export function storeResets({ source, cache, current, version, migrations, write
   const heldAfter = (now: Snapshot, path: string, { of }: ResetReach): AfterReset | undefined => {
     const leaf = leaves.get(path)!;
     const reach = now.auto.has(path) ? undefined : of(leaf);
-    return reach && afterReset(leaf, now.held.get(path), scopeGivenBy(source, leaf), reach);
+    return reach && afterReset(leaf, now.held.get(path), scopeGivenBy(source, leaf), { ...reach, overridesOf: repairedOverridesOf(leaf, source.validators) });
   };
 
   /** What a reset leaves the leaf storing, where its record is `record`. */
@@ -108,13 +109,13 @@ export function storeResets({ source, cache, current, version, migrations, write
     const stored = is === 'value' ? recordValue(record) : undefined;
     // Read whole before anything is written: the check of a kind the app registered may throw.
     if (isPrefScope(stored)) readStored(source, leaf, stored, () => PREF_NO_MEMBER);
-    return afterReset(leaf, stored, writes.unsetScope(leaf) ?? PREF_NO_MEMBER, reach);
+    return afterReset(leaf, stored, writes.unsetScope(leaf) ?? PREF_NO_MEMBER, { ...reach, overridesOf: writes.storedOverridesOf(leaf) });
   };
 
   /** What a reset leaves the leaf at `path` holding, read from what it leaves stored. */
   const readAfter = (path: string, leaf: PrefLeaf, { of }: ResetReach): AfterReset | undefined => {
     const left = storedAfter(leaf, cache.get(path), of(leaf));
-    return !left || left.unset || left.held === undefined ? left : { unset: false, held: readStored(source, leaf, left.held) };
+    return !left || left.unset || left.held === undefined ? left : { unset: false, held: readStored(source, leaf, left.held, undefined, true) };
   };
 
   return {
@@ -198,7 +199,7 @@ export function layerEdits({ index, layersNow, snapshots, layered, ...own }: Lay
     if (!reach || is === 'auto' || !layer.holds(held)) return undefined;
     const left = resetScope(held, PREF_NO_MEMBER, { ...reach, layer });
     if (left === held) return undefined;
-    if (!layer.holds(left)) return { left: PREF_NO_MEMBER };
+    if (!hasStoredMember(left)) return { left: PREF_NO_MEMBER };
     return { left: is === 'empty' ? mapScopeValues(left, () => emptyMemberOf(leaf)) : left };
   };
   const reachAt = (at: PrefSelection, cascade?: ScopeCascade): ResetReach => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** `weaselPrefsCss` loading a schema as the app does: through its plugins, and its packages. */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -94,6 +94,75 @@ describe('weaselPrefsCss in an app', () => {
     });
   });
 
+  it('uses client defines, environment flags, and hook context', async () => {
+    const plugin: Plugin = {
+      name: 'client-gap',
+      resolveId: (id) => id === 'virtual:client-gap' ? '\0client-gap' : undefined,
+      load(id) {
+        return id === '\0client-gap'
+          ? `export const gap = ${this.environment.name === 'client' && this.environment.config.consumer === 'client' ? 5 : 50};`
+          : undefined;
+      },
+    };
+    const app = appWith("import { gap } from 'virtual:client-gap';", 'import.meta.env.SSR ? 99 : gap + APP_GAP', [plugin]);
+    expect(await built({ ...app, ...{ define: { APP_GAP: 1 }, environments: { client: { define: { APP_GAP: 2 } } } } })).toContain('--gap:7');
+  });
+
+  it('uses app hooks to load and transform CommonJS dependencies', async () => {
+    write({ 'hooked.cjs': "module.exports = require('./hooked-inner.cjs') + STEP;", 'hooked-inner.cjs': 'module.exports = 1;' });
+    const plugin: Plugin = {
+      name: 'commonjs-gap',
+      load: (id) => id.endsWith('/hooked-inner.cjs') ? 'module.exports = STEP;' : undefined,
+      transform: (code, id) => id.endsWith('.cjs') ? code.replace('STEP', '4') : undefined,
+    };
+    expect(await built(appWith("import gap from './hooked.cjs';", 'gap', [plugin]))).toContain('--gap:8');
+  });
+
+  it.each([Object.freeze(new Error('frozen plugin failure')), null])('reports the original load failure for %s', async (error) => {
+    const plugin: Plugin = {
+      name: 'unloadable-gap',
+      resolveId: (id) => id === 'virtual:unloadable-gap' ? '\0unloadable-gap' : undefined,
+      load(id) {
+        if (id === '\0unloadable-gap') throw error;
+      },
+    };
+    await expect(built(appWith("import 'virtual:unloadable-gap';", '1', [plugin])))
+      .rejects.toThrow(error instanceof Error ? error.message : 'null');
+  });
+
+  it('discards a pending stylesheet when a virtual dependency changes during its load', async () => {
+    const dependency = 'gap-watched.txt';
+    write({ [dependency]: '3' });
+    let loaded = (): void => {};
+    let resume = (): void => {};
+    const started = new Promise<void>((resolve) => { loaded = resolve; });
+    const wait = new Promise<void>((resolve) => { resume = resolve; });
+    const plugin: Plugin = {
+      name: 'watched-gap',
+      resolveId: (id) => id === 'virtual:watched-gap' ? '\0watched-gap' : undefined,
+      async load(id) {
+        if (id !== '\0watched-gap') return undefined;
+        const file = join(root, dependency);
+        this.addWatchFile(file);
+        const value = readFileSync(file, 'utf8');
+        loaded();
+        await wait;
+        return `export const gap = ${value};`;
+      },
+    };
+    await inDev(appWith("import { gap } from 'virtual:watched-gap';", 'gap', [plugin]), async (load, change) => {
+      const pending = load();
+      await started;
+      try {
+        write({ [dependency]: '8' });
+        await change(dependency);
+      } finally {
+        resume();
+      }
+      expect(await pending).toContain('--gap: 8');
+    });
+  });
+
   it('runs a plugin where it applies to the client, and not one of another environment', async () => {
     write({ 'pad.gap': '300\n' });
     const only = (name: string, gap: number): Plugin => ({
@@ -160,7 +229,7 @@ describe('weaselPrefsCss in an app', () => {
     'recognizes module syntax in an untyped dependency: %s', async (code) => {
       const file = 'node_modules/async-pref/index.js';
       write({ 'node_modules/async-pref/package.json': '{}', [file]: code });
-      expect(await isCommonJs(join(root, file))).toBe(false);
+      expect(await isCommonJs(join(root, file), code)).toBe(false);
     },
   );
 

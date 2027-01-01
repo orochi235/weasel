@@ -35,33 +35,48 @@ type LoadingHook = NonNullable<Plugin['resolveId' | 'load' | 'transform']>;
 type HookHandler<H> = H extends { handler: infer Handler } ? Handler : H;
 type LoadingContext = ThisParameterType<HookHandler<LoadingHook>>;
 
-function clientHook<H extends LoadingHook>(hook: H | undefined, config: ResolvedConfig): H | undefined {
+type LoadingEnvironment = LoadingContext['environment'];
+
+/** `target`, with `own` in place of the properties it names. Every other method runs on `target` itself. */
+const withOwn = <T extends object>(target: T, own: Readonly<Record<string, unknown>>): T => new Proxy(target, {
+  get(from, key) {
+    if (typeof key === 'string' && Object.hasOwn(own, key)) return own[key];
+    const value: unknown = Reflect.get(from, key, from);
+    return typeof value === 'function' ? value.bind(from) : value;
+  },
+});
+
+/** Each environment as the client of `config`: one object for each, which a plugin may keep its state by. */
+function clientEnvironments(config: ResolvedConfig): (actual: LoadingEnvironment) => LoadingEnvironment {
+  const own = { name: 'client', config: { ...config, ...config.environments.client }, getTopLevelConfig: () => config };
+  const clients = new WeakMap<LoadingEnvironment, LoadingEnvironment>();
+  return (actual) => {
+    const client = clients.get(actual) ?? withOwn(actual, own);
+    clients.set(actual, client);
+    return client;
+  };
+}
+
+/** `error` as Vite can add to it: a copy where it is frozen, or no error at all. */
+function extensibleError(error: unknown): Error {
+  if (error instanceof Error && Object.isExtensible(error)) return error;
+  const issue = new Error(error instanceof Error ? error.message : String(error), { cause: error });
+  if (error instanceof Error) issue.stack = error.stack;
+  return issue;
+}
+
+/** `hook` run as the client's, its options being the argument at `optionsAt`. */
+function clientHook<H extends LoadingHook>(hook: H | undefined, clientOf: (actual: LoadingEnvironment) => LoadingEnvironment, optionsAt: 1 | 2): H | undefined {
   if (hook === undefined) return undefined;
   const handler = typeof hook === 'function' ? hook : hook.handler;
-  const clientConfig = { ...config, ...config.environments.client };
-  const wrapped = new Proxy(handler, {
-    apply(target, context: LoadingContext, args: unknown[]) {
-      const environment = new Proxy(context.environment, {
-        get(inline, key) {
-          if (key === 'name') return 'client';
-          if (key === 'config') return clientConfig;
-          if (key === 'getTopLevelConfig') return () => config;
-          const value: unknown = Reflect.get(inline, key, inline);
-          return typeof value === 'function' ? value.bind(inline) : value;
-        },
-      });
-      const client = new Proxy(context, {
-        get(inline, key) {
-          if (key === 'environment') return environment;
-          const value: unknown = Reflect.get(inline, key, inline);
-          return typeof value === 'function' ? value.bind(inline) : value;
-        },
-      });
-      const options = args.at(-1) as object | undefined;
-      args[args.length - 1] = { ...options, ssr: false };
-      return Reflect.apply(target, client, args);
-    },
-  });
+  const wrapped = async function (this: LoadingContext, ...args: unknown[]): Promise<unknown> {
+    args[optionsAt] = { ...(args[optionsAt] as object | undefined), ssr: false };
+    try {
+      return await (Reflect.apply(handler, withOwn(this, { environment: clientOf(this.environment) }), args) as unknown);
+    } catch (error) {
+      throw extensibleError(error);
+    }
+  };
   return (typeof hook === 'function' ? wrapped : { ...hook, handler: wrapped }) as H;
 }
 
@@ -73,6 +88,7 @@ export interface ClientPlugin {
 
 /** The loading hooks of the app's resolved client plugins, in Vite's order. */
 export function clientPlugins(config: ResolvedConfig, own: WeakSet<Plugin>): ClientPlugin[] {
+  const clientOf = clientEnvironments(config);
   return (config.environments.client?.plugins ?? []).flatMap((instance) => {
     const original = own.has(instance) ? instance : origins.get(instance);
     if (!original || !own.has(original)) return [];
@@ -82,9 +98,9 @@ export function clientPlugins(config: ResolvedConfig, own: WeakSet<Plugin>): Cli
       enforce,
       plugin: {
         name, enforce,
-        resolveId: clientHook(resolveId, config),
-        load: clientHook(load, config),
-        transform: clientHook(transform, config),
+        resolveId: clientHook(resolveId, clientOf, 2),
+        load: clientHook(load, clientOf, 1),
+        transform: clientHook(transform, clientOf, 2),
       },
     }];
   });

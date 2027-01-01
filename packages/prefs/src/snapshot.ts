@@ -59,9 +59,10 @@ export function readStored(
   leaf: PrefLeaf,
   stored: unknown,
   unreadable: () => unknown = () => prefStoredDefault(leaf),
+  followSaved = false,
 ): unknown {
   if (!isPrefScope(stored)) return repairPrefValue(leaf, stored, source.validators);
-  const read = readableScope(source, leaf, stored);
+  const read = readableScope(source, leaf, stored, followSaved);
   return read === undefined ? unreadable() : mapScopeValues(read, (member) => repairMember(leaf, member, source.validators));
 }
 
