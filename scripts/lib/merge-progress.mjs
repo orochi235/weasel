@@ -1,6 +1,7 @@
 const PLAN = /^onto: plan \d+\/(\d+) (\S+)$/;
 const PROGRESS = /^onto: progress (\d+)\/(\d+) (\S+)$/;
 const FAILED = /^onto: failed (\d+)\/(\d+) (\S+)$/;
+const FAIL = /^onto: fail ([^\t]+)/;
 const TALLY = /^onto: tests (\d+) passed (\d+) failed (\d+) skipped$/;
 
 /**
@@ -12,14 +13,15 @@ export const isRunTotal = (text) => [PLAN, PROGRESS, FAILED, TALLY].some((r) => 
 /**
  * Folds the onto progress lines of several vitest processes into the lines one process would have
  * printed. Each child's reporter states running totals, not increments, so passing their lines on
- * unchanged would have onto's bar jump between them; and onto keeps only the last `onto: tests`
- * line it sees, so a child's own tally would stand for the whole run.
+ * unchanged would have onto's bar jump between them; and onto adds up every `onto: tests` line in
+ * a log, and fails a job whose sum has a failure in it whatever the job exits with.
  *
- * `line(child, text)` returns the lines to print; `finish()` returns the tally, once every child
- * that ran a test has given one.
+ * `line(child, text)` returns the lines to print; `finish(settled)` returns the tally, once every child
+ * that ran a test has given one. It is asked for once, after any rerun: `settled` names the children whose
+ * every failure passed when run again, which count as passes, and onto is told to withdraw them.
  */
 export const mergeProgress = (children, expected = 0) => {
-  const state = Array.from({ length: children }, () => ({ total: 0, done: 0, failed: 0, tally: null }));
+  const state = Array.from({ length: children }, () => ({ total: 0, done: 0, failed: 0, tally: null, names: new Set() }));
   let label = 'tests';
   let total = 0;
   let done = -1;
@@ -47,15 +49,18 @@ export const mergeProgress = (children, expected = 0) => {
     return out;
   };
 
-  const finish = () => {
+  const finish = (settled = []) => {
     if (tallied) return [];
     const ran = state.filter((s) => s.tally);
     if (ran.length === 0) return [];
     tallied = true;
+    const again = state.filter((s, i) => s.tally && settled.includes(i));
+    for (const s of again) s.tally = { ...s.tally, passed: s.tally.passed + s.tally.failed, failed: 0 };
     const t = ran.reduce((a, s) => ({ passed: a.passed + s.tally.passed, failed: a.failed + s.tally.failed, skipped: a.skipped + s.tally.skipped }), { passed: 0, failed: 0, skipped: 0 });
     const exact = t.passed + t.failed + t.skipped;
-    const out = [`onto: plan 0/${exact} ${label}`, `onto: progress ${exact}/${exact} ${label}`];
-    if (t.failed > 0) out.push(`onto: failed ${t.failed}/${exact} ${label}`);
+    const out = again.flatMap((s) => [...s.names].map((name) => `onto: withdraw ${name}`));
+    out.push(`onto: plan 0/${exact} ${label}`, `onto: progress ${exact}/${exact} ${label}`);
+    if (t.failed > 0 || bad > 0) out.push(`onto: failed ${t.failed}/${exact} ${label}`);
     out.push(`onto: tests ${t.passed} passed ${t.failed} failed ${t.skipped} skipped`);
     return out;
   };
@@ -85,6 +90,7 @@ export const mergeProgress = (children, expected = 0) => {
       s.failed = +m[1];
       return progress();
     }
+    if ((m = FAIL.exec(text))) s.names.add(m[1]);
     return [text];
   };
 

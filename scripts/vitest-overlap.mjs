@@ -27,7 +27,7 @@ import { isRunTotal, mergeProgress } from './lib/merge-progress.mjs';
 import { roomToOverlap, sampleLoad } from './lib/node-load.mjs';
 import { browserShape } from './lib/browser-shape.mjs';
 import { LAST_RUN_ENV, mustRun, RERUNS_ENV, rerunArgs } from './lib/load-reruns.mjs';
-import { endsOf, nextStep } from './lib/overlap-verdict.mjs';
+import { endsOf, nextStep, settledBy } from './lib/overlap-verdict.mjs';
 import { coreCapture } from './lib/crash-core.mjs';
 import { cli } from './lib/help.mjs';
 
@@ -157,13 +157,13 @@ const say = (line) => console.log(`\n${line}`);
 const envOf = (i) => (i === 1 ? { ...env, ...browserEnv } : env);
 const first = runs.map(({ part: name, argv }, i) => start(name, argv, envOf(i), i, (text) => merge.line(i, text).forEach(emit)));
 const ends = await endsOf(first, (started) => started.end, say);
-merge.finish().forEach(emit);
 
 const reruns = [];
 for (;;) {
   const step = nextStep({ runs: ends, reruns, toldToStop });
   step.print.forEach((line) => console.log(line));
   if (step.status !== undefined) {
+    merge.finish(settledBy({ runs: ends, reruns })).forEach(emit);
     rmSync(reports, { recursive: true, force: true });
     await capture?.sweep();
     process.exit(step.status);
@@ -172,7 +172,7 @@ for (;;) {
   const own = i === undefined ? { ...env, ...browserEnv } : envOf(i);
   const argv = i === undefined ? [...mustRun(args), ...files] : rerunArgs(runs[i].argv, files);
   const name = i === undefined ? 'the rerun after a network change' : `the rerun of ${runs[i].part}`;
-  // A rerun's totals would stand for the whole run's, which are already out; its other lines go through.
+  // A rerun's totals would be added to the whole run's, which wait for it; its other lines go through.
   const again = start(name, argv, { ...own, [LAST_RUN_ENV]: '1' }, `again-${reruns.length}`, (text) => isRunTotal(text) || emit(text));
   reruns.push(...(await endsOf([again], (started) => started.end, say)));
 }

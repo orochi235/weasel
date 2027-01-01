@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LoadReport } from './load-reruns.mjs';
-import { endsOf, nextStep, stopOf, type End } from './overlap-verdict.mjs';
+import { endsOf, nextStep, settledBy, stopOf, type End } from './overlap-verdict.mjs';
 
 const clean: LoadReport = {
   networkChanged: false, tooLoaded: false, files: [], failedFiles: [], unplaced: false, otherFailures: false, timedOut: [],
@@ -83,6 +83,17 @@ describe('the exit status of an overlapped run', () => {
     const dropped = red({ ...clean, networkChanged: true, files: ['n.browser.test.ts'], failedFiles: ['n.browser.test.ts'] });
     expect(drive([dropped], [end('its rerun')])).toMatchObject({ status: 0, asked: [['n.browser.test.ts']], named: [] });
     expect(drive([dropped], [red(clean)])).toMatchObject({ status: 1 });
+  });
+});
+
+describe('the processes a rerun settles', () => {
+  it('are those whose files all passed again, and none where a crash stopped the run', () => {
+    const runs = [red(slow('a.test.ts')), red(slow('b.test.ts')), end('a third part')];
+    expect(settledBy({ runs, reruns: [] })).toEqual([]);
+    expect(settledBy({ runs, reruns: [end('its rerun'), red(slow('b.test.ts'))] })).toEqual([0]);
+    expect(settledBy({ runs, reruns: [end('its rerun'), end('its rerun')] })).toEqual([0, 1]);
+    expect(settledBy({ runs, reruns: [end('its rerun'), end('its rerun', { code: null, signal: 'SIGSEGV', report: null })] })).toEqual([]);
+    expect(settledBy({ runs: [red({ ...slow('a.test.ts'), otherFailures: true })], reruns: [end('its rerun')] })).toEqual([]);
   });
 });
 
