@@ -409,6 +409,7 @@ describe('createPixelsSource', () => {
       await got;
       expect(rev.heard()).toBe(true);
       rev.bump();
+      await vi.advanceTimersByTimeAsync(0);
       expect(closed).toEqual(['png story-of-trial-a #1']);
       expect(rev.heard()).toBe(false);
 
@@ -470,6 +471,7 @@ describe('createPixelsSource', () => {
     const once = () => expect(new Set(closed).size).toBe(closed.length);
 
     it('on a capture that replaces its side, past the loose bound, and when a loose shot goes stale', async () => {
+      vi.useFakeTimers();
       hosts();
       const { fetch, posts } = endpoint();
       const rev = revisions();
@@ -483,6 +485,7 @@ describe('createPixelsSource', () => {
       const first = await take(request(50));
       const second = await take(request(150));
       expect(from(first)).toBe('png story-of-trial-a #1');
+      await vi.advanceTimersByTimeAsync(0);
       expect(closed).toEqual(['png story-of-trial-a #1']);
       // Served from the map, the held shot is handed out again and left open.
       expect(from(await source.capture!(request(150)))).toBe(from(second));
@@ -490,11 +493,13 @@ describe('createPixelsSource', () => {
 
       // An edit drops a shot no lens is attached for.
       rev.bump();
+      await vi.advanceTimersByTimeAsync(0);
       expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
       await take({ ...request(50), lensId: 'lens-1' });
       expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
 
       for (let n = 2; n <= LOOSE_SHOTS + 1; n += 1) await take({ ...request(50), lensId: `lens-${n}` });
+      await vi.advanceTimersByTimeAsync(0);
       // Past the bound, the longest unwritten side (lens-1's, #3) is the one closed.
       expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2', 'png story-of-trial-a #3']);
       once();
@@ -514,6 +519,7 @@ describe('createPixelsSource', () => {
       await vi.advanceTimersByTimeAsync(LENS_REST_MS);
       posts[1]!.answer();
       await settle();
+      await vi.advanceTimersByTimeAsync(0);
       expect(closed).toEqual(['png story-of-trial-a #1']);
 
       // An edit closes the lens's shot and a loose one alike.
@@ -522,6 +528,7 @@ describe('createPixelsSource', () => {
       posts[2]!.answer();
       await loose;
       rev.bump();
+      await vi.advanceTimersByTimeAsync(0);
       expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2', 'png story-of-trial-a #3']);
 
       await vi.advanceTimersByTimeAsync(LENS_REST_MS);
@@ -532,6 +539,7 @@ describe('createPixelsSource', () => {
       handle.detach();
       expect(closed).toHaveLength(3);
       twin.detach();
+      await vi.advanceTimersByTimeAsync(0);
       expect(closed.at(-1)).toBe('png story-of-trial-b #4');
       once();
     });
