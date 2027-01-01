@@ -22,7 +22,7 @@ export type { PrefsMigration };
 export function runPrefsMigrations(
   cache: OwnedRecordCache,
   migrations: readonly PrefsMigration[],
-  { stampAll = true }: { stampAll?: boolean } = {},
+  { stampAll = true, onStop }: { stampAll?: boolean; onStop?: () => void } = {},
 ): boolean {
   const target = migrations.length;
   const raw = cache.get(VERSION_RECORD);
@@ -31,6 +31,7 @@ export function runPrefsMigrations(
       `[prefs] "${cache.prefix}" has an unreadable ${VERSION_RECORD} (${JSON.stringify(raw)}); opening read-only`,
     );
     cache.stopWriting();
+    onStop?.();
     return false;
   }
   const stored = cache.has(VERSION_RECORD) ? (raw as number) : 0;
@@ -40,6 +41,7 @@ export function runPrefsMigrations(
       `[prefs] "${cache.prefix}" was written at version ${found.newest}, newer than this build's ${target}; opening read-only`,
     );
     cache.stopWriting();
+    onStop?.();
     return false;
   }
   if (!cache.writable) return false;
@@ -51,6 +53,7 @@ export function runPrefsMigrations(
       result.error,
     );
     cache.stopWriting();
+    onStop?.();
     return false;
   }
   const changes = stored === target ? result.changes : [...result.changes, [VERSION_RECORD, target] as const];
@@ -73,6 +76,7 @@ export function runPrefsMigrations(
 export function watchPrefsVersion(
   cache: OwnedRecordCache,
   migrations: readonly PrefsMigration[],
+  onStop?: () => void,
 ): () => void {
   const target = migrations.length;
   // Once this cache has held a version, the records it holds are this
@@ -82,7 +86,7 @@ export function watchPrefsVersion(
   const migrate = (): void => {
     const cleared = versioned && !cache.has(VERSION_RECORD);
     if (cleared) cache.set(VERSION_RECORD, target);
-    const changed = runPrefsMigrations(cache, migrations, { stampAll: false });
+    const changed = runPrefsMigrations(cache, migrations, { stampAll: false, onStop });
     if (!cache.writable || (!cleared && !changed)) return;
     versioned = true;
     void cache.flush();
@@ -109,6 +113,7 @@ export function watchPrefsVersion(
       );
     }
     cache.stopWriting();
+    onStop?.();
     return false;
   };
   const stopOverruled = cache.onOverruled((changes) => {

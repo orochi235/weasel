@@ -12674,3 +12674,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   Other options in that branch keep the value they previously followed (prefs.scope-reset D16).
 - 2027-01-01 (the ruling's direction): A cascade reaches descendants through every option of an unnamed outer selector,
   whichever selector the saved value splits by first (prefs.scope-reset D28).
+- 2027-01-01 (the ruling's direction): A read-only preference layer keeps following storage after a writer sharing
+  its cache stops persisting. It then reads the stored records through its own subscription (prefs.migrate-open D37).
