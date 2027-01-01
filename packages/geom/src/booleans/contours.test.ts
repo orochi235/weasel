@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PathBuilder } from '../paths/builder';
+import { pathFromD } from '../paths/pathFromD';
 import { contoursIntersect, orientBoundaries, parseContours } from './contours';
 
 const squares = (...boxes: [number, number, number][]) => {
@@ -12,6 +13,12 @@ describe('contoursIntersect', () => {
   it('finds no crossing in two apart squares or a square with a hole', () => {
     expect(contoursIntersect(parseContours(squares([0, 0, 10], [20, 0, 10])))).toBe(false);
     expect(contoursIntersect(parseContours(squares([0, 0, 10], [3, 3, 4])))).toBe(false);
+  });
+
+  it('distinguishes a corner touching an edge from a corner crossing it', () => {
+    const shell = 'M0 0 H10 V10 H0 Z';
+    expect(contoursIntersect(parseContours(pathFromD(`${shell} M5 0 L7 2 L3 2 Z`)))).toBe(false);
+    expect(contoursIntersect(parseContours(pathFromD(`${shell} M5 0 L7 2 L3 -2 Z`)))).toBe(true);
   });
 
   it('finds two squares that overlap', () => {
