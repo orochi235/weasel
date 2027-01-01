@@ -110,9 +110,9 @@ function MembersField({ ctx, attr, peers }: { ctx: LeafContext; attr: 'options' 
 
 /** The renderers of an enum's `options` and `groups`. `peersOf` is what the enum a control edits holds, so that each list can
  *  offer the other's members as parents. */
-export function enumMemberRenderers(peersOf: (ctx: LeafContext) => EnumMembers): Record<'enum-options' | 'enum-groups', LeafRenderer> {
+export function enumMemberRenderers(peersOf: (ctx: LeafContext) => EnumMembers): Record<'schema-enum-options' | 'schema-enum-groups', LeafRenderer> {
   const drawn = (attr: 'options' | 'groups'): LeafRenderer =>
     Object.assign<LeafRenderer, { group: boolean }>((ctx) => <MembersField ctx={ctx} attr={attr} peers={peersOf(ctx)} />, { group: true });
-  return { 'enum-options': drawn('options'), 'enum-groups': drawn('groups') };
+  return { 'schema-enum-options': drawn('options'), 'schema-enum-groups': drawn('groups') };
 }
 

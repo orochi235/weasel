@@ -1,5 +1,19 @@
+import type { PrefValueBase } from '@weasel-js/prefs';
 import { BaseNode } from './baseNode';
 import { checkedBounds, checkedStep } from './numberNode';
+
+/** The leaf an `f.curve` resolves to. */
+export interface PrefCurve extends PrefValueBase<'curve', number[]> {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    curve: PrefCurve;
+  }
+}
 
 /** A curve y = f(x) over x in [0, 1], built by `f.curve`, held flat as `[x0, y0, x1, y1, …]`. Its row draws a
  *  `CurveField` across the panel's width. */

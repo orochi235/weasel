@@ -8,8 +8,16 @@ import { effectSpecs, knownEffects, type LabEffect } from '../effects';
 import { badgeParams, type Params } from '../params';
 import { effectsRenderer } from './EffectsRow';
 import { splineRenderer } from './SplineRow';
+import type { PrefValueBase } from '@weasel-js/prefs';
 
-export const BASE_PARAMS = baseParams(f.custom<SplineCurve>('badge-spline', SPLINE_CURVE_DEFAULTS).block().render(splineRenderer));
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'badge-effects': PrefValueBase<'badge-effects', LabEffect[]>;
+    'badge-insets': PrefValueBase<'badge-insets', BadgeInsets | null>;
+  }
+}
+
+export const BASE_PARAMS = baseParams(f.custom('badge-spline', SPLINE_CURVE_DEFAULTS).block().render(splineRenderer));
 
 export type LabCaps = 'normal' | 'small-caps' | 'all-small-caps';
 
@@ -57,8 +65,8 @@ const shape = f.group({
     base,
     f.group(BASE_PARAMS[base]).label(base).showIf({ path: 'shape.base', is: base }),
   ]))),
-  effects: f.custom<LabEffect[]>('badge-effects', []).block().render(effectsRenderer),
-  insets: f.custom<BadgeInsets | null>('badge-insets', null).hidden(),
+  effects: f.custom('badge-effects', []).block().render(effectsRenderer),
+  insets: f.custom('badge-insets', null).hidden(),
 }).section('Shape');
 
 const look = f.group({

@@ -2,10 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MenuColorEntry, MenuEntry, MenuItemEntry, MenuNumberEntry, MenuTextEntry, MenuSubmenuEntry } from '@weasel-js/menu';
 import {
   pref, type PrefField, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefObject, type PrefPaint,
-  type PrefUnion,
+  type PrefUnion, type PrefValueBase,
 } from '@weasel-js/prefs-schema';
 import { resolveSchemaMenu, type MenuSources } from './resolveMenu';
 import { parentPath, pathSegment, pathSegments } from './paths';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'angle-dial': PrefValueBase<'angle-dial', number> }
+}
 
 /** Values held whole at each top-level key, as a prefs store holds them, read at a dotted path. */
 function store(initial: Record<string, unknown>, extra: Partial<MenuSources> = {}) {

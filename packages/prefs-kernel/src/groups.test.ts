@@ -5,7 +5,7 @@ import { isPrefLeaf, isPrefSection, prefLeaves, prefSectionLeaves } from './help
 import type { PrefObject } from './schema';
 
 const x = { kind: 'number', name: 'X', description: '', default: 0 } as const;
-const fill = { kind: 'color', name: 'Fill', description: '', default: '#000000' } as const;
+const fill = { kind: 'string', name: 'Fill', description: '', default: '#000000' } as const;
 
 const NESTED = { name: 'Prefs', children: { view: { name: 'View', children: { x } } } } satisfies PrefGroup;
 const HEADED = {

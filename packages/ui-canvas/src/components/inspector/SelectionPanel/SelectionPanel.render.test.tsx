@@ -10,6 +10,11 @@ import {
   makeScene,
   selectionOf,
 } from '../../../testing/rectScene';
+import type { PrefValueBase } from '@weasel-js/prefs';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { sparkle: PrefValueBase<'sparkle', null> }
+}
 
 describe('SelectionPanel', () => {
   it('renders empty state with no selection', () => {

@@ -202,7 +202,7 @@ describe('tool ids and option keys named like Object.prototype members', () => {
   it('keeps a tool named __proto__ and an option named constructor as their own groups and leaves', () => {
     const opts: ToolOptionsSpec = {
       actionId: 'insert',
-      prefs: { name: 'Odd', children: { constructor: { kind: 'number', name: 'C', description: '', default: 1 } } },
+      prefs: { name: 'Odd', children: { constructor: { kind: 'number' as const, name: 'C', description: '', default: 1 } } },
     };
     const group = toolOptionsPrefs([{ id: '__proto__', options: opts }]);
     expect(Object.getPrototypeOf(group.children)).toBe(Object.prototype);

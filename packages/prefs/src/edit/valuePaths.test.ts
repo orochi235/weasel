@@ -50,7 +50,7 @@ describe('value paths under a section root', () => {
 
   it("follow a renamed leaf into an action's activeIf, and not into an app-defined leaf's own field of that name", () => {
     const go = { kind: 'action', name: 'Go', description: '', default: undefined, activeIf: { path: 'pose.x', above: 0 } } as PrefLeaf;
-    const gauge = { ...go, kind: 'gauge' } as PrefLeaf;
+    const gauge = { ...go, kind: 'gauge' } as unknown as PrefLeaf;
     const next = renameKey({ ...NODE, members: { ...NODE.members, go, gauge } }, 'layout/pose.x', 'pose.left');
     expect(nodeAt(next, 'go')).toMatchObject({ activeIf: { path: 'pose.left', above: 0 } });
     expect(nodeAt(next, 'gauge')).toBe(gauge);

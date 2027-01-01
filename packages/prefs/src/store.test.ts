@@ -334,13 +334,13 @@ describe('createPrefsStore', () => {
 
   it('warns at open of a leaf that lacks a field its kind needs, at any depth, and keeps its value as stored', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const bare = { kind: 'union', name: 'Fill', description: '', default: null, tag: 'type' };
-    const on = { kind: 'boolean', name: 'On', description: '', default: false, showIf: { path: 'mode', is: 'a' } };
+    const bare = { kind: 'union', name: 'Fill', description: '', default: null, tag: 'type' } as unknown as PrefLeaf;
+    const on: PrefLeaf = { kind: 'boolean', name: 'On', description: '', default: false, showIf: { path: 'mode', is: 'a' } };
     const schema: PrefGroup = {
       name: 'T',
       children: {
         fill: bare,
-        mode: { kind: 'enum', name: 'Mode', description: '', default: 'a' },
+        mode: { kind: 'enum', name: 'Mode', description: '', default: 'a' } as unknown as PrefLeaf,
         size: { kind: 'number', name: 'Size', description: '', default: 1, scopes: [{ selector: 'mode' }] },
         pen: { kind: 'object', name: 'Pen', description: '', default: {}, children: { fill: bare, on } } as PrefLeaf,
       },
@@ -454,7 +454,7 @@ describe('createPrefsStore', () => {
           kind: 'enum',
           name: 'Script',
           description: '',
-          default: undefined as string | undefined,
+          default: undefined,
           clearable: true,
           options: [{ value: 'latin', label: 'Latin' }],
         },

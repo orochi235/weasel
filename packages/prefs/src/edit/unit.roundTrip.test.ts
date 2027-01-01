@@ -84,8 +84,8 @@ describe('a schema whose numbers carry units as data', () => {
 
 describe('a number leaf in the attribute form', () => {
   it('offers a unit of data, and a missing one, as an attribute to edit', () => {
-    expect(attributeSchema(nodeAt(SCHEMA, 'page/heat')!).own.unit).toMatchObject({ kind: 'unit', name: 'Unit' });
-    expect(attributeSchema({ kind: 'number', name: 'N', description: '', default: 0 }).own.unit).toMatchObject({ kind: 'unit' });
+    expect(attributeSchema(nodeAt(SCHEMA, 'page/heat')!).own.unit).toMatchObject({ kind: 'schema-unit', name: 'Unit' });
+    expect(attributeSchema({ kind: 'number', name: 'N', description: '', default: 0 }).own.unit).toMatchObject({ kind: 'schema-unit' });
     expect(attributeSchema(nodeAt(SCHEMA, 'page/heat')!).readOnly).toEqual([]);
   });
 

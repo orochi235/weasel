@@ -219,7 +219,7 @@ function rebasedScopes(leaf: PrefLeaf, moves: readonly ValueMove[]): PrefLeaf {
   let next = leaf;
   const paths = leaf.kind === 'field';
   const scopes = leaf.scopes?.map((s) => rebasedSpec(s, moves, paths));
-  if (scopes && scopes.some((s, i) => s !== leaf.scopes![i])) next = { ...next, scopes };
+  if (scopes && scopes.some((s, i) => s !== leaf.scopes![i])) next = { ...next, scopes } as PrefLeaf;
   const split = rebasedScope(leaf.defaultScope, moves, paths);
   if (split !== leaf.defaultScope) next = { ...next, defaultScope: split } as PrefLeaf;
   const auto = leaf.auto && rebasedScope(leaf.auto.value, moves, paths);

@@ -32,7 +32,7 @@ export type {
   PrefBoolean, PrefBooleanControl, PrefBooleanEncoding, PrefBoundAt, PrefBoundReader, PrefBranchOptions,
   PrefBuiltLeaf, PrefChainOf, PrefCondition, PrefConditionField, PrefConditionFrom, PrefConditionJudge,
   PrefConditionReader, PrefConditionsApplied, PrefConditionsOptions, PrefConditionValue, PrefCoreKind, PrefCoreLeaf,
-  PrefCustom, PrefDisplay, PrefDisplayBounds, PrefDottedHead, PrefEntry, PrefEntryApplied, PrefEnum, PrefEnumBase,
+  PrefDisplay, PrefDisplayBounds, PrefDottedHead, PrefEntry, PrefEntryApplied, PrefEnum, PrefEnumBase,
   PrefEnumControl, PrefEnumEncoding, PrefEnumGroup, PrefEnumOption, PrefField, PrefFieldsOf, PrefFlatFieldsOf,
   PrefFunctionUnit, PrefGroup, PrefGroupAs, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefHostKinds, PrefHostTypes,
   PrefIcon, PrefInfinityText, PrefKeyNamed, PrefKindDef, PrefLabel, PrefLeaf, PrefLeafOfKind, PrefLeafRest,
@@ -47,5 +47,5 @@ export type {
 // Each of these stands over the kernel's own of the same name.
 export { pref } from './build';
 export { prefUnit, resolvePrefUnit, type ResolvedPrefUnit } from './unit';
-export { isBuiltinPref, PREF_KINDS, type BuiltinPref, type PrefColor, type PrefKind, type PrefPaint } from './kinds';
+export { isBuiltinPref, PREF_KINDS, type BuiltinPref, type PrefColor, type PrefFontFamily, type PrefFontWeight, type PrefKind, type PrefPaint } from './kinds';
 export { prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, type PrefQuantity, type PrefQuantityShown } from './quantity';

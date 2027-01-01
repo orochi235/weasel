@@ -11,8 +11,8 @@ afterEach(cleanup);
 function Pair({ seen }: { seen: { pair?: PrefPair } }) {
   const [value, setValue] = useState<PrefPair | undefined>({ with: 'pose.y' });
   seen.pair = value;
-  return <>{ATTR_RENDERERS.pair(
-    loneLeafContext('pair', { kind: 'pair', name: 'Pair', description: '', default: undefined }, value, (v) => setValue(v as PrefPair | undefined)),
+  return <>{ATTR_RENDERERS['schema-pair'](
+    loneLeafContext('pair', { kind: 'schema-pair', name: 'Pair', description: '', default: undefined }, value, (v) => setValue(v as PrefPair | undefined)),
   )}</>;
 }
 

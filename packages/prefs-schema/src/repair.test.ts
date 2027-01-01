@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { repairPrefValue } from './index';
-import type { PrefLeaf } from './index';
+import type { PrefLeaf, PrefValueBase } from './index';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'test-registry': PrefValueBase<'test-registry', string>;
+    tag: PrefValueBase<'tag', string>;
+  }
+}
 
 const num = (extra: object = {}): PrefLeaf =>
   ({ kind: 'number', name: 'N', description: '', default: 10, min: 0, max: 100, ...extra }) as PrefLeaf;
@@ -131,24 +138,24 @@ describe('repairPrefValue', () => {
   });
 
   it('passes kinds it has no rule for through unchanged', () => {
-    const custom = { kind: 'registry-enum', name: 'R', description: '', default: 'select' } as PrefLeaf;
+    const custom = { kind: 'test-registry', name: 'R', description: '', default: 'select' } as PrefLeaf;
     const stored = { anything: true };
     expect(repairPrefValue(custom, stored)).toBe(stored);
   });
 
   it('lets a validator decide, with undefined and a throw both meaning the default', () => {
-    const custom = { kind: 'registry-enum', name: 'R', description: '', default: 'select' } as PrefLeaf;
+    const custom = { kind: 'test-registry', name: 'R', description: '', default: 'select' } as PrefLeaf;
     const validators = {
-      'registry-enum': (stored: unknown) => (stored === 'pen' ? 'pen' : undefined),
+      'test-registry': (stored: unknown) => (stored === 'pen' ? 'pen' : undefined),
     };
     expect(repairPrefValue(custom, 'pen', validators)).toBe('pen');
     expect(repairPrefValue(custom, 'gone', validators)).toBe('select');
-    const throwing = { 'registry-enum': () => { throw new Error('no'); } };
+    const throwing = { 'test-registry': () => { throw new Error('no'); } };
     expect(repairPrefValue(custom, 'pen', throwing)).toBe('select');
   });
 
   it('runs no validator for a kind named like an Object.prototype member', () => {
-    const custom = { kind: 'toString', name: 'R', description: '', default: 'select' } as PrefLeaf;
+    const custom = { kind: 'toString', name: 'R', description: '', default: 'select' } as unknown as PrefLeaf;
     expect(repairPrefValue(custom, 'pen', {})).toBe('pen');
   });
 

@@ -52,7 +52,10 @@ describe('<ControlPanel> renderers', () => {
   });
 
   it('supplies a control for a kind labkit does not ship', () => {
-    const schema = resolveConfigSchema(f.schema({ offset: f.custom('vector2', { x: 1 }) }), []);
+    const schema = resolveConfigSchema(
+      f.schema({ offset: f.custom('vector2', { x: 1, y: 0 }) }),
+      [],
+    );
     render(
       <ControlPanel
         schema={schema}

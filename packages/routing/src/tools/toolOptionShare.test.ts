@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Paint } from '@weasel-js/paint';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
 import {
   createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, shareToolOptions, SHARED_TOOL_OPTIONS,
@@ -9,7 +10,7 @@ import { toolOptionSteps } from './toolOptionSteps';
 const RED = { color: '#ff0000' };
 const BLUE = { color: '#0000ff' };
 
-const shape = (fill: unknown): ToolOptionsSpec => ({
+const shape = (fill: Paint): ToolOptionsSpec => ({
   actionId: ['insert', 'reshape'],
   prefs: {
     name: 'Shape',

@@ -18,7 +18,7 @@ const schema = resolveConfigSchema(
   f.schema({
     look: f.group({
       size: f.number(6),
-      curve: f.custom('curve', [0, 1]),
+      curve: f.custom('vec', [0, 1]),
       note: f.label('About the look'),
       again: f.action(() => {}).label('Again'),
     }),
@@ -34,7 +34,7 @@ describe('<ControlPanel> rows that take the whole width', () => {
         schema={schema}
         config={config}
         setConfig={vi.fn()}
-        renderers={{ curve: () => <span>curve</span> }}
+        renderers={{ vec: () => <span>curve</span> }}
       />,
     );
     for (const cls of ['lk-control-custom', 'lk-control-words', 'lk-control-actions']) {

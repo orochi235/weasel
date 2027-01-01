@@ -3,10 +3,14 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { rotationDegreesUnit } from '@weasel-js/core';
 import { withInfinity, unit } from '@weasel-js/quantity';
-import type { PrefLeaf } from '@weasel-js/prefs';
+import type { PrefLeaf, PrefValueBase } from '@weasel-js/prefs';
 import { FitScope } from '../FitLabel/FitLabel';
 import { prefFieldProps } from '../Prefs/leafDrawing/prefField';
 import { PropertyControl, PropertyField, type PropertyNumberFieldProps } from './PropertyField';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'test-registry': PrefValueBase<'test-registry', string> }
+}
 
 type SliderProps = Omit<PropertyNumberFieldProps, 'name'>;
 
@@ -504,7 +508,7 @@ describe('prefFieldProps', () => {
 
   it('leaves an object leaf and an app-defined kind to the surface', () => {
     const object: PrefLeaf = { kind: 'object', name: 'Stroke', description: '', default: {}, children: {} };
-    const custom = { kind: 'registry-enum', name: 'Shape', description: '', default: 'rect' } as PrefLeaf;
+    const custom = { kind: 'test-registry', name: 'Shape', description: '', default: 'rect' } as PrefLeaf;
     expect(prefFieldProps(object, { value: {}, setValue })).toBeNull();
     expect(prefFieldProps(custom, { value: 'rect', setValue })).toBeNull();
   });

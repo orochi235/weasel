@@ -2265,7 +2265,8 @@ Written up: [Schemas](reference/12-settings/01-schemas.md).
 - **Leaves.** `pref` builders that return plain literals (`group`, `section`, `number`, `boolean`, `string`,
   `color`, `quantity`, `enum`, `ramp`, `action`, `actions`, `label`, `separator`); the other built-in kinds (paint,
   object, list, map, union, field, alias) are written as literals. A quantity keeps the unit it was given in.
-  Custom kinds (`PrefCustom`, `isBuiltinPref`, `PREF_KINDS`), and `registerPrefKind`, which says how one behaves.
+  Custom kinds, declared in `PrefHostKinds` (`isBuiltinPref`, `PREF_KINDS`), and `registerPrefKind`, which says how one
+  behaves.
 - **What a leaf carries.** Name, description, default, tags, units, ranges (`endless`, `minAt`/`maxAt`,
   `infinity`), icon, pairing, `auto`, `encoding`, `clearable`, `absentIsDefault`, `readout`, `stops`, `scale`,
   `measure`, `meta`, and hints for drawing it; `prefDisplayBounds`, `PX_UNIT`.
@@ -2551,8 +2552,8 @@ Written up: [Extension units](reference/15-extending/01-extension-units.md).
   (`registerPaintDrawKind`); `registerTexture`.
 - **A content handler.**
 - **An export format.**
-- **A pref kind, a quantity display kind, a unit.** A pref kind has no registry: a custom kind is a `PrefCustom`
-  leaf, rendered by a `LeafRenderer` each surface takes under `renderers`, and repaired by a `PrefValidator` given
+- **A pref kind, a quantity display kind, a unit.** A custom pref kind is declared in `PrefHostKinds` and
+  may say how it behaves with `registerPrefKind`. It is rendered by a `LeafRenderer` each surface takes under `renderers`, and repaired by a `PrefValidator` given
   to `repairPrefValue`.
 - **An icon table, a cursor glyph.** Cursor glyphs have no registry: `cursorFor` takes only the built-in
   `CursorGlyphName`s; an app authors a `CursorGlyph` and calls `bakeCursor` on it.
