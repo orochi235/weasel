@@ -11,7 +11,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { finiteOr } from '@weasel-js/registry';
 import { planeToPlane, rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, schneiderFit, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
 
 /** The fields of an `insertPreview` overlay this needs. `canvas/deps/insert`
@@ -37,7 +37,7 @@ export type InsertPreviewGeometry =
       points: number;
       rotation: number;
     }
-  | { kind: 'pencil'; samples: ReadonlyArray<Point> }
+  | { kind: 'pencil'; samples: ReadonlyArray<Point>; path?: Path }
   /** A shape fitted to where it lands, which a regular polygon's terms no longer hold. */
   | { kind: 'path'; path: Path };
 
@@ -58,8 +58,12 @@ export function insertPreviewPath({ shape, bounds, geometry }: InsertPreviewExte
     case 'polygon': return regularPolygonPath(geometry.center, geometry.radius, geometry.sides, geometry.rotation);
     case 'star': return starPath(geometry.center, geometry.outerRadius, geometry.points, geometry.innerRadius, geometry.rotation);
     case 'path': return geometry.path;
-    case 'pencil': return polylineFromPoints(geometry.samples);
+    case 'pencil': return geometry.path ?? pencilPath(geometry.samples);
   }
+}
+
+function pencilPath(samples: readonly Point[]): Path {
+  return samples.length >= 4 ? schneiderFit(samples, 2.0) : polylineFromPoints(samples);
 }
 
 /** The `insertPreview` member of `OngoingOverlay`, which `insertAction` publishes during a drag-to-insert. */
@@ -103,7 +107,10 @@ function fitted(e: InsertPreviewExtent, to: Bounds): InsertPreviewExtent {
   switch (g.kind) {
     case 'box': return { ...e, bounds };
     case 'line': return { ...e, bounds, geometry: { kind: 'line', a: at(g.a), b: at(g.b) } };
-    case 'pencil': return { ...e, bounds, geometry: { kind: 'pencil', samples: g.samples.map(at) } };
+    case 'pencil': return {
+      ...e, bounds,
+      geometry: { kind: 'pencil', samples: g.samples.map(at), path: transformPath(insertPreviewPath(e), m) },
+    };
     case 'path': return { ...e, bounds, geometry: { kind: 'path', path: transformPath(g.path, m) } };
     case 'polygon':
       return { ...e, bounds, geometry: { kind: 'path', path: transformPath(regularPolygonPath(g.center, g.radius, g.sides, g.rotation), m) } };
@@ -161,10 +168,11 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
     case 'pencil': {
       const e = extras as Partial<{ samples: ReadonlyArray<Point> }>;
       const samples = Array.isArray(e.samples) ? e.samples.filter(isFinitePoint) : [];
+      const path = pencilPath(samples);
       return {
         shape: ov.shape,
-        bounds: aabbOf(samples) ?? box,
-        geometry: { kind: 'pencil', samples },
+        bounds: samples.length >= 2 ? boxOf(path) : aabbOf(samples) ?? box,
+        geometry: { kind: 'pencil', samples, path },
       };
     }
     default:

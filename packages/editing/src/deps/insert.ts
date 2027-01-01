@@ -13,16 +13,11 @@ import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator, StarGenerator } from '@weasel-js/core/engine';
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { createLayerPlaneLookup, insertSite, minSizeOf, type LayerPlaneOf } from '@weasel-js/core';
-import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertExtrasInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
+import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertExtrasInPlane, insertPreviewExtent, insertPreviewPath, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
 import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
   ellipsePath,
-  regularPolygonPath,
-  starPath,
-  linePath,
-  polylineFromPoints,
-  schneiderFit,
   type PathFillRule,
   type PolygonPath, type Rect, type RectPath,
 } from '@weasel-js/geom';
@@ -151,23 +146,20 @@ function kitData(
   const generator = radialGenerator(sourceGeometry);
   switch (geom.kind) {
     case 'line':
-      return { path: linePath(geom.a, geom.b), ...painted(), fill: null } satisfies KitInsertData['line'];
+      return { path: insertPreviewPath(extent) as PolygonPath, ...painted(), fill: null } satisfies KitInsertData['line'];
     case 'polygon':
-      return { path: regularPolygonPath(geom.center, geom.radius, geom.sides, geom.rotation), generator, ...painted() };
     case 'star':
-      return { path: starPath(geom.center, geom.outerRadius, geom.points, geom.innerRadius, geom.rotation), generator, ...painted() };
+      return { path: insertPreviewPath(extent), generator, ...painted() };
     case 'path':
       return { path: geom.path, ...(generator ? { generator } : {}), ...painted() };
     case 'pencil': {
-      const samples = geom.samples as { x: number; y: number }[];
-      if (samples.length >= 4) return { path: schneiderFit(samples, 2.0), ...painted() } satisfies KitInsertData['pencil'];
-      if (samples.length >= 2) return { path: polylineFromPoints(samples), ...painted() } satisfies KitInsertData['pencil'];
+      if (geom.samples.length >= 2) return { path: insertPreviewPath(extent) as PolygonPath, ...painted() } satisfies KitInsertData['pencil'];
       return { path: rectPath(0, 0, extent.bounds.width, extent.bounds.height), ...painted('rect') } satisfies KitInsertData['pencil'];
     }
     case 'box':
       return boxKindData(kind, extent.bounds, extras, painted);
     default:
-      return null;
+      return geom satisfies never;
   }
 }
 

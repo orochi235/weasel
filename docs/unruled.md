@@ -13071,3 +13071,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D25): `multiActive`
   follows the handles the view draws. Selection rules still see the full selection.
+
+## Freehand pencil geometry
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.previews D9): The pencil preview
+  and gesture bounds use the fitted path the insert will store. Fit the stroke in its drawing plane
+  before carrying it to the destination plane.

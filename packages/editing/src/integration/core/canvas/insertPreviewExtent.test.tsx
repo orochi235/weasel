@@ -149,13 +149,12 @@ describe('insertPreviewExtent', () => {
     expectBox(insertPreviewExtent(HORIZONTAL_STAR).bounds, { x: left, y: 100 - tip, width: 250 - left, height: tip * 2 });
   });
 
-  it('resolves a pencil to the AABB of its sample trail', () => {
-    expect(insertPreviewExtent(LOOPING_PENCIL).bounds).toEqual({
-      x: 100,
-      y: 100,
-      width: 60,
-      height: 60,
+  it('measures the fitted pencil path beyond the sample envelope', () => {
+    const extent = insertPreviewExtent({
+      ...LOOPING_PENCIL,
+      extras: { samples: [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 0 }] },
     });
+    expect(extent.bounds.height).toBeGreaterThan(1);
   });
 });
 
