@@ -143,6 +143,14 @@ void main() { color = vec4(float(${expression})); }`;
       .toBe('weasel_fade');
   });
 
+  it('wraps a color output array when it occupies one attachment', () => {
+    const source = FRAG.replace('out vec4 fragColor;', 'out vec4 fragColor[2 - 1];')
+      .replace('fragColor =', 'fragColor[0] =');
+    const kit = withKitColor(CUSTOM_VERT_SRC, source)!;
+    expect(withIdOutput(CUSTOM_VERT_SRC, kit.frag)?.frag).toContain('fragColor[0].a');
+    expect(withKitColor(CUSTOM_VERT_SRC, source.replace('[2 - 1]', '[2]'))).toBeNull();
+  });
+
   it('leaves a shader alone that declares outputs of its own beyond one color', () => {
     const two = FRAG.replace('out vec4 fragColor;', 'layout(location = 0) out vec4 a;\nlayout(location = 1) out vec4 b;');
     expect(withIdOutput(CUSTOM_VERT_SRC, two)).toBeNull();

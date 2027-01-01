@@ -69,8 +69,17 @@ function colorOutput(tokens: GlslToken[], globals: number[]): { color: string; q
   const [out] = outputs;
   const qualified = /^(?:lowp|mediump|highp)$/.test(tokens[out + 1]?.text ?? '');
   const type = out + (qualified ? 2 : 1);
-  const color = tokens[type + 1]?.text ?? '';
-  if (tokens[type]?.text !== 'vec4' || !/^[A-Za-z_]\w*$/.test(color) || tokens[type + 2]?.text !== ';') return null;
+  const name = tokens[type + 1]?.text ?? '';
+  if (tokens[type]?.text !== 'vec4' || !/^[A-Za-z_]\w*$/.test(name)) return null;
+  let end = type + 2;
+  let color = name;
+  if (tokens[end]?.text === '[') {
+    const close = tokens.findIndex((token, i) => i > end && token.text === ']');
+    if (close < 0 || glslInteger(tokens.slice(end + 1, close).map((token) => token.text)) !== 1) return null;
+    color = `${name}[0]`;
+    end = close + 1;
+  }
+  if (tokens[end]?.text !== ';') return null;
   let start = out;
   while (/^(?:flat|smooth|centroid|invariant)$/.test(tokens[start - 1]?.text ?? '')) start--;
   if (tokens[start - 1]?.text !== ')') return { color, qualifier: tokens[start] };
