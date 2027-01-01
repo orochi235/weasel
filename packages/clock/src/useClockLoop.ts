@@ -26,15 +26,13 @@ const isElement = (target: object | null): target is Element =>
 const unseen = (el: Element, seen: ReadonlyMap<Element, boolean>): boolean =>
   seen.get(el) === false || el.ownerDocument.hidden;
 
-/** Whether `entry`'s clock is out of sight: not the shared clock, every
- *  registration of it names an element, and none can be seen, in view in a
- *  document that is not hidden. A target not yet resolved or not an element
- *  counts as seen. */
+/** Whether the clock has no visible target. Shared, targetless, and unresolved registrations follow the opener. */
 function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
-  if (entry.shared || entry.targets.length === 0) return false;
+  const ownHidden = typeof document !== 'undefined' && document.hidden;
+  if (entry.shared || entry.targets.length === 0) return ownHidden;
   return entry.targets.every((target) => {
     const el = target();
-    return isElement(el) && unseen(el, seen);
+    return isElement(el) ? unseen(el, seen) : ownHidden;
   });
 }
 
@@ -62,6 +60,10 @@ function surfaced(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>
   return entries.some(
     (entry) => !entry.handle.clock.inert && !entry.shared && entry.targets.length > 0 && !outOfSight(entry, seen),
   );
+}
+
+function waitsForTarget(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
+  return !entry.shared && !entry.handle.clock.inert && entry.targets.length > 0 && outOfSight(entry, seen);
 }
 
 /** The intersection observers watching the targets: one per document, made from that document's own window, so a
@@ -204,7 +206,7 @@ export function useClockLoop(
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
           clock.rebase();
-          if (!clock.inert) skipped = true;
+          if (waitsForTarget(entry, seen.current)) skipped = true;
           continue;
         }
         if (clock.inert) continue;
@@ -225,7 +227,7 @@ export function useClockLoop(
           // Judged by the same refreshed reading a frame is: a target adopted into another window is watched there.
           syncObserved(entries.current, observers.current, seen.current, named.current);
           if (surfaced(entries.current, seen.current)) loop.request();
-          else if (entries.current.some((e) => !e.handle.clock.inert && outOfSight(e, seen.current)))
+          else if (entries.current.some((e) => waitsForTarget(e, seen.current)))
             watch.current = setTimeout(check, TARGET_WATCH_MS);
         };
         watch.current = setTimeout(check, TARGET_WATCH_MS);
