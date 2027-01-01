@@ -59,7 +59,7 @@ describe('ghostCommands', () => {
     const a = scene.add({ kind: 'mark', layer: 'back', pose: box(10), data: null });
     const b = scene.add({ kind: 'mark', layer: 'back', pose: { ...box(10), x: 20 }, data: null });
     const edge = scene.add({
-      kind: 'mark', layer: 'back', pose: box(10), data: null, dependsOn: [a, b],
+      kind: 'mark', layer: 'back', parent: null, pose: box(10), data: null, dependsOn: [a, b],
       derivePath: (_node, deps) => {
         const [first, second] = deps;
         return first && second ? linePath(first.pose, second.pose) : null;

@@ -26,7 +26,8 @@ import { ownClipOf } from '../nodeDraw/ownClip';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import type { LodPicksByView } from '../lod/lodState';
 import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
-import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
+import { isCustomEntry } from '../layers/layerSlots';
+import type { BuiltSceneSlot } from './useSceneSlotLayers';
 
 /** A removed node with the data and the flag it was shown by, the same object every frame so what is memoized on it holds. */
 const shownAsRemoved = createPart((r: RemovedNode<unknown, { data?: unknown }>): object =>
@@ -165,7 +166,7 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
 
 export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
-  sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
+  sceneSlot: BuiltSceneSlot<TData, TLayer, TPose>;
   departures: Departures<TPose, Node<TData, TLayer, TPose>>;
   capture?: boolean;
 }): RenderLayer<unknown> {

@@ -22,7 +22,8 @@ import type { Dispatcher } from '@weasel-js/routing';
 import { copyLevels, type CopyLevel } from '../bounds/copiesAbove';
 import { previewSourcesFrom } from '../nodeDraw/drawEnvelope';
 import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../previews/ghostTree';
-import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
+import { isCustomEntry } from '../layers/layerSlots';
+import type { BuiltSceneSlot } from './useSceneSlotLayers';
 
 const GHOST_ALPHA = 0.85;
 const NONE: readonly never[] = [];
@@ -75,7 +76,7 @@ function batchesOf<TData, TLayer extends string, TPose>(
 /** The layer painting an ongoing action's preview ghosts, repainted on every dispatcher pump. */
 export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
-  sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
+  sceneSlot: BuiltSceneSlot<TData, TLayer, TPose>;
   /**
    * The surface's dispatcher, subscribed to only so a pump repaints — preview
    * poses mutate silently inside handles otherwise. What gets *painted* is the
