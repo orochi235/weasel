@@ -143,8 +143,10 @@ function commitRun<TPose>(run: Run<TPose>, opts: { readonly current: UsePoseRunO
         for (const [id, pose] of run.previews) {
           const before = writableNode(scene, id, pinned);
           if (!before || !samePoseValue(run.documentPoses.get(id), before.pose)) continue;
+          // Read before the write, which sets the node's pose in place.
+          const from = before.pose;
           scene.setPose(id, pose);
-          if (scene.get(id)?.pose !== before.pose) moved++;
+          if (scene.get(id)?.pose !== from) moved++;
         }
         commitWith?.(run.finished);
       });
