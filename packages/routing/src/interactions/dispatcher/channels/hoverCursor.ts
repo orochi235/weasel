@@ -171,7 +171,7 @@ function hoverPainting(
 
   const refresh = (reuseHit = false): void => {
     const at = point();
-    if (!canvas || !at) return;
+    if (!canvas || !at || core.disposed()) return;
     const on = flyingOn(core, src.dispatchers);
     if (pointersHeld() > 0 || on) showFlying(on ?? dispatcherNow());
     else if (src.enabled !== false) override.apply(idleCursor(core, at, reuseHit ? whereAt : undefined));
@@ -181,7 +181,7 @@ function hoverPainting(
 
   // Wait for changes the input made to commit before rerunning prediction.
   const refreshSoon = (): void => {
-    setTimeout(() => { if (!core.disposed()) refresh(); }, 0);
+    if (!core.disposed()) setTimeout(refresh, 0);
   };
 
   let flying = false;
@@ -192,7 +192,7 @@ function hoverPainting(
       const on = flyingOn(core, src.dispatchers);
       flying = on !== null;
       const at = point();
-      if (!canvas || !at) return;
+      if (!canvas || !at || core.disposed()) return;
       if (on) {
         showFlying(on);
         place(at);
@@ -244,7 +244,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   };
 
   const remod = (m: Mods): void => {
-    if (!last || lastPointer === null) return;
+    if (core.disposed() || !last || lastPointer === null) return;
     const changed = last.altKey !== m.altKey || last.ctrlKey !== m.ctrlKey
       || last.metaKey !== m.metaKey || last.shiftKey !== m.shiftKey;
     updateMods(m);
@@ -266,6 +266,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   };
 
   const leave = (pointerId?: number, mods?: Mods): void => {
+    if (core.disposed()) return;
     if (mods) updateMods(mods);
     if (pointerId !== undefined) {
       over.delete(pointerId);
@@ -294,7 +295,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
 
   return {
     moved(e) {
-      if (stillOutside(e)) return;
+      if (core.disposed() || stillOutside(e)) return;
       if (capturedMoveOf(core.canvas, e) === 'outside') {
         leave(e.pointerId, e);
         outside.add(e.pointerId);
@@ -308,6 +309,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       reportMove(last);
     },
     released(e) {
+      if (core.disposed()) return;
       if (!core.canvas || !releasedOver(core.canvas, e, src.through)) return gone(e.pointerId, e);
       outside.delete(e.pointerId);
       const at = hoverOf(e);
@@ -332,6 +334,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     blurred: () => { remod(NO_MODS); },
     changed: paint.changed,
     clear() {
+      if (core.disposed()) return;
       outside.clear();
       clear();
     },
