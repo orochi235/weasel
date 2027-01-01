@@ -7,7 +7,9 @@ import { createLoupeActions, type LoupeInputApi } from '@weasel-js/loupe';
 import { isDev } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import type { ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { type RefObject, useMemo } from 'react';
+import { CameraScope } from '../../canvas/cameraScope';
 import { HostActions } from '../../canvas/HostActions';
 
 /** Props for `<LoupeGestures>`. */
@@ -43,7 +45,8 @@ function claimSoleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => vo
  *  own anywhere else, which takes the wheel ahead of a camera nested in the host while the lens is up. */
 export function LoupeGestures({ hostRef, input, peekKey, dropping }: LoupeGesturesProps) {
   const actions = useMemo(() => createLoupeActions(input, peekKey), [input, peekKey]);
-  return (
+  const registry = useActionsRegistry();
+  const hostActions = (
     <HostActions
       hostRef={hostRef}
       actions={actions}
@@ -52,4 +55,5 @@ export function LoupeGestures({ hostRef, input, peekKey, dropping }: LoupeGestur
       wheelFirst={input.shown}
     />
   );
+  return registry ? hostActions : <CameraScope own>{hostActions}</CameraScope>;
 }
