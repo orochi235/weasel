@@ -1,4 +1,5 @@
 import { isDev, useLatest } from '@weasel-js/react';
+import { useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { DialogRow, type DialogRowProps } from '@weasel-js/ui/components/Properties';
 import { type ReactNode, useRef, useState } from 'react';
 
@@ -51,7 +52,7 @@ export function DraftDialogRow({
   children,
   ...row
 }: DraftDialogRowProps) {
-  const held = row.disabled === true || readOnly;
+  const held = useControlAccess({ disabled: row.disabled, readOnly }).state !== 'enabled';
   const [draft, setDraft] = useState<Draft>({});
   // Which opening is live, 0 while closed: a body's write lands only in the draft of the opening that drew it.
   const live = useRef(0);
@@ -78,7 +79,7 @@ export function DraftDialogRow({
         setDraft({});
       }}
       onDone={() => {
-        if (!held) done(draft, auto, { setValue, commit, setAuto });
+        if (!now.current.held) done(draft, auto, { setValue, commit, setAuto });
         closed();
       }}
       onCancel={closed}
