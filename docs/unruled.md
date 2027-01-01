@@ -12821,3 +12821,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Corner symmetry
 
 - 2027-01-01 (scour fix 2658): Symmetry compares the clamped cuts each corner draws. Stored radii may differ where their drawn cuts agree.
+
+## Spiro joins between straight sides
+
+- 2027-01-01 (scour fix 2658): Where both sides are straight, the point keeps their authored angle for every kind. Continuity constrains a curved side.

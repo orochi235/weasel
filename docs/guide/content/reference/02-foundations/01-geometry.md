@@ -337,6 +337,8 @@ the root entry; the `spiro` representation wraps it.
 | `corner` | The two sides are independent, and each meets the point with zero curvature. |
 | `left`, `right` | The segment arriving (`left`) or leaving (`right`) is straight, and the curve on the other side continues the line. |
 
+Two straight segments meet at the angle set by their endpoints, regardless of the shared point’s kind.
+
 | Function | Answers |
 |---|---|
 | `solveSpiro(points, closed)` | The solved `SpiroSegment`s: each a straight line or a placed Euler spiral. |

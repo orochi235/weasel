@@ -15,6 +15,8 @@
  * | `left` | the segment arriving is straight, and the curve leaving continues the line |
  * | `right` | the segment leaving is straight, and the curve arriving runs into the line |
  *
+ * Two straight sides meet at their authored angle for every point kind.
+ *
  * The ends of an open curve meet their points with zero curvature, as a
  * corner's sides do.
  *

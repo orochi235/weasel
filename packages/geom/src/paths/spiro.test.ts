@@ -158,3 +158,10 @@ it('keeps G4 continuity when a smooth point shares the join', () => {
     expect(solved[2].spiral?.k3).toBeCloseTo(expected[1].spiral!.k3, 8);
   }
 });
+
+it('keeps the authored angle between two forced straight sides', () => {
+  const solved = solveSpiro([
+    { x: 0, y: 0, kind: 'right' }, { x: 100, y: 0, kind: 'smooth' }, { x: 100, y: 100, kind: 'left' },
+  ], false);
+  expect(solved.map(({ spiral }) => spiral)).toEqual([null, null]);
+});
