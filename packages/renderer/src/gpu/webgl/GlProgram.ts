@@ -1,5 +1,4 @@
-import { getOwn } from '@weasel-js/registry';
-import { UNIFORM_COMPONENTS, checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
+import { checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -13,14 +12,13 @@ import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
-import { uniformWrappers, writeWrapper, type UniformWrapper } from './uniformWrappers';
-import { setUniformData } from './uniformUpload';
+import { uniformWrappers } from './uniformWrappers';
 import { glUniformTypes } from './glUniformTypes';
 import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
 import { compileStage, linkFailure } from './glStages';
 import { activeUniforms, LinkedDeclarations, unsupportedSampler } from './linkedUniforms';
 import { UniformLocations } from './uniformLocations';
-import { checkSamplerIndex, restrictedUniformRun, samplerSlot, writeAuthorizedSlots } from '../samplerIndex';
+import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
 export interface GlProgramHost {
@@ -300,29 +298,7 @@ export class GlProgram implements GpuProgram {
     const loc = this.at(name);
     if (loc === undefined) return;
     checkUniformType(name, type, this.declaration(name), length);
-    const wrapper = this.locations.wrappers.get(name);
-    const width = (wrapper?.size ?? 1) * getOwn(UNIFORM_COMPONENTS, type)!;
-    if (length > width && name.endsWith(']')) {
-      const authorized = (slot: string) => this.locations.authorized(slot);
-      const run = restrictedUniformRun(name, authorized);
-      if (run) {
-        writeAuthorizedSlots(run, offset ?? 0, length, width, authorized, (slot, from, count) => {
-          const location = this.location(slot);
-          if (location !== undefined) this.writeUniform(this.locations.wrappers.get(slot), location, type, data, from, count);
-        });
-        return;
-      }
-    }
-    this.writeUniform(wrapper, loc, type, data, offset, length);
-  }
-
-  private writeUniform(
-    wrapper: UniformWrapper | undefined, location: WebGLUniformLocation, type: GpuUniformType, data: GpuUniformData,
-    offset: number | undefined, length: number,
-  ): void {
-    const gl = this.host.gl;
-    if (wrapper) writeWrapper(gl, wrapper, type, data, offset ?? 0, length);
-    else setUniformData(gl, location, type, data, offset, length);
+    this.locations.write(this.host.gl, this.handle, name, loc, type, data, offset, length);
   }
 
   uniformType(name: string): string | undefined {
