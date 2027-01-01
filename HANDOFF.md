@@ -182,8 +182,8 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
   changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
 - `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
-- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Land sessions' ready weasel
-  branches" (`ListAgents`; until 2026-12-31, "Batch visual-red and live-lens fixes") assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
+- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session with ref `b8ba87` (`ListAgents`; it renames itself
+  often, and was "Land batch 2027-01-01c after the pane fix" on 2027-01-01) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
   Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
 - Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
@@ -207,7 +207,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   `todo/2027-01-01`. Passed on the fleet: all of renderer, its WebGPU, effects, and retain browser tests, both typechecks, eslint, unnameable, part-caches, and engine-boundary.
   Logs are in `~/.local/state/weasel-effect-pool/`; the two calls made are at the top of `docs/unruled.md`. Once it lands green, push and delete this bullet.
 - The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
-- **Next after that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
+- **Next after that:** radial and conic gradients that hold an ellipse (svg.geometry D23, D24, D27), chosen 2027-01-01 and not started; then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
