@@ -11,7 +11,7 @@ import { type JoinedCache, joinLayers } from './joinedCache';
 import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRecords, withRecords } from './layerNotices';
 import { canWriteTo, fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
 import { leafRecordOf, readableScope, repairMember } from './leafRecord';
-import { repairedOverridesOf } from './repairedOverrides';
+import { repairedOverridesOf, watchOverrideLists } from './repairedOverrides';
 import { readSelectorsOf } from './selectors';
 import { recordValue } from './stamp';
 import { autoHeldOf, type LeavesHeld, pinnedUnsetHeld, resolveHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
@@ -199,7 +199,7 @@ interface Reading extends LayersReading {
 
 /** Reads what the records of each of `layers` hold for every leaf, keeping what the last reading it is handed found in records unchanged since.
  *  Warns once of each layer whose locks are ignored. */
-function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): (records: readonly NamedRecords[], last: Holdings | undefined) => Holdings {
+function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): (records: readonly NamedRecords[], last: Holdings | undefined, changedScopes?: ReadonlySet<string>) => Holdings {
   const { leaves } = source;
   const indexes = new Map([...leaves].map(([path, leaf]) => [path, layers.flatMap(({ name }, i) => (mayHold(leaf, name) ? [i] : []))]));
   const warned = new Set<string>();
@@ -212,10 +212,10 @@ function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): 
     return [];
   };
 
-  return (records, last) => {
+  return (records, last, changedScopes) => {
     const locks = layers.map((layer, i) => locksOf(layer, records[i]!));
     return new Map([...leaves].map(([path, leaf]) => {
-      const was = last?.get(path);
+      const was = changedScopes?.has(path) ? undefined : last?.get(path);
       const holders = indexes.get(path)!;
       const all = holders.map((index, i) => {
         const held = was?.all[i];
@@ -265,18 +265,24 @@ export interface LayerSnapshots extends Snapshots, LayersView, Pick<LayerNotices
 export function createLayerSnapshots(source: SnapshotSource, layersNow: () => readonly StoreLayer[]): LayerSnapshots {
   const { leaves, cache } = source;
   const readHoldings = holdingsReader(source, layersNow());
-  const unsetHeld = createPart((leaf: PrefLeaf) => ({ value: pinnedUnsetHeld(source, leaf) }));
-  const autoHeld = createPart((leaf: PrefLeaf) => ({ value: autoHeldOf(source, leaf) }));
+  const changedLists = watchOverrideLists(leaves);
+  const unsetHeld = new Map<PrefLeaf, unknown>();
+  const autoHeld = new Map<PrefLeaf, unknown>();
+  const heldDefault = (leaf: PrefLeaf, isAuto: boolean): unknown => {
+    const cache = isAuto ? autoHeld : unsetHeld;
+    if (!cache.has(leaf)) cache.set(leaf, isAuto ? autoHeldOf(source, leaf) : pinnedUnsetHeld(source, leaf));
+    return cache.get(leaf);
+  };
 
   const askedOf = ({ all, lock }: LeafHoldings, index: number): readonly LayerHolding[] =>
     all.filter((each) => each.index >= Math.max(index, lock) && each.is !== 'unset');
   const readLeaf = (leaf: PrefLeaf, asked: readonly LayerHolding[]): LeafRead => {
     const [nearest] = asked;
     const isAuto = nearest ? nearest.is === 'auto' : prefStartsAuto(leaf);
-    if (isAuto) return { is: nearest ? 'auto' : 'unset', value: autoHeld(leaf).value };
-    if (!nearest) return { is: 'unset', value: unsetHeld(leaf).value };
+    if (isAuto) return { is: nearest ? 'auto' : 'unset', value: heldDefault(leaf, true) };
+    if (!nearest) return { is: 'unset', value: heldDefault(leaf, false) };
     const values = asked.filter(({ is }) => is === 'value').map(({ value }) => value);
-    return { is: 'value', value: foldLayers(values, unsetHeld(leaf).value, repairedOverridesOf(leaf, source), source.chainOf, prefStoredDefault(leaf)) };
+    return { is: 'value', value: foldLayers(values, heldDefault(leaf, false), repairedOverridesOf(leaf, source), source.chainOf, prefStoredDefault(leaf)) };
   };
   const leavesFrom = (holdings: Holdings, index: number): LeavesHeld => {
     const held = new Map<string, unknown>();
@@ -294,8 +300,8 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     return { held, unset, auto };
   };
 
-  const read = (records: readonly NamedRecords[], last: Reading | undefined): Reading => {
-    const holdings = readHoldings(records, last?.holdings);
+  const read = (records: readonly NamedRecords[], last: Reading | undefined, changedScopes?: ReadonlySet<string>): Reading => {
+    const holdings = readHoldings(records, last?.holdings, changedScopes);
     if (last && [...holdings].every(([path, held]) => held === last.holdings.get(path))) return last;
     return { holdings, snapshot: snapshotOf(source, leavesFrom(holdings, 0)) };
   };
@@ -303,9 +309,15 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
   let reading: Reading | undefined;
   let revision = -1;
   const current = (): Reading => {
-    if (reading && revision === cache.revision) return reading;
+    const changedScopes = changedLists();
     const at = cache.revision;
-    reading = read(records(), reading);
+    if (reading && revision === at && !changedScopes) return reading;
+    if (changedScopes) for (const path of changedScopes) {
+      const leaf = leaves.get(path)!;
+      unsetHeld.delete(leaf);
+      autoHeld.delete(leaf);
+    }
+    reading = read(records(), reading, changedScopes);
     revision = at;
     return reading;
   };

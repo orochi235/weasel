@@ -5,11 +5,11 @@
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
-import { prefScopedDefault, prefOverridesOf, prefScopesOf, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
-import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
+import { repairedOverridesOf, selectorsReadBy, watchOverrideLists } from './repairedOverrides';
 import { sameHeld } from './sameLeafValue';
 import type { ScopeReach } from './scopeReset';
 import { holdersOf, optionsOf, readSelectorsOf, type SelectorSource, writtenSelectorsOf } from './selectors';
@@ -185,7 +185,7 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   let announced: Snapshot | null = null;
   let revision = -1;
   let records: LeafRecords = new Map();
-  const lists = [...leaves].flatMap(([path, leaf]) => prefScopesOf(leaf).map(({ selector, overrides }) => ({ path, leaf, selector, overrides })));
+  const changedLists = watchOverrideLists(leaves);
   const unsetScopes = new Map<string, unknown>();
   const unsetHeld = (path: string, leaf: PrefLeaf): unknown => {
     if (!unsetScopes.has(path)) unsetScopes.set(path, pinnedUnsetHeld(source, leaf));
@@ -223,14 +223,10 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   };
 
   const current = (): Snapshot => {
-    let changedScopes: Set<string> | undefined;
-    for (const list of lists) {
-      const overrides = prefOverridesOf(list.leaf, list.selector);
-      if (list.overrides === overrides) continue;
-      list.overrides = overrides;
-      (changedScopes ??= new Set()).add(list.path);
-      unsetScopes.delete(list.path);
-      autoValues.delete(list.path);
+    const changedScopes = changedLists();
+    if (changedScopes) for (const path of changedScopes) {
+      unsetScopes.delete(path);
+      autoValues.delete(path);
     }
     const nextRevision = cache.revision;
     if (snapshot && revision === nextRevision && !changedScopes) return snapshot;

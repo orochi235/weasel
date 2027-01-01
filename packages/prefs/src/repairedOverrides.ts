@@ -2,7 +2,7 @@
 // a stored value is, so an option reads the same whether its value is
 // proposed or stored.
 
-import { isPrefScope, PREF_ELSE, prefOverridesOf, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, prefOverridesOf, prefScopesOf, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
 import { createPart } from '@weasel-js/registry';
 import { mapScopeValues, prefStoredDefault, proposalSplitsInward } from '@weasel-js/prefs-schema/internal';
 import { readableScope, repairMember } from './leafRecord';
@@ -41,6 +41,21 @@ const lookupsFor = createPart((source: OverrideSource) => createPart((leaf: Pref
 /** {@link prefOverridesOf} for `leaf`, each proposed value repaired against it and `validators`. */
 export function repairedOverridesOf(leaf: PrefLeaf, source: OverrideSource): PrefOverridesLookup {
   return lookupsFor(source)(leaf);
+}
+
+/** Tracks only the declared scopes whose override lists a snapshot reads. */
+export function watchOverrideLists(leaves: ReadonlyMap<string, PrefLeaf>): () => ReadonlySet<string> | undefined {
+  const lists = [...leaves].flatMap(([path, leaf]) => prefScopesOf(leaf).map(({ overrides }, index) => ({ path, leaf, index, overrides })));
+  return () => {
+    let changed: Set<string> | undefined;
+    for (const list of lists) {
+      const overrides = list.leaf.scopes?.at(list.index)?.overrides;
+      if (overrides === list.overrides) continue;
+      list.overrides = overrides;
+      (changed ??= new Set()).add(list.path);
+    }
+    return changed;
+  };
 }
 
 /** Every selector a read of `held` can go by: each it is split by, and each that a value proposed for an option it holds
