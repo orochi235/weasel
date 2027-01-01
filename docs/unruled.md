@@ -12736,3 +12736,4 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Audit scour fix 2654: View marker geometry and drags
 
 - 2027-01-01 (the ruling's direction, scour fix 2654): Draw and press pass the same projection space to a marker aim. The visible frame is a separate marker hit-test input.
+- 2027-01-01 (the ruling's direction, scour fix 2654): Every marker move reads the live aim. The aim decides whether it still describes the same view apart from panning. A temporarily missing writer skips the move, and a missing or incompatible aim ends the grab.

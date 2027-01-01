@@ -2,7 +2,7 @@ import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import { lerp, polygonContainsPoint, pointSegmentDistance2, polygonFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { liveSources, type RenderLayer } from 'core/layers/render';
-import { aimSpace2d, isRectAim, type AimOutline, type AimSpace, type ViewAim } from './aim';
+import { aimSpace2d, type AimOutline, type AimSpace, type ViewAim } from './aim';
 
 /** An aim handed in by value (another surface's view, a 3D pane), with the writer that moves it. */
 export interface AimSource {
@@ -136,12 +136,9 @@ function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: View
  * marker covering most of its frame (see {@link ViewMarkerProps.interactive}). A surface with views
  * calls this itself; a canvas with none, such as a detached minimap, calls it to route a press to its marker.
  *
- * `current` reads the marker's props as they are now, by its id, or `null` once it is gone. Given, each move asks
- * it first: the grab ends if its marker is missing or its id, source, or target changes. An {@link AimSource} made
- * anew, as a re-render does with a literal, is the same source while its aim names the same view at the same size,
- * and is moved through its own writer; to point a marker at another view of that size, change its id. Writes require
- * the marker to be interactive and its source to be writable at the time of the move. Without `current`, the grab
- * writes through the props it was pressed with for the whole drag.
+ * `current` reads the live marker props, or `null` once it is gone. Without it the pressed props are used.
+ * Each move rechecks the live aim and writer. The grab ends when the marker changes targets, names another source,
+ * or its aim disappears or changes beyond a pan. A fresh source object can continue the same aim.
  */
 export function grabViewMarker(
   props: ViewMarkerProps,
@@ -152,8 +149,7 @@ export function grabViewMarker(
   visibleFrame?: AimOutline,
 ): ViewMarkerGrab | null {
   const { id, source, target } = props;
-  const pressed = markerWriter(props, host);
-  if (!pressed) return null;
+  if (!markerWriter(props, host)) return null;
   const startAim = markerSourceAim(source, host);
   const outline = startAim?.outlineIn(space);
   if (!startAim || !outline) return null;
@@ -168,40 +164,20 @@ export function grabViewMarker(
     markerId: id,
     moveTo: (world) => {
       if (ended) return;
-      let write: ((aim: ViewAim) => void) | null = pressed;
-      if (current) {
-        const now = current();
-        if (!now || now.id !== id || now.target !== target || !sameSource(now.source, source, startAim)) {
-          ended = true;
-          return;
-        }
-        write = markerWriter(now, host);
+      const now = current ? current() : props;
+      const compatibleSource = now && (now.source === source || (objectSource(now.source) && objectSource(source)));
+      const live = compatibleSource && now.id === id && now.target === target ? markerSourceAim(now.source, host) : null;
+      if (!now || !live || !startAim.sameViewAfterPan(live)) {
+        ended = true;
+        return;
       }
+      const write = markerWriter(now, host);
       if (!write) return;
       const to = space.project(world);
       const next = to && startAim.pannedIn(space, at, to);
       if (next) write(next);
     },
   };
-}
-
-/** Whether `now` is still the source `pressed` was, whose aim was `startAim` at the press. */
-function sameSource(now: ViewMarkerProps['source'], pressed: ViewMarkerProps['source'], startAim: ViewAim): boolean {
-  if (now === pressed) return true;
-  if (now === null || pressed === null || typeof now === 'string' || typeof pressed === 'string') return false;
-  const aim = now.aim();
-  return aim !== null && sameAimedView(aim, startAim);
-}
-
-/** Whether two aims are one view's, as far as a pan leaves it: where each lies is not compared. */
-function sameAimedView(a: ViewAim, b: ViewAim): boolean {
-  if (a.viewId !== b.viewId || a.kind !== b.kind) return false;
-  if (!isRectAim(a) || !isRectAim(b)) return true;
-  const close = (p: number, q: number) => Math.abs(p - q) <= 1e-6 * Math.max(p, q);
-  const { extent: p } = a;
-  const { extent: q } = b;
-  return close(p.width, q.width) && close(p.height, q.height)
-    && (p.flip?.x ?? false) === (q.flip?.x ?? false) && (p.flip?.y ?? false) === (q.flip?.y ?? false);
 }
 
 /** @internal The polygon of a rectangular frame, with its interior on the positive side of each edge. */

@@ -38,6 +38,8 @@ export interface ViewAim<TExtent = unknown> {
   readonly extent: TExtent;
   /** The aim's outline in `space`'s frame, or `null` when it cannot be drawn there. */
   outlineIn(space: AimSpace): AimOutline | null;
+  /** Whether the other aim describes the same view with only its pan allowed to differ. */
+  sameViewAfterPan(other: ViewAim): boolean;
   /** This aim moved so the world point under frame px `from` in `space` ends up under `to`; `null` when either misses. */
   pannedIn(space: AimSpace, from: { x: number; y: number }, to: { x: number; y: number }): ViewAim<TExtent> | null;
 }
@@ -79,6 +81,14 @@ export function rectAim(viewId: string | null, framed: AimRectInput): RectAim {
     viewId,
     kind: 'rect',
     extent: rect,
+    sameViewAfterPan(other) {
+      if (other.viewId !== viewId || !isRectAim(other)) return false;
+      const close = (p: number, q: number) => Math.abs(p - q) <= 1e-6 * Math.max(p, q);
+      const { extent } = other;
+      return close(rect.width, extent.width) && close(rect.height, extent.height)
+        && (rect.flip?.x ?? false) === (extent.flip?.x ?? false)
+        && (rect.flip?.y ?? false) === (extent.flip?.y ?? false);
+    },
     outlineIn(space) {
       const { x, y, width, height } = rect;
       const out: { x: number; y: number }[] = [];
