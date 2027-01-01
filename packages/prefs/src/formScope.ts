@@ -70,7 +70,7 @@ export function scopeRowsOf(store: PrefsStore<PrefGroup>, places: FormPlaces, le
   const rows = new Map<string, PrefScopeRow>();
   for (const [path, { place, origin, from, isAtReset, afterReset: then, held }] of leaves) {
     if (selector === undefined || !place.split) continue;
-    const isHere = from === asked && (origin.from === 'proposed' || suppliedHere(store, places, path, origin));
+    const isHere = from === asked && (origin.from === 'proposed' || ((!places.layered || origin.from === 'value') && suppliedHere(store, places, path, origin)));
     const afterReset = then && { value: then.value, from: getOwn(then.origin.at, selector) ?? PREF_ELSE, proposed: then.origin.from === 'proposed' };
     const differ = store.overrides(path as never, selector, place.read)
       .map((option): PrefScopeValue => ({ option, value: store.get(path as never, { ...place.read, at: { ...place.read.at, [selector]: option } }) }));
