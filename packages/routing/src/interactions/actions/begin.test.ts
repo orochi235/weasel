@@ -66,6 +66,7 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     node.registry.setDispatcher(createDispatcher());
     let committed = (): void => {};
     const started: unknown[] = [];
+    const ended: unknown[] = [];
     const editing = (label: string, dep: DepName): Action => ({
       id, label, requires: [dep],
       invoker: {
@@ -74,7 +75,12 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
           started.push([label, ctx.deps[dep]]);
           return {
             onMove: () => { started.push([`${label} moved`, ctx.deps[dep]]); },
-            onEnd: (_end, reason) => { if (reason === 'commit') committed(); },
+            onEnd: (end, reason) => {
+              if (reason === 'commit') {
+                ended.push(end.deps[dep]);
+                committed();
+              }
+            },
           };
         },
       },
@@ -83,7 +89,7 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     deps.register(one, () => 1 as never);
     node.registry.register(editing('First', one));
     const onCommit = (fn: () => void) => { committed = () => { committed = () => {}; fn(); }; };
-    return { deps, registry: node.registry, started, editing, one, onCommit };
+    return { deps, registry: node.registry, started, ended, editing, one, onCommit };
   };
 
   it('starts nothing once the commit mutes the action', () => {
@@ -110,6 +116,8 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     r.onCommit(() => { r.deps.register(r.one, () => 10 as never); });
     r.registry.begin(id);
     expect(r.started).toEqual([['First', 1], ['First', 10]]);
+    r.registry.begin(id);
+    expect(r.ended).toEqual([1, 10]);
   });
 
   it('starts on the scope the commit made active, through its dispatcher', () => {

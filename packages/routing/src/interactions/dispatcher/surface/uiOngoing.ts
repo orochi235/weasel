@@ -113,6 +113,7 @@ export function createUiOngoing(
       return null;
     }
     const { action, deps } = admitted;
+    byAction.set(actionId, { gestureId, deps });
     const handle = startUiHandle(admitted.action.invoker, actionId, deps, params);
     if (!handle || isEmptyOngoingHandle(handle)) {
       release(actionId, gestureId);
