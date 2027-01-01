@@ -93,12 +93,9 @@ function resolver(layers: Layers, registered: ReadonlyMap<string, Registration>,
     return initialOf(name);
   };
 
-  /** What an invalid or `unset` value leaves `--name` with at layer `i`. */
-  const unset = (name: string, i: number): Resolution => {
-    const reg = registered.get(`--${name}`);
-    if (!reg) return INVALID;
-    return reg.inherits ? inherited(name, i + 1) : initialOf(name);
-  };
+  /** What `unset` leaves `--name` with at layer `i`. */
+  const unset = (name: string, i: number): Resolution =>
+    registered.get(`--${name}`)?.inherits === false ? initialOf(name) : inherited(name, i + 1);
 
   /** Resolves every property `text` reads at layer `i`, fallbacks' too, so a cycle through any of them is found whichever
    *  `var()` decides the value. */
@@ -123,7 +120,7 @@ function resolver(layers: Layers, registered: ReadonlyMap<string, Registration>,
     if (keyword === 'initial') return initialOf(name);
     if (name.startsWith(TOKEN) && i >= layers.rootAt) return { kind: 'theme' };
     resolveAll(w.declaration.value, i);
-    if (inCycle.has(`${i}:${name}`) || !valueValid(w.declaration.value, i)) return unset(name, i);
+    if (inCycle.has(`${i}:${name}`) || !valueValid(w.declaration.value, i)) return reg ? unset(name, i) : INVALID;
     return { kind: 'declared', at: i, value: w.declaration.value };
   }
 

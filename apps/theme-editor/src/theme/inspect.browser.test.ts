@@ -136,6 +136,18 @@ describe('tokensReadAt in a browser', () => {
     expect(readsWith(css, '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>')).toEqual(['tone', 'accent']);
   });
 
+  it('lets an unregistered property set to unset inherit, and one holding an invalid value not', () => {
+    const html = '<div class="pane"><div class="wrap"><button class="btn" id="t">b</button></div></div>';
+    const css = (own: string) => `.wrap { --tone: var(--wzl-accent); } .btn { --tone: ${own}; color: var(--tone, var(--wzl-fg)); }`;
+    const set = (own: string) => {
+      const reads = readsWith(`.pane { --wzl-accent: rgb(1, 1, 1); --wzl-fg: rgb(2, 2, 2); } ${css(own)}`, html);
+      return [getComputedStyle(made.at(-1)!.querySelector('#t')!).color, reads];
+    };
+    expect(set('unset')).toEqual(['rgb(1, 1, 1)', ['accent']]);
+    for (const el of made.splice(0)) el.remove();
+    expect(set('var(--nowhere)')).toEqual(['rgb(2, 2, 2)', ['fg']]);
+  });
+
   it('never looks past its own element for a property registered not to inherit', () => {
     const css = `@property --local { syntax: '<color>'; inherits: false; initial-value: red; }
       .wrap { --local: var(--wzl-danger); }
