@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { held, key } from '@weasel-js/gestures';
+import { reserveHeldTwin } from '../surface/heldKeyReservation';
 import { pressKeystroke } from '../channels/keystroke';
 import { createDispatcher } from '../dispatcher';
 import type { DispatcherContext } from '../dispatcher';
@@ -55,7 +56,12 @@ describe('the dispatcher with a keymap open', () => {
 
   /** One raw input, as the keyboard channel sends it. */
   const keystroke = (d: ReturnType<typeof createDispatcher>, ctx: DispatcherContext, k: string) =>
-    stack.batch(() => [d.handleInput(down(k), ctx), d.handleInput(heldDown(k), ctx)]);
+    stack.batch(() => {
+      const event = down(k);
+      const twin = heldDown(k);
+      reserveHeldTwin(event, twin);
+      return [d.handleInput(event, ctx), d.handleInput(twin, ctx)];
+    });
 
   beforeEach(() => {
     stack = createKeymapStack();
@@ -137,6 +143,21 @@ describe('the dispatcher with a keymap open', () => {
     keystroke(d, makeCtx({ ...ctx, actions: makeRegistry([disabledHeld, outside]) }), 'H');
     expect(insideHeld.run).not.toHaveBeenCalled();
     expect(outside.run).toHaveBeenCalledOnce();
+  });
+
+  it('routes a standalone chord past a held binding with no paired input', () => {
+    stack.push('loupe', 'Loupe');
+    const chord = 'Ctrl+h';
+    const ctx = ctxFor();
+    outside.defaultBinding = key(chord);
+    const entry = { ...keymap(), bindings: [{ spec: held(chord), actionId: insideHeld.id }] };
+    const d = createDispatcher();
+    const event: InputEvent = { kind: 'key', key: 'h', ...mods, ctrlKey: true };
+    const inputCtx = { ...ctx, entriesById: new Map([[entry.id, entry]]) };
+    expect(d.resolveOnly(event, inputCtx)?.actionId).toBe(outside.id);
+    expect(d.handleInput(event, inputCtx)).toBe('handled');
+    expect(outside.run).toHaveBeenCalledOnce();
+    expect(stack.open()).toHaveLength(1);
   });
 
   it.each([

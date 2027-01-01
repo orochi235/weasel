@@ -29,6 +29,8 @@ export interface KeymapPasses {
   cancelGesture(offer: () => void): boolean;
   /** Route without closing a keymap or noting what it saw: a prediction of what a dispatch would do. */
   quiet?: boolean;
+  /** A keyboard-channel prediction for a keystroke whose held twin has yet to be made. */
+  pairedKey?: boolean;
 }
 
 type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'spent' | 'cascaded'>;
@@ -140,10 +142,10 @@ export function routeThroughKeymap(
   }
 
   if (isKey) {
-    const reservation = passes.quiet ? undefined : heldKeyReservation(event);
+    const reservation = heldKeyReservation(event);
     // A held binding gets first refusal on both halves of the keystroke.
-    if (event.kind === 'key' && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) {
-      if (reservation) reservation.withheld = true;
+    if (event.kind === 'key' && (reservation || passes.pairedKey) && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) {
+      if (reservation && !passes.quiet) reservation.withheld = true;
       return 'unhandled';
     }
     // A bare modifier, a Ctrl or Cmd chord, and Tab go on as usual and close nothing.
@@ -154,7 +156,7 @@ export function routeThroughKeymap(
       effects.swallowed();
       return 'handled';
     }
-    if (reservation?.withheld) reservation.released = true;
+    if (reservation?.withheld && !passes.quiet) reservation.released = true;
     if (goesOn) return passes.run('none', event);
     effects.cascaded();
     return passes.run('none', event);
@@ -204,6 +206,7 @@ export function keptByKeymap(
     fires,
     cancelGesture: () => false,
     quiet: true,
+    pairedKey: true,
   });
   return outcome !== undefined && !passedOn;
 }
