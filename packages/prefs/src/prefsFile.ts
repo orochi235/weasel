@@ -85,7 +85,8 @@ function lookWhenChanged(path: string, seen: LastSeen): () => void {
  * with its version beside it.
  *
  * Each write reads the file again, changes its own keys, and puts a new file in its place, under a lock file beside it, so
- * two processes lose none of each other's keys, nor any a person saves meanwhile. Keys it doesn't know stay, as do the order
+ * two processes retain each other's keys, along with edits observed by the final file check. An editor that saves without
+ * taking the lock between that check and the rename can have its save overwritten. Unrelated keys stay, as do the order
  * and the layout. A linked file stays a link. The first write makes a missing one, and its directory. A read-only one is left
  * alone, and the write refused.
  *

@@ -12667,3 +12667,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): a key diagram exposes held state as text in the key slot, without a live
   announcement for each keystroke or a pressed state for a button (ui.components.Keycaps.diagram D31).
+
+## Concurrent preference file edits
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): Preference writes keep atomic replacement and check for edits immediately before renaming. Moving the old file aside to validate it would leave a gap in which readers could see no settings file, including after a crash.

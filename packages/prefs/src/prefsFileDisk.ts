@@ -82,7 +82,7 @@ export function isMarkedSame({ path, mark, isSettled }: FileRead): boolean {
 export function isUnchanged(read: FileRead): boolean {
   if (read.isSettled) return isMarkedSame(read);
   const now = readFile(read.path);
-  return now.mark === read.mark && now.text === read.text;
+  return now.mark === read.mark && now.text === read.text && isMarkedSame({ ...now, isSettled: true });
 }
 
 /** What `read` holds, `undefined` where there was no file. Throws where that is not a JSON object. */
