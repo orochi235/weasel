@@ -48,6 +48,19 @@ describe('a disposed lens api', () => {
     expect(lensesOf(scene)).toHaveLength(2);
   });
 
+  it('publishes a stationary Follow point again after overrides are cleared', () => {
+    const scene = createLensScene<null>();
+    const api = createLensApi(scene, refs());
+    const lensId = requireValue(api.add());
+    api.apply(setAimOps(scene, lensId, 'follow'));
+    const point = { x: 40, y: 40 };
+    api.follow(point);
+    scene.overrides.clearAll();
+    api.follow(point);
+    expect(scene.overrides.has(`${lensId}:reticle` as never)).toBe(true);
+    api.dispose();
+  });
+
   it('retires the compare menu callback with the API', () => {
     const open = vi.fn();
     const api = createLensApi(createLensScene<null>(), { ...refs(), compare: { current: open } });

@@ -97,8 +97,10 @@ export function createFollowHolds<C>(
       const at = !disposed && frame ? toScene(client, frame) : null;
       if (at === null || aimAt(scene, lensId, at) === null) return;
       const held = holds.get(lensId);
-      if (held) held.client = client;
-      else
+      if (held) {
+        held.client = client;
+        if (held.set && !scene.overrides.has(held.set.id as never)) held.set = undefined;
+      } else
         holds.set(lensId, {
           hold: scene.overrides.hold(),
           aim: settingsOf(scene, lensId)?.aim,
