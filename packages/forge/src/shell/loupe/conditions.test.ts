@@ -194,6 +194,15 @@ describe('a comparison’s args over a story other than the one it was chosen on
     expect(argsFor({ 'grid.spacing': 'wide' }, spaced)).toEqual({});
   });
 
+  it('skips options that the destination declares disabled', () => {
+    const schema = f.schema({ mode: f.enum('simple', ['simple', 'advanced']).labels([
+      { value: 'simple', label: 'Simple' },
+      { value: 'advanced', label: 'Advanced', disabled: true },
+    ]) });
+    expect(argsFor({ mode: 'advanced' }, schema)).toEqual({});
+    expect(argsFor({ mode: 'simple' }, schema)).toEqual({ mode: 'simple' });
+  });
+
   it('rejects values of the wrong scalar kind even without defaults', () => {
     const schema = argsToSchema({}, { size: { control: 'number' }, label: { control: 'text' }, grid: { control: 'boolean' } });
     expect(argsFor({ size: 'large', label: 5, grid: 'on' }, schema)).toEqual({});
