@@ -288,3 +288,21 @@ describe('record source fields', () => {
     expect(write).toHaveBeenCalledExactlyOnceWith('width', 8);
   });
 });
+
+it('uses a supplied alias leaf for reads, relative edits, and resets', () => {
+  const own = { kind: 'number', name: 'Size', description: '', default: 10 } as const;
+  const leaf = { ...own, default: 20 };
+  const write = vi.fn();
+  const reset = vi.fn();
+  const selection = createSelectionSource({ leaves: { size: own }, read: () => [undefined], write: () => {}, reset });
+  const values = createValuesSource({ name: 'Layout', children: { size: own } }, () => ({}), write);
+  for (const source of [selection, values]) {
+    expect(source.valueAt('size', leaf).value).toBe(20);
+    expect(source.isAtReset?.('size', leaf)).toBe(true);
+  }
+  values.update('size', (value) => Number(value) + 2, { leaf });
+  expect(write).toHaveBeenCalledWith('size', 22);
+  const held = createSelectionSource({ leaves: { size: own }, read: () => [10], write: () => {}, reset });
+  held.reset([{ path: 'size', leaf }]);
+  expect(reset).toHaveBeenCalledWith([{ path: 'size', leaf, value: 20 }], 'Size');
+});
