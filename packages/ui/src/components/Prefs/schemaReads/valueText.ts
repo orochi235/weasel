@@ -4,6 +4,7 @@ import {
   isPrefLinearUnit,
   prefChildrenOf,
   prefObjectField,
+  prefObjectWithField,
   prefSectionLeaves,
   prefVariantOf,
   resolvePrefUnit,
@@ -16,7 +17,7 @@ import {
   type PrefUnion,
 } from '@weasel-js/prefs';
 import { MINUS_SIGN, qty, withUnit } from '@weasel-js/quantity';
-import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { isPlainObject } from '@weasel-js/registry';
 import { defaultDisplay } from '../../Properties/number/NumberControls';
 import { prefFieldProps } from '../leafDrawing/prefField';
 
@@ -79,7 +80,7 @@ function entryText(leaf: PrefLeaf, value: unknown): string | undefined {
   if (own) return own(value);
   const object = objectOf(leaf, value);
   for (const [key] of object ? prefSectionLeaves(prefChildrenOf(object)) : []) {
-    const field = getOwn(value, key);
+    const field = prefObjectField(value, key);
     if (typeof field === 'string' && field !== '') return field;
   }
   if (leaf.kind !== 'union') return undefined;
@@ -107,13 +108,14 @@ function shownValue(leaf: PrefLeaf, value: unknown): unknown {
   }
   const object = objectOf(leaf, value);
   if (!object) return value;
-  const fields = new Map(prefSectionLeaves(prefChildrenOf(object)));
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => {
-      const field = fields.get(k);
-      return [k, field ? shownValue(field, v) : v];
-    }),
-  );
+  let shown = value;
+  for (const [key, field] of prefSectionLeaves(prefChildrenOf(object))) {
+    const held = prefObjectField(value, key);
+    if (held === undefined) continue;
+    const display = shownValue(field, held);
+    if (display !== held) shown = prefObjectWithField(object, shown, key, display);
+  }
+  return shown;
 }
 
 /** The one-line summary a dialog row shows of `leaf`'s value when it is given none. */
