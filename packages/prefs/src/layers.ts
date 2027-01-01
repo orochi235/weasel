@@ -14,6 +14,9 @@ export { LOCKS_RECORD };
 export type PrefLayerSource =
   | {
     storage: StorageAdapter;
+    values?: undefined;
+    locks?: undefined;
+    version?: undefined;
     /** Prepended to every record's key. Default `''`. */
     prefix?: string;
     /** The store never writes to it: a record written by an older build is migrated in memory alone. */
@@ -22,6 +25,9 @@ export type PrefLayerSource =
   | {
     /** The value of each leaf that has one here, by its path: copied, and never written to. */
     values: Readonly<Record<string, unknown>>;
+    storage?: undefined;
+    prefix?: undefined;
+    readOnly?: undefined;
     /** The paths of the leaves and groups it locks, obeyed where the layer has `canLock`. */
     locks?: readonly string[];
     /** The schema version `values` and `locks` are in the shape of. Default: the current one. */
@@ -40,7 +46,7 @@ export type PrefLayer = {
 } & PrefLayerSource;
 
 /** Whether the store never writes to a layer kept in `source`. */
-export const isFixedSource = (source: PrefLayerSource): boolean => !('storage' in source) || source.storage === undefined || source.readOnly === true;
+export const isFixedSource = (source: PrefLayerSource): boolean => source.storage === undefined || source.readOnly === true;
 
 /** What a layer is read from and written to. */
 export interface OpenedSource {

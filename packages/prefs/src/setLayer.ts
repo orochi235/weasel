@@ -26,7 +26,7 @@ export interface LayerReplacing extends Pick<StoreCache, 'read' | 'whenRead' | '
 }
 
 const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boolean =>
-  a !== undefined && 'storage' in a && 'storage' in b && a.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
+  a?.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
 
 export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
   /** The caches of replaced layers, each until it has nothing left to send. */
