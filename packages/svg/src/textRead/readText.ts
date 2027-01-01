@@ -122,7 +122,7 @@ export function parseTextElement(
   const ax = readFirstLength(el, 'x', 0, onWarn, fontSizeOf(leafStyle));
   const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
-  const kept = keptText(el);
+  const kept = keptText(el, onWarn);
   const textStyle = readTextStyle(leafStyle, onWarn);
   // A zero size is no em for the runs' scales and shifts to be in, so the node takes a run's size, its runs a scale of 0.
   if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el, kept) ?? DEFAULT_FONT_SIZE;
