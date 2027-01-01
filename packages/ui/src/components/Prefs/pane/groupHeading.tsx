@@ -10,6 +10,7 @@ import { selectionAttrs } from '../schemaReads/selection';
 import { splitMarks } from '../split/SplitRow';
 import { Described, noteText } from '../row/RowNote';
 import { placeAttrs } from '../form/useFormNotes';
+import { BareRow } from '../../Properties/rowParts/rowError';
 import s from '../Prefs.module.css';
 
 type Entry = [key: string, child: PrefLeaf | PrefGroup];
@@ -52,7 +53,9 @@ export function groupHeading(ctx: WalkCtx, group: PrefGroup, path: string): Grou
   const place = shown?.at === undefined ? { path: own } : { path: shown.at, rowPath: own };
   if (!shown || leafRendererOf(ctx.renderers, place, shown.pref.kind)) return { off, name, className: undefined, control: reset, entries };
   const { renderCtx } = prefRenderContext(ctx, own, { ...shown.pref, name: group.name }, shown.at);
-  const control = renderPrefControl(renderCtx, ctx.renderers);
+  const error = ctx.errors?.get(renderCtx.path);
+  const changed = ctx.changed?.has(renderCtx.path);
+  const control = <BareRow error={error}>{renderPrefControl(renderCtx, ctx.renderers)}</BareRow>;
   const note = ctx.notes?.at(renderCtx.path, shown.pref, renderCtx.value);
   return {
     off,
@@ -60,6 +63,7 @@ export function groupHeading(ctx: WalkCtx, group: PrefGroup, path: string): Grou
     className: s.headed,
     control: (
       <span className={s.headingControl} {...selectionAttrs(own, ctx, true)} {...placeAttrs(note)} title={note && noteText(note) !== '' ? noteText(note) : undefined}>
+        {changed && !note?.own && <span className={s.headingChanged} aria-hidden="true" />}
         {note ? <Described text={note.text} within="[data-pref-leaf]">{control}</Described> : control}
         {splitMarks(ctx.split, renderCtx, shown.at !== undefined)}
         {marksHidden(ctx.hidden, own) && <HiddenBadge />}
