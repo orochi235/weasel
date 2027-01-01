@@ -38,6 +38,19 @@ describe('dispatcher — carry', () => {
     expect(d.inFlight().size).toBe(0);
   });
 
+  it.each(['enter', 'move'] as const)('cancels a carry that leaves from inside its %s start', (stage) => {
+    const d = createDispatcher();
+    const onEnd = vi.fn();
+    const start = vi.fn(() => {
+      d.handleInput(carry('leave'), ctx);
+      return { onEnd };
+    });
+    const ctx = makeCtx({ actions: makeRegistry([ongoingAction('place', { kind: 'carry', target: 'empty' }, start)]) });
+    expect(d.handleInput(carry(stage, 0, { bodyTarget: 'empty' }), ctx)).toBe('handled');
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    expect(d.inFlight().size).toBe(0);
+  });
+
   it('cancels the ongoing action when the carry leaves', () => {
     const handle = { onEnd: vi.fn() };
     const ctx = makeCtx({
@@ -65,6 +78,25 @@ describe('dispatcher — carry', () => {
       world: { x: 5, y: 0 }, clientX: 5, clientY: 0,
       carry: { type: 'lab/part', value: { id: 'a' } },
     });
+  });
+
+  it('asks an immediate action’s params and gate only on drop', () => {
+    const params = vi.fn(() => ({}));
+    const enabled = vi.fn(() => true as const);
+    const action: Action = {
+      ...immediate('place'),
+      defaultBinding: [{ spec: { kind: 'carry' }, opts: { params } }],
+      enabled,
+    };
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    const d = createDispatcher();
+    d.handleInput(carry('enter'), ctx);
+    d.resolveAll(carry('move'), ctx);
+    expect(params).not.toHaveBeenCalled();
+    expect(enabled).not.toHaveBeenCalled();
+    expect(d.handleInput(carry('drop'), ctx)).toBe('handled');
+    expect(params).toHaveBeenCalledOnce();
+    expect(enabled).toHaveBeenCalledOnce();
   });
 
   it('a carry no binding took over the surface can still be taken on release', () => {

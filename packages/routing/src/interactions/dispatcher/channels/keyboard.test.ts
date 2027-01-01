@@ -187,7 +187,7 @@ describe('keyboardInput in page mode, handed a keystroke by a peer listening whi
     const surface = document.createElement('div');
     const { input, calls } = channel({ held: false, page: true, takes: () => takes });
     const later = channel({ held: false, takes: () => true });
-    const leave = joinSurface(surface, { key: input.take });
+    const leave = joinSurface(surface, { key: input.take, keyPhase: 'page' });
     const leaveLater = joinSurface(surface, { key: later.input.take });
     const widget = document.body.appendChild(document.createElement('button'));
     if (widgetPrevents) widget.addEventListener('keydown', (e) => { e.preventDefault(); });
@@ -203,6 +203,44 @@ describe('keyboardInput in page mode, handed a keystroke by a peer listening whi
     leaveLater();
     return { page: calls, later: later.calls };
   }
+
+  it('lets the widget prevent a key before a window-bubble peer acts', () => {
+    const surface = document.createElement('div');
+    const widget = document.body.appendChild(document.createElement('button'));
+    const { input, calls } = channel({ held: false, takes: () => true });
+    const leave = joinSurface(surface, { key: input.take });
+    const pass = (e: KeyboardEvent) => { passOn(surface, 'key', undefined, e); };
+    window.addEventListener('keydown', pass, true);
+    widget.addEventListener('keydown', (e) => { e.preventDefault(); });
+    try {
+      widget.dispatchEvent(keydown({ key: 'a', bubbles: true }));
+      expect(calls).toEqual([]);
+    } finally {
+      window.removeEventListener('keydown', pass, true);
+      widget.remove();
+      leave();
+    }
+  });
+
+  it('rechecks ownership after a widget opens a modal during keydown', () => {
+    const surface = document.createElement('div');
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('role', 'dialog');
+    const widget = dialog.appendChild(document.createElement('button'));
+    const { input, calls } = channel({ held: false, page: true, core: { canvas: surface }, takes: () => true });
+    const leave = joinSurface(surface, { key: input.take });
+    const pass = (e: KeyboardEvent) => { passOn(surface, 'key', undefined, e); };
+    window.addEventListener('keydown', pass, true);
+    widget.addEventListener('keydown', () => { dialog.setAttribute('aria-modal', 'true'); });
+    try {
+      widget.dispatchEvent(keydown({ key: 'a', bubbles: true }));
+      expect(calls).toEqual([]);
+    } finally {
+      window.removeEventListener('keydown', pass, true);
+      dialog.remove();
+      leave();
+    }
+  });
 
   it('leaves a keystroke the focused widget prevented', () => {
     expect(peers({ widgetPrevents: true })).toEqual({ page: [], later: [] });

@@ -145,6 +145,27 @@ describe('useGestureDispatcher — yieldKeys', () => {
     expect(repeat.defaultPrevented).toBe(true);
   });
 
+  it.each([false, true])('settles a cascading keymap when the app takes its next key, held: %s', (held) => {
+    const run = vi.fn();
+    let deps: DepRegistry | undefined;
+    const entry: Contribution = { ...ARRANGE, eligibility: { keymap: { unbound: 'cascade' } }, bindings: [] };
+    const entries = new Map([[entry.id, entry]]);
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <AppKeys run={run} yieldKeys />
+        <DepRegistryProvider><ActionsProvider>
+          <KeymapCanvas run={run} entries={entries} reach={(d) => { deps = d; }} />
+        </ActionsProvider></DepRegistryProvider>
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+    const stack = deps!.get('keymaps')!;
+    act(() => { stack.push('arrange', 'Arrange', held ? { heldBy: 'leader' } : {}); });
+    press();
+    expect(run.mock.calls).toEqual([['app']]);
+    if (held) act(() => { stack.release('leader'); });
+    expect(stack.open()).toEqual([]);
+  });
+
   it('leaves a key to the open keymap of a canvas in a scope below that holds the keys', () => {
     const run = vi.fn();
     let deps: DepRegistry | undefined;
@@ -235,8 +256,8 @@ const ARRANGE: Contribution = { id: 'arrange', eligibility: { keymap: true }, bi
 const KEYMAP_ENTRIES = new Map([[ARRANGE.id, ARRANGE]]);
 
 /** A canvas in its own scope that claims the keys, with a keymap binding the app's key to an action of its own. */
-function KeymapCanvas({ run, reach, close = false, held = true }: {
-  run: (by: string) => void; reach: (deps: DepRegistry) => void; close?: boolean; held?: boolean;
+function KeymapCanvas({ run, reach, close = false, held = true, entries = KEYMAP_ENTRIES }: {
+  run: (by: string) => void; reach: (deps: DepRegistry) => void; close?: boolean; held?: boolean; entries?: ReadonlyMap<string, Contribution>;
 }) {
   const registry = useActionsRegistry() as ActionsRegistry;
   const ref = useRef<HTMLDivElement>(null);
@@ -252,6 +273,6 @@ function KeymapCanvas({ run, reach, close = false, held = true }: {
     id: 'test.held', label: 'Held', enabled: () => held || 'off',
     invoker: { timing: 'ongoing' as const, start: () => { run('held'); return { onEnd: () => {} }; } },
   }), [registry, run, held]);
-  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: KEYMAP_ENTRIES, channels: CHANNELS, claimKeys: true });
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: entries, channels: CHANNELS, claimKeys: true });
   return <div ref={ref} />;
 }

@@ -190,8 +190,8 @@ export interface Ranking {
   /** What the claim barred, ranked as if there were no claim: where the input goes once the claim's own binding has
    *  passed it. Reads the bindings this ranking was made from. */
   unclaimed(): Ranking;
-  /** Whether an exclusive claim left no binding to receive the input in this pass (`MatchOutcome.deadClaim`). */
-  deadClaim: boolean;
+  /** Whether the pass had bindings before matching. */
+  hasBindings: boolean;
   actionMap: Map<string, Action>;
   ruleCtx: RuleCtx | undefined;
   /** Whether `mod` was Cmd when this ranking was made. */

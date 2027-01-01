@@ -1,9 +1,10 @@
+import { createPaintedCursorState } from '@weasel-js/cursor';
 import { describe, expect, it, vi } from 'vitest';
-import type { DispatchCore } from '../dispatchCore';
+import { holdSurface, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../routes/matcher';
 import { hoverCursorInput } from './hoverCursor';
 
-function setup() {
+function setup(painted?: ReturnType<typeof createPaintedCursorState>) {
   const canvas = document.createElement('canvas');
   canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   let held = 0;
@@ -18,8 +19,10 @@ function setup() {
     dispatcherNow: () => dispatcher,
     ctxNow: () => ({ actions: { list: () => [] }, entriesById: new Map(), hotkeyStack: [], trace: { recording: () => true, setLive } }),
     target: () => ({
+      id: routed, dispatcher,
       affordanceAt: () => showHandle ? { kind: 'handle:min-min', cursor: 'copy' } : null,
     }),
+    toCanvasLocal: (x: number, y: number) => x === 90 ? null : ({ x, y }),
     toWorld: (x: number, y: number) => x === 90 ? null : ({ x: routed === 'B' ? x - 100 : x, y }),
     routeAt: (_pointerId: number | null, x: number) => { routed = x < 100 ? 'A' : 'B'; },
     routedView: () => routed,
@@ -30,11 +33,11 @@ function setup() {
     disposed: () => false,
   } as unknown as DispatchCore;
   const input = hoverCursorInput(core, {
-    paintedCursor: () => undefined, pointersHeld: () => held, dispatchers: () => [],
+    paintedCursor: () => painted, pointersHeld: () => held, dispatchers: () => [],
   });
   /** The event `type`, as the canvas hears it. */
-  const pointer = (type: string, clientX: number, pointerId = 1, shiftKey = false) => {
-    const e = new PointerEvent(type, { clientX, pointerId, shiftKey });
+  const pointer = (type: string, clientX: number, pointerId = 1, shiftKey = false, pointerType = 'mouse') => {
+    const e = new PointerEvent(type, { clientX, pointerId, shiftKey, pointerType });
     e.composedPath = () => [canvas];
     return e;
   };
@@ -50,6 +53,17 @@ function setup() {
 }
 
 describe('hoverCursorInput', () => {
+  it('clears the painted position when the next point cannot map to the canvas', () => {
+    const painted = createPaintedCursorState();
+    painted.setBase({ kind: 'painted', glyph: 'brush', angle: 0, worldRadius: 5 });
+    const { input, pointer, hideHandle } = setup(painted);
+    hideHandle();
+    input.moved(pointer('pointermove', 10));
+    expect(painted.current()?.at).toEqual({ x: 10, y: 0 });
+    input.moved(pointer('pointermove', 90));
+    expect(painted.current()).toBeNull();
+  });
+
   it('withdraws the cursor and prediction at an unmappable point', () => {
     const { canvas, input, pointer, setLive } = setup();
     input.moved(pointer('pointermove', 10));
@@ -74,6 +88,28 @@ describe('hoverCursorInput', () => {
     expect(sent.at(-1)?.event).toMatchObject({ off: true, shiftKey: true, clientX: 10 });
   });
 
+  it('ends the outer hover on a captured move over a nested surface', () => {
+    const { canvas, input, sent, pointer, begin } = setup();
+    const child = document.createElement('canvas');
+    canvas.append(child);
+    document.body.append(canvas);
+    const release = holdSurface(child, { pointer: true });
+    const hit = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => child });
+    try {
+      input.moved(pointer('pointermove', 10));
+      canvas.hasPointerCapture = () => true;
+      begin();
+      input.moved(pointer('pointermove', 20));
+      expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true } });
+    } finally {
+      if (hit) Object.defineProperty(document, 'elementFromPoint', hit);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+      release();
+      canvas.remove();
+    }
+  });
+
   it('samples a held pointer’s last move in its own view at exit', () => {
     const { input, sent, pointer, begin, route } = setup();
     input.moved(pointer('pointermove', 10));
@@ -82,6 +118,17 @@ describe('hoverCursorInput', () => {
     route('B');
     input.onLeave(pointer('pointerleave', 210));
     expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, clientX: 80 } });
+  });
+
+  it('settles the last hover when the fallback pointer is held in another view', () => {
+    const { input, sent, pointer, begin, route } = setup();
+    route('B');
+    input.moved(pointer('pointermove', 130, 2));
+    route('A');
+    input.moved(pointer('pointermove', 10));
+    begin();
+    input.onLeave(pointer('pointerleave', 210));
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, crossed: true } });
   });
 
   it('releases an unheard drag into the view at the release point', () => {
@@ -111,6 +158,24 @@ describe('hoverCursorInput', () => {
       vi.useRealTimers();
     }
   });
+  it('clears a lone touch contact’s hover on blur', () => {
+    const { input, sent, pointer } = setup();
+    input.moved(pointer('pointermove', 10, 1, false, 'touch'));
+    input.blurred();
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true } });
+  });
+
+  it('drops a blurred touch contact without losing a resting mouse hover', () => {
+    const { input, sent, pointer, begin } = setup();
+    input.moved(pointer('pointermove', 10));
+    begin();
+    input.moved(pointer('pointermove', 20, 2, false, 'touch'));
+    input.blurred();
+    expect(sent).toHaveLength(1);
+    input.onLeave(pointer('pointerleave', 210));
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, clientX: 10 } });
+  });
+
   it('keeps the resting hover through another pointer’s release and leave', () => {
     vi.useFakeTimers();
     try {

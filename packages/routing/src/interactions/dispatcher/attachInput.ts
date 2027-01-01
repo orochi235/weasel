@@ -132,7 +132,7 @@ function bindInput(
   const listeners = listenerSet(accepts);
   const last = lastInputPoint(core, listeners, { wheel: !channels.wheel, move: !channels.pointer || channels.hover === false });
   const atLastPoint = last.run;
-  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page', first: channels.keyboard === 'first', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
   const pinch = webkitPinchInput(core, last.record);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
@@ -140,6 +140,7 @@ function bindInput(
   const hover = hoverCursorInput(core, {
     through,
     enabled: channels.hover !== false,
+    ...(channels.pointer ? { presses: src.presses } : {}),
     paintedCursor: src.paintedCursor, pointersHeld: () => held?.count() ?? 0, dispatchers: src.dispatchers, cursorSink: src.cursorSink,
   });
   cursor = hover;
@@ -172,8 +173,12 @@ function bindInput(
   const unregisterReset = bindInputReset(canvas, onWindowBlur, held, presence);
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core, atLastPoint) : null;
-  const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
-  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, keeps: keys.keeps }) : null;
+  const leaveSurfacePeers = canvas ? joinSurface(canvas, {
+    key: channels.keyboard ? keys.take : undefined,
+    keyPhase: channels.keyboard === 'first' || channels.keyboard === 'page' ? channels.keyboard : 'window',
+    paste: paste?.take,
+  }) : null;
+  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, offer: keys.offer }) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
   // channel is on: a press with any button makes this the scope chrome and

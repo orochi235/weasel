@@ -62,9 +62,10 @@ it.each(['move', 'release'] as const)('leaves the shared cursor clear when a dra
     canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 5, buttons }));
   });
   send('pointermove', 5, 0);
-  expect(sink.setOverride).toHaveBeenCalledWith(expect.anything());
+  expect(sink.setOverride).toHaveBeenCalledWith(expect.anything(), expect.anything());
+  const owner: unknown = sink.setOverride.mock.lastCall?.[1];
   send('pointerdown', 5, 1);
   send('pointermove', 30, 1);
   if (phase === 'release') send('pointerup', 30, 0);
-  expect(sink.setOverride).toHaveBeenLastCalledWith(null);
+  expect(sink.setOverride).toHaveBeenLastCalledWith(null, owner);
 });

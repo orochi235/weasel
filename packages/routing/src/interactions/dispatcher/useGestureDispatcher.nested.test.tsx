@@ -236,6 +236,29 @@ describe('an OS drop on a surface nested in another', () => {
     expect((container.firstElementChild as HTMLElement).classList.contains('weasel-dropover')).toBe(false);
   });
 
+  it('lets the outer surface handle a file the inner surface provisionally accepted', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { container } = render(
+      <Root>
+        <Nested outer={outer} inner={inner} kind="drop"
+          outerSpec={{ kind: 'drop', types: ['application/pdf'] }}
+          innerSpec={{ kind: 'drop', types: ['image/*'] }} />
+      </Root>,
+    );
+    const canvas = container.querySelector('canvas')!;
+    const over = Object.assign(dragEvent('dragover'), { dataTransfer: { items: [], files: [], types: ['Files'] } });
+    act(() => { canvas.dispatchEvent(over); });
+    expect(over.defaultPrevented).toBe(true);
+    expect(canvas.classList.contains('weasel-dropover')).toBe(true);
+    const pdf = new File(['x'], 'a.pdf', { type: 'application/pdf' });
+    const drop = Object.assign(dragEvent('drop'), { dataTransfer: { items: [], files: [pdf], types: ['Files'] } });
+    act(() => { canvas.dispatchEvent(drop); });
+    expect(drop.defaultPrevented).toBe(true);
+    expect(inner).not.toHaveBeenCalled();
+    expect(outer).toHaveBeenCalledOnce();
+  });
+
   it('goes on to the outer surface when the inner one binds no drop', async () => {
     const outer = vi.fn();
     const { container } = render(<Root><Nested outer={outer} kind="drop" /></Root>);

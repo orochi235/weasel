@@ -14,6 +14,7 @@ import type { KitSettingsStore } from '@weasel-js/react';
 import { heldWithin, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, sameRoute, type PointerDispatchCore, type SavedRoute } from '../dispatchCore';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
+import { admitsResolvedPress, resolvePress } from '../records/pressOpens';
 import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
 import { holdPublisher } from './holdPublisher';
@@ -42,7 +43,7 @@ export interface PointerInputOptions {
   bulkBlur?: boolean;
   released?: (() => void) | undefined;
   doubles?: ReturnType<typeof nativeDoubleClicks>;
-  hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
+  hover: Pick<HoverCursorInput, 'pressed' | 'moved' | 'released' | 'canceled' | 'onLeave'>;
   /** See `UseGestureDispatcherOptions.controls`. */
   controls(): 'leave' | 'take';
   /** See `UseGestureDispatcherOptions.presses`. */
@@ -106,12 +107,10 @@ function pressRoute(core: PointerDispatchCore, press: PressSample, button: Point
   const ev = pointerDownEvent(press);
   const d = core.dispatcherNow();
   const ctx = core.ctxNow();
-  if (d.resolveOnly(ev, ctx)) return 'capture';
+  if (admitsResolvedPress(ev, ctx, resolvePress(d, ev, ctx))) return 'capture';
   if (button !== 'primary') return 'leave';
   const staged = { ...ev, stage: 'press' } as const;
-  const timing = d.resolveOnly(staged, ctx)?.action.invoker?.timing;
-  if (timing === 'ongoing') return 'capture';
-  if (timing !== 'immediate') return 'leave';
+  if (d.resolveOnly(staged, ctx)?.action.invoker?.timing !== 'immediate') return 'leave';
   const canOpen = d.resolveAll(staged, ctx, { evaluateShadowed: true }).some(
     ({ action, verdict }) => action.invoker?.timing === 'ongoing'
       && (verdict.kind === 'would-fire' || verdict.kind === 'shadowed'),
@@ -143,7 +142,7 @@ function createRecognizer(
   /** The pointer whose press, just dispatched, opened a keymap level: a leader, which spends its press. */
   let leaderPress: number | null = null;
   const dispatch = (ev: InputEvent): 'handled' | 'unhandled' => {
-    if (hold.viewClosed()) return 'unhandled';
+    if (ev.kind === 'longpress' || ev.kind === 'contextmenu') return hold.inFiringView(() => touch.dispatch(ev));
     if (ev.kind !== 'pointerdown' || !('stage' in ev) || ev.stage !== 'press') return touch.dispatch(ev);
     const before = core.keymaps()?.openings?.();
     const result = touch.dispatch(ev);
@@ -284,6 +283,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       lastSample.set(e.pointerId, sampleOf(e));
       if (late) claims.uncaptured(press);
       touch.pressed();
+      opts.hover.pressed(e);
       recognizer.press(press);
       settlePress(session, press, core, opts.onlyOpened === true, route === 'wait', onControl, claims);
     },
