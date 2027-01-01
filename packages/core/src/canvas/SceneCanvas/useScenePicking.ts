@@ -20,7 +20,7 @@ import { useViewLayerGate } from '../viewWiring/useViewLayerGate';
 import { createLodState, type LodDrawn } from '../lod/lodState';
 import { rungsNow } from '../lod/rungsNow';
 import { drawnAsIn } from 'core/scene/nodeFields/drawnAs';
-import { resolveDpr } from '../backend/canvasRenderer';
+import { paintedDpr } from '../backend/canvasRenderer';
 import type { WorkerLod } from './useSceneWorkerSurface';
 import { createLayerPlaneLookup } from '../picking/scenePickSource';
 import type { PickingView } from 'core/adapters/types';
@@ -97,7 +97,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     const worker = workerLodRef.current;
     if (!worker) return lodState;
     return rungsNow(scene, {
-      view: viewRef.current, dpr: resolveDpr(worker.dpr),
+      view: viewRef.current, dpr: paintedDpr(canvasApiRef.current?.surface, worker.dpr),
       drew: canvasApiRef.current?.worker?.lodSkips?.() ?? null,
       ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate.layerIsPainted } : {}),
     });

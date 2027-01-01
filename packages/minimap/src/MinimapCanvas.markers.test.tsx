@@ -14,6 +14,7 @@ const renderMock = vi.fn<(commands: DrawCommand[]) => void>();
 vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/core')>()),
   WeaselRenderer: class {
+    get dpr(): number { return globalThis.devicePixelRatio || 1; }
     render(commands: DrawCommand[]): void { renderMock(commands); }
     withImageReads<T>(paint: () => T): T { return paint(); }
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }

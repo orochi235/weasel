@@ -5,7 +5,7 @@ import { paintedLayers, type RenderLayer } from 'core/layers/render';
 import { annotationLayerIds } from 'core/scene/layers/annotation';
 import type { Scene } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
-import { resolveDpr } from '../backend/canvasRenderer';
+import { paintedDpr } from '../backend/canvasRenderer';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { colorSamplingSettings, useColorAtDepSource } from '../deps/colorAt';
 import type { SceneSlotLayers } from '../layers/layerSlots';
@@ -48,7 +48,7 @@ export function useSceneColorAt(args: {
       const api = apiRef.current;
       if (!api?.element) return null;
       const { width, height } = api.getSurfaceRect();
-      return { width, height, dpr: resolveDpr(dpr) };
+      return { width, height, dpr: paintedDpr(api.surface, dpr) };
     },
   });
 }

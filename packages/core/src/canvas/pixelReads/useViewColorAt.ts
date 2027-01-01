@@ -2,7 +2,6 @@ import type { RenderLayer } from 'core/layers/render';
 import { createBackgroundFillLayer } from 'core/layers/backgroundFill';
 import type { View } from 'core/viewport/view';
 import type { ViewRect } from '../subviews/canvasViewProps';
-import { resolveDpr } from '../backend/canvasRenderer';
 import { useColorAt } from '../deps/colorAt';
 import type { SurfaceViewInputs } from '../subviews/viewInputs';
 import type { ViewRegistry } from '../subviews/viewRegistry';
@@ -29,9 +28,9 @@ export function useViewColorAt(
     },
     dims: () => {
       const surface = registry?.surface();
-      if (!surface) return null;
+      if (!surface || !sampling) return null;
       const { width, height } = rectNow();
-      return { width, height, dpr: resolveDpr(sampling?.dpr) };
+      return { width, height, dpr: sampling.dpr() };
     },
     data: () => ({ ...(registry?.surface()?.layerData?.() as object), ...helpersRef.current, viewId: id }),
   });

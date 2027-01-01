@@ -27,6 +27,7 @@ const painted = vi.hoisted(() => new Map<unknown, readonly unknown[]>());
 vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   WeaselRenderer: class {
+    get dpr(): number { return globalThis.devicePixelRatio || 1; }
     private readonly target: unknown;
     constructor(opts: { canvas?: unknown }) { this.target = opts.canvas; }
     render(commands: readonly unknown[]): void { painted.set(this.target, commands); }

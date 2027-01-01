@@ -45,11 +45,12 @@ vi.mock('@weasel-js/renderer', async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import('@weasel-js/core')>()),
     WeaselRenderer: class {
-      constructor(_opts: unknown) {}
+      dpr: number;
+      constructor(opts: { dpr: number }) { this.dpr = opts.dpr; }
       render(commands: DrawCommand[]): void { renderMock(commands); }
       withImageReads<T>(paint: () => T): T { return paint(); }
       lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }
-      resize(dims: { width: number; height: number; dpr: number }): void { resizeMock(dims); }
+      resize(dims: { width: number; height: number; dpr: number }): void { resizeMock(dims); this.dpr = dims.dpr; }
       dispose(): void {}
     },
   };

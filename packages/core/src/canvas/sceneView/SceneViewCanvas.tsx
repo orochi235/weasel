@@ -215,7 +215,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
           overrides: animator,
           cull,
           paintBounds,
-          dpr,
+          dpr: renderer.dpr,
           camera: props.camera,
           lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
           ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),

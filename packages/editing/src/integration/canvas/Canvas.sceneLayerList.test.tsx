@@ -14,6 +14,7 @@ const painted = vi.hoisted(() => ({ commands: [] as readonly unknown[] }));
 vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   WeaselRenderer: class {
+    get dpr(): number { return globalThis.devicePixelRatio || 1; }
     render(commands: readonly unknown[]): void { painted.commands = commands; }
     withImageReads<T>(paint: () => T): T { return paint(); }
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }

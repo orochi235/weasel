@@ -83,8 +83,10 @@ function replayFrame(scene: AnyScene, frame: PaintedFrame, lodState: LodState, h
 /** Paint `scene` into `painting` when it can: `null` when it has no view yet or its context is lost, else whether its
  *  tiles or a change of rung under way want another frame. */
 export function paintNow(painting: Painting, scene: AnyScene, how: FrameHow, timed?: true): { owes: boolean; timing?: WorkerFrameTiming } | null {
-  const { renderer, view, size } = painting;
+  const { renderer, view } = painting;
   if (!view || renderer.isContextLost()) return null;
+  // Less than the page asked for where the canvas is too large for the GPU.
+  const size = painting.size = { ...painting.size, dpr: renderer.dpr };
   // `defaultDrawOne` reads the density it paints at here, as it reads `window`'s on the page.
   (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
   return paintScene(painting, scene, view, how, timed);
