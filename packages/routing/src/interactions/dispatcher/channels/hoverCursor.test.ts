@@ -18,6 +18,7 @@ function setup() {
     dispatcherNow: () => dispatcher,
     ctxNow: () => ({ actions: { list: () => [] }, entriesById: new Map(), hotkeyStack: [], trace: { recording: () => true, setLive } }),
     target: () => ({
+      id: routed, dispatcher,
       affordanceAt: () => showHandle ? { kind: 'handle:min-min', cursor: 'copy' } : null,
     }),
     toWorld: (x: number, y: number) => x === 90 ? null : ({ x: routed === 'B' ? x - 100 : x, y }),
@@ -82,6 +83,17 @@ describe('hoverCursorInput', () => {
     route('B');
     input.onLeave(pointer('pointerleave', 210));
     expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, clientX: 80 } });
+  });
+
+  it('settles the last hover when the fallback pointer is held in another view', () => {
+    const { input, sent, pointer, begin, route } = setup();
+    route('B');
+    input.moved(pointer('pointermove', 130, 2));
+    route('A');
+    input.moved(pointer('pointermove', 10));
+    begin();
+    input.onLeave(pointer('pointerleave', 210));
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, crossed: true } });
   });
 
   it('releases an unheard drag into the view at the release point', () => {
