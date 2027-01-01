@@ -12,11 +12,24 @@ This session, in `.worktrees/hand-scour`, is where the other sessions send a rea
 not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
 
 **Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
-(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`. Still being written, by their own sessions: `todo/prefs-declared-kinds`.
+(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`.
 
 **Batch 31j landed 2027-01-01 at 51c25f979e**, its full run green on that commit: `blits-three` (clock D42, animator.timeline D45, labkit.clock.transport D51), with blits
 raised to 3.3.0. A checkout that takes it in needs `npm install --ignore-scripts`; without the flag, and with `alpo bump`, npm's `prepare` builds every package on
 this machine.
+
+**In flight, 2027-01-01: `batch/2027-01-01a`**, checked out in this worktree, holds `todo/prefs-declared-kinds` (23ccadd7ab). Mike, word for word, 2026-12-31, late evening:
+"resume. can we merge this yet?" Its logs are in `~/.local/state/weasel-batch-0101a/`; `sha` there names the commit being tested and `run.sh` runs the batch on it.
+- **Its first run was green at ad6292e5ec and could not land:** scour 2643 had put code on `main` meanwhile. Scour 2642 has landed since; both are merged in.
+- **Each scour round so far brought test fixtures the branch's stricter `PrefLeaf` refuses** (2636, and 2642 twice), which only the typechecks see. Fixed in the batch. After every merge of
+  `main`, run `node scripts/fleet-test.mjs <sha> --tests typecheck typecheck:packages` before a whole run, and read every `error TS` line, not the first.
+- **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once**, 13 paints for 12, in the second run; it passed in the first and alone here. 2643 changed `useCanvasPaint`,
+  by reading only to wrap the same single draw. `repaint20b.log` counts 20 runs of it on the fleet ("repaint: N passed M failed"). Any failure there: find the cause first, and
+  if it is 2643's, it is on `main` already.
+- **Next:** typechecks green (`retype5.log`) and the paint test settled, write the tip to `sha`, start `run.sh` detached into `batch.log`, and fast-forward `main` when it is green and
+  `main` has nothing new outside `.scour/ledgers/`. Then tell the two sessions ("Make every custom preference kind a declared one", and the todo pass, which pushes the tested sha).
+- **If scour lands first again,** ask Mike before pausing its fix queue for the run; he was told that is the next step. Merging scour's `land/*` branch in ahead of its landing also worked.
+- Breaking, and told to Mike without an answer: the calls in `docs/unruled.md` about `PrefLeaf`, among them that a wrong `auto` value is no longer a type error.
 
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
