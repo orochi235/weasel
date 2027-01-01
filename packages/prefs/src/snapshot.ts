@@ -6,7 +6,7 @@ import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { leafRecordOf, readableScope, repairMember, unescapeEmptyMember } from './leafRecord';
+import { leafRecordOf, readableScope, repairDeclaredMember, repairMember, unescapeEmptyMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import type { StoreCache } from './layers';
 import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
@@ -60,10 +60,12 @@ export function readStored(
   leaf: PrefLeaf,
   stored: unknown,
   unreadable: () => unknown = () => prefStoredDefault(leaf),
+  declared = false,
 ): unknown {
-  if (!isPrefScope(stored)) return repairPrefValue(leaf, unescapeEmptyMember(leaf, stored), source.validators);
+  if (!isPrefScope(stored)) return repairPrefValue(leaf, declared ? stored : unescapeEmptyMember(leaf, stored), source.validators);
   const read = readableScope(source, leaf, stored);
-  return read === undefined ? unreadable() : mapScopeValues(read, (member) => repairMember(leaf, member, source.validators));
+  const repair = declared ? repairDeclaredMember : repairMember;
+  return read === undefined ? unreadable() : mapScopeValues(read, (member) => repair(leaf, member, source.validators));
 }
 
 /** What reading a stored value takes. */
@@ -134,13 +136,13 @@ export function selectorOption(source: Omit<SnapshotSource, 'cache'>, now: Pick<
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else what it stores at its default. */
 export function pinnedUnsetHeld(source: HeldSource, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
-  return scope === undefined ? prefStoredDefault(leaf) : readStored(source, leaf, scope);
+  return scope === undefined ? prefStoredDefault(leaf) : readStored(source, leaf, scope, undefined, true);
 }
 
 /** What an auto leaf holds: its `auto.value`, repaired. A store computes nothing else, so else `undefined`. */
 export function autoHeldOf(source: HeldSource, leaf: PrefLeaf): unknown {
   const declared = leaf.auto?.value;
-  return declared === undefined ? undefined : completeAutoScope(readStored(source, leaf, declared, () => undefined));
+  return declared === undefined ? undefined : completeAutoScope(readStored(source, leaf, declared, () => undefined, true));
 }
 
 /** What a leaf with nothing stored holds: auto where its schema starts it so, else pinned. */

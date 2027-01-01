@@ -5,7 +5,7 @@
 import { isPrefScope, PREF_ELSE, prefOverridesOf, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
 import { createPart } from '@weasel-js/registry';
 import { mapScopeValues, prefStoredDefault, proposalSplitsInward } from '@weasel-js/prefs-schema/internal';
-import { repairMember } from './leafRecord';
+import { repairDeclaredMember } from './leafRecord';
 
 type Validators = Readonly<Record<string, PrefValidator>>;
 
@@ -31,7 +31,7 @@ const lookupsFor = createPart((validators: Validators) => createPart((leaf: Pref
     const from = prefOverridesOf(leaf, selector);
     const seen = read.get(selector);
     if (seen && seen.from === from) return seen.to;
-    const to = mapProposed(leaf, selector, from, (value) => repairMember(leaf, value, validators));
+    const to = mapProposed(leaf, selector, from, (value) => repairDeclaredMember(leaf, value, validators));
     read.set(selector, { from, to });
     return to;
   };

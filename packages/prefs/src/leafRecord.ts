@@ -53,6 +53,10 @@ export const storedAsMember = (leaf: PrefLeaf, value: unknown): unknown =>
 export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Readonly<Record<string, PrefValidator>>): unknown =>
   isEmptyMember(leaf, member) ? undefined : repairPrefValue(leaf, unescapeEmptyMember(leaf, member), validators);
 
+/** Declared values use the leaf's own value domain, even when they resemble a storage marker. */
+export const repairDeclaredMember = (leaf: PrefLeaf, member: unknown, validators?: Readonly<Record<string, PrefValidator>>): unknown =>
+  (member === undefined || member === null) && isEmptyMember(leaf, member) ? undefined : repairPrefValue(leaf, member, validators);
+
 /** `scope` as the leaf reads it, its values as they are: `undefined` for one split by a selector `source` lacks, or by
  *  one twice, and without a member of an option or a group its selector lacks or its closed list leaves out. */
 export const readableScope = (source: SelectorSource, leaf: PrefLeaf, scope: unknown): unknown =>

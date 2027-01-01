@@ -271,3 +271,12 @@ it.each([false, true])('round-trips marker-shaped preference values (layered %s)
     }
   }
 });
+
+it('reads marker-shaped defaults and proposed values as encoded preference values', () => {
+  const marker = { $empty: true };
+  const leaf = { kind: 'boolean', default: false, encoding: { read: (value: unknown) => value, write: (value: unknown) => value } };
+  const defaults = make({ ...leaf, defaultScope: byMode({ light: marker }) }).store;
+  expect(defaults.get('gap', at('light'))).toEqual(marker);
+  const proposed = make({ ...leaf, scopes: [{ selector: 'mode', overrides: { light: marker } }] }).store;
+  expect(proposed.get('gap', at('light'))).toEqual(marker);
+});
