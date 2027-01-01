@@ -203,7 +203,9 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     .sort((a, b) => a.under.length - b.under.length || a.i - b.i)
     .map(({ under, lines }) => {
       const matched = under.map(([selector, option]) => `[${attributes.get(selector)!}=${quoted(option)}]`).join('');
-      const at = root === ':host' && matched !== '' ? `:host(${matched})` : `${root}${matched}`;
+      const at = matched === '' ? root
+        : root === ':host' ? `:host(${matched})`
+        : root.includes(',') ? `:is(${root})${matched}` : `${root}${matched}`;
       return `:where(${at}) {\n${lines.join('\n')}\n}`;
     })
     .join('\n\n');
