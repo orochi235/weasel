@@ -1,4 +1,4 @@
-import { prefIsEncoded } from '@weasel-js/prefs-schema/internal';
+import { prefIsEncoded } from '@weasel-js/prefs-kernel/internal';
 import {
   prefChildrenOf, prefHoldsValue, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefStoredReset, prefStoredIsAtReset,
   type PrefLeaf, type PrefObject, type PrefSection,

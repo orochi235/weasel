@@ -1,5 +1,5 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
-import { prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
+import { prefLeavesHolding } from '@weasel-js/prefs-kernel/internal';
 import { isDev } from '@weasel-js/registry';
 
 function leafKinds(schemas: readonly (PrefGroup | PrefSection | undefined)[]): Set<string> {
