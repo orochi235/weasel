@@ -174,10 +174,10 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
 - Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
 - Batch 31g (01f85c61ef, 2026-12-31: CSF `useArgs` and the guide's short pages) landed and was pushed.
-- **Three tabs opened on 2026-12-31, about 21:40** (Mike: "spawn a few tabs with more agent todos, if available"), each on one P2 entry in its own worktree and branch: undeclared
-  preference kinds (`.worktrees/todo-prefs`, `todo/prefs-declared-kinds`), labeled diagram outlines (`.worktrees/todo-diagram`, `todo/diagram-labeled-outline`), and recorded
-  text (`.worktrees/todo-replay`, `todo/record-typed-text`). Each messages the batch session and this one when ready, and pushes nothing.
-- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`), not one of those three. Clock D42 waits on a blits release.
+- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed. Local `main` is ahead by scour's ledger commit and a merge. Their
+  worktrees, `.worktrees/todo-diagram` and `.worktrees/todo-replay`, and branches can go once the two tabs opened in them are closed.
+- **Still out:** the tab on undeclared preference kinds (`.worktrees/todo-prefs`, `todo/prefs-declared-kinds`). It messages the batch session and this one when ready, and pushes nothing.
+- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`), not the preference kinds one. Clock D42 waits on a blits release.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
