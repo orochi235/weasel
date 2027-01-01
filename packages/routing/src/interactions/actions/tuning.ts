@@ -208,14 +208,28 @@ export function tunedParams(
   return laidOver(out, given);
 }
 
+interface MergePair {
+  under: Record<string, unknown>;
+  over: Record<string, unknown>;
+  out: Record<string, unknown>;
+  parent: MergePair | undefined;
+}
+
 /** `over` laid on `under`, merging the groups both hold rather than replacing one with the other. */
-function laidOver(under: Record<string, unknown>, over: Record<string, unknown> | undefined): Record<string, unknown> {
+function laidOver(
+  under: Record<string, unknown>, over: Record<string, unknown> | undefined,
+  parent?: MergePair,
+): Record<string, unknown> {
   if (!over) return { ...under };
+  for (let pair = parent; pair; pair = pair.parent) {
+    if (pair.under === under && pair.over === over) return pair.out;
+  }
   const out = { ...under };
+  let pair: MergePair | undefined;
   for (const key of Object.keys(over)) {
     const was = getOwn(under, key);
     const now = getOwn(over, key);
-    setOwn(out, key, isPlainObject(was) && isPlainObject(now) ? laidOver(was, now) : now);
+    setOwn(out, key, isPlainObject(was) && isPlainObject(now) ? laidOver(was, now, pair ??= { under, over, out, parent }) : now);
   }
   return out;
 }
