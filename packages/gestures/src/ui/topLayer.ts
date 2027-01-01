@@ -1,8 +1,21 @@
+import { composedParentOf } from './domNode';
 import type { FixedSeat } from './fixedSeat';
+
+function inheritedZoom(host: HTMLElement): number {
+  const view = host.ownerDocument.defaultView;
+  if (!view) return 1;
+  let zoom = 1;
+  for (let el: Element | null = host; el; el = composedParentOf(el)) {
+    const value = view.getComputedStyle(el).getPropertyValue('zoom');
+    const amount = Number.parseFloat(value);
+    if (amount > 0) zoom *= value.endsWith('%') ? amount / 100 : amount;
+  }
+  return zoom;
+}
 
 /** A viewport seat inside a theme host. Only CSS zoom affects its coordinates in the top layer. */
 export function topLayerSeatIn(host: HTMLElement): Pick<FixedSeat, 'host' | 'scale' | 'toLocal'> {
-  const zoom = host.currentCSSZoom || 1;
+  const zoom = host.currentCSSZoom || inheritedZoom(host);
   return { host, scale: { x: zoom, y: zoom }, toLocal: (x, y) => ({ x: x / zoom, y: y / zoom }) };
 }
 
