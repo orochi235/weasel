@@ -39,8 +39,7 @@ export const loads = new Map<string, Map<string, Promise<void>>>();
 export interface Declared {
   metricsUrl: string;
   atlasUrl: string;
-  promise: Promise<void>;
-  settle: (load: Promise<void>) => void;
+  result: PromiseWithResolvers<void>;
 }
 
 /** Lazy registrations not yet started, per family, keyed like `registry`. */

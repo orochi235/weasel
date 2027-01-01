@@ -84,6 +84,13 @@ describe('registerFont replacing a variant', () => {
     await Promise.all([replacing, again]);
   });
 
+  it('keeps the same registration promise when a lazy fetch starts', async () => {
+    const declared = registerFont('f', {}, '/a.json', '/a.png', { lazy: true });
+    expect(registerFont('f', {}, '/a.json', '/a.png')).toBe(declared);
+    expect(registerFont('f', {}, '/a.json', '/a.png', { lazy: true })).toBe(declared);
+    await declared;
+  });
+
   it('fetches an eager replacement of a lazy declaration now, settling the declaration with it', async () => {
     const declared = registerFont('f', {}, '/a.json', '/a.png', { lazy: true });
     await registerFont('f', {}, '/b.json', '/b.png', { replace: true });
