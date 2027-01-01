@@ -3862,7 +3862,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   verdict: anything else found there later is another writer's and is left alone, an observer's own value set during
   the sink's assignment included. A style adapter is asked itself even if it carries a document. A nested write asking
   the same string of the same style object takes the question over. An adapter needs to return a stable style object. The limit: such an adapter whose observer replaces the value during the
-  question cannot be told from one that serializes it that way.
+  trial assignment cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
   is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all.

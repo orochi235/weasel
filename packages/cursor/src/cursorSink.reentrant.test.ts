@@ -156,3 +156,44 @@ it.each([true, false])('settles a repeated override through fresh wrappers, acce
   sink.setOverride(grab);
   expect(cursor).toBe(accept ? 'grab' : 'help');
 });
+
+it('keeps the host cursor when the host cancels during the probe clear', () => {
+  let cursor = 'help';
+  const style = {
+    get cursor() { return cursor; },
+    set cursor(value: string) {
+      cursor = value;
+      if (value === '') {
+        cursor = 'wait';
+        sink.setOverride(null);
+      }
+    },
+  };
+  const sink = createCursorSink({ element: () => ({ style }), painted: () => undefined });
+  sink.setOverride({ kind: 'css', css: 'grab' });
+  expect(cursor).toBe('wait');
+});
+
+it.each([false, true])('settles a canceled assignment that stores after notifying, cached: %s', (cached) => {
+  let cursor = 'help';
+  let armed = false;
+  const style = {
+    get cursor() { return cursor; },
+    set cursor(value: string) {
+      if (value === 'grab' && armed) {
+        armed = false;
+        sink.setOverride(null);
+      }
+      cursor = value;
+    },
+  };
+  const sink = createCursorSink({ element: () => ({ style }), painted: () => undefined });
+  const grab = { kind: 'css', css: 'grab' } as const;
+  if (cached) {
+    sink.setOverride(grab);
+    sink.setOverride(null);
+  }
+  armed = true;
+  sink.setOverride(grab);
+  expect(cursor).toBe('help');
+});
