@@ -179,7 +179,7 @@ export function migratedRecords(records: ReadonlyMap<string, unknown>, migration
 export function migrated(
   entries: readonly [string, unknown][], version: unknown, migrations: readonly PrefsMigration[], warn: (...fault: MigrationFault) => void,
 ): Map<string, unknown> {
-  const { records, fault } = bringUp(entries, version ?? 0, migrations);
+  const { records, fault } = bringUp(entries, version === undefined ? 0 : version, migrations);
   if (fault) warn(...fault);
   return records;
 }
