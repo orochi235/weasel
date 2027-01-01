@@ -16,7 +16,7 @@ import {
   localToWorld,
   pointRegionAnchor,
   pointRegionFrame,
-  pointRegionLive,
+  regionLive,
   pointRegionScreenArea,
   regionShown,
   transformOf,
@@ -69,7 +69,7 @@ export function composeAffordanceLayer(
         for (const region of a.regions(state, view)) {
           if (!regionShown(region, isVisible)) continue;
           const xf = transformOf(state, region.targetId);
-          if (region.shape.kind === 'point' && !pointRegionLive(region.shape, xf, view)) continue;
+          if (!regionLive(region.shape, xf, view)) continue;
           if (region.paint) paintRegion(region, xf, view, state, t, out);
           if (debug) recordRegionHitbox(debug, a.id, region, xf, view);
         }
@@ -223,7 +223,7 @@ function paintRegion(
     return;
   }
   if (paint.kind === 'annulus') {
-    if (region.shape.kind !== 'annulus' || xf.toLocal === null) return;
+    if (region.shape.kind !== 'annulus') return;
     const s = region.shape;
     // Same `minBandPx` clamp the hit-test applies, so the ring you can see is
     // the ring you can grab.
