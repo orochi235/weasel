@@ -26,8 +26,9 @@ export interface InertiaOptions {
 }
 
 /** How a decay should run: its starting velocity, how fast it slows, and what
- *  happens if it reaches the pan limits. */
-interface DecayLoopConfig {
+ *  happens if it reaches the pan limits. A coast with both a boundary policy and
+ *  view bounds needs a position to start from. */
+export type DecayLoopOptions = {
   velocity: { vx: number; vy: number };
   friction?: number;
   minSpeed?: number;
@@ -47,25 +48,20 @@ interface DecayLoopConfig {
   boundary?: 'stop' | 'bounce' | 'spring';
   /** Starting position for internal boundary tracking, used when no `position` is given.
    *  `viewBounds` with a `boundary` needs one of the two. */
-  initialPosition?: DecayPoint;
+  initialPosition?: { x: number; y: number };
   /** Reads the live position each frame for boundary checks, so a move made by
    *  anything else mid-coast is seen. Without it, the loop tracks its own sum of
    *  deltas from `initialPosition`. */
-  position?: () => DecayPoint;
+  position?: () => { x: number; y: number };
   onTick: (dx: number, dy: number) => void;
   /** Called once when the coast ends: `'end'` when it comes to rest, `'cancel'`
    *  when `cancel`, a new `start`, or an unmount cuts it short. A new `start` reports once its
    *  own coast is running, so a coast started from here replaces that one: two that each start
    *  another on `'cancel'` would replace each other without end. */
   onEnd?: (reason: 'end' | 'cancel') => void;
-}
-
-type DecayPoint = { x: number; y: number };
-
-/** A coast with both a boundary policy and view bounds needs a position to start from. */
-export type DecayLoopOptions = DecayLoopConfig & (
-  | { position: () => DecayPoint }
-  | { initialPosition: DecayPoint }
+} & (
+  | { position: () => { x: number; y: number } }
+  | { initialPosition: { x: number; y: number } }
   | { boundary?: undefined }
   | { viewBounds?: undefined }
 );
@@ -99,12 +95,12 @@ interface Coast {
   /** What a glide re-cued from a live position is built from. */
   config: DecayLoopOptions;
   friction: number;
-  position?: () => DecayPoint;
+  position?: () => { x: number; y: number };
   onTick: (dx: number, dy: number) => void;
   onEnd?: (reason: 'end' | 'cancel') => void;
 }
 
-function outsideBounds(at: DecayPoint, config: DecayLoopOptions): boolean {
+function outsideBounds(at: { x: number; y: number }, config: DecayLoopOptions): boolean {
   const { viewBounds: b, boundary } = config;
   return b !== undefined && boundary !== undefined
     && (at.x < (b.minX ?? -Infinity) || at.x > (b.maxX ?? Infinity)
