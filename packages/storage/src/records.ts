@@ -5,7 +5,7 @@ import { heldValues, HeldRecords } from './heldRecords';
 import { createLocalWrites, type RecordEdit } from './localWrites';
 import { onLeave } from './onLeave';
 import { inOrder } from './recordChanges';
-import { createRemote, stillHeld } from './remote';
+import { createRemote } from './remote';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 import { createWriteQueue } from './writeQueue';
 
@@ -168,8 +168,7 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
-      const changed = acceptFirstRead(records, prefix, local, remote, values);
-      if (changed.length > 0) emitChanges(changed);
+      acceptFirstRead(records, prefix, local, remote);
       if (queue.size > 0) queue.schedule();
     },
     readBack: (keys) => remote.readBack(keys),
@@ -261,12 +260,11 @@ function buildCache(
 
 function acceptFirstRead(
   records: StorageChange[], prefix: string, local: Pick<ReturnType<typeof createLocalWrites>, 'land'>,
-  remote: Pick<ReturnType<typeof createRemote>, 'apply'>, values: HeldRecords,
-): RecordChange[] {
+  remote: Pick<ReturnType<typeof createRemote>, 'apply'>,
+): void {
   const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
   // Remote application skips the names whose replays just queued writes.
-  remote.apply(records);
-  return stillHeld(landed, values);
+  remote.apply(records, landed);
 }
 
 /** The records a cache holds, starting with `initial`, and those who hear of changes to them. */

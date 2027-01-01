@@ -1,6 +1,5 @@
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { foundLateLocks, settleLateLocks } from './lateLocks';
 import { findRecords, isVersion, migrateFound, type PrefsMigration } from './migrated';
 
 export type { PrefsMigration };
@@ -90,8 +89,6 @@ export function watchPrefsVersion(
   void cache.whenRead({ isIdle: true }).then(() => {
     if (stopped || !cache.writable) return;
     migrate();
-    // Sent at once: a list without the stored ones may be on its way.
-    if (settleLateLocks(cache, target)) void cache.flush();
   });
   const heard = (version: unknown): void => {
     if (!isVersion(version)) {
@@ -111,7 +108,6 @@ export function watchPrefsVersion(
     for (const [name, value] of changes) {
       if (value === undefined) continue;
       if (name === VERSION_RECORD) heard(value);
-      else if (name === LOCKS_RECORD) foundLateLocks(cache, value, migrations);
     }
   });
   const stopChanges = cache.subscribe((changes) => {

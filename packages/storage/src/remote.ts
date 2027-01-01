@@ -35,7 +35,7 @@ export interface RemoteOptions {
 /** Another writer's changes, taken into a cache: `apply` takes a batch, and `settled` says the last write of ours to
  *  a record on its way has landed or failed. */
 export interface Remote {
-  apply(changes: StorageChange[]): void;
+  apply(changes: StorageChange[], applied?: RecordChange[]): void;
   settled(name: string): void;
   /** Read `keys` back from storage and take what it holds, as for a change that cannot be ordered against a write. */
   readBack(keys: string[]): void;
@@ -82,8 +82,7 @@ export function createRemote(o: RemoteOptions): Remote {
     applied.push({ name, value, origin: 'remote' });
   };
 
-  const apply = (changes: StorageChange[]): void => {
-    const applied: RecordChange[] = [];
+  const apply = (changes: StorageChange[], applied: RecordChange[] = []): void => {
     const overruled: [string, unknown][] = [];
     for (const [key, value] of changes) {
       if (!key.startsWith(o.prefix)) continue;
