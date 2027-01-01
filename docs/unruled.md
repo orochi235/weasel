@@ -12732,3 +12732,15 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2650): A preference contributes once to an option's
   count if it holds its own value there under any outer selection. The form's rows still describe the
   options they currently read.
+
+## Portal hosts with shadow roots
+
+- 2027-01-01 (scour fix 2652): An overlay can use a shadow host when an ordinary appended child goes to its default slot. Menus, popovers, drag ghosts, and lite loupes use the next eligible ancestor when the shadow host cannot draw that child. The lite loupe carries the skipped host's theme.
+
+## Lite loupe input handoff
+
+- 2027-01-01 (scour fix 2652): When another lite loupe takes over a camera's input registration, the displaced loupe clears both hover and peek. If its registration becomes active again, the next hover can raise it.
+
+## Coordinates on transformed canvases
+
+- 2027-01-01 (scour fix 2652): Canvas point conversion uses both axes of an affine CSS transform, including rotation, skew, and reflection. Scalar client scale still describes the size of the bounding box.

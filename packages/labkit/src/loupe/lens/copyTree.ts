@@ -31,11 +31,6 @@ export function importOpenShadow(source: ShadowRoot, host: Element): ShadowRoot 
   if (!host.shadowRoot?.firstChild) {
     for (const child of source.childNodes) shadow.append(doc.importNode(child, true));
   }
-  for (const sheet of source.adoptedStyleSheets ?? []) {
-    const style = doc.createElement('style');
-    style.textContent = Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n');
-    shadow.append(style);
-  }
   if (source.slotAssignment === 'manual') {
     const nodes = new Map<Node, Node>();
     let target = host.firstChild;
@@ -64,4 +59,32 @@ function* childSlots(
     const { value } = slots.next();
     if (value) yield [slot, value];
   }
+}
+
+/** Reconcile live styles after the copy is connected and has its own sheets. */
+export function copyStyles(source: Document | ShadowRoot, copy: Document | ShadowRoot): void {
+  const targets = copy.querySelectorAll('style').values();
+  for (const original of source.querySelectorAll('style')) {
+    const target = targets.next().value;
+    const sheet = original.sheet;
+    if (!sheet || !target) continue;
+    const rules = ruleText(sheet);
+    const imported = target.sheet;
+    if (!imported || rules !== ruleText(imported)) target.textContent = rules;
+    if (sheet.media && target.media !== sheet.media.mediaText) target.media = sheet.media.mediaText;
+    if (target.sheet) target.sheet.disabled = sheet.disabled;
+  }
+  const parent = 'head' in copy ? (copy.head ?? copy.documentElement) : copy;
+  const doc = 'head' in copy ? copy : copy.ownerDocument;
+  for (const sheet of source.adoptedStyleSheets ?? []) {
+    const target = doc.createElement('style');
+    target.textContent = ruleText(sheet);
+    target.media = sheet.media.mediaText;
+    parent.append(target);
+    if (target.sheet) target.sheet.disabled = sheet.disabled;
+  }
+}
+
+function ruleText(sheet: CSSStyleSheet): string {
+  return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n');
 }

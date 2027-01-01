@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useLatest } from '@weasel-js/react';
+import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useLabBodyMarker } from '../../lab/labBody';
 import { type LabLoupeSwitch, LabLoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePreset } from '../presets';
@@ -26,14 +27,14 @@ export function LabLiteLoupe() {
   const on = useSwitchOn(lab);
   const lens = useRef<ReadThroughLens | null>(null);
 
+  const source = useLatest(useMemo(() => (regions ? liteSourceOf(regions) : null), [regions]));
   useEffect(() => {
     if (!lab) return;
-    const source = regions ? liteSourceOf(regions) : null;
     return lab.mount((client, doc) => {
       const shown = lens.current?.(client, doc);
-      return shown ? shown.hex : (source?.sample?.(client, undefined, doc) ?? null);
+      return shown ? shown.hex : (source.current?.sample?.(client, undefined, doc) ?? null);
     });
-  }, [lab, regions]);
+  }, [lab, source]);
 
   return (
     <>

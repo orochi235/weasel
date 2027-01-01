@@ -143,6 +143,14 @@ describe('intoFrames', () => {
     });
   });
 
+  it('stops at the host when a shadow hit belongs to another tree', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const sibling = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    root.elementFromPoint = () => sibling;
+    expect(intoFrames(host, 5, 5).el).toBe(host);
+  });
+
   it('stops at a shadow host its own shadow root answers with', () => {
     const host = document.createElement('div');
     document.body.append(host);

@@ -10,12 +10,15 @@ import type { LensScene } from './lensTypes';
 export function useLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
   const latest = useLatest(refs);
   const [binding, setBinding] = useState(() => createLensApiBinding(scene, () => latest.current));
+  if (binding.api.scene !== scene) {
+    setBinding(createLensApiBinding(scene, () => latest.current));
+  }
   const { api, refreshRefs } = binding;
   useLayoutEffect(() => refreshRefs());
   const disposed = useRef<LensApi<C> | null>(null);
   useEffect(() => {
-    // StrictMode's remount, or a new scene, comes back to an api the cleanup disposed.
-    if (disposed.current === api || api.scene !== scene) {
+    // StrictMode's remount comes back to an API the cleanup disposed.
+    if (disposed.current === api) {
       setBinding(createLensApiBinding(scene, () => latest.current));
       return;
     }

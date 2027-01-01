@@ -35,6 +35,7 @@ export function readBitmap(
   bitmap: ImageBitmap,
   size: { width: number; height: number } = bitmap,
   doc: Document = document,
+  mirrored?: { x: boolean; y: boolean },
 ): ImageData | null {
   const canvas = doc.createElement('canvas');
   canvas.width = Math.max(1, size.width);
@@ -42,6 +43,10 @@ export function readBitmap(
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
+  if (mirrored?.x || mirrored?.y) {
+    ctx.translate(mirrored.x ? canvas.width : 0, mirrored.y ? canvas.height : 0);
+    ctx.scale(mirrored.x ? -1 : 1, mirrored.y ? -1 : 1);
+  }
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }

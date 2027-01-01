@@ -1,5 +1,5 @@
 import { subscribePortalHosts } from '@weasel-js/gestures';
-import { watchDevicePixelRatio } from '@weasel-js/react';
+import { useCommittedElement, watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
@@ -10,6 +10,7 @@ import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
 export interface LitePlacement {
+  host: HTMLElement;
   /** The element the bubble renders into: the lab body around the host, else the nearest portal host. */
   into: HTMLElement;
   /** Whether the bubble is fixed to the viewport, as it is outside a lab. */
@@ -73,6 +74,7 @@ function placementOf(
       y: at[1] - body.clientTop + body.scrollTop,
     };
     return {
+      host,
       into: body,
       fixed: false,
       topLayer: false,
@@ -90,7 +92,19 @@ function placementOf(
   const scale = ratioOf(hostScale, seat.scale);
   const { host: into, scale: slotScale, topLayer, carried } = seat;
   const mirrored = lensMirror(hostScale, slotScale);
-  return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
+  return {
+    host,
+    into,
+    fixed: true,
+    topLayer,
+    aim,
+    reticle,
+    dpr,
+    scale,
+    slotScale,
+    mirrored,
+    carried,
+  };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
@@ -101,25 +115,25 @@ export function useLitePlacement(
   visible: boolean,
   center: LoupePoint,
   shows: LoupePoint,
-  refused: boolean,
+  refused: HTMLElement | null,
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
   const [moves, moved] = useReducer((n: number) => n + 1, 0);
   useHostMoves(host, visible, moved);
+  const el = useCommittedElement(host);
   const { x: cx, y: cy } = center;
   const { x: sx, y: sy } = shows;
   useEffect(() => {
     if (!visible) return;
-    const view = host.current?.ownerDocument.defaultView;
+    const view = el?.ownerDocument.defaultView;
     const off = watchDevicePixelRatio(setDensity, view);
     return () => {
       off();
       setDensity(null);
     };
-  }, [host, visible]);
+  }, [el, visible]);
   useEffect(() => {
-    const el = host.current;
     if (!visible || !el) return;
     const off = subscribePortalHosts(el, moved);
     // The host may itself be what the lens carries its theme from, on axes that make no element a portal host.
@@ -131,14 +145,15 @@ export function useLitePlacement(
       off();
       own.disconnect();
     };
-  }, [host, visible]);
+  }, [el, visible]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves and theme changes, each of which re-places the lens
   useLayoutEffect(() => {
-    const el = host.current;
     const placed =
-      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused) : null;
+      visible && el
+        ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused === el)
+        : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, density, refused, moves]);
+  }, [el, visible, cx, cy, sx, sy, density, refused, moves]);
   return placement;
 }

@@ -76,3 +76,23 @@ it('samples what the lens shows at a point it covers, and the page anywhere else
   act(() => lab.setOn(false));
   expect(lab.sample({ x: 160, y: 100 })).toBe('#160');
 });
+
+it('keeps the lab loupe enabled when the region registry changes', () => {
+  const lab = createLabLoupeSwitch();
+  const view = (regions = createLensRegions<unknown>()) => (
+    <LabLoupeSwitchContext.Provider value={lab}>
+      <LensRegionsContext.Provider value={regions}>
+        <div className="lk-lab__body" data-testid="body">
+          <Regions />
+          <LabLiteLoupe />
+        </div>
+      </LensRegionsContext.Provider>
+    </LabLoupeSwitchContext.Provider>
+  );
+  const { rerender } = render(view());
+  vi.spyOn(document, 'elementsFromPoint').mockReturnValue([screen.getByTestId('inner')]);
+  act(() => lab.setOn(true));
+  rerender(view());
+  expect(lab.on()).toBe(true);
+  expect(lab.sample({ x: 40, y: 25 })).toBe('#40');
+});

@@ -20,6 +20,7 @@ import {
 import { BODY_SIZE } from './lensTypes';
 import { reticleFollower } from './reticleFollower';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
+import { createZoomWrites } from './zoomWrites';
 
 function setup() {
   const scene = createLensScene<null>();
@@ -542,4 +543,42 @@ it('keeps a latched Glass lens aligned with a still pointer as the frame scrolls
   } finally {
     api.dispose();
   }
+});
+
+it.each([false, true])(
+  'keeps the Follow point live during zoom (hold starts after zoom: %s)',
+  (late) => {
+    const { api, scene } = setup();
+    const lens = requireValue(api.add());
+    api.apply(setAimOps(scene, lens, 'follow'));
+    const zoom = createZoomWrites(scene, lens);
+    if (!late) api.follow({ x: 100, y: 100 }, lens);
+    zoom.write(8);
+    if (late) api.follow({ x: 100, y: 100 }, lens);
+    zoom.write(10);
+    api.follow({ x: 130, y: 140 }, lens);
+    const { x, y, width, height } = effectivePose(
+      scene,
+      requireValue(scene.get(asNodeId(`${lens}:reticle`))),
+    );
+    expect({ x: x + width / 2, y: y + height / 2 }).toEqual({ x: 130, y: 140 });
+    zoom.cancel();
+    api.dispose();
+  },
+);
+
+it('restores the Glass body size after a canceled resize preview and commits only its center', () => {
+  const { api, scene } = setup();
+  const lens = requireValue(api.add());
+  api.apply(setAimOps(scene, lens, 'glass'));
+  const body = asNodeId(`${lens}:body`);
+  const stored = requireValue(scene.get(body)).pose;
+  api.follow({ x: 100, y: 100 }, lens);
+  const resize = scene.overrides.hold();
+  resize.set([[body, { ...stored, width: stored.width + 40 }]]);
+  resize.drop();
+  expect(effectivePose(scene, requireValue(scene.get(body))).width).toBe(stored.width);
+  api.apply(keepHeldOps(scene, api.heldPose(lens), 'move lens'));
+  expect(requireValue(scene.get(body)).pose.width).toBe(stored.width);
+  api.dispose();
 });

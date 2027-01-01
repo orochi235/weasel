@@ -2,6 +2,7 @@ import { useLatest } from '@weasel-js/react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { type LabBodyMarker, useLabBodyMarker } from '../../lab/labBody';
 import { useSurfaceOptional } from '../../surface/useSurfaceTile';
+import { useFrameSchedule } from '../sources/useFrameSchedule';
 import { watchLabPointers } from './labPointers';
 import type { LoupePoint } from './lensTypes';
 
@@ -30,12 +31,17 @@ export function useLabBody(): LabBody {
     },
   }));
 
+  const schedule = useFrameSchedule();
   useEffect(() => {
     if (!body) return;
-    return watchLabPointers(body, (p) => {
-      pointer.current = p;
-    });
-  }, [body]);
+    return watchLabPointers(
+      body,
+      (p) => {
+        pointer.current = p;
+      },
+      schedule,
+    );
+  }, [body, schedule]);
 
   return { body, bodyRef, frameRef, pointer, attachMarker };
 }
