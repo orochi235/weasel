@@ -119,6 +119,12 @@ describe('actionItems: description, grade and shortcut', () => {
 });
 
 it.each([
+  ['C++', 'C source', 'C++: C source'],
+  ['C', 'C# source', 'C: C# source'],
+  ['…', 'New', '…: New'],
+  ['New…', 'New A4', 'New A4'],
+  ['STRASSE', 'Straße verbreitern', 'Straße verbreitern'],
+  ['ΟΣ', 'οσ test', 'οσ test'],
   ['ズーム', 'ズームイン', 'ズームイン'],
   ['缩放', '放大缩放', '放大缩放'],
   ['ズーム', 'リセット', 'ズーム: リセット'],
