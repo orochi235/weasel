@@ -16,9 +16,18 @@ export type PageRequest =
   | { readonly end: 'first' | 'last' }
   | { readonly to: string | number };
 
+const canvasWriters = new WeakMap<PresentationCanvas, () => boolean>();
+
+/** @internal */
+export function registerPresentationCanvas(canvas: PresentationCanvas, writable: () => boolean): void {
+  canvasWriters.set(canvas, writable);
+}
+
 /** What a presentation moves: the view, read and written, and the size it is seen at. */
 export interface PresentationCamera {
   get(): View;
+  /** Whether the camera can accept a presentation step. Defaults to true. */
+  canShow?(): boolean;
   /** The viewport in CSS px; `null` before it can be measured. */
   dims(): ViewportDims | null;
   /** Show `to`, gliding there when `animate` is given and the camera can glide. */
@@ -109,6 +118,7 @@ export function stepTarget(
   wrap = false,
   fit?: FitViewToBoundsOptions,
 ): PlacedPage | null {
+  if (camera.canShow?.() === false) return null;
   const dims = camera.dims();
   if (dims === null) return null;
   const page = requestedPage(pages, pageShown(pages, camera, fit), request, wrap);
@@ -146,6 +156,7 @@ function measured(size: { width: number; height: number } | null): ViewportDims 
 export function viewCamera(view: ViewApi): PresentationCamera {
   return ownedCamera(view, {
     get: () => view.get(),
+    canShow: () => view.canSet?.() ?? true,
     dims: () => measured(view.hostSize?.() ?? null),
     show: (to, animate) => {
       if (animate !== null && view.animate) view.animate(to, animate);
@@ -170,6 +181,7 @@ export interface PresentationCanvas {
 export function createCanvasCamera(canvas: PresentationCanvas): PresentationCamera {
   return ownedCamera(canvas, {
     get: () => canvas.getView(),
+    canShow: () => canvasWriters.get(canvas)?.() ?? true,
     dims: () => measured(canvas.getSurfaceRect()),
     show: (to, animate) => {
       if (animate === null) canvas.setView(to);

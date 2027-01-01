@@ -139,7 +139,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   // The consumer's handle extends the primitive's with `ingest`, which needs the action stack.
   const { handleRef, ready: canvasReady } = useSceneCanvasHandle({
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
-    ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
+    ingest, resolveAll, viewAnimation, camera, writable: viewState.writable, addView, viewAt, aimOf, setAim, setPathEdit,
   });
   const sampling = useSceneViewSampling(layered.layers.scene, scene, props);
   const viewInputs = useSurfaceViewInputs({ picking, scene: scene as Scene<unknown, string, unknown>, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
