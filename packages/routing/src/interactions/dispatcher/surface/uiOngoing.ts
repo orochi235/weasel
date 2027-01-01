@@ -10,7 +10,11 @@ import { withResolvedParams } from '../../actions/tuning';
 import type { UiOngoingControl, UiOngoingStart } from '../contract/dispatcherApi';
 import { uiGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from '../running/inFlightGestures';
-import { uiInvocationCtx } from '../running/invocationCtx';
+import { uiInvocationCtx, withUiSourceParams } from '../running/invocationCtx';
+
+export interface ResolvedUiStart extends UiOngoingStart {
+  params: Record<string, unknown> | undefined;
+}
 
 export interface UiOngoing {
   begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: () => UiOngoingStart | null): UiOngoingControl | null;
@@ -25,10 +29,14 @@ function cancelQuietly(actionId: string, handle: OngoingHandle, deps: ActionDeps
   catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
 }
 
-function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDeps, params?: Record<string, unknown>): OngoingHandle | undefined {
+function startUiHandle(
+  invoker: OngoingInvoker, actionId: string, deps: ActionDeps,
+  params: Record<string, unknown> | undefined, given: Record<string, unknown> | undefined,
+): OngoingHandle | undefined {
   try {
     // Even empty context params distinguish UI-driven starts from gesture-driven ones.
-    return invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
+    const ctx = withUiSourceParams(uiInvocationCtx(deps, params ?? {}), given);
+    return invoker.start(ctx, { params });
   } catch (e) {
     console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
     return undefined;
@@ -114,9 +122,9 @@ export function createUiOngoing(
       return null;
     }
     const { action, deps } = admitted;
-    const resolved = Object.hasOwn(admitted, 'params') ? (admitted as UiOngoingStart).params : params;
+    const resolved = Object.hasOwn(admitted, 'params') ? (admitted as ResolvedUiStart).params : params;
     const invoker = admitted.action.invoker;
-    const begin = (given: Record<string, unknown> | undefined) => startUiHandle(invoker, actionId, deps, given);
+    const begin = (given: Record<string, unknown> | undefined) => startUiHandle(invoker, actionId, deps, given, params);
     const handle = resolved ? withResolvedParams(action, resolved, begin) : begin(resolved);
     if (!handle || isEmptyOngoingHandle(handle)) {
       release(actionId, gestureId);

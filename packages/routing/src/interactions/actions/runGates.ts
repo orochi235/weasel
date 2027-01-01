@@ -7,7 +7,7 @@ import type { Action } from './action';
 import { checkEnabledWith, type ActionEnabledResult } from './actionEnabled';
 import type { ActionDeps } from './invoker';
 import type { ImmediateParams } from '../dispatcher/surface/inputFacts';
-import { actionTunings, invokedParams, withInvocationSnapshot } from './tuning';
+import { hasInvocationTunings, invokedParams, withInvocationSnapshot } from './tuning';
 
 /** Whether `a`'s `enabled` allows a run handed `params`, and why not, asked at the point and in the view the run would
  *  take from them and `a`'s tunings, as the dispatcher asks it. */
@@ -29,7 +29,7 @@ export function enabledFor(
 export function withRunParams<T>(
   action: Action, given: Record<string, unknown> | undefined, run: (params: Record<string, unknown> | undefined) => T,
 ): T {
-  if (!actionTunings(action).some((t) => t.params)) return run(given);
+  if (!hasInvocationTunings(action)) return run(given);
   return withInvocationSnapshot(action, given ?? {}, run);
 }
 

@@ -8,6 +8,7 @@ import { checkEnabled } from './actionEnabled';
 import { resolveParams, type ActionDeps, type BindingOptions, type InvocationCtx, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { dynamicActionId, type DynamicActionId } from './actionIds';
 import { showPreview } from './showPreview';
+import { uiSourceParams } from '../dispatcher/running/invocationCtx';
 import { inView, isEligible } from '../dispatcher/routes/ranking';
 import { originOf, withImmediateOrigin, pressScopeOf, type PressScope } from './pressScope';
 import { pointOf, viewOf } from './runParams';
@@ -74,15 +75,15 @@ function holding(
 
 function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx, opts: BindingOptions | undefined): OngoingHandle {
   const scope = pressScopeOf(ctx) ?? from?.scopeFor() ?? { depsOf: () => ctx.deps, ruleCtx: () => undefined };
-  let uiParams = ctx.params;
+  let uiParams = uiSourceParams(ctx);
   const input = {
     ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}),
     mods: ctx.modifiers,
     ...(ctx.roles !== undefined ? { roles: ctx.roles } : {}),
     ...(ctx.gatePoint !== undefined ? { world: ctx.gatePoint } : {}),
   };
-  const withRun = <T>(live: Action, invoke: (deps: ActionDeps, params: Record<string, unknown>) => T) =>
-    withInvocationSnapshot(live, uiParams ?? { ...input, ...resolveParams(opts?.params) }, (params) => {
+  const withRun = <T>(live: Action, invoke: (deps: ActionDeps, params: Record<string, unknown>) => T, given = uiParams) =>
+    withInvocationSnapshot(live, given ?? { ...input, ...resolveParams(opts?.params) }, (params) => {
       const view = viewOf(params);
       const rule = inView(scope.ruleCtx(), view);
       if (rule !== undefined && !isEligible(live, rule)) return undefined;
@@ -90,9 +91,9 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       if (checkEnabled(live, deps, pointOf(params), params, view).enabled) return invoke(deps, params);
       return undefined;
     });
-  const preview = (live: Action | undefined) =>
-    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params))) ?? (() => {});
-  let hide = preview(action);
+  const preview = (live: Action | undefined, given?: Record<string, unknown>) =>
+    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params), given)) ?? (() => {});
+  let hide = preview(action, ctx.params);
   const current = () => from ? from.resolve() : action;
   return {
     onMove: (move) => {

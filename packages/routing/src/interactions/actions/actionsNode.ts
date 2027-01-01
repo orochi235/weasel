@@ -4,6 +4,7 @@ import { createClaims, createHolds, createReflectable } from '@weasel-js/registr
 import type { DepRegistry } from './depNode';
 import type { ActionDeps } from './invoker';
 import { dynamicActionId, type ActionParamsOf, type InvokeParams } from './actionIds';
+import type { ResolvedUiStart } from '../dispatcher/surface/uiOngoing';
 import type { Dispatcher, UiOngoingStart } from '../dispatcher/dispatcher';
 import { validateActionBindings, validateActionId, validateActionDefaultBinding, type ActionsRegistry, type UiOngoingControl } from './registry';
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
@@ -250,7 +251,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return { state: enabledFor(action, deps, params), deps, dispatcher };
   }
 
-  private admission(id: string, params: Record<string, unknown> | undefined): (UiOngoingStart & { dispatcher: Dispatcher }) | null {
+  private admission(id: string, params: Record<string, unknown> | undefined): (ResolvedUiStart & { dispatcher: Dispatcher }) | null {
     const leaf = this.start();
     try {
       const action = leaf.resolve(id);

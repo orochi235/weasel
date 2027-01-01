@@ -150,6 +150,10 @@ function invocationTunings(action: Action): readonly ActionTuning[] {
   return applied;
 }
 
+export function hasInvocationTunings(action: Action): boolean {
+  return invocationTunings(action).some((tuning) => tuning.params !== undefined);
+}
+
 /** The params an action receives, with invocation values over its applied tunings. */
 export function invokedParams(action: Action, given?: Record<string, unknown>): Record<string, unknown> {
   return tunedParams(invocationTunings(action), given);
