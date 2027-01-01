@@ -13029,3 +13029,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
   motion of its override targets even if another animator is moving them. Override subscribers
   hear the cleanup once before the owner silently clears any overrides they wrote in reply.
+
+## Edits from audio graph batch hooks
+
+- 2027-01-01 (the fixer's call): structural edits, parameter writes, and nested batches requested by a hook
+  during `apply` run in request order after the batch's patches. Transport calls take effect immediately.
+  Disposing the graph ends the batch and drops its queued edits. Refusing hook edits was the alternative.

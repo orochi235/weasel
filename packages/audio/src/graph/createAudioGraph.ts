@@ -4,7 +4,7 @@ import { checkSpan, initParam } from '../param';
 import { createEdits } from './edits';
 import { graphError } from './errors';
 import { createTransport } from './transport';
-import type { AudioGraph, AudioGraphOptions, GraphNodeDef, GraphPatch } from './types';
+import type { AudioGraph, AudioGraphOptions, GraphPatch } from './types';
 import { validatePatches } from './validate';
 import { runEach, startWrapper, tapWrapper } from './wrapper';
 
@@ -58,32 +58,50 @@ export function createAudioGraph(
     return f(...args);
   };
 
+  let pending: (() => void)[] | undefined;
+  const edit = <A extends unknown[]>(f: (...args: A) => void) => guard((...args: A): void => {
+    if (pending) pending.push(() => f(...args));
+    else f(...args);
+  });
+  const patch = (p: GraphPatch): void => {
+    switch (p.kind) {
+      case 'add': edits.add(p.id, p.def); break;
+      case 'remove': edits.remove(p.id); break;
+      case 'replace': edits.replace(p.id, p.def); break;
+      case 'connect': edits.connect(p.from, p.to); break;
+      case 'disconnect': edits.disconnect(p.from, p.to); break;
+      case 'set': edits.set(p.id, p.param, p.value, p.rampMs); break;
+    }
+  };
+  const batch = (patches: readonly GraphPatch[]): void => {
+    validatePatches(edits.view(), patches);
+    runEach(patches, (p) => { if (!disposed) patch(p); });
+  };
+  const apply = guard((patches: readonly GraphPatch[]): void => {
+    if (pending) {
+      const queued = [...patches];
+      pending.push(() => batch(queued));
+      return;
+    }
+    const queue: (() => void)[] = [];
+    pending = queue;
+    try {
+      runEach([() => batch(patches), () => {
+        runEach(queue, (next) => { if (!disposed) next(); });
+      }], (step) => step());
+    } finally {
+      pending = undefined;
+    }
+  });
+
   const graph: AudioGraph = {
-    add: guard(edits.add),
-    remove: guard(edits.remove),
-    replace: guard(edits.replace),
-    connect: guard(edits.connect),
-    disconnect: guard(edits.disconnect),
-    set: guard(edits.set),
-    apply: guard((patches: readonly GraphPatch[]): void => {
-      validatePatches(edits.view(), patches);
-      let failed: { error: unknown } | null = null;
-      for (const p of patches) {
-        try {
-          switch (p.kind) {
-            case 'add': graph.add(p.id, p.def); break;
-            case 'remove': graph.remove(p.id); break;
-            case 'replace': graph.replace(p.id, p.def); break;
-            case 'connect': graph.connect(p.from, p.to); break;
-            case 'disconnect': graph.disconnect(p.from, p.to); break;
-            case 'set': graph.set(p.id, p.param, p.value, p.rampMs); break;
-          }
-        } catch (error) {
-          failed ??= { error };
-        }
-      }
-      if (failed) throw failed.error;
-    }),
+    add: edit(edits.add),
+    remove: edit(edits.remove),
+    replace: edit(edits.replace),
+    connect: edit(edits.connect),
+    disconnect: edit(edits.disconnect),
+    set: edit(edits.set),
+    apply,
     check: guard((patches: readonly GraphPatch[]): void => validatePatches(edits.view(), patches)),
     start: guard(transport.start),
     stop: guard(transport.stop),
@@ -101,6 +119,7 @@ export function createAudioGraph(
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (pending) pending.length = 0;
       if (ctx.state === 'running' && transport.audible()) transport.fadeOut(teardown);
       else teardown();
     },

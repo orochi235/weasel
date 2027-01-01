@@ -50,7 +50,8 @@ export interface AudioGraph {
    *  a def an earlier patch releases at once (a removal no edge holds open, or any edit at a zero fade) is free again.
    *  A structural error anywhere in the list, or a `set` value or ramp a param refuses, throws before anything changes;
    *  a param refuses a value through its def's `checkParam`, or the finite check every param takes.
-   *  A param write or a source's start that throws anyway is skipped; the rest apply, then the first error is rethrown. */
+   *  Edits, parameter writes, and nested batches requested by hooks run in order after the batch's own patches.
+   *  All edits are attempted before the first error is rethrown. Disposing the graph stops the batch and drops its queue. */
   apply(patches: readonly GraphPatch[]): void;
   /** Throws the structural error `apply` would throw for `patches`, and changes nothing: an `apply` that throws after a
    *  passing `check` has landed every patch, except a `set` whose write a def without `checkParam` refuses. A def that cannot be attached is a structural error: one whose output or
