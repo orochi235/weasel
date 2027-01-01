@@ -219,12 +219,12 @@ export class WgpuProgram implements GpuProgram {
 
   /** The sampler `base` names, a declared texture or a texture array (either through a kit alias), with its
    *  element count and each element's binding. Nothing else is a sampler, a numeric uniform array included. */
-  private sampler(base: string): { size: number; binding: (slot: number) => string } | undefined {
+  private sampler(base: string): { size: number; array: boolean; binding: (slot: number) => string } | undefined {
     const single = declaredTextureName(this.textures, base);
-    if (single !== undefined) return { size: 1, binding: () => single };
+    if (single !== undefined) return { size: 1, array: false, binding: () => single };
     const array = this.textureArrayName(base);
     if (array === undefined) return undefined;
-    return { size: this.textureArrays.get(array)!.size, binding: (slot) => `${array}_${slot}` };
+    return { size: this.textureArrays.get(array)!.size, array: true, binding: (slot) => `${array}_${slot}` };
   }
 
   lookupUniforms(names: readonly string[]): void {
@@ -291,8 +291,13 @@ export class WgpuProgram implements GpuProgram {
     if (!sampler) return undefined;
     const slot = element ?? index;
     if (!this.lookedUpName(`${base}[${slot}]`)) return undefined;
-    const binding = Number.isInteger(slot) && slot >= 0 && slot < sampler.size ? sampler.binding(slot) : undefined;
-    return { element, slot, size: sampler.size, binding: binding !== undefined && this.textures.has(binding) ? binding : undefined };
+    return { element, slot, size: sampler.size, binding: this.samplerBinding(sampler, slot) };
+  }
+
+  private samplerBinding(sampler: NonNullable<ReturnType<WgpuProgram['sampler']>>, slot: number): string | undefined {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= sampler.size) return undefined;
+    const binding = sampler.binding(slot);
+    return this.textures.has(binding) ? binding : undefined;
   }
 
   array(name: string): GpuUniformArray | undefined {
@@ -355,7 +360,13 @@ export class WgpuProgram implements GpuProgram {
   /** The element type the module declares for uniform `name` (`GpuProgram.uniformType`). */
   uniformType(name: string): string | undefined {
     const at = this.resolve(name);
-    return (at && at.slot.block.declared(at.member)?.type) ?? (this.samplerElement(name, 0) ? 'sampler2D' : undefined);
+    const type = at && at.slot.block.declared(at.member)?.type;
+    if (type !== undefined) return type;
+    const { base, element } = samplerSlot(name);
+    const sampler = this.sampler(base);
+    if (!sampler) return undefined;
+    return element === undefined || (sampler.array && this.samplerBinding(sampler, element) !== undefined)
+      ? 'sampler2D' : undefined;
   }
 
   /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no
