@@ -122,9 +122,9 @@ export function useHeldTab(
  *  where it draws either one nowhere. */
 function drawnRange(root: Element | null, anchor: string | undefined, path: string): string[] | null {
   if (root === null || anchor === undefined) return null;
-  const els = drawnBy(root, `[${PATH_ATTR}]`);
-  const from = els.findIndex((el) => el.getAttribute(PATH_ATTR) === anchor);
-  const to = els.findIndex((el) => el.getAttribute(PATH_ATTR) === path);
+  const els = drawnBy(root, `[${PATH_ATTR}], [${ROOT_ATTR}]`);
+  const from = els.findIndex((el) => (el.getAttribute(PATH_ATTR) ?? el.getAttribute(ROOT_ATTR)) === anchor);
+  const to = els.findIndex((el) => (el.getAttribute(PATH_ATTR) ?? el.getAttribute(ROOT_ATTR)) === path);
   if (from < 0 || to < 0) return null;
   const between = els.slice(Math.min(from, to), Math.max(from, to) + 1)
     .filter((el) => el.hasAttribute('data-pref-leaf'))
