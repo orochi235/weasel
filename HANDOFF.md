@@ -179,9 +179,12 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   longhands of a `var()` shorthand that a later longhand partly overrides (`declaredIn` in `tokenChain.ts` reads an empty value and drops the rule). By reading the code;
   no test shows it yet. Inspect's fix, `writtenIn` in `apps/theme-editor/src/theme/cssWritten.ts`, reads the sheet's source; it has to move somewhere both forge and the
   app can import, which was not chosen.
-- **An agent is on "Scope a paint kind's shader programs to its registration"** in `.worktrees/todo-agent`, branch `todo/paint-kind-programs`, cut from the WGSL branch. It has
-  commits and was still running its checks (job `paint-kind-programs-checks` had failed once) when this was written. Its report arrives as a task notification; if none
-  comes, read `git log main..todo/paint-kind-programs` and the untracked files there. Review its diff before sending it. Its TODO entry is retired on its own branch.
+- **Paint kind programs, finished by an agent and not reviewed:** `todo/paint-kind-programs` (worktree `.worktrees/todo-agent`), b1a7f28218 (2026-12-31), three commits
+  on the WGSL branch. Read `git diff main...todo/paint-kind-programs` against its judgment calls in `docs/unruled.md`, then send it. It reports every check passing on 67a871db12,
+  and its browser tests on the commit before that was amended with type exports; `check:engine-boundary` and `check:part-caches` are not in its report. It is a `major` changeset. One
+  call to weigh: a frame costs about 0.5 us more with 50 kinds compiled (about 5% of a one-fill frame; runs in `tests/perf/recorded/paint-kind-programs-2026-12-31/`), from one map read per
+  compiled program each frame. Also left by it: `WeaselRenderer.ts` grew from 487 to 508 lines, over the size limit. Left and not filed: during a WebGPU trial compile, a new `bind`
+  supplies uniforms to the old program, so a type mismatch throws in development, as it did before.
 - **Next after those:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). Nothing else is started. CSF `useArgs` counts looked self-contained, and so did the
   preference leaf of an undeclared kind. Clock D42 waits on a blits release.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
