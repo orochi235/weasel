@@ -1,4 +1,6 @@
-import type { Ref } from 'react';
+import { version, type Ref } from 'react';
+
+const supportsRefCleanup = Number.parseInt(version, 10) >= 19;
 
 /**
  * Write `value` into a ref a caller passed in, whichever shape it has: call a
@@ -38,6 +40,10 @@ export function relayRef<T>(ref: Ref<T> | undefined, value: T | null, release?: 
   if (value === null) {
     release?.();
     assignRef(ref, null);
+    return undefined;
+  }
+  if (!supportsRefCleanup) {
+    assignRef(ref, value);
     return undefined;
   }
   const detach = attachRef(ref, value);
