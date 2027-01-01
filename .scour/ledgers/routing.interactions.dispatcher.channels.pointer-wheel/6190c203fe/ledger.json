@@ -4,6 +4,7 @@
  "files": [
   "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
   "packages/routing/src/interactions/dispatcher/channels/keystroke.ts",
+  "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts",
   "packages/routing/src/interactions/dispatcher/channels/listeners.ts",
   "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts",
   "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
@@ -218,6 +219,78 @@
    "at": "2026-12-27T10:03:56.202Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5748584999999999,
+   "minutes": 2.8619499999999998,
+   "at": "2026-12-30T01:07:48.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5921493,
+   "minutes": 3.6590999999999996,
+   "at": "2026-12-30T01:11:50.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6513695,
+   "minutes": 4.3459,
+   "at": "2026-12-30T01:16:57.175Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.620671,
+   "minutes": 4.025083333333333,
+   "at": "2026-12-30T01:21:51.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.6122265,
+   "minutes": 4.019816666666666,
+   "at": "2026-12-30T01:26:31.948Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.5577345,
+   "minutes": 3.6622166666666667,
+   "at": "2026-12-30T01:30:43.581Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -2273,6 +2346,373 @@
      18
     ]
    }
+  },
+  {
+   "id": "D85",
+   "claim": "A halted WebKit pinch renews its own ownership after the handoff timeout",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:147 (hear)",
+   "severity": "medium",
+   "scenario": "A nested surface claims a pinch change, then a window blur halts it. After more than 250 ms, another change lands inside that surface and bubbles to an eligible outer surface. The inner listener first refreshes its own timestamp and marks the change taken. The outer cannot take over, although the expired halted owner is supposed to yield. The same problem occurs before the first claim when the inner surface prevented the start and is the only halted surface: its renewed timestamp makes the outer listener's no-owner guard block the change.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.webkitPinch.test.tsx",
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.pinchBlur.test.tsx"
+   ],
+   "size": "function",
+   "cause": "halted samples renew the timeout used to permit handoff",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A synthesized double click can combine clicks in two independent views",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:175 (createRecognizer)",
+   "severity": "medium",
+   "scenario": "On a canvas with adjacent view regions, click once just inside view A and once just inside view B within the double-click time and distance. The shared ClickMemory records only time, client position and pointer type. The second release synthesizes a double click against view B's binding and observer even though B received only one click. Each view should recognize its own click sequence, including when a view record is replaced between clicks.",
+   "fix": [
+    "packages/gestures/src/recognizer/click.ts",
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "design",
+   "cause": "click history omits the routed view identity",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Closing a view mid-pinch leaves the canvas swallowing pinch steps without a live recipient",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:88 (pinchTarget.eventOf)",
+   "severity": "medium",
+   "scenario": "Start a trackpad pinch over an inset view with a pinch binding, then remove the inset while the canvas stays mounted and the fingers keep moving. The saved route can no longer be restored, so eventOf returns null on every later change. The existing stream owner still marks those changes taken, prevents page zoom, and keeps its ctrl-wheel filter fresh. The earlier ruling assumed routing would fall back to the root when the view disappeared. This path now uses restoreRoute and returns before the root can receive the step.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.wheelView.test.tsx"
+   ],
+   "size": "function",
+   "cause": "closed saved route leaves the native stream claimed",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Paste can route to a different view from the wheel it follows during a drag",
+   "where": "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts:9 (lastInputPoint)",
+   "severity": "medium",
+   "scenario": "Drag from view A across view B on a canvas with both views, then scroll over B while still holding the drag. The wheel channel routes the wheel to the held view A. The capture listener records the wheel coordinates with a null pointer ID, so a paste before releasing the drag resolves in B. The documented last-resolved-view behavior would send it to A.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+   ],
+   "size": "function",
+   "cause": "the recorder saves the wheel's hit point before held-view routing",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A nested paste can run in the outer workspace's unrelated view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts:8 (lastInputPoint)",
+   "severity": "medium",
+   "scenario": "Activate an outer workspace with a split view, then move onto an independent nested dispatcher whose keyboard channel is off. The outer workspace can still hold the keys, but its capture listener records the move in the nested surface even though pointer presence treats that surface as outside. Paste now routes by this foreign point and can insert into a different outer view from the last one the user interacted with.",
+   "size": "function",
+   "cause": "point recording ignores nested surface ownership",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Recovering a missed release can fire a click where the pointer was never released",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:263 (pointerEnding.onUp)",
+   "severity": "medium",
+   "scenario": "Put a finger down on a click-bound workspace, lose the release outside the document, and receive a later move for that pointer with no buttons. The session chooses the end path for touch and passes the move to the recognizer with unseen set. The recognizer carries unseen into pointerup but still composes a click from the buffered press and the recovery move, invoking the click binding or observer even though the release point is unknown.",
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "function",
+   "cause": "inferred release is treated as click evidence",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Blurring during a three-finger gesture starts a new two-finger gesture",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:382 (pointerInput.cancelHeld)",
+   "severity": "medium",
+   "scenario": "With three fingers down and a two-finger binding installed, blur the window. The blur handler cancels sessions individually. The first cancel removes one finger, so the recognizer opens a two-finger gesture and runs its start callback before the next cancel ends it. The blur should end the active gesture without starting a new one.",
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "design",
+   "cause": "bulk cancellation uses single-finger transitions",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A nested widget's pinch claim can disappear after an inner surface suppresses page zoom",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:53 (takenElsewhere)",
+   "severity": "medium",
+   "scenario": "Nest a dispatcher with an outward-only pinch binding inside a widget with its own inward gesturechange listener, and put both inside a dispatcher with an inward binding. On an inward change, the inner dispatcher prevents page zoom and declines the step. The widget handles the change and calls preventDefault as the channel contract allows. The outer dispatcher still dispatches its inward binding because the event is marked HELD_FROM_PAGE, so one inward movement runs both the widget and outer actions.",
+   "size": "design",
+   "cause": "suppression marker masks subsequent widget prevention",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Entering the canvas can turn a field chord into a bare typing key",
+   "where": "packages/routing/src/interactions/dispatcher/channels/overKeys.ts:85 (followPointer.arrive)",
+   "severity": "low",
+   "scenario": "With a text input focused, hold Ctrl+H outside the canvas, release Ctrl while continuing to hold H, then move onto the canvas before H repeats. The keyboard channel records H because the original press was a chord. Arrival synthesizes an unmodified H and can start a bare H hold declared with both `over` and `inFields`. The original keyboard path would exclude that same bare H as typing. Apply the field-chord gate to the synthesized modifiers too.",
+   "fix": [
+    "packages/gestures/src/ui/fieldChord.ts"
+   ],
+   "size": "function",
+   "cause": "field-chord eligibility reused after modifiers change",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Restoring a temporary last-point route can select a replacement view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts:21 (lastInputPoint)",
+   "severity": "low",
+   "scenario": "While a subview is routed, a paste or off-surface keyboard action synchronously replaces that subview's dispatcher while keeping its ID. The temporary route saves and restores only the ID, so the surrounding input resumes on the replacement dispatcher. Restore the saved dispatcher and view ID together so view replacement follows the same route lifetime rules as held-key release.",
+   "size": "line",
+   "cause": "ID-only route restoration",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A drag callback can restore the cursor override after the channel detaches",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:313 (pointerInput.onMove)",
+   "severity": "medium",
+   "scenario": "A drag's move callback synchronously hides the panel that owns the dispatcher or disables its input while leaving the surface and cursor sink mounted. Detach clears hover and ends the drag while the pointermove remains on the stack. The old channel then calls `hover.moved`, which can synchronously resolve idle cursor bindings and write their override to the still-mounted element or shared sink. The disposed channel has no listeners left to clear that override. Skip the hover update once dispatch has disposed the channel.",
+   "size": "function",
+   "cause": "hover callbacks continue after synchronous teardown",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Paste can route to the view that was current before a WebKit pinch, not the one the pinch was in",
+   "where": "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts:11 (lastInputPoint)",
+   "severity": "medium",
+   "scenario": "Hold the keys on a canvas with two views, move over the first view, then dispatch a WebKit pinch in the second without another pointer move or wheel event. A subsequent clipboard paste restores the old pointer coordinates and runs in the first view. The views option says paste runs on the view the last coordinate-bearing event resolved to, which is the second view after the pinch.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "the last-input tracker omits WebKit gesture samples",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "An unrelated drag that declines a wheel still redirects which view's wheel binding runs",
+   "where": "packages/routing/src/interactions/dispatcher/channels/wheel.ts:37 (wheelInput)",
+   "severity": "medium",
+   "scenario": "Hold a drag in the root view whose handle has no onWheel, then scroll over a panel with its own wheel zoom binding. The channel selects the panel by coordinates, overrides that selection with the drag's view, and dispatches only there. The root zoom may run with root coordinates or the browser may scroll if the root has no binding. After the drag has left the wheel, the panel under the wheel should get its normal binding.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts",
+    "packages/routing/src/interactions/dispatcher/viewRouting.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "design",
+   "cause": "held-gesture priority also redirects ordinary wheel resolution",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Ending a pointer pin changes which view the already recorded paste sample resolves to",
+   "where": "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts:17 (lastInputPoint)",
+   "severity": "medium",
+   "scenario": "Begin a drag in view A, move across view B with capture, and release there. The last move and release resolve in A because the pointer is pinned. Without moving again, paste. The tracker stores the move's client coordinates and pointer ID, but the pin has ended, so rerouting the stored sample now selects B. Paste should follow the view the coordinate-bearing input actually resolved to.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "coordinates are retained without the sampled route identity",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Paste can be taken from a text field that moves focus during its own paste handler",
+   "where": "packages/routing/src/interactions/dispatcher/channels/paste.ts:9 (pageOffers)",
+   "severity": "low",
+   "scenario": "An input in an open shadow root handles its paste notification by moving focus to another control in the root, without canceling the event. By the time the paste bubbles to window, the event still targets the shadow host there, but isEditableTarget follows the root's new activeElement. A canvas holding the keys can ingest and prevent a paste dispatched to the input. The original input is still visible in the event's composed path and should own that paste.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.pasteOwnership.test.tsx"
+   ],
+   "size": "line",
+   "cause": "mutable focus used in place of the original paste target",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A held key can start an over gesture behind a modal that opened after the keydown",
+   "where": "packages/routing/src/interactions/dispatcher/channels/overKeys.ts:74 (arrive)",
+   "severity": "medium",
+   "scenario": "Hold a key with an over binding while outside the canvas, then open an ARIA modal using a second key or a button. With focus in the modal, move over the canvas area on a host that uses aria-modal without an inert backdrop. A fresh keydown from inside the modal is blocked, but entering the canvas replays the earlier key and starts its gesture behind the dialog. The modal guard should apply when replay starts the binding too.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "function",
+   "cause": "replay bypasses current modal ownership",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -2784,7 +3224,7 @@
    }
   ]
  },
- "reviewAt": "f242faeb512110975cb8f4933e7267e445110c15",
+ "reviewAt": "af8e67761479f461d8923091dbd2c96d79131be9",
  "drifts": [
   {
    "after": 0,
@@ -2797,6 +3237,12 @@
    "from": "a5ead42c4363d58f4db651eddd2f529f66ce58c6",
    "to": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
    "kept": 0.999
+  },
+  {
+   "after": 18,
+   "from": "6ce01cfa7c0658f279d899f23cbea6c48a66f80a",
+   "to": "af8e67761479f461d8923091dbd2c96d79131be9",
+   "kept": 0.976
   }
  ],
  "lines": 1055,
@@ -2814,6 +3260,13 @@
    "from": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
    "to": "f242faeb512110975cb8f4933e7267e445110c15",
    "changed": true
+  },
+  {
+   "run": 2401,
+   "after": 18,
+   "from": "f242faeb512110975cb8f4933e7267e445110c15",
+   "to": "6ce01cfa7c0658f279d899f23cbea6c48a66f80a",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -2824,6 +3277,15 @@
    "after": 12,
    "from": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
    "to": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+   "changed": false
+  },
+  {
+   "id": "D72",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "6ce01cfa7c0658f279d899f23cbea6c48a66f80a",
+   "to": "6ce01cfa7c0658f279d899f23cbea6c48a66f80a",
    "changed": false
   }
  ],
