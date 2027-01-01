@@ -12920,3 +12920,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2669, registry.signals D7): After one timer interval, long delays count
   the greater of wall-clock and monotonic elapsed time. Backward clock corrections cannot extend a delay, and forward
   corrections still count as elapsed time so a timer can catch up after sleep.
+
+## DOM text style imports (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, text-dom.domText D59): An inline letter-spacing reset imports as
+  zero so the imported run also cancels tracking when placed in a node with nonzero tracking.

@@ -371,7 +371,7 @@ describe('domToRuns', () => {
     inner.textContent = 'x';
     outer.append(inner);
     parent.append(outer);
-    expect(domToRuns(parent)).toEqual([{ text: 'x' }]);
+    expect(domToRuns(parent)).toEqual([{ text: 'x', letterSpacing: 0 }]);
   });
 
   it('ignores the overlay root\'s own letter-spacing (it is screen-scaled, not a run value)', () => {

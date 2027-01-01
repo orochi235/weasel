@@ -4,6 +4,8 @@
  */
 
 import { isPaint, type Fill, type ScreenLength, type Stroke } from '@weasel-js/paint';
+import { CSS_LENGTH_UNITS } from '@weasel-js/quantity';
+import { getOwn } from '@weasel-js/registry';
 import type { FontVariantCaps, StyledRun, TextTransform } from '@weasel-js/text';
 import { isHtmlElement } from '../ownDocument';
 import { isHangPiece } from '../overlayBox/overlayHang';
@@ -90,22 +92,28 @@ export const EMPTY_STYLE: StyleState = {
   overline: false,
 };
 
-/**
- * Parse a CSS `letter-spacing` value into world units. Pasted markup can carry
- * a unit other than `px`; it is read as its bare number and flagged, since
- * `0.1em` becomes `0.1` world units, off by a factor of the font size.
- */
+function lengthUnit(raw: string): string {
+  return /[a-z%]+$/i.exec(raw.trim())?.[0].toLowerCase() ?? '';
+}
+
+function pxPerUnit(unit: string): number | undefined {
+  return unit === '' ? 1 : getOwn(CSS_LENGTH_UNITS as Readonly<Record<string, number>>, unit);
+}
+
 function parseLetterSpacing(raw: string): number | undefined {
   const n = parseFloat(raw);
   if (!Number.isFinite(n)) return undefined;
-  const unit = /^-?[\d.]+([a-z%]+)$/i.exec(raw.trim())?.[1]?.toLowerCase();
-  if (unit && unit !== 'px') {
-    console.warn(
-      `weasel domRuns: letter-spacing "${raw}" uses unit "${unit}", which is not converted; treated as ${n} world units`,
-    );
-  }
+  const unit = lengthUnit(raw);
+  const px = pxPerUnit(unit);
+  if (px !== undefined) return n * px;
+  console.warn(
+    `weasel domRuns: letter-spacing "${raw}" uses unit "${unit}", which is not converted; treated as ${n} world units`,
+  );
   return n;
 }
+
+const inherits = (value: string): boolean =>
+  value === '' || value === 'inherit' || value === 'unset' || value === 'revert' || value === 'revert-layer';
 
 /** A small-caps piece is presentation `runsToDom` split a run into, not styling. */
 export const isSmallCapsPiece = (el: Element): boolean => el.hasAttribute('data-small-caps');
@@ -166,10 +174,13 @@ function readSizeAndShift(el: HTMLElement, next: StyleState): void {
     next.fontSize = pxSize;
   } else if (el.style.fontSize && !el.hasAttribute(SCRIPT_ATTR)) {
     const css = el.style.fontSize.trim();
-    const size = parseFloat(css);
+    const size = css === 'initial' ? 16 : parseFloat(css);
     const factor = css.endsWith('%') ? size / 100 : /\dem$/.test(css) ? size : undefined;
     if (Number.isFinite(size)) {
-      if (factor === undefined) next.fontSize = size;
+      if (factor === undefined) {
+        next.fontSize = size * (pxPerUnit(lengthUnit(css)) ?? 1);
+        next.fontScale = undefined;
+      }
       else if (next.fontSize !== undefined) next.fontSize = scaledLength(next.fontSize, factor);
       else next.fontScale = settle((next.fontScale ?? 1) * factor);
     }
@@ -193,17 +204,21 @@ function readPaintAndSpacing(el: HTMLElement, next: StyleState): void {
   if (fillJson !== undefined) {
     next.fillJson = fillJson;
     next.color = undefined;
-  } else if (el.style.color) {
-    next.color = el.style.color;
-    next.fillJson = undefined;
+  } else {
+    const color = el.style.color;
+    const keyword = color.toLowerCase();
+    if (!inherits(keyword) && keyword !== 'currentcolor') {
+      next.color = keyword === 'initial' ? 'black' : color;
+      next.fillJson = undefined;
+    }
   }
   const ls = ownValue(el, 'normal', 'letterSpacing');
   const pxSpacing = pxAttr(el, LETTER_SPACING_PX_ATTR) ?? numberAttr(el, LETTER_SPACING_ATTR);
   if (pxSpacing !== undefined) {
     next.letterSpacing = pxSpacing;
   } else if (ls === 'normal') {
-    next.letterSpacing = undefined;
-  } else if (ls) {
+    next.letterSpacing = 0;
+  } else if (!inherits(ls)) {
     const px = parseLetterSpacing(ls);
     if (px != null) next.letterSpacing = px;
   }
@@ -222,7 +237,9 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   // The attribute holds the run's family; the CSS holds the face it maps to.
   const runFamily = el.getAttribute('data-font-family');
   if (runFamily !== null) next.fontFamily = runFamily;
-  else if (el.style.fontFamily && !el.hasAttribute(FACE_ATTR)) next.fontFamily = el.style.fontFamily;
+  else if (!inherits(el.style.fontFamily.toLowerCase()) && !el.hasAttribute(FACE_ATTR)) {
+    next.fontFamily = el.style.fontFamily.toLowerCase() === 'initial' ? 'serif' : el.style.fontFamily;
+  }
   readPaintAndSpacing(el, next);
   return next;
 }

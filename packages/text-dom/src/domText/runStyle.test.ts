@@ -103,6 +103,16 @@ describe('styleStateFromElement, through the overlay', () => {
     ]);
   });
 
+  it('converts absolute CSS lengths and inherits color and font family', () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<span style="color: red; font-family: Arial; font-size: 12pt; letter-spacing: 0.25pc">'
+      + '<span style="color: currentColor; font-family: inherit; font-size: unset; letter-spacing: inherit">a</span></span>';
+    expect(domToRuns(el)).toEqual([{
+      text: 'a', fontSize: 16, fontFamily: 'Arial', letterSpacing: 4,
+      fill: { paint: { kind: 'solid', color: 'red' } },
+    }]);
+  });
+
   it('scales a relative size by the size it is inside', () => {
     const el = document.createElement('div');
     el.innerHTML = '<span style="font-size: 24px"><span style="font-size: 150%">a</span><span style="font-size: 0.5em">b</span></span>'
