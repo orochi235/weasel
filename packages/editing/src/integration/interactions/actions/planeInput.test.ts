@@ -467,7 +467,7 @@ describe('admission to a wrapped plane action', () => {
   });
 
   it('checks a drag on the affordance target plane', () => {
-    const start = vi.fn(() => ({ onEnd() {} }));
+    const start = vi.fn((_ctx: InvocationCtx) => ({ onEnd() {} }));
     const action = inPlane({
       id: 'pull', label: 'Pull', defaultBinding: { kind: 'drag' },
       enabled: (_deps, at) => at?.x === 120,
@@ -478,7 +478,7 @@ describe('admission to a wrapped plane action', () => {
     expect(dispatcher.handleInput({
       kind: 'pointerdown', x: 110, y: 60, affordance: { kind: 'handle', targetIds: [asNodeId('sun')] }, ...mods,
     }, ctx)).toBe('handled');
-    expect(start).toHaveBeenCalledWith(expect.objectContaining({ world: { x: 120, y: 120 } }), expect.anything());
+    expect(start.mock.calls[0]?.[0].world).toEqual({ x: 120, y: 120 });
   });
 });
 
