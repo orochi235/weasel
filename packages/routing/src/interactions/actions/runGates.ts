@@ -7,17 +7,30 @@ import type { Action } from './action';
 import { checkEnabledWith, type ActionEnabledResult } from './actionEnabled';
 import type { ActionDeps } from './invoker';
 import type { ImmediateParams } from '../dispatcher/surface/inputFacts';
-import { invokedParams } from './tuning';
+import { actionTunings, invokedParams, withInvocationSnapshot } from './tuning';
 
 /** Whether `a`'s `enabled` allows a run handed `params`, and why not, asked at the point and in the view the run would
  *  take from them and `a`'s tunings, as the dispatcher asks it. */
 export function enabledFor(
   a: Action, deps: ActionDeps | undefined, params: Readonly<Record<string, unknown>> | undefined,
 ): ActionEnabledResult {
-  return checkEnabledWith(a, () => {
-    const { world, viewId } = invokedParams(a, params) as ImmediateParams;
-    return [deps, world, undefined, params, viewId];
-  });
+  if (!a.enabled) return { enabled: true };
+  try {
+    return withRunParams(a, params, (resolved) => {
+      const { world, viewId } = (resolved ?? {}) as ImmediateParams;
+      return checkEnabledWith(a, () => [deps, world, undefined, resolved, viewId]);
+    });
+  } catch (err) {
+    return checkEnabledWith(a, () => { throw err; });
+  }
+}
+
+/** Resolve the tuning layers once for a registry admission and its invocation. */
+export function withRunParams<T>(
+  action: Action, given: Record<string, unknown> | undefined, run: (params: Record<string, unknown> | undefined) => T,
+): T {
+  if (given === undefined && !actionTunings(action).some((t) => t.params)) return run(undefined);
+  return withInvocationSnapshot(action, given ?? {}, run);
 }
 
 /** The view to ask `a`'s `eligible` rule about for a run handed `params`: the one they or `a`'s tunings name, if any.

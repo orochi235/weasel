@@ -124,6 +124,7 @@ export interface UiOngoingControl<P = Record<string, unknown>> {
 export interface UiOngoingStart {
   action: Action;
   deps: ActionDeps;
+  params?: Record<string, unknown> | undefined;
 }
 
 /**

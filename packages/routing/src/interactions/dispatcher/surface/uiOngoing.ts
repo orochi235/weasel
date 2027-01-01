@@ -6,6 +6,7 @@
 import { createKeyedEmitter } from '@weasel-js/registry';
 import type { Action } from '../../actions/action';
 import type { ActionDeps, OngoingHandle, OngoingInvoker } from '../../actions/invoker';
+import { withResolvedParams } from '../../actions/tuning';
 import type { UiOngoingControl, UiOngoingStart } from '../contract/dispatcherApi';
 import { uiGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from '../running/inFlightGestures';
@@ -113,7 +114,10 @@ export function createUiOngoing(
       return null;
     }
     const { action, deps } = admitted;
-    const handle = startUiHandle(admitted.action.invoker, actionId, deps, params);
+    const resolved = Object.hasOwn(admitted, 'params') ? (admitted as UiOngoingStart).params : params;
+    const invoker = admitted.action.invoker;
+    const begin = (given: Record<string, unknown> | undefined) => startUiHandle(invoker, actionId, deps, given);
+    const handle = resolved ? withResolvedParams(action, resolved, begin) : begin(resolved);
     if (!handle || isEmptyOngoingHandle(handle)) {
       release(actionId, gestureId);
       return null;
@@ -126,7 +130,7 @@ export function createUiOngoing(
 
     let open: boolean;
     try {
-      open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => {
+      open = inFlight.open(gestureId, handle, null, { action, params: () => resolved, left: () => {
         endedListeners.emit(gestureId);
         endedListeners.clear(gestureId);
       } });

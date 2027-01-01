@@ -17,7 +17,7 @@ import { heldActionId, holdingLive } from './holdPreview';
 import { eligibleNow } from '../dispatcher/routes/ranking';
 import { createScopeOperationHost, depsFor } from './scopeOperationHost';
 import type { ActionEnabledResult } from './actionEnabled';
-import { eligibleViewFor, enabledFor } from './runGates';
+import { eligibleViewFor, enabledFor, withRunParams } from './runGates';
 
 /**
  * One node of the actions tree: the actions registered at it, over its
@@ -230,7 +230,12 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   }
 
   runState(action: Action, params?: Readonly<Record<string, unknown>>): ActionEnabledResult & { ineligible?: true } {
-    return this.start().readRun(action, params).state;
+    try {
+      return withRunParams(action, params, (resolved) => this.start().readRun(action, resolved).state);
+    } catch (err) {
+      console.error(`weasel ActionsRegistry: action "${action.id}" threw during admission`, err);
+      return { enabled: false };
+    }
   }
 
   private readRun(action: Action, params?: Readonly<Record<string, unknown>>, preview = false): {
@@ -250,8 +255,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     try {
       const action = leaf.resolve(id);
       if (action?.invoker?.timing !== 'ongoing') return null;
-      const { state, deps, dispatcher } = leaf.readRun(action, params);
-      return state.enabled && deps && dispatcher ? { action, deps, dispatcher } : null;
+      return withRunParams(action, params, (resolved) => {
+        const { state, deps, dispatcher } = leaf.readRun(action, resolved);
+        return state.enabled && deps && dispatcher ? { action, deps, dispatcher, params: resolved } : null;
+      });
     } catch (err) {
       console.error(`weasel ActionsRegistry: action "${id}" threw during admission`, err);
       return null;
@@ -296,9 +303,12 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const leaf = this.start();
       try {
         const a = leaf.resolve(id);
-        if (a?.invoker?.timing !== 'immediate') return false;
-        const { state, deps } = leaf.readRun(a, params);
-        return state.enabled && deps !== undefined && a.invoker.run(deps, params) !== 'pass';
+        const invoker = a?.invoker;
+        if (!a || invoker?.timing !== 'immediate') return false;
+        return withRunParams(a, params, (resolved) => {
+          const { state, deps } = leaf.readRun(a, resolved);
+          return state.enabled && deps !== undefined && invoker.run(deps, resolved) !== 'pass';
+        });
       } catch (err) {
         console.error(`weasel ActionsRegistry: action "${id}" threw`, err);
         return false;
@@ -307,10 +317,17 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     preview: <Id extends string>(id: Id, given?: InvokeParams<Id>) => {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
-      return showPreview(leaf.resolve(id), (action) => {
-        const { state, deps } = leaf.readRun(action, params, true);
-        return state.enabled ? deps ?? null : null;
-      }, params);
+      try {
+        const action = leaf.resolve(id);
+        if (!action?.preview) return () => {};
+        return withRunParams(action, params, (resolved) => showPreview(action, () => {
+          const { state, deps } = leaf.readRun(action, resolved, true);
+          return state.enabled ? deps ?? null : null;
+        }, resolved));
+      } catch (err) {
+        console.error(`weasel ActionsRegistry: preview of "${id}" threw`, err);
+        return () => {};
+      }
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),
