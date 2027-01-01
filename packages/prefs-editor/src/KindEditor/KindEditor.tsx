@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useReducer, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { historyKey } from '@weasel-js/core';
-import { isPrefLeaf, prefStoredReset, repairPrefValue } from '@weasel-js/prefs';
+import { isPrefLeaf, prefObjectWithField, prefStoredReset, repairPrefValue, type PrefObject } from '@weasel-js/prefs';
 import {
   benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
@@ -89,7 +89,13 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
       ? { leaf: made, sample: {}, stored: undefined }
       : { leaf: made }, changedKind ? undefined : 'attr');
   };
-  const setValue = (v: unknown) => doc.commit((before) => before.sample === sample ? { stored: { value: v } } : undefined, 'value');
+  const setValue = (v: unknown, field?: string) => doc.commit((before) => {
+    if (before.sample !== sample) return;
+    if (field === undefined) return { stored: { value: v } };
+    if (before.leaf.kind !== 'object') return;
+    const current = before.stored ? before.stored.value : prefStoredReset(before.leaf);
+    return { stored: { value: prefObjectWithField(before.leaf as PrefObject, current, field, v) } };
+  }, 'value');
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const to = historyKey(e);
     if (!to || e.defaultPrevented || fieldDraft.in(e.target)) return;

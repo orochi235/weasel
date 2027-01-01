@@ -33,14 +33,22 @@ export const SAMPLE_ERROR = 'A sample error, shown while Error is on.';
 /** `set` holding `path` when `on`, else nothing. */
 const pathsIf = (on: boolean, path: string): ReadonlySet<string> | undefined => (on ? new Set([path]) : undefined);
 
+type WriteSample = (value: unknown, field?: string) => void;
+type SurfaceProps = Omit<BenchSurfaceContext, 'setValue'> & { setValue: WriteSample };
+
+const writeAt = (root: string, write: WriteSample) => (path: string, value: unknown): void => {
+  if (path === root) write(value);
+  else if (path.startsWith(`${root}.`)) write(value, path.slice(root.length + 1));
+};
+
 /** The kit's surfaces, each drawn as its own component draws a leaf. */
-const KIT_SURFACES: readonly BenchSurface[] = [
+const KIT_SURFACES: readonly (Omit<BenchSurface, 'draw'> & { draw(ctx: SurfaceProps): ReactNode })[] = [
   {
     id: 'form', title: 'Preferences form', note: 'PrefsForm, list layout',
     draw: ({ leaf, value, setValue, holds, renderers }) => {
       const at = BENCH_PATHS.form;
       return (
-        <PrefsForm layout="list" schema={benchSchemas(leaf).form} values={{ [at]: value }} onChange={(_, v) => setValue(v)}
+        <PrefsForm layout="list" schema={benchSchemas(leaf).form} values={{ [at]: value }} onChange={writeAt(at, setValue)}
           renderers={renderers} showHidden mixed={pathsIf(holds.has('mixed'), at)} changed={pathsIf(holds.has('changed'), at)}
           errors={holds.has('error') ? new Map([[at, SAMPLE_ERROR]]) : undefined} />
       );
@@ -55,21 +63,21 @@ const KIT_SURFACES: readonly BenchSurface[] = [
   {
     id: 'bar', title: 'Bar', note: 'PrefsBar, framed',
     draw: ({ leaf, value, setValue, holds, renderers }) => (
-      <PrefsBar framed schema={benchSchemas(leaf).bar} values={{ [BENCH_PATHS.bar]: value }} onChange={(_, v) => setValue(v)}
+      <PrefsBar framed schema={benchSchemas(leaf).bar} values={{ [BENCH_PATHS.bar]: value }} onChange={writeAt(BENCH_PATHS.bar, setValue)}
         renderers={renderers} mixed={pathsIf(holds.has('mixed'), BENCH_PATHS.bar)} />
     ),
   },
   {
     id: 'toolOptions', title: 'Tool options', note: 'ToolOptionsBar',
     draw: ({ leaf, value, setValue, holds, renderers }) => (
-      <ToolOptionsBar label="Tool" schema={benchSchemas(leaf).form} values={{ [BENCH_PATHS.form]: value }} onChange={(_, v) => setValue(v)}
+      <ToolOptionsBar label="Tool" schema={benchSchemas(leaf).form} values={{ [BENCH_PATHS.form]: value }} onChange={writeAt(BENCH_PATHS.form, setValue)}
         renderers={renderers} mixed={pathsIf(holds.has('mixed'), BENCH_PATHS.form)} />
     ),
   },
   {
     id: 'popover', title: 'Popover', note: 'A panel opened from a bar button',
     draw: ({ leaf, value, setValue, holds, renderers }) => (
-      <PrefsBar schema={benchSchemas(leaf).popover} values={{ [BENCH_PATHS.popover]: value }} onChange={(_, v) => setValue(v)}
+      <PrefsBar schema={benchSchemas(leaf).popover} values={{ [BENCH_PATHS.popover]: value }} onChange={writeAt(BENCH_PATHS.popover, setValue)}
         renderers={renderers} mixed={pathsIf(holds.has('mixed'), BENCH_PATHS.popover)} />
     ),
   },
@@ -79,7 +87,7 @@ const KIT_SURFACES: readonly BenchSurface[] = [
       const schema = benchSchemas(leaf).menu;
       // A mixed path reads as holding nothing in a menu.
       const read = (path: string) => (path === BENCH_PATHS.menu && !holds.has('mixed') ? value : undefined);
-      return <BarMenu label={schema.name} icon={resolveIcon(leaf.icon)} schema={schema} values={read} onChange={(_, v) => setValue(v)} />;
+      return <BarMenu label={schema.name} icon={resolveIcon(leaf.icon)} schema={schema} values={read} onChange={writeAt(BENCH_PATHS.menu, setValue)} />;
     },
   },
   {
@@ -91,8 +99,8 @@ const KIT_SURFACES: readonly BenchSurface[] = [
 ];
 
 /** Every surface the sample is drawn on, each in a card held as the bench's states say. */
-export function Surfaces({ leaf, value, setValue, holds, renderers, extra = [] }: BenchSurfaceContext & { extra?: readonly BenchSurface[] }) {
-  const ctx: BenchSurfaceContext = { leaf, value, setValue, holds, renderers };
+export function Surfaces({ leaf, value, setValue, holds, renderers, extra = [] }: SurfaceProps & { extra?: readonly BenchSurface[] }) {
+  const ctx: SurfaceProps = { leaf, value, setValue, holds, renderers };
   return (
     <div className={s.surfaces}>
       {[KIT_SURFACES, extra].map((group, index) => group.map((surface) => (
