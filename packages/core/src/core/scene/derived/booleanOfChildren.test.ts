@@ -10,7 +10,7 @@ import type { DerivedDep } from '../nodeFields/nodeFnTypes';
 import { createScene } from '../scene';
 import { RIGID_POSE_COMPOSITION } from '../posing/composePose';
 import { derivedDepOf } from '../posing/effectivePose';
-import type { RectPose } from '../types';
+import { asNodeId, type RectPose } from '../types';
 
 const RED = { paint: { kind: 'solid', color: '#ff0000' } } as const;
 
@@ -69,7 +69,10 @@ it('clips an operand’s open outline without filling it', () => {
   const clip = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 } as const;
   const parts = (path: Path) => operandParts({
     ...depOf(path), path: null,
-    node: { kind: 'group', clipFromPose: () => clip } as DerivedDep<unknown>['node'],
+    node: {
+      id: asNodeId('operand'), kind: 'group', layer: 'main', pose: {}, data: {}, parent: null,
+      children: [], clipFromPose: () => clip,
+    },
     children: [depOf(path)],
   });
   const inside = makeOpen(1, 9);
