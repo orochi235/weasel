@@ -1,4 +1,5 @@
 import { formatShortcutParts, SHORTCUT_LEADER_SEPARATOR, type FormatShortcutOptions, type ShortcutInput } from '@weasel-js/gestures';
+import { useLegendPlatform } from './useLegendPlatform';
 import { KeySequence } from './Keycaps';
 import s from './Keycaps.module.css';
 import { keyLegendsFromFormatted } from './keyLegendsFromFormatted';
@@ -31,6 +32,7 @@ function partsFromLegend(legend: string) {
  * already written out as `formatShortcut` writes one (`⇧⌘Z`, `Space`, `Loupe ▸ 2`).
  */
 export function ShortcutKeys({ legend, shortcut, format, className }: ShortcutKeysProps) {
-  const parts = legend !== undefined ? partsFromLegend(legend) : formatShortcutParts(shortcut, format);
+  const platform = useLegendPlatform(legend === undefined ? format?.platform : 'macos');
+  const parts = legend !== undefined ? partsFromLegend(legend) : formatShortcutParts(shortcut, { ...format, platform });
   return <KeySequence keys={parts?.keys} leader={parts?.leader} joins="none" className={[s.shortcut, className].filter(Boolean).join(' ')} />;
 }

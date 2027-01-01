@@ -1,10 +1,11 @@
 import { Children, isValidElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { after, getOwn } from '@weasel-js/registry';
-import { detectPlatform, keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
+import { keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import type { ColorSource } from '@weasel-js/paint';
 import { useTintColorCss } from '../appearance';
 import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
+import { useLegendPlatform } from './useLegendPlatform';
 import { placeKeys, type KeyboardKey, type KeyboardLayout, type PlacedKey } from './keyboardLayout';
 import s from './KeyDiagram.module.css';
 import { inertWhen } from '../../inertWhen';
@@ -71,9 +72,10 @@ const underOf = (mark: KeyMark | undefined): ReactNode =>
 export function KeyDiagram({
   layout, keys, platform, legend = 'auto', labels, held = NO_KEYS, marks, linger, wrap = true, font, className,
 }: KeyDiagramProps) {
+  const legendPlatform = useLegendPlatform(platform ?? layout?.platform);
   const legendOpts = useMemo(
-    () => ({ platform: platform ?? layout?.platform ?? detectPlatform(), legend, labels }),
-    [platform, layout, legend, labels],
+    () => ({ platform: legendPlatform, legend, labels }),
+    [legendPlatform, legend, labels],
   );
   const placement = useMemo(() => {
     if (!layout) return null;
