@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { createHistory, useLatest } from '@weasel-js/core';
 import { useKitSetting } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { swapOp } from '@weasel-js/prefs/edit';
 import { HISTORY_COALESCE_MS } from '@weasel-js/ui/kit-settings';
@@ -11,6 +12,7 @@ export type BenchHold = 'disabled' | 'readOnly' | 'mixed' | 'error' | 'changed';
 /** What the bench shows: the sample leaf, the value every surface shares, and the states they are drawn in. */
 export interface Bench {
   leaf: PrefLeaf;
+  sample: object;
   /** A stored sample, including an explicitly cleared value. Omit to use the leaf's default. */
   stored?: { value: unknown };
   holds: readonly BenchHold[];
@@ -19,7 +21,7 @@ export interface Bench {
 export interface BenchDocument {
   bench: Bench;
   /** Replace the bench as one undo step; steps sharing a `coalesceKey` close together are one. */
-  commit(next: Bench, coalesceKey?: string): void;
+  commit(change: Partial<Bench> | ((before: Bench) => Partial<Bench> | undefined), coalesceKey?: string): void;
   step(to: 'undo' | 'redo'): void;
   canUndo: boolean;
   canRedo: boolean;
@@ -40,9 +42,13 @@ export function useBench(initial: () => Bench): BenchDocument {
   useSyncExternalStore(history.subscribe, history.getVersion, history.getVersion);
   return {
     bench,
-    commit(next, coalesceKey) {
+    commit(change, coalesceKey) {
       const before = held.current ?? latest.current;
-      if (before === next) return;
+      const patch = typeof change === 'function' ? change(before) : change;
+      if (!patch) return;
+      const next = { ...before, ...patch };
+      if (deepEqual(before.stored, next.stored) && deepEqual(before.holds, next.holds)
+        && before.sample === next.sample && deepEqual(before.leaf, next.leaf)) return;
       history.applyOps([swapOp(before, next, hand, coalesceKey)], 'edit kind bench');
     },
     step: (to) => history[to](),

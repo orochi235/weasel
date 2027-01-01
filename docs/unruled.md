@@ -11050,6 +11050,9 @@ Calls the lanes made without a ruling:
 - 2027-01-01 (scour fix 2671): Clearing a clearable kind editor sample pins it empty. Reset and choosing a different
   kind return the sample to its default. Treating a clear as a reset was the alternative (prefs-editor.KindEditor D24).
 
+- 2027-01-01 (scour fix 2671): A delayed kind editor value edit keeps current attributes and holds. It is dropped if
+  the editor has switched samples. Applying the edit to the replacement sample was the alternative (prefs-editor.KindEditor D32).
+
 ## Audit scour fix 2026 (2026-12-26): react hooks
 
 - 2026-12-26 (the ruling's direction, scour fix 2026): `watchElementMove` compares every watched box about once a second
