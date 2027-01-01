@@ -48,6 +48,7 @@ export function loneLeafContext(path: string, pref: PrefLeaf, value: unknown, se
     const held = child === undefined ? prefValueAt(options?.values, at) : prefValueAt(value, child);
     return { value: held, mixed: false, each: [held] };
   };
-  source.update = (at, change) => write(at, change(source.valueAt(at).value));
+  const ownUpdate = source.update;
+  source.update = (at, change) => at === path ? ownUpdate(at, change) : write(at, change(source.valueAt(at).value, undefined));
   return sourceLeafContext(source, path, pref);
 }

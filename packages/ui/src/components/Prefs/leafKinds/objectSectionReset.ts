@@ -1,5 +1,5 @@
 import {
-  prefChildrenOf, prefHoldsValue, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefStoredReset, prefStoredIsAtReset,
+  prefChildrenOf, prefHoldsValue, prefObjectOf, prefObjectField, prefObjectWithField, prefSectionLeaves, prefStoredReset, prefStoredIsAtReset,
   type PrefLeaf, type PrefObject, type PrefSection,
 } from '@weasel-js/prefs';
 import type { LeafContext } from '../../PrefsSource/types';
@@ -50,7 +50,7 @@ function resetsUnder(ctx: LeafContext, section: PrefSection, shown: (leaf: PrefL
     // A target holding no object is left alone, and one no edit reaches never changes: only the rest are read.
     const due = field.mixed && field.each.length === 0 || field.each.some((value, i) =>
       (field.eachSiblings === undefined || field.eachSiblings[i] !== undefined) && field.eachEditable?.[i] !== false &&
-      !prefStoredIsAtReset(child, value, field.eachSiblings?.[i], field.auto));
+      !prefStoredIsAtReset(child, field.eachSiblings ? prefObjectField(field.eachSiblings[i], key) : value, field.eachSiblings?.[i], field.auto));
     if (!due) continue;
     out.push({ key, leaf: child, value: prefStoredReset(child) });
   }
