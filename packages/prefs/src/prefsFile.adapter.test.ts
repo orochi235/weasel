@@ -374,3 +374,17 @@ it('reads amended records and their ownership from the same snapshot', async () 
   expect(await before).toEqual([['app.color', 'blue']]);
   expect(await root.get('app.color')).toBeUndefined();
 });
+
+it('delivers nested file reads in the order they were observed', () => {
+  const file = fileOf('{"color":"blue"}');
+  const adapter = file.open({ watch: false });
+  adapter.subscribe!('', (changes) => {
+    if (changes[0]?.[1] !== 'green') return;
+    file.write('{"color":"red"}');
+    expect(adapter.listSync('')).toEqual([['color', 'red']]);
+  });
+  const { heard } = hearing(adapter);
+  file.write('{"color":"green"}');
+  adapter.listSync('');
+  expect(heard).toEqual([['color', 'green'], ['color', 'red']]);
+});

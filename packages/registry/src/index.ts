@@ -1,3 +1,4 @@
+export { inOrder } from './signals/inOrder';
 export { createReflectable, createValuesReader } from './extensions/reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensions/extensionRegistry';
 export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions } from './extensions/extensionRegistry';

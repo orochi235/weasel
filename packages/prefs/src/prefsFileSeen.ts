@@ -1,7 +1,7 @@
 // What a settings file last held, as far as this adapter has seen, and who
 // hears what others change in it since.
 
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, inOrder } from '@weasel-js/registry';
 import { sameStored, type StorageChange } from '@weasel-js/storage';
 import { recordsIn } from './prefsFileRecords';
 import { type FileText, NEW_TEXT } from './prefsFileText';
@@ -24,6 +24,7 @@ export interface LastSeen {
 
 export function createLastSeen(): LastSeen {
   const told = createEmitter<[StorageChange[], ReadonlyMap<string, unknown>, ReadonlyMap<string, unknown>]>();
+  const { emit } = inOrder(told.emit);
   let records = new Map<string, unknown>();
   let isThere = false;
   return {
@@ -47,7 +48,7 @@ export function createLastSeen(): LastSeen {
       records = next;
       isThere = found !== undefined || by !== undefined;
       return () => {
-        if (changes.length > 0) told.emit(changes, before, next);
+        if (changes.length > 0) emit(changes, before, next);
       };
     },
   };
