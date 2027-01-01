@@ -1,4 +1,4 @@
-import { compileCustomProgram, MissingSourceError, settleRegisteredSource } from './compileCustomProgram';
+import { backendSource, compileCustomProgram, MissingSourceError, settleRegisteredSource } from './compileCustomProgram';
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
 import { deferredWait, type DeferredCompile } from './deferredCompile';
@@ -104,8 +104,8 @@ export class CustomPrograms {
       throw new Error(`WeaselRenderer.registerProgram: program ${programName(key)} not found in source registry. `
         + 'Call the module-level registerProgram() first.');
     }
-    this.requireBackendSource(key, src);
     if (this.isLost()) {
+      backendSource(key, src, this.gpu.language);
       this.deferCompile(key, src);
       return;
     }
@@ -134,6 +134,7 @@ export class CustomPrograms {
   }
 
   private compileLive(key: ProgramKey, src: ProgramSource): ShaderProgram | null {
+    backendSource(key, src, this.gpu.language);
     if (this.isLost()) return null;
     try {
       const program = compileCustomProgram(this.gpu, key, src);
@@ -228,10 +229,6 @@ export class CustomPrograms {
     this.epoch++;
   }
 
-  private requireBackendSource(key: ProgramKey, src: ProgramSource): void {
-    if (!(this.gpu.language === 'wgsl' ? src.wgsl : src.glsl)) throw new MissingSourceError(key, this.gpu.language);
-  }
-
   private declineMissingSource(key: ProgramKey, src: ProgramSource, error: MissingSourceError): void {
     this.drop(key);
     this.declined.set(key, src);
@@ -263,7 +260,6 @@ export class CustomPrograms {
         continue;
       }
       try {
-        this.requireBackendSource(key, src);
         this.compileAndInstall(key, src);
       } catch (e) {
         if (e instanceof MissingSourceError) {
@@ -344,7 +340,6 @@ export class CustomPrograms {
     const wait = deferred && sameProgramSource(deferred.src, src) ? deferred.wait : undefined;
     if (deferred && !wait) deferred.wait?.resolve();
     try {
-      this.requireBackendSource(key, src);
       const program = this.compileLive(key, src);
       if (!program) return;
       this.place(key, src, program);
