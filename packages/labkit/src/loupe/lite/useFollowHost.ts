@@ -55,10 +55,13 @@ export function useFollowHost(
     follow.current();
     moved();
   }, [el, follow]);
-  const frames = useVisibleRaf((_time, loop) => {
-    check();
-    loop.request();
-  }, { target: hostRef });
+  const frames = useVisibleRaf(
+    (_time, loop) => {
+      check();
+      loop.request();
+    },
+    { target: hostRef },
+  );
   useEffect(() => {
     if (!visible || !el) return;
     check();

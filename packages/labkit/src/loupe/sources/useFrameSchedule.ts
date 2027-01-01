@@ -6,19 +6,22 @@ import { useCallback, useLayoutEffect, useRef } from 'react';
 export function useFrameSchedule(target?: VisibleRafTarget): (run: () => void) => void {
   const due = useRef<(() => void)[]>([]);
   const active = useRef(true);
-  const frame = useVisibleRaf(() => {
-    const runs = due.current;
-    due.current = [];
-    let failed: { error: unknown } | null = null;
-    for (const run of runs) {
-      try {
-        run();
-      } catch (error) {
-        failed ??= { error };
+  const frame = useVisibleRaf(
+    () => {
+      const runs = due.current;
+      due.current = [];
+      let failed: { error: unknown } | null = null;
+      for (const run of runs) {
+        try {
+          run();
+        } catch (error) {
+          failed ??= { error };
+        }
       }
-    }
-    if (failed) throw failed.error;
-  }, { target });
+      if (failed) throw failed.error;
+    },
+    { target },
+  );
   useLayoutEffect(() => {
     active.current = true;
     return () => {

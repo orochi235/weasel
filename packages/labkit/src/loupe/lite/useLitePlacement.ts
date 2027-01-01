@@ -90,7 +90,19 @@ function placementOf(
   const scale = ratioOf(hostScale, seat.scale);
   const { host: into, scale: slotScale, topLayer, carried } = seat;
   const mirrored = lensMirror(hostScale, slotScale);
-  return { lens, into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
+  return {
+    lens,
+    into,
+    fixed: true,
+    topLayer,
+    aim,
+    reticle,
+    dpr,
+    scale,
+    slotScale,
+    mirrored,
+    carried,
+  };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
@@ -105,7 +117,14 @@ export function useLitePlacement(
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
-  const { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape } = lens;
+  const {
+    center: { x: cx, y: cy },
+    shows: { x: sx, y: sy },
+    width,
+    height,
+    factor,
+    shape,
+  } = lens;
   useEffect(() => {
     if (!visible) return;
     const view = host.current?.ownerDocument.defaultView;
@@ -119,7 +138,14 @@ export function useLitePlacement(
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
-      visible && el ? placementOf(el, { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape }, density, refused) : null;
+      visible && el
+        ? placementOf(
+            el,
+            { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape },
+            density,
+            refused,
+          )
+        : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
   }, [host, visible, cx, cy, sx, sy, width, height, factor, shape, density, refused, hostRevision]);

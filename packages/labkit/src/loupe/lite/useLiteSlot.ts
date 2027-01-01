@@ -20,18 +20,23 @@ export interface LiteRequest {
 function useRequest(shown: LiteRequest | null) {
   const lensId = shown?.lensId;
   const { factor = 1, width = 0, height = 0, dpr = 1 } = shown ?? {};
-  const x = shown?.reticle.x ?? 0, y = shown?.reticle.y ?? 0;
-  const kx = shown?.slotScale.x ?? 1, ky = shown?.slotScale.y ?? 1;
+  const x = shown?.reticle.x ?? 0,
+    y = shown?.reticle.y ?? 0;
+  const kx = shown?.slotScale.x ?? 1,
+    ky = shown?.slotScale.y ?? 1;
   return useMemo<LensSourceRequest<unknown> | null>(
-    () => lensId === undefined ? null : ({
-      lensId,
-      reticle: { x, y },
-      factor,
-      size: { width, height },
-      slotScale: { x: kx, y: ky },
-      conditions: null,
-      dpr,
-    }),
+    () =>
+      lensId === undefined
+        ? null
+        : {
+            lensId,
+            reticle: { x, y },
+            factor,
+            size: { width, height },
+            slotScale: { x: kx, y: ky },
+            conditions: null,
+            dpr,
+          },
     [lensId, x, y, factor, width, height, kx, ky, dpr],
   );
 }

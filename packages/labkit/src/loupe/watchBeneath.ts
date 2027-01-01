@@ -65,7 +65,11 @@ function watchRegions(el: Element, regions: LensRegions<unknown>, changed: () =>
  * resizing (`watchMoves`), a scroll inside an open shadow root in it, a story's host coming off `data-pending`, and the
  * system color scheme, which an `auto` theme follows. Returns the detach.
  */
-export function watchBeneath(el: Element, { moved, changed }: BeneathWatcher, regions?: LensRegions<unknown> | null): () => void {
+export function watchBeneath(
+  el: Element,
+  { moved, changed }: BeneathWatcher,
+  regions?: LensRegions<unknown> | null,
+): () => void {
   const offs = [
     watchMoves(el, moved),
     watchShadowScrolls(el, changed),

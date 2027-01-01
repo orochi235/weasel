@@ -163,7 +163,10 @@ function useLensPick(
 ) {
   const holds = useCallback((p: LoupePoint): boolean => shown() && inLens(p), [shown, inLens]);
   const pick = useCallback((p?: LoupePoint): string | null => model.pick(p), [model]);
-  const read = useCallback((p: LoupePoint) => holds(p) ? { hex: model.colorAt(p) } : null, [holds, model]);
+  const read = useCallback(
+    (p: LoupePoint) => (holds(p) ? { hex: model.colorAt(p) } : null),
+    [holds, model],
+  );
   return { holds, pick, read };
 }
 
@@ -262,7 +265,8 @@ export function useLoupe({
   modelRef.current ??= createHostLoupeModel(() => optionsRef.current, {
     lens: () => lensRef.current,
     inLens: (p) => inLens(p),
-    sample: (p, throughLens) => sampleRef.current?.(p, throughLens ? lensRef.current : undefined) ?? null,
+    sample: (p, throughLens) =>
+      sampleRef.current?.(p, throughLens ? lensRef.current : undefined) ?? null,
     shown,
     gone: () => goneRef.current,
     changed: bump,
@@ -320,7 +324,10 @@ export function useLoupe({
   });
 
   const input = inputRef.current;
-  const hostRevision = useFollowHost(hostRef, visible, pointer, { leave: input.leave, followPointer });
+  const hostRevision = useFollowHost(hostRef, visible, pointer, {
+    leave: input.leave,
+    followPointer,
+  });
 
   return {
     hostRevision,

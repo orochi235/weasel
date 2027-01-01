@@ -217,14 +217,19 @@ export function LiteLoupe({
     width: placement.lens.width * placement.scale.x,
     height: placement.lens.height * placement.scale.y,
   };
-  useLiteSlot(slot, options.hollow ? null : shows, placement && drawn && {
-    lensId,
-    reticle: placement.reticle,
-    factor: placement.lens.factor,
-    slotScale: placement.slotScale,
-    dpr: placement.dpr,
-    ...drawn,
-  });
+  useLiteSlot(
+    slot,
+    options.hollow ? null : shows,
+    placement &&
+      drawn && {
+        lensId,
+        reticle: placement.reticle,
+        factor: placement.lens.factor,
+        slotScale: placement.slotScale,
+        dpr: placement.dpr,
+        ...drawn,
+      },
+  );
   useCarriedTheme(slot, placement?.carried);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
@@ -238,17 +243,18 @@ export function LiteLoupe({
       />
     </CameraScope>
   );
-  const lens = placement && drawn ? (
-    <LoupeBubble
-      aim={placement.aim}
-      diameter={drawn}
-      shape={placement.lens.shape}
-      hollow={options.hollow}
-      into={placement.into}
-      fixed={placement.fixed}
-      hostRef={attachLens}
-    />
-  ) : null;
+  const lens =
+    placement && drawn ? (
+      <LoupeBubble
+        aim={placement.aim}
+        diameter={drawn}
+        shape={placement.lens.shape}
+        hollow={options.hollow}
+        into={placement.into}
+        fixed={placement.fixed}
+        hostRef={attachLens}
+      />
+    ) : null;
 
   if (wraps)
     return (

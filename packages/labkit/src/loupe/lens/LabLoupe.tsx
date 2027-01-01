@@ -91,7 +91,11 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // Routing comes first, so a lens handed to the clone source is placed before the clone looks again.
   const remeasured = useMemo(() => [sources.live, sources.pixels, clone], [sources, clone]);
-  const visible = useSyncExternalStore(scene.subscribe, () => lensesOf(scene).length > 0, () => false);
+  const visible = useSyncExternalStore(
+    scene.subscribe,
+    () => lensesOf(scene).length > 0,
+    () => false,
+  );
   useLensRemeasure(remeasured, body, rerender, undefined, visible);
 
   return (

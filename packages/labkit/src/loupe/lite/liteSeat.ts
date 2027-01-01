@@ -37,7 +37,8 @@ export function carriedFrom(from: Element, seat: Element): CarriedTheme {
   return carried;
 }
 
-export const litePortalHost = (host: HTMLElement): HTMLElement => nearestPortalHost(host) ?? host.ownerDocument.body;
+export const litePortalHost = (host: HTMLElement): HTMLElement =>
+  nearestPortalHost(host) ?? host.ownerDocument.body;
 
 /**
  * Where a lite lens over `host` outside a lab is seated: in the nearest portal host, so it inherits every theme axis
