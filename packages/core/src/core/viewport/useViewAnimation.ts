@@ -64,7 +64,8 @@ export interface ViewAnimationApi {
    * other. Move it with the animator this runner was given, and without this
    * runner's cancel key. `stop` and an outside write leave such an animation
    * running. A camera move started after the runner is given another animator
-   * ends it where it is, since one animator at a time moves a target.
+   * ends it where it is, since one animator at a time moves a target. Unmounting
+   * ends every animation on this target.
    */
   readonly viewTarget: Target<View>;
 }
@@ -116,8 +117,10 @@ export function useViewAnimationOn(view: ViewChannel, animator: Animator): ViewA
     () => createViewAnimation(key, viewRef, animatorRef, targetRef, writingRef, msRef),
     [key, viewRef, animatorRef, msRef],
   );
-  // A shared animator outlives this component; the camera move it started does not.
-  useEffect(() => api.stop, [api]);
+  useEffect(() => () => {
+    api.stop();
+    api.viewTarget.stop();
+  }, [api]);
   return api;
 }
 

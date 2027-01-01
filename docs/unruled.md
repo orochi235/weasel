@@ -6773,10 +6773,10 @@ Calls the lanes made without a ruling:
   alternative; it shows nothing of the bounds either.
 ## Audit scour fix seven (2026-11-27): core's viewport
 
-- 2026-11-27 (the fixer's call): a camera runner (`useViewAnimation`, `useViewAnimationOn`) stops its own move when its
-  component unmounts, though the animator it runs on is shared and lives on. An animation another caller started on
-  `viewTarget` goes on. Letting the move finish on the shared animator, writing a channel its starter no longer owns,
-  was the alternative.
+- 2027-01-01 (the ruling's direction): a camera runner (`useViewAnimation`, `useViewAnimationOn`) stops every
+  animation on its view target when it unmounts, including animations started on a shared animator by another
+  caller. The channel belongs to the mounted camera runner.
+
 ## Audit scour (2026-11-26): ui's Timeline
 
 - 2026-12-23 (the fixer's call): a `Timeline` key drag whose owner replaces the key with a copy carries on only while the
