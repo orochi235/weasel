@@ -14,6 +14,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENTRY, SRC, engineFiles } from './check-engine-boundary.mjs';
 import { cli } from './lib/help.mjs';
+import { exitUnlessOwnInstall } from './lib/own-install.mjs';
 
 const { values } = cli(import.meta.url, {
   summary:
@@ -24,6 +25,7 @@ const { values } = cli(import.meta.url, {
 });
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+exitUnlessOwnInstall(ROOT);
 const ts = createRequire(join(ROOT, 'package.json'))('typescript');
 const OUT = join(SRC, ENTRY);
 
