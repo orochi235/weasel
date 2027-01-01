@@ -27,6 +27,12 @@ describe('an instant read in its locale\'s own form', () => {
     expect(read('Oct 25, 2026, 2:30 AM', medium, 'Europe/Berlin')).toBe('2026-10-25T00:30Z');
   });
 
+  it('finds a leap day in a named era without a year', () => {
+    const fields: Fields = { era: 'short', month: 'long', day: 'numeric' };
+    expect(read('February 29 AD', fields, 'UTC', Date.UTC(-1, 0, 1))).toBe('0004-02-29T00:00Z');
+    expect(read('February 29 BC', fields, 'UTC', Date.UTC(2026, 0, 1))).toBe('0000-02-29T00:00Z');
+  });
+
   it('holds only an hour the clock has', () => {
     expect(read('Nov 26, 2026, 02:32 pm', medium)).toBe('2026-11-26T14:32Z');
     expect(read('Nov 26, 2026, 12:32 AM', medium)).toBe('2026-11-26T00:32Z');
