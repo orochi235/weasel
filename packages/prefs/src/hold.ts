@@ -54,11 +54,20 @@ export function storeHolds({ source, opened, snapshots, write, batch, tell, isCl
     hold(values: Readonly<Record<string, unknown>>): () => void {
       if (isClosed()) return () => {};
       const mine = {};
-      batch(() => {
-        holding = mine;
-        swapped(opened.hold);
-        for (const [path, value, at] of heldWrites(source, values)) write(path, value, at);
-      });
+      try {
+        batch(() => {
+          holding = mine;
+          swapped(opened.hold);
+          for (const [path, value, at] of heldWrites(source, values)) write(path, value, at);
+        });
+      } catch (error) {
+        if (holding === mine) {
+          holding = undefined;
+          opened.release();
+          opened.layers.forEach((_, index) => snapshots.replaced(index));
+        }
+        throw error;
+      }
       return () => {
         if (holding !== mine) return;
         holding = undefined;
