@@ -1,5 +1,5 @@
 import type { LabContextValue, RenderContext } from '@weasel-js/labkit';
-import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef } from 'react';
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import { type Channel, type Mismatch, openChannel } from '../protocol/channel';
 import {
   type FromFrame,
@@ -12,7 +12,7 @@ import {
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { CssOverrides } from './cssVars/overrides';
-import { sendInputs, sendOverrides } from './frameInputs';
+import { sendInputs, sendOverrides, sendWrites } from './frameInputs';
 import { storyConfig, writeStoryConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type Fault, hasRendered, type LinkStatus, neverStarted, storyFault } from './linkStatus';
@@ -40,6 +40,8 @@ export interface Link {
   overrides: CssOverrides | null;
   /** `init` and `inputs` messages sent; a state write's and a render fault's `seq` count the same messages. */
   inputs: number;
+  /** `setConfig` messages received, and how many of them the frame has been told its config includes. */
+  writes: { received: number; told: number };
   /** Takes this link's channel out of the trial's frame registry. */
   disconnect: () => void;
   /** Audits waiting on an answer carrying the same id. */
@@ -146,6 +148,8 @@ export interface FrameLinkOptions {
 interface LinkDeps
   extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setActionFault' | 'setPending' | 'copy' | 'presses'> {
   init: (current: Link) => void;
+  /** Sets how many of the link's writes the view's next commit includes, in step with its config. */
+  setTaken: (count: number) => void;
 }
 
 /** One message from the frame, taken as the view's last commit would. */
@@ -182,8 +186,14 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       break;
     }
     case 'setConfig':
-      // The pins and forge's other keys belong to the trial; a story cannot see them, so it cannot set them either.
-      writeStoryConfig(live.config, live.setConfig, msg.path, msg.value);
+      current.writes.received += 1;
+      try {
+        // The pins and forge's other keys belong to the trial; a story cannot see them, so it cannot set them either.
+        writeStoryConfig(live.config, live.setConfig, msg.path, msg.value);
+      } finally {
+        // After the write, so the count never commits ahead of the config holding it.
+        deps.setTaken(current.writes.received);
+      }
       break;
     case 'setState':
       // The trial's own frame seeds it; a copy's seed is of the compared args.
@@ -242,6 +252,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
   closeLink(link);
   setPending(true);
   setActionFault(null);
+  deps.setTaken(0);
   const target = frame.contentWindow;
   if (!target) return;
   const { port1, port2 } = new MessageChannel();
@@ -291,6 +302,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     sent: null,
     overrides: null,
     inputs: 0,
+    writes: { received: 0, told: 0 },
     disconnect,
     pending: waiting,
     closed: false,
@@ -324,6 +336,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
 } {
   const { latest: latestRef, src, trialId, frames, host, setFault, setActionFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey, routeHold } = opts;
   const link = useRef<Link | null>(null);
+  const [taken, setTaken] = useState(0);
 
   const init = useCallback((current: Link): void => {
     const { ctx: live, globals: liveGlobals } = latestRef.current;
@@ -334,13 +347,14 @@ export function useFrameLink(opts: FrameLinkOptions): {
     sendPresses(current);
   }, [latestRef]);
 
-  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setActionFault, setPending, copy, presses, init };
+  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setActionFault, setPending, copy, presses, init, setTaken };
   const connect = (frame: HTMLIFrameElement): void => openLink(deps, link, frame);
 
   const adopt = (adopted: Link): void => {
     adopted.presses.push(...presses.current.splice(0));
     if (adopted.sent) sendPresses(adopted);
     adopted.deliver = (msg) => receive(deps, adopted, msg);
+    setTaken(adopted.writes.received);
     adopted.setFault = setFault;
     adopted.showActionFault = setActionFault;
     setActionFault(adopted.actionFault);
@@ -370,6 +384,11 @@ export function useFrameLink(opts: FrameLinkOptions): {
       }
     }
   }, [config, state, globals, descriptionKey, routeHold, init, trialId, frames, copy]);
+
+  // After the inputs, and again with each config: a count held back while the frame awaited its `init` goes with that.
+  useEffect(() => {
+    if (link.current?.sent && link.current.awaiting === null) sendWrites(link.current, taken);
+  }, [taken, config, descriptionKey, routeHold]);
 
   return { connect, adopt, link };
 }

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { StoryRoleContext } from '../../csf/argsContext';
+import { ConfigWritesContext, useConfigWrites } from '../../csf/configWrites';
 import type { FrameSetup } from '../../frame/FrameController';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import type { ClockHandle } from '@weasel-js/clock';
@@ -48,13 +49,17 @@ export interface StoryCopyProps {
 
 /** A story trial's copy: its body under the copy's globals, with the lens's args written over its config. */
 export function StoryCopy({ body, clock, globals, args }: StoryCopyProps) {
-  const { config, setConfig } = useCopyConfig(body.config, body.setConfig, args);
+  const { config, setConfig: write } = useCopyConfig(body.config, body.setConfig, args);
+  // Counted for the copy itself: the writes it drops never reach the trial's count.
+  const { setConfig, writes } = useConfigWrites(write);
   // After the body, so an `onError` a caller slipped past the type is not the one the copy reports to.
   return (
     <StoryRoleContext.Provider value="copy">
       <ClockContext.Provider value={clock}>
         <BorrowedClockContext.Provider value={clock}>
-          <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} onError={ignoreError} />
+          <ConfigWritesContext.Provider value={writes}>
+            <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} onError={ignoreError} />
+          </ConfigWritesContext.Provider>
         </BorrowedClockContext.Provider>
       </ClockContext.Provider>
     </StoryRoleContext.Provider>

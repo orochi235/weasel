@@ -2,13 +2,20 @@
 .md-sidebar--secondary .guide-seam {
   position: absolute;
   top: 0;
-  /* The sidebar is as tall as its contents, often a few lines; the seam runs to the window's foot. */
+  /* The sidebar is as tall as its contents, often a few lines; the seam runs to the window's foot once the page
+     has scrolled the sidebar up under the header. Before that it starts 1.5rem lower, and .md-main clips the rest. */
   height: calc(100vh - 2.4rem);
   left: -0.9rem;
   width: 0.6rem;
   cursor: col-resize;
   touch-action: none;
   z-index: 1;
+}
+
+/* Without this the seam's foot, past the window's, makes a page shorter than the window scroll by 1.5rem. `clip` is
+   no scroll container, so the sidebars still stick. */
+.md-main {
+  overflow-y: clip;
 }
 
 .guide-seam::after {

@@ -209,7 +209,7 @@ describe('FrameView', () => {
     frame.send({ type: 'setConfig', path: 'label', value: 'renamed' });
     await flush();
     expect(config()).toEqual({ label: 'renamed' });
-    expect(received.at(-1)).toEqual({ type: 'inputs', config: { label: 'renamed' } });
+    expect(received.slice(-2)).toEqual([{ type: 'inputs', config: { label: 'renamed' } }, { type: 'writes', taken: 1 }]);
   });
 
   it('applies a frame setState without echoing it back', async () => {
@@ -595,7 +595,9 @@ describe('FrameView with declared globals', () => {
     frame.send({ type: 'setConfig', path: '$playhead', value: 3 });
     await flush();
     expect(config()).toEqual({ label: 'clicks', $globals: { theme: 'lab' } });
-    expect(received.map((m) => m.type)).toEqual(['init']);
+    // Dropped writes are counted too: the frame would otherwise wait on them for good.
+    expect(received.map((m) => m.type)).toEqual(['init', 'writes']);
+    expect(received.at(-1)).toEqual({ type: 'writes', taken: 3 });
   });
 
   it("keeps the trial's pins through a frame's write of the story's whole config", async () => {

@@ -1,5 +1,5 @@
 import { useCallback, useContext, useInsertionEffect, useLayoutEffect, useRef } from 'react';
-import { ArgsContext, type ArgsScope, coverOf, type LocalArgs } from '../argsContext';
+import { ArgsContext, type ArgsScope, coverOf, type KeyWrite, type LocalArg, type LocalArgs } from '../argsContext';
 import { isConfigArg } from '../configArg';
 import { isPortSafe, sentReplacement } from '../portSafe';
 import { getOwn, setOwn } from '@weasel-js/registry';
@@ -9,15 +9,19 @@ type Args = Record<string, unknown>;
 const without = (local: LocalArgs, keys: string[]): LocalArgs =>
   Object.fromEntries(Object.entries(local).filter(([key]) => !keys.includes(key)));
 
-function cover({ config, pending }: ArgsScope, key: string): string[] {
-  return [coverOf(getOwn(config, key)), ...(pending.get(key) ?? [])];
+/** The story's last write to `key` that the config does not include yet. */
+function unanswered({ pending, writes }: ArgsScope, key: string): KeyWrite | undefined {
+  const last = pending.get(key);
+  return last && last.at > writes.taken() ? last : undefined;
 }
 
-function send({ config, pending, setConfig }: ArgsScope, key: string, value: unknown): void {
-  const writes = pending.get(key) ?? [];
-  const next = coverOf(value);
-  if ((writes.at(-1) ?? coverOf(getOwn(config, key))) !== next) pending.set(key, [...writes, next]);
+/** Writes `key` to the trial's config, and gives the number to wait for, or null where the host counts none. */
+function send({ pending, writes, setConfig }: ArgsScope, key: string, value: unknown): number | null {
   setConfig(key, value);
+  const at = writes.sent();
+  if (at <= writes.taken()) return null;
+  pending.set(key, { at, value: coverOf(value) });
+  return at;
 }
 
 /**
@@ -46,12 +50,12 @@ export function useArgs(): [
         setLocal((prev) => Object.hasOwn(prev, key) ? without(prev, [key]) : prev);
         send(current, key, sentReplacement(encoded, getOwn(original, key)));
       } else {
-        const covers = cover(current, key);
+        const last = unanswered(current, key);
+        const next: LocalArg = { value, over: last?.value ?? coverOf(getOwn(current.config, key)), awaits: last?.at ?? null };
         setLocal((prev) => {
-          const held = getOwn(prev, key)?.overlay;
-          if (held && held.resetTo === undefined && Object.is(held.value, value) &&
-              held.covers.length === covers.length && held.covers.every((at, i) => at === covers.at(i))) return prev;
-          return { ...prev, [key]: { overlay: { value, covers } } };
+          const held = getOwn(prev, key);
+          const same = held && !held.reset && Object.is(held.value, value) && held.over === next.over && held.awaits === next.awaits;
+          return same ? prev : { ...prev, [key]: next };
         });
       }
     }
@@ -66,13 +70,12 @@ export function useArgs(): [
     for (const key of keys) {
       if (!isConfigArg(key)) continue;
       const controlled = Object.hasOwn(defaults, key);
-      if (!controlled && getOwn(config, key) === undefined && !pending.has(key)) continue;
-      const covers = cover(current, key);
-      const target = controlled ? getOwn(defaults, key) : undefined;
-      if (!controlled || pending.has(key)) {
-        setOwn(entries, key, { overlay: { value: getOwn(original, key), covers, resetTo: coverOf(target) } });
+      const waiting = unanswered(current, key) !== undefined;
+      if (!controlled && getOwn(config, key) === undefined && !waiting) continue;
+      const awaits = send(current, key, controlled ? getOwn(defaults, key) : undefined);
+      if (!controlled || waiting) {
+        setOwn(entries, key, { value: getOwn(original, key), over: coverOf(getOwn(config, key)), awaits, reset: true });
       }
-      send(current, key, target);
     }
     setLocal((prev) => ({ ...(argNames ? without(prev, keys) : {}), ...entries }));
   }, []);
