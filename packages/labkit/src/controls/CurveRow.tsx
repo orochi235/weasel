@@ -21,7 +21,7 @@ export function CurveRow({
   value: unknown;
   write: (value: unknown) => void;
   draft: ((value: unknown) => void) | undefined;
-  cancel: (() => void) | undefined;
+  cancel?: () => void;
   disabled: boolean;
   row: Omit<PropertyRowProps, 'children'>;
 }) {
