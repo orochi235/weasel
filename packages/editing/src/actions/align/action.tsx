@@ -5,7 +5,7 @@ import {
   alignTargetBounds,
   type AlignEdge,
 } from './align';
-import { actionReferenceSources, scenePoseFrame, drawnBoxes, moveEachOps, independentItems, movesKey, withoutPageStructure } from '@weasel-js/core';
+import { actionReferenceSources, scenePoseFrame, drawnBoxes, moveEachOps, independentItems, movesKey, withoutPageStructure, planeOf, rectFromPlane } from '@weasel-js/core';
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { AlignParams } from '../../actionParamSchema';
@@ -62,15 +62,19 @@ function alignOps(
   const ids = independentItems(scene, frame, withoutPageStructure(scene, selection.get()))
     .filter((id) => !movesKey(scene, params?.to, id));
   const boxes = drawnBoxes(deps, frame);
-  const poses = ids.map((id) => frame.world(id));
-  const bounds = poses.map((p, i) => boxes.aabb(ids[i]!, p));
+  const bounds = ids.map((id) => {
+    const box = boxes.aabb(id, frame.world(id));
+    const node = scene.get(id);
+    const plane = node && planeOf(deps.view, node.layer);
+    return plane ? rectFromPlane(plane, box) : box;
+  });
   const target = alignTargetBounds(
     bounds,
     params?.to,
-    actionReferenceSources(params, deps.pointer, scene, frame, boxes),
+    actionReferenceSources(params, deps.pointer, scene, frame, boxes, deps.view),
   );
   if (target === null) return [];
-  const moves = ids.map((id, i) => ({ ids: [id], ...alignDeltaFor(bounds[i], target, edge) }));
+  const moves = ids.map((id, i) => ({ ids: [id], space: 'camera' as const, ...alignDeltaFor(bounds[i], target, edge) }));
   return moveEachOps(scene, moves, deps, 'Align');
 }
 

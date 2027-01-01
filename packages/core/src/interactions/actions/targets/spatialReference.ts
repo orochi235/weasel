@@ -5,6 +5,8 @@ import type { PoseFrame } from '../transforms/poseFrame';
 import type { DrawnBoxes } from './drawnBoxes';
 import type { ImmediateParams } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
+import { rectFromPlane } from 'core/viewport/parallax';
+import { planeOf } from '../planes/planeInput';
 import { moveSources, reachedBy } from './selectionSubtree';
 
 /**
@@ -100,6 +102,7 @@ export function actionReferenceSources(
   scene: Scene<unknown, string, unknown>,
   frame: PoseFrame<unknown>,
   boxes: DrawnBoxes,
+  view?: unknown,
 ): SpatialReferenceSources {
   return {
     pointer: () => {
@@ -108,8 +111,12 @@ export function actionReferenceSources(
       const p = pointer?.get();
       return p ? p.world : null;
     },
-    nodeBounds: (id) => (scene.get(id) === undefined
-      ? null
-      : boxes.aabb(id, frame.world(id))),
+    nodeBounds: (id) => {
+      const node = scene.get(id);
+      if (node === undefined) return null;
+      const box = boxes.aabb(id, frame.world(id));
+      const plane = planeOf(view, node.layer);
+      return plane ? rectFromPlane(plane, box) : box;
+    },
   };
 }

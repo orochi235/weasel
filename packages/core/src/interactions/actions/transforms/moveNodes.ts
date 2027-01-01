@@ -13,6 +13,7 @@ import { scenePoseFrame, type PoseFrame } from './poseFrame';
 import { composesFrames } from 'core/scene/posing/composeFrame';
 import { moveSources, rootsAmong, storedDelta, subtreeIds, translateTargets } from '../targets/selectionSubtree';
 import { commitTransformOps } from './transformFinish';
+import { planeOf } from '../planes/planeInput';
 import { planeScaleBetween } from '../planes/planeScale';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -107,6 +108,15 @@ export function moveNodesOps(
   return moveEachOps(scene, [{ ids, ...delta }], deps, label);
 }
 
+interface MoveEntry {
+  ids: readonly string[];
+  dx: number;
+  dy: number;
+  lead?: TranslateLead<unknown> | undefined;
+  /** Where the delta is measured. Defaults to the leading node's plane. */
+  space?: 'plane' | 'camera';
+}
+
 /**
  * The ops that move each entry of `moves` by its own delta, each as
  * {@link moveNodesOps} moves it. An entry's delta is measured in the plane of its leading node's layer, and a node it
@@ -122,7 +132,7 @@ export function moveNodesOps(
  */
 export function moveEachOps(
   scene: AnyScene,
-  moves: readonly { ids: readonly string[]; dx: number; dy: number; lead?: TranslateLead<unknown> | undefined }[],
+  moves: readonly MoveEntry[],
   deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection' | 'view'>,
   label = 'Move',
 ): Op[] {
@@ -182,15 +192,18 @@ export function moveEachOps(
  *  it. Without a `view` every node takes the entry's step as it is. */
 function entryDeltas(
   scene: AnyScene,
-  moves: readonly { dx: number; dy: number }[],
+  moves: readonly MoveEntry[],
   reached: { sources: string[][]; nodes: NodeId[][] },
   view: unknown,
 ): (entry: number, id: NodeId) => { dx: number; dy: number } {
   const layerOf = (id: string | undefined) => (id === undefined ? undefined : scene.get(id as NodeId)?.layer as string | undefined);
-  const leadLayers = moves.map((_, entry) => layerOf(leadingTarget(reached.sources[entry]!, reached.nodes[entry]!)));
+  const leadLayers = moves.map(({ space }, entry) => space === 'camera' ? undefined : layerOf(leadingTarget(reached.sources[entry]!, reached.nodes[entry]!)));
   return (entry, id) => {
-    const { dx, dy } = moves[entry]!;
-    const k = view === undefined ? null : planeScaleBetween(view, scene, leadLayers[entry], layerOf(id));
+    const { dx, dy, space } = moves[entry]!;
+    const layer = layerOf(id);
+    const k = space === 'camera'
+      ? layer === undefined ? null : planeOf(view, layer)?.scale ?? null
+      : planeScaleBetween(view, scene, leadLayers[entry], layer);
     return k === null ? { dx, dy } : { dx: dx * k.x, dy: dy * k.y };
   };
 }
@@ -201,7 +214,7 @@ function entryDeltas(
  *  camera ray does with no offset on screen. */
 function reachedByEntry(
   scene: AnyScene,
-  moves: readonly { ids: readonly string[]; dx: number; dy: number; lead?: TranslateLead<unknown> | undefined }[],
+  moves: readonly MoveEntry[],
 ): { sources: string[][]; nodes: NodeId[][]; entryOf: Map<NodeId, number> } {
   const entryOf = new Map<NodeId, number>();
   const sources: string[][] = [];

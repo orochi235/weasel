@@ -1,5 +1,5 @@
 import type { NodeId, Scene, OperandsDep, Bounds, Op, PoseDescriptor, RectPose } from '@weasel-js/core';
-import { shapeSources, uncarried, independentItems, movesKey, withoutPageStructure, poseDescriptorOf, nodeDescriptors, unionAabb, drawnBoxes, type DrawnBoxes, isNoInkExtents, scenePoseFrame, type PoseFrame, actionReferenceSources, resolveSpatialReference, sameValue, finiteThroughout, requiresOperands, type GeometryProjection } from '@weasel-js/core';
+import { shapeSources, uncarried, independentItems, movesKey, withoutPageStructure, poseDescriptorOf, nodeDescriptors, unionAabb, drawnBoxes, type DrawnBoxes, isNoInkExtents, scenePoseFrame, type PoseFrame, actionReferenceSources, resolveSpatialReference, planeOf, rectFromPlane, rectToPlane, sameValue, finiteThroughout, requiresOperands, type GeometryProjection } from '@weasel-js/core';
 import { invert, multiply, translate, type Affine, type Rect } from '@weasel-js/geom';
 import {
   flipPoseAboutBounds,
@@ -71,6 +71,7 @@ function flipOps(
   params: Readonly<Partial<FlipParams>> | undefined,
   pointer: PointerContextValue | undefined,
   boxesOver: (frame: PoseFrame<unknown>) => DrawnBoxes,
+  view: ActionDeps['view'],
 ): Op[] {
   const frame = scenePoseFrame(scene);
   // A key object stays put: it and any item whose flip would carry it are left as they are.
@@ -106,14 +107,20 @@ function flipOps(
       ownPivot.set(id as string, boxes.aabb(id, world));
     }
   }
+  const cameraBox = (id: string, world: unknown): Bounds => {
+    const box = boxes.aabb(id, world);
+    const node = scene.get(id as NodeId);
+    const plane = node && planeOf(view, node.layer);
+    return plane ? rectFromPlane(plane, box) : box;
+  };
   let sharedPivot: ReturnType<typeof unionAabb> = null;
   if (pivot === 'union') {
     const owner = derivedBoxOwner(scene, selected);
     sharedPivot = owner
-      ? boxes.aabb(owner, frame.world(owner))
-      : unionAabb([...worlds].map(([id, p]) => boxes.aabb(id, p)));
+      ? cameraBox(owner, frame.world(owner))
+      : unionAabb([...worlds].map(([id, p]) => cameraBox(id, p)));
   } else if (pivot !== 'each') {
-    sharedPivot = resolveSpatialReference(pivot, actionReferenceSources(params, pointer, scene, frame, boxes));
+    sharedPivot = resolveSpatialReference(pivot, actionReferenceSources(params, pointer, scene, frame, boxes, view));
     if (sharedPivot === null) return [];
   }
 
@@ -122,7 +129,8 @@ function flipOps(
     const node = scene.get(id);
     if (!node) continue;
     const world = worlds.get(id as string)!;
-    const about = sharedPivot ?? ownPivot.get(id as string) ?? null;
+    const plane = sharedPivot && planeOf(view, node.layer);
+    const about = sharedPivot ? (plane ? rectToPlane(plane, sharedPivot) : sharedPivot) : ownPivot.get(id as string) ?? null;
     const geom = descriptorOf(id);
     const flipped = about
       ? flipPoseAboutBounds(world, axis, geom, about)
@@ -157,7 +165,7 @@ function flipOps(
 function flipOpsFor(deps: ActionDeps, selection: Pick<OperandsDep, 'get'>, scene: Scene<unknown, string, unknown>, params: Readonly<Partial<FlipParams>> | undefined): Op[] {
   return flipOps(
     selection, scene, params?.axis ?? 'x', params?.pivot ?? 'each', deps.geometryProjection,
-    nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor)), params, deps.pointer, (frame) => drawnBoxes(deps, frame),
+    nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor)), params, deps.pointer, (frame) => drawnBoxes(deps, frame), deps.view,
   );
 }
 

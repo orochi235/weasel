@@ -12915,3 +12915,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2663): A constrained 3D move measures its free landing at the
   drag anchor's screen projection. Geometry targets are measured at their respective probes.
+
+## Arrangement references across parallax layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): Align, distribute, and flip measure arrangement in camera
+  world. Literal spatial references, the pointer, and clicks are camera-world coordinates, including when all
+  selected nodes draw on one parallax plane.

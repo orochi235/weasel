@@ -9,6 +9,7 @@ import { createScene, effectivePose } from '@weasel-js/core';
 import type { DerivedDep, NodeId, RectPose, SelectionApi, GeometryProjection } from '@weasel-js/core';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { alignLeftAction } from './action';
+import { flipAction } from '../flip/action';
 import { distributeHorizontalAction } from '../distribute/action';
 
 interface Data { pts?: { x: number; y: number }[] }
@@ -74,5 +75,42 @@ describe('align and distribute over derived and data-held geometry', () => {
     s.undo();
     expect(s.get(b)!.pose).toEqual(box(20, 0));
     expect(s.get(b)!.data.pts).toEqual([{ x: 20, y: 0 }]);
+  });
+});
+
+describe('arrangement across parallax planes', () => {
+  function across() {
+    const scene = createScene<Data, 'main' | 'far', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'far' }] });
+    const view = { planeOf: (layer: string) => layer === 'far' ? { scale: { x: 0.5, y: 0.5 }, offset: { x: -25, y: 0 } } : null };
+    const at = (layer: 'main' | 'far', x: number) => scene.add({ kind: 'mark', layer, data: {}, pose: box(x, 0) });
+    const run = (action: typeof alignLeftAction, ids: NodeId[], params?: Record<string, unknown>) =>
+      (action.invoker as ImmediateInvoker).run(stubDeps({ scene, operands: { get: () => ids }, view }), params);
+    return { scene, at, run };
+  }
+
+  it('aligns a subject to the pointer and to a key in camera world', () => {
+    const { scene, at, run } = across();
+    const key = at('far', 50);
+    const subject = at('main', 0);
+    run(alignLeftAction, [subject], { to: { node: key } });
+    expect(scene.get(subject)!.pose.x).toBe(150);
+    run(alignLeftAction, [key], { to: 'pointer', world: { x: 140, y: 0 } });
+    expect(scene.get(key)!.pose.x).toBe(45);
+  });
+
+  it('distributes centers at equal visual distances', () => {
+    const { scene, at, run } = across();
+    const left = at('main', 0);
+    const middle = at('far', 0);
+    const right = at('main', 100);
+    run(distributeHorizontalAction, [left, middle, right]);
+    expect(scene.get(middle)!.pose.x).toBe(-2.5);
+  });
+
+  it('flips around a camera-world reference in each subject plane', () => {
+    const { scene, at, run } = across();
+    const subject = at('far', 0);
+    run(flipAction, [subject], { axis: 'x', pivot: { x: 100, y: 0 } });
+    expect(scene.get(subject)!.pose.x).toBe(40);
   });
 });
