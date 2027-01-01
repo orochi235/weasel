@@ -4,6 +4,7 @@ import type { Op } from 'core/ops/types';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
+import { createOperandList } from '../depTypes/operands';
 import { operandPathNodes, pathCopy, pathNodesOf, reshapeOps, withPath } from './pathNodes';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -31,7 +32,7 @@ describe('path nodes inside a frame', () => {
     const locked = scene.add({ kind: 'mark', parent: nested, layer: 'main', data: { path: line(0, 0, 10, 10) }, pose, locked: true });
     scene.add({ kind: 'mark', parent: nested, layer: 'main', data: { path: line(0, 0, 10, 10) }, pose, hidden: true });
     scene.add({ kind: 'mark', parent: inner, layer: 'main', data: { path: line(0, 0, 10, 10) }, pose });
-    const deps = { scene, operands: { get: () => [group, inner] } } as ActionDeps;
+    const deps = { scene, operands: createOperandList([group, inner]) } as ActionDeps;
     expect(operandPathNodes(deps).map(({ id }) => id)).toEqual([inner, locked]);
   });
 
