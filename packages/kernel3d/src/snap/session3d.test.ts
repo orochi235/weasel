@@ -657,8 +657,8 @@ describe('createSnap3dDep: a required plane the gesture runs along', () => {
 
 it('can snap to perpendicular rails after six zero-thickness parallels', () => {
   const rails = Array.from({ length: 6 }, (_, i) =>
-    pose3({ x: 0, y: 0, z: 0.01 * (i + 1) }, { x: 4, y: 0, z: 0 }));
-  rails.push(pose3({ x: 0.2, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }));
+    pose3({ x: 2, y: 0, z: 0.01 * (i + 1) }, { x: 8, y: 0, z: 0 }));
+  rails.push(pose3({ x: 0.2, y: 0, z: 2 }, { x: 0, y: 0, z: 8 }));
   const { world } = worldOf(rails);
   const vp = world.viewport();
   const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;

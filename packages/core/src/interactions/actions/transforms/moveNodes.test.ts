@@ -42,12 +42,14 @@ const closeTo = (got: number[][], want: number[][]) => {
 describe('moveEachOps', () => {
   it('moves the authored pose when the only derivation source is missing', () => {
     const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const source = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 4, y: 7, width: 1, height: 1 } });
+    const source = scene.mintId();
     const label = scene.add({
       kind: 'mark', layer: 'main', data: {}, pose: { x: 10, y: 20, width: 1, height: 1 },
       dependsOn: [source], derivePose: (_node, deps) => deps[0]?.pose ?? null,
     });
-    scene.remove(source);
+    scene.add({ id: source, kind: 'mark', layer: 'main', data: {}, pose: { x: 4, y: 7, width: 1, height: 1 } });
+    scene.undo();
+    expect(scene.get(source)).toBeUndefined();
     const target = scene as unknown as AnyScene;
     expect(shapeSources(target, [label])).toEqual([label]);
     closeTo(after(target, [{ ids: [label], dx: 5, dy: 9 }], [label]), [[15, 29]]);

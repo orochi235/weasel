@@ -95,10 +95,11 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const probes = frame.probes(anchor);
       const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
       const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
+      const inputAt = tuple(anchor);
       const resolve = (kept: readonly GatheredCandidate<Vec3>[]) => resolveSnap({
         probes: at,
         input,
-        inputAt: tuple(anchor),
+        inputAt,
         delta0: tuple(delta0),
         candidates: kept,
         toScreen: (w) => {
