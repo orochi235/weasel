@@ -149,20 +149,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const edges = args.selectTool?.resize?.edgeHandles ?? true;
   const resizeHandles = useMemo<ResizeHandleLayout>(() => ({ edges, hitRadiusPx }), [edges, hitRadiusPx]);
 
-  const chromeAffordancesRef = useRef<readonly Affordance[]>([]);
-  const slopsLayer = useMemo(
-    () => createSlopsDebugLayer({ getAffordances: () => chromeAffordancesRef.current }),
-    [],
-  );
-
-  const [snapStore] = useState(() => createSnapOutcomeStore());
-  // Keyed on the style's values, so an inline `readoutStyle` literal keeps the layer.
-  const { color, gapColor, lineWidth } = args.snapReadoutStyle ?? {};
-  const snapReadoutLayer = useMemo(() => createSnapReadoutLayer(snapStore, {
-    ...(color !== undefined ? { color } : {}),
-    ...(gapColor !== undefined ? { gapColor } : {}),
-    ...(lineWidth !== undefined ? { lineWidth } : {}),
-  }), [snapStore, color, gapColor, lineWidth]);
+  const { chromeAffordancesRef, slopsLayer, snapStore, snapReadoutLayer } = useReadoutLayers(args.snapReadoutStyle);
   const overlaySlot = merged.pathEditingOverlay;
   const overlayConfig = overlaySlot && !isCustomEntry(overlaySlot) ? overlaySlot : undefined;
   const pathEditingOverlayLayer = usePathEditOverlayLayer(pathEditState, {
@@ -212,6 +199,24 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   ]);
 
   return { layers, sceneLayers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
+}
+
+function useReadoutLayers(style: SceneCanvasLayersArgs<unknown, string, unknown>['snapReadoutStyle']) {
+  const chromeAffordancesRef = useRef<readonly Affordance[]>([]);
+  const slopsLayer = useMemo(
+    () => createSlopsDebugLayer({ getAffordances: () => chromeAffordancesRef.current }),
+    [],
+  );
+
+  const [snapStore] = useState(() => createSnapOutcomeStore());
+  // Keyed on the style's values, so an inline `readoutStyle` literal keeps the layer.
+  const { color, gapColor, lineWidth } = style ?? {};
+  const snapReadoutLayer = useMemo(() => createSnapReadoutLayer(snapStore, {
+    ...(color !== undefined ? { color } : {}),
+    ...(gapColor !== undefined ? { gapColor } : {}),
+    ...(lineWidth !== undefined ? { lineWidth } : {}),
+  }), [snapStore, color, gapColor, lineWidth]);
+  return { chromeAffordancesRef, slopsLayer, snapStore, snapReadoutLayer };
 }
 
 /** The snap readout and the slops halos, laid over the selection chrome and the anchor overlay, whichever are on.

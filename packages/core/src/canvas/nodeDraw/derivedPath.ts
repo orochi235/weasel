@@ -16,13 +16,13 @@ import { composesFrames, composeWorldPose, type PoseAdapter } from 'core/scene/p
 import { viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
 import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { resolveDerivedPath } from 'core/scene/derived/derivedPath';
-import { inheritedPaintIn, type InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeState/nodeMemo';
-import { carryBoxPath, carryPathBy, pathAsPainted } from 'core/scene/derived/depFrame';
+import { carryBoxPath, carryPathBy } from 'core/scene/derived/depFrame';
 import type { SceneViewDrawOne } from '../shapeTrait/NodeShape';
 import type { PaintBoundsFn } from './paintCull';
 import type { DrawnBoundsScene } from '../bounds/drawnBounds';
 import { nodeAsShown, shownLookup } from 'core/scene/nodeState/nodeAsShown';
+import { SlotDep, type SlotLookup } from './slotDependency';
 
 export { resolveDerivedPath } from 'core/scene/derived/derivedPath';
 
@@ -169,6 +169,7 @@ export function sceneDepLookupAt<TData, TLayer extends string, TPose>(
   if (!drawn) return { lookup: inScene, slot };
   const shown = shownLookup(scene);
   const ctx: SlotLookup<TPose> = {
+    frame: derivedFramePose,
     at: (node) => drawn((node as { id: NodeId }).id)!.pose,
     local: (node) => {
       const entry = drawn((node as { id: NodeId }).id)!;
@@ -194,6 +195,7 @@ function slotDepLookup<TData, TLayer extends string, TPose>(
   toPose?: ToPose<TData, TLayer, TPose>,
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   const ctx: SlotLookup<TPose> = {
+    frame: derivedFramePose,
     at: at as (node: unknown) => TPose,
     local: shownLocalPoseOf(scene, toPose) as (node: unknown) => TPose,
     slot,
@@ -207,55 +209,6 @@ function slotDepLookup<TData, TLayer extends string, TPose>(
     },
   };
   return ctx.lookup;
-}
-
-interface SlotLookup<TPose> {
-  at: (node: unknown) => TPose;
-  /** The pose the node is shown at in its own frame: the box its override path is drawn in. */
-  local: (node: unknown) => TPose;
-  slot: string | NodeMemoScope;
-  /** The path a pose override shows a node by, where it has one. */
-  shown: (node: unknown) => Path | undefined;
-  childrenOf: (id: NodeId) => readonly NodeId[];
-  lookup: (id: NodeId) => DerivedDep<TPose> | undefined;
-  /** Where a node's `'inherit'` paint is looked up. */
-  scene: { get(id: NodeId): Node<unknown, string, TPose> | undefined };
-  /** The scene read, whose painters outline each dependency. */
-  source: object;
-}
-
-/** A class, not an object literal with a `get path()` — see `SceneDep` in
- *  `core/scene/posing/effectivePose.ts` for why. */
-class SlotDep<TPose> implements DerivedDep<TPose> {
-  readonly node: Node<unknown, string, TPose>;
-  readonly pose: TPose;
-
-  constructor(posed: unknown, private readonly ctx: SlotLookup<TPose>) {
-    this.node = posed as Node<unknown, string, TPose>;
-    this.pose = ctx.at(posed);
-  }
-
-  get path(): Path | null {
-    const shown = this.ctx.shown(this.node);
-    if (shown !== undefined) return pathAsPainted(shown, this.ctx.local(this.node), this.pose);
-    const path = resolveDerivedPath(
-      this.node as never, this.ctx.lookup, this.ctx.childrenOf, this.ctx.slot, this.ctx.source,
-    );
-    return path && pathAsPainted(path, this.pose, derivedFramePose(this.pose, this.ctx.local(this.node)));
-  }
-
-  get inherited(): InheritedPaint | undefined {
-    return inheritedPaintIn(this.ctx.scene, this.node);
-  }
-
-  get scene(): object {
-    return this.ctx.source;
-  }
-
-  // Every pose this lookup answers is the painted one, so a child needs no rebase.
-  get children(): readonly (DerivedDep<TPose> | undefined)[] {
-    return this.ctx.childrenOf(this.node.id).map(this.ctx.lookup);
-  }
 }
 
 /** Whether something outside `node`'s data says what path it shows: it derives one, or a
