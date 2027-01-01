@@ -89,18 +89,21 @@ export function KeyDiagram({
     return { ...placed, banks: placed.banks.map((bank) => ({ ...bank, keys: bank.keys.map(relabel) })) };
   }, [layout, keys]);
   const tintCss = useTintColorCss();
-  const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
+  const drawn = useMemo(
+    () => placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey),
+    [keys, placement],
+  );
   const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
   const captions = useMemo(() => {
     if (!marks) return undefined;
     const captions = new Map<string, ReactNode>();
-    for (const [code, mark] of Object.entries(marks)) {
-      const under = underOf(mark);
+    for (const { code } of drawn) {
+      const under = underOf(getOwn(marks, code));
       if (under !== undefined) captions.set(code, under);
     }
     return captions;
-  }, [marks]);
-  const captioned = captions !== undefined && drawn.some((k) => captions.has(k.code));
+  }, [drawn, marks]);
+  const captioned = captions !== undefined && captions.size > 0;
 
   const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, id: string, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
