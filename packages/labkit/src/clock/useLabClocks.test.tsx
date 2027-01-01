@@ -148,7 +148,8 @@ describe('useLabClocks', () => {
     if (!clock) throw new Error('the lab made no clock');
     act(() => {
       clock.rate = 1;
-      const from = performance.now();
+      // A whole number, so 1500 ms past it is exactly 1500 ms.
+      const from = Math.ceil(performance.now());
       clock.sync(from);
       if (ramp) clock.ramp(-1, 3000);
       clock.sync(from + 1500);

@@ -44,6 +44,33 @@ describe('a bar in a form', () => {
     expect(button()).not.toHaveAttribute('aria-disabled');
   });
 
+  it('uses displayed defaults for conditions and applies holds to individual rows', () => {
+    form({
+      enabled: flag('Enabled', { default: true }),
+      tools: {
+        name: 'Tools', as: 'bar', children: {
+          more: { ...more, children: { a: flag('Snap', { showIf: { path: 'enabled' } }), b: flag('Grid') } },
+        },
+      },
+    }, { disabledPaths: new Set(['tools.more.a']) });
+    fireEvent.click(button());
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Snap' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Grid' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('opens a held group when a switch inside it stays enabled', () => {
+    form({
+      tools: {
+        name: 'Tools', as: 'bar', children: {
+          more: { ...more, enableIf: { path: 'tools.more.on' }, children: { ...more.children, on: flag('Enable') } },
+        },
+      },
+    });
+    fireEvent.click(button());
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Enable' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Snap' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('draws an alias in a menu as the leaf it shows, wherever that leaf sits', () => {
     const quick = { kind: 'alias', name: '', description: '', default: undefined, of: 'view.grid' } as PrefLeaf;
     form({

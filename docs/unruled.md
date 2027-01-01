@@ -12543,3 +12543,35 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (my call): each replayed change is its own step in the edit's undo, where live typing joins a run of keys into one.
 - 2026-12-31 (my call): the recording's format version stays 1, so an older package refuses the file by its unknown event type, as it did
   for pastes and pinches.
+## blits-backed clocks and timelines (2026-12-27)
+
+- 2026-12-27 (the agent's call): an event exactly where a nested timeline's remap curve turns from running back to running
+  forward does not fire as the clock sets out again, since it came to that event running back; a seek that lands there fires
+  it. Firing it on the way out, as a pass's start does, was the alternative (`animator.timeline` D45).
+- 2026-12-27 (the agent's call): labkit's trial clocks catch a subject up frame by frame (`catchUp: 'frames'`) unless the
+  declaration says otherwise, while the run a `<HeldClock>` reads its mix off still follows its subjects and plays again, as
+  that keeps a bounded history of a run that never ends. A mix that only wraps one cannot be followed, so a clock held on it
+  keeps the frames of its whole run (`labkit.clock.transport` D51).
+## Preferences rail folds
+
+- 2026-12-31 (the fixer's call): Opening a page reveals its entry, including when a parent redirects to the current page. When filtering ends, folds above the open page are cleared and the page keeps its own fold.
+
+## Band editor range handle semantics
+
+- 2026-12-31 (the fixer's call): A range handle with two finite bounds is a slider. A handle with an unbounded end is a spinbutton, with the unbounded side omitted from its accessible limits.
+
+## Preference bar menus
+
+- 2026-12-31 (the fixer's call): A bar menu opens while any of its leaves stays enabled, including a switch that can enable the rest of the menu.
+
+## Band editor selection after structural edits
+
+- 2026-12-31 (the fixer's call): A split or merge remaps band focus and reports a new selection once the caller draws the accepted value.
+
+## Controls in band content
+
+- 2026-12-31 (the fixer's call): Controls in a band's content take their own presses. Focusing one selects its band, and plain content leaves the band's gestures available.
+
+## Pointer targets for narrow bands
+
+- 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.

@@ -34,9 +34,10 @@ export interface Run {
   owed: number | null;
   /** The duration of the pass that `owed` stands at the end of; null where it stands at none's. */
   owedEnd: number | null;
-  /** Called by a span change once it has set `span` and read where it stands, before it places `elapsed`: where the
-   *  transport's history keeps nothing inside the new run, the mix is made again on a fresh transport, the rate and
-   *  any ramp carried over, so the place inside the run is reached rather than stopped at the earliest time kept. */
+  /** Called by a span change once it has set `span` and read where it stands, before it places `elapsed`: a longer run
+   *  has the transport keep a history as long as its default. Where the history keeps nothing inside the new run, the
+   *  mix is made again on a fresh transport, the rate and any ramp carried over, so the place inside the run is reached
+   *  rather than stopped at the earliest time kept. */
   refit(): void;
 }
 

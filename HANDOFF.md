@@ -4,6 +4,31 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Landing other sessions' branches (2026-12-31, msb account)
+
+Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` and `grep -cE '^- \*\*' docs/TODO.md`.
+
+This session, in `.worktrees/hand-scour`, is where the other sessions send a ready sha; keep the worktree while they do. It lands on local `main` and does not push: Mike has
+not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
+
+**Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
+(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`. Still being written, by their own sessions: `todo/prefs-declared-kinds`.
+
+**How a batch goes here:**
+- `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
+  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-1231i/` is a template: it also waits for the batch under it.
+- Checks a branch has not run go first, as `node scripts/fleet-test.mjs <sha> --tests typecheck lint <checks>`; exports go through `node scripts/fleet-ci.mjs unnameable <sha>`. Both
+  batches that went red did so on a check their author had not run, and both were fixed here in a few lines rather than sent back.
+- Green, `main` fast-forwards from `~/src/weasel`. Then message the author, and send the todo pass the landed sha, the tested sha where it differs, and the three job ids
+  (`onto jobs --since 15m --internal`).
+- **Scour commits rulings to `main` while a batch runs**, which refuses the fast-forward. Merge `main` into the batch, and land without a rerun only if
+  `git diff --name-only <tested sha> HEAD` lists nothing outside `.scour/ledgers/`, which no test or check reads. That was this session's call; Mike was told and has not ruled on it.
+
+**For Mike to look at when he likes**, told and unanswered: the calls made without him in `docs/unruled.md` under "A paint kind's own shader programs" (a breaking change), "A labeled bar
+standing up", and "Recorded text".
+
+Scour fix run 2635 (31 `ui.components.Prefs` defects) has changed nothing: Codex refused it at 19:23 and it is parked until the quota resets, 2027-01-05 20:46. `scour fix ls` calls it "verifying".
+
 ## Triage and open questions, ruled by hand (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
@@ -103,28 +128,6 @@ It can put a revert, or load-failure entries in `docs/TODO.md`, on local `main`,
 `a35d6f6` plus only the fix for a gap in what a revert retests (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is
 `~/.local/state/weasel-promote/onto-a35d6f6`. Promotion's state is `~/.config/onto/promote/weasel-bc15336f.json`, with a `.log` beside it. The fix, `0e2b3292a`, is on onto's `main`, so a plain build of `main` can replace it.
 
-## Waiting on a blits release (2026-12-29, msb account)
-
-The latest on npm is 3.1.1 (2026-12-31). blits' pushed `main` holds what both of these need, unreleased. The release has Breaking entries, so its level
-and its time are the maintainer's.
-
-**`blits-three`** is done and waits on it. The release must hold blits `018f797e0`. The branch's `docs/HANDOFF.md` says what is next; it is checked out in
-`~/src/weasel-blits-test`, and it retires three TODO entries when it lands.
-
-**Clock D42, animator.timeline D45, and labkit.clock.transport D51** in `docs/TODO.md`, the last of what kouhai t-1584 (#blits-five-and-reset) asked for:
-settle it when they land. blits has `historyMs` on a mix or transport, `remapStretches(remap, duration)`, and `catchUp: 'frames'`. That last one replaces
-what D51's entry proposes: a wrapper can make its subjects as it goes, so following them by name cannot work. weasel pins blits from npm, so write these against
-`alpo link blits`; the peer and exact dev ranges rise with the release.
-- **D42**, `packages/clock/src/clock.ts` and `history.ts` (`keepFor`): set `historyMs` whenever the span grows and
-  `spec.keep` was not given (duration, loop, `declare`, override). The `grew` cases in `clockMix.test.ts` then need an
-  explicit `keep`.
-- **D45**, `packages/animator/src/timeline/nestedClock.ts`: split `forwardRuns` and `passRun` on `remapStretches`, and
-  place each event by its own stretch. `passRun` answers one run today; its callers are `booking.ts`,
-  `bookingPasses.ts`, `fireEvents.ts`, and `crossings.ts`.
-- **D51**: carry `catchUp` through `@weasel-js/clock`'s `openTransport`, and have labkit's trial clocks open with
-  `'frames'`. `packages/labkit/src/clock/heldMix.ts` replays a run with its subjects followed for the same reason, so
-  see whether that machinery can go.
-
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
@@ -168,16 +171,18 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
   changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
 - `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
-- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
-  live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
+- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Land sessions' ready weasel
+  branches" (`ListAgents`; until 2026-12-31, "Batch visual-red and live-lens fixes") assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
   Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
 - Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
 - Batch 31g (01f85c61ef, 2026-12-31: CSF `useArgs` and the guide's short pages) landed and was pushed.
-- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed. Local `main` is ahead by scour's ledger commit and a merge. Their
+- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed. Their
   worktrees, `.worktrees/todo-diagram` and `.worktrees/todo-replay`, and branches can go once the two tabs opened in them are closed.
+- Batch 31j (51c25f979e: `blits-three`, with blits 3.3.0) landed and was pushed on 2027-01-01. A checkout that merges it needs `npm install --ignore-scripts`; without the flag npm
+  builds every package here.
 - **Still out:** the tab on undeclared preference kinds (`.worktrees/todo-prefs`, `todo/prefs-declared-kinds`). It messages the batch session and this one when ready, and pushes nothing.
-- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`), not the preference kinds one. Clock D42 waits on a blits release.
+- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`), not the preference kinds one.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.

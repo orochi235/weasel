@@ -38,6 +38,7 @@ export const PART_CACHE_ALLOWED = new Map([
   // the rest
   ['packages/animator/src/elementTarget.ts', 'set at creation from creation arguments, and read without being made'],
   ['packages/animator/src/target.ts', 'a registry of targets: set at creation from its arguments, and tested with has'],
+  ['packages/animator/src/timeline/passClock.ts', 'the entry turns on the length of the run as well as the remap, and is replaced when either is edited'],
   ['packages/animator/src/targetTable.ts', 'set in createTargetTable from its options, and read without being made'],
   ['packages/svg/src/smil/smilShapes.ts', 'set for one parse of a document and deleted when takeShapes reads it'],
   ['packages/audio/src/graph/createAudioGraph.ts', 'set at graph creation from its state, and read without being made'],

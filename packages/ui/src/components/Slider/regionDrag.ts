@@ -4,6 +4,7 @@ import type { SliderPress } from './sliderDrags';
 import { dragSpanOf, trackPointer } from './thumbDrags';
 import { staysOrdered, stopShifted } from './thumbDragValues';
 import { heldList, thumbsPart } from './thumbParts';
+import { markPressed } from '../InlineRange/pressedRanges';
 import type { Thumb } from './types';
 
 /** Drags the region `index`: the thumbs either side of it, by the same track distance. Null for an end region, which has
@@ -21,6 +22,8 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   const indices = [index - 1, index];
   const edit = at.edits.begin(thumbsPart(thumbs, indices));
   if (!edit) return null;
+  const pressed = at.trackRef.current;
+  if (pressed) markPressed(pressed, true);
   const held = heldList(thumbs, indices);
   const dragSpan = dragSpanOf(at);
   const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue, view: dragSpan.view, range: snap.range };
@@ -60,6 +63,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   return {
     ...run,
     end(how, release, why) {
+      if (pressed) markPressed(pressed, false);
       const track = at.trackRef.current;
       // A press that became a drag is not also a click on what the region drew.
       if (how === 'commit' && track) swallowNextClick(track);

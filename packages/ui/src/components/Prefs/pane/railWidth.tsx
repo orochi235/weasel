@@ -12,6 +12,8 @@ const RAIL_MAX = 360;
 export interface RailWidth {
   /** The width asked for, which a narrow layout may not draw whole. Unset, the stylesheet's. */
   value: number | undefined;
+  /** The requested width before a drag began. */
+  startedFrom?: number | undefined;
   onInput: (width: number) => void;
   onChange: (width: number) => void;
   onCancel: () => void;
@@ -30,6 +32,7 @@ export function useRailWidth(kept: number | undefined, onChange: ((width: number
   }
   return {
     value: live ?? settled ?? kept,
+    startedFrom: settled ?? kept,
     onInput: setLive,
     onChange: (next) => {
       setLive(null);
@@ -54,7 +57,7 @@ export function RailResizer({ width }: { width: RailWidth }) {
     // A used width, which is no number where nothing is laid out.
     const px = (of: Element, otherwise: number): number => {
       const width = parseFloat(getComputedStyle(of).width);
-      return Number.isNaN(width) ? otherwise : Math.floor(width);
+      return Number.isNaN(width) ? otherwise : width;
     };
     const read = (): void => {
       setCap(px(el, Infinity));
@@ -63,18 +66,24 @@ export function RailResizer({ width }: { width: RailWidth }) {
     read();
     return watchResize([el, asked], read);
   }, []);
-  const max = Math.min(RAIL_MAX, cap);
-  const min = Math.min(RAIL_MIN, max);
+  const value = Math.min(cap, width.value ?? styled);
+  const [start, setStart] = useState<number | null>(null);
+  const base = Math.min(cap, start ?? width.startedFrom ?? styled);
+  const max = Math.min(cap, Math.max(RAIL_MAX, base));
+  const min = Math.min(RAIL_MIN, base);
   return (
     <>
       <div ref={probe} className={s.railCap} aria-hidden="true"><div className={s.railAsked} /></div>
       <ResizeHandle
-        value={Math.max(min, Math.min(max, width.value ?? styled))}
+        value={value}
         min={min}
         max={max}
-        onInput={width.onInput}
-        onChange={width.onChange}
-        onCancel={width.onCancel}
+        onInput={(next) => {
+          if (start === null) setStart(value);
+          width.onInput(next);
+        }}
+        onChange={(next) => { setStart(null); width.onChange(next); }}
+        onCancel={() => { setStart(null); width.onCancel(); }}
         aria-label="Resize sections"
       />
     </>

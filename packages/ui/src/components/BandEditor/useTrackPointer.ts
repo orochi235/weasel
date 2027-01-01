@@ -17,6 +17,8 @@ export function useTrackPointer(
   ticks: BandTick[] | undefined,
   position: (value: number) => number,
   fromUnit: (unit: number) => number,
+  min: number,
+  max: number,
 ) {
   const snapRadiusPx = useSnapRadiusPx();
   const rawUnitAt = (clientX: number): number => alongTrack(trackRef.current, clientX)?.f ?? 0;
@@ -28,16 +30,18 @@ export function useTrackPointer(
   };
   return {
     snapRadiusPx,
+    rawUnitAt,
     // A tick's own value, not its round trip through track units, as a seam dragged onto it takes.
     valueAt: (clientX: number, altKey: boolean): number => {
       const v = fromUnit(clamp01(rawUnitAt(clientX)));
       const t = tolerance(altKey);
-      return t === null ? v : attract(v, ticks!.map((tick) => tick.at), t, position);
+      return t === null ? v : attract(v, ticks!.filter((tick) => tick.at >= min && tick.at <= max).map((tick) => tick.at), t, position);
     },
-    pointerUnit: (clientX: number, altKey: boolean): number => {
-      const unit = rawUnitAt(clientX);
+    /** `place` puts a tick on the axis the units are of. */
+    pointerUnit: (clientX: number, altKey: boolean, offset: number, place: (value: number) => number): number => {
+      const unit = rawUnitAt(clientX) + offset;
       const t = tolerance(altKey);
-      return t === null ? unit : attract(unit, ticks!.map((tick) => position(tick.at)).filter(Number.isFinite), t);
+      return t === null ? unit : attract(unit, ticks!.map((tick) => place(tick.at)).filter(Number.isFinite), t);
     },
   };
 }

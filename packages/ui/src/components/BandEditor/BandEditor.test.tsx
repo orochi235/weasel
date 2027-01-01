@@ -55,14 +55,14 @@ function setup(overrides: Partial<Parameters<typeof BandEditor<string>>[0]> = {}
 
 /** Where a band body's region starts and ends along the track, as the strip lays it out. */
 function from(body: HTMLElement): string {
-  return body.parentElement!.style.left;
+  return body.closest<HTMLElement>('[data-slider-region]')!.style.left;
 }
 /** The box the strip runs in, which an end pulled inward narrows. */
 function strip(root: HTMLElement): CSSStyleDeclaration {
   return root.querySelector<HTMLElement>('[data-band-strip]')!.style;
 }
 function to(body: HTMLElement): string {
-  return `${100 - Number.parseFloat(body.parentElement!.style.right)}%`;
+  return `${100 - Number.parseFloat(body.closest<HTMLElement>('[data-slider-region]')!.style.right)}%`;
 }
 
 /** `x` is a client coordinate; the stubbed track runs 0…400. */
@@ -312,34 +312,40 @@ describe('split', () => {
   it('splits the band under the pointer when the ruler is clicked', () => {
     const { ruler, onChange } = setup();
     fireEvent.pointerDown(ruler(), { clientX: 40, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler(), { clientX: 40, clientY: 5, button: 0 });
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0][0];
     expect(next).toHaveLength(4);
     expect(froms(next)).toEqual([0, 10, 20, 60]);
   });
 
-  it('keeps the selection on the band it named when a split lands to its left', () => {
+  it('keeps selection when the owner declines a split to its left', () => {
     const { ruler, onSelectionChange } = setup({ selectedIndex: 2 });
     fireEvent.pointerDown(ruler(), { clientX: 40, clientY: 5, button: 0 });
-    expect(onSelectionChange.mock.calls).toEqual([[3]]);
+    fireEvent.pointerUp(ruler(), { clientX: 40, clientY: 5, button: 0 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
   it('leaves the selection alone when a split lands in or right of the selected band', () => {
     const { ruler, onSelectionChange } = setup({ selectedIndex: 0 });
     fireEvent.pointerDown(ruler(), { clientX: 40, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler(), { clientX: 40, clientY: 5, button: 0 });
     fireEvent.pointerDown(ruler(), { clientX: 160, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler(), { clientX: 160, clientY: 5, button: 0 });
     expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
   it('duplicates the split band payload by default', () => {
     const { ruler, onChange } = setup();
     fireEvent.pointerDown(ruler(), { clientX: 160, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler(), { clientX: 160, clientY: 5, button: 0 });
     expect(onChange.mock.calls[0][0].map((b: Band<string>) => b.data)).toEqual(['a', 'b', 'b', 'c']);
   });
 
   it('mints the new payload through splitBand when given one', () => {
     const { ruler, onChange } = setup({ splitBand: (at, from) => `${from}${at}` });
     fireEvent.pointerDown(ruler(), { clientX: 40, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler(), { clientX: 40, clientY: 5, button: 0 });
     expect(onChange.mock.calls[0][0].map((b: Band<string>) => b.data)).toEqual(['a', 'a10', 'b', 'c']);
   });
 });
@@ -403,7 +409,7 @@ describe('keyboard', () => {
       const next = onChange.mock.calls[0][0];
       expect(next).toHaveLength(2);
       expect(next.map((b: Band<string>) => b.data)).toEqual(['a', 'b']);
-      expect(onSelectionChange).toHaveBeenCalledWith(1);
+      expect(onSelectionChange).not.toHaveBeenCalled();
     }
   });
 
@@ -412,12 +418,14 @@ describe('keyboard', () => {
     bodies()[2].focus();
     onSelectionChange.mockClear();
     fireEvent.keyDown(bodies()[2], { key: 'x' });
-    expect(document.activeElement).toBe(bodies()[1]);
-    expect(onSelectionChange.mock.calls).toEqual([[1]]);
+    expect(document.activeElement).toBe(bodies()[2]);
+    expect(onSelectionChange).not.toHaveBeenCalled();
     rerender(
-      <BandEditor value={onChange.mock.calls[0][0]} min={MIN} max={MAX} scale="linear" onChange={onChange} selectedIndex={1} />,
+      <BandEditor value={onChange.mock.calls[0][0]} min={MIN} max={MAX} scale="linear"
+        onChange={onChange} selectedIndex={2} onSelectionChange={onSelectionChange} />,
     );
     expect(document.activeElement).toBe(bodies()[1]);
+    expect(onSelectionChange.mock.calls).toEqual([[1]]);
   });
 
   it('merges on X with Caps Lock on, which reports the letter capitalized', () => {
@@ -534,7 +542,7 @@ describe('range edges', () => {
 
   it('puts the edges in tab order around the bands and seams', () => {
     const { container } = setup({ onRangeChange: () => {} });
-    const stops = [...container.querySelectorAll<HTMLElement>('[data-band-index], [role="slider"]')];
+    const stops = [...container.querySelectorAll<HTMLElement>('[data-band-index], [data-range-edge], [role="slider"]')];
     expect(stops.map((el) => el.getAttribute('aria-label'))).toEqual([
       'Range start', 'Band 1, 0 to 20', 'Seam 1', 'Band 2, 20 to 60', 'Seam 2', 'Band 3, 60 to 100', 'Range end',
     ]);
@@ -560,6 +568,26 @@ describe('range edges', () => {
     expect(to(bodies()[2])).toBe('100%');
     expect(container.querySelector<HTMLElement>('[aria-label="Seam 2"]')!.style.left).toBe('60%');
     expect(container.querySelector<HTMLElement>('[data-band-ghost]')!.style.getPropertyValue('--be-at')).toBe('80%');
+  });
+
+  it('measures a drag from the restored range when its press canceled another of the same pointer', () => {
+    const onRangeChange = vi.fn();
+    function Echo() {
+      const [v, setV] = useState({ min: 0, max: 100, value: bands() });
+      const take = (min: number, max: number, value: Band<string>[]) => setV({ min, max, value });
+      return <BandEditor {...v} scale="linear" onChange={() => {}} onRangeInput={take} onRangeChange={onRangeChange} />;
+    }
+    const { container } = render(<Echo />);
+    const at = (clientX: number) => ({ clientX, clientY: 20, pointerId: 1, button: 0, buttons: 1 });
+    fireEvent.pointerDown(edges(container).max, at(400));
+    fireEvent.pointerMove(document, at(200));
+    fireEvent.pointerDown(edges(container).max, at(400));
+    fireEvent.pointerMove(document, at(360));
+    fireEvent.pointerUp(document, at(360));
+    expect(onRangeChange).toHaveBeenCalledOnce();
+    const [lo, hi, next] = onRangeChange.mock.calls[0];
+    expect([lo, hi]).toEqual([0, 90]);
+    expect(froms(next)).toEqual([0, 18, 54]);
   });
 
   it('shortens the range when min is dragged inward, shrinking every band, leaving the vacated track empty', () => {
@@ -742,6 +770,7 @@ describe('controlled round trip', () => {
     const { container } = render(<Harness />);
     const ruler = container.querySelector<HTMLElement>('[data-band-ruler]')!;
     fireEvent.pointerDown(ruler, { clientX: 40, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler, { clientX: 40, clientY: 5, button: 0 });
     expect(container.querySelectorAll('[data-band-index]')).toHaveLength(4);
 
     const added = container.querySelectorAll<HTMLElement>('[data-band-index]')[1];
@@ -888,6 +917,7 @@ describe('BandEditor quantities', () => {
       <BandEditor<string, Tagged> value={tagged()} min={0} max={1} scale="linear" onChange={onChange} />,
     );
     fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: 300, clientY: 20, button: 0 });
+    fireEvent.pointerUp(container.querySelector('[data-band-ruler]')!, { clientX: 300, clientY: 20, button: 0 });
     const next = onChange.mock.calls[0]![0] as Band<string, Tagged>[];
     expect(next).toHaveLength(3);
     expect(next.every((b) => b.from.display?.kind === 'fraction')).toBe(true);
