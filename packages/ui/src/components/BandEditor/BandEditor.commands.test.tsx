@@ -115,6 +115,7 @@ describe('a selection the caller does not hold', () => {
     );
     const band = container.querySelector<HTMLElement>('[data-band-index="1"]')!;
     fireEvent.pointerDown(band, { button: 0 });
+    fireEvent.pointerUp(band, { button: 0 });
     expect(onSelectionChange).toHaveBeenCalledWith(1);
     expect(band.getAttribute('aria-pressed')).toBe('true');
     fireEvent.keyDown(band, { key: 'x' });

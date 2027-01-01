@@ -55,14 +55,14 @@ function setup(overrides: Partial<Parameters<typeof BandEditor<string>>[0]> = {}
 
 /** Where a band body's region starts and ends along the track, as the strip lays it out. */
 function from(body: HTMLElement): string {
-  return body.parentElement!.style.left;
+  return body.closest<HTMLElement>('[data-slider-region]')!.style.left;
 }
 /** The box the strip runs in, which an end pulled inward narrows. */
 function strip(root: HTMLElement): CSSStyleDeclaration {
   return root.querySelector<HTMLElement>('[data-band-strip]')!.style;
 }
 function to(body: HTMLElement): string {
-  return `${100 - Number.parseFloat(body.parentElement!.style.right)}%`;
+  return `${100 - Number.parseFloat(body.closest<HTMLElement>('[data-slider-region]')!.style.right)}%`;
 }
 
 /** `x` is a client coordinate; the stubbed track runs 0…400. */

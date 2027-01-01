@@ -157,11 +157,12 @@ describe('BandEditor band captions', () => {
       </div>,
     );
     const band = container.querySelector<HTMLElement>('[data-band-index]')!;
-    const caption = band.firstElementChild as HTMLElement;
+    const caption = container.querySelector<HTMLElement>('[data-slider-region-content]')!;
     const text = document.createRange();
     text.selectNodeContents(caption);
-    // The text's own box is taller than a line of leading 1; the caption must not cut it to that line.
-    expect(text.getBoundingClientRect().bottom).toBeGreaterThan(caption.getBoundingClientRect().bottom);
+    // The caption's box is the band's height, not one line of leading 1, which the text's own box is taller than.
+    expect(text.getBoundingClientRect().bottom).toBeLessThanOrEqual(caption.getBoundingClientRect().bottom);
+    expect(getComputedStyle(caption).overflowX).toBe('clip');
     expect(getComputedStyle(caption).overflowY).toBe('visible');
     expect(text.getBoundingClientRect().bottom).toBeLessThanOrEqual(band.getBoundingClientRect().bottom);
   });
