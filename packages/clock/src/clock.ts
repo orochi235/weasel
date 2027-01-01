@@ -259,14 +259,17 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   let declaredEnd = (spec.duration ?? Number.POSITIVE_INFINITY) * passesOf(spec.loop ?? false);
   if (spec.start === 'end' && !Number.isFinite(declaredEnd))
     throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
-  const opening = (): number => {
+  const opening = (): { elapsed: number; end: boolean } => {
     // Clamped to the declared run too, so a run made longer or endless since opens where it first did.
-    if (spec.start !== 'end') return Math.min(clamp(run, spec.start ?? 0), declaredEnd);
+    if (spec.start !== 'end') {
+      const elapsed = Math.min(clamp(run, spec.start ?? 0), declaredEnd);
+      return { elapsed, end: elapsed > 0 && elapsed === declaredEnd };
+    }
     const end = Number.isFinite(run.span) ? run.span : declaredEnd;
     if (!Number.isFinite(end)) throw new RangeError("a run that never ends has no 'end' to start at");
-    return end;
+    return { elapsed: end, end: end > 0 };
   };
-  const openAt = at ? clamp(run, at.elapsed) : opening();
+  const openAt = at ? clamp(run, at.elapsed) : opening().elapsed;
   if (!Number.isFinite(openAt))
     throw new RangeError(`a clock opens at a time in its run, not ${at ? at.elapsed : spec.start}`);
   run.elapsed = openAt;
@@ -282,13 +285,12 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     wakes: createEmitter(),
     subs: createEmitter(),
     frames: createEmitter<[elapsed: number, pass: number]>(),
-    opening,
   };
   const clock = createClockView(run, hub, seekable, speeds);
 
   /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
    *  made again on a transport of its own, standing at 0 as it first opened. */
-  const startOver = (at: number, rate = openRate, atEnd = spec.start === 'end'): void => {
+  const startOver = (at: number, rate = openRate, atEnd = false): void => {
     if (mix && at < run.t.horizon) remake();
     run.owed = null;
     run.elapsed = at;
@@ -312,7 +314,10 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     get step() {
       return step;
     },
-    reset: () => startOver(hub.opening()),
+    reset() {
+      const { elapsed, end } = opening();
+      startOver(elapsed, openRate, end);
+    },
     restart(direction = openRate < 0 ? -1 : 1, from) {
       checkRate(direction, seekable);
       const rate = openRate === 0 ? 0 : direction * Math.abs(openRate);
@@ -322,12 +327,12 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
         startOver(to, rate, true);
         return;
       }
-      const at = hub.opening();
+      const { elapsed: at, end } = opening();
       // Where that direction has nothing left to play, the run starts over from its other end.
-      if (!seekable) startOver(at, rate);
+      if (!seekable) startOver(at, rate, end);
       else if (direction > 0 && at >= run.span) startOver(0, rate);
-      else if (direction < 0 && at <= 0 && Number.isFinite(run.span)) startOver(run.span, rate);
-      else startOver(at, rate);
+      else if (direction < 0 && at <= 0 && Number.isFinite(run.span)) startOver(run.span, rate, true);
+      else startOver(at, rate, end);
     },
     runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
       runForward(run, hub, clock, elapsed, { step: every, speed, line }),

@@ -855,3 +855,12 @@ describe('restart and the opening rate', () => {
     expect([h.clock.elapsed, h.clock.rate]).toEqual([0, 1]);
   });
 });
+
+it('resets a numeric start clamped to the declared end on the end side of the pass', () => {
+  const h = createClock({ duration: 1000, start: 5000 });
+  h.clock.loop = true;
+  h.reset();
+  expect(h.clock.elapsed).toBe(1000);
+  expect(h.clock.pass).toBe(0);
+  expect(h.clock.phase).toBe(1);
+});

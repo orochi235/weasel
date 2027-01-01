@@ -46,7 +46,6 @@ export interface Hub {
   subs: ReturnType<typeof createEmitter>;
   frames: ReturnType<typeof createEmitter<[elapsed: number, pass: number]>>;
   /** Where a new run opens. */
-  opening: () => number;
 }
 
 export const clamp = (run: Run, ms: number): number => Math.min(Math.max(0, ms), run.span);
