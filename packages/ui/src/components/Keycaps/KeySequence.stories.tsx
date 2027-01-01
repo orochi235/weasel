@@ -188,6 +188,7 @@ export const Gallery: Story = {
   tags: ['gallery'],
   args: { platform: 'macos', legend: 'auto', font: 'system sans' },
   argTypes: {
+    inline: { table: { disable: true } },
     keys: { table: { disable: true } },
     separator: { table: { disable: true } },
     joins: { table: { disable: true } },

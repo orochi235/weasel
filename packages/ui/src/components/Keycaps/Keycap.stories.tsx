@@ -124,6 +124,10 @@ export const Gallery: Story = {
   tags: ['gallery'],
   args: { platform: 'macos', legend: 'auto', font: 'system sans' },
   argTypes: {
+    modifier: { table: { disable: true } },
+    name: { table: { disable: true } },
+    wrap: { table: { disable: true } },
+    fixed: { table: { disable: true } },
     label: { table: { disable: true } },
     inverted: { table: { disable: true } },
     variant: { table: { disable: true } },

@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import type { LegendStyle, Platform } from '@weasel-js/gestures';
-import { KeyDiagram, KEYBOARD_LAYOUTS } from '@weasel-js/ui/components/Keycaps';
+import { KeyDiagram, type KeyDiagramProps, KEYBOARD_LAYOUTS } from '@weasel-js/ui/components/Keycaps';
 import { FONT_OPTIONS, resolveFont } from './keycapFonts.story';
 import s from './Keycaps.stories.module.css';
 
 const PLATFORMS: Platform[] = ['macos', 'windows', 'linux'];
 const LEGENDS: LegendStyle[] = ['auto', 'symbol', 'text'];
 
-interface StoryArgs {
+interface StoryArgs extends Pick<KeyDiagramProps, 'platform' | 'linger' | 'className'> {
   /** `auto` picks the per-entry, per-platform label; `symbol` and `text`
    *  force one form across the board. */
   legend?: LegendStyle;
@@ -22,6 +22,9 @@ const meta: Meta<StoryArgs> = {
   component: KeyDiagram,
   args: { legend: 'auto', font: 'oswald', wrap: true },
   argTypes: {
+    platform: { table: { disable: true } },
+    linger: { table: { disable: true } },
+    className: { table: { disable: true } },
     legend: { control: 'inline-radio', options: LEGENDS },
     font: { control: 'select', options: FONT_OPTIONS },
     wrap: { control: 'boolean', description: 'Lets a key print a two-line spelling, as Pg / Up.' },
