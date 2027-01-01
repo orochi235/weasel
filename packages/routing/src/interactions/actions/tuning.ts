@@ -129,7 +129,11 @@ function wrapInvoker(invoker: Invoker, list: readonly ActionParams[]): Invoker {
 }
 
 const APPLIED = Symbol('action tunings');
-type TunedAction = Action & { [APPLIED]?: readonly ActionTuning[] };
+const ORIGINAL_FORM = Symbol('original action form');
+type TunedAction = Action & {
+  [APPLIED]?: readonly ActionTuning[];
+  [ORIGINAL_FORM]?: Action['params'];
+};
 
 export function actionTunings(action: Action): readonly ActionTuning[] {
   return (action as TunedAction)[APPLIED] ?? [];
@@ -198,10 +202,8 @@ function wrapParams<F extends (...args: never[]) => unknown>(fn: F | undefined, 
 function tuneOnce(action: Action, tuning: ActionTuning): Action {
   const bindings = tuning.bindings?.length ? withBindings(action.defaultBinding, tuning.bindings) : null;
   const modifierRoles = tuning.roles && action.modifierRoles ? rebindRoles(action.modifierRoles, tuning.roles) : null;
-  const form = tuning.form ? formWith(action.params, tuning.form) : action.params;
   if (
-    bindings === null && modifierRoles === null &&
-    form === action.params
+    bindings === null && modifierRoles === null
   ) {
     return action;
   }
@@ -209,7 +211,6 @@ function tuneOnce(action: Action, tuning: ActionTuning): Action {
     ...action,
     ...(modifierRoles ? { modifierRoles } : {}),
     ...(bindings ? { defaultBinding: bindings } : {}),
-    ...(form ? { params: form } : {}),
   };
 }
 
@@ -302,12 +303,24 @@ export function tuneAction(action: Action, tunings: readonly ActionTuning[]): Ac
   const layers = [...prior, ...added];
   const params = layers.flatMap((t) => t.params ? [t.params] : []);
   const out = added.reduce(tuneOnce, action);
+  const ownForm = prior.length ? (action as TunedAction)[ORIGINAL_FORM] : action.params;
+  let tuningForm: Action['params'];
+  const seenForms = new Set<Action['params']>();
+  for (const tuning of layers) {
+    const { form } = tuning;
+    if (!form || seenForms.has(form)) continue;
+    seenForms.add(form);
+    tuningForm = tuningForm ? formWith(form, tuningForm) : form;
+  }
+  const form = tuningForm ? formWith(ownForm, tuningForm) : ownForm;
   const enabled = layers.reduce((gate, t) => t.enabled ?? gate, action.enabled);
   const original = action.invoker && WRAPS.get(action.invoker);
   const invoker = original?.params ? original.inner : action.invoker;
   const tuned: TunedAction = {
     ...out,
     [APPLIED]: layers,
+    [ORIGINAL_FORM]: ownForm,
+    ...(form ? { params: form } : {}),
     ...(invoker && params.length ? { invoker: wrapInvoker(invoker, params) } : {}),
     ...(enabled ? { enabled: params.length ? wrapParams(enabled, layers, 3) : enabled } : {}),
     ...(params.length && typeof out.cursor === 'function' ? { cursor: wrapParams(out.cursor, layers, 0) } : {}),
