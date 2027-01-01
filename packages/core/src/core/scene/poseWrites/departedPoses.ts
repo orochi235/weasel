@@ -64,19 +64,19 @@ function departureFrame(
   const own = ownLayoutFrame(scene);
   if (own === undefined) return byDescriptor;
   const chosen = new Map<NodeId, ResolvedLayoutFrame<unknown>>();
-  const frameFor = (id: NodeId, pose: unknown): ResolvedLayoutFrame<unknown> => {
+  const frameFor = (id: NodeId): ResolvedLayoutFrame<unknown> => {
     let frame = chosen.get(id);
     if (frame === undefined) {
       let at: NodeId | null = id;
       while (at !== null && layoutOf(at) === null) at = source.get(at)?.parent ?? null;
-      frame = at !== null && scene.layoutOf(at) === layoutOf(at) && own.bounds(pose, id) !== null ? own : byDescriptor;
+      frame = at !== null && scene.layoutOf(at) === layoutOf(at) ? own : byDescriptor;
       chosen.set(id, frame);
     }
     return frame;
   };
   return {
-    bounds: (pose, id) => frameFor(id, pose).bounds(pose, id),
-    remap: (pose, from, to, id) => frameFor(id, pose).remap(pose, from, to, id),
+    bounds: (pose, id) => frameFor(id).bounds(pose, id),
+    remap: (pose, from, to, id) => frameFor(id).remap(pose, from, to, id),
   };
 }
 

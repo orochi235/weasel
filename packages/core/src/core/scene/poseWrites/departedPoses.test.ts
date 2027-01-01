@@ -59,3 +59,20 @@ it('measures swapped children using the strategy of their staged parent', () => 
   expect(descriptorMeasured.has(scene.get(v)?.pose)).toBe(false);
   expect(sceneMeasured.has(scene.get(v)?.pose)).toBe(true);
 });
+
+it('skips a declared layout when the scene frame cannot measure its container', () => {
+  const layout: LayoutStrategy<unknown> = {
+    ...base,
+    depart: (_container, staying) => ({ poses: new Map(staying.map(({ id }) => [id, box(25)])) }),
+  };
+  const scene = createScene<null, 'main', unknown>({
+    systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION,
+    layoutFrame: { bounds: (pose) => (pose as RectPose).x === 0 ? null : pose as RectPose },
+  });
+  const group = scene.add({ kind: 'group', layer: 'main', pose: box(0), data: null, layout });
+  const child = { kind: 'mark' as const, layer: 'main' as const, pose: box(10), data: null, parent: group };
+  const gone = scene.add(child);
+  scene.add(child);
+  const preview = departedPoses(scene, new Map([[group, [gone]]]), scene.layoutOf, () => AUTO_POSE_DESCRIPTOR);
+  expect(preview).toEqual({ poses: new Map(), arranged: [] });
+});
