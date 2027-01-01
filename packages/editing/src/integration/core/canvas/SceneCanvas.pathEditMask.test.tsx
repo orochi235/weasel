@@ -290,8 +290,11 @@ describe('chrome visibility in declared views', () => {
     const t = setup({
       debug: { slops: true },
       views: [
-        { id: 'shown', bounds, defaultView: VIEW },
-        { id: 'hidden', bounds, defaultView: VIEW, ...gate },
+        { id: 'shown', bounds, defaultView: VIEW, layerVisibility: { 'selection-overlay': false } },
+        {
+          id: 'hidden', bounds, defaultView: VIEW, ...gate,
+          layerVisibility: { 'selection-overlay': false, ...gate.layerVisibility },
+        },
       ],
     });
     t.enter();
