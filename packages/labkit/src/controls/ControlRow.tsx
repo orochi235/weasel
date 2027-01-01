@@ -304,7 +304,15 @@ function LeafRow<TC extends Record<string, unknown>>({
   // Too much for a row, so the row opens it in a dialog.
   if (prefIsCompound(leaf)) {
     const summary = summarizeLeaf(leaf, value);
-    const dialog = { label, summary, readout: autoReadout, layout, description, disabled };
+    const dialog = {
+      label,
+      summary,
+      readout: autoReadout,
+      layout,
+      description,
+      disabled,
+      disabledReason: leaf.disabledReason,
+    };
     return (
       <RowScope {...state}>
         <CompoundRow
