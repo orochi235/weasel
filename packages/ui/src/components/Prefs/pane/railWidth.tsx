@@ -57,7 +57,7 @@ export function RailResizer({ width }: { width: RailWidth }) {
     // A used width, which is no number where nothing is laid out.
     const px = (of: Element, otherwise: number): number => {
       const width = parseFloat(getComputedStyle(of).width);
-      return Number.isNaN(width) ? otherwise : Math.floor(width);
+      return Number.isNaN(width) ? otherwise : width;
     };
     const read = (): void => {
       setCap(px(el, Infinity));

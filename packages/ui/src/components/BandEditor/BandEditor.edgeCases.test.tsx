@@ -134,9 +134,10 @@ describe('tags through a split or a merge', () => {
     { from: tag(1 / 2, percent()), data: data[1] },
   ];
   const kinds = (next: Band<string, Tagged>[]) => next.map((b) => b.from.display?.kind);
-  const splitAt = (container: HTMLElement, x: number) =>
+  const splitAt = (container: HTMLElement, x: number) => {
     fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: x, clientY: 20, button: 0 });
     fireEvent.pointerUp(container.querySelector('[data-band-ruler]')!, { clientX: x, clientY: 20, button: 0 });
+  };
 
   it("gives a band split off with fresh data its parent's tag", () => {
     const onChange = vi.fn();

@@ -1,16 +1,13 @@
 import { rangeIsPressed } from '../InlineRange/pressedRanges';
-import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
-import { useId, useState, type ReactElement, type ReactNode } from 'react';
-import { useLatest } from '@weasel-js/react';
-import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routing';
-import { useControlDrags } from '@weasel-js/routing/react';
+import { useId, type ReactElement, type ReactNode } from 'react';
 import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge, type Retagged } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
+import { useBandDrags } from './useBandDrags';
 import { useBandAxis } from './useBandAxis';
 import { maxTagged, retagBands, type BandStructure, untag } from './retag';
-import { edgeRescale, RANGE_EDGE_ATTR, RangeEdgeHandle } from './RangeEdgeHandle';
+import { RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
 import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
 import { BandStrip } from './BandStrip';
@@ -137,7 +134,7 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
     committed, min, max, refuses: hold.refuses, onChange, ...previewsRetagged(props, retagged),
   });
   const editing = (): boolean => editingBands() || rangeIsPressed(
-    focus.rootRef.current?.querySelector('[data-band-strip] [data-slider-track]') ?? null,
+    focus.rootRef.current?.querySelector(`:scope > .${s.bands} > [data-band-strip] [data-slider-track]`) ?? null,
   );
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
@@ -156,46 +153,10 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   const edgeProps = {
     committed, min, max, limits, scale: sc, display, toUnit, hold, onStep: (edit: Parameters<typeof rangeStep>[0]) => { if (!editing()) rangeStep(edit); },
   };
-  // On the editor rather than each end, which can stop being drawn mid-drag. The strip's own drags have already had
-  // their say by the time a press comes here.
-  const liveLimits = useLatest(limits);
-  const beginEdge = useLatest((press: ControlPress): ControlDragRun | null => {
-    const mark = press.element.closest(`[${RANGE_EDGE_ATTR}]`);
-    if (editing() || !mark || mark.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
-    const edge = mark.getAttribute(RANGE_EDGE_ATTR) as RangeEdge;
-    const start = edge === 'min' ? 0 : 1;
-    const offset = start - rawUnitAt(press.at.x);
-    let bounds = liveLimits.current;
-    let rescale = edgeRescale({ ...edgeProps, edge, limits: bounds });
-    return rangeRun(edge, (clientX, alt) => {
-      const latest = liveLimits.current;
-      if (bounds?.[0] !== latest?.[0] || bounds?.[1] !== latest?.[1]) {
-        bounds = latest;
-        rescale = edgeRescale({ ...edgeProps, edge, limits: bounds });
-      }
-      return rescale.fit(clientX === press.at.x ? start : pointerUnit(clientX, alt, offset));
-    });
+  useBandDrags({
+    rootRef: focus.rootRef, trackRef, edgeProps, refuses: hold.refuses, editing,
+    rangeRun, rawUnitAt, pointerUnit, valueAt, splitAt,
   });
-  const splitRuler = useLatest((at: number): void => {
-    if (!hold.refuses && !editing()) splitAt(at);
-  });
-  const beginRuler = useLatest((press: ControlPress): ControlDragRun | null => {
-    if (hold.refuses || editing() || !isPrimaryPress(press.event) || isContextPress(press.event)
-      || press.element.closest('[data-band-ruler]') !== trackRef.current
-      || press.element.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
-    const at = valueAt(press.at.x, press.event.altKey);
-    return {
-      move() {},
-      end(_how, _release, why) {
-        if (why === 'click') splitRuler.current(at);
-      },
-    };
-  });
-  const [drags] = useState((): ControlDrag[] => [
-    { id: 'band.ruler.split', label: 'Split band', opens: 'travel', begin: (press) => beginRuler.current(press) },
-    { id: 'band.range.move', label: 'Move range end', opens: 'press', begin: (press) => beginEdge.current(press) },
-  ]);
-  useControlDrags(focus.rootRef, drags);
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
       {...edgeProps}
