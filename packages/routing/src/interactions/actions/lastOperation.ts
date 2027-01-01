@@ -12,7 +12,7 @@ import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { actionTunings, invokedParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
 import { immediateOrigin, originOf, type InvocationOrigin, type PressScope } from './pressScope';
-import { handleWith } from './handleWith';
+import { handleWith, invokerWithStart } from './handleWith';
 import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
 import { formValueAt, formValues, leavesOf, withValues } from './lastOperationValues';
 
@@ -361,7 +361,7 @@ export class LastOperationKeeper implements LastOperationStore {
       const wheeled: OngoingHandle['onWheel'] = (wheelCtx) => within(() => onWheel?.call(handle, wheelCtx));
       return handleWith(handle, { onMove: moved, onWheel: wheeled, onEnd: ended });
     };
-    return { ...invoker, start };
+    return invokerWithStart(invoker, start);
   }
 
   private hold(held: Omit<Held, 'unobserve'>): void {

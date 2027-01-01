@@ -10,7 +10,7 @@ import type { BoundGesture } from './binding';
 import { resolveParams, type BindingOptions, type Invoker } from './invoker';
 import { rebindRoles, type RoleRebinds } from './modifierRoles';
 import { formWith } from './tunedForm';
-import { handleWith } from './handleWith';
+import { handleWith, invokerWithStart } from './handleWith';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** An action's params, or a thunk read each time the action asks for them. */
@@ -87,19 +87,16 @@ function wrapInvoker(invoker: Invoker, list: readonly ActionParams[]): Invoker {
   const base = (given: Record<string, unknown> | undefined) => tunedParams(tunings, given);
   const wrapped: Invoker = invoker.timing === 'immediate'
     ? { timing: 'immediate', run: (deps, given) => invoker.run(deps, base(given)) }
-    : {
-        ...invoker,
-        start: (ctx, opts) => {
-          // Only a UI-driven start carries `ctx.params`, and then each of its updates takes the tuning too.
-          const driven = ctx.params !== undefined;
-          const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(list, opts?.params) });
-          const { onMove } = handle;
-          if (!onMove || !driven) return handle;
-          return handleWith(handle, {
-            onMove: (moveCtx) => onMove.call(handle, { ...moveCtx, params: base(moveCtx.params) }),
-          });
-        },
-      };
+    : invokerWithStart(invoker, (ctx, opts) => {
+      // Only a UI-driven start carries `ctx.params`, and then each of its updates takes the tuning too.
+      const driven = ctx.params !== undefined;
+      const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(list, opts?.params) });
+      const { onMove } = handle;
+      if (!onMove || !driven) return handle;
+      return handleWith(handle, {
+        onMove: (moveCtx) => onMove.call(handle, { ...moveCtx, params: base(moveCtx.params) }),
+      });
+      });
   WRAPS.set(wrapped, { inner: invoker, params: list });
   return wrapped;
 }
