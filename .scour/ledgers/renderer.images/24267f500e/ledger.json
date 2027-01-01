@@ -403,6 +403,66 @@
    "at": "2026-12-30T06:40:13.062Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.5277923,
+   "minutes": 3.3976,
+   "at": "2026-12-31T05:16:26.618Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 35,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/35-codex.md",
+   "costUsd": 0.4494705,
+   "minutes": 2.7554,
+   "at": "2026-12-31T05:19:30.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 36,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/36-codex.md",
+   "costUsd": 0.48878769999999994,
+   "minutes": 2.4313166666666666,
+   "at": "2026-12-31T05:22:01.899Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 37,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/37-codex.md",
+   "costUsd": 0.5157629,
+   "minutes": 3.0680833333333335,
+   "at": "2026-12-31T05:25:14.784Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 38,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/38-codex.md",
+   "costUsd": 0.4251602,
+   "minutes": 2.3529833333333334,
+   "at": "2026-12-31T05:27:46.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -2321,7 +2381,8 @@
    "severity": "medium",
    "scenario": "A large scene loads thousands of unavailable images while repainting and keeps their failures as intended. Close that scene and continue working with images that load successfully. The abandoned failures and their source strings remain in both maps for the rest of the session unless another load fails or the old sources are explicitly released. The successful loads never trigger a trim even after the old failures age out.",
    "fix": [
-    "packages/renderer/src/images/imageCache.ts"
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/cache/GLImageCache.ts"
    ],
    "size": "design",
    "cause": "failure aging is checked only when adding another failure",
@@ -2329,12 +2390,14 @@
    "firstOccasion": 24,
    "sightings": [
     24,
-    27
+    27,
+    34
    ],
    "sources": {
     "codex": [
      24,
-     27
+     27,
+     34
     ]
    }
   },
@@ -2661,6 +2724,258 @@
      33
     ]
    }
+  },
+  {
+   "id": "D98",
+   "claim": "A worker image request can wait forever after the page exhausts its raster attempts",
+   "where": "packages/renderer/src/images/imageCache.ts:225 (getImageBitmap)",
+   "severity": "medium",
+   "scenario": "A page preloads a large SVG, then opens a renderer with a lower texture limit. Its custom loader rejects the smaller raster, or can only return the original oversized bitmap. The sized read correctly withholds the oversized bitmap, but the entry still reports `ready` and has no pending load. The page-side `answerImage` in `packages/core/src/canvas/renderWorker/workerImages.ts` handles this as a request still waiting for pixels. It never replies, so the worker stays pending and an export waiting on that source cannot finish. The worker should receive a terminal error when the page has finished trying and has no usable bitmap.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerImages.ts"
+   ],
+   "size": "design",
+   "cause": "ready status conflates a decoded raster with a usable sized answer",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    35,
+    36,
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     34,
+     35,
+     36,
+     37,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A ready listener can replace an alias midway through eviction and the replacement is lost",
+   "where": "packages/renderer/src/images/imageCache.ts:344 (forgetImages)",
+   "severity": "medium",
+   "scenario": "A vector source and a foreign bitmap name share a bitmap. The vector source starts a re-raster. Explicitly release an unrelated cached bitmap that also has a local runtime name, so its close waits on the re-raster. Once the shared bitmap qualifies for budget eviction, evict the vector alias first. Its load settles inside the eviction loop, closes the unrelated bitmap, retires its local name, and synchronously emits image-ready. A subscriber that adopts fresh pixels under the second alias adds it to the current pass's spared set, but the loop still deletes the second alias by key and closes the fresh bitmap. Both aliases should be detached before image-ready subscribers run.",
+   "size": "design",
+   "cause": "texture notification batching leaves load-settlement notifications synchronous",
+   "confidence": "sure",
+   "recurs": "D81",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    37
+   ],
+   "sources": {
+    "codex": [
+     34,
+     37
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/bitmapHolds.ts"
+   ]
+  },
+  {
+   "id": "D100",
+   "claim": "An oversized previous SVG used as a stand-in bypasses the sized read's texture limit",
+   "where": "packages/renderer/src/images/imageCache.ts:278 (standInImageBitmap)",
+   "severity": "medium",
+   "scenario": "An image node shows a large cached SVG, then swaps its source and keeps the old SVG in `previous` while the new one loads. If a renderer with a smaller texture limit now paints the node, `IMAGE_PAINTER` asks for the new picture at its device size, then uses `standInImageBitmap` for the old one. That path hands it the original oversized raster even though a sized read of that same SVG would withhold it. The painter submits a texture the new renderer cannot upload instead of drawing a usable stand-in or the loading placeholder.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/imagePainter.ts"
+   ],
+   "size": "function",
+   "cause": "stand-in reads skip vector texture-cap validation",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    37
+   ],
+   "sources": {
+    "codex": [
+     34,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A mirrored crop that crosses a bitmap edge is left unsplit",
+   "where": "packages/renderer/src/images/clampedPieces.ts:32 (clampedPieces)",
+   "severity": "low",
+   "scenario": "A custom painter emits an image command for a 32-pixel-wide bitmap with source x = 16 and width = -24, using signed source endpoints to mirror the crop, as the renderer does for the documented signed sprite widths. The live image draw samples from x = 16 to x = -8 and smears the left edge. SVG and PDF pass the image command's source through unchanged, and `clampedPieces` gives up on the negative extent. PDF drops the draw entirely and the export fails to reproduce the crop. Normalize signed source spans and combine their direction with the explicit flips before splitting.",
+   "fix": [
+    "packages/pdf/src/images.ts"
+   ],
+   "size": "function",
+   "cause": "signed source extents are treated as empty",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Unsized reads return an SVG raster past the active texture cap",
+   "where": "packages/renderer/src/images/imageCache.ts:229 (getImageBitmap)",
+   "severity": "medium",
+   "scenario": "Decode a 4096×4096 SVG, then open a renderer limited to 2048. The unsized read used by image-pattern texture resolution returns the 4096×4096 bitmap and starts no replacement. A sized read of the same source with the same limit starts recovery and withholds the oversized bitmap. A GL caller that reads without a draw size and draws the returned bitmap can keep submitting an image too large to upload.",
+   "size": "function",
+   "cause": "the texture limit is checked only on the sized read path",
+   "confidence": "sure",
+   "recurs": "D91",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "The worker keeps a short SVG raster after the page can supply the full size",
+   "where": "packages/renderer/src/images/vectorRaster.ts:154 (missedTarget)",
+   "severity": "low",
+   "scenario": "A worker able to draw a 4096×4096 SVG asks for that size while the page answering it is limited to 2048 by a live renderer. The page answers 2048×2048, so the worker installs that raster and records it as the answer for 4096. Dispose of the limiting page renderer. The worker's own cap and held raster are unchanged. Every subsequent read at 4096 compares the saved 2048 answer with the held 2048 raster and suppresses the request, so the SVG stays blurry even though the page can now supply 4096.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerImages.ts",
+    "packages/core/src/canvas/renderWorker/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "a page-side size limit is cached as a persistent worker-side mismatch",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "A past peak delays collection of dead close tickets during later holds",
+   "where": "packages/renderer/src/images/deferredCloses.ts:25 (DeferredCloses.add)",
+   "severity": "low",
+   "scenario": "A large export hold accumulates many still-referenced bitmap drops, raising the next sweep threshold. The export ends and take empties the set, but leaves that high threshold. During a later long-running export, unrelated images can be dropped and collected in batches. Their dead tickets remain strongly listed until the set reaches the previous export's threshold or the new hold ends. A workload with few live dropped bitmaps can therefore still retain close metadata proportional to an unrelated historical peak.",
+   "size": "line",
+   "cause": "draining the ticket set leaves its sweep threshold unchanged",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Releasing a named bitmap through one alias loses the close request while another alias still owns it, so the bitmap is not closed when that alias goes",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:81 (closeDropped)",
+   "severity": "medium",
+   "scenario": "Name a bitmap with `bitmapSrc` and adopt that same bitmap under two foreign names. Explicitly release one alias, then let the budget evict the other. The early return on the explicit release loses that request, so the final eviction leaves the runtime name live and the bitmap open. The documented explicit release can retire the name and close the bitmap once all cache owners give it up.",
+   "size": "function",
+   "cause": "release intent is recorded only for the last owner",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A headless image read can pin failed-image entries to an unrelated canvas",
+   "where": "packages/renderer/src/images/failedImages.ts:14 (recordFailureRead), packages/renderer/src/images/failedImages.ts:42 (addFailure)",
+   "severity": "medium",
+   "scenario": "Start a headless `warmRender` for a document with hundreds of missing images, then render an unrelated canvas before those requests reject and leave that canvas idle. The headless reads have the global pending-frame token, which the unrelated canvas claims at `beginFrame`. Subsequent failures cannot evict those entries while that canvas remains live and idle, even though it drew none of those pictures. The protection for a live frame should cover reads belonging to that frame. These outside-frame reads should age out through later failures.",
+   "fix": [
+    "packages/renderer/src/cache/GLImageCache.ts",
+    "packages/core/src/canvas/warmRender.ts"
+   ],
+   "size": "design",
+   "cause": "speculative frame tokens have no renderer ownership",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36,
+    37
+   ],
+   "sources": {
+    "codex": [
+     36,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Independent crop clips for the split pieces can show seams inside an exported clamped image",
+   "where": "packages/renderer/src/images/clampedPieces.ts:37 (clampedPieces)",
+   "severity": "low",
+   "scenario": "Export an opaque image whose crop extends past the bitmap and whose edge-to-interior split lands at a fractional output pixel. The helper emits adjacent pieces and SVG or PDF paints each in a separate crop. On a target that antialiases those clips, the two partial coverages composite independently. At a half-pixel split, two 50% coverages give 75% opacity, letting the background show inside an opaque quad. The renderer's single clamped quad has no interior coverage edge.",
+   "fix": [
+    "packages/svg/src/export/commandLeaves.ts",
+    "packages/pdf/src/images.ts"
+   ],
+   "size": "design",
+   "cause": "artificial interior edges are clipped and composited separately",
+   "confidence": "likely",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "The SVG raster pixel budget makes getImageBitmap withhold a bitmap that still fits the renderer's texture limit",
+   "where": "packages/renderer/src/images/imageCache.ts:225 (getImageBitmap)",
+   "severity": "medium",
+   "scenario": "A custom loader supplies a 5000×4000 bitmap for an SVG and a live renderer supports 8192-pixel textures. Drawing the SVG at 800×640 starts a smaller raster, but the sized read immediately returns undefined because the existing bitmap has more than 4096×4096 pixels. The image painter shows its loading outline until the replacement lands, even though the existing bitmap fits the active texture limit and the sized-read contract says to return it in that case.",
+   "fix": [
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "line",
+   "cause": "one predicate serves both raster allocation limits and texture upload eligibility",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -2683,7 +2998,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "b3394596fe7285d2a1c2958013f14f29ca901f23",
+ "reviewAt": "70292380614a635523731d1c7cc0de3f8e84ebb0",
  "fixMoves": [
   {
    "run": 715,
@@ -2726,6 +3041,13 @@
    "from": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
    "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "changed": true
+  },
+  {
+   "run": 2588,
+   "after": 33,
+   "from": "b3394596fe7285d2a1c2958013f14f29ca901f23",
+   "to": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2767,6 +3089,12 @@
    "to": "b3394596fe7285d2a1c2958013f14f29ca901f23",
    "kept": 1,
    "gained": 2
+  },
+  {
+   "after": 33,
+   "from": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "to": "70292380614a635523731d1c7cc0de3f8e84ebb0",
+   "kept": 0.996
   }
  ],
  "lines": 994,
@@ -2860,6 +3188,24 @@
    "from": "628b00c6d1bc194dab15bd60b791a526977fe05d",
    "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
    "changed": true
+  },
+  {
+   "id": "D89",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "to": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "changed": false
+  },
+  {
+   "id": "D90",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "to": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "changed": false
   }
  ]
 }

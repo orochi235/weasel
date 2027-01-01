@@ -101,12 +101,12 @@ function fromControl(e: MouseEvent, wrapper: Element): boolean {
  * A container's title, pressable while its twisty is hidden. A link or button in the title does its own thing and
  * folds nothing; keyboard activation arrives as a click, so it is answered the same way.
  */
-export function foldTitle(title: ReactNode, fold: Fold): ReactNode {
-  if (!fold.quiet) return title;
+export function foldTitle(title: ReactNode, fold: Fold, twisty: CollapseProps['twisty']): ReactNode {
+  if (twisty !== 'folded') return title;
   const onClick = (e: ReactMouseEvent<HTMLSpanElement>): void => {
-    if (!fromControl(e.nativeEvent, e.currentTarget)) fold.toggle();
+    if (e.currentTarget.contains(e.target as Node) && !fromControl(e.nativeEvent, e.currentTarget)) fold.toggle();
   };
-  return createElement('span', { className: s.foldTitle, onClick }, title);
+  return createElement('span', fold.quiet ? { className: s.foldTitle, onClick } : undefined, title);
 }
 
 /**

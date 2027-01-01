@@ -46,10 +46,7 @@ function closeAfterSettled(): void {
 function freeAndClose(dropped: readonly ImageBitmap[]): void {
   let retired = false;
   for (const bitmap of dropped) {
-    if (hasBitmapOwner(bitmap)) {
-      explicitlyReleased.delete(bitmap);
-      continue;
-    }
+    if (hasBitmapOwner(bitmap)) continue;
     releaseImageSource(bitmap);
     retired = closeOnceUnheld(bitmap) || retired;
   }
@@ -78,8 +75,8 @@ const afterHolds = new DeferredCloses();
  * {@link holdImageBitmaps} hold is open the close waits.
  */
 export function closeDropped(bitmap: ImageBitmap, released = false): void {
-  if (!disown(bitmap)) return;
   if (released) explicitlyReleased.add(bitmap);
+  if (!disown(bitmap)) return;
   releaseImageSource(bitmap);
   if (pendingLoads.size > 0) afterLoads.add(bitmap, loadsBegun);
   closeOnceUnheld(bitmap);

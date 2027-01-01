@@ -213,6 +213,38 @@ describe('the image cache closes the bitmaps it drops', () => {
     }
   });
 
+  it('detaches all evicted aliases before settling a load that notifies image-ready listeners', async () => {
+    const vector = 'shared.svg';
+    const alias = 'weasel-bitmap:elsewhere.1';
+    const shared = counted();
+    __setImageLoaderForTests(async (_src, size) => size ? new Promise<ImageBitmap>(() => {}) : shared);
+    getImageBitmap(vector);
+    await flush();
+    adoptBitmapSrc(alias, shared);
+    const dropped = counted();
+    const droppedName = bitmapSrc(dropped);
+    await load('dropped', dropped);
+    getImageBitmap(vector, { width: 4, height: 4 });
+    releaseImage('dropped');
+    expect(getImageBitmap(droppedName)).toBe(dropped);
+
+    const fresh = counted();
+    const unsubscribe = subscribeImageReady(() => {
+      if (getImageBitmap(droppedName) !== undefined) return;
+      unsubscribe();
+      adoptBitmapSrc(alias, fresh);
+    });
+    try {
+      setImageCacheBudget(BUDGET_FOR_ONE);
+      await load('first-pressure', counted());
+      await load('second-pressure', counted());
+      expect(getImageBitmap(alias)).toBe(fresh);
+      expect(fresh.closes).toBe(0);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it.each([false, true])('keeps runtime names live when aliases are evicted with hold %s', async (held) => {
     setImageCacheBudget(BUDGET_FOR_ONE);
     const shared = counted();
@@ -230,6 +262,20 @@ describe('the image cache closes the bitmaps it drops', () => {
     }
     expect(getImageBitmap(name)).toBe(shared);
     expect(shared.closes).toBe(0);
+  });
+
+  it('remembers an explicit release while another alias holds a named bitmap', async () => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = counted();
+    const name = bitmapSrc(shared);
+    await load('one', shared);
+    await load('two', shared);
+    releaseImage('one');
+    expect(getImageBitmap(name)).toBe(shared);
+    await load('pressure', counted());
+    expect(imageStatus('two')).toBe('idle');
+    expect(getImageBitmap(name)).toBeUndefined();
+    expect(shared.closes).toBe(1);
   });
 
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {

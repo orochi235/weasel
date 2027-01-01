@@ -19,6 +19,7 @@ vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   WeaselRenderer: class {
     constructor(opts: { width: number; height: number; dpr: number }) { ctorSpy(opts); }
+    withImageReads<T>(paint: () => T): T { return paint(); }
     render(commands: DrawCommand[]): void { renderMock(commands); }
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }
     resize(dims: { width: number; height: number; dpr: number }): void { resizeMock(dims); }

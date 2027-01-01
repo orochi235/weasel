@@ -1,0 +1,647 @@
+{
+ "run": 2643,
+ "areas": [
+  {
+   "area": "cursor.css-bake",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.reentrant.test.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.reentrant.test.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssMath.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssMath.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/bake.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "packages/cursor/src/cssTokens.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Document-backed adapters use their own CSS verdict (scour) | fixed 5976bced8a",
+       "sha": "5976bced8a"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Adopted elements use the destination document’s verdict (scour) | fixed 5976bced8a",
+       "sha": "5976bced8a"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Fresh wrappers preserve cursor ownership (scour) | fixed 5976bced8a",
+       "sha": "5976bced8a"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Canceling a probe preserves the host’s cursor (scour) | fixed d6baaa230d. Resource cost: Style assignments track pending setters and compare declarations when superseded.",
+       "sha": "d6baaa230d"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Setters that notify before storing honor cancellation (scour) | fixed d6baaa230d. Resource cost: Style assignments track pending setters and compare declarations when superseded.",
+       "sha": "d6baaa230d"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Cursor math accepts `-webkit-calc()` (scour) | fixed 4da151e441",
+       "sha": "4da151e441"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Deeply nested cursor math parses without stack overflow (scour) | fixed 0205daaafd",
+       "sha": "0205daaafd"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Clearing painted overrides restores the base cursor (scour) | fixed c7a1dfc54e",
+       "sha": "c7a1dfc54e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] The winning painted override hides the native cursor (scour) | fixed c7a1dfc54e",
+       "sha": "c7a1dfc54e"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Bake size documentation states the positive infinity exception (scour) | fixed 972253aa58",
+       "sha": "972253aa58"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Malformed whitespace-only URLs reject in linear time (scour) | fixed 5f302e7cf9. Verified with a throwaway timing check.",
+       "sha": "5f302e7cf9"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.93398899375,
+     "minutes": 15.258380729166667
+    }
+   ]
+  },
+  {
+   "area": "cursor.glyphs-paint",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Replacement pointer readers wait until the current frame returns (scour) | fixed 2c2351314d",
+       "sha": "2c2351314d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Deferred redraws preserve the newer pointer position (scour) | fixed 2c2351314d",
+       "sha": "2c2351314d"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3516343625,
+     "minutes": 2.7742510416666666
+    }
+   ]
+  },
+  {
+   "area": "renderer.images",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/imagePainter.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/bitmapHolds.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/bitmapHolds.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/images.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/commandLeaves.ts",
+        "packages/pdf/src/images.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerImages.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerImages.ts",
+        "packages/core/src/canvas/renderWorker/protocol.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/deferredCloses.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts",
+        "packages/core/src/canvas/warmRender.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Uploadable SVG rasters remain visible during replacement (scour) | fixed 5fe3fc9bfe",
+       "sha": "5fe3fc9bfe"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Unsized SVG reads enforce the texture side limit (scour) | fixed 5fe3fc9bfe. Resource cost: Unsized vector reads check the limit across live renderer caches.",
+       "sha": "5fe3fc9bfe"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] SVG stand-ins enforce the texture side limit (scour) | fixed 5fe3fc9bfe. Resource cost: Vector stand-in reads check the limit across live renderer caches.",
+       "sha": "5fe3fc9bfe"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Bitmap aliases preserve explicit close requests (scour) | fixed 98e316eacc",
+       "sha": "98e316eacc"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Eviction detaches aliases before notifying image-ready listeners (scour) | fixed d13eedc092",
+       "sha": "d13eedc092"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] SVG and PDF normalize mirrored image crops (scour) | fixed 62a3025096",
+       "sha": "62a3025096"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Bounded clamped exports use one clip (scour) | fixed a0e4179e54. Resource cost: Each padded export crop can allocate and embed up to 4096² pixels.",
+       "sha": "a0e4179e54"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Failed worker raster requests receive an error (scour) | fixed d5d1cec928. Resource cost: A worker request can rasterize alongside the page, with temporary pixels proportional to the requested dimensions.",
+       "sha": "d5d1cec928"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Worker rasters use the requested size independently of page limits (scour) | fixed d5d1cec928. Resource cost: A worker request can rasterize alongside the page, with temporary pixels proportional to the requested dimensions.",
+       "sha": "d5d1cec928"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Deferred close tickets age independently of earlier peaks (scour) | fixed a9120b687f",
+       "sha": "a9120b687f"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Failed image reads belong to the renderer frame that requested them (scour) | fixed c8ed27bd5c",
+       "sha": "c8ed27bd5c"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.93398899375,
+     "minutes": 15.258380729166667
+    }
+   ]
+  },
+  {
+   "area": "renderer.paints",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKindTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Unpainted paths and strokes contribute no painted bounds (scour) | fixed e2d2959105",
+       "sha": "e2d2959105"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] GLSL paint programs require a vertex stage (scour) | fixed 1b774c5375. Resource cost: Binding an externally registered WebGL paint program checks its source for a vertex stage.",
+       "sha": "1b774c5375"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3516343625,
+     "minutes": 2.7742510416666666
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.shapeTrait",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapeRegistry.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapeRegistry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Temporary scenes release their painter registrations on collection (scour) | fixed b1fb244e89",
+       "sha": "b1fb244e89"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Independent registries retain built-in painters during default replacement (scour) | fixed 257ac4d0b2",
+       "sha": "257ac4d0b2"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3516343625,
+     "minutes": 2.7742510416666666
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.sceneAdapter",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts",
+        "packages/core/src/canvas/sceneAdapter.ts",
+        "packages/editing/src/clipboard/clipboardOps.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pasteShape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Paste and insert choose the same visible parallax page (scour) | fixed e9b3f3038d",
+       "sha": "e9b3f3038d"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Clipboard validation accepts poses the descriptor can place (scour) | fixed a134f98483",
+       "sha": "a134f98483"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3516343625,
+     "minutes": 2.7742510416666666
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Properties.lists",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/collapse.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/collapse.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Folding preserves custom title state (scour) | fixed 7f1071b876",
+       "sha": "7f1071b876"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Portal clicks leave the owning section open (scour) | fixed 2cee6f6894",
+       "sha": "2cee6f6894"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2643-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5441,
+       "total": 5441
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3516343625,
+     "minutes": 2.7742510416666666
+    }
+   ]
+  }
+ ],
+ "commit": "4402b35f504437b7c0fe7cfd779af2affcf290c3",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T04:53:21.871Z"
+}

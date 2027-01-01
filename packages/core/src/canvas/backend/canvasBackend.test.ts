@@ -25,7 +25,7 @@ describe('chooseBackend', () => {
 
 it('counts a paint kind\'s own programs among those that need WGSL', () => {
   expect(everyProgramHasWgsl()).toBe(true);
-  const off = registerPaintDrawKind({ id: 'glsl-only-kind', programs: { p: { glsl: { frag: 'void main() {}' } } }, bind: () => null });
+  const off = registerPaintDrawKind({ id: 'glsl-only-kind', programs: { p: { glsl: { vert: 'void main() {}', frag: 'void main() {}' } } }, bind: () => null });
   expect(everyProgramHasWgsl()).toBe(false);
   off();
   expect(everyProgramHasWgsl()).toBe(true);

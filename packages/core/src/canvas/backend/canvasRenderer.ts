@@ -76,11 +76,12 @@ export interface CanvasRenderOptions extends CanvasPaintOptions {
 export interface CanvasRendererLease {
   /** Draw `commands` into `canvas` — screen-space, one unit per CSS pixel,
    *  with `view` passed on as the frame's world→screen transform. `bind`,
-   *  then render. Returns `false` without painting where `bind` finds no
+   *  then render. A callback builds commands inside this renderer's image read scope.
+   *  Returns `false` without painting where `bind` finds no
    *  renderer. */
   paint(
     canvas: HTMLCanvasElement,
-    commands: DrawCommand[],
+    commands: DrawCommand[] | (() => DrawCommand[]),
     view: View,
     size: CanvasPaintSize,
     options?: CanvasRenderOptions,
@@ -315,7 +316,10 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
     paint(canvas, commands, view, size, options) {
       const renderer = bind(canvas, size, options);
       if (!renderer) return false;
-      renderer.render(commands, viewToMat3(view), options?.render);
+      const matrix = viewToMat3(view);
+      if (typeof commands === 'function') {
+        renderer.withImageReads(() => renderer.render(commands(), matrix, options?.render));
+      } else renderer.render(commands, matrix, options?.render);
       return true;
     },
     subscribeRestored: restored.subscribe,

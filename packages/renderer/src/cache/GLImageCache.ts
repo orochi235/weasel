@@ -114,12 +114,22 @@ export function framesBegunSince(
   return fewestDrawing ?? most;
 }
 
-// Painters read before submitting their frame. Pattern binds read while it runs.
-let nextReadFrame = {};
-let activeReadFrame: object | undefined;
+let readScope: { owner: GLImageCache; frame: object } | undefined;
 
-export const imageReadFrame = (): object => activeReadFrame ?? nextReadFrame;
-export const pendingImageReadFrame = (): object => nextReadFrame;
+function withReadScope<T>(scope: typeof readScope, read: () => T): T {
+  const previous = readScope;
+  readScope = scope;
+  try {
+    return read();
+  } finally {
+    readScope = previous;
+  }
+}
+
+/** Run a headless build outside any enclosing renderer's image read scope. */
+export const withoutImageReads = <T,>(build: () => T): T => withReadScope(undefined, build);
+
+export const imageReadFrame = (): object | undefined => readScope?.frame;
 
 export function liveImageReadFrames(): object[] {
   const frames: object[] = [];
@@ -182,21 +192,18 @@ export class GLImageCache {
    *  The renderer calls this at the top of each `render()`. */
   beginFrame(): void {
     this.drawn.frame++;
-    this.drawn.readFrame = nextReadFrame;
-    nextReadFrame = {};
+    this.drawn.readFrame = readScope?.owner === this ? readScope.frame : {};
     this.drainPendingDeletes();
   }
 
   latestReadFrame(): object | undefined { return this.drawn.readFrame; }
 
+  withImageReads<T>(buildAndRender: () => T): T {
+    return withReadScope({ owner: this, frame: {} }, buildAndRender);
+  }
+
   withFrameReads<T>(draw: () => T): T {
-    const previous = activeReadFrame;
-    activeReadFrame = this.drawn.readFrame;
-    try {
-      return draw();
-    } finally {
-      activeReadFrame = previous;
-    }
+    return withReadScope({ owner: this, frame: this.drawn.readFrame! }, draw);
   }
 
   /** Whether `key` was uploaded or bound since the last {@link beginFrame}. */

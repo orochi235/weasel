@@ -12,8 +12,8 @@ import { createPart } from '@weasel-js/registry';
 /** How {@link bakeCursor} renders a glyph. */
 export interface BakeOptions {
   /** Glyph box size in CSS px. The image may include extra pixels around the box to fit the halo and the hotspot.
-   *  Default 24, also for one that is not a finite positive number. An image past {@link CURSOR_MAX_CSS_PX}, those
-   *  pixels included, throws. */
+   *  Default 24 for an omitted, nonpositive, or NaN size. A size or padded image past
+   *  {@link CURSOR_MAX_CSS_PX} throws, including a size of positive infinity. */
   readonly size?: number;
   /** Clockwise rotation in radians about the box centre, quantized to
    *  {@link CURSOR_ANGLE_STEPS} steps. Default 0. One that turns a glyph not fitting its box at every rotation

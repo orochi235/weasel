@@ -158,3 +158,27 @@ describe('createPaintedCursorState', () => {
     error.mockRestore();
   });
 });
+
+it('draws a replacement pointer only after the measuring frame returns', () => {
+  vi.useFakeTimers();
+  try {
+    const state = createPaintedCursorState();
+    state.setBase(ring);
+    const next = vi.fn(() => ({ x: 6, y: 7 }));
+    state.setPointerFrom(() => {
+      state.setPointerFrom(next);
+      state.setBase({ ...ring, angle: 1 });
+      return { x: 4, y: 5 };
+    });
+    const draw = vi.fn(() => state.current());
+    state.subscribe(draw);
+    expect(state.current()?.at).toEqual({ x: 4, y: 5 });
+    expect(draw).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+    vi.runOnlyPendingTimers();
+    expect(draw).toHaveBeenCalledTimes(1);
+    expect(draw.mock.results[0]?.value?.at).toEqual({ x: 6, y: 7 });
+  } finally {
+    vi.useRealTimers();
+  }
+});
