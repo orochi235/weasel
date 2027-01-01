@@ -101,6 +101,35 @@ describe('liveSources', () => {
     expect(a.listeners.size + b.listeners.size).toBe(0);
   });
 
+  it('cleans up a source that notifies during subscription and skips later sources', () => {
+    const next = counted();
+    const later = counted();
+    const immediate = { subscribe(listener: () => void) {
+      const off = next.subscribe(listener);
+      listener();
+      return off;
+    } };
+    const live = liveSources(() => []);
+    const off = live.subscribe(() => off());
+    live.reconcile([immediate, later]);
+    expect(next.listeners.size).toBe(0);
+    expect(later.subscribes()).toBe(0);
+    const fresh = live.subscribe(() => {});
+    live.reconcile([immediate, later]);
+    expect(next.listeners.size).toBe(1);
+    expect(later.listeners.size).toBe(1);
+    fresh();
+  });
+
+  it('skips new sources when an old source tears down the listener', () => {
+    const next = counted();
+    const source = { subscribe: () => () => off() };
+    const live = liveSources(() => [source]);
+    const off = live.subscribe(() => {});
+    live.reconcile([next]);
+    expect(next.subscribes()).toBe(0);
+  });
+
   it('lets the rest unsubscribe when one throws, then rethrows', () => {
     const b = counted();
     const broken = { subscribe: () => () => { throw new Error('off failed'); } };

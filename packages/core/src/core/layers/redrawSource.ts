@@ -17,7 +17,7 @@ export function subscribeToSources(
   sources: readonly MaybeRedrawSource[] | (() => readonly MaybeRedrawSource[]),
 ): RedrawSource['subscribe'] {
   return (listener) => {
-    const entry: Listening = { listener, offs: new Map() };
+    const entry: Listening = { listener, offs: new Map(), closed: false };
     attach(entry, new Set(typeof sources === 'function' ? sources() : sources));
     return () => close(entry);
   };
@@ -37,6 +37,7 @@ export interface LiveSources {
 /** One listener's subscriptions, by source. */
 interface Listening {
   listener: () => void;
+  closed: boolean;
   offs: Map<MaybeRedrawSource, () => void>;
 }
 
@@ -50,6 +51,7 @@ function offAll(offs: Iterable<() => void>): void {
 }
 
 function close(entry: Listening): void {
+  entry.closed = true;
   const offs = [...entry.offs.values()];
   entry.offs.clear();
   offAll(offs);
@@ -58,17 +60,20 @@ function close(entry: Listening): void {
 /** Subscribe `to`'s sources that `entry` does not hold yet; a throw undoes
  *  this call's subscriptions and goes on. */
 function attach(entry: Listening, to: ReadonlySet<MaybeRedrawSource>): void {
+  if (entry.closed) return;
   const added = new Map<MaybeRedrawSource, () => void>();
   try {
     for (const source of to) {
       if (entry.offs.has(source) || !source.subscribe) continue;
       added.set(source, source.subscribe(entry.listener));
+      if (entry.closed) break;
     }
   } catch (error) {
     try { offAll(added.values()); } catch { /* the subscribe failure is the one to report */ }
     throw error;
   }
-  for (const [source, off] of added) entry.offs.set(source, off);
+  if (entry.closed) offAll(added.values());
+  else for (const [source, off] of added) entry.offs.set(source, off);
 }
 
 /** Unsubscribe `entry` from the sources it holds that `to` lacks. */
@@ -104,14 +109,14 @@ export function liveSources(read: () => readonly MaybeRedrawSource[]): LiveSourc
       try { attach(entry, to); } catch (error) { failure ??= { error }; }
     }
     if (failure) throw failure.error;
-    attached = [...list];
+    if (listening.size > 0) attached = [...list];
   };
 
   return {
     subscribe(listener) {
       const list = read();
       reconcile(list);
-      const entry: Listening = { listener, offs: new Map() };
+      const entry: Listening = { listener, offs: new Map(), closed: false };
       attach(entry, new Set(list));
       listening.add(entry);
       attached ??= [...list];
