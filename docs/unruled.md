@@ -12292,9 +12292,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 ## Fragment wrapper macro expansion
 
-- 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
-  qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
-  declarations while preserving the source line count.
+- 2027-01-01 (scour fix 2644): Fragment wrappers leave directives and ordinary macro calls for the driver.
+  They expand only calls that supply an edited entry point or output qualifier, and leave the shader unwrapped
+  if rewriting that call would change its preprocessing.
 
 ## Straight mesh seam handles
 

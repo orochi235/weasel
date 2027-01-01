@@ -25,30 +25,48 @@ function residual(source: string, start: number, end: number): string {
   return (source.slice(start, end).match(/\/\*[^]*?\*\/|\/\/(?:\\(?:\r\n|\r|\n)|[^\r\n])*|\\(?:\r\n|\r|\n)|\r\n|\r|\n/g) ?? []).join('');
 }
 
-/** Write macro calls at their use sites while leaving source line numbers intact. */
+function layoutEdit(source: string, scan: GlslScan, token: GlslToken, start: number, text: string): string | null {
+  const shadowed = ['layout', 'location'].filter((name) => token.macros.has(name));
+  if (!shadowed.length) return text;
+  if (scan.hasLineDirective) return null;
+  const newline = source.match(/\r\n|\r|\n/)?.[0] ?? '\n';
+  const line = (source.slice(0, start).match(/\r\n|\r|\n/g)?.length ?? 0) + 1;
+  if (token.call && !text.trimStart().startsWith(LAYOUT)) return null;
+  const before = shadowed.map((name) => `#undef ${name}`);
+  const after = shadowed.map((name) => `#define ${token.macros.get(name)?.definition}`);
+  return ['', ...before, LAYOUT.trimEnd(), ...after, `#line ${line}`, text.trimStart().slice(LAYOUT.length)].join(newline);
+}
+
+/** Edit the entry points and output qualifier, leaving the driver to preprocess the remaining source. */
 export function rewriteFragment(
   source: string, scan: GlslScan, entries: ReadonlySet<GlslToken>, main: string, qualifier?: GlslToken,
-): string {
-  const edits: Edit[] = scan.muted.map(({ start, end }) => ({
-    start, end, text: source.slice(start, end).replace(/\\(?:\r\n|\r|\n)|[^\r\n]/g, (char) => char.length === 1 ? ' ' : char),
-  }));
-  const wordsByCall = new Map<NonNullable<GlslToken['call']>, GlslToken[]>();
+): string | null {
+  const edits: Edit[] = [];
+  const editedCalls = new Map<NonNullable<GlslToken['call']>, GlslToken[]>();
+  for (const token of qualifier ? [...entries, qualifier] : entries) {
+    if (token.call) editedCalls.set(token.call, []);
+  }
   for (const token of scan.tokens) {
     if (token.call) {
-      const words = wordsByCall.get(token.call);
-      if (words) words.push(token);
-      else wordsByCall.set(token.call, [token]);
+      editedCalls.get(token.call)?.push(token);
     } else if (entries.has(token)) {
       const { start, end } = token;
       edits.push({ start, end, text: main + (source.slice(start, end).match(SPLICE) ?? []).join('') });
     } else if (token === qualifier) {
-      edits.push({ start: token.start, end: token.start, text: LAYOUT });
+      const text = layoutEdit(source, scan, token, token.start, LAYOUT);
+      if (text === null) return null;
+      edits.push({ start: token.start, end: token.start, text });
     }
   }
-  for (const call of scan.calls) {
-    const { start, end } = call;
-    const words = wordsByCall.get(call) ?? [];
-    edits.push({ start, end, text: expansion(source, words, entries, main, qualifier) + residual(source, start, end) });
+  for (const [{ start, end }, words] of editedCalls) {
+    if (words.some((word) => !entries.has(word) && (word.positionDependent || word.macros.has(word.text)))) return null;
+    let text = expansion(source, words, entries, main, qualifier);
+    if (qualifier && words.includes(qualifier)) {
+      const layout = layoutEdit(source, scan, qualifier, start, text);
+      if (layout === null) return null;
+      text = layout;
+    }
+    edits.push({ start, end, text: text + residual(source, start, end) });
   }
   let from = 0;
   const chunks: string[] = [];

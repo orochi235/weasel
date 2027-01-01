@@ -93,7 +93,12 @@ export function wrappableFrag(
   if (!entries || !output) return null;
   const main = freeName(glslNames(source), base);
   const frag = rewriteFragment(source, scan, new Set(entries), main, output.qualifier);
-  return { frag, color: output.color, main, append: (code) => `${frag}\n\n${code}` };
+  if (frag === null) return null;
+  return { frag, color: output.color, main, append: (code) => {
+    const undef = [...glslNames(code)].filter((name) => scan.macros.get(name)?.definition !== undefined)
+      .map((name) => `#undef ${name}\n`).join('');
+    return `${frag}\n\n${undef}${code}`;
+  } };
 }
 
 /** `base`, or `base` numbered, whichever the shader does not already use. */
