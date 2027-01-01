@@ -113,6 +113,7 @@ function isExclusiveClaim(e: InputEvent): boolean {
   return claim.claimedKinds === undefined || claim.claimedKinds.includes(gesture);
 }
 
+/** Whether `e` is a press as it lands, before it settles into the drag or click it is dispatched again as. */
 export function isEagerPress(e: InputEvent): boolean {
   return e.kind === 'pointerdown' && e.stage === 'press';
 }
