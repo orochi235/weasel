@@ -110,7 +110,7 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
       // not to the surface that built the layer.
       const sources = previewSourcesFrom(data);
       const sc = sceneRef.current;
-      const roots = resolveShownPreviews(sources, sc);
+      const roots = resolveShownPreviews(sources, sc, slot.sourceToPose ?? slot.toPose);
       if (roots.length === 0) return [];
 
       // A root's containers are read as previewed too, where one is.

@@ -15,7 +15,7 @@ import type { Node, Scene } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
-import type { SceneSlotConfig, WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
+import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
 import { composedCopies, contentUnderCopies, type CopyLevel } from '../bounds/copiesAbove';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
@@ -107,11 +107,11 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
  *  first asked, since few ghosts have a container above them that draws copies. */
 export function slotDrawnPoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-  slot: Pick<SceneSlotConfig<Node<TData, TLayer, TPose>, TPose>, 'drawnPose'>,
+  slot: Pick<WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>, 'drawnPose' | 'toPose' | 'sourceToPose'>,
 ): (node: Node<TData, TLayer, TPose>) => TPose {
   let painted: ReturnType<typeof scenePaintedPoseOf<TData, TLayer, TPose>> | undefined;
   return (node) => {
-    const pose = (painted ??= scenePaintedPoseOf(scene))(node);
+    const pose = (painted ??= scenePaintedPoseOf(scene, slot.sourceToPose ?? slot.toPose))(node);
     return slot.drawnPose ? slot.drawnPose(node, pose) : pose;
   };
 }

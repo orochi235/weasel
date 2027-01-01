@@ -74,7 +74,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
   const drawnAt = drawnPoseOf(scene);
   return {
     ...slot,
-    ...(slot.toPose ? { toPose: sceneShownToPose(scene, slot.toPose) } : {}),
+    ...(slot.toPose ? { toPose: sceneShownToPose(scene, slot.toPose), sourceToPose: slot.toPose } : {}),
     ...(slot.paintBounds
       ? {
           paintBounds: sceneCullPaintBounds(scene, slot.paintBounds, shown, slot.toPose),

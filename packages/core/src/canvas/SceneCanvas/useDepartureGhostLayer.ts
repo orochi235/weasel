@@ -12,7 +12,7 @@ import type { RenderLayer } from 'core/layers/render';
 import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/posing/composePose';
 import { scrolledFrames, viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
-import { definesFrame, effectivePose } from 'core/scene/posing/effectivePose';
+import { definesFrame } from 'core/scene/posing/effectivePose';
 import { hiddenAtOrAbove } from 'core/scene/nodeState/nodeGates';
 import { sceneAncestors } from 'core/scene/nodeFields/inheritedPaint';
 import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeState/nodeAsShown';
@@ -21,6 +21,7 @@ import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Departures } from '../../animation/departures';
 import { ownCopiesOf } from '../bounds/copiesAbove';
 import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underDepartureLevels, type DepartureLevel, type GhostNode } from '../previews/ghostTree';
+import { shownLocalPoseOf } from '../nodeDraw/derivedPath';
 import { ownClipOf } from '../nodeDraw/ownClip';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
@@ -47,9 +48,10 @@ function heldUnder<TData, TLayer extends string, TPose>(
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   let frame: TPose | null = null;
   if (composesFrames(scene.composition)) {
+    const localPoseOf = shownLocalPoseOf(scene, slot.sourceToPose ?? slot.toPose);
     const frames = viewPoseAdapter(scene, {
       getParent: (id: string) => scene.get(id as NodeId)?.parent ?? null,
-      getPose: (id: string) => effectivePose(scene, scene.get(id as NodeId)!),
+      getPose: (id: string) => localPoseOf(scene.get(id as NodeId)!),
       definesFrame: (id: string) => definesFrame(scene.get(id as NodeId)!),
     } as PoseAdapter<TPose>);
     const frameId = frameAtOrAbove(frames, parent);
@@ -96,10 +98,11 @@ function heldThrough<TData, TLayer extends string, TPose>(
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   type N = Node<TData, TLayer, TPose>;
   const chain: { node: N; pose: TPose; scroll: RemovedNode<TPose, N>['scroll']; path?: Path }[] = [];
+  const localPoseOf = shownLocalPoseOf(scene, slot?.sourceToPose ?? slot?.toPose);
   for (let id = parent; id !== null;) {
     const removed = gone.get(id);
     const live = scene.get(id);
-    if (live) chain.push({ node: nodeAsShown(scene.overrides, live), pose: effectivePose(scene, live), scroll: scene.scroll?.get(id) });
+    if (live) chain.push({ node: nodeAsShown(scene.overrides, live), pose: localPoseOf(live), scroll: scene.scroll?.get(id) });
     else if (removed) chain.push({ node: shownAsRemoved(removed) as N, pose: removed.pose, scroll: removed.scroll, path: removed.path });
     const node: N | undefined = live ?? removed?.node;
     id = node?.parent ?? null;

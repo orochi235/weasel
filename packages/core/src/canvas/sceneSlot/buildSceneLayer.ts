@@ -126,6 +126,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
  *  `rect` (screen pixels) by `paintBounds`, for the cull to skip them unwalked. `coarser` lets
  *  boxes taken at a coarser zoom answer, as for a tile bake. */
 export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends SceneSlotConfig<TNode, TPose> {
+  /** The slot's pose converter before the scene supplies shown poses. */
+  sourceToPose?: (node: TNode) => TPose;
   subtreeCull?: (rect: Rect, opts?: { coarser?: boolean }) => SubtreeCullFor | undefined;
   /** What this view drew each node as last frame, which its picking reads too. Absent, each frame
    *  picks rungs afresh, with no hysteresis. */

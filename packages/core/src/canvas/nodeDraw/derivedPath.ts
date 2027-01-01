@@ -49,7 +49,7 @@ export function sceneShownToPose<TData, TLayer extends string, TPose>(
 }
 
 /** `(node) => the pose it is shown at in its own frame`: its `toPose` answer, else the scene's effective pose. */
-function shownLocalPoseOf<TData, TLayer extends string, TPose>(
+export function shownLocalPoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: ToPose<TData, TLayer, TPose>,
 ): ToPose<TData, TLayer, TPose> {
