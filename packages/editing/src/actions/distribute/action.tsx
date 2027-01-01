@@ -1,6 +1,6 @@
 import type { IconRef } from '@weasel-js/icons';
 import type { OperandsDep, Scene, Op } from '@weasel-js/core';
-import { drawnBoxes, scenePoseFrame, moveEachOps, independentItems, withoutPageStructure } from '@weasel-js/core';
+import { drawnBoxes, scenePoseFrame, moveEachOps, independentItems, withoutPageStructure, planeOf, rectFromPlane } from '@weasel-js/core';
 import type { DistributeAxis, DistributeMode } from './distribute';
 import { planDistribute } from './plan';
 import type { Action, ActionDeps } from '@weasel-js/routing';
@@ -44,13 +44,16 @@ function distributeOps(
 
   const items = ids.map((id) => {
     const pose = frame.world(id);
-    return { id, pose, b: boxes.aabb(id, pose) };
+    const box = boxes.aabb(id, pose);
+    const node = scene.get(id);
+    const plane = node && planeOf(deps.view, node.layer, scene.layers);
+    return { id, b: plane ? rectFromPlane(plane, box) : box };
   });
   const targets = planDistribute(items.map((it) => it.b), axis, mode);
 
   const moves = items.map((it, i) => {
     const delta = targets[i] - (axis === 'x' ? it.b.x : it.b.y);
-    return { ids: [it.id], dx: axis === 'x' ? delta : 0, dy: axis === 'y' ? delta : 0 };
+    return { ids: [it.id], space: 'camera' as const, dx: axis === 'x' ? delta : 0, dy: axis === 'y' ? delta : 0 };
   });
   return moveEachOps(scene, moves, deps, 'Distribute');
 }

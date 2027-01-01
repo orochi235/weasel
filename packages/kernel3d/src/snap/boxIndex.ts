@@ -96,6 +96,7 @@ export function snapBoxes<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
   exclude: readonly string[],
   near: readonly BoxN[],
+  drawnAs?: (id: string) => string | null,
 ): Aabb[] {
   const excluded = excludedOf(world, exclude);
   const draws = drawsItself(world.scene);
@@ -105,7 +106,7 @@ export function snapBoxes<TData, TLayer extends string>(
     const boxOf = worldBoxes(world, 'document');
     const out: Aabb[] = [];
     for (const node of nodesOf(world)) {
-      const box = !excluded.has(node.id) && draws(node) ? boxOf(node) : null;
+      const box = !excluded.has(node.id) && drawnAs?.(node.id) !== null && draws(node) ? boxOf(node) : null;
       if (box && (!testable || !boxIndexable(box) || near.some((q) => meets(box, q)))) out.push(box);
     }
     return out;
@@ -115,7 +116,7 @@ export function snapBoxes<TData, TLayer extends string>(
   const out: Aabb[] = [];
   for (const i of [...found].sort((a, b) => a - b)) {
     const node = world.scene.get(index.ids[i]!);
-    if (node && !excluded.has(node.id) && draws(node)) out.push(index.boxes[i]!);
+    if (node && !excluded.has(node.id) && drawnAs?.(node.id) !== null && draws(node)) out.push(index.boxes[i]!);
   }
   return out;
 }

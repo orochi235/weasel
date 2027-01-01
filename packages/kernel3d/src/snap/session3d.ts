@@ -1,4 +1,4 @@
-import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
+import { createSnapDetail, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
 import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
   add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
@@ -7,20 +7,21 @@ import { cameraBasis, unitUpFor } from '../orbit/camera';
 import { groundAxes } from '../world/ground';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../projection/project';
 import { inDepth } from '../projection/screen';
-import { dragOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from '../projection/screenPose';
+import { dragOnLevel, heldInReach, levelAnchor, type LevelDrag } from '../projection/screenPose';
 import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world/world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
 import { createSnapReach3d, type Lens3d } from './reach3d';
-import type { Point } from '@weasel-js/geom';
+import { lerp, type Point } from '@weasel-js/geom';
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
 /** What a 3D session runs on. */
 export interface Session3dInputs<TData, TLayer extends string> {
   req: SnapBegin;
+  layerIsPainted?: SnapBegin['layerIsPainted'];
   world: World3d<TData, TLayer>;
   /** In source order: earlier wins a full tie. */
   sources: readonly SnapSource<Vec3>[];
@@ -94,9 +95,11 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const probes = frame.probes(anchor);
       const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
       const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
+      const inputAt = tuple(anchor);
       const resolve = (kept: readonly GatheredCandidate<Vec3>[]) => resolveSnap({
         probes: at,
         input,
+        inputAt,
         delta0: tuple(delta0),
         candidates: kept,
         toScreen: (w) => {
@@ -111,15 +114,14 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       let met: readonly { probe: string; locus: Flat }[] = [];
       let marks: Parameters<typeof out.write>[0] = [];
       if (!mods.suspend) {
-        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, drag.reach === Infinity), resolve, vec3Of);
-        const snapped = vec3Of(res.delta);
-        // A target past what the camera draws takes nothing there.
-        if (inReach(vp, drag, snapped)) {
-          delta = snapped;
-          held = res.members.length > 0;
+        const depth = snapDepthOf(vp, drag, lens);
+        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, depth), resolve, vec3Of);
+        if (res.members.length > 0) {
+          delta = vec3Of(res.delta);
+          held = true;
           met = res.members;
-          marks = resolvedSnapMarks(res.satisfied, delta);
         }
+        marks = resolvedSnapMarks(res.satisfied, delta);
       }
       out.write(marks, held);
       const landed = projectPoint(add(anchor, delta), vp);
@@ -226,30 +228,57 @@ function facingAlong(sight: Vec3, along: Vec3): Vec3 | null {
 /** What sources are told of the nodes the gesture's view shows. */
 type Offering = Pick<SnapCollect<Vec3>, 'exclude' | 'drawnAs' | 'drawnGeneration'>;
 
+let nextOfferingGeneration = 0;
+
 /** The nodes that offer nothing, read each frame: what the gesture moves, and what its view does not draw as itself. The
  *  same list while neither changes, so what is worked out from it can be kept. */
-function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Session3dInputs<TData, TLayer>): () => Offering {
+function offeringOf<TData, TLayer extends string>({ req, world, viewId, layerIsPainted }: Session3dInputs<TData, TLayer>): () => Offering {
   const own = req.exclude ?? req.ids ?? [];
-  let last: { lod: LodState; generation: number | undefined; offering: Offering } | null = null;
+  const visibility = layerIsPainted
+    ? createSnapDetail({ scene: world.scene as never, lod: () => lodStateOf(world, viewId), layerIsPainted })
+    : undefined;
+  let last: { lod: LodState; generation: number | undefined; version: number; visibility: number | undefined; offering: Offering } | null = null;
   return () => {
     const lod = lodStateOf(world, viewId);
-    if (!lod) return { exclude: own };
+    const detail = visibility?.();
+    if (!lod) return { exclude: own, ...detail };
     const generation = lod.generation?.();
-    if (last?.lod === lod && generation !== undefined && last.generation === generation) return last.offering;
+    const version = world.scene.getVersion();
+    const sameLod = last?.lod === lod && generation !== undefined && last.generation === generation;
+    const sameVisibility = last?.visibility === detail?.drawnGeneration;
+    if (sameLod && sameVisibility && last?.version === version) return last.offering;
     const folded = Array.from(foldedIn(world.scene, lod), ([id]) => id);
+    const previous = last?.offering.exclude;
+    const sameExcluded = previous?.length === own.length + folded.length
+      && folded.every((id, i) => id === previous[own.length + i]);
     const offering: Offering = {
-      exclude: folded.length > 0 ? [...own, ...folded] : own,
-      drawnAs: drawnAsIn(world.scene as never, lod), drawnGeneration: generation ?? NaN,
+      exclude: sameExcluded ? previous : folded.length > 0 ? [...own, ...folded] : own,
+      drawnAs: detail?.drawnAs ?? drawnAsIn(world.scene as never, lod),
+      drawnGeneration: generation === undefined ? NaN : sameLod && sameExcluded && sameVisibility ? last!.offering.drawnGeneration! : ++nextOfferingGeneration,
     };
-    last = { lod, generation, offering };
+    last = { lod, generation, version, visibility: detail?.drawnGeneration, offering };
     return offering;
   };
+}
+
+/** The same depth interval the level drag uses, including a drag that began beyond the far plane. */
+function snapDepthOf(vp: Viewport3d, drag: LevelDrag, lens: Lens3d): (probe: Vec3, delta: Vec3) => boolean {
+  const { eye, forward } = cameraBasis(vp.camera, vp.up);
+  const { near, far } = vp.camera;
+  const limit = lerp(near, far, drag.reach) * (1 + 1e-9);
+  const inDragDepth = (at: Vec3): boolean => {
+    const depth = dot(sub(at, eye), forward);
+    return depth >= near && depth <= limit;
+  };
+  const inProbeDepth = drag.reach > 1 && Number.isFinite(drag.reach)
+    ? inDragDepth : (at: Vec3) => inDepth(transformPoint4(lens.viewProjection, at));
+  return (probe, delta) => inDragDepth(add(drag.from, delta)) && inProbeDepth(add(probe, delta));
 }
 
 /** What `sources` offer around where the input holds the move, `held`, as the resolver measures reach from there. */
 function candidatesOf<TData, TLayer extends string>(
   inputs: Session3dInputs<TData, TLayer>, offering: Offering, sources: readonly SnapSource<Vec3>[], probes: readonly SnapProbeAt<Vec3>[],
-  held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, clip: boolean,
+  held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, depth: (probe: Vec3, delta: Vec3) => boolean,
 ): GatheredCandidate<Vec3>[] {
   const { req } = inputs;
   const shifted = probes.map((q) => ({ ...q, at: add(q.at, held) }));
@@ -262,15 +291,11 @@ function candidatesOf<TData, TLayer extends string>(
     ...createSnapReach3d(lens, dirs, reachPx),
   }), { toVec: tuple, reachPx: inputs.reachPx, ...(origin ? { origin } : {}) });
   const probeAt = new Map(probes.map((q) => [q.id, q.at]));
-  const kept = found.filter((c) => c.required || !parallel(c.locus, input));
-  // A level move's reach already lets go what lies past the far plane, measured as `translate` measures it.
-  if (!clip) return kept;
-  return kept.map((c) => (c.required ? c : {
-    ...c,
-    // `toScreen` still measures past the far plane, so a target the camera clips is let go here.
-    holds: (delta) => c.holds?.(delta) !== false
-      && inDepth(transformPoint4(lens.viewProjection, add(probeAt.get(c.probe)!, delta))),
-  }));
+  return found.filter((c) => c.required || !parallel(c.locus, input)).map((c) => {
+    if (c.required) return c;
+    const probe = probeAt.get(c.probe)!;
+    return { ...c, holds: (delta) => c.holds?.(delta) !== false && depth(probe, delta) };
+  });
 }
 
 /** Whether `locus` is a plane every direction of `input` runs along: the

@@ -12937,3 +12937,23 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   a conservative bound for the pick index to prune it. Without one, exact picking tests the node at the current zoom.
   World-sized text can declare a world box. Unclipped screen-sized text can reflow with scale and uses the exact query
   (`core.canvas.pickIndex` D1).
+## 3D snap input projection
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): A constrained 3D move measures its free landing at the
+  drag anchor's screen projection. Geometry targets are measured at their respective probes.
+
+## Arrangement references across parallax layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): Align, distribute, and flip measure arrangement in camera
+  world. Literal spatial references, the pointer, and clicks are camera-world coordinates, including when all
+  selected nodes draw on one parallax plane.
+
+## Snap visibility in a view
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): A view offers snaps only from layers it paints. A node on
+  an unpainted layer does not suppress its children on painted layers, and visibility changes apply during a gesture.
+
+## Starts during hosted animator disposal cleanup
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): The microtask that cleans up a disposed hosted animator
+  refuses animation starts with already-ended handles and emits no start or cancel event for those handles.

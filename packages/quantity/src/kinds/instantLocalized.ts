@@ -15,6 +15,7 @@ export interface InstantReading {
 
 /** The date fields a text shows. */
 interface ShownDate {
+  era: number | undefined;
   year: number | undefined;
   month: number | undefined;
   day: number | undefined;
@@ -61,9 +62,10 @@ function weekdayReadings(shown: Captured, shape: Shape): (readonly number[] | un
 function shownDates(shown: Captured, shape: Shape, origin: WallTime): ShownDate[] {
   const number = shown.numbers.get('month');
   const months = number === undefined ? sensesOf('month', shown, shape) ?? [undefined] : [number];
-  const year = yearOf(shown.numbers.get('year'), sensesOf('era', shown, shape)?.[0], shape, origin);
+  const era = sensesOf('era', shown, shape)?.[0];
+  const year = yearOf(shown.numbers.get('year'), era, shape, origin);
   const day = shown.numbers.get('day');
-  return months.flatMap((month) => weekdayReadings(shown, shape).map((weekdays) => ({ year, month, day, weekdays })));
+  return months.flatMap((month) => weekdayReadings(shown, shape).map((weekdays) => ({ era, year, month, day, weekdays })));
 }
 
 /** {@link shownDates} in a calendar other than the Gregorian, as the runs of days each can fall on. */
@@ -78,7 +80,7 @@ function* onWeekdays(days: Iterable<GregorianDate>, weekdays: readonly number[] 
 }
 
 function yearOf(shown: number | undefined, era: number | undefined, shape: Shape, origin: WallTime): number | undefined {
-  if (shown === undefined) return era === undefined || (era === 0) === (origin.year <= 0) ? undefined : era;
+  if (shown === undefined) return undefined;
   const year = shape.twoDigitYear ? nearestCentury(shown, new Date().getUTCFullYear()) : shown;
   // A two-digit year is one near now, which leaves no era to take from the origin.
   const bc = era === undefined ? origin.year <= 0 && !shape.twoDigitYear : era === 0;
@@ -95,6 +97,7 @@ function instantsOn(days: Iterable<GregorianDate>, shown: Captured, shape: Shape
   const times = shownTimes(shown);
   const hourShown = shown.numbers.has('hour');
   const at = shown.numbers.has('second') ? instantsInZone : instantsFrom;
+  const lastMinute = hourShown && !shown.numbers.has('minute') ? 59 : 0;
   const zoneName = shown.words.get('timeZoneName');
   // Another date can only help where a clock change skips the time, or where the zone's name turns within a month.
   let tries = zoneName === undefined ? 8 : 64;
@@ -104,7 +107,10 @@ function instantsOn(days: Iterable<GregorianDate>, shown: Captured, shape: Shape
     for (const time of times) {
       const instants = at({ ...day, ...time }, timeZone);
       if (!hourShown) instants.sort((a, b) => a - b);
-      const hit = instants.find((ms) => shape.writes(ms, shown));
+      let hit = instants.find((ms) => shape.writes(ms, shown));
+      for (let minute = 1; hit === undefined && minute <= lastMinute; minute++) {
+        hit = instantsInZone({ ...day, ...time, minute }, timeZone).find((ms) => shape.writes(ms, shown));
+      }
       if (hit === undefined) continue;
       if (!hourShown) return [hit];
       hits.push(hit);
@@ -155,8 +161,14 @@ const PAST_YEARS = 300_000;
 /** Every date fitting `shown` in the months `allows` lets through: from the origin's date, moved to the fields shown,
  *  forward and then back. */
 function* datesFrom(shown: ShownDate, origin: WallTime, allows: (at: YearMonth) => boolean): Generator<YearMonth & { day: number }> {
-  const start = { year: shown.year ?? origin.year, month: shown.month ?? origin.month };
-  const [first, last] = shown.year === undefined ? yearsTried(origin.year) : [shown.year, shown.year];
+  let [first, last] = shown.year === undefined ? yearsTried(origin.year) : [shown.year, shown.year];
+  if (shown.year === undefined && shown.era === 0) {
+    last = Math.min(last, 0);
+    first = Math.min(first, last - YEARS_AHEAD);
+  } else if (shown.year === undefined && shown.era === 1) {
+    first = Math.max(first, 1);
+  }
+  const start = { year: shown.year ?? Math.max(first, Math.min(last, origin.year)), month: shown.month ?? origin.month };
   for (const step of [1, -1]) {
     let { year, month } = start;
     while (year >= first && year <= last && Math.abs(year) < PAST_YEARS) {

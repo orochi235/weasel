@@ -48,10 +48,10 @@ export function useViewOwnDeps(
 }
 
 /** `snapDepIn` for `viewId`, answering one object for as long as it is asked about one surface's dep. */
-function snapsIn(viewId: string): (surface: SnapDep) => SnapDep {
+function snapsIn(viewId: string, layerIsPainted: ViewRegistration['layerIsPainted']): (surface: SnapDep) => SnapDep {
   let last: { surface: SnapDep; snap: SnapDep } | null = null;
   return (surface) => {
-    if (last?.surface !== surface) last = { surface, snap: snapDepIn(surface, viewId) };
+    if (last?.surface !== surface) last = { surface, snap: snapDepIn(surface, viewId, layerIsPainted) };
     return last.snap;
   };
 }
@@ -62,13 +62,14 @@ function snapsIn(viewId: string): (surface: SnapDep) => SnapDep {
  * it wraps changes.
  */
 export function useViewDispatchDeps(
-  { viewId, dispatcher, classifyTarget, getDebug, brought, own: { viewApi, ingestionApi }, projected, depRegistryRef }: {
+  { viewId, dispatcher, classifyTarget, getDebug, brought, own: { viewApi, ingestionApi }, layerIsPainted, projected, depRegistryRef }: {
     viewId: string;
     dispatcher: Dispatcher;
     classifyTarget: Parameters<typeof hitAtOf>[0];
     getDebug?: () => DepSchema['debug'] | undefined;
     brought: () => Partial<DepSchema> | undefined;
     own: ReturnType<typeof useViewOwnDeps>;
+    layerIsPainted: ViewRegistration['layerIsPainted'];
     /** What this view answers through its own camera and layer gate, which deps the view brings replace: a 3D
      *  host's projection wins. */
     projected: Pick<DepSchema, 'nodeAtPoint' | 'worldToClient' | 'colorAt'>;
@@ -85,11 +86,11 @@ export function useViewDispatchDeps(
       // An Escape here cancels what is in flight here.
       dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) },
     };
-    const snapOf = snapsIn(viewId);
+    const snapOf = snapsIn(viewId, layerIsPainted);
     return () => {
       const surface = depRegistryRef.current?.get('snap');
       const debug = getDebug?.();
       return { ...(surface ? { snap: snapOf(surface) } : {}), nodeAtPoint, worldToClient, ...(colorAt ? { colorAt } : {}), ...(debug ? { debug } : {}), ...broughtRef.current(), ...own };
     };
-  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, nodeAtPoint, worldToClient, colorAt, broughtRef, depRegistryRef, getDebug]);
+  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, layerIsPainted, nodeAtPoint, worldToClient, colorAt, broughtRef, depRegistryRef, getDebug]);
 }

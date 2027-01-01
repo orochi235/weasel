@@ -198,6 +198,7 @@ export { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM } from '../core/viewport/zoomBounds'
 export { clampShapeGenerator, isShapeGenerator, regenerateShape, settleShapeGenerator, shapeGeneratorOf, shapeGeneratorPath, withoutShapeGenerator } from '../domains/paths/shapeGenerator';
 export type { GeneratedShape, PolygonGenerator, ShapeGenerator, StarGenerator } from '../domains/paths/shapeGenerator';
 export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope';
+export { createSnapDetail } from '../domains/snap/detail';
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';

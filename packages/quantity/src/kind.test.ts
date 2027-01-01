@@ -20,6 +20,16 @@ describe('intlParts', () => {
   it('keeps a scientific exponent in the number run', () => {
     expect(intlParts(0.001, 'en-US', { notation: 'scientific' })).toEqual([{ type: 'number', value: `1E${MINUS_SIGN}3` }]);
   });
+
+  it('keeps internal bidi marks in the number and leaves affix marks separate', () => {
+    const locale = 'ar-EG';
+    const scientific = intlParts(0.01, locale, { notation: 'scientific' });
+    expect(scientific).toEqual([{ type: 'number', value: `١أس\u061c${MINUS_SIGN}٢` }]);
+    const percent = intlParts(0.01, locale, { style: 'percent' });
+    expect(percent.map(({ type }) => type)).toEqual(['number', 'percentSign', 'literal']);
+    const currency = intlParts(1, locale, { style: 'currency', currency: 'EGP' });
+    expect(currency.map(({ type }) => type)).toEqual(['literal', 'number', 'literal', 'currency', 'literal']);
+  });
 });
 
 describe('plural', () => {

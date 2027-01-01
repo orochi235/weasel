@@ -1,6 +1,7 @@
+import { textOf } from './kind';
 import { compact, decimal } from './kinds/plain';
 import { remembered } from './memo';
-import { displayKindRegistry, parseAs, present } from './present';
+import { displayKindRegistry, parseAs, partsOf } from './present';
 import type { Display } from './quantity';
 
 /** Numbers that exercise every mark a locale writes: a sign, groups, a decimal, and a magnitude suffix. */
@@ -72,8 +73,8 @@ function roundTrips(locale: string): boolean {
     Intl.getCanonicalLocales(locale);
     return PROBE_DISPLAYS.every((d) =>
       PROBES.every((v) => {
-        const text = present(v, d, { locale }).text;
-        return parseAs(text, d, { locale }) === parseAs(present(v, d, { locale: 'en-US' }).text, d, { locale: 'en-US' });
+        const text = textOf(partsOf(v, d, { locale }));
+        return parseAs(text, d, { locale }) === parseAs(textOf(partsOf(v, d, { locale: 'en-US' })), d, { locale: 'en-US' });
       }),
     );
   } catch {

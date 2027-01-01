@@ -3,7 +3,7 @@ import type { Unit } from '../units';
 import { speakAs } from './measure';
 import { decimalDigits } from '../places';
 import { msPer, timeUnitMs, timeUnitNames } from './time';
-import { catalogUnit, unitNamed, unitTexts } from '../catalog';
+import { unitNamed, unitRegistry } from '../catalog';
 import { decimalOf, escapeClass, finiteOrNaN, latinDigits, longestNamed, MINUS_SIGN, parseNumberIn } from '../number';
 
 /**
@@ -69,9 +69,9 @@ export const durationKind: DisplayKind<DurationDisplay> = {
     const parts: Part[] = c.negative ? [{ type: 'sign', value: '−' }] : [];
     if (d.style === 'units') {
       const terms: Part[][] = [];
-      if (h > 0n) terms.push([{ type: 'hours', value: String(h) }, { type: 'unit', value: 'h' }]);
-      if (m > 0n) terms.push([{ type: 'minutes', value: String(m) }, { type: 'unit', value: 'm' }]);
-      if (hasSeconds(c) || terms.length === 0) terms.push([{ type: 'seconds', value: sec }, { type: 'unit', value: 's' }]);
+      if (h > 0n) terms.push([{ type: 'hours', value: String(h) }, { type: 'unit', value: 'h', unit: 'hour' }]);
+      if (m > 0n) terms.push([{ type: 'minutes', value: String(m) }, { type: 'unit', value: 'm', unit: 'minute' }]);
+      if (hasSeconds(c) || terms.length === 0) terms.push([{ type: 'seconds', value: sec }, { type: 'unit', value: 's', unit: 'second' }]);
       terms.forEach((t, i) => parts.push(...(i > 0 ? [{ type: 'literal', value: ' ' }] : []), ...t));
       return parts;
     }
@@ -133,14 +133,12 @@ type DurationTerm = readonly [name: string, ms: number];
  * to the meter, is never expanded.
  */
 function durationTerms(): DurationTerm[] {
-  const terms = new Map<string, number>();
-  for (const name of timeUnitNames()) {
-    const ms = timeUnitMs(name)!;
-    const u = catalogUnit(name);
-    const texts = u !== undefined && timeUnitMs(u.name) === ms ? unitTexts(name) : [name];
-    for (const t of texts) if (!terms.has(t)) terms.set(t, ms);
+  const terms = new Map(timeUnitNames().map((name) => [name, timeUnitMs(name)!]));
+  terms.set('m', 60_000);
+  for (const { key, value } of unitRegistry.entries()) {
+    const ms = timeUnitMs(value.name);
+    if (ms !== undefined && !terms.has(key)) terms.set(key, ms);
   }
-  if (!terms.has('m')) terms.set('m', 60_000);
   return [...terms].sort(([a], [b]) => b.length - a.length);
 }
 

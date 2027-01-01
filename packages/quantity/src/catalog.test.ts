@@ -219,3 +219,18 @@ describe('registerUnit', () => {
     }
   });
 });
+
+it('advertises only aliases that still read as the displayed unit', () => {
+  const options = { compact: true };
+  const original = unitSymbol('foot', options);
+  expect(original.aliases).toContain("'");
+  const release = registerUnit({ name: 'survey-foot', symbol: 'sft', compact: "'" });
+  try {
+    const form = unitSymbol('foot', options);
+    expect(form.aliases).toEqual(original.aliases.filter((alias) => alias !== "'"));
+    expect(unitSymbol('foot', options)).toBe(form);
+  } finally {
+    release();
+  }
+  expect(unitSymbol('foot', options)).toBe(original);
+});

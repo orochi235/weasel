@@ -179,7 +179,7 @@ export function scaleEdges(
     if (locked[i]) lockedSpan += len;
     else { freeSpan += len; freeCount++; }
   }
-  const free = total - lockedSpan;
+  const free = Math.max(0, total - lockedSpan);
   const scaled = (i: number): number => {
     const len = edges[i + 1] - edges[i];
     if (locked[i]) return len;

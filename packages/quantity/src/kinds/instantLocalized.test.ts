@@ -27,6 +27,34 @@ describe('an instant read in its locale\'s own form', () => {
     expect(read('Oct 25, 2026, 2:30 AM', medium, 'Europe/Berlin')).toBe('2026-10-25T00:30Z');
   });
 
+  it('finds a leap day in a named era without a year', () => {
+    const fields: Fields = { era: 'short', month: 'long', day: 'numeric' };
+    expect(read('February 29 AD', fields, 'UTC', Date.UTC(-1, 0, 1))).toBe('0004-02-29T00:00Z');
+    expect(read('February 29 BC', fields, 'UTC', Date.UTC(2026, 0, 1))).toBe('0000-02-29T00:00Z');
+  });
+
+  it('reads an hour with no minute when a clock change skips its start', () => {
+    const fields: Fields = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', hourCycle: 'h23', second: 'numeric' };
+    const timeZone = 'Australia/Lord_Howe';
+    const display = instant({ fields, timeZone });
+    const text = present(tag(Date.parse('2026-10-03T15:45:10Z'), display, 'ms'), undefined, en).text;
+    expect(read(text, fields, timeZone)).toBe('2026-10-03T15:30:10.000Z');
+  });
+
+  it('reads the displayed flexible day period when the minute is omitted', () => {
+    const display = instant({ timeZone: 'UTC', fields: { hour: 'numeric', hour12: true, dayPeriod: 'long' } });
+    const text = present(tag(Date.UTC(1970, 0, 1, 12, 30), display, 'ms'), undefined, en).text;
+    const value = parseAs(text, display, en);
+    expect(present(tag(value, display, 'ms'), undefined, en).text).toBe(text);
+  });
+
+  it('rejects excess nonzero fraction digits in localized text', () => {
+    const display = instant({ timeZone: 'UTC', fields: { second: 'numeric', fractionalSecondDigits: 3 } });
+    const text = present(tag(123, display, 'ms'), undefined, en).text;
+    expect(parseAs(text.replace('123', '1239'), display, en)).toBeNaN();
+    expect(parseAs(text.replace('123', '1230'), display, en)).toBe(123);
+  });
+
   it('holds only an hour the clock has', () => {
     expect(read('Nov 26, 2026, 02:32 pm', medium)).toBe('2026-11-26T14:32Z');
     expect(read('Nov 26, 2026, 12:32 AM', medium)).toBe('2026-11-26T00:32Z');
@@ -164,10 +192,30 @@ describe('an instant written in a calendar other than the Gregorian', () => {
     expect(readIn(locale, text, fields)).toBeNaN();
   });
 
+  it('resolves two-digit Japanese years in their own era', () => {
+    const fields: Fields = { year: '2-digit', month: 'numeric', day: 'numeric' };
+    const display = instant({ fields, timeZone: 'UTC' });
+    const options = { locale: 'ja-JP-u-ca-japanese', unit: 'ms' };
+    for (const value of [Date.UTC(1989, 0, 7), Date.UTC(2026, 0, 1)]) {
+      const text = present(tag(value, display, 'ms'), undefined, options).text;
+      expect(parseAs(text, display, options), text).toBe(value);
+    }
+  });
+
+  it('reads back historical dates across Japanese eras', () => {
+    const display = instant({ fields: { dateStyle: 'long' }, timeZone: 'UTC' });
+    const options = { locale: 'ja-JP-u-ca-japanese', unit: 'ms' };
+    for (const date of ['1510-07-01', '1653-07-01', '1795-07-01', '1864-07-01', '1865-06-01']) {
+      const value = Date.parse(date);
+      const text = present(tag(value, display, 'ms'), undefined, options).text;
+      expect(parseAs(text, display, options), text).toBe(value);
+    }
+  });
+
   it('reads a year close to the last a date reaches', () => {
     const numeric: Fields = { year: 'numeric', month: 'numeric', day: 'numeric' };
     const written = (ms: number): string => present(tag(ms, instant({ fields: numeric, timeZone: 'UTC' }), 'ms'), undefined, { locale: 'th-TH' }).text;
-    for (const day of [Date.UTC(275_760, 0, 5), Date.UTC(275_700, 5, 1)]) {
+    for (const day of [Date.UTC(275_760, 0, 5), Date.UTC(275_700, 5, 1), Date.UTC(275_760, 8, 13)]) {
       expect(new Date(readIn('th-TH', written(day), numeric)).getTime(), written(day)).toBe(day);
     }
   });
