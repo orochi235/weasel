@@ -7,7 +7,8 @@
 import { boxFrameOf, identity, invalidatePathCorners, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter, type PoseComposition } from '../posing/composeFrame';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
-import type { NodeId } from '../types';
+import type { InheritedPaint } from '../nodeFields/inheritedPaint';
+import type { DerivedDep, Node, NodeId } from '../types';
 
 /** The parts of a node the rebase reads. */
 interface FramedNode {
@@ -22,6 +23,56 @@ export interface DepCarry<TPose> {
   /** The affine taking a point in the dependency's frame to the reader's, by
    *  which its path is carried; `null` where the poses are not boxes. */
   by(): Affine | null;
+}
+
+/** A dependency read from another frame: its pose rebased, and its path and
+ *  children carried by the same frame change when asked for. `carry` is that
+ *  change, from the frame `dep.pose` is in to the one `pose` is. */
+export class RebasedDep<TPose> implements DerivedDep<TPose> {
+  readonly node: Node<unknown, string, TPose>;
+
+  constructor(
+    private readonly dep: DerivedDep<TPose>,
+    readonly pose: TPose,
+    private readonly carry: DepCarry<TPose>,
+  ) {
+    this.node = dep.node;
+  }
+
+  /** The dependency's children, which it hands in its own pose's frame, in this one's. */
+  get children(): readonly (DerivedDep<TPose> | undefined)[] | undefined {
+    const kids = this.dep.children;
+    if (kids === undefined) return undefined;
+    const { carry } = this;
+    return kids.map((kid) => (kid === undefined ? undefined : new RebasedDep(kid, carry.pose(kid.pose), carry)));
+  }
+
+  get scene(): object | undefined {
+    return this.dep.scene;
+  }
+
+  get worldPose(): TPose {
+    return this.dep.worldPose ?? this.dep.pose;
+  }
+
+  get layerVisible(): boolean | undefined {
+    return this.dep.layerVisible;
+  }
+
+  get worldToFrame(): Affine | null {
+    return this.dep.worldToFrame ?? null;
+  }
+
+  get path(): Path | null {
+    const path = this.dep.path;
+    if (path === null) return null;
+    const by = this.carry.by();
+    return by === null ? path : carryPathBy(path, by);
+  }
+
+  get inherited(): InheritedPaint | undefined {
+    return this.dep.inherited;
+  }
 }
 
 interface DependencyFrames<TPose> {
