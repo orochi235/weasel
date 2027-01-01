@@ -74,8 +74,8 @@ function flipOps(
 ): Op[] {
   const frame = scenePoseFrame(scene);
   // A key object stays put: it and any item whose flip would carry it are left as they are.
-  const selected = independentItems(scene, frame, withoutPageStructure(scene, selection.get()))
-    .filter((id) => !movesKey(scene, pivot, id));
+  const selected = independentItems(scene, frame, withoutPageStructure(scene, selection.get()), shapeSources)
+    .filter((id) => !movesKey(scene, pivot, id, shapeSources));
   if (selected.length === 0) return [];
   const boxes = boxesOver(frame);
 

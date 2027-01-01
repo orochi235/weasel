@@ -4,7 +4,7 @@ import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import type { RectPose } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 import { defaultCommitAdapter } from '../defaultCommitAdapter';
-import { shapeSources } from '../targets/selectionSubtree';
+import { independentItems, shapeSources } from '../targets/selectionSubtree';
 import { moveEachOps, moveNodesOps } from './moveNodes';
 import { scenePoseFrame } from './poseFrame';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -51,6 +51,20 @@ describe('moveEachOps', () => {
     const target = scene as unknown as AnyScene;
     expect(shapeSources(target, [label])).toEqual([label]);
     closeTo(after(target, [{ ids: [label], dx: 5, dy: 9 }], [label]), [[15, 29]]);
+  });
+
+  it('keeps a selected source outside a group that holds its dependent', () => {
+    const { scene, group } = nested();
+    const outside = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 200, y: 5, width: 2, height: 2 } });
+    scene.add({
+      kind: 'mark', layer: 'main', parent: group, data: {}, pose: { x: 0, y: 0, width: 1, height: 1 },
+      dependsOn: [outside], derivePose: (_node, deps) => deps[0]?.pose ?? null,
+    });
+    const frame = scenePoseFrame(scene);
+    for (const ids of [[group, outside], [outside, group]]) {
+      expect(independentItems(scene, frame, ids)).toEqual(ids);
+      expect(independentItems(scene, frame, ids, shapeSources)).toEqual(ids);
+    }
   });
 
   it('moves a node a zero-delta entry reaches by the later entry that moves it', () => {

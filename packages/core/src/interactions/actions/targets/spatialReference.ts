@@ -5,7 +5,7 @@ import type { PoseFrame } from '../transforms/poseFrame';
 import type { DrawnBoxes } from './drawnBoxes';
 import type { ImmediateParams } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
-import { reachedBy } from './selectionSubtree';
+import { moveSources, reachedBy } from './selectionSubtree';
 
 /**
  * A world-space place a selection transform lines up against — what align
@@ -63,12 +63,14 @@ export function resolveSpatialReference(
  * writes it or what its pose derives from. False for any reference other than `{ node }`. Align and flip leave
  * out every item this catches.
  */
-export function movesKey(scene: AnyScene, ref: SpatialReference | unknown, item: string): boolean {
+export function movesKey(
+  scene: AnyScene, ref: SpatialReference | unknown, item: string, expand: typeof moveSources = moveSources,
+): boolean {
   if (typeof ref !== 'object' || ref === null || !('node' in ref)) return false;
   const key = (ref as { node: NodeId }).node;
   if (scene.get(key) === undefined) return false;
   if (item === key) return true;
-  const reached = reachedBy(scene, item);
+  const reached = reachedBy(scene, item, expand);
   return reached.has(key) || [...drawnFrom(scene, key)].some((id) => id === item || reached.has(id));
 }
 
