@@ -11629,6 +11629,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   coordinate sample routed. Nested input is recorded only when this surface takes it. If the recorded view closed
   or was replaced, resolve the sample's client point again without a pointer pin (D89, D88, D96, D98, D94).
 
+- 2027-01-01 (the ruling's direction, scour fix 2660): both clicks in a double click must route to the same view
+  and dispatcher. Reusing a closed view's ID starts a fresh click sequence (D86).
+
 - 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
   as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
   An enclosing surface can take over after the halt expires (D87).

@@ -266,7 +266,7 @@ function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, 
 }
 
 interface SurfaceClicks {
-  clicks: ClickMemory;
+  clicks: ClickMemory<import('./dispatchCore').SavedRoute>;
   doubles: ReturnType<typeof nativeDoubleClicks>;
 }
 

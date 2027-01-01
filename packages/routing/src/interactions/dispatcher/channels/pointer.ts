@@ -12,7 +12,7 @@ import {
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, sameRoute, type PointerDispatchCore, type SavedRoute } from '../dispatchCore';
 import { pointerGestureId } from '../surface/gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
 import { pressOpens } from '../records/pressOpens';
@@ -35,7 +35,7 @@ export interface PointerInputOptions {
   onClick(): WorldObserver;
   onDoubleClick(): WorldObserver;
   /** Outlives this listener set: a re-bind between two clicks must not drop the double click. */
-  clicks: ClickMemory;
+  clicks: ClickMemory<SavedRoute>;
   recordPoint?: RecordInputPoint;
   released?: (() => void) | undefined;
   doubles?: ReturnType<typeof nativeDoubleClicks>;
@@ -175,6 +175,8 @@ function createRecognizer(
     tapPx: () => opts.kitSettings().get('gestures.tapPx'),
     dragPx: () => opts.kitSettings().get('gestures.dragPx'),
     clicks: opts.clicks,
+    clickPlace: core.saveRoute,
+    sameClickPlace: sameRoute,
     multitouch: opts.multitouch,
     observer: {
       click: (world) => { opts.onClick()?.(world, releaseView); },

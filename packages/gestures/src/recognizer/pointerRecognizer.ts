@@ -40,7 +40,7 @@ export interface RecognizerObserver extends ClickObserver {
 }
 
 /** What {@link createPointerRecognizer} needs from its host. */
-export interface PointerRecognizerOptions {
+export interface PointerRecognizerOptions<Place = unknown> {
   sink: RecognizerSink;
   clock: RecognizerClock;
   /**
@@ -64,7 +64,11 @@ export interface PointerRecognizerOptions {
   tapPx?: () => number | undefined;
   /** Travel in CSS px that makes a press a drag, read at each move. Default `DRAG_THRESHOLD_PX`. */
   dragPx?: () => number | undefined;
-  clicks?: ClickMemory;
+  clicks?: ClickMemory<Place>;
+  /** The host's route identity for a click, read before callbacks run. */
+  clickPlace?: () => Place;
+  /** Whether two click places refer to the same route. Defaults to identity. */
+  sameClickPlace?: (a: Place, b: Place) => boolean;
   observer?: RecognizerObserver;
   /**
    * Whether fingers held together make a multitouch gesture. Default true. False for a surface with none, such as a
@@ -228,7 +232,7 @@ function liftFinger(before: number, s: PointerSample, sink: RecognizerSink, touc
 }
 
 /** Build a recognizer holding no pointers. It touches no DOM: time and timers come from `opts.clock`. */
-export function createPointerRecognizer(opts: PointerRecognizerOptions): PointerRecognizer {
+export function createPointerRecognizer<Place = unknown>(opts: PointerRecognizerOptions<Place>): PointerRecognizer {
   const { sink, clock, observer = {}, toSurface = (p) => p, multitouch = true } = opts;
   const world = (s: PointerSample): Point | null => (opts.toWorld ? opts.toWorld(s.clientX, s.clientY) : { x: s.clientX, y: s.clientY });
   /** `s` where it maps, or where `rec` last did; null for an unheld pointer that maps to nothing. */
@@ -237,7 +241,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
     if (w) return { s, world: w };
     return rec ? { s: { ...s, clientX: rec.last.clientX, clientY: rec.last.clientY }, world: rec.last.world } : null;
   };
-  const clicks = opts.clicks ?? { last: null };
+  const clicks: ClickMemory<Place> = opts.clicks ?? { last: null };
   const held = new Map<number, Held>();
   const { longPressMs, tapPx, dragPx, doubleClick } = thresholdsOf(opts);
   const touches = createMultiTouchEpisode(tapPx);
@@ -361,7 +365,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       const up = {
         target: s.target, clientX: at.s.clientX, clientY: at.s.clientY, world: { x: at.world.x, y: at.world.y }, ...modifiersOf(s),
       };
-      return composeClick(rec.down, up, rec.pointerType, clicks, () => happenedAt(s), (ev) => sink.dispatch(ev), observer, doubleClick());
+      return composeClick(rec.down, up, rec.pointerType, clicks, () => happenedAt(s), (ev) => sink.dispatch(ev), observer, doubleClick(), opts.clickPlace?.(), opts.sameClickPlace);
     },
 
     cancel(pointerId) {
