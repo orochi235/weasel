@@ -103,7 +103,7 @@ function placeIn(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string,
 export function formLeaf(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, leaf: PrefLeaf): FormLeaf {
   const place = placeIn(store, places, path, leaf);
   const now: PrefReading = { value: store.get(path as never, place.read), origin: store.origin(path as never, place.read) };
-  const from = (places.selector !== undefined && place.split && getOwn(now.origin.at, places.selector)) || PREF_ELSE;
+  const from = (places.selector !== undefined && place.split ? getOwn(now.origin.at, places.selector) : undefined) ?? PREF_ELSE;
   const held = place.split ? heldAt(store, places, path, place, from) : {};
   // An option the leaf can hold nothing for has nothing to take away; a reset there would reach the one it reads.
   const isAtReset = !place.reset || held.held?.why === 'unlisted' || store.isAtReset(path, place.reset);

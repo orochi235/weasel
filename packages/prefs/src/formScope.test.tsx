@@ -351,3 +351,11 @@ it('keeps unsplit siblings when resetting a form on a missing option', () => {
   act(() => form().onReset(''));
   expect(store.get('plain')).toBe(7);
 });
+
+it('reports an empty option ID as the source of its stored value', () => {
+  const modeWithEmpty = { ...MODE, options: [...MODE.options, { value: '', label: 'None' }] };
+  const schema = gates({ mode: modeWithEmpty, max: numberOf({ scopes: [{ selector: 'mode' }] }) });
+  const { store } = make(schema, [['max', mode({ '': 17 }, 4)]]);
+  const { row } = bind({ store }, '', { selector: 'mode' });
+  expect(row()?.from).toBe('');
+});
