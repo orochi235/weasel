@@ -1,6 +1,6 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { realRect } from './blockFrame';
-import { frameBoundary, holdOverlayFrame, overlayFrameFor, targetInFrame } from './overlayFrame';
+import { boundaryInFrame, frameBoundary, holdOverlayFrame, overlayFrameFor, targetInFrame } from './overlayFrame';
 
 const hosts: Element[] = [];
 afterEach(() => {
@@ -53,4 +53,55 @@ it('keeps the frame inside an upright clip and around its rotated trigger', () =
   expect(rect.top).toBeGreaterThanOrEqual(0);
   expect(rect.bottom).toBeLessThanOrEqual(bounds.height);
   expect(bounds.width * bounds.height).toBeGreaterThan(30_000);
+});
+
+it('keeps the frame at the layout viewport and bounds placement by the panned visual viewport', () => {
+  vi.stubGlobal('visualViewport', { scale: 2, offsetLeft: 32, offsetTop: 20, width: 200, height: 160 });
+  try {
+    const host = attach('position: relative');
+    const trigger = attach('width: 20px; height: 20px', host);
+    const { client, bounds } = placement(host, trigger);
+    expect(client.width).toBe(document.documentElement.clientWidth);
+    expect(bounds.x).toBeCloseTo(32);
+    expect(bounds.y).toBeCloseTo(20);
+    expect(bounds.width).toBeCloseTo(200);
+    expect(bounds.height).toBeCloseTo(160);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(['hidden', 'visible'])('checks clipping by a transformed body with root overflow %s', (overflow) => {
+  const root = document.documentElement;
+  const body = document.body;
+  const previousRoot = root.style.cssText;
+  const previousBody = body.style.cssText;
+  try {
+    root.style.overflow = overflow;
+    body.style.cssText = 'height:100px!important; min-height:0!important; margin:0; transform:translateZ(0); overflow:hidden';
+    const trigger = attach('width:20px;height:20px');
+    const { bounds } = placement(body, trigger);
+    expect(bounds.height).toBeCloseTo(overflow === 'hidden' ? 100 : root.clientHeight);
+  } finally {
+    root.style.cssText = previousRoot;
+    body.style.cssText = previousBody;
+  }
+});
+
+it('encodes a fixed custom boundary for the absolute stand-in on a scrolled page', () => {
+  const root = document.documentElement;
+  const scroll = vi.spyOn(root, 'scrollTop', 'get').mockReturnValue(100);
+  const host = attach('position:relative');
+  const trigger = attach('position:fixed;top:60px;width:20px;height:20px', host);
+  const boundary = attach('position:fixed;top:60px;width:100px;height:120px');
+  const frame = overlayFrameFor(host)!;
+  const release = holdOverlayFrame(host, frame, boundary);
+  try {
+    const target = targetInFrame(trigger.getBoundingClientRect(), trigger, frame);
+    const standIn = boundaryInFrame(boundary, frame);
+    expect(standIn.getBoundingClientRect().top + 100).toBeCloseTo(target.top);
+  } finally {
+    release();
+    scroll.mockRestore();
+  }
 });
