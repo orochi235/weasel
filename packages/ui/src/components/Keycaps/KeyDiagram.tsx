@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { after, getOwn } from '@weasel-js/registry';
 import { detectPlatform, keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import type { ColorSource } from '@weasel-js/paint';
@@ -53,7 +53,11 @@ export interface KeyDiagramProps {
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 const asKey = (key: KeyboardKey) => (typeof key === 'string' ? { code: key } : key);
-const renders = (node: ReactNode) => node !== undefined && node !== null && typeof node !== 'boolean';
+const renders = (node: ReactNode): boolean => {
+  if (node == null || typeof node === 'boolean' || node === '') return false;
+  if (typeof node !== 'object' || isValidElement(node)) return true;
+  return Children.toArray(node).some((child) => child !== '');
+};
 /** What a mark prints under its key: its icon where the icon draws anything, else its caption. */
 const underOf = (mark: KeyMark | undefined): ReactNode =>
   mark && (renders(mark.icon) ? mark.icon : renders(mark.caption) ? mark.caption : undefined);
@@ -85,7 +89,16 @@ export function KeyDiagram({
   const tintCss = useTintColorCss();
   const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
   const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
-  const captioned = marks !== undefined && drawn.some((k) => underOf(getOwn(marks, k.code)) !== undefined);
+  const captions = useMemo(() => {
+    if (!marks) return undefined;
+    const captions = new Map<string, ReactNode>();
+    for (const [code, mark] of Object.entries(marks)) {
+      const under = underOf(mark);
+      if (under !== undefined) captions.set(code, under);
+    }
+    return captions;
+  }, [marks]);
+  const captioned = captions !== undefined && drawn.some((k) => captions.has(k.code));
 
   const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, id: string, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
@@ -96,7 +109,7 @@ export function KeyDiagram({
       ...(width !== undefined && { '--w': width }),
       ...(tint && { '--tint': tint }),
     } as CSSProperties;
-    const under = underOf(mark);
+    const under = captions?.get(key.code);
     const printed = keyLegendFromCode(key.code, legendOpts);
     return (
       <span

@@ -96,6 +96,13 @@ describe('KeyDiagram', () => {
     expect(slot(container, 'KeyA')!.textContent).toBe('Aturn');
   });
 
+  it.each([[[]], [[null, false]], [''], [[[]]]] as const)('falls back from an empty icon (%j)', (icon) => {
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon, caption: 'turn' } }} />);
+    expect(slot(container, 'KeyA')).toHaveTextContent('Aturn');
+    rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon, caption: '' } }} />);
+    expect(container.firstElementChild).not.toHaveAttribute('data-captioned');
+  });
+
   it('with a linger, is up only while a key is held and that long after', () => {
     vi.useFakeTimers();
     const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
