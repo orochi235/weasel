@@ -17,6 +17,8 @@ import { readPixels, readPixelsSync } from './readPixels';
 import { createIdComposite } from './draw/idComposite';
 import type { ShaderProgramHandle } from './shaders/registerProgram';
 import { CustomPrograms, type FramePrograms } from './shaders/CustomPrograms';
+import { bindablePrograms, type ProgramKey } from './shaders/kindPrograms';
+import { paintDrawKindRegistry } from './paintKinds';
 import { EffectTargets } from './effects/EffectTargets';
 import { RetainedSurfaces } from './retain/RetainedSurfaces';
 import { TileTextures } from './retain/TileTextures';
@@ -170,6 +172,20 @@ export class WeaselRenderer {
     await this.programs.settled(handle.id);
   }
 
+  /**
+   * Compile every program the paint kind `kind` draws with, those in its `programs` and those its `registeredPrograms`
+   * lists, resolving and rejecting as {@link registerProgramAsync} does. Optional, as `registerProgram` is. Rejects for a
+   * kind that is not registered: await `warmPaintKinds` first for one that loads on first use.
+   */
+  async registerPaintKindPrograms(kind: string): Promise<void> {
+    if (this.disposed) return;
+    const entry = paintDrawKindRegistry.get(kind);
+    if (!entry) throw new Error(`WeaselRenderer.registerPaintKindPrograms: paint kind "${kind}" is not registered.`);
+    const keys = bindablePrograms(entry);
+    for (const key of keys) this.programs.register(key);
+    await Promise.all(keys.map((key) => this.programs.settled(key)));
+  }
+
   private deviceRect(): Rect {
     return deviceRectFor(this.target, this.widthCss, this.heightCss, this.dpr);
   }
@@ -294,12 +310,12 @@ export class WeaselRenderer {
       ctx.projection = windowProjection(canvas.window, deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss));
     }
     const onProgramUnavailable = opts?.onProgramUnavailable;
-    const failed = onProgramUnavailable ? new Set<string>() : undefined;
+    const failed = onProgramUnavailable ? new Set<ProgramKey>() : undefined;
     if (failed) {
       const ensure = ctx.ensureProgram!;
-      ctx.ensureProgram = (id) => {
-        const program = ensure(id);
-        if (!program) failed.add(id);
+      ctx.ensureProgram = (key) => {
+        const program = ensure(key);
+        if (!program) failed.add(key);
         return program;
       };
     }
@@ -320,7 +336,12 @@ export class WeaselRenderer {
         declined: retained.declined, bytes: retained.bytes,
       },
     };
-    if (failed && onProgramUnavailable) for (const id of failed) onProgramUnavailable(id);
+    if (failed && onProgramUnavailable) {
+      for (const key of failed) {
+        if (typeof key === 'string') onProgramUnavailable(key);
+        else onProgramUnavailable(key.id, key.kind);
+      }
+    }
   }
 
   /**
@@ -407,7 +428,7 @@ export class WeaselRenderer {
     const device = this.deviceRect();
     return this.res.drawContext({
       ...programs,
-      ensureProgram: (id) => (this.disposed ? null : programs.ensureProgram(id)),
+      ensureProgram: (key) => (this.disposed ? null : programs.ensureProgram(key)),
       state: this.groupState,
       widthCss: this.widthCss,
       heightCss: this.heightCss,

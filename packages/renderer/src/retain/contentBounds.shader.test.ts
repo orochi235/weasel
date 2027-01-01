@@ -4,8 +4,9 @@ import { mat3, pathFromD } from '@weasel-js/geom';
 import type { CommandPaint, Paint } from '@weasel-js/paint';
 import { registerPaintDrawKind } from '../paintKinds';
 import type { DrawCommand, ShaderDrawCommand } from '../DrawCommand';
-import { _resetProgramRegistryForTests, getProgramSource, registerProgram } from '../shaders/registerProgram';
-import { holdsRawFragShader, paintReadsRawPosition, type ProgramLookup } from '../paintedBounds';
+import { programSourceOf, type ProgramSourceLookup } from '../shaders/programSources';
+import { _resetProgramRegistryForTests, registerProgram } from '../shaders/registerProgram';
+import { holdsRawFragShader, paintReadsRawPosition } from '../paintedBounds';
 import { canBakeTiles } from './bakeTile';
 import { WeaselRenderer } from '../WeaselRenderer';
 import { registerEffect } from '../effects/types';
@@ -239,7 +240,7 @@ describe('a paint kind drawing with a program registered on its own', () => {
   it('is judged by the source the lookup says is drawn, not the one registered', () => {
     registerProgram('own-trial', { glsl: { frag: CORRECTED } });
     const release = listing('lists-trial', ['own-trial']);
-    const drawn: ProgramLookup = (id) => (id === 'own-trial' ? { glsl: { frag: RAW } } : getProgramSource(id));
+    const drawn: ProgramSourceLookup = (key) => (key === 'own-trial' ? { glsl: { frag: RAW } } : programSourceOf(key));
     try {
       expect(paintReadsRawPosition({ kind: 'lists-trial' } as unknown as Paint)).toBe(false);
       expect(paintReadsRawPosition({ kind: 'lists-trial' } as unknown as Paint, undefined, drawn)).toBe(true);

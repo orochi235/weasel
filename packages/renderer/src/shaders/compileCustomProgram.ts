@@ -1,22 +1,24 @@
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
 import { CUSTOM_ATTRIBUTES, CUSTOM_VERT_SRC } from './customPrelude';
-import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
+import { programName, type ProgramKey } from './kindPrograms';
+import { programSourceOf, subscribeProgramSources } from './programSources';
+import { sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 
 
 /** Compile a registered program's source on `gpu`, with every uniform
  *  location and array base it may be written through. */
-export function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): ShaderProgram {
+export function compileCustomProgram(gpu: GpuDevice, key: ProgramKey, src: ProgramSource): ShaderProgram {
   if (gpu.language === 'wgsl') {
-    if (!src.wgsl) throw new MissingSourceError(id, 'wgsl');
+    if (!src.wgsl) throw new MissingSourceError(key, 'wgsl');
     const module = wgslModuleOf(src.wgsl);
     const program = gpu.createProgram({ wgsl: module });
     program.lookupUniforms(wgslUniformNames(module));
     return program;
   }
-  if (!src.glsl) throw new MissingSourceError(id, 'glsl');
+  if (!src.glsl) throw new MissingSourceError(key, 'glsl');
   const { frag } = src.glsl;
   const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
   const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true, reflectUniforms: true });
@@ -29,25 +31,25 @@ export function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSou
 /** Thrown for a program registered without the language its renderer's
  *  backend compiles, which that renderer cannot draw. */
 export class MissingSourceError extends Error {
-  constructor(id: string, language: 'glsl' | 'wgsl') {
+  constructor(key: ProgramKey, language: 'glsl' | 'wgsl') {
     super(language === 'glsl'
-      ? `weasel: program "${id}" has no GLSL source, so the WebGL renderer cannot draw it; `
+      ? `weasel: program ${programName(key)} has no GLSL source, so the WebGL renderer cannot draw it; `
         + 'register it with `glsl` as well as `wgsl`.'
-      : `weasel: program "${id}" has no WGSL source, so the WebGPU renderer cannot draw it; `
+      : `weasel: program ${programName(key)} has no WGSL source, so the WebGPU renderer cannot draw it; `
         + 'register it with `wgsl` as well as `glsl`.');
   }
 }
 
-export async function settleRegisteredSource(id: string, src: ProgramSource, settled: () => Promise<void>): Promise<void> {
+export async function settleRegisteredSource(key: ProgramKey, src: ProgramSource, settled: () => Promise<void>): Promise<void> {
   const current = (): boolean => {
-    const registered = getProgramSource(id);
+    const registered = programSourceOf(key);
     return registered !== null && sameProgramSource(src, registered);
   };
   if (!current()) return;
   let unsubscribe: (() => void) | undefined;
   const canceled = new Promise<void>((resolve) => {
     const check = () => { if (!current()) resolve(); };
-    unsubscribe = programSourceRegistry.subscribe(check);
+    unsubscribe = subscribeProgramSources(check);
     check();
   });
   try {

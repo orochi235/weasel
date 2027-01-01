@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createExtensionRegistry, ExtensionConflictError, type OwnedExtensionRegistry } from './extensionRegistry';
+import { createExtensionRegistry, ExtensionConflictError, type ExtensionRegistry } from './extensionRegistry';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 
 const RUNS = 400;
@@ -76,7 +76,7 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 );
 
 function createWorld(count: (what: string) => void) {
-  const chain: OwnedExtensionRegistry<string>[] = [];
+  const chain: ExtensionRegistry<string>[] = [];
   for (let i = 0; i < LEVELS; i++) chain.push(createExtensionRegistry<string>({ kind: 'thing', parent: chain[i - 1] ?? null }));
   const model = createModel();
   interface Release { at: number; id: Id; real: () => void; model: () => void }

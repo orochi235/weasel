@@ -7,6 +7,7 @@ import { createGLRecorder } from '../testing/glRecorder';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { registerPaintDrawKind } from '../paintKinds';
+import { registerProgram } from '../shaders/registerProgram';
 import { registerEffect } from '../effects/types';
 import { VERT_SRC, FRAG_SRC } from '../shaders/pathFill';
 import { OWN_DRAW_WGSL } from '../gpu/webgpu/wgsl/ownDrawPaint';
@@ -34,11 +35,8 @@ const shader = (uniforms: Record<string, unknown>): DrawCommand => ({
 }) as unknown as DrawCommand;
 
 function render(commands: DrawCommand[]): Calls {
-  const drop = registerPaintDrawKind({
-    id: ID,
-    programs: { [ID]: { glsl: { vert: VERT_SRC, frag: FRAG_SRC }, wgsl: { frag: OWN_DRAW_WGSL } } },
-    bind: () => ({ program: ID }),
-  });
+  registerProgram(ID, { glsl: { vert: VERT_SRC, frag: FRAG_SRC }, wgsl: { frag: OWN_DRAW_WGSL } });
+  const drop = registerPaintDrawKind({ id: ID, registeredPrograms: [ID], bind: () => ({ program: ID }) });
   const rec = createGLRecorder({ activeUniforms: [
     { name: 'u_model', type: 35675, size: 1 },
     { name: 'u_colorMatrix', type: 0x8B5C, size: 1 },

@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { createRasterSession, renderSceneToPixels, type HeadlessCanvasLike } from './renderSceneToPixels';
 import { createGLRecorder, type GLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import { WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
+import { registerPaintDrawKind, WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 import type { Node, Scene } from 'core/scene/types';
 import { createPoseOverrides } from 'core/scene/poseOverrides/poseOverrides';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
@@ -269,5 +269,22 @@ describe('a raster the context cannot hold', () => {
       .toThrow(/100 × 51.*100 × 50/);
     expect(names(rec, 'readPixels')).toBe(0);
     expect(session.render({ ...args, sourceRect: { x: 0, y: 0, width: 100, height: 50 } }).width).toBe(100);
+  });
+  it('reports a paint kind\'s program it cannot draw by the source that kind declares', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => { vi.restoreAllMocks(); });
+    onTestFinished(registerPaintDrawKind({
+      id: 'wgsl-only-kind', bind: () => ({ program: 'p' }),
+      programs: { p: { wgsl: { frag: 'fn fragment(in: PaintVaryings) -> vec4f { return vec4f(1.0); }' } } },
+    }));
+    const report = vi.fn();
+    const session = createRasterSession({ gl: createGLRecorder().gl, report });
+    onTestFinished(() => { session.dispose(); });
+    const rect = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { kind: 'wgsl-only-kind' } } };
+    session.renderCommands([rect as unknown as DrawCommand], { width: 10, height: 10 });
+    expect(report.mock.calls).toEqual([[{
+      kind: 'shader', subject: 'p',
+      message: 'the shader program "p" of paint kind "wgsl-only-kind" has no GLSL source; what it draws is left out',
+    }]]);
   });
 });

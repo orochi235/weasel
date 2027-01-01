@@ -17,7 +17,7 @@ import { _resetPaintKindsForTests } from '@weasel-js/paint-kinds/test-seams';
 import { warmPaintKinds } from '@weasel-js/renderer';
 import { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
 import { findNodeShape } from 'canvas/shapeTrait/NodeShape';
-import { getProgramSource, registerProgram } from '@weasel-js/renderer';
+import { getProgramSource, paintDrawKindRegistry, registerProgram } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -126,17 +126,11 @@ describe('paint-kind registry', () => {
     expect(family('linear-gradient')).toBeUndefined();
   });
 
-  it('registers the shader programs a kind declares, and re-registering the same source is not a duplicate', () => {
+  it('keeps the shader programs a kind declares its own, out of the registered programs', () => {
     const programs = { 'test-declared': { glsl: { frag: WASH_FRAG } } };
     dispose = registerPaintKind({ ...washEntry(), programs });
-    expect(getProgramSource('test-declared')).toEqual(programs['test-declared']);
-    // registerProgram throws on a duplicate id in production.
-    vi.stubEnv('NODE_ENV', 'production');
-    try {
-      expect(() => registerPaintKind({ ...washEntry(), programs })()).not.toThrow();
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(paintDrawKindRegistry.get('test-wash')?.programs).toEqual(programs);
+    expect(getProgramSource('test-declared')).toBeNull();
   });
 
   it('hands back the same list until the registry changes', () => {

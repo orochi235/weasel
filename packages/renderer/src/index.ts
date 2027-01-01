@@ -156,5 +156,7 @@ export type { DeviceScale } from './deviceScale';
 export { canBakeTiles } from './retain/bakeTile';
 export { canDrawTileOverlay } from './draw';
 export type { DrawnPrograms } from './draw/drawContext';
+export type { KindProgram, ProgramKey } from './shaders/kindPrograms';
+export type { ProgramSourceLookup } from './shaders/programSources';
 
 export { readRgba as readWebGlRgba } from './gpu/webgl/glTargets';

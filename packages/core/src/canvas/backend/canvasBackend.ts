@@ -2,7 +2,7 @@
  * Which GPU API a canvas paints with. A canvas holds one kind of context for
  * its whole life, so the choice is made once, when its first renderer is built.
  */
-import { programSourceRegistry, requestRendererDevice, type RendererBackend } from '@weasel-js/renderer';
+import { paintDrawKindRegistry, programSourceRegistry, requestRendererDevice, type RendererBackend } from '@weasel-js/renderer';
 import { after, createEmitter } from '@weasel-js/registry';
 
 /**
@@ -77,9 +77,10 @@ export function canvasPaintsWith(canvas: HTMLCanvasElement): RendererBackend | u
   return CHOSEN.get(canvas);
 }
 
-/** Whether every program registered so far carries WGSL. */
+/** Whether every program registered so far carries WGSL, the ones paint kinds declare included. */
 export function everyProgramHasWgsl(): boolean {
-  return programSourceRegistry.entries().every((e) => e.value.wgsl !== undefined);
+  return programSourceRegistry.entries().every((e) => e.value.wgsl !== undefined)
+    && paintDrawKindRegistry.entries().every((e) => Object.values(e.value.programs ?? {}).every((p) => p.wgsl !== undefined));
 }
 
 /** What `canvas` paints with when it asks for `asked`. */

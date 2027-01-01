@@ -983,7 +983,6 @@
     "OverlaySchema": "type",
     "OverlayVisibilityId": "type",
     "OwnEndFields": "type",
-    "OwnedExtensionRegistry": "type",
     "PAGES_DOC_KEY": "const",
     "PAGE_CLIP": "const",
     "PAGE_RUN": "const",
