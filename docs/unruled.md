@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## The effect target pool's byte cap (2027-01-01)
+
+- 2027-01-01 (my call): over the cap, a frame drawing the sizes the last one did frees the latest released target first, where the entry said
+  the least recently used. Least recently used rebuilt every buffer every frame: 11.2 ms against 2.7 on WebGL for a scene 4 MB over (msb-uai).
+  Oldest first still holds for a size the last frame did not draw.
+- 2027-01-01 (my call): the cap is a fixed 256 MB, whatever the canvas size. A WebGL frame of 80 large groups of 80 sizes (562 MB uncapped) went from
+  7.2 to 15.1 ms; at 512 MB it takes 7.5. Nothing under the cap changed.
+
 ## A labeled bar standing up (2026-12-31)
 
 - 2026-12-31 (my call): the strip a tall labeled state bar leaves is the bottom quarter of its box, as an actor's label strip is. The ruling
