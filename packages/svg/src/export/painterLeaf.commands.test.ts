@@ -1,5 +1,5 @@
 /** A painter's text and image commands, written as SVG text and images. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { solid } from '@weasel-js/paint';
 import {
   bitmapSrc, mat3, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
@@ -163,16 +163,32 @@ describe("a painter's image command", () => {
     expect((nodes[0] as SvgGroupNode).children).toMatchObject([{ sampling: 'nearest' }, { sampling: 'nearest' }]);
   });
 
-  it('fills the part of a source past the bitmap from its edge pixels, an image and a flipped sprite alike', () => {
-    const past = { x: 2, y: 0, width: 4, height: 2 };
+  const past = { x: 2, y: 0, width: 4, height: 2 };
+  const pastImage: DrawCommand = { kind: 'image', image: bitmap, x: 0, y: 0, width: 40, height: 20, source: past };
+  const pastFlippedSprite: DrawCommand = { kind: 'sprites', image: bitmap, sprites: Float32Array.from([0, 0, 40, 20, 6, 0, -4, 2, 1]) };
+
+  it('writes a source past the bitmap as one image of the crop padded with its edge pixels, an image and a flipped sprite alike', () => {
+    // The raster spans bitmap pixels 1..7 by -1..3: the source, and one pixel around it.
+    const padded = {
+      kind: 'image', href: expect.stringMatching(/^data:image\/png/), x: 0, y: 0, width: 40, height: 20,
+      source: { x: 1 / 6, y: 1 / 4, width: 4 / 6, height: 2 / 4 },
+    };
+    expect(lowered([pastImage]).nodes).toEqual([padded]);
+    release.pop()!();
+    expect(lowered([pastFlippedSprite]).nodes).toEqual([{ ...padded, flipX: true }]);
+  });
+
+  it('fills the part of a source past the bitmap with pieces of its edge pixels where no canvas can pad it', () => {
+    const noCanvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    release.push(() => noCanvas.mockRestore());
     const pieces = (flipped: boolean) => [
       { x: flipped ? 20 : 0, width: 20, source: { x: 0.5, y: 0, width: 0.5, height: 1 } },
       { x: flipped ? 0 : 20, width: 20, source: { x: 0.875, y: 0, width: 0.125, height: 1 } },
     ];
-    const image = lowered([{ kind: 'image', image: bitmap, x: 0, y: 0, width: 40, height: 20, source: past }]).nodes[0] as SvgGroupNode;
+    const image = lowered([pastImage]).nodes[0] as SvgGroupNode;
     expect(image.children).toMatchObject(pieces(false));
     release.pop()!();
-    const sprite = lowered([{ kind: 'sprites', image: bitmap, sprites: Float32Array.from([0, 0, 40, 20, 6, 0, -4, 2, 1]) }]).nodes[0] as SvgGroupNode;
+    const sprite = lowered([pastFlippedSprite]).nodes[0] as SvgGroupNode;
     expect(sprite.children).toMatchObject(pieces(true).map((p) => ({ ...p, flipX: true })));
   });
 });
