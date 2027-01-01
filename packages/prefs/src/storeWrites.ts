@@ -156,7 +156,10 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     unsharedOf,
     pinRecord: (leaf, held) => {
       if (held === undefined && canPinEmpty(leaf)) return emptyRecord(version);
-      return recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member)));
+      const pinned = mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member));
+      // A split with no value at any option reads the default, which is then what is pinned.
+      const isBare = prefStoredDefault(leaf) !== undefined && dropCleared(pinned, prefOverridesLookup(leaf)) === undefined;
+      return recordOf(isBare ? unsharedOf(leaf) : pinned);
     },
   };
 }
