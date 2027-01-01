@@ -22,6 +22,9 @@ export function globDirectory(pattern: string): string {
   return magic === -1 ? dirname(pattern) : segments.slice(0, magic).join('/');
 }
 
+/** The filesystem directory denoted by a glob's directory text. */
+export const unescapeGlobDirectory = (directory: string): string => directory.replace(/\\([*?\[\]{}()!,+@\\])/g, '$1');
+
 /** The directory every match of `pattern` lies under, as `globDirectory` reads it, without a leading `./`. */
 export function globBase(pattern: string): string {
   return globDirectory(pattern.replace(/^\.\//, '')) || '.';
