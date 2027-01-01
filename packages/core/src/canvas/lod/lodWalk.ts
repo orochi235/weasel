@@ -242,12 +242,16 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
-      const pick = r.picks[i]!;
+      const wanted = r.picks[i]!;
+      const ms = clock && rec?.recordFade ? msOf(r) : 0;
+      const held = ms > 0 ? rec?.fadeOf?.(node.id) : undefined;
+      const active = held && clock!.now - held.since < ms ? held : undefined;
+      // A third rung waits its turn so the visible pair never jumps.
+      const pick = active && before && !samePick(active.from, wanted) ? before : wanted;
       rec?.record(node.id, pick);
-      const fade = clock === undefined || rec?.recordFade === undefined ? null
-        : fadeNow(rec.fadeOf?.(node.id), before, pick, msOf(r), clock.now);
+      const fade = ms > 0 ? fadeNow(active, before, pick, ms, clock!.now) : null;
       if (fade === null) return pick;
-      const t = Math.max(0, clock!.now - fade.since) / msOf(r);
+      const t = Math.max(0, clock!.now - fade.since) / ms;
       rec!.recordFade!(node.id, fade.t === t ? fade : { ...fade, t });
       return { ...pick, fade: { from: fade.from, t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
     },

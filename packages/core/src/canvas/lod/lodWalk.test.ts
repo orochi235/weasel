@@ -50,6 +50,30 @@ describe('createLodWalk', () => {
     expect(walk.pick({ id: 'n', lod: [...lod] }, {}, view(0))?.rung ?? 'full').toBe('full');
   });
 
+  it('finishes the visible fade before starting a third rung and still reverses', () => {
+    const state = createLodState();
+    const node: LadderNode = {
+      id: 'n', lod: [{ as: 'none', fromPx: 0 }, { as: 'box', fromPx: 10 }, { as: 'full', fromPx: 100 }],
+    };
+    const frame = (size: number, now: number, fadeMs = 100) => {
+      const walk = createLodWalk<LadderNode, unknown>({
+        dpr: 1, state, options: { fadeMs }, clock: { now, reducedMotion: () => false },
+      });
+      const pick = walk.pick(node, pose(size), view(1));
+      walk.end();
+      return pick;
+    };
+    expect(frame(5, 0)?.rung).toBe('none');
+    expect(frame(50, 10)).toMatchObject({ rung: 'box', fade: { from: { rung: 'none' }, t: 0 } });
+    expect(frame(200, 35)).toMatchObject({ rung: 'box', fade: { from: { rung: 'none' }, t: 0.25 } });
+    expect(frame(5, 35)).toMatchObject({ rung: 'none', fade: { from: { rung: 'box' }, t: 0.75 } });
+    expect(frame(200, 59)?.rung).toBe('none');
+    expect(state.fading?.()).toBe(true);
+    expect(frame(200, 60)).toMatchObject({ rung: 'full', fade: { from: { rung: 'none' }, t: 0 } });
+    expect(frame(50, 61, 0)).toMatchObject({ rung: 'box' });
+    expect(state.fading?.()).toBe(false);
+  });
+
   it('fades to the finest rung at infinite size and replays the recorded picture', () => {
     const state = createLodState();
     const node: LadderNode = { id: 'n', lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 10 }] };

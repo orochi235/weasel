@@ -12779,3 +12779,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): Grid, cell highlight, scene, and selection overlays have fixed
   positions. A positionable entry may specify one anchor, including entries for path editing and dispatcher
   overlays.
+
+## Level-of-detail fade retargeting
+
+- 2027-01-01 (the ruling's direction): A request for a third rung waits until the current fade settles.
+  The settled rung starts the next fade at full strength. A request for the rung the current fade came from
+  can still reverse it immediately.
