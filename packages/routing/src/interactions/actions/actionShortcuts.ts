@@ -117,12 +117,17 @@ export function bindingShortcuts(
   params?: Readonly<Record<string, unknown>>,
   kind?: 'key' | 'keyHeld',
 ): readonly ActionShortcut[] {
+  const variants = action.variants;
+  const variant = params && (variants?.find((v) => v.params === params)
+    ?? variants?.find((v) => sameParams(v.params, params)));
   const specs: GestureSpec[] = [];
   for (const { spec, opts } of bindings) {
     if (kind && spec.kind !== kind) continue;
     // Its params are asked only of a binding with a chip to show: a pointer binding's may need a pointer.
     if (keySpecShortcuts(spec).length === 0) continue;
-    if (params && !paramsMatch(boundParams(action, opts), params)) continue;
+    if (variant) {
+      if (boundVariant(action, opts) !== variant) continue;
+    } else if (params && !paramsMatch(boundParams(action, opts), params)) continue;
     specs.push(spec);
   }
   return distinctShortcuts(specs);

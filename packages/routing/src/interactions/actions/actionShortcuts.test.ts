@@ -228,3 +228,16 @@ it('finds the shortcut for a variant with independently allocated array params',
   } as Action;
   expect(actionShortcuts(action, { formats: ['pdf', 'svg'] }).map((s) => s.key)).toEqual(['e']);
 });
+
+it('shows a binding only on the first matching variant', () => {
+  const action: Action = {
+    id: 'test.nudge', label: 'Nudge',
+    variants: [
+      { key: 'horizontal', label: 'Horizontal', params: { axis: 'x' } },
+      { key: 'right', label: 'Right', params: { axis: 'x', direction: 1 } },
+    ],
+    defaultBinding: { spec: { kind: 'key', key: 'ArrowRight' }, opts: { params: { axis: 'x', direction: 1 } } },
+  };
+  expect(actionShortcuts(action, { axis: 'x' })).toHaveLength(1);
+  expect(actionShortcuts(action, { axis: 'x', direction: 1 })).toEqual([]);
+});
