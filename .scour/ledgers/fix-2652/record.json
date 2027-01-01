@@ -1,0 +1,491 @@
+{
+ "run": 2652,
+ "areas": [
+  {
+   "area": "labkit.loupe.lens.api",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/followHolds.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/followHolds.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/reticleFollower.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/followHolds.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/difference.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/difference.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/frameCopy.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/frameCopy.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/framePointers.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/intoFrames.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/lensApi.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/lensActionFactory.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/useLensApi.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Initially open pointer-transparent popover order (scour) — fixed `30db547a24`",
+       "sha": "eded63a11a"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Stacking left behind after the last top-layer entry closes (scour) — fixed `12edb263dc`",
+       "sha": "1efa1ea81a"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Scoped shadow styles lost on lifted popovers (scour) — fixed `12edb263dc`",
+       "sha": "1efa1ea81a"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Missing modal backdrop (scour) — fixed `12edb263dc`. Resource cost applies to D99, D86, D87, and D96 in unframed copies, where state updates copy computed styles for descendants of open entries.",
+       "sha": "1efa1ea81a"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Missing open-state styling (scour) — fixed `12edb263dc`",
+       "sha": "1efa1ea81a"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Stationary Follow pose stays cleared (scour) — fixed `a5bb959959`",
+       "sha": "cc43c4cfe8"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Canceled resize enlarges a carried Glass lens (scour) — fixed `73b2eac78a`. Resource cost grows with the number of active pose overrides inspected during Glass hold refreshes.",
+       "sha": "0e8a354384"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Repeated resize preview drops its reticle size (scour) — fixed `73b2eac78a`",
+       "sha": "0e8a354384"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Zoom preview freezes the Follow reticle (scour) — fixed `73b2eac78a`. Resource cost grows with the number of active pose overrides inspected during zoom writes.",
+       "sha": "0e8a354384"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Difference misaligns captures at different scales (scour) — fixed `e12c83c866`",
+       "sha": "637c778608"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Difference ignores a reflection on one side (scour) — fixed `e12c83c866`",
+       "sha": "637c778608"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Framed copies omit adopted stylesheets (scour) — fixed `89564c7399` when the frame is copied. Later CSSOM-only edits still need a recopy because the DOM observer receives no stylesheet mutation record.",
+       "sha": "ba47b6bb61"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Framed copies omit dynamically inserted CSS rules (scour) — fixed `89564c7399` when the frame is copied. A rule inserted afterward appears on the next recopy.",
+       "sha": "ba47b6bb61"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Follow misses pointer moves during frame navigation (scour) — fixed `285ea661a9`. Resource cost is one document check per visible frame while navigation is pending.",
+       "sha": "a1924131a5"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Shadow hit testing accepts an unrelated element (scour) — fixed `4f7c328621`",
+       "sha": "77c8ee2445"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Canceling the quick key drops an existing hold (scour) — fixed `ab70a3b9e0`",
+       "sha": "37d1009642"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Host padding offsets client coordinates (scour) — fixed `a75d6a91f2`",
+       "sha": "acd3e77748"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] A disposed API can open the compare menu (scour) — fixed `393933d8b0`",
+       "sha": "5dae97a36d"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Settings patches bypass the aim dependency update (scour) — fixed `4517e4bd26`",
+       "sha": "235ee31a8a"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] A snap scroller at its limit consumes the wheel (scour) — fixed `2ce1aa3192`",
+       "sha": "8f4513ae63"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Scene replacement exposes the old API to layout effects (scour) — fixed `6a2c1abd54`",
+       "sha": "a9e7a110dd"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour2652-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5377,
+       "total": 5377
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.445875265625,
+     "minutes": 32.05082343750001
+    }
+   ]
+  },
+  {
+   "area": "labkit.loupe.lite.components",
+   "ledgerCommit": "a97032d7a720ea20d3cf402866cf742060b16911",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+        "packages/routing/src/viewport/clientToCanvas.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/LoupeBubble.tsx",
+        "packages/labkit/src/loupe/lite/insideLens.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/insideLens.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.stories.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.stories.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LabLiteLoupe.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/fixedSeat.ts",
+        "packages/gestures/src/ui/domNode.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LoupeGestures.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Rotated hosts report the wrong local aim (scour) — fixed `4c949c58f4`. Point conversion on oblique hosts computes and inverts a two-axis transform. The shared pointer path still needs a benchmark.",
+       "sha": "0dd92f5822"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A popover refusal survives host replacement (scour) — fixed `27552b9e08`",
+       "sha": "81b5e19880"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Standalone gestures lack an input scope (scour) — fixed `fd82c4ce48`",
+       "sha": "03ae65aa4c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Mixed CSS radii let the eyedropper pick through corners (scour) — fixed `9aea6d2815`. Picks through calculated corners use temporary DOM layout probes.",
+       "sha": "0fcdd4707a"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Asymmetric corners let the eyedropper pick through clipped areas (scour) — fixed `6d16551c34`. A square-lens hit can read up to four corner radii per pick.",
+       "sha": "96940b0f30"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] The outside-placement story puts the lens offscreen (scour) — fixed `536d9e3322`",
+       "sha": "b8f8e2ed56"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] The hollow story shows unmagnified pixels near an edge (scour) — fixed `ad10689938`",
+       "sha": "4d68b8153a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Replacing regions turns off the lab loupe (scour) — fixed `e963d2837c`",
+       "sha": "581681d04b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A shadow host without a default slot swallows the lens (scour) — fixed `4a97356fe0`",
+       "sha": "b584d84cf9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Top-layer placement misses inherited zoom (scour) — fixed `300d39748a`",
+       "sha": "d0aceee93d"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Camera input handoff strands the earlier loupe (scour) — fixed `7d60992a21`",
+       "sha": "591a7f5a2b"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour2652-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5377,
+       "total": 5377
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.757363234375,
+     "minutes": 16.788526562500003
+    }
+   ]
+  }
+ ],
+ "commit": "14a751a1352108c957c46655f6b66ac6a2314825",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T09:18:42.935Z"
+}
