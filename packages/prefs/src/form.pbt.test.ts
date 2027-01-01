@@ -132,7 +132,8 @@ function checkLayerRow({ w, ...each }: Case, { store, row, value, isAsked, isHol
   expect(row.own, say).toBe(isHolding || (origin.layer === layer && isAsked));
   if (row.own && !isReset) expect(isExcused, say).toBe(true);
   // A row held by a selector says whose value it shows even where it holds one of its own, for another option of that selector.
-  expect(row.from, say).toBe(row.own && !isHeldBySelector ? undefined : layers.find(({ name }) => name === origin.layer)?.label);
+  const from = layers.find(({ name }) => name === origin.layer);
+  expect(row.from, say).toEqual(row.own && !isHeldBySelector || !from ? undefined : { layer: from.name, label: from.label });
   if (row.own && isHeldBySelector) t.count('held, own');
   // The value in force in place of the one shown is a nearer layer's, or a layer's behind one that only pins an auto leaf.
   const inForce = store.get(N as never, { at }) as unknown;

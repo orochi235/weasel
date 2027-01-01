@@ -19,14 +19,18 @@ export type TabId = keyof typeof TABS;
 
 // The schema has no kind for a toolbar layout, so it is a leaf of a kind of Stoat's own: its value is read and
 // written whole, as stored, and `hidden` keeps it out of the preferences dialog.
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'toolbar-layout': PrefBase<'toolbar-layout', ToolbarLayout> }
+}
+
 const TOOLBAR_LAYOUT = {
-  kind: 'data',
+  kind: 'toolbar-layout',
   name: 'Toolbar layout',
   description: 'Which dock and row each toolbar sits in, or where it floats.',
   hidden: true,
   // The toolbars start on one row along the top, which wraps where the frame is too narrow for them.
   default: { docks: { top: [['view', 'edit', 'history', 'file']] }, floating: {} } as ToolbarLayout,
-} as const satisfies PrefBase<'data', ToolbarLayout>;
+} as const satisfies PrefBase<'toolbar-layout', ToolbarLayout>;
 
 /** How this person has arranged the app: preferences like the rest, and never part of a saved file. */
 export const SHELL_PREFS = pref.group('Shell', {

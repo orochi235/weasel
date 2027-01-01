@@ -50,14 +50,14 @@ describe('PrefsForm selection', () => {
     const onSelect = form(['a', 'b']);
     fireEvent.pointerDown(rowOf('Alpha'));
     expect(onSelect).not.toHaveBeenCalled();
-    fireEvent.click(rowOf('Alpha'));
+    fireEvent.click(rowOf('Alpha'), { detail: 1 });
     expect(onSelect).toHaveBeenLastCalledWith('a', { toggle: false });
   });
 
   it('reports nothing for a press on the only selected row', () => {
     const onSelect = form(['a']);
     fireEvent.pointerDown(rowOf('Alpha'));
-    fireEvent.click(rowOf('Alpha'));
+    fireEvent.click(rowOf('Alpha'), { detail: 1 });
     expect(onSelect).not.toHaveBeenCalled();
   });
 });

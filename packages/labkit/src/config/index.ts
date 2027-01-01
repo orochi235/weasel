@@ -29,6 +29,7 @@ export {
 } from './builder';
 export type { Fields, FieldValues, Variants, VariantValues } from './compound';
 export { applyConfigWrite, type ConfigWriteSchema } from './configWrite';
+export type { PrefCurve } from './curveNode';
 export { configFromPrefs } from './fromPrefs';
 export type { ConfigLeafSchema } from './leaves';
 export type { LabOver, OverAccess } from './over';

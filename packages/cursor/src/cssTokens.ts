@@ -20,7 +20,7 @@ const ESCAPE = String.raw`\\(?:(?:[0-9a-f]{6}|[0-9a-f]{1,5}(?![0-9a-f]))(?:[\t\n
 const IDENT = String.raw`(?:--|-?(?:[_a-z]|[^\x00-\x7f]|${ESCAPE}))(?:[-_a-z0-9]|[^\x00-\x7f]|${ESCAPE})*`;
 const STRING = String.raw`"(?:[^"\\\n]|${ESCAPE}|\\\n)*"|'(?:[^'\\\n]|${ESCAPE}|\\\n)*'`;
 const NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?`;
-const URL = String.raw`[\t\n ]*(?:[^\x00-\x20\x7f"'()\\]|${ESCAPE})*[\t\n ]*\)`;
+const URL = String.raw`(?:[^\x00-\x20\x7f"'()\\]|${ESCAPE})*[\t\n ]*\)`;
 // A comment the end of input leaves open ends there, as CSS reads it.
 const SPACE = String.raw`[\t\n ]+|/\*[\s\S]*?(?:\*/|$)`;
 
@@ -47,6 +47,7 @@ function* scan(css: string, end: { open: boolean } = { open: false }): Generator
     'iy',
   );
   const url = new RegExp(URL, 'iy');
+  const urlSpace = /[\t\n ]*/y;
   let spaced = false;
   while (token.lastIndex < css.length) {
     const match = token.exec(css)!;
@@ -65,8 +66,16 @@ function* scan(css: string, end: { open: boolean } = { open: false }): Generator
     };
     else if (ident) {
       const value = identifier(ident);
-      if (open && value === 'url' && !/^[\t\n ]*["']/.test(css.slice(token.lastIndex))) {
-        url.lastIndex = token.lastIndex;
+      if (open && value === 'url') {
+        urlSpace.lastIndex = token.lastIndex;
+        urlSpace.exec(css);
+        const start = urlSpace.lastIndex;
+        if (css[start] === '"' || css[start] === "'") {
+          yield { kind: 'function', value, spaced };
+          spaced = false;
+          continue;
+        }
+        url.lastIndex = start;
         if (!url.exec(css)) {
           yield { kind: 'invalid', value, spaced };
           return;

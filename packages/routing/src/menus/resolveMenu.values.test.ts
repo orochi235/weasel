@@ -183,7 +183,7 @@ it('resolveSchemaMenu draws a leaf that lacks a field its kind needs as a disabl
   const src: MenuSources = { actions: () => [], depsFor: () => undefined, trigger: () => true, values: () => undefined };
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   for (const kind of ['enum', 'object', 'union', 'actions']) {
-    const leaf: PrefLeaf = { kind, name: 'Bare', description: '', default: null };
+    const leaf = { kind, name: 'Bare', description: '', default: null } as unknown as PrefLeaf;
     expect(resolveSchemaMenu(menu({ bare: leaf }), src)).toEqual([expect.objectContaining({ kind: 'item', label: 'Bare', disabled: true })]);
   }
   expect(warn).toHaveBeenCalledTimes(4);
@@ -194,7 +194,7 @@ describe('resolveSchemaMenu: a clearable leaf', () => {
   it('gives a number row that writes no value, unless it is not clearable or a readout', () => {
     const src = valued({ a: 1, b: 1, c: 1 });
     const [a, b, c] = resolveSchemaMenu(menu({
-      a: { ...pref.number('A', 0), clearable: true }, b: pref.number('B', 0), c: { ...pref.number('C', 0), clearable: true, readout: true },
+      a: { ...pref.number('A', 0), clearable: true } as unknown as PrefLeaf, b: pref.number('B', 0), c: { ...pref.number('C', 0), clearable: true, readout: true } as unknown as PrefLeaf,
     }), src) as MenuNumberEntry[];
     expect([b!.clear, c!.clear]).toEqual([undefined, undefined]);
     a!.clear!();

@@ -58,6 +58,7 @@ export function objectFieldContext(
     path,
     pref: readoutUnder(pref, ctx.values === undefined ? child : leafAtValues(child, ctx.values)),
     source: ctx.source,
+    offersReset: ctx.offersReset,
     value,
     mixed: shared.mixed,
     unset: !shared.mixed && value === undefined,

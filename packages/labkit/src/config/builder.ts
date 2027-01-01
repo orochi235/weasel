@@ -1,5 +1,6 @@
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefCondition, PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
+import type { PrefHeldValueOf, PrefHostKinds } from '@weasel-js/prefs-kernel';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import { BaseNode, conditioned, RowNode, ValuelessNode } from './baseNode';
 import {
@@ -146,7 +147,7 @@ export class ValueNode<T> extends BaseNode<T> {
 /** A leaf of a kind labkit does not ship a row for. */
 export class CustomNode<T> extends BaseNode<T> {
   constructor(
-    readonly kind: string,
+    readonly kind: keyof PrefHostKinds,
     defaultValue: T,
     annotations: Readonly<Annotations> = {},
     options: Readonly<NodeOptions> = {},
@@ -337,8 +338,13 @@ export const f = {
    *  Groups nest as deeply as the schema wants. */
   group: <const S extends ConfigShape>(children: S): ConfigGroup<S> => new ConfigGroup(children),
 
-  /** A leaf of a kind a lab supplies the control for, through `controls`. */
-  custom: <T>(kind: string, def: T, validate?: NodeOptions['validate']): CustomNode<T> =>
+  /** A leaf of a kind a lab supplies the control for, through `controls`. The lab declares the kind, and with it what
+   *  the leaf holds, in `PrefHostKinds` (`declare module '@weasel-js/prefs-kernel'`). */
+  custom: <K extends keyof PrefHostKinds>(
+    kind: K,
+    def: PrefHeldValueOf<{ kind: K }>,
+    validate?: NodeOptions['validate'],
+  ): CustomNode<PrefHeldValueOf<{ kind: K }>> =>
     new CustomNode(kind, def, {}, validate ? { validate } : {}),
 
   /** A property schema (`PrefSection`) as an instrument's config: see {@link configFromPrefs}. */

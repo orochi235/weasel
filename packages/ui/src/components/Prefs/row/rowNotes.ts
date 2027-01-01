@@ -96,7 +96,7 @@ function behindOwn(pref: PrefLeaf, shown: unknown, scope: PrefsFormScope | undef
     return [deepEqual(value, shown) ? 'same as ' : 'differs from ', ...where];
   };
   const after = layer?.afterReset?.from;
-  const behind = after === own ? undefined : after;
+  const behind = after?.layer === own ? undefined : after?.label;
   if (scope?.option !== undefined && row?.afterReset) {
     const { value, from, proposed } = row.afterReset;
     if (from !== scope.option) return { parts: said(value, under(behind, optionPart(scope, from))), reset: `Follow ${nameOf(scope, from)} again` };
@@ -137,10 +137,10 @@ export function rowNoteAt(scope: PrefsFormScope | undefined, layer: PrefsFormLay
   const holds = scope?.option !== undefined && at ? at.own : layer ? kept?.own === true : at?.own === true;
   // What a lock or another selector puts there is not the place's own, whatever it holds behind that.
   const own = holds && at?.held === undefined && !held;
-  const behind = kept?.from === layer?.label ? undefined : kept?.from;
-  const supplies = kept?.from !== undefined && kept.from === layer?.label;
+  const behind = kept?.from?.layer === layer?.name ? undefined : kept?.from?.label;
+  const supplies = kept?.from !== undefined && kept.from.layer === layer?.name;
 
-  const set = own ? behindOwn(pref, value, scope, at, kept, layer?.label) : undefined;
+  const set = own ? behindOwn(pref, value, scope, at, kept, layer?.name) : undefined;
   // A lock says where the value is from by itself.
   const origin = set ? set.parts : held ? [] : fromElsewhere(scope, at, behind, layer !== undefined, supplies);
   const parts = [hiding(pref, kept?.over), origin, scope && at ? differing(pref, scope, at) : []]

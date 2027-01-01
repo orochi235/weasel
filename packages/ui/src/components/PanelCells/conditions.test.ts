@@ -129,7 +129,7 @@ describe('conditions across several kinds', () => {
 });
 
 it('compares an unset encoded field through its encoding', () => {
-  const flag = {
+  const flag: PrefLeaf = {
     kind: 'boolean', name: '', description: '', default: true, absentIsDefault: true,
     encoding: { read: (stored: unknown) => stored === undefined, write: (on: boolean) => on },
   };

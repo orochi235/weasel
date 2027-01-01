@@ -22,6 +22,10 @@
   white-space: inherit;
 }
 
+.line:empty {
+  min-block-size: 1lh;
+}
+
 .numbered .line {
   display: grid;
   grid-template-columns: var(--code-gutter) 1fr;

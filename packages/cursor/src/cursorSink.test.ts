@@ -577,3 +577,20 @@ describe('overrides from more than one writer on one painted state', () => {
     expect(painted.getOverride()).toEqual(big);
   });
 });
+
+it('follows a later painted override and forgets its entry when all overrides clear', () => {
+  const el = { style: { cursor: 'help' } };
+  const state = createPaintedCursorState();
+  const sink = createCursorSink({ element: () => el, painted: () => state });
+  sink.setBase({ kind: 'css', css: 'crosshair' });
+  sink.setOverride({ kind: 'css', css: 'grab' });
+  state.setOverride({ kind: 'painted', glyph: 'brush', angle: 0, worldRadius: 1 });
+  expect(el.style.cursor).toBe('none');
+  state.setOverride(null);
+  expect(el.style.cursor).toBe('grab');
+  state.clearOverrides();
+  expect(el.style.cursor).toBe('crosshair');
+  sink.setBase({ kind: 'css', css: 'wait' });
+  expect(el.style.cursor).toBe('wait');
+  expect(state.getOverride()).toBeNull();
+});

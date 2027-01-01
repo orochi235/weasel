@@ -42,7 +42,7 @@ describe('<ControlPanel> renderer context', () => {
     const drafts: ((value: unknown) => void)[] = [];
     const schema = resolveConfigSchema(
       f.schema({
-        curve: f.custom('curve', 0).render((ctx) => {
+        curve: f.custom('thing', 0).render((ctx) => {
           if (ctx.drafts) drafts.push(ctx.drafts.setValue);
           return <span>curve</span>;
         }),

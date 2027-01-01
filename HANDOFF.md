@@ -12,7 +12,18 @@ This session, in `.worktrees/hand-scour`, is where the other sessions send a rea
 not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
 
 **Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
-(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`. Still being written, by their own sessions: `todo/prefs-declared-kinds`.
+(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`.
+
+**Batch 31j landed 2027-01-01 at 51c25f979e**, its full run green on that commit: `blits-three` (clock D42, animator.timeline D45, labkit.clock.transport D51), with blits
+raised to 3.3.0. A checkout that takes it in needs `npm install --ignore-scripts`; without the flag, and with `alpo bump`, npm's `prepare` builds every package on
+this machine.
+
+**Batch 2027-01-01a landed at 9f3d2b1026**, its run green on that commit: `todo/prefs-declared-kinds`. What it taught:
+- **Merging `main` in while scour lands UI work brings test fixtures the stricter `PrefLeaf` refuses,** which only the typechecks see. After such a merge run
+  `node scripts/fleet-test.mjs <sha> --tests typecheck typecheck:packages` before a whole run, and read every `error TS` line, not the first.
+- **Scour can land during a run and void it.** Merging its `land/*` branch into the batch ahead of its landing worked. Ask Mike before pausing its fix queue.
+- **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once under load** (13 paints for 12), then passed 20 of 20 alone on the fleet.
+- Told to Mike, unanswered: the `PrefLeaf` calls in `docs/unruled.md`, among them that a wrong `auto` value is no longer a type error.
 
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into

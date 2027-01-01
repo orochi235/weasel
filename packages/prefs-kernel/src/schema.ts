@@ -34,8 +34,9 @@ export interface PrefPair {
   label?: string;
 }
 
-/** The fields every leaf pref shares, keyed by its `kind` and typed by its stored value. */
-export interface PrefBase<K extends string, Value> {
+/** The fields every leaf pref shares, keyed by its `kind` and typed by its stored value. `AutoValue` is what it reads
+ *  while auto: `unknown` for a kind that takes an `encoding`, whose auto value is in the stored form. */
+export interface PrefBase<K extends string, Value, AutoValue = Value> {
   kind: K;
   /** Human-readable label. */
   name: string;
@@ -94,7 +95,7 @@ export interface PrefBase<K extends string, Value> {
   short?: readonly string[];
   /** Opts the leaf into being auto: unpinned, reading what its owner computes (`prefAutoValue`), never its
    *  `default`. Unset, the leaf can never be auto. A store and every surface honor it alike. */
-  auto?: PrefAuto<Value>;
+  auto?: PrefAuto<AutoValue>;
   /** The names of the store's layers that may hold this leaf: the rest are never read or written for it. A write that
    *  names no layer goes to the first listed here that can be written, and is refused where none can. Unset, any layer may
    *  hold it, and such a write goes to the one the store's `writes` names. */
@@ -139,7 +140,7 @@ export interface PrefAuto<Value = unknown> {
 }
 
 /** The fields every leaf holding a value shares, besides {@link PrefBase}'s. */
-export interface PrefValueBase<K extends string, Value> extends PrefBase<K, Value> {
+export interface PrefValueBase<K extends string, Value, AutoValue = Value> extends PrefBase<K, Value, AutoValue> {
   /** Drawn showing its value but not editable. */
   readout?: boolean;
 }
@@ -164,7 +165,7 @@ export interface PrefBooleanEncoding {
 }
 
 /** An on/off pref. */
-export interface PrefBoolean extends PrefValueBase<'boolean', boolean> {
+export interface PrefBoolean extends PrefValueBase<'boolean', boolean, unknown> {
   control?: PrefBooleanControl;
   encoding?: PrefBooleanEncoding;
 }
@@ -194,9 +195,9 @@ export interface PrefEnumEncoding<T extends string = string> {
    * `siblings` is the object the leaf is a field of, or `undefined` when the
    * node does not hold that object (and for a top-level leaf, which has none).
    */
-  read: (stored: unknown, siblings: Record<string, unknown> | undefined) => T | undefined;
+  read(stored: unknown, siblings: Record<string, unknown> | undefined): T | undefined;
   /** What to store for `option`. `undefined` removes the field. */
-  write: (option: T, siblings: Record<string, unknown> | undefined) => unknown;
+  write(option: T, siblings: Record<string, unknown> | undefined): unknown;
 }
 
 /** One choice of an enum leaf: see {@link PrefEnumBase.options}. */
@@ -227,7 +228,7 @@ export interface PrefEnumGroup {
 
 /** What every enum leaf carries; {@link PrefEnum} adds `clearable`. */
 export interface PrefEnumBase<T extends string = string>
-  extends PrefValueBase<'enum', T | undefined> {
+  extends PrefValueBase<'enum', T | undefined, unknown> {
   /** `short` holds shorter forms of `label`, longest first, for a segmented
    *  control too narrow for the full one — down to a capital or two. `icon`
    *  names a glyph, drawn in place of any text form where it resolves, as a
@@ -261,13 +262,6 @@ export type PrefEnum<T extends string = string> = PrefEnumBase<T> & (
   | { clearable?: false }
   | { clearable: true; default: undefined }
 );
-
-/**
- * Open leaf: any node with a `kind` outside the built-ins. Schema-driven
- * UIs dispatch it to an app-supplied renderer. Deliberately NOT
- * index-signatured so concrete app interfaces stay assignable.
- */
-export type PrefCustom = PrefValueBase<string, unknown>;
 
 /**
  * A leaf whose value is one object, with its own fields hanging off it as
@@ -321,8 +315,7 @@ export type PrefCoreLeaf =
   | PrefSeparator;
 
 // Compile-time tie: every plain leaf kind must appear in PrefCoreKind
-// and vice versa (PrefBase's K is open for PrefCustom's sake, so
-// the union no longer enforces it).
+// and vice versa.
 type _CoreKindsExact = [PrefCoreLeaf['kind']] extends [PrefCoreKind]
   ? [PrefCoreKind] extends [PrefCoreLeaf['kind']] ? true : never
   : never;
@@ -371,14 +364,11 @@ export function prefPairRows(
   return rows;
 }
 
-/**
- * Narrows a leaf to the plain kinds, so a switch discriminates
- * on {@link PrefCoreKind} instead of the open `string` that
- * {@link PrefCustom} widens `kind` to.
- */
+/** Narrows a leaf to the plain kinds, apart from those `PrefHostKinds` declares. */
 export function isPrefCoreLeaf(leaf: PrefLeaf): leaf is PrefCoreLeaf {
   return Object.hasOwn(PREF_CORE_KINDS, leaf.kind);
 }
 
-/** A leaf of a plain kind, of one a layer above declares in `PrefHostKinds`, or of any other. */
-export type PrefLeaf = PrefCoreLeaf | PrefHostKinds[keyof PrefHostKinds] | PrefCustom;
+/** A leaf of a plain kind, or of one a layer above or an app declares in `PrefHostKinds`. A leaf of any other kind is a
+ *  type error. */
+export type PrefLeaf = PrefCoreLeaf | PrefHostKinds[keyof PrefHostKinds];

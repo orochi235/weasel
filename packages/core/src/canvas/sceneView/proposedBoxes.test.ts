@@ -40,6 +40,12 @@ describe('proposedBoxes', () => {
     expect(boxesOf({ lod }, undefined, { painter })).toEqual([[99, -1, 201, 11]]);
   });
 
+  it('creates no tile boxes for a proposed path without paint', () => {
+    const painter: SceneViewDrawOne<null, 'main', RectPose> = (_node, pose) =>
+      [{ kind: 'path', path: { kind: 'rect', ...pose } }];
+    expect(boxesOf({}, undefined, { painter })).toEqual([]);
+  });
+
   it('covers a node where its turn paints it', () => {
     expect(boxesOf({ pose: { x: 0, y: 0, width: 40, height: 10, rotation: Math.PI / 2 } })).toEqual([[114, -16, 126, 26]]);
   });

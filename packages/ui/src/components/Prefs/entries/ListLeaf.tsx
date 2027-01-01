@@ -5,6 +5,7 @@ import { TokenField } from '../../TokenField';
 import { entriesDisabled, entryDisabledAt } from './entry';
 import type { LeafContext } from '../form/renderContext';
 import { entryContext } from '../leafDrawing/renderLeaf';
+import { PARAMS_SETTLES, PARAMS_TEXT_WAIT_MS, type ParamsSurface } from '../form/commitPolicy';
 import { isReadout } from '../leafDrawing/readout';
 
 /**
@@ -30,13 +31,13 @@ const prefListTextDefault = (pref: PrefList | undefined): string =>
 /** Props for {@link PrefTextList}: a text list's entries and limits, as `ListEditor` takes them. */
 export type PrefTextListProps = Pick<
   ListEditorProps<string>,
-  'value' | 'onChange' | 'minItems' | 'maxItems' | 'placeholder' | 'disabled' | 'readOnly' | 'entryDisabled' | 'aria-label'
+  'value' | 'onChange' | 'minItems' | 'maxItems' | 'placeholder' | 'disabled' | 'readOnly' | 'entryDisabled' | 'aria-label' | 'onInput' | 'inputWaitMs' | 'onCancel'
 > & { pref: PrefList };
 
 /** A text list's control: a field per entry, or a chip per entry where the list's `control` is `tokens`. An entry
  *  follows the list's item: its `maxLength`, its `placeholder` where none is given, and its `readout`, under which its
  *  text is fixed while the list still adds and removes. */
-export function PrefTextList({ pref, entryDisabled, placeholder, readOnly, ...props }: PrefTextListProps) {
+export function PrefTextList({ pref, entryDisabled, placeholder, readOnly, onInput, inputWaitMs, onCancel, ...props }: PrefTextListProps) {
   const item = pref.item as PrefString;
   const fixed = isReadout(item);
   const shared = {
@@ -46,7 +47,7 @@ export function PrefTextList({ pref, entryDisabled, placeholder, readOnly, ...pr
     readOnly: readOnly === true || isReadout(pref),
   };
   if (pref.control === 'tokens') return <TokenField {...shared} reorder locked={fixed ? () => true : entryDisabled} />;
-  return <ListEditor {...shared} entryReadOnly={fixed} entryDisabled={entryDisabled} newEntry={() => prefListTextDefault(pref)} />;
+  return <ListEditor {...shared} onInput={onInput} inputWaitMs={inputWaitMs} onCancel={onCancel} entryReadOnly={fixed} entryDisabled={entryDisabled} newEntry={() => prefListTextDefault(pref)} />;
 }
 
 /** What an entry of a list reads as: one holding nothing is the item's default, which is what a new entry starts as. */
@@ -60,10 +61,12 @@ export function prefListEntry(pref: PrefList, entry: unknown): unknown {
  */
 export function ListLeaf({
   ctx,
+  surface,
   drawsStrings,
   renderItem,
 }: {
   ctx: LeafContext;
+  surface: ParamsSurface;
   /** The surface has a renderer of its own for strings, or for one of the list's entries: each entry is then drawn by `renderItem`. */
   drawsStrings: boolean;
   renderItem: (ctx: LeafContext) => ReactNode;
@@ -79,7 +82,10 @@ export function ListLeaf({
   };
   if (prefListIsText(pref, drawsStrings)) {
     const texts = prefListTexts(ctx.value, pref);
-    return <PrefTextList {...shared} pref={pref} entryDisabled={entryDisabledAt(ctx, item, texts)} value={texts} />;
+    const live = !(ctx.settles ?? PARAMS_SETTLES[surface]).string;
+    return <PrefTextList {...shared} pref={pref} entryDisabled={entryDisabledAt(ctx, item, texts)} value={texts}
+      onInput={live ? ctx.drafts?.setValue ?? ctx.setValue : undefined}
+      inputWaitMs={ctx.textWaitMs ?? PARAMS_TEXT_WAIT_MS[surface]} onCancel={live ? ctx.drafts?.cancel : undefined} />;
   }
   return (
     <ListEditor<unknown>

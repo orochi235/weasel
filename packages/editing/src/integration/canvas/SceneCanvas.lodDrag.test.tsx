@@ -9,6 +9,7 @@ vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   WeaselRenderer: class {
     render(commands: unknown[]): void { last.commands = commands; }
+    withImageReads<T>(paint: () => T): T { return paint(); }
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }
     resize(): void {}
     dispose(): void {}

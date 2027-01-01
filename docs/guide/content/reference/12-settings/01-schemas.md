@@ -88,8 +88,10 @@ are written as literals.
 ### The built-in kinds
 
 `PrefKind` names them, `PREF_KINDS` is the same set as a table (a kind added to one is a compile error until added
-to the other), `BuiltinPref` is their union, and `PrefLeaf` widens it with `PrefCustom`. Every kind that holds a value
-also takes `readout`, drawn showing its value but not editable (`PrefValueBase`).
+to the other), `BuiltinPref` is their union, and `PrefLeaf` adds the kinds declared in `PrefHostKinds`.
+`PrefFontFamily` and `PrefFontWeight` are declared there too, as `font-family` and `font-weight`, which a form draws as
+font pickers. Every kind that holds a value also takes `readout`, drawn showing its value but not editable
+(`PrefValueBase`).
 
 | Kind | Type | Holds | Its own options |
 |---|---|---|---|
@@ -132,11 +134,27 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
 
 ### Custom kinds
 
-A leaf of any `kind` outside the built-ins is a `PrefCustom`: `PrefValueBase<string, unknown>`, so an app's own
-interface stays assignable, and its value type is the type of its `default`. A schema-driven surface hands it to an
-app-supplied renderer, and `isBuiltinPref(leaf)` narrows a leaf to the built-in union so a renderer's switch can tell
-the two apart. Such a leaf needs no registration: its value reads as stored, and a condition may ask only whether it
-is set.
+An app adds a kind of its own by declaring the leaf's interface in the kernel's `PrefHostKinds`, keyed by its `kind`. A
+leaf of a kind declared nowhere is a type error, as is a built-in one missing a field its kind needs. TypeScript must be
+able to resolve `@weasel-js/prefs-kernel` from the file that declares it, so list it as a dependency:
+
+```ts
+import type { PrefValueBase } from '@weasel-js/prefs-schema';
+
+export type PrefDate = PrefValueBase<'date', string>;
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { date: PrefDate }
+}
+```
+
+What the leaf holds is typed by its interface's `default`, or by the leaf's own where the interface says `unknown`. The declaration is global, so two packages declaring one kind
+with different types conflict; a kind that may meet others' takes a prefix (`draw.layers`). A schema read from data is
+not checked by the types: cast it, and `prefLeafLacks(leaf)` names a needed field a leaf is missing.
+
+A schema-driven surface hands such a leaf to an app-supplied renderer, and `isBuiltinPref(leaf)` narrows a leaf to the
+built-in union so a renderer's switch can tell the two apart. It needs no registration: its value reads as stored, and a
+condition may ask only whether it is set.
 
 `registerPrefKind(kind, def)` says how a kind behaves, for everything that reads a schema, and returns a function that
 removes it, restoring what it replaced. It throws for a plain kind. Every field of a `PrefKindDef` is optional:
@@ -151,17 +169,8 @@ removes it, restoring what it replaced. It throws for a plain kind. Every field 
 | `scalar(held, leaf)` | What a condition compares for a held value, where the kind stores something else. |
 | `compound`, `several` | The value is too much for one control on a line; the control is several, so its row is not one `<label>`. |
 
-Its type is declared beside it, by adding the leaf's interface to the kernel's `PrefHostKinds`. TypeScript must be able
-to resolve `@weasel-js/prefs-kernel` from the file that does, so list it as a dependency:
-
 ```ts
-import { registerPrefKind, type PrefValueBase } from '@weasel-js/prefs-schema';
-
-export type PrefDate = PrefValueBase<'date', string>;
-
-declare module '@weasel-js/prefs-kernel' {
-  interface PrefHostKinds { date: PrefDate }
-}
+import { registerPrefKind } from '@weasel-js/prefs-schema';
 
 registerPrefKind('date', {
   check: (stored) => (typeof stored === 'string' && !Number.isNaN(Date.parse(stored)) ? stored : undefined),
@@ -319,7 +328,7 @@ Types read from a schema's literal type, so `pref.group`'s `const` children give
 
 `PrefHeldValueOf` maps a `boolean` or an `enum` with an `encoding` to what its `write` stores; a `number` to
 `number`; `string`, `color`, and `field` to `string`; `quantity` to `Quantity`; `paint` to `Paint` or `null`; a kind declared
-in `PrefHostKinds` to the type of its interface's `default`; an `enum` to the union of its option
+in `PrefHostKinds` to the type of its interface's `default`, or of the leaf's own where that is `unknown`; an `enum` to the union of its option
 values; a `list` to an array of its item's value and a `map` to a record of it; a `union` to one variant's fields
 under its tag, where `tag` is a literal (otherwise the type of its default); an `object` to its fields or the scalar
 `fromScalar` takes; and any other leaf to the type of its `default`. `PrefPathKey`, `PrefPathJoined`,

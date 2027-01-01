@@ -159,21 +159,24 @@ export function useCanvasPaint(
       const tiles = frameTileHost(renderer, paintLayers, tileBudget);
       const helpers = helpersRef.current;
       const dims = { width: w, height: h, dpr };
-      const commands = drawLayers(
-        paintLayers,
-        helpers,
-        vis ?? NO_LAYER_VISIBILITY,
-        order,
-        view,
-        dims,
-        layerCacheRef.current,
-        undefined,
-        groups,
-        spans,
-        retainPolicy(retain),
-        tiles,
-      );
-      renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
+      const commands = renderer.withImageReads(() => {
+        const commands = drawLayers(
+          paintLayers,
+          helpers,
+          vis ?? NO_LAYER_VISIBILITY,
+          order,
+          view,
+          dims,
+          layerCacheRef.current,
+          undefined,
+          groups,
+          spans,
+          retainPolicy(retain),
+          tiles,
+        );
+        renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
+        return commands;
+      });
       if (tiles?.owesFrame()) repaint();
       if (tiles) {
         // Built on the first id read rather than at every paint, so a fully tiled frame walks no scene; the read

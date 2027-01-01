@@ -1,3 +1,5 @@
+import { rectToPlane } from 'core/viewport/parallax';
+import type { LayerPlaneOf } from '../deps/insertParent';
 /**
  * Synthesize a `<Canvas>`-compatible adapter from a `Scene` primitive.
  * `getPose` / `setPose` return / write **local** coordinates (relative to
@@ -185,6 +187,8 @@ export interface SceneToAdapterOptions<TData, TLayer extends string, TPose> {
   pasteInto?: () => string | null;
   /** The `canDropInto` dep, read at each paste: `<SceneCanvas>` passes its dep registry's. */
   canDropInto?: () => CanDropIntoDep | undefined;
+  /** A live lookup of layer planes relative to the camera that supplies the paste point. */
+  planeOf?: () => LayerPlaneOf | null;
 }
 
 /** Derive the adapter for a scene. Reads go straight to the scene; writes are
@@ -217,8 +221,16 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     frameAtOrAbove: (id) => frameAtOrAbove(adapter, id),
     poseBounds,
     translate,
+    ...(options.planeOf ? {
+      planeOf: options.planeOf,
+      remapPose(pose, map, node) {
+        const descriptor = poseDescriptorForNode(d, node);
+        const bounds = descriptor.getBounds(pose);
+        return descriptor.remapBounds(pose, bounds, rectToPlane(map, bounds));
+      },
+    } : {}),
     ...(options.pasteInto ? {
-      landing: (arriving) => insertSite(scene as never, { into: options.pasteInto!(), canDropInto: options.canDropInto?.(), arriving }),
+      landing: (arriving) => insertSite(scene as never, { into: options.pasteInto!(), canDropInto: options.canDropInto?.(), planeOf: options.planeOf?.() ?? undefined, arriving }),
     } : {}),
     ...(options.canDropInto ? { canDropInto: options.canDropInto } : {}),
   };

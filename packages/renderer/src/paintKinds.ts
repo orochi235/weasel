@@ -12,7 +12,7 @@ import { readPrograms } from './shaders/kindPrograms';
 import type { PaintDrawKind } from './paintKindTypes';
 
 export type {
-  PaintBindContext, PaintBinding, PaintDrawKind, PaintDrawSlots, PaintResources, PaintTexture, PaintUniform, PaintUnitConversions,
+  PaintBindContext, PaintBinding, PaintDrawKind, PaintDrawSlots, PaintProgramSource, PaintResources, PaintTexture, PaintUniform, PaintUnitConversions,
 } from './paintKindTypes';
 
 const KINDS = createReflectable<PaintDrawKind>({ name: 'draw kinds' });

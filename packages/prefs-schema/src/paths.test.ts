@@ -1,8 +1,12 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { Paint } from '@weasel-js/paint';
-import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './index';
+import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf, PrefValueBase } from './index';
 import type { PrefUnion, PrefGroup } from './index';
 import { pref } from './index';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'test-registry': PrefValueBase<'test-registry', string> }
+}
 
 const _schema = {
   name: 'Test',
@@ -46,7 +50,7 @@ const _schema = {
       default: {},
       children: { w: { kind: 'number', name: 'W', description: '', default: 0 } },
     },
-    custom: { kind: 'registry-enum', name: 'Custom', description: '', default: 'select' as string },
+    custom: { kind: 'test-registry', name: 'Custom', description: '', default: 'select' },
     phases: {
       kind: 'list',
       name: 'Phases',

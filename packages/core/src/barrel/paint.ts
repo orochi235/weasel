@@ -118,6 +118,7 @@ export { warmPaintKinds, isPaintKindKnown } from '@weasel-js/renderer';
 export type {
   PaintDrawKind,
   PaintDrawSlots,
+  PaintProgramSource,
   PaintBindContext,
   PaintBinding,
   PaintResources,

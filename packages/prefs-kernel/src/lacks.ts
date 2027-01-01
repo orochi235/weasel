@@ -1,6 +1,5 @@
-// What a built-in leaf cannot be read or drawn without. `PrefCustom` leaves
-// `kind` open, so the types admit `{ kind: 'union' }` with no variants, and a
-// schema declared as data skips them; what walks a leaf's fields asks here.
+// What a built-in leaf cannot be read or drawn without. The types require each
+// field, but a schema read from data skips them; what walks a leaf's fields asks here.
 
 import { getOwn } from '@weasel-js/registry';
 import { prefKnownKind, type PrefKnownKind } from './kinds';

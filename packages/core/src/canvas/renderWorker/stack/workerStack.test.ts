@@ -245,7 +245,11 @@ describe('paintPageRun', () => {
   it("adds its layers' spans and its renderer's stats to a timed frame", () => {
     const stats = { drawCalls: 2, ms: 1, spans: [{ id: 'a', drawCalls: 2, ms: 1 }], retained: { composited: 0, redrawn: 0, declined: 0, bytes: 0 } };
     const render = vi.fn();
-    const renderer = { render, lastFrameStats: () => stats } as unknown as Parameters<typeof paintPageRun>[0];
+    const renderer = {
+      render,
+      withImageReads: <T,>(paint: () => T): T => paint(),
+      lastFrameStats: () => stats,
+    } as unknown as Parameters<typeof paintPageRun>[0];
     const layer = { id: 'a', label: 'a', space: 'screen' as const, draw: () => [{ kind: 'path' as const, path: { kind: 'rect' as const, x: 0, y: 0, width: 1, height: 1 } }] };
     const timed: NonNullable<StackFrame['timed']> = [];
     const frame = {

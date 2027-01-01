@@ -41,7 +41,7 @@ export interface LeafAction {
 const NO_ITEMS: readonly ActionItem[] = Object.freeze([]);
 
 /** A press of a `run` whose promise has not settled: the leaf it was, and which press. */
-interface Pending { path: string; run: PrefAction['run']; name: string; token: number }
+interface Pending { path: string; run: PrefAction['run']; name: string; identity: string | undefined; token: number }
 
 /** What a `run` reads and writes through: the surface's {@link PrefsSource}. A standalone button without a source
  *  supplies neither value accessor. */
@@ -75,7 +75,7 @@ export function useLeafAction(
 
   // Which press is still going: the action it was, by path and by its `run` or its name, so a replacement leaf at the
   // path is not held by it, while one rebuilt each render with an inline `run` still is.
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [pending, setPending] = useState<readonly Pending[]>([]);
   const presses = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
@@ -121,11 +121,11 @@ export function useLeafAction(
         : { path });
       if (typeof out?.then !== 'function') return;
       const token = ++presses.current;
-      setPending({ path, run: leaf.run, name: leaf.name, token });
+      setPending((now) => [...now, { path, run: leaf.run, name: leaf.name, identity: leaf.identity, token }]);
       // Both arms: a rejection is the caller's to handle, and a derived promise left unhandled would raise it again.
       // A press clears only its own pending state, never a later one's.
       const done = (): void => {
-        if (mounted.current) setPending((now) => (now?.token === token ? null : now));
+        if (mounted.current) setPending((now) => now.filter((press) => press.token !== token));
       };
       out.then(done, done);
     },
@@ -134,7 +134,10 @@ export function useLeafAction(
     icon,
     shortcut: leaf.shortcut,
     disabled: disabled || leaf.run === undefined
-      || (pending !== null && pending.path === path && (pending.run === leaf.run || pending.name === leaf.name)),
+      || pending.some((press) => press.path === path &&
+        (press.identity !== undefined || leaf.identity !== undefined
+          ? press.identity === leaf.identity
+          : press.run === leaf.run || press.name === leaf.name)),
     disabledReason: why,
     active: own,
     grade: leaf.grade,

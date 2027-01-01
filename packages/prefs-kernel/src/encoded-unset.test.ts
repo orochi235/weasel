@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 import type { PrefGroup } from './groups';
 import { prefJudge, prefReader } from './judge';
+import type { PrefBoolean, PrefObject } from './schema';
 
 const encoding = { read: (value: unknown) => value === 'on' || value === true, write: (value: boolean) => value ? 'on' : 'off' };
 
 it('encoded unset', () => {
-  const flag = { kind: 'boolean', name: '', description: '', default: true, scopes: [{ selector: 'mode' }], encoding };
+  const flag: PrefBoolean = { kind: 'boolean', name: '', description: '', default: true, scopes: [{ selector: 'mode' }], encoding };
   const root: PrefGroup = { name: '', children: {
     auto: { ...flag, auto: { on: true, value: 'on' } },
     emptyAuto: { ...flag, auto: { on: true } },
@@ -18,12 +19,12 @@ it('encoded unset', () => {
 });
 
 it('interprets unset item encodings with any root reader', () => {
-  const flag = {
+  const flag: PrefBoolean = {
     kind: 'boolean', name: '', description: '', default: true,
     encoding: { ...encoding, read: (value: unknown) => value === undefined || value === 'on' },
   };
-  const row = { kind: 'object', name: '', description: '', default: {}, children: { on: flag } };
-  const item = { ...row, children: { on: flag, rows: { kind: 'list', name: '', description: '', default: [], item: row } } };
+  const row: PrefObject = { kind: 'object', name: '', description: '', default: {}, children: { on: flag } };
+  const item: PrefObject = { ...row, children: { on: flag, rows: { kind: 'list', name: '', description: '', default: [], item: row } } };
   const schema: PrefGroup = { name: '', children: {} };
   for (const read of [() => undefined, prefReader(schema, {})]) {
     const judge = prefJudge(schema, read, { item, value: { rows: [{}] } });

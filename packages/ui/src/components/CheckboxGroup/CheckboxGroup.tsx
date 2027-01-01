@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { useLatest } from '@weasel-js/react';
+import { useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { isNode } from '@weasel-js/gestures';
 import { createSelectionModel, refilling, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
 import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepDraft, useSweepGuard } from '../Segmented/segmentSweep';
 import type { SegmentedSweepProps } from '../Segmented/SegmentedBar';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Switch } from '../Switch/Switch';
-import { afterDispatch, ToggleResetOwnerContext } from '../Checkbox/toggleFormReset';
+import { useFormResetJob, ToggleResetOwnerContext } from '../Checkbox/toggleFormReset';
 import type { ToggleModifiers } from '../toggleModifiers';
 import { useButtonAccess } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
@@ -64,9 +64,10 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   const Box = control === 'switch' ? Switch : Checkbox;
   // The click a box's change comes from, which the guard reads to tell a pointer's click from a key's.
   const click = useRef({ detail: 0 });
-  useGroupFormReset(root, { ...props, initial, held });
+  const reset = useGroupFormReset(root, { ...props, initial, held });
   const change = (i: number, keys: ToggleModifiers): void => {
     if (!usable(i) || guard.sweeping(click.current)) return;
+    reset.cancel();
     if (keys.alt) soloFrom(model, i, items.length, usable);
     else model.press(i);
   };
@@ -77,7 +78,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})} onClickCapture={(e) => { click.current = { detail: e.detail }; }}>
+          <div key={elementKeyFor(item.value)} className={s.item} data-sweepable={sweeps && usable(i) ? '' : undefined} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})} onClickCapture={(e) => { click.current = { detail: e.detail }; }}>
             {/* A reset gives the box its state in the value at mount; held, or disabled, it keeps its own. */}
             <ItemReset target={held || item.disabled ? undefined : initial.includes(item.value)}>
               <Box
@@ -119,23 +120,23 @@ function ItemReset({ target, children }: { target: boolean | undefined; children
 function useGroupFormReset<V extends string | number>(
   root: { readonly current: HTMLElement | null },
   options: { items: readonly CheckboxGroupItem<V>[]; value: readonly V[]; onChange: (next: V[]) => void; initial: readonly V[]; held: boolean },
-): void {
-  const latest = useLatest(options);
-  useEffect(() => {
-    const el = root.current;
-    const doc = el?.ownerDocument;
-    if (!el || !doc) return;
-    const onReset = (e: Event) => {
-      if (!(e.target instanceof Node) || !e.target.contains(el)) return;
-      afterDispatch(() => {
-        const { items, value, onChange, initial, held } = latest.current;
-        if (e.defaultPrevented || held) return;
-        const next = items.filter((it) => (it.disabled ? value.includes(it.value) : initial.includes(it.value))).map((it) => it.value);
-        const now = items.filter((it) => value.includes(it.value)).map((it) => it.value);
-        if (next.length !== now.length || next.some((v, i) => v !== now[i])) onChange(next);
-      });
-    };
-    doc.addEventListener('reset', onReset, true);
-    return () => doc.removeEventListener('reset', onReset, true);
-  }, [root, latest]);
+) {
+  return useFormResetJob(root, (el, target) => isNode(target) && target.contains(el), () => {
+    const { items, value, onChange, initial, held } = options;
+    if (held) return;
+    const next = new Set(value);
+    let changed = false;
+    for (const item of items) {
+      if (item.disabled) continue;
+      const selected = initial.includes(item.value);
+      if (selected === next.has(item.value)) continue;
+      changed = true;
+      if (selected) next.add(item.value);
+      else next.delete(item.value);
+    }
+    if (!changed) return;
+    const visible = new Set(items.map((item) => item.value));
+    const selected = items.filter((item) => next.has(item.value)).map((item) => item.value);
+    onChange([...selected, ...value.filter((key) => !visible.has(key))]);
+  });
 }

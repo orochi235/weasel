@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
 import type { PrefGroup } from './groups';
 import { prefJudge, prefReader } from './judge';
+import type { PrefBoolean, PrefLeaf, PrefObject } from './schema';
+import type { PrefUnion } from './union';
 
 const encoding = { read: (value: unknown) => value === 'on', write: (value: boolean) => value ? 'on' : 'off' };
 
 it('dotted tag', () => {
-  const active = { kind: 'boolean', name: '', description: '', default: false, encoding };
-  const item = {
+  const active: PrefBoolean = { kind: 'boolean', name: '', description: '', default: false, encoding };
+  const item: PrefUnion = {
     kind: 'union', name: '', description: '', tag: 'paint.type', default: { paint: { type: 'linear' } },
     variants: {
       linear: { kind: 'object', name: '', description: '', default: {}, children: { active } },
@@ -22,12 +24,12 @@ it('dotted tag', () => {
 
 it('reads the enclosing union tag before normalizing its variant fields', () => {
   const base = { name: '', description: '' };
-  const object = (children: Record<string, import('./schema').PrefLeaf>) => ({ ...base, kind: 'object', default: {}, children });
-  const paint = {
+  const object = (children: Record<string, PrefLeaf>): PrefObject => ({ ...base, kind: 'object', default: {}, children });
+  const paint: PrefUnion = {
     ...base, kind: 'union', tag: 'kind', default: { kind: 'solid', type: 'solid' },
     variants: { solid: object({}) },
   };
-  const item = {
+  const item: PrefUnion = {
     ...base, kind: 'union', tag: 'paint.type', default: undefined,
     variants: { linear: object({ paint }) },
   };

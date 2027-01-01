@@ -116,11 +116,14 @@ export function paintPageRun(
   const order = frame.order?.filter((id) => ids.has(id));
   const groups = groupsFor(frame.groups, ids, frame.paints, memory.warnedGroups);
   const tiles = frameTileHost(renderer, layers, frame.tileBudget);
-  const commands = drawLayers(
-    layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, frame.cache, undefined, groups, spans, frame.retain, tiles,
-  );
-  memory.frames.delete(index);
-  renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
+  const commands = renderer.withImageReads(() => {
+    const commands = drawLayers(
+      layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, frame.cache, undefined, groups, spans, frame.retain, tiles,
+    );
+    memory.frames.delete(index);
+    renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
+    return commands;
+  });
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
   const idsFrame = tiles
     ? lazyIdCommands(layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, groups)

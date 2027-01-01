@@ -46,6 +46,18 @@ describe('a paint kind binding a program registered on its own', () => {
     expect(draws('test/lists-its-program')).toBe(true);
   });
 
+  it('declines a listed GLSL program without a vertex stage and warns once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    registerProgram('test/frag-only', { glsl: { frag: FRAG_SRC } });
+    dispose.push(registerPaintDrawKind({
+      id: 'test/needs-vertex',
+      registeredPrograms: ['test/frag-only'],
+      bind: () => ({ program: 'test/frag-only' }),
+    }));
+    expect(draws('test/needs-vertex', 2)).toBe(false);
+    expect(warn.mock.calls.filter(([message]) => String(message).includes('without a vertex stage'))).toHaveLength(1);
+  });
+
   it('declines it where the kind declares it nowhere, and warns once naming the kind and the program', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     registerProgram('test/unlisted-program', SOURCE);

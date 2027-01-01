@@ -1,9 +1,13 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefValueBase } from '@weasel-js/prefs';
 import { PrefsForm, type LeafContext } from './PrefsForm';
 import { renderWithIcons } from '../../../testing/withIcons';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { tag: PrefValueBase<'tag', string> }
+}
 
 afterEach(cleanup);
 
@@ -42,6 +46,17 @@ describe('PrefsForm list leaf', () => {
     renderWithIcons(<PrefsForm schema={bounded} values={{}} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Remove Flag 1' })).toBeDisabled();
+  });
+
+  it('replaces a mixed bounded list with a valid default', () => {
+    const bounded: PrefGroup = {
+      name: 'Root',
+      children: { flags: { kind: 'list', name: 'Flags', description: '', default: [true], item: flag, minItems: 1 } },
+    };
+    const onChange = vi.fn();
+    renderWithIcons(<PrefsForm schema={bounded} mixed={new Set(['flags'])} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Replace all' }));
+    expect(onChange).toHaveBeenCalledWith('flags', [true]);
   });
 
   it('keeps text fields for a list of strings', () => {

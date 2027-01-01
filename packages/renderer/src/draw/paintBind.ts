@@ -1,3 +1,4 @@
+import { getProgramSource } from '../shaders/registerProgram';
 import type { Paint, TexturePaint } from '@weasel-js/paint';
 import {
   getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintDrawKind, type PaintResources,
@@ -70,6 +71,7 @@ export function bindPaintKind(
   if (key === null) return null;
   const prog = ctx.ensureProgram?.(key) ?? ctx.programRegistry.get(key) ?? null;
   if (!prog) return null;
+  if (typeof key === 'string' && ctx.gpu.language === 'glsl' && !hasPaintVertex(ctx, kind, key)) return null;
   resetOmittedUniforms(ctx, prog, binding.uniforms, 'paint');
   setProjAndModel(ctx, prog, model, proj);
   setFragmentOrigin(ctx, prog, origin);
@@ -97,6 +99,16 @@ function declaredKey(kind: PaintDrawKind, id: string): ProgramKey | null {
       + 'registeredPrograms.');
   }
   return null;
+}
+
+function hasPaintVertex(ctx: DrawContext, kind: PaintDrawKind, id: string): boolean {
+  const source = ctx.drawnProgramSource?.(id) ?? getProgramSource(id);
+  if (source?.glsl?.vert) return true;
+  if (isDev()) {
+    warnOnce(`paint-kind-missing-vertex:${kind.id}:${id}`,
+      `weasel: paint kind "${kind.id}" bound GLSL program "${id}" without a vertex stage.`);
+  }
+  return false;
 }
 
 function bindKindColorMatrix(ctx: DrawContext, prog: ShaderProgram, key: ProgramKey): void {

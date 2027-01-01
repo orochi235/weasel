@@ -1,5 +1,5 @@
 /** The attributes pane's form: its rows beside the node's attributes, which of them are marked changed or mixed. */
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefValueBase } from '@weasel-js/prefs';
 import type { AttributeAggregate, AttributeSchema } from '@weasel-js/prefs/edit';
 
 /** Form paths for the rows that are not attributes: the key, the kind, and the kind's own panel. */
@@ -20,6 +20,17 @@ export const KIND_KIND = 'schema-kind';
 export const NAME_KIND = 'schema-name';
 export const ENTRY_KIND = 'schema-entry-kind';
 export const AUTO_VALUE_KIND = 'schema-auto-value';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'schema-auto-value': PrefValueBase<typeof AUTO_VALUE_KIND, unknown>;
+    'schema-entry-kind': PrefValueBase<typeof ENTRY_KIND, string>;
+    'schema-key': PrefValueBase<typeof KEY_KIND, string>;
+    'schema-kind': PrefValueBase<typeof KIND_KIND, string>;
+    'schema-name': PrefValueBase<typeof NAME_KIND, string>;
+    'schema-path': PrefValueBase<typeof PATH_KIND, string>;
+  }
+}
 
 /** The attribute a form path edits: the path itself, or its last part under a panel. */
 export const attrOf = (p: string): string => {
@@ -47,16 +58,16 @@ export function formRowsFor(schema: AttributeSchema, shows: FormShows): Record<s
     // First, the name and what it says, which a node's glyph stands beside; the key follows the name from under them.
     ...(shared.name ? { name: { ...shared.name, kind: NAME_KIND } as PrefLeaf } : {}),
     ...(shared.description ? { description: shared.description } : {}),
-    ...(shows.keyed && shows.renameable ? { [KEY]: { kind: KEY_KIND, name: 'Key', description: 'The name its value is stored under.', default: '' } as PrefLeaf } : {}),
-    ...(shows.keyed ? { [PATH]: { kind: PATH_KIND, name: 'Path', description: 'Where its value is stored: its key, under the key of each group around it.', default: '' } as PrefLeaf } : {}),
-    ...(shows.leaf ? { [KIND]: { kind: KIND_KIND, name: 'Kind', description: 'The type of value it holds, which decides the control that edits it.', default: '' } as PrefLeaf } : {}),
+    ...(shows.keyed && shows.renameable ? { [KEY]: { kind: KEY_KIND, name: 'Key', description: 'The name its value is stored under.', default: '' } } : {}),
+    ...(shows.keyed ? { [PATH]: { kind: PATH_KIND, name: 'Path', description: 'Where its value is stored: its key, under the key of each group around it.', default: '' } } : {}),
+    ...(shows.leaf ? { [KIND]: { kind: KIND_KIND, name: 'Kind', description: 'The type of value it holds, which decides the control that edits it.', default: '' } } : {}),
     ...Object.fromEntries(Object.entries(shared).filter(([k]) => k !== 'name' && k !== 'description')),
     ...(Object.keys(own).length > 0 ? { [OWN]: { name: shows.kind === undefined ? 'group' : shows.kind ?? 'Common', children: own } } : {}),
     ...(shows.entry && Object.keys(entry).length > 0 ? {
       [ENTRY]: {
         name: 'Entry',
         children: {
-          $kind: { kind: ENTRY_KIND, name: 'Kind', description: 'What each entry is: a plain kind one control edits, or a type declared in code.', default: '' } as PrefLeaf,
+          $kind: { kind: ENTRY_KIND, name: 'Kind', description: 'What each entry is: a plain kind one control edits, or a type declared in code.', default: '' },
           ...entry,
         },
       },

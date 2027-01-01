@@ -123,7 +123,7 @@ export type ConfigActionRun = (ctx: ConfigActionContext) => void | Promise<void>
 
 /** What a rule contributes. `kind` is honored only while it is still unset,
  *  which is what makes `f.value` claimable and a kinded factory final. */
-export type LeafPatch = Annotations & { kind?: string };
+export type LeafPatch = Annotations & { kind?: PrefLeaf['kind'] };
 
 /** What a rule is given for the leaf it is deciding about. */
 export interface ConfigRuleContext {
@@ -300,7 +300,7 @@ export interface BranchAnnotations {
 /** The builder's leaf: a kind (or null, to be decided by rules), a default,
  *  an annotation bag, and the extras above. */
 export interface ConfigNode<T = unknown> {
-  readonly kind: string | null;
+  readonly kind: PrefLeaf['kind'] | null;
   readonly default: T;
   readonly annotations: Readonly<Annotations>;
   readonly options: Readonly<NodeOptions>;

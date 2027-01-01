@@ -49,7 +49,7 @@ export interface PaintedCursorState {
    *  only when `current()` has a cursor to draw, and answers null where the pointer maps to nowhere. It holds until
    *  next pointer update. If the read changes the cursor or clears or sets the pointer, the frame uses that state.
    *  A replacement reader runs on the next frame. Each call is a possible move, including with the same reader,
-   *  so it notifies while a cursor is painted. */
+   *  so it notifies while a cursor is painted. Changes made by a reader notify after the current frame. */
   setPointerFrom(read: () => PaintedCursorFrame['at'] | null): void;
   /** Pointer left the surface: nothing to draw until it returns. */
   clearPointer(): void;
@@ -64,6 +64,7 @@ export interface PaintedCursorState {
   /** What the layer should draw this frame, or null for none. */
   current(): PaintedCursorFrame | null;
   /** Run `fn` when what `current()` draws may have changed: glyph, mark, angle, size, world radius, or position.
+   *  Notifications caused by a pointer reader are deferred until after the current frame.
    *  A fallback-only change is stored without a call. Read `current()` afresh when you need the fallback. */
   subscribe(fn: () => void): () => void;
 }
@@ -101,7 +102,28 @@ export function createPaintedCursorState(): PaintedCursorState {
   let override: PaintedOverride | null = null;
   let at: PaintedCursorFrame['at'] | (() => PaintedCursorFrame['at'] | null) | null = null;
   const changed = createEmitter();
-  const notify = changed.emit;
+  let measuring = 0;
+  let owed = false;
+  let scheduled = false;
+  const notify = (): void => {
+    if (measuring) owed = true;
+    else changed.emit();
+  };
+  const measure = (read: () => PaintedCursorFrame['at'] | null): PaintedCursorFrame['at'] | null => {
+    ++measuring;
+    try {
+      return read();
+    } finally {
+      if (--measuring === 0 && owed && !scheduled) {
+        scheduled = true;
+        setTimeout(() => {
+          scheduled = false;
+          owed = false;
+          changed.emit();
+        }, 0);
+      }
+    }
+  };
   const shown = (): PaintedCursor | null => (override === 'none' ? null : override ?? base);
   /** Shows the entry written last, notifying where that changes what is drawn. */
   const reshow = (): void => {
@@ -156,7 +178,7 @@ export function createPaintedCursorState(): PaintedCursorState {
       if (!cursor) return null;
       let point = at;
       if (typeof point === 'function') {
-        const measured = point();
+        const measured = measure(point);
         cursor = shown();
         point = typeof at === 'function' ? measured : at;
       }

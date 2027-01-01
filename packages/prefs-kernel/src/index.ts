@@ -23,7 +23,8 @@ export interface PrefHostTypes {} // eslint-disable-line @typescript-eslint/no-e
 
 /**
  * The leaf interface of each kind a layer above adds, by `kind`. What a leaf of the kind holds is typed by the
- * interface's `default`. `registerPrefKind` says how the kind behaves; this says how it is written.
+ * interface's `default`. `registerPrefKind` says how the kind behaves; this says how it is written, and a leaf of a
+ * kind not declared here is a type error.
  */
 // biome-ignore lint/suspicious/noEmptyInterface: a layer above fills it by declaration merging
 export interface PrefHostKinds {} // eslint-disable-line @typescript-eslint/no-empty-object-type
@@ -158,7 +159,6 @@ export {
   type PrefBoolean,
   type PrefBooleanControl,
   type PrefBooleanEncoding,
-  type PrefCustom,
   type PrefEnum,
   type PrefEnumBase,
   type PrefEnumGroup,

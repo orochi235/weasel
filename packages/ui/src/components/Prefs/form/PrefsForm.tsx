@@ -1,26 +1,20 @@
-import { isValidElement, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyPrefConditions, createAliasTargets, prefJudge, prefReader, visiblePrefSubtree, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import type { PrefDrop } from '../drag/drop';
+import type { MarkHiddenProps } from '../schemaReads/hidden';
+import { FlatLayout } from './FlatLayout';
 import { Input } from '../../Input';
-import { MotifFrame } from '../../MotifFrame';
-import { withDrop, type PrefDrop } from '../drag/drop';
 import { entryApplier } from '../entries/entry';
-import { FORM_FRAMES, headingInline } from '../frames';
-import { groupHeading } from '../pane/groupHeading';
-import { offAttrs } from '../pane/offTitle';
-import { useDropMotion } from '../drag/dropMotion';
-import { formAttrs, useDropFrame } from '../drag/dropTarget';
-import { HiddenBadge, marksHidden, type MarkHiddenProps } from '../schemaReads/hidden';
 import { NoMatches } from '../pane/NoMatches';
 import { filterPrefRoot, prefFieldChoices, type PrefFieldChoice } from '../schemaReads/schema';
 import { heldRenderers } from '../leafDrawing/heldRenderers';
 import type { LeafRenderer, WalkCtx } from '../row/PrefsRow';
 import { useValuesSource } from '../../PrefsSource/hooks';
 import { PrefsSource } from '../../PrefsSource/PrefsSource';
-import { paneChildren } from '../pane/PrefsPane';
 import { BarRootLayout } from './BarRootLayout';
 import type { BarOrientation } from '../../Bar/Bar';
 import { RailLayout } from '../pane/RailLayout';
-import { selectionAttrs, shownPath, useSelectedRow, type PrefSelectHow, type SelectionRoot } from '../schemaReads/selection';
+import { shownPath, useSelectedRow, type PrefSelectHow } from '../schemaReads/selection';
 import { useSplitRows, type PrefSplitProps } from '../split/splitRows';
 import { useParamsPolicy } from './useParamsPolicy';
 import type { PrefPlaceProps } from './useFormNotes';
@@ -30,12 +24,18 @@ import { FormFocus } from './FormFocus';
 import { type EditsWrittenTo, EditTargetScope } from '../../../editTarget';
 import { warnUnmatchedRenderers } from '../leafDrawing/unmatchedRenderers';
 import s from '../Prefs.module.css';
-import { holdScope, useDisabled, type HoldProps } from '../../Disabled';
+import { holdScope, useControlAccess, type HoldProps } from '../../Disabled';
+
+import { useHeldCallbacks } from '../../Disabled/heldCallbacks';
 
 export type { LeafRenderer, LeafContext } from '../row/PrefsRow';
 
 /** How a {@link PrefsForm} lays its groups out. */
 export type PrefsLayout = 'columns' | 'rail' | 'list';
+
+export function usesPrefsRail(schema: PrefGroup, layout: PrefsLayout | undefined): boolean {
+  return layout === 'rail' && schema.as !== 'bar';
+}
 
 /** Props for {@link PrefsForm}. */
 export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, PrefPlaceProps, HoldProps {
@@ -194,24 +194,37 @@ export function PrefsForm(props: PrefsFormProps) {
   return holdScope(props, <PrefsFormBody {...props} />);
 }
 
+function useFormAccess(props: PrefsFormProps) {
+  const access = useControlAccess();
+  const { onChange, onAutoChange, onReset, onChangeAt } = useHeldCallbacks(access)({
+    onChange: props.onChange, onAutoChange: props.onAutoChange, onReset: props.onReset, onChangeAt: props.onChangeAt,
+  });
+  const held = access.state !== 'enabled';
+  const readOnly = access.state === 'readOnly';
+  const isScoped = props.scope !== undefined;
+  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped, readOnly), [held, isScoped, readOnly, props.renderers]);
+  return { renderers, onChange, onAutoChange, onReset, onChangeAt };
+}
+
 function PrefsFormBody(props: PrefsFormProps) {
   const {
     schema,
     values,
-    onChange,
     showHidden = false,
     layout = 'columns',
     filterable = false,
     auto,
-    onAutoChange,
     inheritHint,
     markHidden = false,
     className,
   } = props;
-  const { disabled: held } = useDisabled();
-  const isScoped = props.scope !== undefined;
-  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped), [held, isScoped, props.renderers]);
+  const { renderers, onChange, onAutoChange, onReset, onChangeAt } = useFormAccess(props);
   const [query, setQuery] = useState('');
+  const filterInput = useRef<HTMLInputElement>(null);
+  const clearFilter = () => {
+    setQuery('');
+    filterInput.current?.focus();
+  };
   // With no field to clear it in, a query left behind would hold the form filtered.
   if (!filterable && query !== '') setQuery('');
   // The whole schema, as for `fields`: an alias may show a leaf the filter or `showHidden` left out.
@@ -220,10 +233,11 @@ function PrefsFormBody(props: PrefsFormProps) {
   useEffect(() => warnUnmatchedRenderers(props.renderers, schema, props.over), [props.renderers, schema, props.over]);
   // Conditions read the whole of what was given: a leaf the scope leaves out still answers.
   const lookedIn = props.over ?? schema;
-  const targets = useMemo(
-    () => createAliasTargets(over, (entry) => prefJudge(lookedIn, prefReader(lookedIn, judged), entry), { showHidden, markHidden }),
-    [over, lookedIn, judged, showHidden, markHidden],
-  );
+  const targetDisabled = lookedIn === schema ? props.disabledPaths : undefined;
+  const targets = useMemo(() => {
+    const target = createAliasTargets(over, (entry) => prefJudge(lookedIn, prefReader(lookedIn, judged), entry), { showHidden, markHidden });
+    return targetDisabled?.size ? { ...target, disabledAt: (path: string) => targetDisabled.has(path) || target.disabledAt(path) } : target;
+  }, [over, lookedIn, judged, showHidden, markHidden, targetDisabled]);
   const keepEmpty = props.showEmpty === true;
   // Apart from the conditions, which a new `values` object asks again: what they hand back is this tree itself
   // while they drop nothing, and a drop in flight restarts whenever the tree it is drawn in is a new one.
@@ -257,7 +271,7 @@ function PrefsFormBody(props: PrefsFormProps) {
   const fields = props.fields ?? own;
   const selected = props.selected ?? NO_SELECTION;
   // A selection the filter hides clears the filter, so the row selected comes into view.
-  const railed = layout === 'rail' && schema.as !== 'bar';
+  const railed = usesPrefsRail(schema, layout);
   const selectedKey = JSON.stringify(selected);
   const [revealed, setRevealed] = useState(selectedKey);
   if (revealed !== selectedKey) {
@@ -270,23 +284,23 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
   const lead = shown.at(-1) ?? null;
   const selection = useSelectedRow(shown, lead, props.onSelect);
-  const split = useSplitRows(props, schema, props.over, judged, place.on);
+  const split = useSplitRows({ ...props, onChangeAt }, schema, props.over, judged, place.on);
   const { notes, root: rootProps, focus, leftFrom } = useNotedRoot(props, selection);
   const { settles, textWaitMs } = useParamsPolicy('form');
   const stateAt = useMemo(
     () => (path: string) => ({ enabled: disabled?.has(path) !== true, shown: applied?.hidden.has(path) !== true, active: applied?.active.has(path) ?? false }),
     [disabled, applied],
   );
-  const source = useValuesSource(place.schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
-  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: whole ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, notes, settles, textWaitMs };
-  const field = filterable ? <FilterField name={schema.name} query={query} onChange={setQuery} /> : null;
+  const source = useValuesSource(place.schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset, over, stateAt, isAtReset: props.isAtReset });
+  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset, canInherit, inheritHint, fields, targets, unconditioned: whole ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, notes, settles, textWaitMs };
+  const field = filterable ? <FilterField name={schema.name} query={query} onChange={setQuery} inputRef={filterInput} /> : null;
 
-  const noMatches = <NoMatches query={query} onClear={() => setQuery('')} />;
+  const noMatches = <NoMatches query={query} onClear={clearFilter} />;
   // By the schema, not the filtered root, so a filter matching nothing keeps the layout and its field.
   const body = schema.as === 'bar' ? (
     <BarRootLayout root={root} ctx={ctx} drop={props.drop} selection={rootProps} orientation={props.orientation}
       filterField={field} noMatches={noMatches} className={className} />
-  ) : layout === 'rail' ? (
+  ) : railed ? (
     <RailLayout
       {...props}
       root={root}
@@ -294,7 +308,7 @@ function PrefsFormBody(props: PrefsFormProps) {
       query={query}
       selection={rootProps}
       filterField={field}
-      onClearFilter={() => setQuery('')}
+      onClearFilter={clearFilter}
     />
   ) : (
     <FlatLayout root={root} ctx={ctx} drop={props.drop} list={layout === 'list'} across={layout === 'list' && props.rowsAcross === 2}
@@ -310,87 +324,15 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
 }
 
-function FilterField({ name, query, onChange }: { name: string; query: string; onChange: (query: string) => void }) {
+function FilterField({ name, query, onChange, inputRef }: {
+  name: string;
+  query: string;
+  onChange: (query: string) => void;
+  inputRef: React.Ref<HTMLInputElement>;
+}) {
   return (
     <div className={s.filter}>
-      <Input value={query} onChange={onChange} aria-label={`Filter ${name}`} placeholder="Filter settings" />
+      <Input ref={inputRef} value={query} onChange={onChange} aria-label={`Filter ${name}`} placeholder="Filter settings" />
     </div>
   );
 }
-
-/** The columns and list layouts: every group drawn at once, a column each or one under another. */
-function FlatLayout(props: {
-  root: PrefGroup | null;
-  /** Everything the rows read but the drop, which the layout settles. */
-  ctx: WalkCtx;
-  drop?: PrefDrop | null;
-  list: boolean;
-  /** The list layout's `rowsAcross={2}`. */
-  across: boolean;
-  selection: SelectionRoot;
-  filterField: ReactNode;
-  noMatches: ReactNode;
-  className?: string;
-}) {
-  const { root, list, selection } = props;
-  const drop = useDropFrame(selection.ref, props.drop, root, '');
-  useDropMotion(selection.ref, props.drop !== undefined, drop, root, '');
-  const drawn = useMemo(() => (root !== null && drop ? withDrop(root, drop) : root), [root, drop]);
-  const ctx: WalkCtx = { ...props.ctx, drop };
-  const depth = list ? 1 : 0;
-  const children = drawn === null ? [] : paneChildren(ctx, Object.entries(drawn.children), '', depth, (key, child, path) => (
-    <GroupBody key={key} ctx={ctx} group={child} path={path} depth={depth} />
-  ));
-  return (
-    <div className={[s.columnsLayout, props.className].filter(Boolean).join(' ')} data-across={props.across ? 2 : undefined}
-      {...formAttrs(drop, props.drop != null)} {...selection}>
-      {props.filterField}
-      {drawn === null ? props.noMatches : list ? (
-        <div className={s.rows}>{children}</div>
-      ) : (
-        // A column per top-level child; a run of tabs shares one.
-        <div className={s.columns} data-pref-scroll="">
-          {children.map((child, i) => <div key={columnKey(child, i)} className={s.column}>{child}</div>)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** A column's key: its child's, so a column appearing before another does not remount it. */
-const columnKey = (child: ReactNode, i: number): string | number =>
-  (isValidElement(child) && child.key !== null ? child.key : i);
-
-function GroupBody({ ctx, group, path, depth }: {
-  ctx: WalkCtx;
-  group: PrefGroup;
-  path: string;
-  depth: number;
-}) {
-  const marked = marksHidden(ctx.hidden, path);
-  const head = groupHeading(ctx, group, path);
-  const named = group.name !== '';
-  return (
-    <MotifFrame
-      kind={depth === 0 ? 'group' : 'subpanel'}
-      motif={group.motif}
-      fallback={depth === 0 ? FORM_FRAMES.column : FORM_FRAMES.nested}
-      // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
-      title={named ? head.name : undefined}
-      inline={named ? headingInline(marked, head.control) : undefined}
-      note={group.description || undefined}
-      level={3}
-      className={depth === 0 ? s.panel : s.subpanel}
-      attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
-    >
-      {!named && marked && <HiddenBadge lead />}
-      {!named && head.control}
-      <div className={s.rows}>
-        {paneChildren(ctx, head.entries, path, depth + 1, (key, child, childPath) => (
-          <GroupBody key={key} ctx={ctx} group={child} path={childPath} depth={depth + 1} />
-        ))}
-      </div>
-    </MotifFrame>
-  );
-}
-

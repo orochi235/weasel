@@ -1,8 +1,12 @@
 import { cleanup, screen, within } from '@testing-library/react';
-import type { PrefCondition, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { PrefCondition, PrefGroup, PrefLeaf, PrefValueBase } from '@weasel-js/prefs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PrefsForm, type LeafContext } from './PrefsForm';
 import { renderWithIcons } from '../../../testing/withIcons';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { dial: PrefValueBase<'dial', number> }
+}
 
 afterEach(cleanup);
 

@@ -163,7 +163,7 @@ describe('toolOptionParams', () => {
   it('reads the default of an option named like an Object.prototype member', () => {
     const named: ToolOptionsSpec = {
       ...OPTIONS,
-      prefs: { ...OPTIONS.prefs, children: { toString: { kind: 'number', name: 'T', description: '', default: 3 } } },
+      prefs: { ...OPTIONS.prefs, children: { toString: { kind: 'number' as const, name: 'T', description: '', default: 3 } } },
     };
     expect(toolOptionParams('b', named, createToolOptionValues())).toEqual({ toString: 3 });
   });

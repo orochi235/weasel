@@ -44,7 +44,7 @@ export function sourceIsAtReset(source: Pick<PrefsSource, 'schema' | 'over' | 's
 /** Whether the leaf at `path` already is as a reset leaves it, disabled or not: what a row's own reset reads. */
 export function sourceLeafIsAtReset(source: Pick<PrefsSource, 'valueAt' | 'isAtReset'>, path: string, leaf: PrefLeaf): boolean {
   // A leaf no reset reaches, a readout's, is at its reset whatever its owner says.
-  if (source.isAtReset && prefResets(leaf, path).length > 0) return source.isAtReset(path);
+  if (source.isAtReset && prefResets(leaf, path).length > 0) return source.isAtReset(path, leaf);
   return readingIsAtReset(leaf, source.valueAt(path, leaf));
 }
 

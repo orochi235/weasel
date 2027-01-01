@@ -118,6 +118,90 @@
    "at": "2026-12-27T08:29:45.972Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4401851,
+   "minutes": 2.920183333333333,
+   "at": "2026-12-31T05:34:47.992Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5265335,
+   "minutes": 3.54105,
+   "at": "2026-12-31T05:38:37.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4831376,
+   "minutes": 2.788866666666667,
+   "at": "2026-12-31T05:41:35.045Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.40149029999999997,
+   "minutes": 2.5010666666666665,
+   "at": "2026-12-31T05:44:18.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.48662419999999995,
+   "minutes": 3.5317833333333333,
+   "at": "2026-12-31T05:48:06.777Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.43600230000000006,
+   "minutes": 2.5478166666666664,
+   "at": "2026-12-31T05:50:49.898Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.42969939999999995,
+   "minutes": 2.5419166666666664,
+   "at": "2026-12-31T05:53:29.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1262,6 +1346,243 @@
      8
     ]
    }
+  },
+  {
+   "id": "D50",
+   "claim": "A malformed unquoted url( followed only by a long run of whitespace can stall fallback validation",
+   "where": "packages/cursor/src/cssTokens.ts:23 (scan)",
+   "severity": "low",
+   "scenario": "A caller passes a pasted or generated fallback starting with `url(`, followed by a large run of whitespace and no closing parenthesis. The first and last whitespace repetitions in the URL expression try every split of that run and, for each split, retry the closing parenthesis over the remainder. The synchronous bake can stall before it rejects the malformed fallback. The URL should be rejected in time proportional to the input length.",
+   "size": "line",
+   "cause": "overlapping whitespace repetitions on URL failure",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Fallback hotspots written with the -webkit-calc() prefixed function are refused though the browser accepts them",
+   "where": "packages/cursor/src/cssMath.ts:62 (FUNCTIONS)",
+   "severity": "low",
+   "scenario": "A caller reuses a legacy CSS cursor fallback such as `url(\"pen.cur\") -webkit-calc(2 + 2) 4, crosshair`. In engines that accept the legacy calc alias, the expression supplies the number 4 as the x hotspot. The parser treats the function as absent, then fails to find the comma and throws for the entire fallback.",
+   "size": "line",
+   "cause": "missing legacy calc alias",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Deeply nested fallback math overflows the parser's stack, so fallback validation throws",
+   "where": "packages/cursor/src/cssMath.ts:125 (operand)",
+   "severity": "low",
+   "scenario": "Pass a generated hotspot expression such as `'url(a.cur) calc(' + '('.repeat(20000) + '1' + ')'.repeat(20000) + ') 0, pointer'`. Each pair nests another `sum → product → operand` call on the JavaScript stack. The parser hits the engine's stack limit before it can validate the value. The reported error is the engine's stack overflow rather than a parser decision about the fallback.",
+   "size": "design",
+   "cause": "unbounded parser recursion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Canceling a cursor probe during its initial clear can overwrite a cursor set by the host",
+   "where": "packages/cursor/src/cursorSink.ts:171 (cursorQuestions.close)",
+   "severity": "medium",
+   "scenario": "Use the observed style adapter pattern in `cursorSink.reentrant.test.ts`, starting at `help` with no sink base. When the adapter observes the first probe clear for a new `grab` override, let it set `wait` and call `sink.setOverride(null)`. The nested call closes the question and restores `help`, erasing the host's `wait`. The adapter has yet to receive the trial `grab`, so the nonempty value observed after assigning the empty string cannot be a serialization of the trial. Clearing the override should leave the host's cursor in place.",
+   "size": "function",
+   "cause": "unconditional restoration during the probe's clear phase",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A document-backed style adapter can reject a cursor the sink treats as visible",
+   "where": "packages/cursor/src/cursorSink.ts:148 (askedOf)",
+   "severity": "medium",
+   "scenario": "Use a style adapter like the strict adapter in cursorSink.reentrant.test.ts, backed by a DOM element and exposing that element's ownerDocument. Let it accept its current native cursor and 'none', but refuse 'grab'. Set a painted brush as the base and 'grab' as the CSS override. The detached div accepts 'grab', so the sink suppresses the painted brush. The actual adapter refuses 'grab' and leaves the native cursor at 'none'. A refused override should leave the painted brush visible.",
+   "fix": [
+    "packages/cursor/src/cursorSink.reentrant.test.ts"
+   ],
+   "size": "design",
+   "cause": "ownerDocument presence is treated as proof of identical assignment behavior",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A style adapter that notifies before storing can leave a cleared override visible",
+   "where": "packages/cursor/src/cursorSink.ts:265 (elementWriter.show)",
+   "severity": "medium",
+   "scenario": "Use the synchronous setter observer pattern documented for createCursorSink, with the adapter notifying before storing the new value, as a change-request callback can. Start at 'help', set a 'grab' override and clear it once to warm the verdict cache. On the next 'grab' assignment, have the callback call setOverride(null). The nested call sees 'help', discards the in-flight ownership record and leaves the style alone. The outer setter then stores 'grab'. The override is cleared in the sink but stays visible, even after another setOverride(null).",
+   "fix": [
+    "packages/cursor/src/cursorSink.reentrant.test.ts"
+   ],
+   "size": "design",
+   "cause": "reentrant ownership assumes setters store before notifying",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A later painted override can draw over the native cursor that the sink leaves visible, so two cursors show",
+   "where": "packages/cursor/src/cursorSink.ts:310 (createCursorSink)",
+   "severity": "medium",
+   "scenario": "Set a sink's CSS override to `grab`, then use the same painted state's public `setOverride` to set a painted brush under an existing pointer. The brush wins in the painted state. A subsequent sink base change preserves that winning brush as intended, but the sink still writes its own `grab` to the element, so both cursors show. When the effective override is painted, the native cursor should be hidden.",
+   "fix": [
+    "packages/cursor/src/paintedCursorState.ts"
+   ],
+   "size": "design",
+   "cause": "native cursor selection ignores the effective painted override",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Clearing all painted overrides can leave the sink hiding the only cursor, so no pointer is visible",
+   "where": "packages/cursor/src/cursorSink.ts:79 (paintedWriter.writeOverride)",
+   "severity": "medium",
+   "scenario": "Set a sink's base to CSS `crosshair` and its override to a painted brush. Call the current painted state's public `clearOverrides()` to reset the painted overrides, then change the sink's CSS base to `grab`. The sink's attachment still says its brush override exists, so it skips publishing it. It still uses that brush to select native `none`, leaving no native cursor and nothing to paint. The reset and the next sink write must agree on whether the override is present.",
+   "fix": [
+    "packages/cursor/src/paintedCursorState.ts"
+   ],
+   "size": "design",
+   "cause": "the attachment remembers a withdrawn override as live",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A fresh adapter around the same style can make an observer that reasserts the cursor recurse",
+   "where": "packages/cursor/src/cursorSink.ts:191 (cursorQuestions.ask)",
+   "severity": "medium",
+   "scenario": "Adapt an observed element with `element: () => ({ style: host.style })`, where `host` starts with `cursor: help` and its style observer reasserts the sink's `grab` override on each change. The first probe clears the cursor. The reentrant write gets a fresh wrapper and treats the same style and value as a different question. It restores `help`, which calls the observer again, and the cycle repeats. Reasserting one override on the same style should settle.",
+   "size": "design",
+   "cause": "probe takeover and style ownership compare wrapper identity instead of style identity",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "BakeOptions.size promises the default for positive infinity, but baking throws",
+   "where": "packages/cursor/src/bake.ts:15 (BakeOptions.size)",
+   "severity": "low",
+   "scenario": "A caller reading the size option's promise of a 24 px default for a non-finite size passes `bakeCursor(glyph, { size: Infinity })`. The cap check throws before normalization, as the repository's sizing decision requires. The public option documentation should state the positive-infinity exception so callers can handle it.",
+   "size": "line",
+   "cause": "the size documentation omits the cap check's precedence",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Adopting a cursor target into another document leaves the old document's CSS verdict cached",
+   "where": "packages/cursor/src/cursorSink.ts:186 (cursorQuestions.ask)",
+   "severity": "low",
+   "scenario": "An element in a quirks-mode document accepts the legacy cursor value `hand` as `pointer`. Adopt the same element into a standards-mode document, clear its inline style there, and set the same override again over a painted brush base. The sink answers from the original element’s cached verdict before consulting the new document, so it suppresses the brush even when the new CSS assignment rejects the value. A new element in the destination document would fall through to the painted base.",
+   "size": "function",
+   "cause": "verdict cache ignores document changes",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1632,7 +1953,7 @@
   "after": 33,
   "lines": 1346
  },
- "reviewAt": "a27927ed3778b107b629fdb77b8e8e8f18f4bbb3",
+ "reviewAt": "adc85360bc00458ea799d3212c3ccad16194e5b3",
  "drifts": [
   {
    "after": 0,
@@ -1645,6 +1966,12 @@
    "from": "a99f9502f1742b4605012297da8bfe12707b7402",
    "to": "a27927ed3778b107b629fdb77b8e8e8f18f4bbb3",
    "kept": 1
+  },
+  {
+   "after": 9,
+   "from": "3e8c60004b80f960c914f945d88e9c5c10519786",
+   "to": "adc85360bc00458ea799d3212c3ccad16194e5b3",
+   "kept": 1
   }
  ],
  "lines": 968,
@@ -1656,6 +1983,15 @@
    "after": 6,
    "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
    "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 2590,
+   "after": 9,
+   "from": "a27927ed3778b107b629fdb77b8e8e8f18f4bbb3",
+   "to": "3e8c60004b80f960c914f945d88e9c5c10519786",
    "changed": true
   }
  ],

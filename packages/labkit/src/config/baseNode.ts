@@ -1,5 +1,5 @@
 import type { IconSpec } from '@weasel-js/icons';
-import type { PrefCondition, PrefPair, PrefScopeSpec } from '@weasel-js/prefs';
+import type { PrefCondition, PrefLeaf, PrefPair, PrefScopeSpec } from '@weasel-js/prefs';
 import type { ConfigAsker } from './asker';
 import { type Auto, isAuto } from './auto';
 import type {
@@ -33,7 +33,7 @@ export function conditioned<A extends object, O extends object>(
 /** What every row says, whether or not it holds a value. Every method clones, so a node can be reused as a
  *  base for several leaves without one bleeding into the next. */
 export abstract class RowNode<T> implements ConfigNode<T> {
-  abstract readonly kind: string | null;
+  abstract readonly kind: PrefLeaf['kind'] | null;
 
   // `default` is a reserved word in a parameter position, so the field is
   // declared rather than taken as a parameter property.

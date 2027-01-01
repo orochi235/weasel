@@ -36,3 +36,22 @@ it('keeps a checkbox on its label\'s line, two across, where a wider control wou
   const box = row.querySelector('input[type="checkbox"]')!;
   expect(box.getBoundingClientRect().top).toBeLessThan(label.getBoundingClientRect().bottom);
 });
+
+it.each(['rail', 'list'] as const)('wraps a label wider than its column in %s layout', async (layout) => {
+  const name = 'Snap tolerance in screen pixels for neighboring handles and control points';
+  const schema: PrefGroup = { name: 'Preferences', children: { canvas: {
+    name: 'Canvas', children: {
+      snap: { kind: 'boolean', name, description: '', default: false },
+      units: { kind: 'string', name: 'Units', description: '', default: 'px' },
+    },
+  } } };
+  const { container } = render(
+    <div style={{ width: 535, height: 400, display: 'flex' }}>
+      <PrefsForm schema={schema} onChange={() => {}} layout={layout} rowsAcross={2} />
+    </div>,
+  );
+  await document.fonts.ready;
+  const row = container.querySelector('[data-pref-path="canvas.snap"]')!;
+  const label = [...row.querySelectorAll('span')].find((element) => element.textContent === name)!;
+  expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().right + 1);
+});

@@ -433,6 +433,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
   limit: a failure read for a live renderer's latest frame or read outside a frame since the previous failure is kept
   (`renderer.images` D56, D73, D82).
+- 2027-01-01 (the ruling's direction, scour fix 2643): a renderer owns the failed image reads of its latest
+  frame, including the command build inside its read scope. An unscoped read belongs to no frame.
+
 - 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
   itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
   twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
@@ -975,6 +978,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   kept for a raster source too, where the direction named only SVGs (D40).
 - 2026-12-25 (the ruling's direction, scour fix 1879): releasing a source closes its SVG raster at once, though a
   sharper one is still being made (D45).
+- 2026-12-31 (the ruling's direction, scour fix 2643): sized and unsized vector image reads, patterns, and
+  stand-ins share the texture side limit. The raster pixel budget governs replacement requests. A held raster
+  can paint while a smaller replacement loads if it fits the texture side limit.
+
+- 2026-12-31 (the ruling's direction, scour fix 2643): the page serves sized worker SVG requests at their
+  exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
+
 ## Audit scour fix 1881 (2026-12-25): ui's Tree
 
 - 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` row's tooltip follows whichever of the pointer and keyboard focus
@@ -1026,6 +1036,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   Six digits stay for a pick on a `mixed` or `unset` field, or one with no `value`, whose opacity is each target's own.
   `PropertyField`'s color with a numeric `alpha` keeps that alpha over such a pick until its slider moves, judging the
   pick against the opaque alpha the field was drawing (ui.components.part1_2 D73).
+
+## Audit scour fix 2642 (2026-12-31): filtered checkbox group resets
+
+- 2026-12-31 (the ruling's direction, scour fix 2642): a reset keeps each selection that is absent from the group's
+  current items. Only offered items can reset, so restored items show the selection they held while hidden
+  (ui.components.callout-checkbox-code D81).
 
 ## Audit scour fix 1862 (2026-12-25): CheckboxGroup and Switch form resets
 
@@ -3857,12 +3873,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   Every style assignment, the question's included, can run host code that writes the sink again: the outer write
   then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
   the value it was trying is never taken for the element's own. Since scour fix 2044 (2026-12-26) that covers a
-  target's `element()` and `painted()` too. An element with a document is asked through a detached element of that
+  target's `element()` and `painted()` too. A platform style with a document is asked through a detached element of its current
   document, so its own style is never touched to ask, and what it reads back for a string is remembered with the
   verdict: anything else found there later is another writer's and is left alone, an observer's own value set during
-  the sink's assignment included. A target that is only `{ style }` is still asked itself, and a nested write asking
-  the same string takes the question over. The limit: such an adapter whose observer replaces the value during the
-  question cannot be told from one that serializes it that way.
+  the sink's assignment included. A style adapter is asked itself even if it carries a document. A nested write asking
+  the same string of the same style object takes the question over. An adapter needs to return a stable style object. The limit: such an adapter whose observer replaces the value during the
+  trial assignment cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
   is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all.
@@ -3870,9 +3886,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   only its own entry when clearing its override or detaching from the state, even when it owns the base. Since scour fix 2044 (2026-12-26) it writes its entry only
   for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
+  Since scour fix 2643 (2027-01-01), a sink attached to the state hides the native cursor when another writer's
+  painted override wins. A cleared entry is no longer the sink's override, including on its next base update.
 - 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
   as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
   `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
+- 2026-12-31 (the ruling's direction, scour fix 2643): changes made by a lazy painted cursor pointer reader
+  notify subscribers together after the current frame. A replacement reader runs on the subsequent draw.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -9147,10 +9167,22 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): where two leaves declare a `pair` with the same later leaf, that leaf joins the row of
   the later of the two, which can neighbor it (`prefPairRows`). Rejecting the schema as conflicting was the alternative
   (`prefs-schema.scope~b1` D25).
-- 2026-12-23 (the fixer's call): `PrefLeaf` still admits a built-in `kind` missing a field that kind needs (a `union` with
-  no `variants`), since the type cannot tell it from an app-defined kind. `prefLeafLacks` names the field at run time: a
-  store warns of it at creation and keeps the value as stored, a form draws a placeholder, and a menu a disabled row.
-  Closing `PrefCustom` was the alternative (`prefs-schema.scope~b1` D24).
+- 2026-12-31 (the TODO entry's ruling, replacing a 2026-12-23 call): `PrefLeaf` admits the built-in kinds and those
+  declared in `PrefHostKinds`, so a built-in leaf missing a field its kind needs is a type error (`prefs-schema.scope~b1`
+  D24). In a schema read from data, `prefLeafLacks` names the field at run time: a store warns of it at creation and keeps
+  the value as stored, a form draws a placeholder, and a menu a disabled row.
+- 2026-12-31 (my call): `PrefCustom` is removed, and `registerPrefKind` and labkit's `f.custom` take declared kinds only.
+  `f.custom`'s value is typed by the declaration, not by the default given.
+- 2026-12-31 (my call): `PrefGroup` and `PrefSection` carry `kind?: never`, so an undeclared leaf with `children` is not
+  taken for a group. `'kind' in node` no longer narrows one; `isPrefLeaf` does.
+- 2026-12-31 (my call): a declared kind is global to a program, so the schema editor's attribute kinds took a `schema-`
+  prefix rather than claim `icon`, `unit`, `pair`, `symbol`, and `condition`. They also hid an app's renderer of that name
+  in the attributes pane.
+- 2026-12-31 (my call): `font-family` and `font-weight` are declared in prefs-schema, beside `color` and `paint`, but stay out of
+  `PREF_KINDS`. The `tool` and `atom` leaves of a bundle tree keep those names, so no app can declare a kind of either name with
+  another type.
+- 2026-12-31 (my call): the `auto` value of a `boolean`, `enum`, or `number` leaf is typed `unknown`, since one with an `encoding`
+  gives it in the stored form. A wrong auto value on a leaf with no `encoding` is no longer a type error.
 ## Audit scour fix 1200 (2026-12-23): affordance regions
 
 - 2026-12-23 (the fixer's call): `AffordanceRegion` is a union pairing each shape with the paints that can be drawn over
@@ -12224,6 +12256,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
   entry as their own (core.canvas.nodeShapes.painters D30).
 
+- 2026-12-31 (the ruling's direction, scour fix 2643): a default node shape registration hides a built-in with
+  the same id only for registries that inherit the default. Disposing of the replacement restores the built-in.
+
 ## Resized path corners
 
 - 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
@@ -12392,6 +12427,12 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   onto the page by the amount needed to keep part of its own bounds on the page. Every pose in its subtree
   moves by the same amount, including poses outside a copied frame. Separate roots may land against the
   same page edge, as when pasting directly onto a page (core.canvas.viewHooks D113).
+
+- 2027-01-01 (the ruling's direction, scour fix 2643): a clamped export crop uses one padded raster and one
+  clip when the writer can hold the raster. Crops that exceed the padding budget use separate pieces.
+
+- 2027-01-01 (the ruling's direction, scour fix 2643): paste and insert choose a page in camera world.
+  Pasted poses are stored in their destination plane, and fitting to the page is measured in that plane.
 
 ## Shader failures during raster export
 
@@ -12575,3 +12616,38 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Pointer targets for narrow bands
 
 - 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.
+## Writes from read-only preference forms
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A read-only preferences form refuses edits at the form
+  boundary. A local action may still run to copy or export values, but its context cannot write preferences.
+
+## Pending local preference actions
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A local action can specify an identity to distinguish it
+  from other actions at the same path. With no explicit identity on either action, a matching callback or name
+  continues to identify the action across renders.
+
+## Standalone preference control writes
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A standalone preference control writes its own value
+  through its value callback. Actions can read the supplied values and write another setting only through the
+  explicit path callback.
+
+## Preference layer origins
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A layer's name identifies it in preference origins and
+  reset previews. Display labels can be shared by distinct layers.
+
+## Commit policy for text list entries
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): Plain text list entries follow their surface's text
+  commit policy and delay. Token controls continue to commit whole tokens.
+
+## Audit scour fix 2642 (2026-12-31): callout anchors and Escape
+
+- 2026-12-31 (the ruling's direction, scour fix 2642): a programmatic callout's positioning anchor can dismiss the
+  callout on an outside click. When the anchor also holds a toggle, that click gets to update the open state first
+  (ui.components.callout-checkbox-code D96).
+- 2026-12-31 (the ruling's direction, scour fix 2642): editable descendants and descendants with open popups handle
+  Escape before the callout. An enclosing React handler can also hear that Escape. Taking it at the anchor instead
+  would prevent the inner control from handling Escape (ui.components.callout-checkbox-code D83).

@@ -106,7 +106,7 @@ describe('a paired row', () => {
     // A press on one of several marked rows waits for its click, since it may start a drag of them all.
     fireEvent.pointerDown(screen.getByText('Position'));
     expect(onSelect).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Position'));
+    fireEvent.click(screen.getByText('Position'), { detail: 1 });
     expect(onSelect).toHaveBeenLastCalledWith('pose.x', { toggle: false });
   });
 

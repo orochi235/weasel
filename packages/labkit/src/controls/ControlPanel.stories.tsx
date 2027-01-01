@@ -3,7 +3,12 @@ import type { Meta, StoryObj } from '@weasel-js/forge';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { f, resolveConfigSchema, withConfigValueAt } from '@weasel-js/labkit/config';
 import { ControlPanel, type ControlPanelProps } from '@weasel-js/labkit/controls';
-import { type PrefGroup, type PrefNumberUnit, prefUnit } from '@weasel-js/prefs';
+import {
+  type PrefGroup,
+  type PrefNumberUnit,
+  type PrefValueBase,
+  prefUnit,
+} from '@weasel-js/prefs';
 import { compact } from '@weasel-js/quantity';
 import { UnitField } from '@weasel-js/ui/components/NumberField';
 import type { LeafContext } from '@weasel-js/ui/components/PrefsSource';
@@ -65,6 +70,12 @@ export const Minimal: Story = {
     />
   ),
 };
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    vector2: PrefValueBase<'vector2', { x: number; y: number }>;
+  }
+}
 
 const sectioned = f.schema({
   showGrid: f.boolean(true),

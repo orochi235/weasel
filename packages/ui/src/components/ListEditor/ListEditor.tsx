@@ -24,7 +24,8 @@ export interface ListEditorProps<T = string> extends HoldProps {
   onChange: (next: T[]) => void;
   /** Draws one entry's control, named `name` for assistive tech. Without it
    *  the entries are strings, each a text field. */
-  renderEntry?: (entry: T, set: (next: T) => void, name: string, index: number) => ReactNode;
+  renderEntry?: (entry: T, set: (next: T) => void, name: string, index: number,
+    edit: (change: (rows: readonly T[], at: number) => T, preview?: (rows: readonly T[]) => void) => void) => ReactNode;
   /** What an added entry starts as. Several kinds make the add button a menu of them, each by its
    *  label, which Enter in a text entry opens too. */
   newEntry?: (() => T) | readonly ListEntryKind<T>[];
@@ -37,6 +38,10 @@ export interface ListEditorProps<T = string> extends HoldProps {
   /** A text entry commits once typing rests, as well as on blur or Enter. Defaults to the
    *  `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
+  /** Receives changes as text entries are typed, in addition to settled changes. */
+  onInput?: (next: readonly T[]) => void;
+  inputWaitMs?: number;
+  onCancel?: () => void;
   /** Shown in an empty entry. */
   placeholder?: string;
   /** The most characters a text entry takes, counted as an `<input>`'s `maxLength` counts them. */
@@ -103,19 +108,22 @@ export function ListEditor<T>({
   entryReadOnly = false,
   entryDisabled,
   settleWhenIdle,
+  onInput: preview,
+  inputWaitMs,
+  onCancel: cancel,
   ...hold
 }: ListEditorProps<T>) {
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
-  const { onChange } = useHeldCallbacks(access)({ onChange: report });
+  const { onChange, onInput, onCancel } = useHeldCallbacks(access)({ onChange: report, onInput: preview, onCancel: cancel });
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
   const { entries: held, write } = useEntryIds<T, PendingFocus>(value, onChange);
   const { ids } = held;
   const focus = useListFocus(held.focus);
-  const entries = useEntryDraft(held, write, settleWhenIdle, disabled || entryReadOnly);
+  const entries = useEntryDraft(held, write, { settleWhenIdle, held: disabled || entryReadOnly, onInput, inputWaitMs, onCancel });
   const list = entries.typed;
 
-  const { insert, remove, set, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
+  const { insert, remove, edit, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
   const { drag, move } = useEntryMoves(list, ids, entries.write, focus, reorder && !disabled);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>, at: number): void => {
     if (imeKey(e.nativeEvent)) return;
@@ -159,7 +167,7 @@ export function ListEditor<T>({
                 />
               )}
               {renderEntry ? (
-                <div className={s.control}>{renderEntry(entry, (next) => set(ids[i]!, next), name(i), i)}</div>
+                <div className={s.control}>{renderEntry(entry, (next) => edit(ids[i]!, () => next), name(i), i, (change, preview) => edit(ids[i]!, change, preview))}</div>
               ) : (
                 <input
                   ref={(el) => {

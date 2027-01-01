@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { PrefGroup, PrefLeaf, PrefSection } from '../index';
+import type { PrefGroup, PrefLeaf, PrefObject, PrefSection } from '../index';
 import { aliasNodes, copyNodes, keyFromName, moveNodes, moveProblem, nodeAt, setAttribute } from './schemaEdit';
 import { diffSchemas } from './schemaExport';
 import { moveLayoutNodes, renameLayoutKey } from './layoutEdit';
@@ -92,7 +92,7 @@ it('normalizes layout keys while keeping original alias targets', () => {
 });
 
 it('follows separate value paths for two uses of the same section member', () => {
-  const style = (children: object) => ({ kind: 'object' as const, name: '', description: '', default: {}, children });
+  const style = (children: PrefObject['children']) => ({ kind: 'object' as const, name: '', description: '', default: {}, children });
   const reader = { ...num, showIf: { path: 'view.style.vertical' } };
   const root: PrefGroup = { name: '', children: {
     view: { name: '', children: { style: style({ heading: { name: '', members: { horizontal: num, vertical: num } } }) } },

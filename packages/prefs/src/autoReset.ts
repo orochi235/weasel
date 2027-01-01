@@ -1,7 +1,7 @@
 // What "auto" and "reset" mean for a leaf, answered once for every surface that edits one: a store, a form, a
 // lab's controls.
 
-import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
+import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefDecodedValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
 import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 import { sameLeafValue } from './sameLeafValue';
 
@@ -54,6 +54,13 @@ export function prefIsAtReset(leaf: PrefLeaf, state: { auto: boolean | undefined
   const reset = prefResetOf(leaf);
   if (reset.auto) return state.auto;
   return !state.auto && sameLeafValue(leaf, state.value, reset.value);
+}
+
+/** Whether a stored reading already shows the value a reset would show. */
+export function prefStoredIsAtReset(
+  leaf: PrefLeaf, value: unknown, siblings?: Record<string, unknown>, auto?: boolean,
+): boolean {
+  return prefIsAtReset(leaf, { auto, value: prefValueOrDefault(leaf, prefDecodedValue(leaf, value, siblings)) });
 }
 
 /** One leaf a reset reaches, at its path, with what the reset makes of it. */
@@ -135,12 +142,12 @@ export function resetPlan(
   node: PrefLeaf | PrefGroup | PrefSection,
   path: string,
   read: (path: string, leaf: PrefLeaf) => LeafReading | undefined,
-  isAtReset?: (path: string) => boolean,
+  isAtReset?: (path: string, leaf: PrefLeaf) => boolean,
   alias?: (leaf: PrefLeaf, path: string) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
   return prefResets(node, path, alias).flatMap((r) => {
     const reading = read(r.path, r.leaf);
-    if (reading === undefined || (isAtReset ? isAtReset(r.path) : readingIsAtReset(r.leaf, reading))) return [];
+    if (reading === undefined || (isAtReset ? isAtReset(r.path, r.leaf) : readingIsAtReset(r.leaf, reading))) return [];
     return [{ path: r.path, leaf: r.leaf, value: r.auto && reading.auto !== undefined ? AUTO : prefStoredReset(r.leaf) }];
   });
 }
