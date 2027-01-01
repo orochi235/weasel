@@ -54,7 +54,7 @@ function drawnPieces(sub: PenAnchor[]) {
   const pieces: { seg: Seg; length: number; index: number; runStart?: number }[] = [];
   const add = (seg: Seg, index: number, runStart?: number) => {
     const length = segLength(seg);
-    if (length > 0) pieces.push({ seg, length, index, runStart });
+    if (length > 0) pieces.push({ length, index, runStart });
   };
   geometry.runs.forEach(({ seg, span: [lo, hi] }, index) => {
     const corner = geometry.corners[index];
@@ -79,7 +79,7 @@ export function trimCornerTail(sub: PenAnchor[], amount: number, minKeep: number
   if (!(total > 0)) return false;
   const trims = geometry.corners.map((c) => c?.cut.trim ?? 0);
   let keep = Math.max(total - amount, total * minKeep);
-  for (const [k, { seg, length, index, runStart }] of pieces.entries()) {
+  for (const [k, { length, index, runStart }] of pieces.entries()) {
     if (keep > length && k + 1 < pieces.length) { keep -= length; continue; }
     const run = geometry.runs[index];
     if (runStart !== undefined) {
