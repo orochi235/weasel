@@ -112,6 +112,7 @@ export function KeyDiagram({
       ...(tint && { '--tint': tint }),
     } as CSSProperties;
     const under = captions?.get(key.code);
+    const isHeld = held.has(key.code);
     const printed = keyLegendFromCode(key.code, legendOpts);
     return (
       <span
@@ -121,7 +122,7 @@ export function KeyDiagram({
         style={vars}
         data-code={key.code}
         data-sized={width !== undefined || undefined}
-        data-held={held.has(key.code) || undefined}
+        data-held={isHeld || undefined}
         data-tinted={tint ? true : undefined}
         data-dimmed={mark?.dimmed || undefined}
       >
@@ -133,6 +134,7 @@ export function KeyDiagram({
           font={font}
           fixed={width !== undefined}
         />
+        {isHeld && <span className={s.heldText}> held</span>}
         {under === undefined ? null : <span className={s.caption}>{under}</span>}
       </span>
     );

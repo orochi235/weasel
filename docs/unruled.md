@@ -12601,3 +12601,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-31 (the ruling's direction, scour fix 2636): Plain text list entries follow their surface's text
   commit policy and delay. Token controls continue to commit whole tokens.
+
+## Audit scour fix 2645 (2027-01-01): key diagrams
+
+- 2027-01-01 (the ruling's direction): a key diagram exposes held state as text in the key slot, without a live
+  announcement for each keystroke or a pressed state for a button (ui.components.Keycaps.diagram D31).

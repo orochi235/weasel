@@ -70,9 +70,16 @@ describe('KeyDiagram', () => {
       />,
     );
     expect(slot(container, 'KeyW')!.dataset).toMatchObject({ held: 'true', tinted: 'true' });
-    expect(slot(container, 'KeyW')!.textContent).toBe('Wfwd');
+    expect(slot(container, 'KeyW')!.textContent).toContain('fwd');
     expect(slot(container, 'KeyF')!.dataset.dimmed).toBe('true');
     expect(slot(container, 'KeyS')!.dataset.held).toBeUndefined();
+  });
+
+  it('includes held state in the diagram text only while the key is held', () => {
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} held={new Set(['KeyA'])} />);
+    expect(slot(container, 'KeyA')).toHaveTextContent('A held');
+    rerender(<KeyDiagram keys={['KeyA']} />);
+    expect(slot(container, 'KeyA')).toHaveTextContent(/^A$/);
   });
 
   it('makes room for captions only when a key it draws has one', () => {
