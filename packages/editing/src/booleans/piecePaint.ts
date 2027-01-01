@@ -4,6 +4,8 @@ import { pathSubtract, pathIntersect } from '@weasel-js/geom/booleans';
 import type { Paint } from '@weasel-js/paint';
 import type { BooleanEntry, BooleanPreviewPiece, BooleansReads } from './booleans';
 
+/** `paint` restated for a shape bounded by `to`, drawn where it was on one bounded by `from`. A paint that does not
+ *  depend on its shape's bounds comes back as it was. */
 export function paintOnBox(paint: Paint, from: Rect, to: Rect): Paint {
   const placed = paintToLocalUnits(paint, from);
   return placed === paint ? paint : paintToBoundsUnits(placed, to);
