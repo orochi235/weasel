@@ -120,6 +120,10 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
   /** Writes an edit. One layer of several stores no more than the option written, so a leaf that is auto there is pinned first,
    *  and each option with an auto value of its own keeps it. */
   const write = (path: string, value: unknown, edit: LayerRead | undefined): void => {
+    if (edit?.at && Object.keys(edit.at).length > 0 && isPrefScope(value)) {
+      console.warn(`[prefs] ignoring a scope value in the form edit at "${path}"; use store.set to replace the whole value`);
+      return;
+    }
     const set = (): void => store.set(path as never, value as never, edit);
     const layer = edit?.layer;
     if (layer === undefined || !store.isAuto(path as never, { layer })) return set();

@@ -12697,3 +12697,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2647): Bridge attributes follow stylesheet mount order. Updating an
   older bridge leaves a newer bridge's claim in effect, including for a name the older bridge starts setting after
   mount. Writes taking precedence was the alternative (prefs.css-defaults D13).
+
+## Whole scopes passed to preference form edits
+
+- 2027-01-01 (the ruling's direction, scour fix 2650): A form edit targeting a selection refuses a whole
+  scope value. To replace the whole scope, call the store's `set` directly.
