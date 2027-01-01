@@ -118,7 +118,7 @@ function bindInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, core, hover, through);
   }
-  bindAuxiliaryPointerChannels(listeners, canvas, () => win.document, channels, core, pinch, pointer, src.wheelFirst);
+  bindAuxiliaryPointerChannels(listeners, canvas, () => page ?? win.document, channels, core, pinch, pointer, src.wheelFirst);
   if (paste) listenIngest(listeners, canvas, ingest);
   let offCarry = channels.carry ? carryInput(core) : null;
   const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys, () => core.holdsKeys()) : null;
