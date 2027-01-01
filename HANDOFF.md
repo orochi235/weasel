@@ -179,8 +179,8 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - **The next batch, `todo/ready-31g`** (2026-12-31): the CSF `useArgs` entry (1fba8015d3) and the guide's short pages no longer scrolling (773e812211). Forge's unit and browser
   tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
   pages with the rule injected, and shows on the site once `main` is pushed.
-- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). CSF `useArgs` counts (scour forge.csf_2 D20, D22) is being worked on here;
-  the preference leaf of an undeclared kind looked self-contained. Clock D42 waits on a blits release.
+- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). The
+  preference leaf of an undeclared kind looked self-contained. Clock D42 waits on a blits release.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
