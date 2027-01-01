@@ -91,6 +91,10 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
   const locale = useFieldLocale();
   const { reach: [reachLo, reachHi], fromBase, fit } = edgeRescale(props);
 
+  const lower = Number.isFinite(reachLo) ? fromBase(reachLo) : undefined;
+  const upper = Number.isFinite(reachHi) ? fromBase(reachHi) : undefined;
+  const bounded = Number.isFinite(lower) && Number.isFinite(upper);
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!isPrimaryPress(e)) return;
     e.preventDefault();
@@ -110,16 +114,16 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
 
   return (
     <div
-      role="slider"
+      role={bounded ? 'slider' : 'spinbutton'}
       tabIndex={props.hold.tabIndex(0)}
       {...props.hold.focus}
       aria-readonly={props.hold.access.state === 'readOnly' ? true : undefined}
       className={[s.seam, s.edge].join(' ')}
       style={{ '--be-at': pct(props.toUnit(at)) } as CSSProperties}
       aria-label={edge === 'min' ? 'Range start' : 'Range end'}
-      aria-orientation="horizontal"
-      aria-valuemin={Number.isFinite(reachLo) ? fromBase(reachLo) : undefined}
-      aria-valuemax={Number.isFinite(reachHi) ? fromBase(reachHi) : undefined}
+      aria-orientation={bounded ? 'horizontal' : undefined}
+      aria-valuemin={Number.isFinite(lower) ? lower : undefined}
+      aria-valuemax={Number.isFinite(upper) ? upper : undefined}
       aria-valuenow={at}
       aria-valuetext={qty(props.tagged ?? at, display, { locale }).spoken}
       {...{ [RANGE_EDGE_ATTR]: edge }}

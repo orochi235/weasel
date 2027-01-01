@@ -163,7 +163,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   const onRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     const key = bandKey(e);
     if (key === null || fromNested(e)) return;
-    if (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent)) return;
+    if (isEditableTarget(e.target) || (focusedControlOwnsKey(e.nativeEvent) && !(e.target as Element).hasAttribute('data-range-edge'))) return;
     if (selectedIndex === null || selectedIndex === undefined) return;
     if (inputs.editing()) {
       e.preventDefault();
