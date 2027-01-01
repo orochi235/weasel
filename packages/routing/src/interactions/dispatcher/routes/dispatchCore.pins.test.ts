@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createDispatchCore, holdSurface, type DispatchCoreSources } from '../dispatchCore';
 import { createDispatcher } from '../dispatcher';
 import { makeCtx, makeRegistry, ongoingAction } from '../testing/dispatcherStubs';
+import { trackDispatchers } from '../surface/trackDispatchers';
 import type { InputEvent } from './matcher';
 import type { ViewIdResolver } from '../contract/gestureDispatcherOptions';
 
@@ -172,4 +173,40 @@ it('gives keys to the first keyboard-enabled dispatcher after a peer handles a w
     removeSecond();
     removeFirst();
   }
+});
+
+it('does not dispatch or resubscribe when reconciliation disposes the surface', () => {
+  const previous = createDispatcher();
+  const next = createDispatcher();
+  const handled = vi.spyOn(next, 'handleInput');
+  const subscribed = vi.spyOn(next, 'subscribe');
+  let disposed = false;
+  let live = [previous, next];
+  const tracked = trackDispatchers({
+    dispatchers: () => live,
+    dispatchersChanged: () => () => {},
+    requestRedraw: () => {},
+  }, () => {}, () => disposed);
+  const context = makeCtx({ actions: makeRegistry([
+    ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, () => ({
+      onEnd: () => { disposed = true; tracked.stop(); },
+    })),
+  ]) });
+  const core = createDispatchCore({
+    canvas: null,
+    root: () => ({ id: null, dispatcher: next }),
+    views: () => undefined,
+    context: () => context,
+    clientToLocal: () => undefined,
+    uses: tracked.uses,
+    disposed: () => disposed,
+  } as unknown as DispatchCoreSources);
+  const down = {
+    kind: 'keyHeld', phase: 'down', key: 'h', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  } satisfies InputEvent;
+  expect(core.dispatch(down, previous)).toBe('handled');
+  live = [next];
+  expect(core.dispatch(down)).toBe('unhandled');
+  expect(handled).not.toHaveBeenCalled();
+  expect(subscribed).toHaveBeenCalledOnce();
 });

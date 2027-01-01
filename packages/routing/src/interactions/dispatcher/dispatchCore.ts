@@ -263,7 +263,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     dispatch: (ev, on, reach, refused) => batch(() => {
       if (src.disposed()) return 'unhandled';
       const d = on ?? dispatcherNow();
-      if (src.uses(d) === false) return 'unhandled';
+      if (src.uses(d) === false || src.disposed()) return 'unhandled';
       const id = routes.routedView();
       const context = on ? contextAt(() => targetForDispatcher(on, id)) : ctxNow();
       return d.handleInput(ev, { ...context, ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
