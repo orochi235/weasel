@@ -213,7 +213,10 @@ const intersected: Action & { id: string; label: string } = defineAction({
 });
 void annotated; void stampFactory; void intersected;
 
-const parameterless = useOngoingAction('typetest.unnamed');
-parameterless.input();
-// @ts-expect-error the action declares no params
-parameterless.input({});
+function useParameterlessControl(): void {
+  const parameterless = useOngoingAction('typetest.unnamed');
+  parameterless.input();
+  // @ts-expect-error the action declares no params
+  parameterless.input({});
+}
+void useParameterlessControl;
