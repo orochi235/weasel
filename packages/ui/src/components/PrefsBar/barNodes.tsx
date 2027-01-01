@@ -73,6 +73,7 @@ export function groupBarNodes(
   open: (group: PrefGroup, path: string) => ReactNode,
   menu?: BarMenuSources,
   shows: (path: string, node: PrefLeaf | PrefGroup) => boolean = shownByDefault,
+  tail?: (group: PrefGroup, path: string) => BarCell | undefined,
 ): BarNode[] {
   const out: BarNode[] = [];
   for (const [key, child] of Object.entries(group.children)) {
@@ -85,9 +86,11 @@ export function groupBarNodes(
     } else if (opensFromBar(child.as)) {
       out.push({ kind: 'opens', path: at, name: child.name, ...(child.icon ? { icon: child.icon } : {}), body: () => open(child, at) });
     } else {
-      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows) });
+      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows, tail) });
     }
   }
+  const cell = tail?.(group, path);
+  if (cell) out.push({ kind: 'cell', ...cell });
   return out;
 }
 
