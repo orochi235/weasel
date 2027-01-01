@@ -124,6 +124,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
   const dueRef = useRef<{ set: Set<DueFrame>; entry: DueFrame } | null>(null);
   /** The time of the frame it last ran: a paint loop later in that frame must not run an update again. */
   const ranAtRef = useRef<number | null>(null);
+  const ranOnRef = useRef<FrameClock | null>(null);
 
   const leaveDue = useCallback(() => {
     dueRef.current?.set.delete(dueRef.current.entry);
@@ -170,7 +171,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
     /** The frame, from its own animation frame or run early by another loop's (`early`). */
     const fire = (time: number, early: boolean): void => {
       // An update runs once an animation frame, however many loops would run it.
-      if (early && update && ranAtRef.current === time) return;
+      if (early && update && ranOnRef.current === clock && ranAtRef.current === time) return;
       // A frame run early, or canceled, whose callback a clock still calls, or whose entry another loop's frame
       // still runs from a list it took before the cancel: its loop may have scheduled a new frame since.
       if (!owned()) return;
@@ -193,6 +194,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       rafRef.current = null;
       pendingRef.current = false;
       ranAtRef.current = time;
+      ranOnRef.current = clock;
       const run = (): void => { frameRef.current(time, handleRef.current!, clock); };
       if (update) runUpdates(clock, time, run);
       else run();
