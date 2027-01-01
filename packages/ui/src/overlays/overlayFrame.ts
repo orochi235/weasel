@@ -34,6 +34,17 @@ interface Region {
   bottom: number;
 }
 
+function hasContainment(style: CSSStyleDeclaration): boolean {
+  const visibility = style.getPropertyValue('content-visibility');
+  return (style.contain !== '' && style.contain !== 'none') || (visibility !== '' && visibility !== 'visible');
+}
+
+function bodyOverflowPropagates(root: Element, body: CSSStyleDeclaration): boolean {
+  const style = getComputedStyle(root);
+  return style.overflowX === 'visible' && style.overflowY === 'visible'
+    && !hasContainment(style) && !hasContainment(body);
+}
+
 /**
  * The client rect a box positioned in `block` can be seen in: the viewport, cut to the padding box of each element
  * that clips it — `block` and every ancestor up its chain of containing blocks with overflow other than visible on
@@ -44,8 +55,9 @@ function visibleRegion(block: Element): Region {
   const doc = block.ownerDocument;
   const root = doc.documentElement;
   const seen: Region = { left: 0, top: 0, right: root.clientWidth, bottom: root.clientHeight };
-  for (let at: Element | null = block; at && at !== root && at !== doc.body; ) {
+  for (let at: Element | null = block; at && at !== root; ) {
     const style = getComputedStyle(at);
+    if (at === doc.body && bodyOverflowPropagates(root, style)) break;
     const visibility = style.getPropertyValue('content-visibility');
     const paint = /paint|strict|content/.test(style.contain ?? '') || (visibility !== '' && visibility !== 'visible');
     const clipX = paint || style.overflowX !== 'visible';
