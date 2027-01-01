@@ -1,3 +1,5 @@
+import { reservesKeymapPress } from '../routes/keymapRoute';
+import { bindsInKeymap } from './predict';
 import type { InputEvent } from '../routes/matcher';
 import type { Dispatcher, DispatcherContext, ResolveOnlyResult } from '../contract/dispatcherApi';
 
@@ -16,4 +18,15 @@ export function resolvePress(
 ): ResolveOnlyResult | null {
   const primary = press.pointerButton === undefined || press.pointerButton === 'primary';
   return (primary ? pressOpens(d, press, ctx) : null) ?? d.resolveOnly(press, ctx);
+}
+
+const NONE_ENGAGED: ReadonlySet<string> = new Set();
+
+/** A resolved-only surface also admits primary presses whose keymap needs their click or hold. */
+export function admitsResolvedPress(
+  press: InputEvent & { kind: 'pointerdown' }, ctx: DispatcherContext, resolution: ResolveOnlyResult | null,
+): boolean {
+  if (resolution) return true;
+  if (press.pointerButton !== undefined && press.pointerButton !== 'primary') return false;
+  return reservesKeymapPress(press, ctx, (ev) => bindsInKeymap(ev, ctx, NONE_ENGAGED));
 }

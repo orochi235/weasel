@@ -51,14 +51,8 @@ const STROKES: ReadonlySet<InputEvent['kind']> = new Set([
 const isPlainEscape = (e: InputEvent): boolean =>
   e.kind === 'key' && e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
-/** What `press` may yet become, and a keymap may bind, once the recognizer settles it. A secondary press becomes only
- *  its context menu, and a middle one only ever a drag. A primary one becomes a long-press, or the context menu that
- *  falls back to, only from a pointer that can hold one, as one of unknown type may; a mouse's opens the context menu
- *  only where the platform makes it the secondary click. */
+/** What an eager primary press may still become. */
 function settlesInto(press: InputEvent & { kind: 'pointerdown' }, apple: boolean): readonly InputEvent['kind'][] {
-  const button = press.pointerButton ?? 'primary';
-  if (button === 'middle') return [];
-  if (button === 'secondary') return ['contextmenu'];
   if (press.pointerType === undefined || canLongPress(press.pointerType)) {
     return ['click', 'doubleclick', 'longpress', 'contextmenu'];
   }
@@ -82,6 +76,20 @@ function stillLive(id: string, ctx: DispatcherContext): boolean {
   const allowed = ctx.getRuleCtx?.()?.allowedCapabilities;
   const allows = allowed ? (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) : undefined;
   return liveScope(id, entry.eligibility, { focusedId: null, openKeymap: id, ...(allows ? { allows } : {}) }) !== null;
+}
+
+/** Whether a primary press needs a session to reach an open keymap binding. */
+export function reservesKeymapPress(
+  press: InputEvent & { kind: 'pointerdown' }, ctx: DispatcherContext, binds: KeymapPasses['binds'],
+): boolean {
+  const open = ctx.keymaps?.innermost();
+  return !!open && stillLive(open.id, ctx) && bindsSettlingPress(press, ctx, binds);
+}
+
+function bindsSettlingPress(
+  press: InputEvent & { kind: 'pointerdown' }, ctx: DispatcherContext, binds: KeymapPasses['binds'],
+): boolean {
+  return settlesInto(press, ctx.apple).some((kind) => binds(settled(press, kind)));
 }
 
 /** The keymap pass an input was routed under, and the keymap whose bindings that pass reached: the innermost open,
@@ -164,8 +172,8 @@ export function routeThroughKeymap(
     return passes.run('none', event);
   }
 
-  // A press the keymap may yet take as a click is kept from the drag a tool would start on it.
-  if (event.kind === 'pointerdown' && settlesInto(event, ctx.apple).some((kind) => passes.binds(settled(event, kind)))) {
+  // Only the eager press can still produce a click or hold.
+  if (event.kind === 'pointerdown' && event.stage === 'press' && bindsSettlingPress(event, ctx, passes.binds)) {
     return 'unhandled';
   }
 

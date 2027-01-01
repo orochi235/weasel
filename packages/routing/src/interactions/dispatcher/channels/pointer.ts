@@ -14,7 +14,7 @@ import { heldWithin, openPointerSession, type PointerSession, type PointerSessio
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../surface/gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
-import { resolvePress } from '../records/pressOpens';
+import { admitsResolvedPress, resolvePress } from '../records/pressOpens';
 import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
 import { heldMoves } from './heldMoves';
@@ -135,6 +135,12 @@ export function holdPublisher(core: PointerDispatchCore, longPress: PointerInput
 /** Whether the routed view's dispatcher has a gesture of this pointer's in flight. */
 const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
   core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
+
+function admitsPress(core: PointerDispatchCore, press: PressSample): boolean {
+  const event = pointerDownEvent(press);
+  const ctx = core.ctxNow();
+  return admitsResolvedPress(event, ctx, resolvePress(core.dispatcherNow(), event, ctx));
+}
 
 /** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `hold`, its thresholds
  *  read from the kit settings at each use. */
@@ -321,7 +327,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       routeDown(e.pointerId, e.clientX, e.clientY);
       const press = pressSampleOf(core, e, button);
       // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
-      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !resolvePress(core.dispatcherNow(), pointerDownEvent(press), core.ctxNow()))) {
+      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !admitsPress(core, press))) {
         routeRelease(e.pointerId);
         return;
       }

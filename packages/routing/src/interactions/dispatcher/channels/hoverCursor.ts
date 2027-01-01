@@ -10,7 +10,7 @@ import { capturedHoverOver, capturedMoveOf, releasedOver } from '../surface/poin
 import type { Dispatcher, ResolveOnlyResult } from '../contract/dispatcherApi';
 import { immediateRunParams } from '../surface/inputFacts';
 import type { InputEvent } from '../routes/matcher';
-import { pressOpens, resolvePress } from '../records/pressOpens';
+import { admitsResolvedPress, pressOpens, resolvePress } from '../records/pressOpens';
 import { underPointer, type UnderPointer } from '../surface/underPointer';
 import { anyBinding } from '../routes/walk';
 import { hoverReports, type Hover } from './hoverFacts';
@@ -117,7 +117,7 @@ function idleCursor(
   const resolved = resolvePress(d, press, ctx);
   const dragCursor = cursorOf(resolved);
   if (dragCursor !== undefined) return dragCursor;
-  if (presses === 'resolved' && !resolved) return null;
+  if (presses === 'resolved' && !admitsResolvedPress(press, ctx, resolved)) return null;
   const hit = d.resolveOnly(click, ctx);
   if (!hit) return null;
   const params = immediateRunParams(click, hit.params, { ...hit, viewId: ctx.viewId, apple: ctx.apple });

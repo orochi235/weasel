@@ -1025,6 +1025,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   restarting. What `push` was given stays the fallback for a level whose entry was never installed (routing.keymaps D49).
 - 2027-01-01 (scour fix 2662): uninstalling an entry closes its open level and the levels above it. Replacing the
   installed entry under the same id keeps its level open.
+- 2027-01-01 (scour fix 2662): only the eager press is reserved for a keymap click or hold. A press emitted at the
+  drag threshold can reach outside drag bindings. A resolved-only surface admits the primary press when its keymap
+  can still take the resulting stroke.
 - 2026-12-25 (the ruling's direction, scour fix 1847): a pointer press whose dispatch opens a keymap level (a
   `pointerDown` leader, by definition, override, or nested in an open keymap) is spent, as one that opens a gesture
   is: the recognizer makes no click, drag, or long-press of it, and the keymap stays open, tapped, for the next
