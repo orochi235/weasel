@@ -261,11 +261,15 @@ export class LastOperationKeeper implements LastOperationStore {
       const watch = stack ? watchEntry(stack) : null;
       const within = <T>(run: () => T): T => watch ? watch.within(run) : run();
       const uiDriven = ctx.params !== undefined;
-      let observed: { params: Record<string, unknown> | undefined } | undefined;
+      let observed: Record<string, unknown> | undefined;
+      let hasObserved = false;
       let recording = true;
       let releaseVersion: number | undefined;
       const startOpts = !uiDriven && watch ? observeInvocationParams(invoker, opts, (params) => {
-        if (recording && (releaseVersion === undefined || stack?.getVersion() === releaseVersion)) observed = { params };
+        if (recording && (releaseVersion === undefined || stack?.getVersion() === releaseVersion)) {
+          observed = params;
+          hasObserved = true;
+        }
       }) : opts;
       let driven: Record<string, unknown> | undefined;
       let handle: OngoingHandle;
@@ -299,7 +303,7 @@ export class LastOperationKeeper implements LastOperationStore {
         // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
         releaseVersion = stack.getVersion();
         const read = reason === 'commit' ? this.atRelease(host, action, () =>
-          uiDriven ? driven : observed ? observed.params : invokedParams(action, resolveParams(opts?.params))) : null;
+          uiDriven ? driven : hasObserved ? observed : invokedParams(action, resolveParams(opts?.params))) : null;
         let entry: number | null = null;
         try {
           within(() => onEnd.call(handle, endCtx, reason));
@@ -309,7 +313,7 @@ export class LastOperationKeeper implements LastOperationStore {
         }
         if (!read || entry === null) return;
         const { keep } = read;
-        const params = uiDriven || !observed ? read.params : observed.params ?? {};
+        const params = uiDriven || !hasObserved ? read.params : observed ?? {};
         const resolved = tunedParams([{ params }], handle.params?.());
         const schema = schemaOf(resolved);
         if (!schema) return;
