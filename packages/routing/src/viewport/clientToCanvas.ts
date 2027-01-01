@@ -139,15 +139,17 @@ export function contentBoxOf(el: ShownElement): LayoutBox {
   const inset = insetOf(el);
   if (inset === NO_INSET) return box;
   const { scale, axes } = box;
-  const [left, top] = pointFromBox(box, inset.left, inset.top);
-  return {
-    left,
-    top,
-    width: Math.max(0, box.width - inset.left - inset.right),
-    height: Math.max(0, box.height - inset.top - inset.bottom),
-    scale,
-    ...(axes && { axes }),
-  };
+  if (axes) {
+    const [a, b, c, d] = axes;
+    box.left += a * inset.left + c * inset.top;
+    box.top += b * inset.left + d * inset.top;
+  } else {
+    box.left += inset.left * scale.x;
+    box.top += inset.top * scale.y;
+  }
+  box.width = Math.max(0, box.width - inset.left - inset.right);
+  box.height = Math.max(0, box.height - inset.top - inset.bottom);
+  return box;
 }
 
 /**

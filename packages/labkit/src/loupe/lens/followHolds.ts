@@ -51,8 +51,9 @@ export function createFollowHolds<C>(
   // An undo, a redo or a write from outside the actions can also change a held lens's aim, a new factor or a body's
   // previewed resize the size of the patch a held reticle marks, and the host's camera where a still pointer lands.
   const refresh = () => {
-    for (const [lensId, { aim }] of [...holds]) {
-      if (settingsOf(scene, lensId)?.aim !== aim) release(lensId);
+    for (const [lensId, held] of [...holds]) {
+      if (settingsOf(scene, lensId)?.aim !== held.aim) release(lensId);
+      else if (held.set && !scene.overrides.has(held.set.id as never)) held.set = undefined;
       else hold(lensId);
     }
   };
@@ -100,10 +101,8 @@ export function createFollowHolds<C>(
       const at = !disposed && frame ? toScene(client, frame) : null;
       if (at === null || aimAt(scene, lensId, at) === null) return;
       const held = holds.get(lensId);
-      if (held) {
-        held.client = client;
-        if (held.set && !scene.overrides.has(held.set.id as never)) held.set = undefined;
-      } else
+      if (held) held.client = client;
+      else
         holds.set(lensId, {
           hold: scene.overrides.hold(),
           aim: settingsOf(scene, lensId)?.aim,
