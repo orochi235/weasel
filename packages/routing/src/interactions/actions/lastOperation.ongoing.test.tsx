@@ -455,6 +455,20 @@ describe('a gesture as the last operation', () => {
 });
 
 describe('the last operation inside a journal', () => {
+  it.each([false, true])('holds a gesture committed from an observer, in a journal: %s', (inJournal) => {
+    const { history, doc, drag, store } = setup({ replays: true });
+    const stack = inJournal ? history.beginJournal({ label: 'Journal' }) : history;
+    act(() => {
+      const off = stack.observe(() => {
+        off();
+        drag(4, { factor: 2 });
+      });
+      stack.applyOps([setWidth(doc, 20)], 'Previous edit');
+    });
+    expect(store.get()?.values).toEqual({ factor: 2 });
+    expect(doc.width).toBe(28);
+  });
+
   it.each([false, true])('skips publication while a newer journal covers the run, in a journal: %s', (inJournal) => {
     const { registry, history, store } = setup({ replays: true, live: true });
     const parent = inJournal ? history.beginJournal({ label: 'Parent' }) : history;
