@@ -107,6 +107,7 @@ interface Run<TPose> {
   /** Where the next frame is read, swapped into `previews` once published. */
   next: Map<NodeId, TPose>;
   frame: number;
+  finished: boolean;
 }
 
 /** Let go of everything `run` holds. Safe to call more than once. */
@@ -190,6 +191,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     }
     [run.previews, run.next] = [run.next, run.previews];
     run.frame++;
+    run.finished = done;
     hold.set(run.previews);
     // So may a listener told of the frame.
     if (current.current !== run) return;
@@ -226,14 +228,14 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
   return useMemo<PoseRun>(() => ({
     start() {
       if (current.current || !mounted.current) return;
-      current.current = { held: null, previews: new Map(), next: new Map(), frame: 0 };
+      current.current = { held: null, previews: new Map(), next: new Map(), frame: 0, finished: false };
       loop.request();
     },
     stop() {
       const run = current.current;
       if (!run) return;
       halt(run, loop);
-      commit(run, false);
+      commit(run, run.finished);
     },
     cancel() {
       const run = current.current;
