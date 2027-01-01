@@ -120,6 +120,7 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
     },
     hold: () => {
       isHeld = true;
+      writes = storedWrites;
       stored.forEach((layer, index) => read(index, { ...layer, cache: layer.cache.detached() }));
     },
     release: () => {

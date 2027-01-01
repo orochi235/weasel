@@ -160,6 +160,17 @@ it('keeps the default write destination held until release', () => {
   expect(store.writes).toBe('project');
 });
 
+it('uses the replacement write destination when a new hold starts', () => {
+  const store = openPrefsSync(SCHEMA, { layers: [{ name: 'project', values: {} }, { name: 'user', values: {} }] });
+  const first = store.hold({ n: 50 });
+  store.setLayer('user', { storage: testStorage().storage });
+  const second = store.hold({ n: 60 });
+  expect(store.writes).toBe('user');
+  first();
+  expect(store.get('n')).toBe(60);
+  second();
+});
+
 it('holds a locked leaf in the layer that locks it even when the write layer is farther away', () => {
   const store = openPrefsSync(SCHEMA, {
     layers: [
