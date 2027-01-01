@@ -6,7 +6,8 @@ const LAYOUT = 'layout(location = 0) ';
 const SPLICE = /\\(?:\r\n|\r|\n)/g;
 
 function expansion(
-  source: string, words: readonly GlslToken[], entries: ReadonlySet<GlslToken>, main: string, qualifier?: GlslToken,
+  source: string, words: readonly GlslToken[], entries: ReadonlySet<GlslToken>, main: string,
+  qualifier: GlslToken | undefined, layout: string,
 ): string {
   let expanded = ' ';
   let previous: GlslToken | undefined;
@@ -14,7 +15,7 @@ function expansion(
     const joined = previous && previous.end >= 0 && word.start >= previous.end
       && source.slice(previous.end, word.start).replace(SPLICE, '') === '';
     if (previous && !joined) expanded += ' ';
-    if (word === qualifier) expanded += LAYOUT;
+    if (word === qualifier) expanded += layout;
     expanded += entries.has(word) ? main : word.text;
     previous = word;
   }
@@ -25,16 +26,15 @@ function residual(source: string, start: number, end: number): string {
   return (source.slice(start, end).match(/\/\*[^]*?\*\/|\/\/(?:\\(?:\r\n|\r|\n)|[^\r\n])*|\\(?:\r\n|\r|\n)|\r\n|\r|\n/g) ?? []).join('');
 }
 
-function layoutEdit(source: string, scan: GlslScan, token: GlslToken, start: number, text: string): string | null {
+function layoutText(source: string, scan: GlslScan, token: GlslToken, start: number): string | null {
   const shadowed = ['layout', 'location'].filter((name) => token.macros.has(name));
-  if (!shadowed.length) return text;
+  if (!shadowed.length) return LAYOUT;
   if (scan.hasLineDirective) return null;
   const newline = source.match(/\r\n|\r|\n/)?.[0] ?? '\n';
   const line = (source.slice(0, start).match(/\r\n|\r|\n/g)?.length ?? 0) + 1;
-  if (token.call && !text.trimStart().startsWith(LAYOUT)) return null;
   const before = shadowed.map((name) => `#undef ${name}`);
   const after = shadowed.map((name) => `#define ${token.macros.get(name)?.definition}`);
-  return ['', ...before, LAYOUT.trimEnd(), ...after, `#line ${line}`, text.trimStart().slice(LAYOUT.length)].join(newline);
+  return ['', ...before, LAYOUT.trimEnd(), ...after, `#line ${line}`, ''].join(newline);
 }
 
 /** Edit the entry points and output qualifier, leaving the driver to preprocess the remaining source. */
@@ -53,19 +53,16 @@ export function rewriteFragment(
       const { start, end } = token;
       edits.push({ start, end, text: main + (source.slice(start, end).match(SPLICE) ?? []).join('') });
     } else if (token === qualifier) {
-      const text = layoutEdit(source, scan, token, token.start, LAYOUT);
+      const text = layoutText(source, scan, token, token.start);
       if (text === null) return null;
       edits.push({ start: token.start, end: token.start, text });
     }
   }
   for (const [{ start, end }, words] of editedCalls) {
     if (words.some((word) => !entries.has(word) && (word.positionDependent || word.macros.has(word.text)))) return null;
-    let text = expansion(source, words, entries, main, qualifier);
-    if (qualifier && words.includes(qualifier)) {
-      const layout = layoutEdit(source, scan, qualifier, start, text);
-      if (layout === null) return null;
-      text = layout;
-    }
+    const layout = qualifier && words.includes(qualifier) ? layoutText(source, scan, qualifier, start) : '';
+    if (layout === null) return null;
+    const text = expansion(source, words, entries, main, qualifier, layout);
     edits.push({ start, end, text: text + residual(source, start, end) });
   }
   let from = 0;
