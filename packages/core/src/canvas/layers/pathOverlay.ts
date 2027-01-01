@@ -84,9 +84,14 @@ export function createPathOverlay({ id, label = 'Transient paths', roles }: Path
       subscribe: changed.subscribe,
       draw: (data) =>
         current.flatMap(({ path, role = 'chrome', paint }): DrawCommand[] => {
-          const style = getOwn(roles ?? {}, role)
-            ?? (getOwn(ROLES, role) ? undefined : getOwn(roles ?? {}, 'chrome'))
-            ?? pathOverlayRoleStyle(role, data);
+          const override = roles && getOwn(roles, role);
+          const builtIn = getOwn(ROLES, role);
+          const style = override && builtIn && (override.fill === undefined || override.stroke === undefined)
+            ? {
+              fill: override.fill ?? { color: chromeColorFrom(data, builtIn.fill) },
+              stroke: override.stroke ?? { color: chromeColorFrom(data, builtIn.stroke) },
+            }
+            : override ?? (builtIn || !roles ? undefined : getOwn(roles, 'chrome')) ?? pathOverlayRoleStyle(role, data);
           const outline = style.stroke ? { stroke: { paint: style.stroke, width: { px: 1 } } } : {};
           if (!paint) return [{ kind: 'path', path, ...(style.fill ? { fill: { paint: style.fill } } : {}), ...outline }];
           const box = boundsOfPath(path);

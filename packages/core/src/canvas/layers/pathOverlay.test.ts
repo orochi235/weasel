@@ -27,6 +27,15 @@ describe('createPathOverlay', () => {
     expect(unknown!.fill?.paint).toEqual(pathOverlayRoleStyle('chrome', null).fill);
   });
 
+  it('keeps the unspecified style of a built-in role', () => {
+    const fill = { color: '#123' };
+    const overlay = createPathOverlay({ id: 'probe', roles: { remove: { fill } } });
+    overlay.set([{ path: box, role: 'remove' }]);
+    expect(overlay.layer.draw(null, view, dims)).toMatchObject([
+      { fill: { paint: fill }, stroke: { paint: pathOverlayRoleStyle('remove', null).stroke } },
+    ]);
+  });
+
   it('tells its layer to repaint on every change, and not on a clear of nothing', () => {
     const ov = createPathOverlay({ id: 'probe' });
     const heard = vi.fn();
