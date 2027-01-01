@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
@@ -20,7 +20,8 @@ it('hydrates the server’s legends before switching to native legends', async (
     expect(host.textContent).toContain('Cmd');
     document.body.append(host);
     const onRecoverableError = vi.fn();
-    const root = await act(async () => hydrateRoot(host, view, { onRecoverableError }));
+    let root!: ReturnType<typeof hydrateRoot>;
+    await act(async () => { root = hydrateRoot(host, view, { onRecoverableError }); });
     try {
       expect(onRecoverableError).not.toHaveBeenCalled();
       expect(host.textContent).toContain('Esc');

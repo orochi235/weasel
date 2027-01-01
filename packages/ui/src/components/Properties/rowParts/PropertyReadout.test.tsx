@@ -111,7 +111,7 @@ it('accepts typed enum fields and can display an enum without an edit handler', 
 it('shows the font picker’s fallback label for an unavailable family', () => {
   render(
     <>
-      <PropertyControl kind="font-family" value="Unavailable Test Family" onChange={noop} />
+      <PropertyControl kind="font-family" name="Editable family" value="Unavailable Test Family" onChange={noop} />
       <PropertyReadout kind="font-family" name="Family" value="Unavailable Test Family" />
     </>,
   );
