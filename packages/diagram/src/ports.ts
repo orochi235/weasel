@@ -107,6 +107,13 @@ export function portSitesOf<TPose>(
 /** What picking among ports reads of one: where it is, and which way it faces. */
 export type PlacedPort = Pick<Port, 'point' | 'normal'>;
 
+/** Resolves an endpoint's named site or falls back to the facing port. */
+export function resolvePort<P extends PlacedPort>(
+  name: string | undefined, toward: Vec2, sites: (name: string) => readonly P[], all: () => readonly P[],
+): P | undefined {
+  return (name === undefined ? undefined : siteToward(sites(name), toward)) ?? facing(all(), toward);
+}
+
 /** Which of one port's places, as `portSitesOf` lists them, an edge whose next
  *  point is `toward` meets it at: the one facing `toward` most directly. A
  *  place counts only when it faces `toward` at all; with none that does, the

@@ -141,8 +141,32 @@ it('uses the same margined footprints with either layered layout entry point', (
   const a = graph.node('a')!;
   a.margin = { top: 0, right: 40, bottom: 10, left: 5 };
   a.cluster = 'C';
-  const clustered: Graph = { ...graph, clusters: [{ id: 'C', members: ['a'] }] };
+  const clustered: Graph = { ...graph, clusters: [{ id: 'C', members: ['a'], inset: { top: 0, right: 0, bottom: 0, left: 0 } }] };
   const direct = layeredPlan(clustered);
   expect(direct.unheld.has('b')).toBe(true);
   expect(direct).toEqual(planOf(layered, clustered));
+});
+
+it('detours on the side of the authored ports when the direct segment is blocked', () => {
+  const graph = pinnedGraph({ a: { x: 0, y: 0 }, m: { x: 200, y: -10, height: 40 }, b: { x: 400, y: 0 } }, [['a', 'b']]);
+  Object.assign(graph.edges[0]!, { fromPort: 'n', toPort: 'n' });
+  const boxes = new Map(graph.nodes.map((n) => [n.id, n.bounds]));
+  const route = levelRoutes({ graph, boxes, axes: axesFor('down'), rankGap: 96 }).waypoints.get('ab');
+  expect(route?.[0]?.y).toBeLessThan(-10);
+});
+
+it('detours around a source whose authored port faces away from a level target', () => {
+  const graph = pinnedGraph({ a: { x: 0, y: 0 }, b: { x: 400, y: 0 } }, [['a', 'b']]);
+  Object.assign(graph.edges[0]!, { fromPort: 'w' });
+  const boxes = new Map(graph.nodes.map((n) => [n.id, n.bounds]));
+  expect(levelRoutes({ graph, boxes, axes: axesFor('down'), rankGap: 96 }).waypoints.get('ab')?.[0]?.x).toBe(0);
+});
+
+it('uses a cluster box as a level edge endpoint', () => {
+  const base = pinnedGraph({ a: { x: 0, y: 0 }, b: { x: 400, y: 0 } }, []);
+  const graph = graphOf([...base.nodes], [{ id: 'cb', from: 'C', to: 'b' }], [
+    { id: 'C', members: ['a'], inset: { top: 12, right: 12, bottom: 12, left: 12 } },
+  ]);
+  const boxes = new Map(graph.nodes.map((n) => [n.id, n.bounds]));
+  expect(levelRoutes({ graph, boxes, axes: axesFor('down'), rankGap: 96 }).ports.get('cb')).toEqual({ from: 'e', to: 'w' });
 });

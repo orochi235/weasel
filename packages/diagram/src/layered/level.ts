@@ -9,14 +9,16 @@
  * the side toward the next rank and back.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import type { Graph, GraphCluster } from '../graph';
+import type { Graph, GraphCluster, GraphNode } from '../graph';
 import type { Bounds } from '../outline';
 import { unionRects } from '@weasel-js/geom';
 import { boxAround } from '../cluster';
 import { entersBox } from '../avoid/segmentBox';
 import { center, coordOf, extent, pointOn, type LayoutAxes, type LayoutDirection, type LayoutPorts, type PlaneAxis } from '../layout';
 import { FACES, hasCompassPort, type Compass } from '../route';
-import { graphPortSites } from './expand';
+import { endAims } from '../endAims';
+import { centerOfBounds } from '../layoutFrame';
+import { portSitesOf, portsOf, resolvePort, type PlacedPort } from '../ports';
 
 /** What {@link levelRoutes} reads. */
 export interface LevelInput {
@@ -56,6 +58,7 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
   const out: LevelRoutes = { ports: new Map(), waypoints: new Map() };
   const seen = new Set<string>();
   const clusters = clusterBoxes(graph, boxes);
+  const clustersById = new Map(clusters.map((entry) => [entry.cluster.id, entry]));
   for (const e of graph.edges) {
     const id = e.origin?.id ?? e.id;
     if (seen.has(id)) continue;
@@ -64,30 +67,49 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
     if (e.authored) continue;
     const from = e.origin?.from ?? e.from;
     const to = e.origin?.to ?? e.to;
-    const a = boxes.get(from);
-    const b = boxes.get(to);
-    if (from === to || a === undefined || b === undefined) continue;
+    const fromCluster = clustersById.get(from);
+    const toCluster = clustersById.get(to);
+    const a = fromCluster?.box ?? boxes.get(from);
+    const b = toCluster?.box ?? boxes.get(to);
+    const source = fromCluster?.cluster ?? graph.node(from);
+    const target = toCluster?.cluster ?? graph.node(to);
+    if (from === to || !a || !b || !source || !target) continue;
     if (!overlaps(spanOf(a, axes.rank), spanOf(b, axes.rank)) || overlaps(spanOf(a, axes.cross), spanOf(b, axes.cross))) continue;
-    const others = [...boxes].filter(([n]) => n !== from && n !== to).map(([, box]) => box);
-    for (const { cluster, box } of clusters) if (!cluster.members.includes(from) && !cluster.members.includes(to)) others.push(box);
+    const others = [...boxes].flatMap(([id, box]) =>
+      id === from || id === to || fromCluster?.cluster.members.includes(id) || toCluster?.cluster.members.includes(id) ? [] : [box]);
+    for (const { cluster, box } of clusters) {
+      if (cluster.id === from || cluster.id === to || cluster.members.includes(from) || cluster.members.includes(to)) continue;
+      if (fromCluster?.cluster.members.includes(cluster.id) || toCluster?.cluster.members.includes(cluster.id)) continue;
+      others.push(box);
+    }
     const sides = SIDES[axes.cross];
     const ahead = center(a, axes.cross) < center(b, axes.cross);
     const facing = [ahead ? sides.high : sides.low, ahead ? sides.low : sides.high] as const;
     const faces = FACES[input.direction ?? 'down'];
-    const clear = (points: readonly Vec2[]) => points.slice(1).every((p, i) => !others.some((o) => entersBox(points[i]!, p, o)));
-    const ends = (f: Compass, t: Compass) => [
-      endPoint(graph, from, a, e.origin === undefined ? e.fromPort : undefined, f),
-      endPoint(graph, to, b, e.origin === undefined ? e.toPort : undefined, t),
-    ] as const;
-    if (clear(ends(...facing))) {
-      out.ports.set(id, named(graph, [from, facing[0]], [to, facing[1]]));
+    const ports = (f: Compass, t: Compass): LayoutPorts => ({
+      ...(hasCompassPort(source, f) ? { from: f } : {}),
+      ...(hasCompassPort(target, t) ? { to: t } : {}),
+    });
+    const ends = (named: LayoutPorts, waypoints: Vec2[] = []) => {
+      const aims = endAims(centerOfBounds(a), centerOfBounds(b), waypoints);
+      return [
+        endPoint(source, a, (e.origin ? e.origin.fromPort : e.fromPort) ?? named.from, aims.from),
+        endPoint(target, b, (e.origin ? e.origin.toPort : e.toPort) ?? named.to, aims.to),
+      ] as const;
+    };
+    const direct = ports(...facing);
+    const [start, end] = ends(direct);
+    if (clearRoute(start, end, [], a, b, others)) {
+      out.ports.set(id, direct);
       continue;
     }
     for (const [face, sign] of [[faces.out, axes.sign], [faces.in, -axes.sign]] as const) {
-      const [start, end] = ends(face, face);
-      const waypoints = around(a, b, start, end, others, axes, sign, input.rankGap);
-      if (!clear([start, ...waypoints, end])) continue;
-      out.ports.set(id, named(graph, [from, face], [to, face]));
+      const named = ports(face, face);
+      const [first, last] = ends(named);
+      const waypoints = around(a, b, first.point, last.point, others, axes, sign, input.rankGap);
+      const [start, end] = ends(named, waypoints);
+      if (!clearRoute(start, end, waypoints, a, b, others)) continue;
+      out.ports.set(id, named);
       out.waypoints.set(id, waypoints);
       break;
     }
@@ -114,24 +136,28 @@ function clusterBoxes(graph: Graph, boxes: ReadonlyMap<string, Bounds>): { clust
   return clusters.filter((g) => built.has(g.id)).map((g) => ({ cluster: g, box: built.get(g.id)! }));
 }
 
-/** The ports each end has by the name given. */
-function named(graph: Graph, [from, f]: [string, Compass], [to, t]: [string, Compass]): LayoutPorts {
-  const has = (id: string, face: Compass) => {
-    const node = graph.node(id);
-    return node !== undefined && hasCompassPort(node, face);
-  };
-  return { ...(has(from, f) ? { from: f } : {}), ...(has(to, t) ? { to: t } : {}) };
+function endPoint(node: GraphNode | GraphCluster, box: Bounds, name: string | undefined, aim: Vec2): PlacedPort {
+  const dep = { id: node.id, kind: 'mark' as const, data: null };
+  const opts = { read: () => node };
+  return resolvePort(name, aim, (id) => portSitesOf(dep, box, id, opts), () => portsOf(dep, box, opts))
+    ?? { point: centerOfBounds(box), normal: null };
 }
 
-/** The authored port or the facing port the new layout would use. */
-function endPoint(graph: Graph, id: string, box: Bounds, authored: string | undefined, face: Compass): Vec2 {
-  const node = graph.node(id);
-  const port = authored ?? face;
-  const site = node === undefined ? undefined : graphPortSites(node, box, port)[0];
-  if (site !== undefined) return site.point;
-  const axis = face === 'e' || face === 'w' ? 0 : 1;
-  const span = spanOf(box, axis);
-  return pointOn(axis, face === 'e' || face === 's' ? span.hi : span.lo, center(box, axis === 0 ? 1 : 0));
+function leaves(port: PlacedPort, next: Vec2, box: Bounds): boolean {
+  const { point, normal } = port;
+  if (!entersBox(point, next, box)) return true;
+  if (!entersBox(point, point, box)) return false;
+  return normal === null || normal.x * (next.x - point.x) + normal.y * (next.y - point.y) > 0;
+}
+
+function clearRoute(start: PlacedPort, end: PlacedPort, bends: readonly Vec2[], a: Bounds, b: Bounds, others: readonly Bounds[]): boolean {
+  const points = [start.point, ...bends, end.point];
+  return points.slice(1).every((p, i) => {
+    const prev = points[i]!;
+    const startClear = i === 0 ? leaves(start, p, a) : !entersBox(prev, p, a);
+    const endClear = i === bends.length ? leaves(end, prev, b) : !entersBox(prev, p, b);
+    return startClear && endClear && !others.some((o) => entersBox(prev, p, o));
+  });
 }
 
 /**
