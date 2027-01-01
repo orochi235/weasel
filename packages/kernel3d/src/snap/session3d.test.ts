@@ -131,6 +131,22 @@ describe('createSnap3dDep: a 3D move', () => {
       expect(past.pose.position.z).toBeCloseTo(stopped.z, 6);
     });
 
+    it('keeps a required snap past the far plane', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const to = { x: move.press.x, y: move.press.y - 200 };
+      const stopped = move.landed(to).position;
+      const at = { ...stopped, z: stopped.z - 0.05 };
+      const source: SnapSource<Vec3> = {
+        id: 'required', roles: ['geometry'],
+        collect: (q) => q.probes.filter(({ id }) => id === 'center')
+          .map(({ id }) => ({ probe: id, required: true, locus: { at, dirs: [] } })),
+      };
+      const { out, pose } = sessionPose(world, ids[0]!, move.press, to, [source]);
+      expect(out.held).toBe(true);
+      expect(pose.position.z).toBeCloseTo(at.z, 6);
+    });
+
     it('cuts a move held to an angle about an origin off its anchor along its line, at the far plane', () => {
       const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
       const move = moveOf(world, ids[0]!);

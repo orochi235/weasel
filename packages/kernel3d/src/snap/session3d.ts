@@ -7,7 +7,7 @@ import { cameraBasis, unitUpFor } from '../orbit/camera';
 import { groundAxes } from '../world/ground';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../projection/project';
 import { inDepth } from '../projection/screen';
-import { dragOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from '../projection/screenPose';
+import { dragOnLevel, heldInReach, levelAnchor, type LevelDrag } from '../projection/screenPose';
 import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world/world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, tuple, vec3Of } from './plane';
@@ -112,15 +112,14 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       let met: readonly { probe: string; locus: Flat }[] = [];
       let marks: Parameters<typeof out.write>[0] = [];
       if (!mods.suspend) {
-        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, drag.reach === Infinity), resolve, vec3Of);
-        const snapped = vec3Of(res.delta);
-        // A target past what the camera draws takes nothing there.
-        if (inReach(vp, drag, snapped)) {
-          delta = snapped;
-          held = res.members.length > 0;
+        const depth = snapDepthOf(vp, drag, lens);
+        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, depth), resolve, vec3Of);
+        if (res.members.length > 0) {
+          delta = vec3Of(res.delta);
+          held = true;
           met = res.members;
-          marks = resolvedSnapMarks(res.satisfied, delta);
         }
+        marks = resolvedSnapMarks(res.satisfied, delta);
       }
       out.write(marks, held);
       const landed = projectPoint(add(anchor, delta), vp);
@@ -247,10 +246,24 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Sessio
   };
 }
 
+/** The same depth interval the level drag uses, including a drag that began beyond the far plane. */
+function snapDepthOf(vp: Viewport3d, drag: LevelDrag, lens: Lens3d): (probe: Vec3, delta: Vec3) => boolean {
+  const { eye, forward } = cameraBasis(vp.camera, vp.up);
+  const { near, far } = vp.camera;
+  const limit = (near + (far - near) * drag.reach) * (1 + 1e-9);
+  const inDragDepth = (at: Vec3): boolean => {
+    const depth = dot(sub(at, eye), forward);
+    return depth >= near && depth <= limit;
+  };
+  const inProbeDepth = drag.reach > 1 && Number.isFinite(drag.reach)
+    ? inDragDepth : (at: Vec3) => inDepth(transformPoint4(lens.viewProjection, at));
+  return (probe, delta) => inDragDepth(add(drag.from, delta)) && inProbeDepth(add(probe, delta));
+}
+
 /** What `sources` offer around where the input holds the move, `held`, as the resolver measures reach from there. */
 function candidatesOf<TData, TLayer extends string>(
   inputs: Session3dInputs<TData, TLayer>, offering: Offering, sources: readonly SnapSource<Vec3>[], probes: readonly SnapProbeAt<Vec3>[],
-  held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, clip: boolean,
+  held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, depth: (probe: Vec3, delta: Vec3) => boolean,
 ): GatheredCandidate<Vec3>[] {
   const { req } = inputs;
   const shifted = probes.map((q) => ({ ...q, at: add(q.at, held) }));
@@ -263,15 +276,11 @@ function candidatesOf<TData, TLayer extends string>(
     ...createSnapReach3d(lens, dirs, reachPx),
   }), { toVec: tuple, reachPx: inputs.reachPx, ...(origin ? { origin } : {}) });
   const probeAt = new Map(probes.map((q) => [q.id, q.at]));
-  const kept = found.filter((c) => c.required || !parallel(c.locus, input));
-  // A level move's reach already lets go what lies past the far plane, measured as `translate` measures it.
-  if (!clip) return kept;
-  return kept.map((c) => (c.required ? c : {
-    ...c,
-    // `toScreen` still measures past the far plane, so a target the camera clips is let go here.
-    holds: (delta) => c.holds?.(delta) !== false
-      && inDepth(transformPoint4(lens.viewProjection, add(probeAt.get(c.probe)!, delta))),
-  }));
+  return found.filter((c) => c.required || !parallel(c.locus, input)).map((c) => {
+    if (c.required) return c;
+    const probe = probeAt.get(c.probe)!;
+    return { ...c, holds: (delta) => c.holds?.(delta) !== false && depth(probe, delta) };
+  });
 }
 
 /** Whether `locus` is a plane every direction of `input` runs along: the
