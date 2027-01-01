@@ -17,12 +17,13 @@ import type { Action } from '../actions/action';
 const NO_ENTRIES = new Map();
 const NO_ELEMENT = { current: null };
 
-function Bound({ run, surface = NO_ELEMENT, views, only, wheel = true }: {
+function Bound({ run, surface = NO_ELEMENT, views, only, extra, wheel = true }: {
   run: () => void | 'pass';
   surface?: RefObject<HTMLDivElement | null>;
   views?: UseGestureDispatcherOptions['views'];
   only?: string | null;
   wheel?: boolean;
+  extra?: Action;
 }): ReactNode {
   const registry = useActionsRegistry()!;
   useEffect(() => registry.register({
@@ -31,6 +32,7 @@ function Bound({ run, surface = NO_ELEMENT, views, only, wheel = true }: {
     defaultBinding: only === undefined ? { kind: 'paste' } : [{ spec: { kind: 'paste' }, opts: { views: [only] } }],
     invoker: { timing: 'immediate', run: () => run() },
   } satisfies Action), [registry, run, only]);
+  useEffect(() => extra ? registry.register(extra) : undefined, [registry, extra]);
   useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES, views, channels: { wheel } });
   return null;
 }
@@ -262,4 +264,70 @@ it('leaves a paste in a shadow field that moves focus during its handler', () =>
   } finally {
     host.remove();
   }
+});
+
+it('keeps the outer paste route when a pointer enters a nested dispatcher', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  function Nested(): ReactNode {
+    const ref = useRef<HTMLDivElement | null>(null);
+    useGestureDispatcher({ canvasRef: ref, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, channels: { keyboard: false } });
+    return <div ref={ref} data-testid="nested" />;
+  }
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane">
+      <Bound run={run} surface={surface} views={views} only={null} />
+      <Root><Nested /></Root>
+    </div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  pointer(getByTestId('pane'), 'pointerdown', 10);
+  pointer(getByTestId('pane'), 'pointerup', 10);
+  pointer(getByTestId('nested'), 'pointermove', 150);
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('uses the held gesture route for a wheel followed by a paste', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  const drag: Action = {
+    id: 'test.drag', label: 'Drag', defaultBinding: { kind: 'drag' },
+    invoker: { timing: 'ongoing', start: () => ({ onMove() {} }) },
+  };
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only={null} extra={drag} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointermove', 150, 1, 'mouse', 1);
+  act(() => { pane.dispatchEvent(new WheelEvent('wheel', { clientX: 150, deltaY: 1, bubbles: true })); });
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('uses the pinned WebKit pinch view for paste despite a drifting focal point', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  const pinch: Action = {
+    id: 'test.pinch', label: 'Pinch', defaultBinding: { kind: 'pinch' },
+    invoker: { timing: 'immediate', run() {} },
+  };
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only="panel" extra={pinch} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointerup', 10);
+  act(() => {
+    pane.dispatchEvent(Object.assign(new Event('gesturestart', { bubbles: true, cancelable: true }), { clientX: 150, clientY: 0, scale: 1 }));
+    pane.dispatchEvent(Object.assign(new Event('gesturechange', { bubbles: true, cancelable: true }), { clientX: 10, clientY: 0, scale: 1.3 }));
+  });
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
 });

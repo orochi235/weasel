@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useGestureDispatcher } from './useGestureDispatcher';
+import { createDispatcher } from './dispatcher';
+import { useGestureDispatcher, type UseGestureDispatcherOptions } from './useGestureDispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
@@ -20,11 +21,12 @@ interface SurfaceProps {
   wheel?: boolean;
   onKey?: () => void;
   enabled?: Action['enabled'];
+  views?: UseGestureDispatcherOptions['views'];
 }
 
 const NO_ENTRIES = new Map();
 
-function Bound({ name, onStep, onWheel, spec, children, pinch = true, wheel = true, onKey, enabled }: SurfaceProps): ReactNode {
+function Bound({ name, onStep, onWheel, spec, children, pinch = true, wheel = true, onKey, enabled, views }: SurfaceProps): ReactNode {
   const registry = useActionsRegistry()!;
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => (onStep ? registry.register({
@@ -45,7 +47,7 @@ function Bound({ name, onStep, onWheel, spec, children, pinch = true, wheel = tr
     id: 'test.key', label: 'key', defaultBinding: { kind: 'key', key: 'x' },
     invoker: { timing: 'immediate', run: () => { onKey(); } },
   }) : undefined), [registry, onKey]);
-  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: NO_ENTRIES, channels: { pinch, wheel } });
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: NO_ENTRIES, views, channels: { pinch, wheel } });
   return <div ref={ref} data-testid={name}>{children}</div>;
 }
 
@@ -329,4 +331,26 @@ it.each(['gesturestart', 'gesturechange'] as const)('leaves a %s the enclosing w
   else gesture(target, 'gesturechange', 0.5);
   expect(claim).toHaveBeenCalledOnce();
   expect(outer).not.toHaveBeenCalled();
+});
+
+it('keeps wheel copies suppressed when a pinch closes its pinned view', () => {
+  const step = vi.fn();
+  const wheel = vi.fn();
+  let open = true;
+  const inset = {
+    id: 'inset', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined,
+    clientToWorld: (x: number, y: number) => ({ x, y }),
+  };
+  const at = () => ({ id: open ? 'inset' : null });
+  const views = { resolver: { at, begin: at, end() {} }, targets: () => open ? [inset] : [] };
+  const { getByTestId } = render(<Surface name="surface" onStep={step} onWheel={wheel} views={views} />);
+  const surface = getByTestId('surface');
+  gesture(surface, 'gesturestart');
+  gesture(surface, 'gesturechange', 1.5);
+  expect(step).toHaveBeenCalledOnce();
+  open = false;
+  expect(gesture(surface, 'gesturechange', 2)).toBe(true);
+  ctrlWheel(surface);
+  expect(wheel).not.toHaveBeenCalled();
+  expect(step).toHaveBeenCalledOnce();
 });
