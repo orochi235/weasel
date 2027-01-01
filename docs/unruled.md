@@ -3873,6 +3873,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
   as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
   `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
+- 2026-12-31 (the ruling's direction, scour fix 2643): changes made by a lazy painted cursor pointer reader
+  notify subscribers together after the current frame. A replacement reader runs on the subsequent draw.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
