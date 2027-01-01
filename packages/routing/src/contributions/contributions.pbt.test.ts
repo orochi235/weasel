@@ -10,7 +10,7 @@ import { keyEvents, modSpec, runs, tally, timeoutFor } from '../pbt.fixture';
 import type { GestureBinding } from '../interactions/actions/binding';
 import { assembleEntries, scopeBindings } from './assemble';
 import { liveScope } from './eligibility';
-import { heldModifierOf, withHeldModifier } from './heldModifier';
+import { withHeldModifier, withHeldModifiers } from './heldModifier';
 import { mergeContributions } from './merge';
 import type { Contribution, Eligibility } from './types';
 
@@ -59,11 +59,11 @@ describe('mergeContributions', () => {
 const distinct = fc.uniqueArray(contribution, { selector: (e) => e.id, maxLength: 4 });
 const inputs = fc.record({
   focusedId: fc.option(fc.constantFrom(...IDS), { nil: null }),
-  hotkeyStack: fc.array(fc.constantFrom(...IDS, 'gone'), { maxLength: 4 }),
+  hotkeyHolds: fc.array(fc.record({ id: fc.constantFrom(...IDS, 'gone'), key: fc.constantFrom('Alt', 'Shift', 'Control', ' ', null) }), { maxLength: 4 }),
   allowedCapabilities: fc.option(fc.subarray(['c1.edit', 'c2.edit']).map((c) => new Set(c)), { nil: undefined }),
   openKeymap: fc.option(fc.constantFrom(...IDS, ''), { nil: undefined }),
   inputOwner: fc.option(fc.option(fc.constantFrom(...IDS, 'x', 'y', 'z'), { nil: null }), { nil: undefined }),
-});
+}).map((inp) => ({ ...inp, hotkeyStack: inp.hotkeyHolds.map((h) => h.id) }));
 
 describe('assembleEntries', () => {
   it('leads with the held entries, newest hold first, then the rest in order, each once', async () => {
@@ -108,8 +108,8 @@ describe('scopeBindings', () => {
       expect(got.map((s) => ({ scope: s.scope, ownerId: s.ownerId, actionId: s.binding.actionId }))).toEqual(want);
       for (const s of got) {
         const entry = ordered.find((e) => e.id === s.ownerId)!;
-        const held = s.scope === 'hotkey' ? heldModifierOf(entry.eligibility?.offhand) : null;
-        const declared = entry.bindings!.find((b) => (held ? withHeldModifier(b, held) : b) === s.binding);
+        const held = s.scope === 'hotkey' && !entry.eligibility?.keymap ? state.heldModifiers ?? [] : [];
+        const declared = entry.bindings!.find((b) => withHeldModifiers(b, held) === s.binding);
         expect(declared).toBeDefined();
       }
     }), runs(300));

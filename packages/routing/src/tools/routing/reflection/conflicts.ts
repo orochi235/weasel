@@ -12,7 +12,7 @@ import type { GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
 import type { Press } from './presses';
 import { routeArgShown } from './registry';
-import { heldModifierFor, withHeldModifier } from '../../../contributions/heldModifier';
+import { holdModifiers, withHeldModifiers } from '../../../contributions/heldModifier';
 import { heldKeySpec, offhandKeyFor, TOOL_OFFHAND_ID } from '../../../interactions/actions/toolOffhand';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
@@ -233,8 +233,9 @@ function scopeGroups(scopes: ToolScopes) {
 /**
  * Every entry a hotkey can hold, registry and ambient alike (`liveScope` reads `engagedIds` for both), but one whose
  * offhand binding an override unbinds. Each is keyed by its form in the other passes, so its bindings keep their ids,
- * and read as dispatch reads it while held: overrides, then the held modifier (`scopeBindings`). Moved modifier roles
- * (`withRoles` in walk.ts) come after, in `conflictRowsOf`, and see that modifier already admitted.
+ * and read as dispatch reads it while held: overrides, then the modifiers its hold can be on (`scopeBindings`). Another entry's hold on a second modifier is left
+ * out: both are live then, and the newer hold takes the press. Moved modifier roles
+ * (`withRoles` in walk.ts) come after, in `conflictRowsOf`, and see those modifiers already admitted.
  */
 function heldForms(
   entries: readonly Contribution<unknown>[],
@@ -248,9 +249,10 @@ function heldForms(
     if (trigger === undefined || (overrides.has(offhandId) && !overrides.get(offhandId))) continue;
     const spec = overrides.get(offhandId) ?? heldKeySpec(offhandKeyFor(trigger));
     const singleKey = singleHoldKey(spec);
-    const modifier = heldModifierFor(e.id, trigger, overrides);
+    const modifiers = holdModifiers(spec);
+    const down = modifiers.filter((modifier) => modifier !== null);
     const bindings = overriddenBindings(e.bindings ?? [], e.id, overrides);
-    out.set(asBound(e), { modifier, singleKey, as: { ...e, bindings: modifier ? bindings.map((b) => withHeldModifier(b, modifier)) : bindings } });
+    out.set(asBound(e), { modifiers, singleKey, as: { ...e, bindings: bindings.map((b) => withHeldModifiers(b, down)) } });
   }
   return out;
 }

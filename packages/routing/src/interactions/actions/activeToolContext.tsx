@@ -17,6 +17,13 @@ import {
 } from 'react';
 import { ScopeNode } from './scopeNode';
 
+/** One hold on a tool: the tool's id, and the key down through it as `KeyboardEvent.key` names it, `null` where no key
+ *  made it. */
+export interface HotkeyHold {
+  readonly id: string;
+  readonly key: string | null;
+}
+
 /** Which tool is active, plus the stack of tools temporarily held active by a
  *  hotkey (space-for-hand and the like). The dispatcher reads this to decide
  *  whose bindings are in scope. */
@@ -26,10 +33,13 @@ export interface ActiveToolContextValue {
   active: string | null;
   /** The tools held by a hotkey, the newest last; frozen, since `pushHotkey` and `popHotkey` are what change it. */
   hotkeyStack: readonly string[];
+  /** The holds behind `hotkeyStack`, in its order, each with the key that made it; frozen. */
+  hotkeyHolds: readonly HotkeyHold[];
   setActive(id: string | null): void;
-  /** Hold `id` on top of the stack. Returns a release removing this hold alone, wherever it then sits, so a release
+  /** Hold `id` on top of the stack. `key` is the key held down for it (`KeyboardEvent.key`), which a modifier key's
+   *  own gestures are then read with; leave it off for a hold no key makes. Returns a release removing this hold alone, wherever it then sits, so a release
    *  never takes a later hold of the same tool. */
-  pushHotkey(id: string): () => void;
+  pushHotkey(id: string, key?: string): () => void;
   /**
    * Disengage a hotkey-held tool. With `id`, removes that tool's own entry
    * wherever it now sits — holds do not have to come up in the order they went
@@ -42,8 +52,8 @@ export interface ActiveToolContextValue {
 interface ToolState {
   active: string | null;
   hotkeyStack: string[];
-  /** One token per `hotkeyStack` entry, so a release finds its own hold among holds of one tool. */
-  holds: object[];
+  /** One per `hotkeyStack` entry, its own object, so a release finds its own hold among holds of one tool. */
+  holds: HotkeyHold[];
 }
 
 const NO_TOOL: ToolState = { active: null, hotkeyStack: [], holds: [] };
@@ -93,9 +103,10 @@ export class ToolNode extends ScopeNode<ToolNode> {
     const out: ActiveToolContextValue = {
       active: state.active,
       hotkeyStack: Object.freeze(state.hotkeyStack),
+      hotkeyHolds: Object.freeze(state.holds),
       setActive: (id) => this.update((s) => (s.active === id ? s : { ...s, active: id })),
-      pushHotkey: (id) => {
-        const hold = {};
+      pushHotkey: (id, key) => {
+        const hold: HotkeyHold = Object.freeze({ id, key: key ?? null });
         // A descending node's owner moves with the active scope; the release goes to the one it was pushed onto.
         const pushedOn = this.owner();
         this.update((s) => ({ ...s, hotkeyStack: [...s.hotkeyStack, id], holds: [...s.holds, hold] }), pushedOn);

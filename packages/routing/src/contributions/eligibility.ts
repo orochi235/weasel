@@ -1,5 +1,6 @@
 import type { BindingScope } from '../interactions/dispatcher/routes/matcher';
 import type { CapabilityTag } from '@weasel-js/modes';
+import type { HeldModifier } from './heldModifier';
 import type { Eligibility } from './types';
 
 /** What the registry knows at dispatch time. */
@@ -9,6 +10,8 @@ export interface EligibilityState {
    *  here the same way a palette pick does: the `tool.offhand` action pushes
    *  the tool's id onto the active-tool context's hotkey stack. */
   engagedIds?: ReadonlySet<string>;
+  /** The modifier keys some hold keeps down now. Every engaged entry's bindings take each of them down. */
+  heldModifiers?: readonly HeldModifier[];
   /** Whether the active mode allows these capability tags. Omitted → allow. */
   allows?: (tags: readonly CapabilityTag[]) => boolean;
   /** The innermost open keymap's id: the one keymap entry that is live. */

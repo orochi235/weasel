@@ -905,14 +905,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   gesture's plane (SnapCollect.plane covers only the probes).** Give the snap query a per-layer plane reader, query
   each layer's paths with the probe carried into that layer's plane, and map hits back. Closes when a base-layer
   corner snaps at its drawn location while drawing on an offset parallax layer.
-- **(P2) [agent] The hotkey stack records which entries are held but not which key engaged each, so scopeBindings
-  (routing contributions/assemble.ts) infers the held modifier from the entry's current trigger or override
-  (heldModifierFor) and treats the hotkey tier as proof of a physical hold: a multi-key override, a programmatic
-  engageHotkey, an open keymap sharing the entry's id, two simultaneous modifier holds, and two callers holding one
-  tool on different keys each relax the wrong modifier or none.** Record the engaging key on each hold (none for
-  engageHotkey and keymaps) and relax a held entry's bindings by the modifiers of the holds currently down, the newest
-  hold winning a tie. Closes when each of those five cases matches the held tool's plain drag exactly when its
-  engaging modifier is down.
 - **(P3) [agent] catchGliding (editing move/layout/glide.ts) records only the x/y offset of a mark caught mid-glide,
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark

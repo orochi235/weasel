@@ -12,6 +12,7 @@ import type { ResolvedBindingOverrides } from '../../actions/bindingOverrides';
 import type { KeymapStack, KeymapUnbound } from '../../../keymaps/keymapStack';
 import type { DepRegistry } from '../../actions/depNode';
 import type { ActionDeps, OngoingHandle } from '../../actions/invoker';
+import type { HotkeyHold } from '../../actions/activeToolContext';
 import type { Refusal } from '../../actions/refusal';
 import type { DispatchRecord, WalkStep } from '../records/dispatchRecord';
 import type { DispatchTrace } from '../records/dispatchTrace';
@@ -29,6 +30,9 @@ export interface DispatcherContext {
   activeToolId: string | null;
   /** Held-hotkey stack, top of stack last. */
   hotkeyStack: readonly string[];
+  /** The holds behind `hotkeyStack`, each with the key down through it: a modifier among them is taken down on every
+   *  held entry's bindings. Absent, no hold is known to be on a modifier. */
+  hotkeyHolds?: readonly HotkeyHold[];
   /** Every registered entry, tools and ambient contributions alike, by id. */
   entriesById: ReadonlyMap<string, Contribution<unknown>>;
   /** Whether `mod` is Command (`isApplePlatform()`), not Ctrl. */

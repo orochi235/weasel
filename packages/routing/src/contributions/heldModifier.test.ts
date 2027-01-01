@@ -1,23 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { matchSpec } from '@weasel-js/gestures';
 import type { GestureBinding } from '../interactions/actions/binding';
-import { heldModifierOf, withHeldModifier } from './heldModifier';
+import { heldModifiersOf, holdModifiers, withHeldModifier } from './heldModifier';
 
 const bind = (spec: GestureBinding['spec']): GestureBinding => ({ spec, actionId: 'a' });
 
-describe('heldModifierOf', () => {
-  it('names the modifier a trigger holds, in either spelling, and nothing for another key', () => {
-    expect(heldModifierOf('alt')).toBe('alt');
-    expect(heldModifierOf('Control')).toBe('ctrl');
-    expect(heldModifierOf('space')).toBeNull();
-    expect(heldModifierOf(undefined)).toBeNull();
-    expect(heldModifierOf('constructor')).toBeNull();
+describe('heldModifiersOf', () => {
+  const of = (...keys: (string | null)[]) => heldModifiersOf(keys.map((key) => ({ id: 't', key })));
+
+  it('names the modifier each hold is on, once, and nothing for another key or none', () => {
+    expect(of('Alt')).toEqual(['alt']);
+    expect(of('Shift', ' ', 'Control', null, 'Shift')).toEqual(['ctrl', 'shift']);
+    expect(of('constructor')).toEqual([]);
   });
 
-  it('reads a modifier trigger in any case, as every key spec is matched', () => {
-    expect(heldModifierOf('control')).toBe('ctrl');
-    expect(heldModifierOf('SHIFT')).toBe('shift');
-    expect(heldModifierOf('CTRL')).toBe('ctrl');
+  it('reads a modifier in any case and either spelling, as every key spec is matched', () => {
+    expect(of('control')).toEqual(['ctrl']);
+    expect(of('SHIFT')).toEqual(['shift']);
+    expect(of('CTRL')).toEqual(['ctrl']);
+  });
+});
+
+describe('holdModifiers', () => {
+  it('names what each key a spec can be held on keeps down', () => {
+    expect(holdModifiers({ kind: 'keyHeld', key: ['Alt', 'Shift'] })).toEqual(['alt', 'shift']);
+    expect(holdModifiers({ kind: 'keyHeld', key: ' ' })).toEqual([null]);
   });
 });
 

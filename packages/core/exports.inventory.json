@@ -620,6 +620,7 @@
     "HostAnchorInput": "type",
     "HostAnchorOffset": "type",
     "HostAnchorStyle": "type",
+    "HotkeyHold": "type",
     "HotkeyTrigger": "type",
     "HoverEvent": "type",
     "HoverSpec": "type",

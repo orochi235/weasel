@@ -62,7 +62,7 @@ export type LiveBindingResolver = (
 ) => ReturnType<Dispatcher['resolveAll']>;
 
 /** The tool state a dispatcher reads. */
-export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeyStack'>;
+export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeyStack' | 'hotkeyHolds'>;
 
 /** {@link useGestureDispatcher} over the tools and deps given, rather than the providers in scope. */
 export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): LiveBindingResolver {
@@ -97,6 +97,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     depRegistry,
     activeToolId: activeTool.active,
     hotkeyStack: activeTool.hotkeyStack,
+    hotkeyHolds: activeTool.hotkeyHolds,
     entriesById,
     apple,
     trace,

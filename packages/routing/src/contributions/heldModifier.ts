@@ -1,38 +1,32 @@
 import type { GestureSpec, ModSpec } from '@weasel-js/gestures';
 import { createPart, getOwn } from '@weasel-js/registry';
 import type { GestureBinding } from '../interactions/actions/binding';
-import type { ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
-import type { HotkeyTrigger } from './types';
-import { offhandKeyFor, TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
+import type { HotkeyHold } from '../interactions/actions/activeToolContext';
+import { offhandKeyFor } from '../interactions/actions/toolOffhand';
 
-type Modifier = 'alt' | 'ctrl' | 'meta' | 'shift';
+/** A modifier key a hold can be on. */
+export type HeldModifier = 'alt' | 'ctrl' | 'meta' | 'shift';
 
-const MODIFIER_OF: Readonly<Record<string, Modifier>> = { Alt: 'alt', Control: 'ctrl', Meta: 'meta', Shift: 'shift' };
+const MODIFIER_OF: Readonly<Record<string, HeldModifier>> = { Alt: 'alt', Control: 'ctrl', Meta: 'meta', Shift: 'shift' };
 
-/** The modifier an offhand `trigger` holds down, or `null` for any other key. */
-export function heldModifierOf(trigger: HotkeyTrigger | undefined): Modifier | null {
-  return trigger === undefined ? null : getOwn(MODIFIER_OF, offhandKeyFor(trigger)) ?? null;
+function modifierOf(key: string): HeldModifier | null {
+  return getOwn(MODIFIER_OF, offhandKeyFor(key)) ?? null;
 }
 
-/**
- * The modifier entry `entryId`'s offhand hold keeps down under `overrides`: an override of its
- * `tool.offhand.<entryId>` binding names the key actually held, so it decides — a single modifier key, or none
- * when unbound or bound to anything else. With no override, the authored `trigger` decides.
- */
-export function heldModifierFor(
-  entryId: string,
-  trigger: HotkeyTrigger | undefined,
-  overrides: ResolvedBindingOverrides,
-): Modifier | null {
-  const id = `${TOOL_OFFHAND_ID}.${entryId}`;
-  if (!overrides.has(id)) return heldModifierOf(trigger);
-  const spec = overrides.get(id);
-  if (!spec || !('key' in spec)) return null;
-  const keys = [spec.key].flat();
-  return keys.length === 1 ? heldModifierOf(keys[0]) : null;
+const ORDER: readonly HeldModifier[] = ['alt', 'ctrl', 'meta', 'shift'];
+
+/** The modifiers `holds` keep down, each once, in one order however they were pressed. */
+export function heldModifiersOf(holds: readonly HotkeyHold[]): readonly HeldModifier[] {
+  const down = new Set(holds.map(({ key }) => (key === null ? null : modifierOf(key))));
+  return ORDER.filter((modifier) => down.has(modifier));
 }
 
-const loosened = createPart((_binding: GestureBinding): Partial<Record<Modifier, GestureBinding>> => ({}));
+/** What each key `spec` can be held on keeps down: a modifier, or `null` for any other key. */
+export function holdModifiers(spec: GestureSpec): readonly (HeldModifier | null)[] {
+  return 'key' in spec ? [...new Set([spec.key].flat().map(modifierOf))] : [null];
+}
+
+const loosened = createPart((_binding: GestureBinding): Partial<Record<HeldModifier, GestureBinding>> => ({}));
 
 /**
  * `binding` as an entry held on `modifier` sees it: a binding that does not
@@ -42,7 +36,7 @@ const loosened = createPart((_binding: GestureBinding): Partial<Record<Modifier,
  * and `mod: false` refuses it on both.
  * The same binding in gives the same binding out.
  */
-export function withHeldModifier(binding: GestureBinding, modifier: Modifier): GestureBinding {
+export function withHeldModifier(binding: GestureBinding, modifier: HeldModifier): GestureBinding {
   const mods: Partial<ModSpec> | undefined = binding.spec.mods;
   if (mods?.[modifier] !== undefined) return binding;
   if ((modifier === 'ctrl' || modifier === 'meta') && mods?.mod === false) return binding;
@@ -50,4 +44,9 @@ export function withHeldModifier(binding: GestureBinding, modifier: Modifier): G
     ...binding,
     spec: { ...binding.spec, mods: { ...mods, [modifier]: 'optional' } } as GestureSpec,
   };
+}
+
+/** `binding` with each of `modifiers` taken down, as {@link withHeldModifier} takes one. */
+export function withHeldModifiers(binding: GestureBinding, modifiers: readonly HeldModifier[]): GestureBinding {
+  return modifiers.reduce(withHeldModifier, binding);
 }

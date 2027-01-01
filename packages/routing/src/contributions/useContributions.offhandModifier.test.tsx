@@ -18,6 +18,8 @@ import { DepRegistryProvider, useDepSource } from '../interactions/actions/depRe
 import { useGestureDispatcher } from '../interactions/dispatcher/useGestureDispatcher';
 import { ActionsProvider, useAction, useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import type { Action } from '../interactions/actions/action';
+import type { ActionsRegistry } from '../interactions/actions/registry';
+import type { BindingOverrides } from '../interactions/actions/bindingOverrides';
 
 const entry = (id: string, offhand: HotkeyTrigger): Contribution => ({
   id,
@@ -39,6 +41,7 @@ function Mount({ entries, onCtx, actions = [], focused = 'select' }: {
 }): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const registry = useActionsRegistry();
+  actionsRegistry = registry!;
   onCtx(useActiveToolContext());
   useContributions({ entries, focused });
   const entriesById = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
@@ -51,8 +54,12 @@ function Registered({ action }: { action: Action }): ReactNode {
   return null;
 }
 
-function mount(entries: Contribution[], actions: readonly Action[] = [], focused?: string): () => readonly string[] {
-  let ctx!: ActiveToolContextValue;
+let ctx!: ActiveToolContextValue;
+let actionsRegistry!: ActionsRegistry;
+
+function mount(
+  entries: Contribution[], actions: readonly Action[] = [], focused?: string, bindingOverrides?: BindingOverrides,
+): () => readonly string[] {
   render(
     <DepRegistryProvider>
       <ActiveToolContextProvider>
@@ -63,6 +70,7 @@ function mount(entries: Contribution[], actions: readonly Action[] = [], focused
       </ActiveToolContextProvider>
     </DepRegistryProvider>,
   );
+  if (bindingOverrides) act(() => { actionsRegistry.overrideBindings(bindingOverrides); });
   return () => ctx.hotkeyStack;
 }
 
@@ -163,6 +171,50 @@ describe('the gestures of an entry held on a modifier', () => {
     expect(stack()).toEqual([]);
     expect(log).toEqual([]);
     clickWith({});
+    expect(log).toEqual(['picker.click']);
+  });
+
+  it("take down the key that made the hold, of several an override names", () => {
+    const log: string[] = [];
+    const either = { 'tool.offhand.picker': { kind: 'keyHeld', key: ['Alt', 'Shift'], mods: { alt: 'optional', shift: 'optional' } } } satisfies BindingOverrides;
+    const stack = mount([clicker('space')], [logged('picker.click', log)], undefined, either);
+    key('keydown', { key: 'Shift', code: 'ShiftLeft', shiftKey: true });
+    expect(stack()).toEqual(['picker']);
+    clickWith({ altKey: true });
+    expect(log).toEqual([]);
+    clickWith({ shiftKey: true });
+    expect(log).toEqual(['picker.click']);
+  });
+
+  it('stay strict while no key holds the entry', () => {
+    const log: string[] = [];
+    mount([clicker('shift')], [logged('picker.click', log)]);
+    act(() => { ctx.pushHotkey('picker'); });
+    clickWith({ shiftKey: true });
+    expect(log).toEqual([]);
+    clickWith({});
+    expect(log).toEqual(['picker.click']);
+  });
+
+  it("take down the modifier of another entry's hold too", () => {
+    const log: string[] = [];
+    mount([entry('constrain', 'shift'), clicker('alt')], [logged('picker.click', log)]);
+    key('keydown', { key: 'Shift', code: 'ShiftLeft', shiftKey: true });
+    key('keydown', { key: 'Alt', code: 'AltLeft', shiftKey: true, altKey: true });
+    clickWith({ shiftKey: true, altKey: true });
+    expect(log).toEqual(['picker.click']);
+  });
+
+  it('follow whichever of two holds on one entry is still down', () => {
+    const log: string[] = [];
+    const stack = mount([clicker('shift')], [logged('picker.click', log)]);
+    act(() => { ctx.pushHotkey('picker', ' '); });
+    key('keydown', { key: 'Shift', code: 'ShiftLeft', shiftKey: true });
+    clickWith({ shiftKey: true });
+    expect(log).toEqual(['picker.click']);
+    key('keyup', { key: 'Shift', code: 'ShiftLeft' });
+    expect(stack()).toEqual(['picker']);
+    clickWith({ shiftKey: true });
     expect(log).toEqual(['picker.click']);
   });
 });
