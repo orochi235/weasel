@@ -1,4 +1,6 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
+import { each } from './engine/table';
+import { teardownRegistry } from './teardown';
 import { createTarget, stateOf, type Target } from './target';
 
 /** A stroke trim's window edges as fractions of the path, as `Stroke.trim`'s bare numbers are:
@@ -69,6 +71,30 @@ export class TrimOverrideRegistry {
     const removed = this.map.size > 0;
     this.map.clear();
     if (released || removed) this.changed();
+  }
+
+  [teardownRegistry](notify: boolean): void {
+    const slots = [...this.slots.values()].flatMap((node) => EDGES.flatMap((edge) => node[edge] ?? []));
+    const changed = this.map.size > 0 || slots.some((slot) => slot.painted || slot.target.active);
+    try {
+      each(slots, ({ target }) => {
+        stateOf(target).closed = true;
+        target.stop();
+      });
+    } finally {
+      for (const node of this.slots.values()) for (const edge of EDGES) {
+        const slot = node[edge];
+        if (!slot) continue;
+        stateOf(slot.target).closed = true;
+        slot.released = true;
+      }
+      this.slots.clear();
+      this.map.clear();
+      if (changed) {
+        this._version++;
+        if (notify) this.listeners.emit();
+      }
+    }
   }
 
   /** What paints on `id`'s edges now: see {@link resolve}. */

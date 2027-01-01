@@ -1,5 +1,7 @@
 import { createEmitter, sameList } from '@weasel-js/registry';
-import type { Target } from './target';
+import { each } from './engine/table';
+import { teardownRegistry } from './teardown';
+import { stateOf, type Target } from './target';
 import { createTargetTable, type TargetTable } from './targetTable';
 
 /** Which of a node's two per-anchor color arrays an override applies to. */
@@ -98,6 +100,27 @@ export class ColorOverrideRegistry {
     const removed = this.map.size > 0;
     this.map.clear();
     if (released || removed) this.changed();
+  }
+
+  [teardownRegistry](notify: boolean): void {
+    const slots = [...this.tables.values()].flatMap((at) => at.rows.flatMap((slot) => slot ?? []));
+    const changed = this.map.size > 0 || slots.some(paints);
+    each([
+      () => each(slots, (slot) => {
+        const target = slot.table.target(slot.row);
+        stateOf(target).closed = true;
+        target.stop();
+      }),
+      () => each([...this.tables.values()].flatMap((at) => at.rows.flatMap((slot) => slot ?? [])), (slot) => this.drop(slot)),
+      () => {
+        this.slots.clear();
+        this.map.clear();
+        if (changed) {
+          this._version++;
+          if (notify) this.listeners.emit();
+        }
+      },
+    ], (step) => step());
   }
 
   /** What `set` stored for `id`'s `channel`; failing that, the colors its {@link target} paints. */

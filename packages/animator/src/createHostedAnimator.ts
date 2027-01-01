@@ -43,6 +43,11 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
   let disposed = false;
   let sweeping = false;
   let cancelingSweep = false;
+  const guarded = (finish: () => void): void => {
+    const previous = cancelingSweep;
+    cancelingSweep = true;
+    try { finish(); } finally { cancelingSweep = previous; }
+  };
   // The cleanup refuses starts from its cancellation callbacks so a restarting observer cannot keep it alive.
   const sweep = (): void => {
     if (sweeping) return;
@@ -50,7 +55,7 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
     queueMicrotask(() => {
       cancelingSweep = true;
       try {
-        tearDown({ cancelAll: () => { if (core.api.isActive()) core.api.cancelAll(); } }, colorOverrides, trimOverrides);
+        tearDown(() => { if (core.api.isActive()) core.api.cancelAll(); }, colorOverrides, trimOverrides, guarded);
       } finally {
         cancelingSweep = false;
         sweeping = false;
@@ -77,7 +82,7 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
       if (disposed) return;
       disposed = true;
       try {
-        tearDown(core.api, colorOverrides, trimOverrides);
+        tearDown(core.api.cancelAll, colorOverrides, trimOverrides, guarded);
       } finally {
         // A cancel watcher may have painted, or started what paints, after the registries cleared.
         sweep();

@@ -12973,3 +12973,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): `hasOwnKey` returns a plain boolean for tables with optional
   properties. This gives up narrowing on a hit as well as on a miss, which cannot rule out an absent optional key.
+
+## Override motion during animator teardown
+
+- 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
+  motion of its override targets even if another animator is moving them. Override subscribers
+  hear the cleanup once before the owner silently clears any overrides they wrote in reply.

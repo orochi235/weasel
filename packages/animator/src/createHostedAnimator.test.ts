@@ -104,3 +104,22 @@ describe('createHostedAnimator', () => {
     expect(animator.trimOverrides.has('n')).toBe(false);
   });
 });
+
+it('cleans up foreign override motion and work started by a trim subscriber before disposal returns', () => {
+  const first = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+  const second = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+  const registry = first.animator.trimOverrides;
+  const target = registry.target('foreign', 'end');
+  second.animator.spring({ target, to: 0.5 });
+  registry.set('seed', { end: 0.5 });
+  const unsubscribe = registry.subscribe(() => {
+    if (registry.has('seed')) return;
+    registry.set('seed', { end: 0.75 });
+    first.animator.tween({ from: 0, to: 1, ms: 100 });
+  });
+  first.dispose();
+  expect(first.animator.isActive()).toBe(false);
+  expect(second.animator.isActive()).toBe(false);
+  expect(registry.has('seed')).toBe(false);
+  unsubscribe();
+});
