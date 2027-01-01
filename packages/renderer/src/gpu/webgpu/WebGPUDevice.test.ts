@@ -3,6 +3,8 @@ import type { GpuGeometry, GpuProgram } from '../types';
 import { WebGPUDevice } from './WebGPUDevice';
 import type { WgpuProgram } from './wgpuProgram';
 import type { WgpuTarget } from './wgpuTargets';
+import { WgpuGroupBindings } from './wgpuBindings';
+import type { WgpuTexture } from './wgpuResources';
 import { KIT_WGSL } from './wgsl/kitPrograms';
 import { NDC_WGSL } from './wgsl/common';
 import { WeaselRenderer } from '../../WeaselRenderer';
@@ -81,6 +83,32 @@ describe('a WebGPU renderer', () => {
     r.dispose();
     expect(context.configured).toBe(false);
   });
+});
+
+it.each(['linear', 'nearest'] as const)('keys %s texture bindings by their effective anisotropy', (filter) => {
+  const fake = fakeGpuDevice();
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+  const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  const sampler = vi.spyOn(fake.device, 'createSampler');
+  const bind = vi.spyOn(fake.device, 'createBindGroup');
+  const textures = [gpu.createTexture(
+    'rgba8', { min: filter, mag: filter, mipmap: true, wrapS: 'clamp', wrapT: 'clamp', anisotropy: 1 },
+    { width: 2, height: 2, data: null },
+  ) as WgpuTexture];
+  const groups = new WgpuGroupBindings(gpu, [[{ binding: 0, kind: 'sampler', texture: 'tex' }]]);
+  const first = groups.bind(0, textures);
+  gpu.setSampling(textures[0], { anisotropy: 8 });
+  const second = groups.bind(0, textures);
+  if (filter === 'linear') {
+    expect(second).not.toBe(first);
+    expect(sampler).toHaveBeenLastCalledWith(expect.objectContaining({ maxAnisotropy: 8 }));
+    expect(bind).toHaveBeenLastCalledWith(expect.objectContaining({
+      entries: [{ binding: 0, resource: sampler.mock.results.at(-1)?.value }],
+    }));
+  } else {
+    expect(second).toBe(first);
+    expect(sampler).toHaveBeenCalledTimes(1);
+  }
 });
 
 describe('a WebGPU device drawing with a program the GPU refuses', () => {
@@ -880,6 +908,10 @@ describe('a WebGPU resource deleted', () => {
     gpu.deleteTarget(target);
     await gpu.readCanvas(viewport);
     expect(attachments.every((texture) => !texture.destroyed)).toBe(true);
+    if (samples === 0) {
+      await gpu.readIds(target, viewport);
+      expect(attachments.every((texture) => !texture.destroyed)).toBe(true);
+    }
     gpu.endPass();
     expect(attachments.every((texture) => texture.destroyed)).toBe(true);
   });
