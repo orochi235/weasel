@@ -170,3 +170,15 @@ it('uses a cluster box as a level edge endpoint', () => {
   const boxes = new Map(graph.nodes.map((n) => [n.id, n.bounds]));
   expect(levelRoutes({ graph, boxes, axes: axesFor('down'), rankGap: 96 }).ports.get('cb')).toEqual({ from: 'e', to: 'w' });
 });
+
+it.each([
+  { id: 'custom', at: { u: 1, v: 1 / 6 }, normal: { x: -1, y: 0 }, sites: [{ u: 1, v: 5 / 6, normal: { x: 1, y: 0 } }] },
+  { id: 'custom', at: { u: 0.5, v: 1 } },
+])('checks the drawn site for a level route from port %o', (port) => {
+  const graph = pinnedGraph({ a: { x: 0, y: 0 }, m: { x: 100, y: 23, height: 5 }, b: { x: 400, y: 0 } }, [['a', 'b']]);
+  graph.node('a')!.ports = [port];
+  if (port.sites) Object.assign(graph.edges[0]!, { fromPort: 'custom' });
+  const boxes = new Map(graph.nodes.map((n) => [n.id, n.bounds]));
+  const route = levelRoutes({ graph, boxes, axes: axesFor('down'), rankGap: 96 });
+  expect(route.waypoints.has('ab')).toBe(true);
+});

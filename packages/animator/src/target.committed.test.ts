@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createHostedAnimator } from './createHostedAnimator';
 import { createTarget } from './target';
 
 describe('a target’s committed value', () => {
@@ -62,4 +63,16 @@ describe('a target committed at rest', () => {
     expect(shown).toEqual([4]);
     expect(published).toBe(1);
   });
+});
+
+it('keeps the committed value when a cancel listener stops the same target again', () => {
+  const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+  let value = 0;
+  const target = createTarget({ get: () => value, set: (next) => { value = next; } });
+  animator.tween({ target, to: 10, ms: 100 });
+  animator.tween({ target, to: 20, ms: 100 });
+  animator.watch((e) => { if (e.type === 'cancel') target.stop(); });
+  target.stop({ commit: false });
+  expect(target.committed()).toBe(20);
+  expect(target.active).toBe(false);
 });
