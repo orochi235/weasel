@@ -14,7 +14,9 @@ export type AxisName<T> = T extends number | readonly unknown[]
  *  reaches `knee.rotation`. A plain `string` stays `string`. */
 export type AxisPaths<N extends string> = N | (N extends `${infer H}.${infer R}` ? H | `${H}.${AxisPaths<R>}` : never);
 
-type StepPrefixes<P extends readonly string[]> =
+/** The starts of a path `P` of steps, each joined by dots: `'a' | 'a.b'` for `['a', 'b', 'c']`. Any
+ *  `string` where the path's length is not known. */
+export type StepPrefixes<P extends readonly string[]> =
   number extends P['length'] ? string
     : P extends readonly [infer Head extends string, ...infer Tail extends readonly string[]]
       ? Tail extends readonly [] ? never : Head | `${Head}.${StepPrefixes<Tail>}`
