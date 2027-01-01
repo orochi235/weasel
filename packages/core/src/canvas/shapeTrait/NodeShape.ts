@@ -18,6 +18,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/derived/booleanOfChildren';
+import { noteOutsideRead } from 'core/scene/derived/outsideReads';
 import type { Node } from 'core/scene/types';
 import { positiveBox } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -148,6 +149,7 @@ export function findShapeSilhouette<TData, TPose>(
   const shapes = ctx?.shapes ?? defaultNodeShapes;
   const entry = findNodeShape(node, shapes);
   if (entry?.geometryGeneration || entry?.silhouetteKey) {
+    if (entry.geometryGeneration) noteOutsideRead();
     const generation = entry.geometryGeneration?.() ?? 0;
     const key = entry.silhouetteKey?.(node, ctx) ?? 0;
     const held = nodeMemo(node as { data?: unknown }, slotFor(VARYING_SILHOUETTE_SLOT, shapes), pose,
