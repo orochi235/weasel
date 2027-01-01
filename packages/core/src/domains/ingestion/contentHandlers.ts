@@ -85,7 +85,7 @@ export interface ContentHandlerEntry {
    *  with `replace`. Unregistering goes by the disposer `registerContentHandler` returns. */
   id: string;
   /** MIME glob(s) (`'image/*'`, `'text/csv'`), without parameters, or an item predicate, handed the
-   *  arrival's ctx when one is landing and none when {@link couldClaim} asks whether it could. A drop
+   *  arrival's ctx when one is available to land or preflight the item. A drop
    *  or paste keeps string flavors of any exact MIME named here or in
    *  `types` while the handler is registered, so a handler can claim a drag
    *  from the app's own UI by a type of its own. */
@@ -228,7 +228,7 @@ function entryMatches(entry: ContentHandlerEntry, item: IngestItem, ctx?: Ingest
 
 /**
  * Whether some handler could claim one of `items`: the registry's, or
- * `handlers`. An item with contents is put to each handler's `match`. One
+ * `handlers`. An item with contents is put to each handler's `match` with the arrival context when available. One
  * with a MIME alone, from a drag still in flight, is answered from the globs
  * and a predicate's declared `types`; while any handler is there, it is never
  * refused when its MIME is `UNKNOWN_MIME`, or while a predicate handler
@@ -237,9 +237,10 @@ function entryMatches(entry: ContentHandlerEntry, item: IngestItem, ctx?: Ingest
 export function couldClaim(
   items: readonly CarriedItem[],
   handlers: readonly ContentHandlerEntry[] = registered(),
+  ctx?: IngestCtx,
 ): boolean {
   return items.some((item) => {
-    if (item.kind !== undefined) return handlers.some((h) => entryMatches(h, item));
+    if (item.kind !== undefined) return handlers.some((h) => entryMatches(h, item, ctx));
     if (item.mime === UNKNOWN_MIME) return handlers.length > 0;
     return handlers.some((h) => {
       const globs = typeof h.match === 'function' ? h.types : [h.match].flat();

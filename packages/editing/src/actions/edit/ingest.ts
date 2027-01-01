@@ -26,7 +26,7 @@ import { ActionDisabledReason, defineAction, type ActionDeps } from '@weasel-js/
 import {
   couldClaim, handlersFor, runIngest, type ContentHandlerEntry, type IngestCtx, type RunIngestOptions,
 } from '@weasel-js/core';
-import type { CarriedItem } from '@weasel-js/routing';
+import type { CarriedItem, IngestItem } from '@weasel-js/routing';
 import { MOVE_NODES_REQUIRES } from '@weasel-js/core';
 import { previewIngest } from '../../ingest/ghost';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
@@ -55,6 +55,20 @@ export function ingestFromEvent(
 ): void {
   const items = params?.items;
   if (!items || items.length === 0) return;
+  const ctx = ingestContext(deps, params?.world ?? null, items);
+  if (!ctx) return;
+  // Fire-and-forget: handler errors are caught inside runIngest, but a
+  // malformed item (non-string mime via untyped JS) can still throw in
+  // the matching path — keep the rejection out of the event loop.
+  runIngest(items, ctx, opts?.handlers ? opts : { ...opts, handlers: canvasHandlers(deps) }).catch((err) => console.warn('weasel ingest:', err));
+}
+
+function ingestContext(
+  deps: ActionDeps | undefined,
+  point: IngestCtx['point'],
+  items: readonly IngestItem[],
+): IngestCtx | undefined {
+  if (!deps) return;
   const ingestion = deps.ingestion;
   const insert = deps.insert;
   const scene = deps.scene;
@@ -62,9 +76,7 @@ export function ingestFromEvent(
   if (!ingestion || !insert || !scene || !operands) return;
   const applyOps = deps.applyOps;
 
-  const point = params?.world ?? null;
-
-  const ctx: IngestCtx = {
+  return {
     point,
     items,
     viewportWorldRect: () => ingestion.viewportWorldRect(),
@@ -85,10 +97,6 @@ export function ingestFromEvent(
     ...(deps.snap ? { snap: deps.snap } : {}),
     deps,
   };
-  // Fire-and-forget: handler errors are caught inside runIngest, but a
-  // malformed item (non-string mime via untyped JS) can still throw in
-  // the matching path — keep the rejection out of the event loop.
-  runIngest(items, ctx, opts?.handlers ? opts : { ...opts, handlers: canvasHandlers(deps) }).catch((err) => console.warn('weasel ingest:', err));
 }
 
 /** `Action.enabled` for an action that routes what an event carries through
@@ -96,9 +104,17 @@ export function ingestFromEvent(
  *  of it. An invocation that carries nothing, a trigger, is taken. */
 export function claimable(
   carried: { items: readonly CarriedItem[] } | undefined,
-  handlers?: readonly ContentHandlerEntry[],
+  handlers: readonly ContentHandlerEntry[],
+  deps: ActionDeps | undefined,
+  at: IngestCtx['point'] | undefined,
 ): true | ActionDisabledReason {
-  return !carried || couldClaim(carried.items, handlers) ? true : ActionDisabledReason.NotApplicable;
+  if (!carried) return true;
+  const { items } = carried;
+  const materialized = items.some((item) => item.kind !== undefined)
+    ? items.filter((item): item is IngestItem => item.kind !== undefined)
+    : undefined;
+  const ctx = materialized === undefined ? undefined : ingestContext(deps, at ?? null, materialized);
+  return couldClaim(items, handlers, ctx) ? true : ActionDisabledReason.NotApplicable;
 }
 
 /** Ingest: places what a drop or a paste brings, through the canvas's content handlers. */
@@ -119,5 +135,5 @@ export const ingestAction = defineAction({
   // No `eligible` rule: external-content arrival is mode-agnostic. The
   // listener-level editable-target guard already keeps text-editing pastes
   // away from the scene.
-  enabled: (deps, _at, carried) => claimable(carried, canvasHandlers(deps)),
+  enabled: (deps, at, carried) => claimable(carried, canvasHandlers(deps), deps, at),
 });
