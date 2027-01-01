@@ -4,11 +4,11 @@ interface Sample { dx: number; dy: number; t: number }
  *  window (100ms unless it was made with another) — the throw speed a momentum decay starts from. */
 export interface VelocityTracker {
   /** A delta of `dx, dy` covered since the sample before, arriving at time `t` in ms. The first
-   *  sample marks where the motion starts, and its own delta counts for nothing. */
+   *  sample marks where the motion starts, and its own delta counts for nothing. Use a monotonic clock. */
   record(dx: number, dy: number, t: number): void;
   /** The velocity, in units a millisecond, over the window before `now`, which defaults to the last
    *  sample's time. Pass the release's time, so a pointer that came to rest
-   *  before it was let go reports none. */
+   *  before it was let go reports none. Use the same monotonic clock as `record`. */
   getVelocity(now?: number): { vx: number; vy: number };
   reset(): void;
 }
