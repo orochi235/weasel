@@ -68,11 +68,28 @@ export function useStandardDeps(deps: StandardDeps): void {
     return () => { for (const u of unregisters) u(); };
   }, [depReg, depsRef, activeToolCtxRef]);
 
-  const { scene, history, operands } = deps;
+  const { scene, history } = deps;
   useEffect(() => scene?.subscribe(() => depReg?.changed?.()), [scene, depReg]);
   useEffect(() => history?.subscribe(() => depReg?.changed?.()), [history, depReg]);
   // A provider that says when its ids change is heard between renders; one that does not is keyed below.
-  useEffect(() => operands?.subscribe?.(() => depReg?.changed?.()), [operands, depReg]);
+  useEffect(() => {
+    if (!depReg) return;
+    let current: DepSchema['operands'] | undefined;
+    let stop: (() => void) | undefined;
+    const follow = () => {
+      const next = depReg.get('operands');
+      if (next === current) return;
+      stop?.();
+      current = next;
+      stop = next?.subscribe?.(() => depReg.changed?.());
+    };
+    const unsubscribe = depReg.subscribe?.(follow);
+    follow();
+    return () => {
+      unsubscribe?.();
+      stop?.();
+    };
+  }, [depReg]);
   const selected = deps.selection?.current;
   // Operands key on the ids they answer, not the provider: a host may build one inline each render.
   const operandsKey = deps.operands === undefined ? NO_OPERANDS : compositeKey(deps.operands.get());
