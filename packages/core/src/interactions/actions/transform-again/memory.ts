@@ -84,7 +84,11 @@ function samePoses(a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unkno
 }
 
 function placementAt(placements: readonly Placement[], now: ReadonlyMap<string, unknown>): number {
-  return placements.findLastIndex(({ poses }) => poses !== null && samePoses(poses, now));
+  for (let i = placements.length - 1; i >= 0; i--) {
+    const { poses } = placements.at(i)!;
+    if (poses !== null && samePoses(poses, now)) return i;
+  }
+  return -1;
 }
 
 /** Capture the copies' document poses immediately before committing a translation that might fold into a duplicate. */
