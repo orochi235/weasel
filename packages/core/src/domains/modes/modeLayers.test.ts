@@ -53,6 +53,17 @@ describe('createWorkspaceTintLayer', () => {
     expect(draw(layer)).toEqual([]);
   });
 
+  it.each(['transparent', 'rgba(0, 0, 0, 0)'])('keeps the fallback hidden for %s', (tint) => {
+    const mode: ModeDefinition = { id: 'clear', kind: 'soft', allows: [], scoping: false, workspace: { tint } };
+    const registry = createModeRegistry({ modes: [...MODES, mode], initial: mode.id });
+    const layer = createWorkspaceTintLayer({
+      registry, fallback: { visual: () => ({ tint: '#8b5cf6' }), subscribe: () => () => {} },
+    });
+    expect(draw(layer).every((command) =>
+      'color' in command.fill!.paint! && command.fill!.paint.color === tint,
+    )).toBe(true);
+  });
+
   it('repaints on the fallback\'s changes as well as the registry\'s', () => {
     const registry = createModeRegistry({ modes: MODES, initial: 'plain' });
     const offFallback = vi.fn();

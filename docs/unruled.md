@@ -13047,3 +13047,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.layers D22): When layer visibility or
   order omits the painted cursor layer, the active cursor shows its CSS fallback.
+
+## Transparent mode tints
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D19): A mode that declares
+  a tint takes precedence over the fallback, including when its tint is transparent.
