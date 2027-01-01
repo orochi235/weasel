@@ -65,7 +65,7 @@ function alignOps(
   const bounds = ids.map((id) => {
     const box = boxes.aabb(id, frame.world(id));
     const node = scene.get(id);
-    const plane = node && planeOf(deps.view, node.layer);
+    const plane = node && planeOf(deps.view, node.layer, scene.layers);
     return plane ? rectFromPlane(plane, box) : box;
   });
   const target = alignTargetBounds(

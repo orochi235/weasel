@@ -110,7 +110,7 @@ function flipOps(
   const cameraBox = (id: string, world: unknown): Bounds => {
     const box = boxes.aabb(id, world);
     const node = scene.get(id as NodeId);
-    const plane = node && planeOf(view, node.layer);
+    const plane = node && planeOf(view, node.layer, scene.layers);
     return plane ? rectFromPlane(plane, box) : box;
   };
   let sharedPivot: ReturnType<typeof unionAabb> = null;
@@ -129,7 +129,7 @@ function flipOps(
     const node = scene.get(id);
     if (!node) continue;
     const world = worlds.get(id as string)!;
-    const plane = sharedPivot && planeOf(view, node.layer);
+    const plane = sharedPivot && planeOf(view, node.layer, scene.layers);
     const about = sharedPivot ? (plane ? rectToPlane(plane, sharedPivot) : sharedPivot) : ownPivot.get(id as string) ?? null;
     const geom = descriptorOf(id);
     const flipped = about

@@ -202,7 +202,7 @@ function entryDeltas(
     const { dx, dy, space } = moves[entry]!;
     const layer = layerOf(id);
     const k = space === 'camera'
-      ? layer === undefined ? null : planeOf(view, layer)?.scale ?? null
+      ? layer === undefined ? null : planeOf(view, layer, scene.layers)?.scale ?? null
       : planeScaleBetween(view, scene, leadLayers[entry], layer);
     return k === null ? { dx, dy } : { dx: dx * k.x, dy: dy * k.y };
   };

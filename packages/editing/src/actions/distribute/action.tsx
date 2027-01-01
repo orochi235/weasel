@@ -46,7 +46,7 @@ function distributeOps(
     const pose = frame.world(id);
     const box = boxes.aabb(id, pose);
     const node = scene.get(id);
-    const plane = node && planeOf(deps.view, node.layer);
+    const plane = node && planeOf(deps.view, node.layer, scene.layers);
     return { id, b: plane ? rectFromPlane(plane, box) : box };
   });
   const targets = planDistribute(items.map((it) => it.b), axis, mode);

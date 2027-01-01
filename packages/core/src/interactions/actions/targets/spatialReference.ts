@@ -115,7 +115,7 @@ export function actionReferenceSources(
       const node = scene.get(id);
       if (node === undefined) return null;
       const box = boxes.aabb(id, frame.world(id));
-      const plane = planeOf(view, node.layer);
+      const plane = planeOf(view, node.layer, scene.layers);
       return plane ? rectFromPlane(plane, box) : box;
     },
   };

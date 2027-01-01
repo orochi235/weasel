@@ -1,5 +1,5 @@
-import { planeMap, planeToPlane, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
-import type { ViewApi } from '../depTypes/depSchema';
+import { planeToPlane, type ParallaxOptions } from 'core/viewport/parallax';
+import { planeOf } from './planeInput';
 
 /** How far a step measured in the plane `from`'s nodes are stored in reaches in `to`'s, per axis, read now: null when
  *  it is the same step. Read through `view`'s `planeOf` where `inPlane` set one, else from the camera and the scene's
@@ -11,17 +11,7 @@ export function planeScaleBetween(
   from: string | undefined,
   to: string | undefined,
 ): { x: number; y: number } | null {
-  const v = view as ViewApi | undefined;
-  if (!v || from === undefined || to === undefined || from === to) return null;
-  let m: PlaneMap | null;
-  if (v.planeOf) m = planeToPlane(v.planeOf(from), v.planeOf(to));
-  else {
-    const camera = v.get();
-    const own = (layer: string): PlaneMap | null => {
-      const p = scene.layers.find((l) => l.id === layer)?.parallax;
-      return p ? planeMap(camera, p) : null;
-    };
-    m = planeToPlane(own(from), own(to));
-  }
+  if (!view || from === undefined || to === undefined || from === to) return null;
+  const m = planeToPlane(planeOf(view, from, scene.layers), planeOf(view, to, scene.layers));
   return m === null || (m.scale.x === 1 && m.scale.y === 1) ? null : m.scale;
 }

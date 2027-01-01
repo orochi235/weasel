@@ -70,8 +70,15 @@ export const editingLayer: EditedLayerOf = (deps) =>
 
 /** How the world an invocation edits in maps into the world `layer`'s nodes
  *  are stored in, read now. Null when they are the same world. */
-export function planeOf(view: unknown, layer: string): PlaneMap | null {
-  return (view as ViewApi | undefined)?.planeOf?.(layer) ?? null;
+export function planeOf(
+  view: unknown, layer: string, layers?: readonly { readonly id: string; readonly parallax?: ParallaxOptions | undefined }[],
+): PlaneMap | null {
+  const api = view as ViewApi | undefined;
+  if (api?.planeOf) return api.planeOf(layer);
+  const factors = layers?.find((entry) => entry.id === layer)?.parallax;
+  if (factors === undefined) return null;
+  const camera = api?.get?.();
+  return camera ? planeMap(camera, factors) : null;
 }
 
 /** `m` run backwards; null stays null. */

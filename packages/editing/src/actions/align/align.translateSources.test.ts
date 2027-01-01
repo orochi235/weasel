@@ -80,8 +80,8 @@ describe('align and distribute over derived and data-held geometry', () => {
 
 describe('arrangement across parallax planes', () => {
   function across() {
-    const scene = createScene<Data, 'main' | 'far', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'far' }] });
-    const view = { planeOf: (layer: string) => layer === 'far' ? { scale: { x: 0.5, y: 0.5 }, offset: { x: -25, y: 0 } } : null };
+    const scene = createScene<Data, 'main' | 'far', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'far', parallax: { pan: 0, zoom: 2 } }] });
+    const view = { get: () => ({ x: 50, y: 0, scale: { x: 2, y: 2 } }), set: () => {} };
     const at = (layer: 'main' | 'far', x: number) => scene.add({ kind: 'mark', layer, data: {}, pose: box(x, 0) });
     const run = (action: typeof alignLeftAction, ids: NodeId[], params?: Record<string, unknown>) =>
       (action.invoker as ImmediateInvoker).run(stubDeps({ scene, operands: { get: () => ids }, view }), params);
