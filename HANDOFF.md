@@ -180,8 +180,14 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed.
 - Batch 31j (51c25f979e: `blits-three`, with blits 3.3.0) landed and was pushed on 2027-01-01. A checkout that merges it needs `npm install --ignore-scripts`; without the flag npm
   builds every package here.
-- **Still out:** the tab on undeclared preference kinds (`.worktrees/todo-prefs`, `todo/prefs-declared-kinds`). It messages the batch session and this one when ready, and pushes nothing.
-- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`), not the preference kinds one.
+- **Waiting on a batch (2027-01-01, about 00:30):** undeclared preference kinds, `todo/prefs-declared-kinds` at 23ccadd7ab, a breaking type change with a major changeset. The batch
+  session has the sha and will message this worktree's session, or leave it on local `main`. Then: check its jobs as above, push the tested sha with `git push origin "<sha>:refs/heads/main"`
+  (keep the quotes and write the sha out: zsh reads `$L:r` as a modifier), and once its tab is closed remove `.worktrees/todo-prefs` and the branch.
+- **More tabs:** Mike, 2026-12-31, about 21:36: "spawn a few tabs with more agent todos, if available". Three were opened, and all three finished. He was told more can be opened now
+  that the load is down (it peaked at 467 that night, mostly other work), and has not asked for more. To open one: a worktree off `main`, `node_modules/@weasel-js` links repointed at that
+  worktree (they are absolute), then `baton.mjs launch --cwd` from the `pass-the-baton` skill. Give tabs entries whose packages do not overlap.
+- **The guide's home page scroll**, which Mike reported on 2026-12-31, is fixed and was measured on the live site. Nothing is left of it.
+- **Next here:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`), not the preference kinds one while it waits.
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
