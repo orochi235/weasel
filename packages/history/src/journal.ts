@@ -284,7 +284,7 @@ export function createJournalInternal(
     version++;
     changed.emit();
   }
-  inner.subscribe(bump);
+  inner.subscribe(changed.emit);
   const forkedAtEntryId = parent.nextEntryId();
   // The whole session collapses to one parent entry, so the selection that
   // entry restores is the one the session opened under — not whatever the
@@ -323,7 +323,7 @@ export function createJournalInternal(
       journalChanged.emit();
     },
     observeJournal: journalChanged.subscribe,
-    getVersion: () => version,
+    getVersion: () => version + inner.getVersion(),
     subscribe: changed.subscribe,
     commit(label: string = opts.label): void {
       requireActive();

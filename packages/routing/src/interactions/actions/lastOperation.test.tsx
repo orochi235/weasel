@@ -117,6 +117,27 @@ describe('the last operation', () => {
     expect(store.get()).toMatchObject({ id: 'widen', label: 'Widen', schema: WIDEN_PARAMS, values: { by: 3 } });
   });
 
+  it.each([false, true])('holds a command committed from an observer, in a journal: %s', (inJournal) => {
+    const { doc, history, registry, store } = setup();
+    const stack = inJournal ? history.beginJournal({ label: 'Journal' }) : history;
+    const action = widen(doc, history);
+    act(() => {
+      registry.register({ ...action, invoker: {
+        timing: 'immediate',
+        run(_deps, params) {
+          stack.applyOps([setWidth(doc, Number(params?.by))], 'Observed command');
+        },
+      } });
+      const off = stack.observe(() => {
+        off();
+        registry.trigger(dynamicActionId('widen'), { by: 5 });
+      });
+      stack.applyOps([setWidth(doc, 20)], 'Previous edit');
+    });
+    expect(store.get()?.values).toEqual({ by: 5 });
+    expect(doc.width).toBe(5);
+  });
+
   it('keeps a command\'s run when the active tool changes', () => {
     const { registry, store } = setup();
     act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });

@@ -425,6 +425,22 @@ describe('a gesture as the last operation', () => {
 });
 
 describe('the last operation inside a journal', () => {
+  it.each([false, true])('skips publication while a newer journal covers the run, in a journal: %s', (inJournal) => {
+    const { registry, history, store } = setup({ replays: true, live: true });
+    const parent = inJournal ? history.beginJournal({ label: 'Parent' }) : history;
+    const invoker = registry.list().find((action) => action.id === 'stretch')?.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      handle.onMove?.(ctxAt(4));
+      const covering = parent.beginJournal({ label: 'Covering journal' });
+      handle.onEnd?.(ctxAt(4), 'commit');
+      expect(store.get()).toBeNull();
+      covering.cancel();
+      expect(store.get()).toBeNull();
+    });
+  });
+
   it('holds a run made in the open journal, adjusts it there, and ends when the journal commits', () => {
     const { doc, history, store, drag } = setup({ replays: true });
     const journal = history.beginJournal({ label: 'Edit' });
