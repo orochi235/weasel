@@ -166,7 +166,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         let kept = start;
         for (let i = start; i < log.length; i++) {
           const entry = log[i]!;
-          if (!('outside' in entry)) log[kept++] = entry;
+          if (!('outside' in entry) && entry.op.kind.startsWith('kit:')) log[kept++] = entry;
         }
         log.length = kept;
       }
