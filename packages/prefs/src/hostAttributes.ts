@@ -1,34 +1,49 @@
 import { claimAttribute } from '@weasel-js/react';
-import type { Claim } from '@weasel-js/registry';
+import { createPart, type Claim } from '@weasel-js/registry';
 
 /** The attributes one owner sets on a host others may set too. See {@link claimAttributes}. */
 export interface AttributeClaims {
-  /** Sets `attributes`, over whoever set them before, and lets go of any name left out since the last write. */
+  /** Set this owner's values and let go of names omitted since its last write. */
   write(attributes: Record<string, string>): void;
   /** Lets go of every attribute this owner set. */
   release(): void;
 }
 
-/**
- * Attributes several owners set on one element, as two `css` bridges on one root do. Each name shows the value of
- * whichever owner wrote it last and is still there, and returns to what the host had before any claim, a value
- * stamped at build time included, once the last owner of it lets go.
- */
+type Owner = { values: Map<string, string> };
+const claimsOn = createPart((_host: Element) => ({
+  owners: [] as Owner[],
+  claims: new Map<string, Claim<string>>(),
+}));
+
+/** The newest mounted owner with an attribute supplies its value, in the same order as the CSS bridge sheets. */
 export function claimAttributes(host: Element): AttributeClaims {
-  const mine = new Map<string, Claim<string>>();
-  const write = (attributes: Record<string, string>): void => {
-    for (const [name, claim] of mine) {
-      if (Object.hasOwn(attributes, name)) continue;
-      mine.delete(name);
-      claim.release();
-    }
-    for (const [name, value] of Object.entries(attributes)) {
-      const claim = mine.get(name);
-      if (claim) {
-        claim.set(value);
-        claim.raise();
-      } else mine.set(name, claimAttribute(host, name, value));
-    }
+  const { owners, claims } = claimsOn(host);
+  const owner: Owner = { values: new Map() };
+  owners.push(owner);
+  let active = true;
+  const reconcile = (name: string): void => {
+    const value = owners.findLast((each) => each.values.has(name))?.values.get(name);
+    const claim = claims.get(name);
+    if (value === undefined) {
+      claims.delete(name);
+      claim?.release();
+    } else if (claim) claim.set(value);
+    else claims.set(name, claimAttribute(host, name, value));
   };
-  return { write, release: () => write({}) };
+  return {
+    write(attributes) {
+      if (!active) return;
+      const previous = owner.values;
+      owner.values = new Map(Object.entries(attributes));
+      for (const [name, value] of previous) if (owner.values.get(name) !== value) reconcile(name);
+      for (const name of owner.values.keys()) if (!previous.has(name)) reconcile(name);
+    },
+    release() {
+      if (!active) return;
+      active = false;
+      owners.splice(owners.indexOf(owner), 1);
+      for (const name of owner.values.keys()) reconcile(name);
+      owner.values.clear();
+    },
+  };
 }
