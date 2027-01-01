@@ -23,7 +23,7 @@ import { showInTopLayer } from './liteSeat';
 import { liteSourceOf } from './liteSource';
 import { LabOwnedLiteContext, type ReadThroughLens, useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
-import { useHostMoves, useRoutedRemeasure } from './useHostMoves';
+import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, type LitePlacement, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
@@ -193,11 +193,15 @@ export function LiteLoupe({
     cornerRadius,
   });
 
-  useHostMoves(host, loupe.visible && damage.tracking, damage.moved);
+  const { moved: damageMoved } = damage;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hostRevision signals a new footprint
+  useLayoutEffect(() => {
+    if (loupe.visible) damageMoved();
+  }, [damageMoved, loupe.visible, loupe.hostRevision]);
   useReadByLab(host, loupe.read);
-  useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
+  useRoutedRemeasure(routed, host, loupe.visible, loupe.resample, loupe.hostRevision);
   const [refused, setRefused] = useState(false);
-  const placement = useLitePlacement(host, loupe.visible, loupe.lens, refused);
+  const placement = useLitePlacement(host, loupe.visible, loupe.lens, refused, loupe.hostRevision);
   const topLayer = placement?.topLayer ?? false;
   const attachLens = useCallback(
     (el: HTMLDivElement | null) => {

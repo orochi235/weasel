@@ -52,6 +52,8 @@ export interface UseLoupeOptions {
 
 /** A loupe as a React view reads it. */
 export interface LoupeState {
+  /** Changes when the measured host or portal geometry changes while the lens is up. */
+  hostRevision: number;
   /** Whether the lens should be drawn. */
   visible: boolean;
   /** Where it is aimed, in the host's own pixels. */
@@ -318,9 +320,10 @@ export function useLoupe({
   });
 
   const input = inputRef.current;
-  useFollowHost(hostRef, visible, pointer, { leave: input.leave, followPointer });
+  const hostRevision = useFollowHost(hostRef, visible, pointer, { leave: input.leave, followPointer });
 
   return {
+    hostRevision,
     visible,
     aim: model.aim,
     factor: model.factor,

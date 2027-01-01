@@ -32,6 +32,7 @@ export function useRoutedRemeasure(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
   resample: () => void,
+  hostRevision = 0,
 ): void {
   const resampleLatest = useLatest(resample);
   const trials = useContext(LabContext)?.trials;
@@ -51,5 +52,5 @@ export function useRoutedRemeasure(
     if (!on) return;
     routed?.remeasure();
     resampleLatest.current();
-  }, [on, routed, trials, resampleLatest]);
+  }, [on, routed, trials, resampleLatest, hostRevision]);
 }

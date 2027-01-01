@@ -101,11 +101,12 @@ export function useLensDamage(
     };
   }, [damage, host]);
   const moved = useCallback(() => {
+    if (!damageLatest.current) return;
     const previous = was.current;
     if (!previous) return;
     const now = drawnOf(last.current, host.current.current);
     if (!now || (previous.host === now.host && sameBox(previous.at, now.at))) return;
     if (invalidate(damageLatest, [previous, now])) was.current = now;
   }, [damageLatest, host]);
-  return { report, moved, tracking: damage !== null && damage !== undefined };
+  return { report, moved };
 }

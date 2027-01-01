@@ -1,13 +1,11 @@
-import { subscribePortalHosts } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
-import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
 import { lensMirror } from '../sources/lensAim';
-import { type CarriedTheme, isCarried, liteSeatOf } from './liteSeat';
+import { type CarriedTheme, liteSeatOf } from './liteSeat';
 import type { LoupeLens } from './types';
-import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
 export interface LitePlacement {
@@ -103,11 +101,10 @@ export function useLitePlacement(
   visible: boolean,
   lens: LoupeLens,
   refused: boolean,
+  hostRevision: number,
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
-  const [moves, moved] = useReducer((n: number) => n + 1, 0);
-  useHostMoves(host, visible, moved);
   const { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape } = lens;
   useEffect(() => {
     if (!visible) return;
@@ -118,27 +115,13 @@ export function useLitePlacement(
       setDensity(null);
     };
   }, [host, visible]);
-  useEffect(() => {
-    const el = host.current;
-    if (!visible || !el) return;
-    const off = subscribePortalHosts(el, moved);
-    // The host may itself be what the lens carries its theme from, on axes that make no element a portal host.
-    const own = new MutationObserver((records) => {
-      if (records.some((r) => isCarried(r.attributeName))) moved();
-    });
-    own.observe(el, { attributes: true });
-    return () => {
-      off();
-      own.disconnect();
-    };
-  }, [host, visible]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves and theme changes, each of which re-places the lens
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hostRevision signals fresh host and portal measurements
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
       visible && el ? placementOf(el, { center: { x: cx, y: cy }, shows: { x: sx, y: sy }, width, height, factor, shape }, density, refused) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, width, height, factor, shape, density, refused, moves]);
+  }, [host, visible, cx, cy, sx, sy, width, height, factor, shape, density, refused, hostRevision]);
   return placement;
 }
