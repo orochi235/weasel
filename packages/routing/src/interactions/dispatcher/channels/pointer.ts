@@ -1,3 +1,4 @@
+import type { RecordInputPoint } from './lastInputPoint';
 import { releasedOver } from '../surface/pointerHit';
 /**
  * The pointer channel: feeds each held pointer's events to the recognizer,
@@ -35,6 +36,7 @@ export interface PointerInputOptions {
   onDoubleClick(): WorldObserver;
   /** Outlives this listener set: a re-bind between two clicks must not drop the double click. */
   clicks: ClickMemory;
+  recordPoint?: RecordInputPoint;
   released?: (() => void) | undefined;
   doubles?: ReturnType<typeof nativeDoubleClicks>;
   hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
@@ -241,6 +243,7 @@ function pointerEnding(
     hover: PointerInputOptions['hover'];
     endsBy: PointerInputOptions['endsBy'];
     released: PointerInputOptions['released'];
+    recordPoint: PointerInputOptions['recordPoint'];
     claims: ReturnType<typeof pressClaims>;
     drop: (id: number) => void;
     menus: NativeMenus;
@@ -257,6 +260,7 @@ function pointerEnding(
       const unseen = e.type !== 'pointerup';
       if (unseen) endsBy?.(e.pointerId, 'missed');
       routeAt(e.pointerId, e.clientX, e.clientY);
+      if (!unseen) state.recordPoint?.(e.clientX, e.clientY);
       drop(e.pointerId);
       menus.ended(e.pointerId, e);
       try {
@@ -305,6 +309,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onMove = (e: PointerEvent): void => {
     if (claims.yieldMove(e.pointerId, sessions.get(e.pointerId))) return;
     routeAt(e.pointerId, e.clientX, e.clientY);
+    opts.recordPoint?.(e.clientX, e.clientY);
     const sample = sampleOf(e);
     if (sessions.has(e.pointerId)) lastSample.set(e.pointerId, sample);
     recognizer.move(sample);
@@ -313,7 +318,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     opts.hover.moved(e);
   };
 
-  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, released: opts.released, claims, drop, menus, doubles, recognizer });
+  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, released: opts.released, recordPoint: opts.recordPoint, claims, drop, menus, doubles, recognizer });
 
   return {
     onPointerDown(e) {
@@ -332,6 +337,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
         routeRelease(e.pointerId);
         return;
       }
+      opts.recordPoint?.(e.clientX, e.clientY);
       if (button === 'middle') e.preventDefault();
       menus.pressed(e, button === 'secondary');
       // The session owns the rest of this pointer: capture, the moves, the
@@ -390,13 +396,13 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     },
     neverCapture: claims.captured,
     ...heldMoves(lastSample, (s) => {
-      const route = core.routedView();
+      const route = core.saveRoute();
       try {
         if (claims.yieldMove(s.pointerId, sessions.get(s.pointerId))) return;
         routeAt(s.pointerId, s.clientX, s.clientY);
         recognizer.move(s);
       } finally {
-        core.setRoutedView(route);
+        core.restoreRoute(route, true);
       }
     }),
     dispose() {

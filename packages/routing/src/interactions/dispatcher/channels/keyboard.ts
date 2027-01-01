@@ -54,12 +54,12 @@ function keyView(core: DispatchCore, atLastPoint: <T>(run: () => T) => T) {
     /** Run `run` in the view under the pointer, whichever bindings it asks. */
     run<T>(run: () => T): T {
       if (!core.pointerOver() || pointer === null) return atLastPoint(run);
-      const routed = core.routedView();
+      const routed = core.saveRoute();
       core.routeAt(pointer.pointerId, pointer.clientX, pointer.clientY);
       try {
         return run();
       } finally {
-        core.setRoutedView(routed);
+        core.restoreRoute(routed, true);
       }
     },
   };

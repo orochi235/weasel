@@ -4,7 +4,8 @@
  */
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { containsComposed } from '../../elementAt';
-import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
+import { eventTaken, landedNestedIn, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
+import type { RecordInputPoint } from './lastInputPoint';
 import type { InputEvent } from '../routes/matcher';
 import { underPointer } from '../surface/underPointer';
 
@@ -48,7 +49,7 @@ export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
 const HELD_FROM_PAGE = new WeakSet<Event>();
 
 function holdFromPage(e: Event): void {
-  if (e.defaultPrevented) return;
+  if (e.defaultPrevented || !e.cancelable) return;
   const prevent = e.preventDefault;
   prevent.call(e);
   HELD_FROM_PAGE.add(e);
@@ -66,6 +67,8 @@ const EITHER_WAY = [1.01, 0.99];
 
 interface PinchSample { scale: number; rotation: number }
 
+type PinchStep = Extract<InputEvent, { kind: 'pinch' }> & { screen: { x: number; y: number } };
+
 /** The cumulative scale and rotation `e` carries, or `from`'s for one it leaves off. */
 function sampleOf(e: Event, from: PinchSample | null): PinchSample {
   const { scale, rotation } = e as Event & Partial<PinchSample>;
@@ -80,7 +83,7 @@ function pinchTarget(core: DispatchCore, halt: () => void) {
   // The view under the gesture's first sample stays pinned for every step.
   let pinView: SavedRoute | undefined;
   /** One step of the pinch in the pinned view, or null once that view has closed or where the point maps to nothing. */
-  const eventOf = (e: Event, scale: number, rotation: number): InputEvent | null => {
+  const eventOf = (e: Event, scale: number, rotation: number): PinchStep | null => {
     const g = e as Event & {
       clientX?: number; clientY?: number;
       altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean;
@@ -134,7 +137,7 @@ export interface WebkitPinchInput {
   release(): void;
 }
 
-export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
+export function webkitPinchInput(core: DispatchCore, record: RecordInputPoint): WebkitPinchInput {
   const { canvas, dispatch, dispatcherNow, ctxNow } = core;
   const page = canvas?.ownerDocument ?? document;
 
@@ -165,7 +168,9 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
 
   const binds = (e: Event, scale: number): boolean => {
     const probe = target.eventOf(e, scale, 0);
-    return probe !== null && dispatcherNow().resolveOnly(probe, ctxNow()) !== null;
+    if (!probe) return false;
+    if (!landedNestedIn(canvas, e)) record(probe.screen.x, probe.screen.y);
+    return dispatcherNow().resolveOnly(probe, ctxNow()) !== null;
   };
 
   return {
@@ -210,7 +215,11 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
         if (owner === surface) takeEvent(e);
         return;
       }
+      const route = ev && core.saveRoute();
+      const nested = landedNestedIn(canvas, e);
+      if (ev && !nested) record(ev.screen.x, ev.screen.y, route ?? undefined);
       const handled = ev !== null && dispatch(ev) === 'handled';
+      if (handled && nested && ev) record(ev.screen.x, ev.screen.y, route ?? undefined);
       if (handled && stream.surfaces.get(channel) === surface && streams.get(page) === stream) {
         if (owner && owner !== surface) owner.holdsPage = false;
         stream.owner = surface;

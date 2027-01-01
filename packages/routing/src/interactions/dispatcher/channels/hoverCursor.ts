@@ -209,12 +209,12 @@ function hoverPainting(
 }
 
 function reportLeave(core: DispatchCore, reports: ReturnType<typeof hoverReports>, last: Hover | null, id: number | null): void {
-  const routed = core.routedView();
+  const routed = core.saveRoute();
   try {
     if (last) core.routeAt(id, last.clientX, last.clientY);
     reports.leave(last);
   } finally {
-    core.setRoutedView(routed);
+    core.restoreRoute(routed, true);
   }
 }
 

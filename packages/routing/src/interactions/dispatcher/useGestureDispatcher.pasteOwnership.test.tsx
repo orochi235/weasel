@@ -223,3 +223,18 @@ it('offers a declined paste only once to a dispatcher sharing the keys', () => {
   expect(paste().defaultPrevented).toBe(false);
   expect(run).toHaveBeenCalledOnce();
 });
+
+it('keeps the release view after the pointer pin ends', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only={null} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointerup', 150);
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});

@@ -15,7 +15,7 @@ import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
 import { ingestInput } from './channels/ingest';
-import { lastInputPoint } from './channels/lastInputPoint';
+import { lastInputPoint, type RecordInputPoint } from './channels/lastInputPoint';
 import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
@@ -130,9 +130,10 @@ function bindInput(
   });
   const accepts = (event: Event) => acceptsSurfaceInput(canvas, event);
   const listeners = listenerSet(accepts);
-  const atLastPoint = lastInputPoint(core, listeners);
+  const last = lastInputPoint(core, listeners, channels.wheel);
+  const atLastPoint = last.run;
   const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
-  const pinch = webkitPinchInput(core);
+  const pinch = webkitPinchInput(core, last.record);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
   const through = !channels.pointer && channels.hover === 'through';
@@ -149,6 +150,7 @@ function bindInput(
     onDoubleClick: src.onDoubleClick,
     ...src.takeClicks(canvas),
     hover,
+    recordPoint: last.record,
     released: presence?.refresh,
     controls: src.controls,
     presses: src.presses,
@@ -186,7 +188,7 @@ function bindInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  const wheel = bindAuxiliaryPointerChannels(listeners, canvas, win, channels, core, pinch, pointer, src.wheelFirst);
+  const wheel = bindAuxiliaryPointerChannels(listeners, canvas, win, channels, core, pinch, pointer, src.wheelFirst, last.record);
   if (paste) listenIngest(listeners, canvas, ingest, win, paste.onPaste);
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
@@ -303,9 +305,9 @@ function listenIngest(
 
 function bindAuxiliaryPointerChannels(
   listeners: ListenerSet, canvas: HTMLElement | null, win: Window, channels: InputChannels,
-  core: DispatchCore, pinch: WebkitPinchInput, pointer: PointerInput, wheelFirst: InputSources['wheelFirst'],
+  core: DispatchCore, pinch: WebkitPinchInput, pointer: PointerInput, wheelFirst: InputSources['wheelFirst'], recordPoint: RecordInputPoint,
 ): BoundInput['wheel'] {
-  const wheel = channels.wheel ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), wheelFirst) : undefined;
+  const wheel = channels.wheel ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), wheelFirst, recordPoint) : undefined;
   if (wheel) listenWheel(listeners, canvas, wheel);
   if (channels.pinch) listenPinch(listeners, canvas, pinch);
   if (channels.contextMenu) {

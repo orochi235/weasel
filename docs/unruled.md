@@ -11625,6 +11625,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   The first surface to handle a change owns the gesture, with nested surfaces offered the change in bubble order.
   An expired halted owner yields to a new owner (D73, D77, D66).
 
+- 2027-01-01 (the ruling's direction, scour fix 2660): paste and off-surface keys follow the view where the last
+  coordinate sample routed. Nested input is recorded only when this surface takes it. If the recorded view closed
+  or was replaced, resolve the sample's client point again without a pointer pin (D89, D88, D96, D98, D94).
+
 - 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
   as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
   An enclosing surface can take over after the halt expires (D87).
