@@ -7,7 +7,6 @@ import { isVersionKey, recordsIn } from './prefsFileRecords';
 import { type FileText, NEW_TEXT } from './prefsFileText';
 
 export const valuesOf = ({ entries }: FileText): Map<string, unknown> => new Map([...entries].map(([key, { value }]) => [key, value]));
-const recordsOf = (file: FileText | undefined): Map<string, unknown> => recordsIn(valuesOf(file ?? NEW_TEXT));
 
 /** The file as last read or written here. */
 export interface LastSeen {
@@ -22,7 +21,8 @@ export interface LastSeen {
   now(found: FileText | undefined, by?: { left: FileText; written: ReadonlySet<string> }): () => void;
 }
 
-export function createLastSeen(): LastSeen {
+export function createLastSeen(prefixes: ReadonlySet<string> = new Set()): LastSeen {
+  const recordsOf = (file: FileText | undefined): Map<string, unknown> => recordsIn(valuesOf(file ?? NEW_TEXT), prefixes);
   const told = createEmitter<[StorageChange[], ReadonlyMap<string, unknown>, ReadonlyMap<string, unknown>]>();
   const { emit } = inOrder(told.emit);
   let records = new Map<string, unknown>();
@@ -45,7 +45,7 @@ export function createLastSeen(): LastSeen {
         .map((key): StorageChange => [key, (by?.written.has(key) ? theirs : next).get(key)])
         .filter(([key, record]) => !sameStored(records.get(key), record));
       const before = records;
-      const ownershipChanged = by && [...by.written].some((key) => isVersionKey(key) && before.has(key) !== next.has(key));
+      const ownershipChanged = by && [...by.written].some((key) => isVersionKey(key, prefixes) && before.has(key) !== next.has(key));
       records = next;
       isThere = found !== undefined || by !== undefined;
       return () => {

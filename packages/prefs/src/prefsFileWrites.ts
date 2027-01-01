@@ -48,14 +48,14 @@ const isTaken = (refused: Refused) => ({ layer }: FileWrite): boolean => !layer 
 
 /** What `writes` change in a file that holds `values`, by key: what they write, and over that what their layers amend. A layer
  *  that can't be amended has its own refused, and changes nothing. */
-function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>): { changes: Map<string, unknown>; refused: Refused } {
+function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>, prefixes: ReadonlySet<string>): { changes: Map<string, unknown>; refused: Refused } {
   const amended = new Map<string, unknown>();
   const refused = new Map<AmendedLayer, { why: unknown }>();
   for (const layer of new Set(writes.map((write) => write.layer))) {
     if (!layer) continue;
     const written = new Map(writes.filter((write) => write.layer === layer).map(({ key, record }) => [key.slice(layer.prefix.length), record]));
     try {
-      const own = [...layer.amend(layerRecordsIn(values, layer.prefix), written)].map(([name, record]) => [layer.prefix + name, asStored(record)] as const);
+      const own = [...layer.amend(layerRecordsIn(values, layer.prefix, prefixes), written)].map(([name, record]) => [layer.prefix + name, asStored(record)] as const);
       for (const [key, record] of own) amended.set(key, record);
     } catch (why) {
       refused.set(layer, { why });
@@ -78,7 +78,7 @@ interface Tried {
 
 /** Puts `writes` in `file`, whose lock is held. `undefined` where it has to be tried again: it changed meanwhile, the lock was
  *  lost, or the file was there a moment ago and may be put back. */
-function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld }: LockHold): Tried | undefined {
+function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld }: LockHold, prefixes: ReadonlySet<string>): Tried | undefined {
   sweepLeft(file);
   const read = readFile(file);
   const found = parsed(read);
@@ -86,10 +86,10 @@ function rewrite(path: string, file: string, writes: readonly FileWrite[], seen:
   // None is made to delete from.
   if (!found && writes.every(({ record }) => record === undefined)) return { tell: seen.now(found) };
   const old = found ?? NEW_TEXT;
-  const { changes, refused } = changesOf(writes, valuesOf(old));
+  const { changes, refused } = changesOf(writes, valuesOf(old), prefixes);
   let text: string | undefined;
   try {
-    text = withEntries(old, valuesToWrite(valuesOf(old), changes));
+    text = withEntries(old, valuesToWrite(valuesOf(old), changes, prefixes));
     if (text !== undefined) refuseReadOnly(file);
   } catch (why) {
     return { tell: seen.now(found), refusal: { why } };
@@ -100,7 +100,7 @@ function rewrite(path: string, file: string, writes: readonly FileWrite[], seen:
 }
 
 /** Puts `writes` in the file `path` leads to, once no other process is writing it. Answers which layers had theirs refused. */
-export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen): Promise<Refused> {
+export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen, prefixes: ReadonlySet<string>): Promise<Refused> {
   const until = Date.now() + LOCK_WAIT_MS;
   let tries = 0;
   for (let isGone = false; ;) {
@@ -118,7 +118,7 @@ export async function writeFile(path: string, writes: readonly FileWrite[], seen
       }
       mkdirSync(dirname(file), { recursive: true });
     }
-    const done = locked(lock, (hold) => rewrite(path, file, writes, seen, isGone, hold));
+    const done = locked(lock, (hold) => rewrite(path, file, writes, seen, isGone, hold, prefixes));
     if (done?.answer) {
       const { tell, refusal, refused } = done.answer;
       // With the lock let go of, as those who hear may do anything; and before the writes count as made, so that a cache

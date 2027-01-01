@@ -12671,3 +12671,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Concurrent preference file edits
 
 - 2027-01-01 (the ruling’s direction, scour fix 2649): Preference writes keep atomic replacement and check for edits immediately before renaming. Moving the old file aside to validate it would leave a gap in which readers could see no settings file, including after a crash.
+
+## Preference file version keys
+
+- 2027-01-01 (the ruling’s direction, scour fix 2649): A version key is either the root `$version`, separated from its prefix by a non-identifier character, or belongs to a prefix explicitly opened by that adapter. Ordinary preference names can end in `$version`. Use a separator so other readers recognize the layer.
