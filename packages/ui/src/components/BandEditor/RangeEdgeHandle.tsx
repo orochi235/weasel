@@ -51,12 +51,12 @@ export function edgeRescale<T>(
   // With no bands the track's one span stands for none, and nothing there can stretch: the ends hold.
   const locked = committed.length === 0 ? [true] : committed.map((b) => b.locked === true);
   const unit = unitScale(scale, min, max);
-  const toBase = (v: number): number => {
+  const toBase = (v: number, fallback: number): number => {
     if (!Number.isFinite(v)) return v;
     const u = unit.position(v);
-    return Number.isNaN(u) ? -Infinity : u;
+    return Number.isNaN(u) ? fallback : u;
   };
-  const unitLimits: [number, number] | undefined = limits && [toBase(limits[0]), toBase(limits[1])];
+  const unitLimits: [number, number] | undefined = limits && [toBase(limits[0], -Infinity), toBase(limits[1], Infinity)];
   // A limit reached exactly reads back as the limit, not its round trip through track units.
   const fromBase = (u: number): number =>
     limits && unitLimits && u === unitLimits[0] ? limits[0]
@@ -70,10 +70,12 @@ export function edgeRescale<T>(
     if (!next) return null;
     if (next === edges) return { range: [min, max], bands: committed };
     const range: [number, number] = edge === 'min' ? [fromBase(next[0]), max] : [min, fromBase(next[next.length - 1])];
+    if (!Number.isFinite(range[0]) || !Number.isFinite(range[1]) || range[0] >= range[1]) return null;
     // A seam the rescale left in place keeps its committed value, not its round trip through track units.
     const bands = committed.map((b, i) => ({
       ...b, from: i === 0 ? range[0] : next[i] === edges[i] ? b.from : fromBase(next[i]),
     }));
+    if (bands.some((band, i) => !Number.isFinite(band.from) || band.from > (bands[i + 1]?.from ?? range[1]))) return null;
     return { range, bands };
   };
   return { reach, fromBase, fit };
