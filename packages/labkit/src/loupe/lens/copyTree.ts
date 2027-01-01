@@ -71,6 +71,7 @@ export function copyStyles(source: Document | ShadowRoot, copy: Document | Shado
     const rules = ruleText(sheet);
     const imported = target.sheet;
     if (!imported || rules !== ruleText(imported)) target.textContent = rules;
+    if (sheet.media && target.media !== sheet.media.mediaText) target.media = sheet.media.mediaText;
     if (target.sheet) target.sheet.disabled = sheet.disabled;
   }
   const parent = 'head' in copy ? (copy.head ?? copy.documentElement) : copy;

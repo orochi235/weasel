@@ -317,6 +317,25 @@ test('copies initially open pointer-transparent popovers in their paint order', 
   );
 });
 
+test('copies a framed document’s live inline and adopted stylesheet rules', async () => {
+  const body = trial('<iframe class="lk-clone-test-frame"></iframe>');
+  const doc = await load(
+    requireValue(body.querySelector('iframe')),
+    '<style></style><p class="target">text</p>',
+  );
+  requireValue(doc.querySelector('style')?.sheet).insertRule('.target { color: rgb(12, 34, 56) }');
+  const view = requireValue(doc.defaultView) as Window & typeof globalThis;
+  const adopted = new view.CSSStyleSheet();
+  adopted.replaceSync('.target { background: rgb(65, 43, 21) }');
+  doc.adoptedStyleSheets = [adopted];
+  const lens = lensAt({ x: 100, y: 100 });
+  await frames(3);
+  const copy = lens.copy('.target');
+  const style = requireValue(copy.ownerDocument.defaultView).getComputedStyle(copy);
+  expect(style.color).toBe('rgb(12, 34, 56)');
+  expect(style.backgroundColor).toBe('rgb(65, 43, 21)');
+});
+
 test('mirrors a nested open shadow tree and its changes inside a framed trial', async () => {
   const body = trial('<iframe class="lk-clone-test-frame"></iframe>');
   const doc = await load(requireValue(body.querySelector('iframe')), '<div class="host"></div>');
