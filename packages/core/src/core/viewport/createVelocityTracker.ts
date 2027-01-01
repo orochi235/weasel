@@ -49,7 +49,7 @@ export function createVelocityTracker(opts: VelocityTrackerOptions = {}): Veloci
       // Each delta was covered since the sample before it, and counts by the share of that time in the window.
       for (let i = 1; i < samples.length; i++) {
         const { t } = samples[i];
-        if (t < cutoff) continue;
+        if (t <= cutoff) continue;
         const span = t - samples[i - 1].t;
         const share = span > 0 ? Math.min(1, (t - cutoff) / span) : 1;
         dx += samples[i].dx * share;
