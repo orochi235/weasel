@@ -122,6 +122,6 @@ export function useFontWeightOptions(args: FontWeightOptionsArgs = {}): ListOpti
 /** The selected family label, including the fallback the picker would show. */
 export function useSelectedFontFamilyLabel(value: string, weight = 400, style: 'normal' | 'italic' = 'normal'): string {
   const generation = useFaceGeneration();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: registry generation invalidates the label
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry generation invalidates the label
   return useMemo(() => currentLabel(value, weight, style, availableFontFamilies().has(value)), [value, weight, style, generation]);
 }
