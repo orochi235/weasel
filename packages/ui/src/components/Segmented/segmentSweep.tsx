@@ -104,7 +104,7 @@ export function useSweepGuard(root: RefObject<Element | null>) {
       event.stopPropagation();
       return true;
     },
-    swept: (how = 'commit', pointer) => {
+    swept: (how: SweepEnd = 'commit', pointer?: number): void => {
       active.current = false;
       listening.current?.();
       if (!mounted.current) return;

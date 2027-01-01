@@ -14,9 +14,12 @@ const tellers: Teller[] = [];
 let unsubscribe: (() => void) | null = null;
 
 function tell({ action, reason }: Refusal): void {
-  tellers.findLast((hold) => hold.enabled)?.queueOf().add('info', action.label, {
-    description: reasonLabel(reason), id: REFUSAL_TOAST_ID,
-  });
+  for (let i = tellers.length - 1; i >= 0; i--) {
+    const hold = tellers[i]!;
+    if (!hold.enabled) continue;
+    hold.queueOf().add('info', action.label, { description: reasonLabel(reason), id: REFUSAL_TOAST_ID });
+    return;
+  }
 }
 
 function syncSubscription(): void {
