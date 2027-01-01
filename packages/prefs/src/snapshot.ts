@@ -181,7 +181,7 @@ export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset,
   return { byPath, held, selectorsHeld, scopes, selection, splitUnder, tree, unset, auto, underAt: new Map() };
 }
 
-export function createSnapshots(source: SnapshotSource): RecordSnapshots {
+export function createSnapshots(source: SnapshotSource, warnLocks?: () => void): RecordSnapshots {
   const { leaves, cache } = source;
   let snapshot: Snapshot | null = null;
   let announced: Snapshot | null = null;
@@ -226,6 +226,7 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   const current = (): Snapshot => {
     if (snapshot && revision === cache.revision) return snapshot;
     revision = cache.revision;
+    warnLocks?.();
     const next = new Map([...leaves.keys()].filter((path) => cache.has(path)).map((path) => [path, cache.get(path)]));
     if (!snapshot || !sameRecords(next, records)) {
       snapshot = build(next, records, snapshot);

@@ -15,7 +15,7 @@ import { layerReplacing } from './setLayer';
 import { storeLocks } from './locks';
 import type { PrefOrigin } from './scopeQueries';
 import { storedRecords } from './storedRecords';
-import { closedWarning, warnOfSchema } from './storeWarnings';
+import { closedWarning, ignoredLocksWarning, warnOfSchema } from './storeWarnings';
 import { prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { createStoreTelling, type PrefChange } from './storeTelling';
@@ -281,7 +281,11 @@ export function createPrefsStore<S extends PrefGroup>(
     groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
   };
   const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;
-  const snapshots = several ?? createSnapshots(source);
+  const warnLocks = ignoredLocksWarning();
+  const snapshots = several ?? createSnapshots(source, () => {
+    const layer = layersNow()[0]!;
+    warnLocks(layer, layer.cache);
+  });
   const { current } = snapshots;
   const layered = layerQueries(source, snapshots, layersNow);
   const seenBy = (read: { layer?: string } | undefined) => (read?.layer === undefined ? current() : layered.from(read.layer));
