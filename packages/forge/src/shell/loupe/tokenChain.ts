@@ -1,5 +1,7 @@
 import { composedParentOf } from '@weasel-js/gestures';
-import { createPart, getOwn } from '@weasel-js/registry';
+import { createPart } from '@weasel-js/registry';
+import { writtenBlock } from '@weasel-js/svg';
+import { declaredIn, declares } from './declared';
 import { agrees, defers, inherits, keywordOf, passedDown, substituted } from './computedValue';
 import type { ColorAt } from './paintedColor';
 import { compareMatch, type Match, matching, type Reach, reachesOf } from '../../styles/styleMatch';
@@ -16,17 +18,6 @@ export interface ChainLink {
 /** The selector a link reports for a declaration in an element's `style` attribute. */
 export const INLINE = 'style attribute';
 
-/** Longhands a chain is asked about, and the shorthands that can declare them: a shorthand holding a `var()` leaves its longhands empty in the CSSOM. */
-const SHORTHANDS: Readonly<Record<string, readonly string[]>> = { 'background-color': ['background'] };
-
-function declaredIn(style: CSSStyleDeclaration, property: string): { value: string; important: boolean } | null {
-  for (const name of [property, ...(getOwn(SHORTHANDS, property) ?? [])]) {
-    const value = style.getPropertyValue(name).trim();
-    if (value) return { value, important: style.getPropertyPriority(name) === 'important' };
-  }
-  return null;
-}
-
 /** A rule that declares a property. Its text is read when it is asked for, as an edit in place changes it. */
 interface Declared {
   readonly rule: StyleRule;
@@ -39,7 +30,7 @@ function createDeclaredIndex(rules: readonly StyleRule[]): (property: string) =>
   return (property) => {
     let got = index.get(property);
     if (!got) {
-      got = rules.filter((rule) => declaredIn(rule.style, property)).map((rule) => ({ rule, target: targetOf(rule) }));
+      got = rules.filter((rule) => declares(rule.style, property)).map((rule) => ({ rule, target: targetOf(rule) }));
       index.set(property, got);
     }
     return got;
@@ -77,13 +68,13 @@ function appliedTo(el: Element, property: string, declaring: Declaring): Applied
   const out: Applied[] = [];
   for (const [depth, { reach, rules }] of declaring(el, property).entries()) {
     for (const { rule, target } of rules) {
-      const declared = declaredIn(rule.style, property);
+      const declared = declaredIn(rule.style, property, () => writtenBlock(rule.rule));
       const match = declared && matching(el, target, reach);
       if (match) out.push({ ...declared, selector: target.selector, match, depth, layerRank: rule.layerRank, tentative: rule.tentative });
     }
   }
   const { style } = el as Element & { style?: CSSStyleDeclaration };
-  const own = style ? declaredIn(style, property) : null;
+  const own = style ? declaredIn(style, property, () => el.getAttribute('style')) : null;
   if (own) out.push({ ...own, selector: INLINE, match: null, depth: 0, layerRank: Number.POSITIVE_INFINITY, tentative: false });
   // Of two alike, the later in source order wins.
   return out.reverse().sort(byStrength);

@@ -1,6 +1,5 @@
-import { CascadeLayers, closerOf, isDelim, tokenAt } from '@weasel-js/svg';
+import { CascadeLayers, closerOf, isDelim, tokenAt, writtenBlock } from '@weasel-js/svg';
 import type { Scope, Target } from './cssMatch';
-import { writtenIn } from './cssWritten';
 
 /** One block of declarations a document's sheets hold: the CSSOM's text, or the source's where the CSSOM lost some. */
 export interface Block {
@@ -146,14 +145,7 @@ export function blocksOf(sheets: Iterable<CSSStyleSheet>, doc: Document): Blocks
   /** A sheet's own media and `disabled` decide it, for top-level, adopted and imported sheets alike. */
   const sheetApplies = (sheet: CSSStyleSheet) => !sheet.disabled && mediaMet(sheet.media);
 
-  const writtenBy = new Map<CSSStyleSheet, (rule: CSSRule) => string | null>();
-  const textOf = (rule: CSSRule, style: CSSStyleDeclaration): string => {
-    const sheet = rule.parentStyleSheet;
-    if (!sheet || !lostText(style)) return style.cssText;
-    let written = writtenBy.get(sheet);
-    if (!written) writtenBy.set(sheet, (written = writtenIn(sheet)));
-    return written(rule) ?? style.cssText;
-  };
+  const textOf = (rule: CSSRule, style: CSSStyleDeclaration): string => (lostText(style) ? writtenBlock(rule) : null) ?? style.cssText;
 
   const visit = (rules: CSSRuleList, host: Element, layer: string, tentative: boolean, within: Context | null): void => {
     for (const rule of Array.from(rules)) {

@@ -21,7 +21,7 @@ import { deriveDraft, type DerivedDraft } from './theme/draft';
 import { clearDraft, draftHistory, persistDraft, type StoredDraft } from './theme/draftStorage';
 import { EXPORTS, download, exportFile } from './theme/exportFiles';
 import { describeIssue } from './theme/issues';
-import { readLinkedSources } from './theme/cssWritten';
+import { readLinkedSources } from '@weasel-js/svg';
 import { documentSheets, tokensReadAt } from './theme/inspect';
 import { LAYERS, adoptGenerated, countTokens, jumpLayerFor, layerNames, runtimeTheme, type LayerId } from './theme/model';
 import { HistorySlot } from './HistorySlot';

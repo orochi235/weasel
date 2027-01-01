@@ -1,6 +1,7 @@
 import './tokenChain.browser.test.css';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LENS_DEFAULTS, type LensIds, type LensSettings, type LensSource } from '@weasel-js/labkit/loupe';
+import { readLinkedSources } from '@weasel-js/svg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createOverrides } from '@weasel-js/forge/testing/frame';
@@ -22,6 +23,19 @@ function story(attrs = ''): HTMLElement {
     `<div class="fg-tc-root" data-fg-host="fg-tc" ${attrs}><div class="fg-tc-box"></div><p class="fg-tc-text">Hello</p></div>`,
   );
   return document.querySelector('.fg-tc-root') as HTMLElement;
+}
+
+/** A linked stylesheet of `css`, loaded. */
+async function linked(css: string): Promise<HTMLLinkElement> {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+  await new Promise((done, fail) => {
+    link.onload = done;
+    link.onerror = fail;
+    document.head.append(link);
+  });
+  return link;
 }
 
 const centerOf = (el: Element | Range) => {
@@ -202,6 +216,45 @@ describe('tokenChain', () => {
     ['inside another name', 'background-color', '<i style="--currentcolor: var(--one); background: var(--currentcolor); color: var(--two)"></i>', ['--currentcolor', '--one']],
   ] as const)('follows currentColor %s', (_name, property, body, tokens) => {
     expect(behind(property, body)).toEqual(tokens);
+  });
+
+  it.each([
+    ['in a rule', '.fg-tc-aim { background: var(--wzl-one); background-size: cover }', 'var(--wzl-one)', 'rgb(1, 1, 1)'],
+    ['in a nested rule', '.outer { & .fg-tc-aim { background: var(--wzl-one); background-size: cover } }', 'var(--wzl-one)', 'rgb(1, 1, 1)'],
+    ['written twice, the important one standing', '.fg-tc-aim { background: var(--wzl-two) !important; background: var(--wzl-one); background-size: cover !important }', 'var(--wzl-two)', 'rgb(2, 2, 2)'],
+    ['over a weaker rule that keeps its text', 'p { background-color: var(--wzl-two) } .fg-tc-aim { background: var(--wzl-one); background-size: cover }', 'var(--wzl-one)', 'rgb(1, 1, 1)'],
+  ])('follows a background a longhand partly overrides, %s', (_name, css, declared, value) => {
+    const sheet = document.createElement('style');
+    sheet.textContent = `:root { --wzl-one: rgb(1, 1, 1); --wzl-two: rgb(2, 2, 2) } ${css}`;
+    document.head.append(sheet);
+    try {
+      document.body.insertAdjacentHTML('beforeend', '<div class="outer"><p class="fg-tc-aim">Hi</p></div>');
+      const element = document.querySelector('.fg-tc-aim')!;
+      expect(getComputedStyle(element).backgroundColor).toBe(value);
+      const at: ColorAt = { element, property: 'background-color', value };
+      // Twice: the source is read once, and each rule's text asked for on every read.
+      for (let i = 0; i < 2; i += 1) expect(tokenChain(at).map((l) => l.declared)).toEqual([declared, value]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it('follows a background a longhand partly overrides in the style attribute', () => {
+    expect(behind('background-color', '<i style="background: var(--one); background-size: cover"></i>')).toEqual(['--one']);
+  });
+
+  it('follows one in a linked sheet once its source is fetched, a chain read before then notwithstanding', async () => {
+    const css = ':root { --wzl-one: rgb(1, 1, 1) } .fg-tc-aim { background: var(--wzl-one); background-size: cover }';
+    const link = await linked(css);
+    try {
+      document.body.insertAdjacentHTML('beforeend', '<p class="fg-tc-aim">Hi</p>');
+      const at: ColorAt = { element: document.querySelector('.fg-tc-aim')!, property: 'background-color', value: 'rgb(1, 1, 1)' };
+      expect(tokenChain(at)).toEqual([]);
+      await readLinkedSources([link.sheet!]);
+      expect(tokenChain(at).map((l) => l.declared)).toEqual(['var(--wzl-one)', 'rgb(1, 1, 1)']);
+    } finally {
+      link.remove();
+    }
   });
 
   /** The tokens behind the color of `pick`'s element, under `outer` in the page and `inner` in a host's shadow root. */
@@ -487,6 +540,18 @@ describe('TokenReadout', () => {
       expect(asked).toHaveBeenCalledWith({ name: '--wzl-bg', trialId: 'story' });
     } finally {
       off();
+    }
+  });
+
+  it('fetches a linked sheet to read a background a longhand partly overrides', async () => {
+    const link = await linked('.fg-tc-root .fg-tc-box { background: var(--wzl-gray-900); background-size: cover }');
+    try {
+      mountReadout({}, 'live', centerOf(story().querySelector('.fg-tc-box')!));
+      await vi.waitFor(() =>
+        expect(document.querySelector('.fg-lens-token')!.textContent).toBe('background-color ← --wzl-gray-900 ← #18181b'),
+      );
+    } finally {
+      link.remove();
     }
   });
 

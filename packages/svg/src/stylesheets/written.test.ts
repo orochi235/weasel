@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markDeclarations } from './cssWritten';
+import { markDeclarations } from './written';
 
 describe('markDeclarations', () => {
   const written = (css: string) => markDeclarations(css).written;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { readLinkedSources } from './cssWritten';
+import { readLinkedSources } from '@weasel-js/svg';
 import { tokensReadAt } from './inspect';
 
 // jsdom's CSSOM expands no shorthand holding var(), knows no cascade layer and parses no nesting, so these run in a browser.
