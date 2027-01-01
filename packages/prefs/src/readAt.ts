@@ -63,10 +63,12 @@ export function valuesAt(source: Omit<SnapshotSource, 'cache'>, now: Snapshot, a
   const weights = selectionWeights(selection);
   const selectors = readSelectorsOf(source);
   const tree: Record<string, unknown> = {};
+  const branches = new Set<object>([tree]);
   for (const [path, leaf] of source.leaves) {
     const value = selectors.has(path) ? optionUnder(source, now, at, selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
-    assignPrefValueAt(tree, path, value);
+    assignPrefValueAt(tree, path, value, branches);
   }
+  for (const branch of branches) Object.freeze(branch);
   const ref = new WeakRef(tree);
   now.underAt.set(key, ref);
   unusedTree.register(tree, { cache: new WeakRef(now.underAt), key, tree: ref });

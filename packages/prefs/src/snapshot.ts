@@ -2,7 +2,7 @@
 // the value each resolves to under the selectors' own values. Rebuilt when a
 // record changes, reusing what it read from the records that did not.
 
-import { deepEqual, getOwn } from '@weasel-js/registry';
+import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefOverridesLookup, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
@@ -89,12 +89,28 @@ function completeAutoScope(value: unknown): unknown {
   if (!isPrefScope(value)) return value;
   const completed: PrefScope = {
     $by: value.$by,
-    $in: Object.fromEntries(Object.entries(value.$in).map(([key, member]) => [key, completeAutoScope(member)])),
+    $in: Object.freeze(Object.fromEntries(Object.entries(value.$in).map(([key, member]) => [key, completeAutoScope(member)]))),
     [PREF_ELSE]: completeAutoScope(value[PREF_ELSE]),
   };
   autoScopes.add(completed);
-  return completed;
+  return Object.freeze(completed);
 }
+
+const ownedScopes = new WeakSet<PrefScope>();
+
+function freezeScope(value: unknown): unknown {
+  return isPrefScope(value) && !autoScopes.has(value) && !ownedScopes.has(value) ? frozenScope(value) : value;
+}
+
+const frozenScope = createPart((scope: PrefScope): PrefScope => {
+  const copy = Object.freeze({
+    $by: scope.$by,
+    $in: Object.freeze(Object.fromEntries(Object.entries(scope.$in).map(([key, member]) => [key, freezeScope(member)]))),
+    ...(Object.hasOwn(scope, PREF_ELSE) ? { [PREF_ELSE]: freezeScope(scope[PREF_ELSE]) } : {}),
+  });
+  ownedScopes.add(copy);
+  return copy;
+});
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
 export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators' | 'chainOf'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
@@ -175,6 +191,7 @@ export type LeavesHeld = Pick<Snapshot, 'held' | 'unset' | 'auto'>;
 /** The snapshot of `leaves`. Given `whole`, the snapshot of every layer, it is one of fewer, read under the options
  *  `whole` is. */
 export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset, auto }: LeavesHeld, whole?: Snapshot): Snapshot {
+  for (const [path, value] of held) if (isPrefScope(value)) held.set(path, freezeScope(value));
   const selectorsHeld = whole ? whole.held : held;
   const selection = whole ? whole.selection : resolveSelection(source, held);
   const weights = selectionWeights(selection);
@@ -183,14 +200,16 @@ export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset,
   const splitUnder = new Map<string, string[]>();
   const scopes = new Map<string, PrefScope>();
   const tree: Record<string, unknown> = {};
+  const branches = new Set<object>([tree]);
   for (const [path, leaf] of source.leaves) {
     const value = held.get(path);
     if (isPrefScope(value)) scopes.set(path, value);
     for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
     const read = readSelectors.has(path) ? selectorOption(source, { held, selectorsHeld }, path, selection) : resolveHeld(source, leaf, value, weights);
     byPath.set(path, read);
-    assignPrefValueAt(tree, path, read);
+    assignPrefValueAt(tree, path, read, branches);
   }
+  for (const branch of branches) Object.freeze(branch);
   return { byPath, held, selectorsHeld, scopes, selection, splitUnder, tree, unset, auto, underAt: new Map() };
 }
 

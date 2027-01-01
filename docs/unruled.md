@@ -12669,3 +12669,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2647): When a scoped preference has no CSS value, its rule writes
   `initial` if a broader matching rule supplies the property. This lets `var()` use its fallback. The same rule
   applies to a formatter that returns `null` (prefs.css-defaults D11).
+
+## Preference snapshot ownership
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): Scope and tree containers returned by a preference store
+  are frozen, so assignments in strict mode throw. Values owned by the app stay as supplied. Returning a fresh
+  copy on every call would break the stable identity required by external-store subscribers (prefs.store-core D23).
