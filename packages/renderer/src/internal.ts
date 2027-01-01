@@ -4,4 +4,4 @@
  *
  * @packageDocumentation
  */
-export { imageNaturalSize, standInImageBitmap } from './images/imageCache';
+export { copyVectorRaster, imageNaturalSize, readImageForTransfer, standInImageBitmap } from './images/imageCache';

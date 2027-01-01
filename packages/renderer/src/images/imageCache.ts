@@ -216,6 +216,15 @@ function drawableBitmap(entry: Entry | undefined, side?: number): ImageBitmap | 
  *  {@link releaseImage}. Read it again each frame rather than keep it; work
  *  holding it across an `await` takes a {@link holdImageBitmaps} hold. */
 export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBitmap | undefined {
+  return readImage(src, drawnAt, true);
+}
+
+/** Load as needed and read the raw bitmap for a worker, without applying this realm's texture limit. */
+export function readImageForTransfer(src: string): ImageBitmap | undefined {
+  return readImage(src, undefined, false);
+}
+
+function readImage(src: string, drawnAt: ImageRasterSize | undefined, drawable: boolean): ImageBitmap | undefined {
   noteImageRead(src);
   if (mintedHere(src)) return namedBitmap(src);
   const entry = cache.get(src);
@@ -224,7 +233,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     entry.readAt = ++reads;
     if (entry.status === 'error') noteFailedRead(src, reads);
     else if (entry.failureReads) recordFailureRead(reads, entry.failureReads);
-    if (entry.vector) {
+    if (drawable && entry.vector) {
       const side = maxImageTextureSide();
       const size = drawnAt ?? (drawableBitmap(entry, side) ? undefined : entry.vector.natural);
       if (size) maybeReraster(src, entry, entry.vector, size, side);
@@ -232,7 +241,8 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     }
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
-  return drawableBitmap(cache.get(src));
+  const current = cache.get(src);
+  return drawable ? drawableBitmap(current) : current?.bitmap;
 }
 
 /**
@@ -271,11 +281,27 @@ export function imageNaturalSize(src: string): ImageRasterSize | undefined {
   return bitmap ? { width: bitmap.width, height: bitmap.height } : undefined;
 }
 
-/** The bitmap held for `src` now, read without starting a load or counting as a read toward what the budget
- *  drops last.
- *  @internal */
-export function heldImageBitmapFor(src: string): ImageBitmap | undefined {
-  return mintedHere(src) ? namedBitmap(src) : cache.get(src)?.bitmap;
+/** Copy an exact vector raster for a worker, without changing the page's raster or attempts. */
+export async function copyVectorRaster(src: string, size: ImageRasterSize): Promise<ImageBitmap> {
+  const entry = cache.get(src);
+  const vector = entry?.vector;
+  if (!vector) throw new Error(`weasel: no vector raster for ${src}`);
+  const held = entry.bitmap;
+  if (held?.width === size.width && held.height === size.height) return createImageBitmap(held);
+  const load = beginBitmapLoad();
+  try {
+    const bitmap = await vector.rasterize(size);
+    try {
+      if (bitmap.width !== size.width || bitmap.height !== size.height) {
+        throw new Error(`weasel: could not rasterize ${src} at ${size.width} × ${size.height}`);
+      }
+      return await createImageBitmap(bitmap);
+    } finally {
+      closeUnlessOwned(bitmap);
+    }
+  } finally {
+    load.settle();
+  }
 }
 
 /** A held bitmap for a renderer, without starting a load or recording a read. */

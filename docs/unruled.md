@@ -12576,3 +12576,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (the ruling's direction, scour fix 2643): sized and unsized vector image reads, patterns, and
   stand-ins share the texture side limit. The raster pixel budget governs replacement requests. A held raster
   can paint while a smaller replacement loads if it fits the texture side limit.
+- 2026-12-31 (the ruling's direction, scour fix 2643): the page serves sized worker SVG requests at their
+  exact dimensions, independently of its own renderer limits and raster attempts. A failed request returns an error.
