@@ -120,7 +120,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     rootTargetRef.current.dispatcher,
     ...(viewsRef.current?.targets() ?? []).map((t) => t.dispatcher),
   ], [rootTargetRef, viewsRef]);
-  const dispatchersChanged = useDispatchersChanged(allDispatchers, views?.subscribe);
+  const dispatchersChanged = useDispatchersChanged(allDispatchers, views);
   const requestRedrawRef = useLatest(requestRedraw);
   const mountedRef = useMountedRef();
   const cursorRef = useLatest({ painted: paintedCursor, sink: cursorSink });
@@ -308,7 +308,7 @@ function useDispatcherOption(given: Dispatcher | undefined): Dispatcher {
 /** A subscription to changes in the hook's dispatchers: the `dispatcher` option swapped, or a view's added or gone. */
 function useDispatchersChanged(
   dispatchers: () => Dispatcher[],
-  viewsChanged: ((listener: () => void) => () => void) | undefined,
+  views: UseGestureDispatcherOptions['views'],
 ): (listener: () => void) => () => void {
   const [changed] = useState(() => createEmitter());
   const announced = useRef<Dispatcher[]>([]);
@@ -320,7 +320,7 @@ function useDispatchersChanged(
     changed.emit();
   }, [dispatchers, changed]);
   useEffect(reconcile);
-  useEffect(() => viewsChanged?.(reconcile), [viewsChanged, reconcile]);
+  useEffect(() => views?.subscribe?.(reconcile), [views, reconcile]);
   return changed.subscribe;
 }
 

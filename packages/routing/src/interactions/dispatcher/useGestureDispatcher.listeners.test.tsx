@@ -8,9 +8,10 @@ import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
-function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarget }: {
+function Probe({ actionDef, enabled = true, views, keyboard, affordanceAt, classifyTarget }: {
   actionDef: Action;
   enabled?: boolean;
+  views?: Parameters<typeof useGestureDispatcher>[0]['views'];
   keyboard?: boolean;
   affordanceAt?: (p: { x: number; y: number }) => import('../actions/invoker').AffordanceHit | null;
   classifyTarget?: (p: { x: number; y: number }) => import('@weasel-js/gestures').BodyClassification;
@@ -24,6 +25,7 @@ function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarg
     actions: registry!,
     entriesById: new Map(),
     enabled,
+    views,
     ...(keyboard !== undefined ? { keyboard } : {}),
     affordanceAt,
     classifyTarget,
@@ -183,6 +185,29 @@ describe('useGestureDispatcher', () => {
       add.mockRestore();
       remove.mockRestore();
     }
+  });
+
+  it('subscribes to view changes on the registry object', () => {
+    const unsubscribe = vi.fn();
+    const subscribed = vi.fn();
+    const views = {
+      targets: () => [],
+      resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
+      subscribed,
+      subscribe(listener: () => void) {
+        this.subscribed(listener);
+        return unsubscribe;
+      },
+    };
+    const action: Action = {
+      id: 'demo.views',
+      label: 'Views',
+      invoker: { timing: 'immediate', run: () => {} },
+    };
+    const { unmount } = render(<Harness><Probe actionDef={action} views={views} /></Harness>);
+    expect(subscribed).toHaveBeenCalledOnce();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('unmount detaches listeners and cancels in-flight handles', () => {
