@@ -13,7 +13,7 @@ import type { SvgSceneDraft } from './unpack';
 const UNPAINTED = 'unpainted';
 const LAYERS = [{ id: 'drawn' }, { id: UNPAINTED, visible: false }];
 
-type DraftView = Scene<unknown, string, unknown> & { shapes: NodeShapes; derivedPathOf(id: NodeId): Path | null };
+type DraftView = Scene<unknown, string, unknown> & { shapes: NodeShapes; derivedPathOf(id: NodeId): Path | null | undefined };
 
 /** A node of the view, as the bounds readers and a path effect's derivation read one. */
 interface ViewNode {
@@ -65,7 +65,7 @@ function draftScene({ drafts, live }: SettledDrafts<unknown>, scene: object, pat
   const paths = new Map<string, Path | null>();
   const view = {
     nodes, layers: LAYERS, shapes: nodeShapesOf(scene), composition: IDENTITY_POSE_COMPOSITION, overrides: { read: () => undefined, ids: () => none, getGeneration: () => 0 }, roots: children.get(null) ?? none,
-    get: (id: string) => nodes.get(id), childrenOf: (id: string) => children.get(id) ?? none, derivedPathOf: (id: string) => paths.get(id) ?? null,
+    get: (id: string) => nodes.get(id), childrenOf: (id: string) => children.get(id) ?? none, derivedPathOf: (id: string) => paths.get(id),
   } as unknown as DraftView;
   // In draft order, a live effect's sources that are effects themselves are ahead of it.
   for (const n of nodes.values()) {

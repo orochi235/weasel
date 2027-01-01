@@ -37,7 +37,7 @@ export type { Dims, LayerDims } from '../core/layers/dims';
 export type { HeldModifiers } from '../core/modifierState';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { PlacedNode } from '../core/ops/cascade';
-export type { InsertArgs, InsertOp } from '../core/ops/create';
+export type { InsertArgs, InsertBatch, InsertOp } from '../core/ops/create';
 export { createHistory } from '../core/ops/createHistory';
 export type { CreateHistoryOptions } from '../core/ops/createHistory';
 export type { DeleteArgs } from '../core/ops/delete';
@@ -198,6 +198,7 @@ export { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM } from '../core/viewport/zoomBounds'
 export { clampShapeGenerator, isShapeGenerator, regenerateShape, settleShapeGenerator, shapeGeneratorOf, shapeGeneratorPath, withoutShapeGenerator } from '../domains/paths/shapeGenerator';
 export type { GeneratedShape, PolygonGenerator, ShapeGenerator, StarGenerator } from '../domains/paths/shapeGenerator';
 export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope';
+export { createSnapDetail } from '../domains/snap/detail';
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';

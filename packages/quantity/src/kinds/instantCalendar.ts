@@ -60,6 +60,23 @@ interface Span {
   holds(m: Month): boolean;
 }
 
+/** The closest year that ends in `typed` within the era, measured from the present day. */
+function dayInCentury(days: CalendarDays, era: string, typed: number): Day | undefined {
+  const now = days.dateOf(today())!;
+  if (now.era === era) {
+    const near = days.dayIn(era, nearestCentury(typed, now.year));
+    if (near !== undefined) return near;
+  }
+  const years = days.eraYears(era);
+  if (years === undefined) return undefined;
+  const [first, last] = years;
+  const lo = Math.min(first, last);
+  const hi = Math.max(first, last);
+  const near = nearestCentury(typed, now.era === era ? now.year : last);
+  const year = near + Math.max(Math.ceil((lo - near) / 100), Math.min(0, Math.floor((hi - near) / 100))) * 100;
+  return year >= lo && year <= hi ? days.dayIn(era, year) : undefined;
+}
+
 /** The years a text's days are looked for in: the one it shows, else those of `range`. Undefined where no day is in it. */
 function spanOf(
   days: CalendarDays, shown: Captured, origin: Day, o: CalendarDate, twoDigitYear: boolean, range: readonly [number, number],
@@ -69,7 +86,7 @@ function spanOf(
   const era = word === undefined ? o.era : days.eraNamed(word);
   if (era === undefined) return undefined;
   if (typed !== undefined) {
-    const anchor = days.dayIn(era, twoDigitYear ? nearestCentury(typed, days.dateOf(today())!.year) : typed);
+    const anchor = twoDigitYear ? dayInCentury(days, era, typed) : days.dayIn(era, typed);
     if (anchor === undefined) return undefined;
     const target = days.dateOf(anchor)!;
     return { anchor, dated: true, holds: (m) => sameYear(days.dateOf(m.first), target) };

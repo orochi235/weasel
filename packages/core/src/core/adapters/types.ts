@@ -1,3 +1,5 @@
+import type { InsertBatch } from '../ops/create';
+import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import type { ApplyOps } from '../applyOps';
 import type { NodeId } from '../scene/types';
 import type { ParallaxOptions } from '../viewport/parallax';
@@ -232,7 +234,9 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  and `invert()` forwards it, so an implementation that drops it makes
    *  undo of a delete restore the node at the top instead of where it was.
    *  Omit only for an unordered store. */
-  insertNode(node: TNode, index?: number): void;
+  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
+  /** Place a cascade as one edit, resolving sibling indexes in insertion order. */
+  insertNodes?(...args: Parameters<InsertBatch<TNode>>): void;
   /** Mutator wired by `setSelection` ops batched alongside paste. */
   setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */
@@ -263,6 +267,11 @@ export interface LayerEnumerableAdapter<TLayer extends string = string> {
  * top).
  */
 export interface OrderedAdapter {
+  /** Parent of a child, or null for a root or a flat store. */
+  getParent(id: string): string | null;
+  /** The child's paint layer, where sibling order is partitioned by layer. */
+  getNode?(id: string): { layer?: string } | undefined;
+
   /** Ordered children of `parentId` (or root siblings if null), in z-order:
    *  index 0 is bottom, last index is top. The same contract
    *  {@link MoveAdapter.getChildren} declares — one method, two readers. */

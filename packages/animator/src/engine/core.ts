@@ -35,6 +35,8 @@ export interface CoreHost {
 /** An animator apart from React: its table, clock, and codec, driven by the host's frames. */
 export interface AnimatorCore {
   api: Animator;
+  /** An id for a handle that a host refuses before registration. */
+  nextId(): number;
   /** Runs one frame at timestamp `t`. */
   tick(t: number): void;
   /** Runs one frame at time `t` of an outside clock, which may have gone back since the last:
@@ -151,6 +153,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
 
   return {
     api,
+    nextId: ids.next,
     // The animator's own frames only go forward, whichever way an outside clock last moved.
     tick(t) { checkFrame(t, 1); unshown.framed(); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, handoffs, clock, 1); frame.tick(t); },
     follow(t, rate, wall) {

@@ -31,40 +31,24 @@ export interface DeleteArgs<TNode extends { id: string }> {
    *  were there before the insert, such as a dependent that named the inserted node ahead of it. The delete throws,
    *  changing nothing, where one of them sits under a node that goes. */
   keep?: readonly string[];
+  /** The ids removed by the last apply. An empty list records a no-op. */
+  removed?: readonly string[];
+  /** The removal is the inverse of an insertion. */
+  undoInsert?: boolean;
   /** The registry keys of the captured nodes' functions, which JSON drops from the nodes themselves. Written by
    *  `apply`, where the adapter reads them. */
   fnKeys?: NodeFnKeys[];
 }
 
-/** Adapters whose `getNode` has answered for a node a delete captured. Such an adapter answers for what it holds, so
- *  its `null` for a node means the node is gone. */
-const answering = new WeakSet<object>();
-
-function answeredForCaptured(a: object): void {
-  answering.add(a);
-}
-
-/** Whether `a`'s `getNode` answering null means it holds no such node: it reads its cascade, or has answered for a
- *  node a delete captured. */
-function answersForWhatItHolds(a: DeleteAdapter<unknown>): boolean {
-  return a.getRemovalClosure !== undefined || answering.has(a);
-}
-
-/** Op: remove `node` and everything the adapter cascades with it; inverts to a
- *  re-insert of the whole set at its captured slots. On an adapter that answers
- *  for what it holds — one that reads its cascade (`getRemovalClosure`), or
- *  whose `getNode` has answered for a node a delete captured — and no longer
- *  holds the node, as when an earlier op's cascade took it, it removes nothing
- *  and undoes to nothing. With `roots`, it removes those instead of `node`. */
+/** Remove the live roots outside `keep` and capture the nodes undo needs to restore. */
 export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TNode>): Op {
   const { label } = args;
   let node = args.node;
   let slot: SiblingSlot = args.slot ? serialSlot(args.slot) : slotFromIndex(args.index);
   const keep = new Set(args.keep);
   const roots = args.roots ?? [node.id];
-  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.roots ? { roots: args.roots } : {}), ...(args.keep ? { keep: args.keep } : {}), ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}) };
+  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.removed ? { removed: args.removed } : {}), ...(args.undoInsert ? { undoInsert: true } : {}), ...(args.roots ? { roots: args.roots } : {}), ...(args.keep ? { keep: args.keep } : {}), ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}) };
   let captured: PlacedNode<TNode>[] = args.cascaded ?? [];
-  let gone = false;
   const self: Op = {
     name: 'delete',
     args: argsForSerial,
@@ -72,35 +56,39 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
     elideNoop: true,
     apply(adapter) {
       const a = adapter as DeleteAdapter<TNode>;
-      // A bare adapter's `getNode` may know nothing of a node it can remove,
-      // so its silence counts only once it has answered for one.
-      const going = answersForWhatItHolds(a) ? roots.filter((id) => a.getNode(id) != null) : roots;
-      gone = going.length === 0;
-      if (gone) return 'noop';
-      captured = captureCascade(a, going, keep);
-      if (captured.length > 0) answeredForCaptured(a);
-      argsForSerial.cascaded = captured;
-      const fnKeys = a.getFnKeys?.(captured.map((e) => e.node.id));
-      if (fnKeys?.length) argsForSerial.fnKeys = fnKeys;
-      else if (fnKeys) delete argsForSerial.fnKeys;
-      // Undo puts back what was removed, not the copy the op was built from.
-      const live = captured.find((e) => e.node.id === node.id)?.node;
-      if (live) {
-        node = live;
-        argsForSerial.node = live;
+      const going = roots.filter((id) => !keep.has(id) && a.getNode(id) != null);
+      if (going.length === 0) {
+        captured = argsForSerial.cascaded = [];
+        argsForSerial.removed = [];
+        delete argsForSerial.fnKeys;
+        return 'noop';
       }
-      const parentId = treeParent(a, node);
+      const snapshot = captureCascade(a, going, keep);
+      const fnKeys = a.getFnKeys?.(snapshot.map((e) => e.node.id));
+      // Undo puts back what was removed, not the copy the op was built from.
+      const live = snapshot.find((e) => e.node.id === node.id)?.node;
+      const parentId = treeParent(a, live ?? node);
       const observed = captureSlot(a, parentId, node.id);
+      removeKeeping(a, going, keep, args.undoInsert);
+      captured = argsForSerial.cascaded = snapshot.filter((entry) => a.getNode(entry.node.id) == null);
+      argsForSerial.removed = captured.map((entry) => entry.node.id);
+      if (fnKeys) {
+        const removed = new Set(argsForSerial.removed);
+        const removedKeys = fnKeys.filter((keys) => removed.has(keys.id));
+        if (removedKeys.length > 0) argsForSerial.fnKeys = removedKeys;
+        else delete argsForSerial.fnKeys;
+      }
+      if (live) node = argsForSerial.node = live;
       if (observed) {
         const capturedSlot: CapturedSiblingSlot =
           parentId === parentOf(node) ? observed : { ...observed, parentId };
         slot = argsForSerial.slot = capturedSlot;
       }
-      removeKeeping(a, going, keep);
+      if (captured.length === 0) return 'noop';
       return undefined;
     },
     invert() {
-      if (gone) return { label, apply: () => 'noop', invert: () => self };
+      if (argsForSerial.removed?.length === 0) return { label, apply: () => 'noop', invert: () => self };
       // `slot` places `node` where nothing was captured; every detach root
       // carries an anchor of its own in `captured`.
       return createInsertOp<TNode>({

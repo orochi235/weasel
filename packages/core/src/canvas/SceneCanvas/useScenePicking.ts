@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { asNodeId, type Scene } from 'core/scene/types';
 import { useLatest } from '@weasel-js/react';
@@ -87,7 +87,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   });
 
   // What this canvas drew each node as last frame: its scene layers write it, its picking reads it.
-  const [lodState] = useState(createLodState);
+  const lodState = useMemo(() => { void scene; return createLodState(); }, [scene]);
   useEffect(() => surfaceViewRegistry?.subscribe(() => {
     lodState.keepWithin?.(surfaceViewRegistry.list().map((r) => r.id));
   }), [surfaceViewRegistry, lodState]);

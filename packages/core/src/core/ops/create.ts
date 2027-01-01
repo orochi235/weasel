@@ -5,12 +5,20 @@ import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { placeOf, removalIds, removeKeeping, type CascadeAdapter, type PlacedNode } from './cascade';
 import { parentOf, resolveSlot, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 
+/** Insert captured nodes in order, resolving each index against the preceding writes. */
+export type InsertBatch<TNode> = (
+  entries: readonly PlacedNode<TNode>[],
+  siblingIndex: (id: string) => number | undefined,
+  fnKeys: (id: string) => NodeFnKeys | undefined,
+) => void;
+
 interface InsertAdapter<TNode> extends CascadeAdapter<TNode> {
+  insertNodes?: InsertBatch<TNode>;
   /** When `index` is supplied, insert at that position; an adapter that
    *  ignores the second arg falls back to its default placement (typically
    *  append-to-end). `fnKeys` names the functions of a node that went
    *  through JSON. */
-  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys): void;
+  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
 }
 
 /** Type alias for ops produced by `createInsertOp`. Carries no extra type info today;
@@ -35,6 +43,8 @@ export interface InsertArgs<TNode extends { id: string }> {
   cascaded?: PlacedNode<TNode>[];
   /** The ids the first apply inserted, leaving out entries it skipped as present. Written by `apply`. */
   inserted?: string[];
+  /** The ids inserted by the latest replay, when it differs from the first apply. */
+  lastInserted?: string[];
   /** The nodes already there that removing the inserted ones would now take, such as a dependent that named one ahead
    *  of it: what undo leaves. Written by `apply`. */
   kept?: string[];
@@ -54,9 +64,54 @@ function mergedFnKeys(known: readonly NodeFnKeys[] = [], observed: readonly Node
 }
 
 /** The nodes removing `inserted` would take besides them: those already there. */
-function takenBesides(a: InsertAdapter<unknown>, inserted: readonly string[]): string[] {
+function takenBesides(a: CascadeAdapter<unknown>, inserted: readonly string[]): string[] {
   const ours = new Set(inserted);
   return removalIds(a, inserted).filter((id) => !ours.has(id));
+}
+
+function insertOne<TNode>(
+  adapter: InsertAdapter<TNode>, node: TNode, index: number | undefined, fnKeys?: NodeFnKeys, parentId?: string | null,
+): void {
+  if (parentId !== undefined) adapter.insertNode(node, index, fnKeys, parentId);
+  else if (fnKeys) adapter.insertNode(node, index, fnKeys);
+  else adapter.insertNode(node, index);
+}
+
+function insertCascade<TNode extends { id: string }>(
+  adapter: InsertAdapter<TNode>, root: TNode, slot: CapturedSiblingSlot, cascaded: readonly PlacedNode<TNode>[],
+  replay: ReadonlySet<string> | undefined, fnKeys: (id: string) => NodeFnKeys | undefined,
+): string[] {
+  const pending = cascaded.filter((entry) => !replay || replay.has(entry.node.id));
+  if (pending.length === 0) return [];
+  const entries = new Map(cascaded.map((entry) => [entry.node.id, entry]));
+  const seedSlot = (entry: PlacedNode<TNode>) => entry.node.id === root.id && entry.before === undefined
+    && entry.next === undefined && entry.parentId === undefined;
+  const destination = (entry: PlacedNode<TNode>) => seedSlot(entry) ? slot.parentId : entry.parentId;
+  const indexOf = (entry: PlacedNode<TNode>) => seedSlot(entry)
+    ? resolveSlot(adapter.getChildren(slot.parentId === undefined ? parentOf(root) : slot.parentId), slot)
+    : placeOf(adapter, entry, entries);
+  if (adapter.insertNodes) {
+    const planned = [];
+    for (const entry of pending) {
+      if (adapter.getNode(entry.node.id)) continue;
+      const parentId = destination(entry);
+      planned.push(parentId === entry.parentId ? entry : { ...entry, parentId });
+    }
+    if (planned.length > 0) adapter.insertNodes(planned, (id) => indexOf(entries.get(id)!), fnKeys);
+    return planned.map((entry) => entry.node.id);
+  }
+  const inserted: string[] = [];
+  return writeWithRollback((onRollback) => {
+    onRollback(() => {
+      if (inserted.length > 0) removeKeeping(adapter, inserted, new Set(takenBesides(adapter, inserted)), true);
+    });
+    for (const entry of pending) {
+      if (adapter.getNode(entry.node.id)) continue;
+      insertOne(adapter, entry.node, indexOf(entry), fnKeys(entry.node.id), destination(entry));
+      inserted.push(entry.node.id);
+    }
+    return inserted;
+  });
 }
 
 /** Op: insert `node`, and the rest of `cascaded` with it; inverts to a delete
@@ -68,61 +123,44 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
     node, label, slot,
     ...(cascaded ? { cascaded } : {}),
     ...(args.inserted ? { inserted: args.inserted } : {}),
+    ...(args.lastInserted ? { lastInserted: args.lastInserted } : {}),
     ...(args.kept ? { kept: args.kept } : {}),
     ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}),
   };
   const op: InsertOp = {
     name: 'insert',
+    elideNoop: true,
     args: self,
     label,
     apply(adapter) {
       const a = adapter as InsertAdapter<TNode>;
-      const insert = (n: TNode, index: number | undefined): void => {
-        const fnKeys = self.fnKeys?.find((keys) => keys.id === n.id);
-        if (fnKeys) a.insertNode(n, index, fnKeys);
-        else a.insertNode(n, index);
-      };
-      const insertRoot = (): void => {
-        insert(node, resolveSlot(a.getChildren(slot.parentId === undefined ? parentOf(node) : slot.parentId), slot));
-      };
-      const inserted: string[] = [];
-      if (!cascaded || cascaded.length === 0) {
-        insertRoot();
-        inserted.push(node.id);
+      const fnOf = (id: string) => self.fnKeys?.find((keys) => keys.id === id);
+      const replay = self.inserted && new Set(self.inserted);
+      let inserted: string[];
+      if (cascaded && cascaded.length > 0) {
+        inserted = insertCascade(a, node, slot, cascaded, replay, fnOf);
+      } else if (!replay || (replay.has(node.id) && !a.getNode(node.id))) {
+        const parent = slot.parentId === undefined ? parentOf(node) : slot.parentId;
+        insertOne(a, node, resolveSlot(a.getChildren(parent), slot), fnOf(node.id), slot.parentId);
+        inserted = [node.id];
       } else {
-        writeWithRollback((onRollback) => {
-          // Takes back only what this apply inserted, leaving a node it skipped
-          // as present even where the adapter's removal would cascade to it.
-          onRollback(() => {
-            if (inserted.length > 0) removeKeeping(a, inserted, new Set(takenBesides(a, inserted)));
-          });
-          for (const entry of cascaded) {
-            if (a.getNode(entry.node.id)) continue;
-            // Its anchor stays through the removal, where `slot`'s can be a sibling that is not back yet.
-            if (entry.node.id === node.id && entry.before === undefined) insertRoot();
-            else insert(entry.node, placeOf(a, entry));
-            inserted.push(entry.node.id);
-          }
-        });
+        inserted = [];
       }
-      self.inserted = inserted;
-      if (inserted.length === 0) {
-        delete self.kept;
-        return 'noop';
-      }
-      const fnKeys = mergedFnKeys(self.fnKeys, a.getFnKeys?.(inserted) ?? []);
-      if (fnKeys.length > 0) self.fnKeys = fnKeys;
-      const kept = takenBesides(a, inserted);
+      const fnKeys = inserted.length === 0 ? self.fnKeys : mergedFnKeys(self.fnKeys, a.getFnKeys?.(inserted) ?? []);
+      const kept = inserted.length === 0 ? [] : takenBesides(a, inserted);
+      if (self.inserted === undefined) self.inserted = inserted;
+      else self.lastInserted = inserted;
+      if (fnKeys?.length) self.fnKeys = fnKeys;
       if (kept.length > 0) self.kept = kept;
       else delete self.kept;
-      return undefined;
+      return inserted.length === 0 ? 'noop' : undefined;
     },
     invert() {
-      const { inserted } = self;
+      const inserted = self.lastInserted ?? self.inserted;
       if (inserted?.length === 0) return { label, apply: () => 'noop', invert: () => op };
       const ours = inserted && new Set(inserted);
       return createDeleteOp({
-        node, label, slot,
+        node, label, slot, undoInsert: true,
         ...(cascaded ? { cascaded: ours ? cascaded.filter((e) => ours.has(e.node.id)) : cascaded } : {}),
         ...(inserted && (inserted.length > 1 || inserted[0] !== node.id) ? { roots: inserted } : {}),
         ...(self.kept ? { keep: self.kept } : {}),

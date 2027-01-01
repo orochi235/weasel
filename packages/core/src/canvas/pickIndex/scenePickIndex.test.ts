@@ -1,3 +1,4 @@
+import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 /**
  * The pick index rebuilds when anything it boxed from can have changed, and
  * not otherwise.
@@ -49,6 +50,36 @@ afterEach(() => {
   drops = [];
 });
 
+it('passes an absent path to an ordinary custom outline clip and an empty result to a derivation', () => {
+  const seen: Array<unknown> = [];
+  drops.push(registerNodeShape<{ custom?: boolean }, Box>({
+    id: 'test:container-outline', matches: (node) => node.data?.custom === true, paint: () => [],
+    silhouette: (_node, _pose, ctx) => {
+      seen.push(ctx?.derivedPath);
+      return ctx?.derivedPath === undefined ? rectPath(0, 0, 10, 10) : null;
+    },
+  }, { priority: 'high' }));
+  const scene = sceneWith({ x: 0, y: 0, width: 30, height: 30 }, { kind: 'group', clip: 'outline', data: { custom: true } });
+  const child = asNodeId('child');
+  scene.add({ id: child, parent: A, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 30, height: 30 }, data: null });
+  const group = scene.get(A)!;
+  const clip = sceneClipOf(scene);
+  expect(clip(group, group.pose)).toEqual(rectPath(0, 0, 10, 10));
+  expect(pick(scene, at(4, 4))).toContain(child);
+  expect(pick(scene, at(18, 18))).not.toContain(child);
+  expect(pick(scene, regionPick(rectRegion({ x: 16, y: 16, width: 2, height: 2 }), 'intersect', AUTO_POSE_DESCRIPTOR))).not.toContain(child);
+  expect(new Set(seen)).toEqual(new Set([undefined]));
+
+  const derivedId = scene.add({
+    kind: 'group', layer: 'main', pose: group.pose, clip: 'outline',
+    dependsOn: [child], derivePath: () => null, data: { custom: true },
+  });
+  const derived = scene.get(derivedId)!;
+  expect(scenePickSource(scene).derivedPathOf?.(derived as never)).toBeNull();
+  clip(derived, derived.pose);
+  expect(seen.at(-1)).toBeNull();
+});
+
 describe('a silhouette past the pose box', () => {
   // A block standing 20 off its footprint, its lid drawn up and to the right, as an oblique map draws a raised cell.
   const raised = (over: Record<string, unknown> = {}) => registerNodeShape<{ block: boolean }, Box>({
@@ -56,6 +87,17 @@ describe('a silhouette past the pose box', () => {
     silhouette: (_n, p) => ({ kind: 'rect', x: p.x, y: p.y - 20, width: p.width + 10, height: p.height + 20 }), ...over,
   });
   const block = (extra: Record<string, unknown> = {}) => sceneWith({ x: 0, y: 100, width: 40, height: 40 }, { data: { block: true }, ...extra });
+
+  it('keeps a painter with undeclared overflow pickable at an intermediate scale', () => {
+    drops.push(raised({
+      silhouetteKey: (_n: unknown, ctx?: { scale?: number }) => ctx?.scale === 3 ? 1 : 0,
+      silhouette: (_n: unknown, p: Box, ctx?: { scale?: number }) => rectPath(
+        p.x, p.y, ctx?.scale === 3 ? p.width + 100 : p.width, p.height,
+      ),
+    }));
+    const scene = block();
+    expect(pick(scene, pointPick(AUTO_POSE_DESCRIPTOR, 100, 110, { x: 3, y: 3 }))).toEqual(['a']);
+  });
 
   it('is picked where only the silhouette reaches, with no overflowBounds declared', () => {
     drops.push(raised());
@@ -105,6 +147,12 @@ describe('scenePickIndex freshness', () => {
     scene.overrides.commit();
     expect(pick(scene, at(310, 10))).toEqual(['a']);
     expect(pick(scene, at(10, 10))).toEqual([]);
+  });
+
+  it('boxes the stroke outside a flipped rectangle under a stretch', () => {
+    const pose = { x: 10, y: 0, width: -20, height: 20, transform: [2, 0, 0, 1] };
+    const scene = sceneWith(pose, { data: { stroke: { paint: { color: '#000' }, width: 10 } } });
+    expect(pick(scene, at(28, 10))).toEqual(['a']);
   });
 
   it('boxes the stroke a data override shows, as the full walk meets it', () => {

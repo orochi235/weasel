@@ -5,7 +5,9 @@ import type { PoseFrame } from '../transforms/poseFrame';
 import type { DrawnBoxes } from './drawnBoxes';
 import type { ImmediateParams } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
-import { reachedBy } from './selectionSubtree';
+import { rectFromPlane } from 'core/viewport/parallax';
+import { planeOf } from '../planes/planeInput';
+import { moveSources, reachedBy } from './selectionSubtree';
 
 /**
  * A world-space place a selection transform lines up against — what align
@@ -63,32 +65,32 @@ export function resolveSpatialReference(
  * writes it or what its pose derives from. False for any reference other than `{ node }`. Align and flip leave
  * out every item this catches.
  */
-export function movesKey(scene: AnyScene, ref: SpatialReference | unknown, item: string): boolean {
+export function movesKey(
+  scene: AnyScene, ref: SpatialReference | unknown, item: string, expand: typeof moveSources = moveSources,
+): boolean {
   if (typeof ref !== 'object' || ref === null || !('node' in ref)) return false;
   const key = (ref as { node: NodeId }).node;
   if (scene.get(key) === undefined) return false;
   if (item === key) return true;
-  const reached = reachedBy(scene, item);
+  const reached = reachedBy(scene, item, expand);
   return reached.has(key) || [...drawnFrom(scene, key)].some((id) => id === item || reached.has(id));
 }
 
-/** Every node whose pose `key`'s drawing reads: what its pose or its path derives from, and what those poses derive
- *  from in turn. A connector drawn between two endpoints reads both, though its own pose derives from neither. */
+/** Every node whose pose or path the key reads through its derivation chain. */
 function drawnFrom(scene: AnyScene, key: NodeId): Set<string> {
   const out = new Set<string>();
-  const visit = (id: string, isKey: boolean): void => {
+  const visit = (id: string): void => {
     const node = scene.get(id as NodeId);
     if (node === undefined) return;
-    // The key's drawing reads its sources whether they shape its pose or its path; a source's own path is not read.
-    if (node.derivePose === undefined && !(isKey && node.derivePath !== undefined)) return;
+    if (node.derivePose === undefined && node.derivePath === undefined) return;
     const deps = node.dependsOn === 'children' ? scene.childrenOf(id as NodeId) : node.dependsOn ?? [];
     for (const dep of deps) {
       if (out.has(dep)) continue;
       out.add(dep);
-      visit(dep, false);
+      visit(dep);
     }
   };
-  visit(key, true);
+  visit(key);
   return out;
 }
 
@@ -100,6 +102,7 @@ export function actionReferenceSources(
   scene: Scene<unknown, string, unknown>,
   frame: PoseFrame<unknown>,
   boxes: DrawnBoxes,
+  view?: unknown,
 ): SpatialReferenceSources {
   return {
     pointer: () => {
@@ -108,8 +111,12 @@ export function actionReferenceSources(
       const p = pointer?.get();
       return p ? p.world : null;
     },
-    nodeBounds: (id) => (scene.get(id) === undefined
-      ? null
-      : boxes.aabb(id, frame.world(id))),
+    nodeBounds: (id) => {
+      const node = scene.get(id);
+      if (node === undefined) return null;
+      const box = boxes.aabb(id, frame.world(id));
+      const plane = planeOf(view, node.layer, scene.layers);
+      return plane ? rectFromPlane(plane, box) : box;
+    },
   };
 }

@@ -16,6 +16,7 @@ import { effectivePose } from 'core/scene/posing/effectivePose';
 import { indexedCandidates, indexedCopies } from '../pickIndex/scenePickIndex';
 import { overOfRecord, overPaintsMeeting } from './overPaintReads';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { sceneParentsOf, sceneShownPathOf } from './scenePickReads';
 import { flagsAsShown, nodeAsShown, nodesAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
 
@@ -99,7 +100,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     if ((node as { dependsOn?: unknown }).dependsOn === undefined) return painted;
     if (!unoverridden && scene.overrides.read(node.id as NodeId)?.path !== undefined) return painted;
     // One that derives only its pose, or no path this time, is drawn at its painted pose.
-    if (derivedPathOf(node, painted) === null) return painted;
+    if (derivedPathOf(node, painted) == null) return painted;
     return derivedFramePose(painted, effectivePose(scene, node as never));
   };
 
@@ -108,8 +109,8 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     ? pathsPosedBy(scene, paintedOf)
     // With no override carrying a path, only a node that derives one shows a computed path.
     : unoverridden
-      ? (node: PickCandidate<TPose>, pose?: TPose): Path | null =>
-        ((node as { dependsOn?: unknown }).dependsOn === undefined ? null : shownPathOf(node, pose))
+      ? (node: PickCandidate<TPose>, pose?: TPose): Path | null | undefined =>
+        (derivesPath(node as never) ? shownPathOf(node, pose) : undefined)
       : shownPathOf;
 
   const planeOf = opts.camera ? createLayerPlaneLookup(scene.layers, opts.camera) : null;
@@ -161,16 +162,16 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
 function pathsPosedBy<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   paintedOf: (node: PickCandidate<TPose>) => TPose,
-): (node: PickCandidate<TPose>) => Path | null {
+): (node: PickCandidate<TPose>) => Path | null | undefined {
   const shownPathOf = sceneShownPathOf(scene);
-  const overridePathOf = (node: PickCandidate<TPose>): Path | null =>
-    (scene.overrides?.read(node.id as NodeId)?.path === undefined ? null : shownPathOf(node, paintedOf(node)));
+  const overridePathOf = (node: PickCandidate<TPose>): Path | null | undefined =>
+    (scene.overrides?.read(node.id as NodeId)?.path === undefined ? undefined : shownPathOf(node, paintedOf(node)));
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   // The scene's own dependencies, posed by `paintedOf`, so one adapter answers every field a derivation reads.
   const { lookup: depOf, slot } = sceneDepLookupAt(scene, paintedOf as unknown as (node: Node<TData, TLayer, TPose>) => TPose);
   return (node) => {
     const n = node as unknown as Node<TData, TLayer, TPose>;
-    return overridePathOf(node) ?? (n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, slot, scene));
+    return overridePathOf(node) ?? (derivesPath(n) ? resolveDerivedPath(n, depOf, childrenOf, slot, scene) : undefined);
   };
 }
 

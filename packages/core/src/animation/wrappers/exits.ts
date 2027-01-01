@@ -11,7 +11,7 @@ export interface Exits<TPose> {
   /** Show node `id` out to `exitTo` of its pose, then remove it. Nothing for a node already leaving. `home` is the
    *  node's own pose where the adapter holds a passing one; without it, the adapter's. The removal leaves `keep`,
    *  for an adapter with `removeNodes`. */
-  start(id: string, exitTo: (current: TPose) => TPose, home?: { readonly final: TPose }, keep?: readonly string[]): void;
+  start(id: string, exitTo: (current: TPose) => TPose, home?: { readonly final: TPose }, keep?: readonly string[], undoInsert?: boolean): void;
   /** End `id`'s exit, if one is running, and remove the node now. */
   hasten(id: string): void;
   /** The leaving node whose removal will take `id`: `id` itself while it is leaving, or a node leaving with it in
@@ -89,7 +89,7 @@ export function createExits<TNode extends { id: string }, TPose>(
   const leaving = new Map<string, ExitShow<TPose>>();
 
   /** An exit that has yet to show anything. `restore` puts the node's own pose back for its removal. */
-  function open(id: string, to: TPose, ms: number, keep: readonly string[], restore: () => void): ExitShow<TPose> {
+  function open(id: string, to: TPose, ms: number, keep: readonly string[], restore: () => void, undoInsert: boolean): ExitShow<TPose> {
     const taken = takenBy(adapter as CascadeReads, id, keep);
     const alive = lifetimeOf(adapter, id);
     const stops: (() => void)[] = [];
@@ -116,7 +116,8 @@ export function createExits<TNode extends { id: string }, TPose>(
         show.drop();
         if (!here) return;
         restore();
-        if (keep.length > 0 && adapter.removeNodes) adapter.removeNodes([id], keep);
+        if (undoInsert && adapter.removeNodes) adapter.removeNodes([id], keep, true);
+        else if (keep.length > 0 && adapter.removeNodes) adapter.removeNodes([id], keep);
         else adapter.removeNode(id);
       },
     };
@@ -124,7 +125,7 @@ export function createExits<TNode extends { id: string }, TPose>(
   }
 
   return {
-    start(id, exitTo, home, keep = []) {
+    start(id, exitTo, home, keep = [], undoInsert = false) {
       const running = leaving.get(id);
       if (running?.alive()) return;
       running?.drop();
@@ -140,8 +141,8 @@ export function createExits<TNode extends { id: string }, TPose>(
         }
         target.stop({ commit: false });
         // At rest a commit shows itself at once, which puts the pose back in a store that held the one on screen.
-        target.commit(target.committed());
-      });
+        if (!undoInsert) target.commit(target.committed());
+      }, undoInsert);
       leaving.set(id, show);
       try {
         if (target) holdExit(animator, target, opts, show);

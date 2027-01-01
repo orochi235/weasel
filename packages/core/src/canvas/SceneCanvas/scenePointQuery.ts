@@ -28,6 +28,7 @@ export function scenePointQuery<TPose>(
     return {
       scale,
       hits: (n, pose, derived, inherited, shapes) => {
+        if (derived === null) return false;
         // The pre-filter has to be at least as generous as the refinement
         // that follows it, or it rejects points the refinement would have
         // claimed. A stroke reaches past the pose box by `outset` — a whole

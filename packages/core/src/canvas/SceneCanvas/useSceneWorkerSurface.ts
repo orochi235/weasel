@@ -3,7 +3,8 @@
  * its frames read of the scene canvas — the scene, `alphaFor`, the scene slot's `cull` and `lod`,
  * the clock.
  */
-import { useImperativeHandle, useMemo, type Ref } from 'react';
+import { useImperativeHandle, useLayoutEffect, useMemo, type Ref } from 'react';
+import type { SelectionApi } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import type { Scene } from 'core/scene/types';
 import { isCustomEntry } from '../layers/layerSlots';
@@ -21,6 +22,7 @@ export function workerInputs(args: {
   sceneSlot: unknown;
   clock: FollowedClock | undefined;
   previewIds: () => Iterable<string> | null;
+  selection?: SelectionApi;
   /** `<SceneCanvas tiles>`, laid over the slot's own, and `tileBudget`. */
   tiles?: Readonly<Record<string, WorkerTileOptions | undefined>> | undefined;
   tileBudget?: TileBudgetOptions | undefined;
@@ -31,6 +33,7 @@ export function workerInputs(args: {
   const cull = slot?.cull;
   return {
     scene,
+    ...(args.selection ? { selected: args.selection.get() } : {}),
     alphaFor: hidden.size > 0 || alphaFor ? (id: string) => (hidden.has(id) ? 0 : (alphaFor?.(id) ?? 1)) : undefined,
     // What a color sample reads a hidden node at: the frame that hid it says so, so a sample between a drop and the
     // next frame still finds it.
@@ -65,9 +68,10 @@ interface WorkerSurfaceProps {
  */
 export function useSceneWorkerSurface(
   props: WorkerSurfaceProps, scene: Scene<unknown, string, unknown>, previewIds: () => Iterable<string> | null,
-  sceneSlot: unknown, lodRef?: Ref<WorkerLod>,
+  sceneSlot: unknown, lodRef?: Ref<WorkerLod>, selection?: SelectionApi,
+  canvasApiRef?: { current: { requestRedraw(): void } | null },
 ): CanvasWorkerSurface | undefined {
-  const args = { worker: props.worker, clock: props.clock, alphaFor: props.alphaFor, sceneSlot, scene, previewIds, tiles: props.tiles as Readonly<Record<string, WorkerTileOptions>> | undefined, tileBudget: props.tileBudget };
+  const args = { worker: props.worker, clock: props.clock, alphaFor: props.alphaFor, sceneSlot, scene, previewIds, ...(selection ? { selection } : {}), tiles: props.tiles as Readonly<Record<string, WorkerTileOptions>> | undefined, tileBudget: props.tileBudget };
   const latest = useLatest(args);
   const on = args.worker !== undefined;
   // A pre-built scene layer is the page's, and an empty slot has nothing to paint.
@@ -76,10 +80,15 @@ export function useSceneWorkerSurface(
   const painting = on && !pageBuilt, { dpr } = props;
   const options = (args.sceneSlot as { lod?: LodOptions } | null | undefined)?.lod;
   useImperativeHandle(lodRef, () => (painting ? { options, dpr } : null) as WorkerLod, [painting, options, dpr]);
-  return useMemo<CanvasWorkerSurface | undefined>(() => (painting ? {
+  const surface = useMemo<CanvasWorkerSurface | undefined>(() => (painting ? {
     start: () => latest.current.worker!(),
-    paints: isSceneLayer,
+    paints: (id) => isSceneLayer(id, latest.current.scene.layers),
     inputs: () => workerInputs(latest.current),
     ...(timeout !== undefined ? { timeout } : {}),
   } : undefined), [painting, latest, timeout]);
+  const selected = selection?.current;
+  useLayoutEffect(() => {
+    if (surface) canvasApiRef?.current?.requestRedraw();
+  }, [surface, canvasApiRef, selected]);
+  return surface;
 }

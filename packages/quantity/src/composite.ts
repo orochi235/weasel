@@ -1,10 +1,8 @@
-import { catalogUnit, type CatalogUnit } from './catalog';
 import { textOf, type Part } from './kind';
-import { displayKindOf, partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
+import { partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
 import { toneOf } from './tones';
-import { amount, displayOf, tag, unitOf, type Display, type Quantity } from './quantity';
+import { amount, displayOf, unitOf, type Display, type Quantity } from './quantity';
 import { LEADING_MINUS, withoutBidiMarks } from './number';
-import type { Unit } from './units';
 
 /** Options for presenting a range. */
 export interface RangeOptions extends PresentOptions {
@@ -40,24 +38,23 @@ function measureTail(parts: readonly Part[]): Part[] {
   return tail.some((p) => MEASURE.has(p.type)) ? tail : [];
 }
 
-/**
- * The unit a value's text takes from its display, or from its tag where the text writes it, as the catalog's entry
- * where the catalog knows it. A kind that scales by its tag writes units of its own, and one like `percent` ignores it.
- */
-function shownUnit(q: Quantity, tail: string, fallback?: Display, options?: PresentOptions): CatalogUnit | Unit | undefined {
-  const display = displayOf(q, fallback);
-  const own = display?.unit;
-  const tagged = unitOf(q);
-  const writesTag = (): boolean => tagged !== undefined && displayKindOf(display).untaggedUnit === undefined
-    && textOf(measureTail(partsOf(tag(amount(q), display), undefined, options))) !== tail;
-  const name = typeof own === 'string' ? own : writesTag() ? tagged : undefined;
-  return name === undefined ? undefined : catalogUnit(name) ?? name;
-}
+const measureOf = (part: Part): string | undefined => part.type === 'percentSign' ? 'percent' : part.unit;
 
-/** Whether two values, both closing on `tail`, measure the same thing, so writing it once loses nothing. */
-function sameMeasure(from: Quantity, to: Quantity, tail: string, fallback?: Display, options?: PresentOptions): boolean {
-  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind
-    && shownUnit(from, tail, fallback, options) === shownUnit(to, tail, fallback, options);
+function sameMeasure(a: readonly Part[], b: readonly Part[], from: Quantity, to: Quantity, fallback?: Display): boolean {
+  const first = a.filter((part) => !isBlank(part));
+  const second = b.filter((part) => !isBlank(part));
+  if (first.length !== second.length) return false;
+  let needsDisplay = false;
+  for (const [i, part] of first.entries()) {
+    const other = second[i]!;
+    const unit = measureOf(part);
+    if (unit !== measureOf(other) || withoutBidiMarks(part.value).trim() !== withoutBidiMarks(other.value).trim()) return false;
+    if (unit === undefined) needsDisplay = true;
+  }
+  if (!needsDisplay) return true;
+  const left = displayOf(from, fallback);
+  const right = displayOf(to, fallback);
+  return left?.kind === right?.kind && left?.unit === right?.unit && unitOf(from) === unitOf(to);
 }
 
 /** Each end's own parts, with a measure both ends close on left off the first. */
@@ -65,8 +62,7 @@ function rangeEnds(from: Quantity, to: Quantity, fallback?: Display, options?: P
   const a = partsOf(from, fallback, options);
   const b = partsOf(to, fallback, options);
   const tail = measureTail(a);
-  const text = textOf(tail);
-  const shared = tail.length > 0 && text === textOf(measureTail(b)) && sameMeasure(from, to, text, fallback, options);
+  const shared = tail.length > 0 && sameMeasure(tail, measureTail(b), from, to, fallback);
   return [shared ? a.slice(0, a.length - tail.length) : a, b];
 }
 

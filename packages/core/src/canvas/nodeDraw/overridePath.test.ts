@@ -54,10 +54,10 @@ describe('a pose override path', () => {
   it('is the path the scene answers for the node', () => {
     const { scene, id, plain } = makeScene();
     const pathOf = sceneDerivedPathOf(scene);
-    expect(pathOf(scene.get(id)!)).toBeNull();
+    expect(pathOf(scene.get(id)!)).toBeUndefined();
     scene.overrides.set(id, { pose: BENT_POSE, path: BENT });
     expect(pathOf(scene.get(id)!)).toBe(BENT);
-    expect(pathOf(scene.get(plain)!)).toBeNull();
+    expect(pathOf(scene.get(plain)!)).toBeUndefined();
   });
 
   it('reaches the painter, and a node without one keeps the caller\'s ctx', () => {

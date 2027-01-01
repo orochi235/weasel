@@ -1,6 +1,6 @@
 import type { Display } from './quantity';
 import type { Unit } from './units';
-import { intlPartText, LEADING_MINUS, numberTextIn, parseNumberIn, signed, unsignedZero } from './number';
+import { intlPartText, LEADING_MINUS, numberTextIn, parseNumberIn, signed, unsignedZero, withoutBidiMarks } from './number';
 
 export { signed };
 
@@ -12,6 +12,8 @@ export { signed };
 export interface Part {
   type: string;
   value: string;
+  /** The canonical catalog name or raw unit name represented by a unit part. */
+  unit?: string;
 }
 
 /** What formatting and parsing need beyond the value and its display. */
@@ -115,11 +117,14 @@ export function intlParts(value: number, locale: string, options: Intl.NumberFor
   const out: Part[] = [];
   const nf = new Intl.NumberFormat(locale, options);
   const shown = value <= 0 && nf.format(value) === nf.format(-0) ? 0 : value;
-  for (const p of nf.formatToParts(shown)) {
+  const parts = nf.formatToParts(shown);
+  for (const [i, p] of parts.entries()) {
     const type = DIGIT_RUNS.has(p.type) ? 'number' : p.type;
     const v = intlPartText(p);
     const last = out[out.length - 1];
-    if (type === 'number' && last?.type === 'number') last.value += v;
+    const joinsNumber = type === 'number' || (type === 'literal' && last?.type === 'number'
+      && DIGIT_RUNS.has(parts[i + 1]?.type ?? '') && withoutBidiMarks(v) === '');
+    if (joinsNumber && last?.type === 'number') last.value += v;
     else out.push({ type, value: v });
   }
   return out;

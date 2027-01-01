@@ -50,7 +50,11 @@ export function registerPaintStandIn(scene: object, within: Element, keep: KeepP
 /** The stand-ins over a canvas of `scene` at `el`, by the node each shows. */
 export function paintStandInsOver(el: Element, scene: object): ReadonlyMap<string, KeepPaint> {
   const out = new Map<string, KeepPaint>();
-  for (const e of entries) if (e.shown !== null && e.scene === scene && e.within.contains(el)) out.set(e.shown, e.keep);
+  for (const e of entries) {
+    if (e.shown === null || e.scene !== scene || !e.within.contains(el)) continue;
+    const previous = out.get(e.shown);
+    out.set(e.shown, previous ? (commands) => e.keep(previous(commands)) : e.keep);
+  }
   return out;
 }
 

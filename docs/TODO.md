@@ -1189,3 +1189,5 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 - **(P1) [agent]** Load failure: `packages/animator/src/loop.passes.test.ts > a loop whose passes skip themselves at once > runs a long run of them without nesting a call per pass` failed in 3 runs and passed alone each time (992fdcfb9, 71d11d907, e7533edb5). Owner: animator. Close when it passes in five full runs in a row on a loaded node.
 
 - **(P1) [agent]** Load failure: `packages/animator/src/loop.passes.test.ts` failed in 3 runs and passed alone each time (992fdcfb9, e7533edb5, 6936c45f5). Owner: animator. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `apps/site/demos/__tests__/ResampleLabDemo.test.tsx > ResampleLabDemo > runs Resample from its button, then reruns it in place from the last-operation panel` failed in 3 runs and passed alone each time (e16431592, c970a1381, 7664f3529). Owner: site. Close when it passes in five full runs in a row on a loaded node.

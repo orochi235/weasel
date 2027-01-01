@@ -116,6 +116,27 @@ describe('presentRange', () => {
     expect(presentRange(tag(2, unit(), 'nodes'), tag(5, unit('nodes'))).text).toBe('2–5nodes');
   });
 
+  it('shares matching units across display kinds and keeps the final spacing', () => {
+    expect(presentRange(tag(2000, bytes()), tag(5, unit('kB', { space: true }))).text).toBe('2–5 kB');
+    expect(presentRange(tag(2, unit('ft', { space: true })), tag(5, unit('ft'))).text).toBe('2–5ft');
+  });
+
+  it('passes the original tag to formatters that require it', ({ onTestFinished }) => {
+    const display = { kind: 'calibrated' };
+    onTestFinished(registerDisplayKind({
+      ...display,
+      format: (value, _display, { unit }) => {
+        if (unit === undefined) throw new Error('Calibration requires a unit');
+        return [{ type: 'number', value: String(value) }, { type: 'unit', value: 'm' }];
+      },
+    }));
+    const start = tag(2, display, 'm');
+    const end = tag(5, display, 'm');
+    expect(presentRange(start, end).text).toBe('2–5m');
+    expect(textOf(rangeParts(start, end))).toBe('2–5m');
+    expect(presentRange(start, tag(5, display, 'min')).text).toBe('2m–5m');
+  });
+
   it('keeps a closing delimiter after a shared unit on both ends', () => {
     const release = registerDisplayKind({
       kind: 'parenthesized',

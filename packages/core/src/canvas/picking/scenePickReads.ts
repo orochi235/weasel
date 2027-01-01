@@ -3,7 +3,7 @@
 import type { Path } from '@weasel-js/geom';
 import { asNodeId, type Node, type Scene } from 'core/scene/types';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
-import { sceneDerivedPathOf, showsComputedPath } from '../nodeDraw/derivedPath';
+import { sceneDerivedPathOf } from '../nodeDraw/derivedPath';
 import type { PickCandidate } from './pickWalk';
 
 /** Shared, never mutated: most scenes are flat and every node returns it. */
@@ -36,10 +36,10 @@ export function sceneParentsOf<TData, TLayer extends string, TPose>(
  *  path or the one it derives, at the poses the scene paints its dependencies. */
 export function sceneShownPathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-): (node: PickCandidate<TPose>, pose?: TPose) => Path | null {
+): (node: PickCandidate<TPose>, pose?: TPose) => Path | null | undefined {
   const derived = sceneDerivedPathOf(scene);
   return (node, pose) => {
     const n = node as unknown as Node<TData, TLayer, TPose>;
-    return showsComputedPath(scene, n) ? derived(n, pose) : null;
+    return derived(n, pose);
   };
 }

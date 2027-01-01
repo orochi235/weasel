@@ -101,15 +101,18 @@ export function strokeOutsetPerAxis(stroke: Stroke | null, ctx: NodeInkCtx | und
  *  cannot see an override: `cmds` comes back as-is when nothing changes, and
  *  otherwise as a copy, since a memoized list is not ours to edit. Colors whose
  *  length does not match the path's anchors are dropped. */
-export function withAnimatedVertexColors(cmds: DrawCommand[], ctx: NodePaintCtx | undefined): DrawCommand[] {
+export function withAnimatedVertexColors(
+  cmds: DrawCommand[], ctx: NodePaintCtx | undefined, resolveFill = true, resolveStroke = true,
+): DrawCommand[] {
   const resolve = ctx?.vertexColors;
   const body = cmds[0];
   if (resolve === undefined || body?.kind !== 'path') return cmds;
   const expected = 4 * countPathAnchors(body.path);
   const paint = body.fill?.paint;
-  const fill = paint !== undefined ? pathColorsOrBase(resolve('fill', body.vertexColors), expected, body.vertexColors) : undefined;
+  const fill = resolveFill && paint !== undefined
+    ? pathColorsOrBase(resolve('fill', body.vertexColors), expected, body.vertexColors) : body.vertexColors;
   const baseStroke = body.stroke?.vertexColors;
-  const stroke = body.stroke ? pathColorsOrBase(resolve('stroke', baseStroke), expected, baseStroke) : undefined;
+  const stroke = resolveStroke && body.stroke ? pathColorsOrBase(resolve('stroke', baseStroke), expected, baseStroke) : baseStroke;
   const fillChanged = paint !== undefined && fill !== body.vertexColors;
   const strokeChanged = stroke !== baseStroke;
   if (!fillChanged && !strokeChanged) return cmds;

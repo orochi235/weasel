@@ -3,6 +3,7 @@
  * a render worker, sent each frame's time by the page, or any loop outside a component.
  */
 import { createColorOverrideRegistry } from './colorRegistry';
+import { guardStarts } from './engine/guardStarts';
 import { createAnimatorCore } from './engine/core';
 import { tearDown } from './teardown';
 import { createTrimOverrideRegistry } from './trimRegistry';
@@ -33,7 +34,7 @@ export interface HostedAnimator {
   resumed(): void;
   /** Cancel everything and clear the paint overrides. A frame after this does nothing, and an
    *  animation started after it, or by a cancel it reports, is canceled at the next microtask,
-   *  when the paint overrides are cleared again. */
+   *  when the paint overrides are cleared again. Starts during that cleanup return ended handles. */
   dispose(): void;
 }
 
@@ -41,17 +42,17 @@ export interface HostedAnimator {
 export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
   let disposed = false;
   let sweeping = false;
-  // No frame comes after dispose to retire what starts then, so it is canceled at the next
-  // microtask, and what it and dispose's own cancels left painted is cleared once they have
-  // stopped. What that cancel starts in turn is left: an observer restarting on every cancel
-  // would otherwise sweep forever.
+  let cancelingSweep = false;
+  // The cleanup refuses starts from its cancellation callbacks so a restarting observer cannot keep it alive.
   const sweep = (): void => {
     if (sweeping) return;
     sweeping = true;
     queueMicrotask(() => {
+      cancelingSweep = true;
       try {
         tearDown({ cancelAll: () => { if (core.api.isActive()) core.api.cancelAll(); } }, colorOverrides, trimOverrides);
       } finally {
+        cancelingSweep = false;
         sweeping = false;
       }
     });
@@ -67,7 +68,7 @@ export function createHostedAnimator(host: AnimatorHost): HostedAnimator {
     trimOverrides,
   });
   return {
-    animator: core.api,
+    animator: guardStarts(core.api, () => cancelingSweep, core.nextId),
     tick: (t) => { if (!disposed) core.tick(t); },
     follow: (t, rate) => { if (!disposed) core.follow(t, rate); },
     suspended: () => core.suspended(),

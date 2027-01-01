@@ -25,7 +25,7 @@ function previewed() {
   return { scene, id, stored, shown: nodeAsShown(scene.overrides, stored) };
 }
 
-const leftOf = (path: Path | null): number => boundsOfPath(path!).x;
+const leftOf = (path: Path | null | undefined): number => boundsOfPath(path!).x;
 
 describe('a derived path while its node previews data', () => {
   it('is the shown one, whether handed the stored node or the shown one', () => {
@@ -33,7 +33,7 @@ describe('a derived path while its node previews data', () => {
     const pathOf = sceneDerivedPathOf(scene);
     expect(leftOf(pathOf(shown))).toBe(150);
     expect(leftOf(pathOf(stored))).toBe(150);
-    expect(leftOf(drawnBoundsScene(scene).derivedPathOf!(id, stored.pose) as Path | null)).toBe(150);
+    expect(leftOf(drawnBoundsScene(scene).derivedPathOf!(id, stored.pose))).toBe(150);
   });
 
   it('is the stored one in the document reading, whichever it is handed', () => {

@@ -41,7 +41,7 @@ slice it uses, so a hand-written adapter implements only the slices its features
 | `InsertAdapter<TNode>` | Insert, and editing's `useClipboardOps` | `getNode`, `getParent`, `getChildren`, `insertNode`, `getSelection`, `setSelection` | `commitInsert`, `commitPaste`, `snapshotSelection`, `getPasteOffset`, `pasteRunOwner`, `applyOps` |
 | `AreaSelectAdapter` | Area selection over a bare adapter | None | `hitTestArea`, `getSelection`, `setSelection`, `applyOps` |
 | `LassoSelectAdapter` | Lasso selection; extends `AreaSelectAdapter` | None | `hitTestLasso` |
-| `OrderedAdapter` | The reorder ops | `getChildren`, `setChildOrder` | |
+| `OrderedAdapter` | The reorder ops | `getParent`, `getChildren`, `setChildOrder` | `getNode` for layered ordering |
 | `LayerEnumerableAdapter<TLayer>` | The scene slot, and a pick reading parallax planes | None | `getLayers`, `subscribeLayers` |
 
 ### `MoveAdapter`
@@ -62,7 +62,8 @@ and wraps each in an insert op.
 
 | Member | Meaning |
 |---|---|
-| `insertNode(node, index?)` | What an insert op writes through. `index` is the node's place among its siblings. A delete op captures it and its inverse passes it back, so an implementation that drops it restores an undone delete at the top. Omit it only for an unordered store. |
+| `insertNode(node, index?, fnKeys?, parentId?)` | What an insert op writes through. `index` is the node's place among its siblings. A delete op captures it and its inverse passes it back, so an implementation that drops it restores an undone delete at the top. Omit it only for an unordered store. `fnKeys` identifies registered functions to restore. When supplied, `parentId` is the tree destination, including `null` for the root list. |
+| `insertNodes(entries, siblingIndex, fnKeys)` | Optional atomic insert for a captured branch. Read each entry’s sibling index and function keys by ID as it is placed. Check the layer and parent locks already in place before the edit. |
 | `commitInsert(bounds)` | Makes a node from a drag's bounds, or answers `null` to abort. |
 | `snapshotSelection(ids)` | The selection as a `ClipboardSnapshot`. Needed for copy, cut, and clone. |
 | `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. `clipboard` is the copy as it was taken; `offset` is the steps the run of pastes of it has taken, and `ctx.dropPoint`, when present, where it lands instead. |
@@ -102,6 +103,9 @@ which the canvas builds from the scene and the selection, so implementing them n
 nor changes what it picks.
 
 ### Order and layers
+
+`OrderedAdapter.getParent(id)` supplies the child list to reorder. Flat stores return `null`. If `getNode` supplies a
+layer, reorder works within that layer.
 
 `OrderedAdapter.setChildOrder(parentId, ids)` rewrites the order of a parent's children. Its `ids` must be the
 existing children: it reorders and never adds or removes.

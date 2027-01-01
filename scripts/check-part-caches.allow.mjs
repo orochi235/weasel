@@ -67,6 +67,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/kernel3d/src/picking/pickIndex.ts', 'replaced whenever the version, overrides or bounds change'],
   ['packages/path-tools/src/constraints/constraintsExtension.ts', 'replaced when the key it is computed from changes'],
   ['packages/path-tools/src/warp/pathWarp.ts', 'replaced by a second set with a result computed elsewhere'],
+  ['packages/quantity/src/catalog.ts', 'the entry turns on the unit registry version and is replaced when it moves'],
   ['packages/prefs/src/lateLocks.ts', 'set to what a lock record was written with, before its storage was read, and read without being made'],
   ['packages/routing/src/menus/menuHost.ts', 'set when a host is made from the store it views, and read without being made'],
   ['packages/theme/src/apply/applyTheme.ts', 'replaced on each applyTheme from its arguments, and deleted on release'],

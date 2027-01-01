@@ -12915,3 +12915,46 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Tug on rounded corners
 
 - 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.
+
+## Audit scour fix 2664 (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): an adapter with single-node removal must support insertion
+  before a delete can issue multiple removals or temporarily remove nodes it must keep. Refusal leaves the tree
+  intact so history never records half a delete (`core.core.ops.create-arrange` D37, D45).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): reorder adapters supply a child's parent through `getParent`.
+  Flat stores return `null`. Finding a parent by scanning the tree on every reorder would add work to each edit
+  (`core.core.ops.create-arrange` D46).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): replacing a canvas's Scene object starts a fresh level-of-detail
+  record. Reloading data into the same Scene or resynchronizing a render worker keeps the record for that view
+  (`core.canvas.renderWorker.page` D16).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): a cascade insert checks the locks in place when the edit starts.
+  A lock restored by that insert cannot block its children or its rollback. Undoing an insert can remove the locked
+  nodes it added in standalone history, as it can in scene history (`core.core.ops.create-arrange` D36, D44, D49).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): a scale-varying silhouette that can overflow the pose box needs
+  a conservative bound for the pick index to prune it. Without one, exact picking tests the node at the current zoom.
+  World-sized text can declare a world box. Unclipped screen-sized text can reflow with scale and uses the exact query
+  (`core.canvas.pickIndex` D1).
+## 3D snap input projection
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): A constrained 3D move measures its free landing at the
+  drag anchor's screen projection. Geometry targets are measured at their respective probes.
+
+## Arrangement references across parallax layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): Align, distribute, and flip measure arrangement in camera
+  world. Literal spatial references, the pointer, and clicks are camera-world coordinates, including when all
+  selected nodes draw on one parallax plane.
+
+## Snap visibility in a view
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): A view offers snaps only from layers it paints. A node on
+  an unpainted layer does not suppress its children on painted layers, and visibility changes apply during a gesture.
+
+## Starts during hosted animator disposal cleanup
+
+- 2027-01-01 (the ruling's direction, scour fix 2663): The microtask that cleans up a disposed hosted animator
+  refuses animation starts with already-ended handles and emits no start or cancel event for those handles.

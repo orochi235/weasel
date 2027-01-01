@@ -2,6 +2,7 @@
  * What a frame message carries: each input the worker has not yet been sent, and the scene's
  * changes since the last frame.
  */
+import { sameList } from '@weasel-js/registry';
 import { resolveDpr } from '../../backend/canvasRenderer';
 import type { ToWorker } from './protocol';
 import { createSceneDiff } from '../page/sceneDiff';
@@ -18,6 +19,8 @@ export interface FrameWriter {
   write(inputs: SceneRenderInputs<unknown, string, unknown>): FrameMessage;
   /** Send the scene whole next frame, as for a new scene. */
   forgetScene(): void;
+  /** Reset the worker to a different scene and return its epoch. */
+  replaceScene(): number;
   /** Send the pose overrides next frame. */
   overridesChanged(): void;
   /** The last frame written never reached the worker: send everything next frame. */
@@ -59,12 +62,16 @@ function overridden(scene: AnyScene): boolean {
   return false;
 }
 
+const NO_SELECTION: readonly string[] = [];
+
 export function createFrameWriter(): FrameWriter {
   const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
   /** The ghosts the worker holds, by value: none until told, and not known once a frame may have been lost. */
   let ghostsHeld: string | undefined = 'null';
+  let selectedHeld: readonly string[] | undefined = NO_SELECTION;
   const diff = createSceneDiff();
   let sceneVersion = -1;
+  let sceneEpoch = 0;
   let overridesDirty = true;
   let scrollAt = -1;
   /** Whether this worker has been told of reduced motion. */
@@ -78,6 +85,7 @@ export function createFrameWriter(): FrameWriter {
   };
   const lost = () => {
     ghostsHeld = undefined;
+    selectedHeld = undefined;
     forgetScene();
     for (const key of Object.keys(sent) as (keyof typeof sent)[]) delete sent[key];
   };
@@ -90,6 +98,10 @@ export function createFrameWriter(): FrameWriter {
   };
   return {
     forgetScene,
+    replaceScene() {
+      forgetScene();
+      return ++sceneEpoch;
+    },
     lost,
     overridesChanged() { overridesDirty = true; },
     write(inputs) {
@@ -115,7 +127,10 @@ export function createFrameWriter(): FrameWriter {
       if (delta) msg.scene = delta;
       // The worker's scene drops its alphas, overrides and scroll offsets on a reset, so a
       // reset sends them all again.
-      if (delta?.reset) alphas.clear();
+      if (delta?.reset) {
+        alphas.clear();
+        if (sceneEpoch > 0) msg.sceneEpoch = sceneEpoch;
+      }
     }
     // What crosses of an override reads the node: its shown data is a function of the stored
     // data, and one for a node not yet added does not cross at all.
@@ -142,6 +157,10 @@ export function createFrameWriter(): FrameWriter {
     }
     if (changed('cull', cull === true)) msg.cull = cull === true;
     if (changed('lod', JSON.stringify(lod ?? null))) msg.lod = lod ?? null;
+    const selected = inputs.selected ?? NO_SELECTION;
+    if (!selectedHeld || !sameList(selected, selectedHeld)) {
+      msg.selected = selectedHeld = selected.slice();
+    }
     const reduced = prefersReducedMotion();
     // False until told otherwise.
     if (changed('reducedMotion', reduced) && (reduced || told)) msg.reducedMotion = reduced;

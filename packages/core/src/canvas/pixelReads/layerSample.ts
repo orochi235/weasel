@@ -61,15 +61,16 @@ export function planCommandSample(
   const { view, dims, point } = at;
   const { dpr } = dims;
   if (!(point.x >= 0 && point.y >= 0 && point.x < dims.width && point.y < dims.height)) return null;
+  const width = Math.round(dims.width * dpr);
+  const height = Math.round(dims.height * dpr);
+  if (width < 1 || height < 1) return null;
+  const density = { x: width / dims.width, y: height / dims.height };
   const half = Math.floor(SPAN / 2);
-  // The backing store is the CSS size rounded, so a point in the last CSS pixel can floor one column past it.
-  const x = Math.min(Math.floor(point.x * dpr), Math.round(dims.width * dpr) - 1) - half;
-  const y = Math.min(Math.floor(point.y * dpr), Math.round(dims.height * dpr) - 1) - half;
-  // Only what can reach the region is drawn: the rest of the picture is
-  // a whole frame of work for pixels the read never looks at.
-  const region = { x: x / dpr, y: y / dpr, width: SPAN / dpr, height: SPAN / dpr };
+  const x = Math.min(Math.floor(point.x * density.x), width - 1) - half;
+  const y = Math.min(Math.floor(point.y * density.y), height - 1) - half;
+  const region = { x: x / density.x, y: y / density.y, width: SPAN / density.x, height: SPAN / density.y };
   return {
-    commands: cullDrawCommands(build(), mat3.identity(), region, dpr),
+    commands: cullDrawCommands(build(), mat3.identity(), region, density),
     width: SPAN,
     height: SPAN,
     window: { x, y, dims: { width: dims.width, height: dims.height, dpr } },

@@ -190,7 +190,7 @@ export interface SceneTreeOptions<TNode, TPose> {
   /** The path a container computes from its dependencies' poses: the scene's
    *  lookup, or `adapterDerivedPathOf` for an adapter with no scene. Left out,
    *  a derived container contributes no clip. */
-  derivedPathOf?: (node: TNode, pose: TPose) => Path | null;
+  derivedPathOf?: (node: TNode, pose: TPose) => Path | null | undefined;
   /** The node as shown by data and visibility overrides. Absent, the adapter's node. */
   flagsOf?: ((node: TNode) => TNode) | null;
   /** True for a node whose paint cannot be seen — see `paintMissesView`. Its

@@ -47,6 +47,8 @@ export interface SnapProblem<M> {
   input: Flat;
   /** The unsnapped move. */
   delta0: Vec;
+  /** World point at which the input move is measured. Defaults to the first probe. */
+  inputAt?: Vec;
   candidates: readonly SnapCandidate<M>[];
   /** World to screen pixels. A non-finite result puts that position out of reach. */
   toScreen(world: Vec): Vec;
@@ -376,9 +378,9 @@ function satisfiedBy<M>(problem: SnapProblem<M>, at: readonly Placed[], win: Com
  *  candidates in reach, or the point of `H` nearest `delta0` on screen when none is. */
 export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   const { input, delta0 } = problem;
-  const first = problem.probes[0]?.at ?? delta0.map(() => 0);
-  const metric = screenMetric(problem.toScreen, plus(first, nearestOnFlat(input, delta0)));
-  let base = metric.near(input, delta0, [first]);
+  const origin = problem.inputAt ?? problem.probes[0]?.at ?? delta0.map(() => 0);
+  const metric = screenMetric(problem.toScreen, plus(origin, nearestOnFlat(input, delta0)));
+  let base = metric.near(input, delta0, [origin]);
   if (!isFiniteVec(base)) base = isFiniteVec(input.at) ? input.at : input.at.map(() => 0);
   const m = makeMeasure(problem, base, metric, problem.tolerance ?? DEFAULT_EPS);
   const hDim = flatDim(input);
