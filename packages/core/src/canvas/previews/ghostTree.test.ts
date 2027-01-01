@@ -33,7 +33,7 @@ function scenario() {
   const ghost = (width: number): GhostNode<N, RectPose> => ({
     node: scene.get(g)!, pose: box(width), children: [{ node: scene.get(k)!, pose: box(5), children: [] }],
   });
-  const drawAll = (roots: GhostNode<N, RectPose>[]) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data: undefined, view: VIEW, dpr: 1 }, () => []));
+  const drawAll = (roots: GhostNode<N, RectPose>[], data?: unknown) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data, view: VIEW, dpr: 1 }, () => []));
   return { g, k, lodState, ghost, drawAll, draw: (width: number) => drawAll([ghost(width)]) };
 }
 
@@ -44,6 +44,13 @@ describe('ghostCommands', () => {
     const out = drawAll([mark!, { ...group, children: [] }]);
     expect(out).toHaveLength(2);
     expect(paintsIn(out)).toEqual([`${g}:full`, `${k}:only`]);
+  });
+
+  it('stacks ghosts in the drawing view’s layer order', () => {
+    const { g, k, ghost, drawAll } = scenario();
+    const { children: [mark], ...group } = ghost(100);
+    const data = { getChromeState: () => ({ layerRank: (id: string) => id === 'front' ? 0 : 1 }) };
+    expect(paintsIn(drawAll([mark!, { ...group, children: [] }], data))).toEqual([`${k}:only`, `${g}:full`]);
   });
 
   it('gives nothing it draws a pick id', () => {

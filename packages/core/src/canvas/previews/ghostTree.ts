@@ -79,9 +79,18 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
   const facts = slotViewFacts(slot.lodState, data);
   const state = facts.lodState;
   const ctxIn = paintCtxFor(shapes);
+  let layers: GhostCtx<Node<TData, TLayer, TPose>, TPose>['layers'] = scene.layers;
+  if (gate !== null) {
+    const visible = scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) }));
+    if (gate.layerRank) {
+      const ranked = visible.map((layer) => ({ layer, rank: gate.layerRank!(layer.id) ?? Infinity }));
+      ranked.sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank);
+      layers = ranked.map(({ layer }) => layer);
+    } else layers = visible;
+  }
   return {
     // With no gate the scene's own list says what is drawn.
-    layers: gate === null ? scene.layers : scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) })),
+    layers,
     shapes, view, dpr,
     paintCtx: (v, at, rung) => {
       const ctx = ctxIn(v, at, rung);
