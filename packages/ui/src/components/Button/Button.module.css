@@ -59,7 +59,8 @@
   font-style: normal;
   font-size: var(--wzl-field-font-size, var(--btn-fontsize));
   height: var(--btn-height);
-  padding: 0 var(--btn-padx);
+  padding-block: 0;
+  padding-inline: var(--btn-padx);
   line-height: 1;
   cursor: pointer;
   user-select: none;

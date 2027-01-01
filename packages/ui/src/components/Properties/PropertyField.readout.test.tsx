@@ -24,8 +24,7 @@ describe('slider field auto readout', () => {
   const block = (name: string) => new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`).exec(sheet)?.[1] ?? '';
 
   it('gives the text readout and the input the same height token', () => {
-    // `[;{\s]` so `line-height` does not answer for `height`.
-    const height = /[;{\s]height:\s*([^;]+);/;
+    const height = /[;{\s]block-size:\s*([^;]+);/;
     const text = height.exec(block('readoutText'))?.[1]?.trim();
     const input = height.exec(block('readoutInput'))?.[1]?.trim();
     expect(text).toBeDefined();

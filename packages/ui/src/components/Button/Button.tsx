@@ -161,6 +161,7 @@ export const Button = forwardRef(function Button(
         aria-busy={loading ? true : undefined}
         aria-pressed={pressed}
         aria-label={ariaLabel}
+        data-words={!face.iconOnly && face.label !== undefined ? '' : undefined}
       >
         {buttonParts(face).map((part) => <ButtonPartSlot key={part} part={part} face={face} label={children} />)}
       </button>
