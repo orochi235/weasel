@@ -1,4 +1,5 @@
 import { useRef, useState, type HTMLAttributes, type RefObject } from 'react';
+import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import { clientToCanvasRect, layoutBoxOf, type ControlDrag, type ControlPress } from '@weasel-js/routing';
@@ -33,10 +34,10 @@ function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number |
 
 /** The strip's one drag: a press holds at that moment and the pointer carries it on. `holding` is set while it lasts. */
 function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, holding: { current: boolean }): ControlDrag {
-  const begin = ({ at: pressed, event: { pointerId } }: ControlPress) => {
+  const begin = ({ at: pressed, element, event: { pointerId } }: ControlPress) => {
     const el = root.current;
     const { at, win, onSeek, owner } = now();
-    if (!el || !onSeek || holding.current) return null;
+    if (!el || !onSeek || holding.current || isInControlWithin(element, el)) return null;
     const first = msAt(el, win, pressed);
     if (first === null) return null;
     const began = atIn(win, at);
@@ -91,6 +92,7 @@ export function useSpanSeek(
   return {
     onKeyDown: (e) => {
       if (holding.current || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
       const move = arrowMove(e.key, e.shiftKey);
       const steps = move ? move.dx - move.dy : 0;
       const to = steps !== 0 ? clamp(at) + steps * KEY_STEP * length : e.key === 'Home' ? win.from : e.key === 'End' ? win.to : null;

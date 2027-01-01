@@ -199,6 +199,18 @@ describe('SpanStrip', () => {
     expect(onSeek).toHaveBeenLastCalledWith(10, false);
   });
 
+  it('leaves pointer and keyboard input to a control in a span', () => {
+    const onSeek = vi.fn();
+    const spans = [{ ...SPANS[0]!, content: <button type="button">Details</button> }];
+    render(<SpanStrip spans={spans} at={150} aria-label="lane" onSeek={onSeek} />);
+    const slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 22, right: 200, bottom: 22, x: 0, y: 0, toJSON: () => ({}) });
+    const details = screen.getByRole('button', { name: 'Details' });
+    fireEvent.pointerDown(details, { clientX: 100, pointerId: 1 });
+    expect(fireEvent.keyDown(details, { key: 'End' })).toBe(true);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
   it('holds while pressed, lets go on release, and goes back where it began on a lost pointer', () => {
     const onSeek = vi.fn();
     render(<SpanStrip spans={SPANS} at={450} aria-label="lane" onSeek={onSeek} />);
