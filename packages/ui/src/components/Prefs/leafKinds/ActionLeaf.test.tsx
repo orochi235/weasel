@@ -231,10 +231,32 @@ describe('ActionLeaf', () => {
     expect(recover).not.toBeDisabled();
     fireEvent.click(recover);
     expect(recover).toBeDisabled();
-    await act(async () => { first.resolve(); await first.promise; });
+    await act(async () => { finishFirst(); await first.promise; });
     expect(recover).toBeDisabled();
-    await act(async () => { second.resolve(); await second.promise; });
+    await act(async () => { finishSecond(); await second.promise; });
     expect(recover).not.toBeDisabled();
+  });
+
+  it('keeps each pending action at a shared path disabled by its own identity', async () => {
+    let finishFirst!: () => void;
+    let finishSecond!: () => void;
+    const first = new Promise<void>((resolve) => { finishFirst = resolve; });
+    const second = new Promise<void>((resolve) => { finishSecond = resolve; });
+    const draw = (identity: string, promise: Promise<void>) => (
+      <ActionLeaf leaf={{ kind: 'action', name: 'Save', description: '', default: undefined, identity, run: () => promise }} path="save" />
+    );
+    const { rerender } = renderWithIcons(draw('first', first));
+    const button = () => screen.getByRole('button', { name: 'Save' });
+    fireEvent.click(button());
+    rerender(draw('second', second));
+    expect(button()).not.toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button());
+    rerender(draw('first', first));
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
+    await act(async () => finishSecond());
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
+    await act(async () => finishFirst());
+    expect(button()).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('clears its pending state when the promise `run` returned rejects, raising nothing of its own', async () => {
