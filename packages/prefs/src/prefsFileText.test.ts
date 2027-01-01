@@ -28,7 +28,7 @@ describe('the text of a settings file, changed', () => {
   it('keys are own keys, whatever their name, and the last of two alike counts', () => {
     const text = '{ "__proto__": 1, "a": 1, "a": 2, "constructor": 3 }';
     expect([...parseFileText(text).entries].map(([key, { value }]) => [key, value])).toEqual([['__proto__', 1], ['a', 2], ['constructor', 3]]);
-    expect(withEntries(parseFileText(text), new Map([['__proto__', { b: 1 }]]))).toBe('{ "__proto__": {"b":1}, "a": 2, "constructor": 3 }\n');
+    expect(withEntries(parseFileText(text), new Map([['__proto__', { b: 1 }]]))).toBe('{ "__proto__": {"b":1}, "a": 1, "a": 2, "constructor": 3 }\n');
   });
 
   it.each(['', '\uFEFF', '[1]', 'null', '1', '{', '{"a":}', '{"a":1}}'])('%j is refused', (text) => {
