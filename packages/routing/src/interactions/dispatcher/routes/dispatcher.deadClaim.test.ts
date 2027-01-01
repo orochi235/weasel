@@ -93,7 +93,7 @@ it('warns when the mode bars the only match for an exclusive claim', () => {
     actions: makeRegistry([drag]),
     getRuleCtx: () => ({
       focused: true, selection: [], multiActive: false, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-      action: { kind: null, id: null }, hover: null, zoom: 1, mode: 'normal',
+      action: { kind: null, id: null }, hover: null, zoom: 1, mode: 'normal', allowedCapabilities: new Set(),
     }),
   });
   const press = {

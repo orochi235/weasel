@@ -72,7 +72,7 @@ describe('dispatcher — carry', () => {
     const enabled = vi.fn(() => true as const);
     const action: Action = {
       ...immediate('place'),
-      defaultBinding: { spec: { kind: 'carry' }, opts: { params } },
+      defaultBinding: [{ spec: { kind: 'carry' }, opts: { params } }],
       enabled,
     };
     const ctx = makeCtx({ actions: makeRegistry([action]) });

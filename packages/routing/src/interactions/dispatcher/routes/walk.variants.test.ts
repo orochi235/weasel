@@ -80,7 +80,7 @@ describe('two drag bindings of one action with the same params', () => {
   ] satisfies [BindingOptions, BindingOptions][])("tries distinct options after start declines", (first, second) => {
     const onEnd = vi.fn();
     const start = vi.fn((_ctx: InvocationCtx, opts?: BindingOptions) => (opts?.behaviors?.length || opts?.id === 'second' ? { onEnd } : {}));
-    const enabled = vi.fn((_deps: InvocationCtx['deps']) => true as const);
+    const enabled = vi.fn((_deps?: InvocationCtx['deps']) => true as const);
     const action: Action = {
       id: 'move',
       label: 'move',
