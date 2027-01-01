@@ -110,16 +110,21 @@ export function useViewAnimationOn(view: ViewChannel, animator: Animator): ViewA
   /** Where this runner's own animation is heading. */
   const targetRef = useRef<View | null>(null);
   const writingRef = useRef(false);
+  const unmountedRef = useRef(false);
   const setting = useKitSetting('view.animationMs') ?? DEFAULT_VIEW_ANIMATION_MS;
   const msRef = useLatest(usePrefersReducedMotion() ? 0 : setting);
 
   const api = useMemo(
-    () => createViewAnimation(key, viewRef, animatorRef, targetRef, writingRef, msRef),
+    () => createViewAnimation(key, viewRef, animatorRef, targetRef, writingRef, msRef, unmountedRef),
     [key, viewRef, animatorRef, msRef],
   );
-  useEffect(() => () => {
-    api.stop();
-    api.viewTarget.stop();
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      api.stop();
+      api.viewTarget.stop();
+    };
   }, [api]);
   return api;
 }
@@ -182,6 +187,7 @@ function createViewAnimation(
   writingRef: { current: boolean },
   /** The duration a move takes when its own options name none. */
   msRef: { readonly current: number },
+  unmountedRef: { readonly current: boolean },
 ): ViewAnimationApi {
   const write = (v: View): void => {
     writingRef.current = true;
@@ -195,9 +201,10 @@ function createViewAnimation(
   const target = () => (isAnimating() ? targetRef.current : null);
   /** Cancels this runner's animation; whatever else moves the view goes on from where it was. */
   const cancel = (): void => {
-    runningOn?.cancelKey(key);
+    const animator = runningOn;
     runningOn = null;
     targetRef.current = null;
+    animator?.cancelKey(key);
   };
   const stop = () => {
     cancel();
@@ -205,6 +212,7 @@ function createViewAnimation(
   };
 
   const animate: ViewAnimationApi['animate'] = (to, opts = {}) => {
+    if (unmountedRef.current) return;
     const resolved = normalizeView(typeof to === 'function' ? to(target() ?? base()) : to);
     const animator = animatorRef.current;
     const move = {
