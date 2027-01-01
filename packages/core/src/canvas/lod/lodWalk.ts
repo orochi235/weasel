@@ -16,8 +16,9 @@ export interface LodWalk<TNode, TPose> {
   /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. A walk made with
    *  a `pixelsPerUnitAt` of its own takes no view. */
   pick(node: TNode, pose: TPose, view?: View): LodPick | null;
-  /** `id` painted `commands` over its children, for the view's record. */
-  paintedOver?(id: string, commands: readonly DrawCommand[]): void;
+  /** `id` painted `commands` over its children, for the view's record. `indexed` says they are the kit's own label where
+   *  the scene places it, which a pick index boxes by itself. */
+  paintedOver?(id: string, commands: readonly DrawCommand[], indexed?: boolean): void;
   /** What is selected in the view walked, for a rung that keeps a selected child. */
   readonly selected?: readonly string[];
   /** The walk is over: what it chose becomes the view's last frame. */
@@ -255,7 +256,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       rec!.recordFade!(node.id, fade.t === t ? fade : { ...fade, t });
       return { ...pick, fade: { from: fade.from, t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
     },
-    paintedOver(id, commands) { rec?.recordOver?.(id, commands); },
+    paintedOver(id, commands, indexed) { rec?.recordOver?.(id, commands, indexed); },
     end() { rec?.end(); },
   };
 }

@@ -204,6 +204,8 @@ export function regionPickQuery(
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
+    wholeNode: mode !== 'intersect',
+    ofPaint: () => regionPickQuery(r, mode, AUTO_POSE_DESCRIPTOR, query),
     broad: { box: r.bounds, pxPerWorld: scale ?? 1 },
     ...sized,
     clipAdmits: (clip, node, pose, derived, shapes, inherited) => {

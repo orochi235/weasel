@@ -182,19 +182,25 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
   changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
 - `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
-- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
-  live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
+- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Land sessions' ready weasel
+  branches" (`ListAgents`; until 2026-12-31, "Batch visual-red and live-lens fixes") assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
-  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way. `todo/wgsl-parser` is merged and can be deleted.
-- **Sent for a batch on 2026-12-31, about 21:25, from `todo/2026-12-31`:** the theme editor's two Inspect fixes, the loupe's Token chain with its lost-shorthand fix
-  (f52b96077c: the source reader is now `writtenBlock` in `@weasel-js/svg`, which the theme editor uses too), and the paint-kind programs branch, reviewed and merged in
-  946ffa7375. Root typecheck, eslint, their unit and browser tests, `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed. `WeaselRenderer.ts` is at 508
-  lines, over the size limit, which is advisory. When it lands, push the landed sha and delete `todo/paint-kind-programs` with `.worktrees/todo-agent`.
-- **The next batch, `todo/ready-31g`** (2026-12-31): the CSF `useArgs` entry (1fba8015d3) and the guide's short pages no longer scrolling (773e812211). Forge's unit and browser
-  tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
-  pages with the rule injected, and shows on the site once `main` is pushed.
-- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). The
-  preference leaf of an undeclared kind looked self-contained. Clock D42 landed with `blits-three`, in batch 31j.
+  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
+- Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
+- Batch 31g (01f85c61ef, 2026-12-31: CSF `useArgs` and the guide's short pages) landed and was pushed.
+- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed.
+- Batch 31j (51c25f979e: `blits-three`, with blits 3.3.0) landed and was pushed on 2027-01-01. A checkout that merges it needs `npm install --ignore-scripts`; without the flag npm
+  builds every package here.
+- Declared preference kinds (batch 2027-01-01a, 9f3d2b1026) landed and was pushed on 2027-01-01. Its worktree, `.worktrees/todo-prefs`, and branch `todo/prefs-declared-kinds` can go once the
+  tab open in it is closed. No batch of this pass is waiting.
+- **Pushing:** write the sha out inside quotes, `git push origin "<sha>:refs/heads/main"`: zsh reads `$L:r` as a modifier.
+- **More tabs:** Mike, 2026-12-31, about 21:36: "spawn a few tabs with more agent todos, if available". Three were opened, and all three finished. He was told more can be opened now
+  that the load is down (it peaked at 467 that night, mostly other work), and has not asked for more. To open one: a worktree off `main`, `node_modules/@weasel-js` links repointed at that
+  worktree (they are absolute), then `baton.mjs launch --cwd` from the `pass-the-baton` skill. Give tabs entries whose packages do not overlap.
+- **The guide's home page scroll**, which Mike reported on 2026-12-31, is fixed and was measured on the live site. Nothing is left of it.
+- **Ready since 2027-01-01, sent for a batch: a pick hits a container by what it paints over its children** (core.canvas.viewHooks D61, D62). The commit message has the benchmark;
+  its runs are in `~/.local/state/weasel-over-paint/` (`bench-4.log`, `ab-4/`). Once it lands on a green run, push that sha as above and delete this bullet.
+- **Next after that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.

@@ -109,7 +109,7 @@ it('measures the endpoint from its own paint when the source supplies an overlay
   const b = scene.add({ ...mark, pose: at(50) });
   const c = scene.add({ ...mark, pose: at(25) });
   const source = scenePickSource(scene);
-  source.overOf = (node) => node.id === a ? { kind: 'rect', ...at(100) } : null;
+  source.overOf = (node) => node.id === a ? [{ kind: 'rect', ...at(100) }] : null;
   expect(centersAmong(() => source, d)(a, b)).toEqual([a, b, c]);
 });
 

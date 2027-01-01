@@ -17,8 +17,12 @@ import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePickIndex } from 'canvas/pickIndex/scenePickIndex';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { aabbOfPose } from 'canvas/SceneCanvas/poseGeometry';
+import { defaultDrawOne } from 'canvas/nodeDraw/defaultDrawOne';
+import { splitOverChildren } from 'canvas/sceneSlot/overChildren';
+import { createLodState } from 'canvas/lod/lodState';
 import { createScene } from 'core/scene/scene';
 import type { RectPose, Scene } from 'core/scene/types';
+import { loadFontOutlines, registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { pathContainsPoint, translate, type Affine } from '@weasel-js/geom';
 import { curvyPath, polygonPath, scatterScene } from './fixtures';
 
@@ -217,6 +221,60 @@ group('point pick under 64 copies, 100 nodes', (bench) => {
     const hits = pickWalk(scenePickSource(scene), query).length;
     bench(`${label} (${hits} hits)`, () => {
       pickWalk(scenePickSource(scene, { index: { descriptor: AUTO_POSE_DESCRIPTOR } }), query);
+    });
+  }
+});
+
+/** Every glyph half an em wide: with no face to measure by, a label has no box and costs a pick nothing. */
+const FACE: OutlineFace = { unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => '' };
+registerFontOutlines('sans-serif', {}, new ArrayBuffer(4), { parser: () => FACE });
+await loadFontOutlines('sans-serif');
+
+/** `n` labeled groups of one child each, and the record of a frame that painted every label: the kit's own, or as a
+ *  painter's own titles, which the pick index knows nothing of. */
+function labeledScene(n: number, titles = false) {
+  const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const ids: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const pose = { x: 200 * (i % 100), y: 60 * Math.floor(i / 100), width: 180, height: 40 };
+    const parent = scene.add({ kind: 'group', layer: 'main', pose, data: { label: `Group ${i}` } });
+    scene.add({ kind: 'mark', layer: 'main', parent, pose, data: { shape: 'rect' } });
+    ids.push(parent);
+  }
+  const state = createLodState();
+  /** A new frame: every label drawn afresh, as the scene walk draws it. */
+  const frame = () => {
+    const walk = state.begin('scene');
+    for (const id of ids) {
+      const node = scene.get(id as never)!;
+      const { over } = splitOverChildren(defaultDrawOne(node, node.pose));
+      walk.recordOver!(id, over, !titles);
+    }
+    walk.end();
+    return state;
+  };
+  return { scene: asAny(scene), frame };
+}
+
+group('point pick among labeled groups', (bench) => {
+  const query = scenePointQuery<unknown>(AUTO_POSE_DESCRIPTOR, true, 4)(150, 20, { x: 1, y: 1 });
+  const index = { descriptor: AUTO_POSE_DESCRIPTOR };
+  for (const n of [100, 1000]) {
+    const { scene, frame } = labeledScene(n);
+    const held = labeledScene(n);
+    const still = held.frame();
+    bench(`${n} groups, the frame unchanged`, () => {
+      pickWalk(scenePickSource(held.scene, { index, lod: still }), query);
+    });
+    bench(`${n} groups, a new frame each pick`, () => {
+      pickWalk(scenePickSource(scene, { index, lod: frame() }), query);
+    });
+    bench(`${n} groups, recording the frame alone`, () => {
+      frame();
+    });
+    const titled = labeledScene(n, true);
+    bench(`${n} groups titled by a painter, a new frame each pick`, () => {
+      pickWalk(scenePickSource(titled.scene, { index, lod: titled.frame() }), query);
     });
   }
 });

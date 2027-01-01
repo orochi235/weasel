@@ -184,6 +184,7 @@ makes one, or writes its `lodState` prop; a render worker keeps its own.
 | `skips(id)` | Whether `id` was drawn at a rung that skips its children. |
 | `collapsedAbove(ancestors)` | The outermost of `ancestors` (innermost first) drawn at a skipping rung, or `null`. |
 | `paintedOver?(id)` | What `id` painted over its children last frame (`overChildren`), or `undefined`. |
+| `overPaints?()` | The nodes `paintedOver` answers for, with their commands, leaving out the kit's own `data.label`, which the pick index boxes from the scene. |
 | `size()` | Rungs held: at most what the last frame's walks visited. |
 | `generation?()` | Moves when a walk ends having chosen otherwise than the last. |
 | `skipping?()` | Each node drawn at a skipping rung, with the rung. |

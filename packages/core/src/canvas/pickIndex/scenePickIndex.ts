@@ -19,6 +19,7 @@ import { outsideGeneration } from 'core/scene/derived/outsideReads';
 import { renderRanksOf } from 'core/scene/layers/renderRank';
 import { asNodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { defaultLabelBounds } from '../nodeDraw/defaultDrawOne';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
 import type { PickBroad, PickCandidate } from '../picking/pickWalk';
 import { sceneParentsOf, sceneShownPathOf } from '../picking/scenePickReads';
@@ -168,6 +169,18 @@ class PickIndex implements ScenePickIndex {
         } catch {
           return BOX_ALL;
         }
+        // A label the kit lays over a container is painted past its box, and a page whose canvas a worker paints has no
+        // record of it. Its size moves with what is read outside the scene, as overflowing text's does.
+        if (raw.children !== undefined && raw.children.length > 0) {
+          const label = defaultLabelBounds(node as never, stored ? raw.pose : poseOf(node as never), shapes);
+          if (label !== null) {
+            this.overflowing = true;
+            box[0] = Math.min(box[0], label.x);
+            box[1] = Math.min(box[1], label.y);
+            box[2] = Math.max(box[2], label.x + label.width);
+            box[3] = Math.max(box[3], label.y + label.height);
+          }
+        }
         if (!Number.isFinite(outsetPx) || !box.every(Number.isFinite) || box[0] > box[2] || box[1] > box[3]) return BOX_ALL;
         if (outsetPx > this.maxOutsetPx) this.maxOutsetPx = outsetPx;
         out.set(box, at);
@@ -192,8 +205,8 @@ class PickIndex implements ScenePickIndex {
     }
   }
 
-  /** The nodes the boxes reach, in render order, or null when that is most of the scene. */
-  candidates(tree: ReachTree, broadFor: (layer: string) => PickBroad | null, order: Order): Order | null {
+  /** The nodes the boxes reach and those named `also`, in render order, or null when that is most of the scene. */
+  candidates(tree: ReachTree, broadFor: (layer: string) => PickBroad | null, order: Order, also: readonly string[]): Order | null {
     const regions: (ReachRegion | undefined)[] = [];
     let wanted = 0;
     for (const layer of this.scene.layers) {
@@ -226,6 +239,13 @@ class PickIndex implements ScenePickIndex {
       return false;
     });
     if (over) return null;
+    if (also.length > 0) {
+      const held = new Set(found);
+      for (const id of also) {
+        const at = rank.get(id);
+        if (at !== undefined && !held.has(at)) found.push(at);
+      }
+    }
     found.sort((a, b) => a - b);
     return found.map((i) => order[i]!);
   }
@@ -253,11 +273,12 @@ export function indexedCopies(scene: AnyScene, descriptor: PoseDescriptor<unknow
   return indexOf(scene, descriptor).copies;
 }
 
-/** What `PickSource.candidates` answers for a scene source with an index. */
+/** What `PickSource.candidates` answers for a scene source with an index; the nodes `also` names are among them. */
 export function indexedCandidates(
   scene: AnyScene,
   descriptor: PoseDescriptor<unknown>,
   broadFor: (layer: string | undefined) => PickBroad | null | undefined,
+  also: readonly string[] = [],
 ): readonly PickCandidate<unknown>[] | null {
   const index = indexOf(scene, descriptor);
   const tree = index.current();
@@ -270,5 +291,5 @@ export function indexedCandidates(
     broads.set(layer, broad);
   }
   const order = nodesAsShown(scene.overrides, scene.renderOrderNodes()) as unknown as Order;
-  return index.candidates(tree, (layer) => broads.get(layer) ?? null, order);
+  return index.candidates(tree, (layer) => broads.get(layer) ?? null, order, also);
 }

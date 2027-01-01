@@ -8091,8 +8091,9 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a pick learns what a container paints over its children from the view's record
   (`LodState.paintedOver`), since a scene source has no painter to ask. A pick with no record, as in a `<CanvasView>`,
   ranks by tree order there. Where a worker paints, the page takes it to be the kit's own label.
-- 2026-12-16 (the builder's call): that paint only moves a container the query already hits. A label reaching past its
-  group's box is not a hit there, and it is tested by its box, not its glyphs.
+- 2027-01-01 (the builder's call, over the one of 2026-12-16): that paint is a hit by itself, each command tested by its
+  own shape and text by its box. An effect's spread around it is not, as it is not around any node. A region that must
+  enclose a node, or hold its center, does not take a container for that paint alone.
 - 2026-12-16 (the builder's call): `topmostOf` still prefers a child to its own container, so a plain click on a group's
   label over a child still resolves to the child; only `pickEvery`'s order changed.
 - 2026-12-16 (the builder's call): a marquee's and a lasso's hits come in paint order too, not tree order.

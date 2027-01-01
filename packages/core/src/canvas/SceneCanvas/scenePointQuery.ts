@@ -1,6 +1,7 @@
 import { invert, multiply, scale as scaleMat, transformPoint, meanScale, pathContainsPoint, type Affine } from '@weasel-js/geom';
 import type { PickBroad, PickCandidate, PickQuery } from 'canvas/picking/pickWalk';
 import { findNodeShape, findShapeSilhouette, mayOverflow, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/shapeTrait/NodeShape';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { ScreenSlop } from 'core/viewport/screenSlop';
@@ -21,7 +22,7 @@ export function scenePointQuery<TPose>(
   const pointQuery = (px: number, py: number, s: { x: number; y: number }): PickQuery<TPose> =>
     ({ ...bareQuery(px, py, s), broad: pointBroad(px, py, s, pickTolerancePx) });
   // A copy is tested by every walk, so the query carried into one asks no index.
-  const bareQuery = (px: number, py: number, s: { x: number; y: number }, toScreen?: Affine): PickQuery<TPose> => {
+  const bareQuery = (px: number, py: number, s: { x: number; y: number }, toScreen?: Affine, ofPaint = false): PickQuery<TPose> => {
     const scale = meanScale(s);
     const tolerance: ScreenSlop = toScreen === undefined ? { px: pickTolerancePx, scale: s } : { px: pickTolerancePx, scale: s, toScreen };
     return {
@@ -39,7 +40,7 @@ export function scenePointQuery<TPose>(
         // The path is the region to test instead, and `poseContainsInFrame`
         // reads a path-like geometry as one, or as its box with shape picking off.
         const slop = { ...tolerance, px: tolerance.px + (ink?.outsetPx ?? 0), reach: ink?.outset ?? 0 };
-        const descriptor = descriptorOf?.(n) ?? d;
+        const descriptor = ofPaint ? AUTO_POSE_DESCRIPTOR : descriptorOf?.(n) ?? d;
         const admitted = derived
           ? poseContainsInFrame(derived, px, py, slop, descriptor, pose, !shapePicking)
           : poseContainsRotated(pose, px, py, slop, descriptor, !shapePicking);
@@ -60,6 +61,7 @@ export function scenePointQuery<TPose>(
           });
       },
       clipAdmits: (clip) => pathContainsPoint(clip, px, py),
+      ofPaint: () => bareQuery(px, py, s, toScreen, true) as PickQuery<unknown>,
       inPlane: (m) => {
         const p = toPlane(m, { x: px, y: py });
         const next = { x: s.x / m.scale.x, y: s.y / m.scale.y };
