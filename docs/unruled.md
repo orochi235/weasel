@@ -12663,3 +12663,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (scour fix 2644): Overlapping outline stroke triangles paint a pixel once per text paint group.
   Aligned glyphs still clip against their own outlines.
+
+## Scoped preference CSS fallback
+
+- 2027-01-01 (the ruling's direction, scour fix 2647): When a scoped preference has no CSS value, its rule writes
+  `initial` if a broader matching rule supplies the property. This lets `var()` use its fallback. The same rule
+  applies to a formatter that returns `null` (prefs.css-defaults D11).

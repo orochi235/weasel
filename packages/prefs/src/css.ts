@@ -20,7 +20,7 @@ export interface PrefsCssOptions {
   property?: (path: string, leaf: PrefLeaf) => string | null;
   /** The attribute a selector's option is read from. Default: `data-`, then the path as a property spells it. */
   attribute?: (selector: string) => string;
-  /** The CSS text of a value, `null` to leave it out, or `undefined` for what its kind writes by itself. */
+  /** The CSS text of a value, `null` to supply no value under these options, or `undefined` for the kind’s CSS form. */
   value?: (value: unknown, leaf: PrefLeaf, path: string) => string | null | undefined;
 }
 
@@ -175,26 +175,30 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
   const attributes = claimNames(selectors.keys(), attribute);
 
   const blocks = new Map<string, { under: Choices; lines: string[] }>();
-  const declare = (under: Choices, path: string, leaf: PrefLeaf, value: unknown): void => {
+  const declare = (under: Choices, path: string, leaf: PrefLeaf, value: unknown, supplied: Choices[]): void => {
     const name = properties.get(path);
     if (name == null || under.some(([selector]) => attributes.get(selector) == null)) return;
     const given = options.value?.(value, leaf, path);
     const text = given === undefined ? cssValue(leaf, value) : given;
-    if (text === null) return;
+    if (text === null && !supplied.some((broader) => broader.length < under.length &&
+      broader.every(([selector, option]) => under.some(([at, selected]) => at === selector && selected === option)))) return;
+    if (text !== null) supplied.push(under);
     const key = compositeKey(under.flat());
     if (!blocks.has(key)) blocks.set(key, { under, lines: [] });
-    blocks.get(key)!.lines.push(`  ${name}: ${text};`);
+    blocks.get(key)!.lines.push(`  ${name}: ${text ?? 'initial'};`);
   };
 
   for (const [path, leaf] of leaves) {
-    declare([], path, leaf, prefValueAt(base, path));
+    const supplied: Choices[] = [];
+    declare([], path, leaf, prefValueAt(base, path), supplied);
     const own = selectors.get(path);
-    if (own) for (const option of own) declare([[path, option]], path, leaf, option);
+    if (own) for (const option of own) declare([[path, option]], path, leaf, option, supplied);
     const held = store.scope(path);
     if (!held) continue;
-    for (const under of toldApart(held, selectors, repairedOverridesOf(leaf), store.chainOf)) {
+    const choices = toldApart(held, selectors, repairedOverridesOf(leaf), store.chainOf);
+    for (const under of choices.sort((a, b) => a.length - b.length)) {
       const at = { ...defaults, ...Object.fromEntries(under) };
-      declare(under, path, leaf, store.get(path, { at }));
+      declare(under, path, leaf, store.get(path, { at }), supplied);
     }
   }
 
