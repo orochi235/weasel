@@ -75,10 +75,14 @@ export function edgeRescale<T>(
     const range: [number, number] = edge === 'min' ? [fromBase(next[0]), max] : [min, fromBase(next[next.length - 1])];
     if (!Number.isFinite(range[0]) || !Number.isFinite(range[1]) || range[0] >= range[1]) return null;
     // A seam the rescale left in place keeps its committed value, not its round trip through track units.
-    const bands = committed.map((b, i) => ({
-      ...b, from: i === 0 ? range[0] : next[i] === edges[i] ? b.from : fromBase(next[i]),
-    }));
-    if (bands.some((band, i) => !Number.isFinite(band.from) || band.from > (bands[i + 1]?.from ?? range[1]))) return null;
+    const bands: Band<T>[] = [];
+    let previous = range[0];
+    for (const [i, band] of committed.entries()) {
+      const from = i === 0 ? range[0] : next[i] === edges[i] ? band.from : fromBase(next[i]);
+      if (!Number.isFinite(from) || from < previous || from > range[1]) return null;
+      bands.push({ ...band, from });
+      previous = from;
+    }
     return { range, bands };
   };
   return { reach, fromBase, fit };

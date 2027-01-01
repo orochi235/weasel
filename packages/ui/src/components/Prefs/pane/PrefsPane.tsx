@@ -225,9 +225,9 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
     return drawn?.at === undefined ? node : { path: node.path, at: drawn.at, leaf: drawn.pref };
   };
   // A menu has no mixed check, so a mixed path reads as holding nothing, as `PrefsBar`'s does.
-  const read = prefReader(ctx.source.schema, ctx.values, ctx.source.over);
+  let read: ReturnType<typeof prefReader> | undefined;
   const menu = {
-    values: (at: string) => (ctx.mixed?.has(at) ? undefined : read(at)),
+    values: (at: string) => (ctx.mixed?.has(at) ? undefined : (read ??= prefReader(ctx.source.schema, ctx.values, ctx.source.over))(at)),
     onChange: ctx.onChange,
     over: ctx.source.over,
     disabledAt: (at: string) => ctx.disabled?.has(at) === true,

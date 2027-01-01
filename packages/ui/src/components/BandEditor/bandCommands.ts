@@ -153,7 +153,10 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     if (isPlainPress(e)) select(index);
   };
 
-  const onBandFocus = (index: number) => (): void => { select(index); };
+  const onBandFocus = (index: number) => (): void => {
+    if (!inputs.focus.handingOff()) inputs.focus.clear();
+    select(index);
+  };
 
   // Activation that came with no press or focus, as assistive technology invokes a button.
   const onBandClick = (index: number) => (): void => { select(index); };
@@ -184,7 +187,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
   const onRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     const key = bandKey(e);
     if (key === null || fromNested(e)) return;
-    if (isEditableTarget(e.target) || (focusedControlOwnsKey(e.nativeEvent) && !(e.target as Element).hasAttribute('data-range-edge'))) return;
+    if (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent)) return;
     if (selectedIndex === null || selectedIndex === undefined) return;
     if (inputs.editing()) {
       e.preventDefault();
