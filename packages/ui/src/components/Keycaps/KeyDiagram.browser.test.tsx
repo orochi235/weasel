@@ -69,3 +69,11 @@ it('keeps the supplied keyboard order inside right-to-left prose', () => {
   const last = container.querySelector('[data-code="End"]')!;
   expect(first.getBoundingClientRect().right).toBeLessThan(last.getBoundingClientRect().left);
 });
+
+
+it('preserves an explicit width in a narrow ungrouped diagram', () => {
+  const { container } = renderWithIcons(
+    <div style={{ width: 120 }}><KeyDiagram keys={[{ code: 'Space', width: 6 }, 'KeyA']} /></div>,
+  );
+  expect(container.querySelector('[data-code="Space"] > kbd')!.getBoundingClientRect().width).toBeCloseTo(6 * 25 - 3);
+});

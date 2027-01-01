@@ -57,6 +57,7 @@
 }
 
 .slot[data-sized] {
+  flex-shrink: 0;
   width: calc(var(--w) * var(--pitch) - var(--gap));
 }
 
