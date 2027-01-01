@@ -197,11 +197,12 @@ export function MatrixCell({
     ) : (
       (whole ?? note)
     );
-  if (tip === undefined || tip === '') return control;
+  const hasTip = tip !== undefined && tip !== '';
+  if (!hasTip && !(inline && field?.kind === 'boolean')) return control;
   return (
-    <TooltipTrigger>
+    <TooltipTrigger isDisabled={!hasTip}>
       <Focusable>{control}</Focusable>
-      <Tooltip>{tip}</Tooltip>
+      {hasTip && <Tooltip>{tip}</Tooltip>}
     </TooltipTrigger>
   );
 }
