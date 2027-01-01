@@ -5,22 +5,12 @@
 import { getOwn } from '@weasel-js/registry';
 import { cssCalls } from '../stylesheets/cssCalls';
 import { cssNumber } from '../stylesheets/cssNumber';
-import { cssQuantity } from '../stylesheets/cssNumeric';
+import { numeric } from '../stylesheets/cssNumeric';
 import { splitSpaces } from '../stylesheets/cssScan';
 import { hasSubstitution } from '../stylesheets/cssTokens';
-import type { Quantity } from '../stylesheets/quantity';
 import { pathDataOfCss } from './cssPathValue';
 
 type Takes = (raw: string) => boolean;
-
-/** Whether `raw` is one of `types`, a literal no less than `least`. A bare 0 is a length and an angle, though a calculation
- *  of 0 is neither, and a percentage adds to a length where both are taken. */
-const numeric = (types: readonly Quantity['type'][], least = -Infinity): Takes => (raw) => {
-  const q = cssQuantity(raw);
-  if (!q) return types.includes('length') && types.includes('percentage') && cssQuantity(raw, () => null)?.type === 'length';
-  if (!q.math && q.v < least) return false;
-  return types.includes(q.type) || (q.type === 'number' && !q.math && q.v === 0 && (types.includes('length') || types.includes('angle')));
-};
 
 const number = numeric(['number']);
 const factor = numeric(['number', 'percentage']);

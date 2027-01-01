@@ -4,7 +4,7 @@ import type { FontVariantCaps, TextTransform } from '@weasel-js/text';
 import { getOwn } from '@weasel-js/registry';
 import type { Warn } from './propertyLengths';
 import { dimension } from './propertyLengths';
-import { isLengthUnit } from './lengthUnits';
+import { cssQuantity, cssValueWithin } from '../stylesheets/cssNumeric';
 import { cssCalls } from '../stylesheets/cssCalls';
 import { customIdent } from '../stylesheets/cssScan';
 import { closeOf, cssTokens, hasSubstitution, tokenAt } from '../stylesheets/cssTokens';
@@ -25,12 +25,13 @@ export function readFontWeight(v: string): 'normal' | 'bold' | 'bolder' | 'light
   return d && d.unit === '' && d.n >= 1 && d.n <= 1000 ? d.n : undefined;
 }
 
-const OBLIQUE_ANGLE = /^oblique\s+[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:deg|grad|rad|turn)$/i;
+const OBLIQUE_ANGLE = /^oblique\s+(.+)$/is;
 
 export function readFontStyle(v: string, warn: Warn): 'normal' | 'italic' | undefined {
   const word = keyword('normal', 'italic', 'oblique')(v);
   if (word === 'normal' || word === 'italic') return word;
-  if (word === 'oblique' || OBLIQUE_ANGLE.test(v)) {
+  const angle = OBLIQUE_ANGLE.exec(v)?.[1];
+  if (word === 'oblique' || (angle !== undefined && cssValueWithin(angle, 'angle', -90, 90) !== null)) {
     warn(`font-style "${v}" is read as italic`);
     return 'italic';
   }
@@ -82,10 +83,9 @@ export function readWhiteSpace(v: string, warn: Warn): 'collapse' | 'preserve' |
 
 /** A `tab-size` in spaces; a length has no font here to be a count of them in. */
 export function readTabSize(v: string, warn: Warn): number | undefined {
-  const d = dimension(v);
-  if (!d || d.n < 0) return undefined;
-  if (d.unit === '' || d.n === 0) return d.n;
-  if (!isLengthUnit(d.unit)) return undefined;
+  const q = cssQuantity(v);
+  if (!q || (q.type !== 'number' && q.type !== 'length') || (!q.math && q.v < 0)) return undefined;
+  if (q.type === 'number' || (!q.math && q.v === 0)) return Math.max(0, q.v);
   warn(`tab-size "${v}" is a length, which is not read; tabs stop every 8 spaces`);
   return 8;
 }

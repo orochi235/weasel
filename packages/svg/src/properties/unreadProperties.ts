@@ -4,6 +4,7 @@
  */
 import type { KeyRule } from '@weasel-js/registry';
 import { readRatio, readStrokeWidth } from './propertyLengths';
+import { cssQuantity } from '../stylesheets/cssNumeric';
 import { readPaint } from './propertyPaint';
 
 /** The elements that draw or paint something with a property they inherit. */
@@ -49,8 +50,10 @@ function paintsInOrder(value: string, get: (key: string) => string | undefined, 
   return (!filled || !stroked || before('fill', 'stroke')) && (!marked || ((!filled || before('fill', 'markers')) && (!stroked || before('stroke', 'markers'))));
 }
 
-const ZERO = /^[+-]?0*\.?0*(?:[a-z%]*)$/i;
-const isZero = (value: string): boolean => /\d/.test(value) && ZERO.test(value.trim());
+const isZero = (value: string): boolean => {
+  const q = cssQuantity(value.trim());
+  return q?.v === 0 && (!q.unknown || !q.math);
+};
 const oneOf = (...words: string[]) => (value: string): boolean => words.includes(value.trim().toLowerCase());
 
 /** The `image-rendering` values read as `SvgImageNode.sampling` `'nearest'`. */

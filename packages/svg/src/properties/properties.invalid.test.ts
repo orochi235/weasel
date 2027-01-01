@@ -233,3 +233,17 @@ describe('escaped paint URLs', () => {
     expect(parseUrlRef(String.raw`url(#escaped\)`)).toBeNull();
   });
 });
+
+it.each(['oblique 120deg', 'oblique -101grad', 'oblique 2rad', 'oblique .3turn'])(
+  'rejects an out-of-range font angle %s', (value) => {
+    expect(isDeclarationInvalid('font-style', value)).toBe(true);
+  },
+);
+
+it.each(['0%', '0turn', '-1', '-2em'])('rejects an invalid tab size %s', (value) => {
+  expect(isDeclarationInvalid('tab-size', value)).toBe(true);
+});
+
+it('silently accepts zero word spacing written with an exponent', () => {
+  expect(parse('<text word-spacing="0e0px">a</text>').warnings).toEqual([]);
+});
