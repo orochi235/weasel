@@ -14,7 +14,7 @@
  */
 
 import type { View } from './view';
-import { zoomAt, type ZoomClampOptions } from './zoomAt';
+import { widenZoomClamp, zoomAt, type ZoomClampOptions } from './zoomAt';
 
 /** Multiplicative zoom applied per 100 px of wheel `deltaY`. */
 export const WHEEL_ZOOM_STEP = 1.1;
@@ -51,7 +51,7 @@ export function wheelZoom(
   deltaY: number,
   clamp?: ZoomClampOptions,
 ): View {
-  return zoomAt(view, anchor, wheelZoomFactor(deltaY), clamp);
+  return zoomAt(view, anchor, wheelZoomFactor(deltaY), widenZoomClamp(clamp, view));
 }
 
 /** Pan by one wheel sample. `delta` is in screen pixels. */
