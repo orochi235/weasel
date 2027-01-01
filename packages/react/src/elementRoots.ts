@@ -1,4 +1,4 @@
-import { createHolds, createPart } from '@weasel-js/registry';
+import { createEmitter, createHolds, createPart } from '@weasel-js/registry';
 
 type Root = Document | ShadowRoot;
 
@@ -46,23 +46,24 @@ function slottableRootsOf(el: Element): Root[] {
 const changesOf = createPart((root: Root) => {
   const doc = root.nodeType === 9 ? root as Document : root.ownerDocument;
   const Observer = doc?.defaultView?.MutationObserver ?? globalThis.MutationObserver;
-  const changed = () => {
-    for (const check of [...checks.keys()]) check();
-  };
-  const observer = Observer && new Observer(changed);
-  const checks = createHolds<() => void>(() => {
-    if (checks.size === 1) {
+  const checks = createEmitter();
+  const changed = checks.emit;
+  const observer = Observer && new Observer(() => changed());
+  return createHolds<() => void>((check) => {
+    const idle = checks.size === 0;
+    const off = checks.subscribe(check);
+    if (idle) {
       observer?.observe(root, { childList: true, subtree: true });
       // A child moved between slots by its `slot` attribute changes no child list.
       root.addEventListener('slotchange', changed);
     }
     return () => {
+      off();
       if (checks.size > 0) return;
       observer?.disconnect();
       root.removeEventListener('slotchange', changed);
     };
   });
-  return checks;
 });
 
 export function watchRoots(roots: readonly Root[], check: () => void): () => void {

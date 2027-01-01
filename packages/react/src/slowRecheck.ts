@@ -1,21 +1,24 @@
-import { createHolds, createPart } from '@weasel-js/registry';
+import { createEmitter, createHolds, createPart } from '@weasel-js/registry';
 
 const RECHECK_MS = 1000;
 
 /** The checks of a window's document, run together by one timer that stands while there are any. */
 const rechecksOf = createPart((view: Window) => {
   let timer = 0;
+  const checks = createEmitter();
   const tick = (): void => {
     timer = view.setTimeout(tick, RECHECK_MS);
-    if (view.document.visibilityState !== 'hidden') for (const check of [...checks.keys()]) check();
+    if (view.document.visibilityState !== 'hidden') checks.emit();
   };
-  const checks = createHolds<() => void>(() => {
-    if (checks.size === 1) timer = view.setTimeout(tick, RECHECK_MS);
+  return createHolds<() => void>((check) => {
+    const idle = checks.size === 0;
+    const off = checks.subscribe(check);
+    if (idle) timer = view.setTimeout(tick, RECHECK_MS);
     return () => {
+      off();
       if (checks.size === 0) view.clearTimeout(timer);
     };
   });
-  return checks;
 });
 
 /**
