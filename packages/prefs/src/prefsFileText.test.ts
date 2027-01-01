@@ -35,3 +35,10 @@ describe('the text of a settings file, changed', () => {
     expect(() => parseFileText(text)).toThrow();
   });
 });
+
+it('keeps whitespace and duplicate entries until the duplicated key is deleted', () => {
+  const text = '{"a":1  ,\t"a":2 , "b":3 }';
+  expect(changed(text, { b: 4 })).toBe('{"a":1  ,\t"a":2 , "b":4 }\n');
+  expect(changed(text, { a: 4 })).toBe('{"a":1  ,\t"a":4 , "b":3 }\n');
+  expect(changed(text, { a: undefined })).toBe('{ "b":3 }\n');
+});

@@ -233,6 +233,7 @@ describe('an alias whose target shares its path with a layout leaf', () => {
     const source = createValuesSource(LAYOUT, () => ({ size: 20 }), vi.fn(), { over: OVER });
     expect(sourceResetPlan(source, ['sizeControl'])).toMatchObject([{ path: 'size', value: 10 }]);
     expect(sourceResetPlan(source, ['size'])).toEqual([]);
+    expect(sourceResetPlan(source, [''])).toEqual([]);
   });
 
   const number = (value: number) => ({ kind: 'number', name: 'Size', description: '', default: value });

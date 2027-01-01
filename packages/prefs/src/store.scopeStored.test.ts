@@ -199,3 +199,32 @@ it('clears a nested default independently of a proposal for the same option', ()
   store.set('gap', undefined);
   expect([store.get('gap'), store.get('gap', at('roomy', 'density'))]).toEqual([8, 11]);
 });
+
+it.each([undefined, byMode({})])('refreshes ordinary reads after a scoped override list is replaced', (stored) => {
+  const scope = { selector: 'mode', overrides: { dark: 8 } };
+  const { store } = make({ scopes: [scope] }, stored);
+  expect(store.get('gap')).toBe(8);
+  scope.overrides = { dark: 12 };
+  expect([store.get('gap'), store.values().gap, store.get('gap', at('dark'))]).toEqual([12, 12, 12]);
+});
+
+it('returns a held scoped tree after reading other selections', () => {
+  const { store } = make({ scopes: [{ selector: 'document' }] }, undefined, {});
+  const held = store.values(at('dark'));
+  for (let i = 0; i < 32; i++) store.values(at(String(i), 'document'));
+  expect(store.values(at('dark'))).toBe(held);
+});
+
+it.each([false, true])('preserves stored null for an encoded scope with clearable=%s', (clearable) => {
+  const { store, reopened } = make({
+    ...enumOf('System'),
+    default: undefined,
+    clearable,
+    encoding: { read: (held: unknown) => held === null ? 'System' : undefined, write: () => null },
+  });
+  store.set('gap', null, at('dark'));
+  store.set('gap', undefined, at('light'));
+  for (const s of [store, reopened()]) {
+    expect([s.get('gap', at('dark')), s.get('gap', at('light'))]).toEqual([null, undefined]);
+  }
+});

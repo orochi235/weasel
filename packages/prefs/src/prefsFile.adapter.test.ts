@@ -389,3 +389,50 @@ it('delivers nested file reads in the order they were observed', () => {
   adapter.listSync('');
   expect(heard).toEqual([['color', 'green'], ['color', 'red']]);
 });
+
+it('follows an intermediate symlink before walking to its parent', async () => {
+  const file = fileOf();
+  const deploy = join(file.directory, 'deploy');
+  const current = join(file.directory, 'current');
+  mkdirSync(join(deploy, 'v2'), { recursive: true });
+  writeFileSync(join(deploy, basename(file.path)), '{"a":1}');
+  symlinkSync(join(deploy, 'v2'), current);
+  symlinkSync(`current/../${basename(file.path)}`, file.path);
+  const adapter = file.open({ watch: false });
+  expect(await adapter.get('a')).toBe(1);
+  await adapter.set('b', 2);
+  expect(file.json()).toEqual({ a: 1, b: 2 });
+});
+
+it('keeps an ordinary identifier ending in $version in its layer', () => {
+  const file = fileOf('{"api$version":0,"apiKey":1}');
+  const root = file.open({ watch: false }).amending('', () => []);
+  expect(root.listSync('')).toEqual([['api$version', 0], ['apiKey', 1]]);
+});
+
+it('keeps amendments within their layer and behind later writes', async () => {
+  const file = fileOf('{"app.$version":0,"app.color":"blue"}');
+  const adapter = file.open({ watch: false });
+  const amending = adapter.amending('', () => [['color', 'navy'], ['app.color', undefined]]);
+  const separate = adapter.amending('', () => []);
+  await Promise.all([amending.set('color', 'blue'), separate.set('color', 'green')]);
+  expect(file.json()).toEqual({ 'app.$version': 0, 'app.color': 'blue', color: 'green' });
+  await Promise.all([amending.set('color', 'blue'), adapter.set('color', 'red')]);
+  expect(file.json()).toMatchObject({ color: 'red' });
+  const refuses = adapter.amending('', () => { throw new Error('migration failed'); });
+  const results = await Promise.allSettled([amending.set('color', 'blue'), refuses.set('color', 'yellow')]);
+  expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected']);
+  expect(file.json()).toMatchObject({ color: 'navy' });
+});
+
+it('tells an amended layer when a written marker moves a record', async () => {
+  const file = fileOf('{"app.color":{"$at":0,"value":"blue"}}');
+  const adapter = file.open({ watch: false });
+  const root = adapter.amending('', () => []);
+  const listener = vi.fn();
+  root.subscribe!('', listener);
+  await adapter.set('app.$version', 0);
+  expect(listener).toHaveBeenLastCalledWith([['app.color', undefined]]);
+  await adapter.delete('app.$version');
+  expect(listener).toHaveBeenLastCalledWith([['app.color', { $at: 0, value: 'blue' }]]);
+});

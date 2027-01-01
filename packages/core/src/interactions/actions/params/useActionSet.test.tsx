@@ -210,7 +210,8 @@ describe('useActionSet', () => {
   it('leaves clipboard.pasteEvent out while another call has ingest registered, and back in once it goes', () => {
     const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
     const ingest = [make('ingest')];
-    const paste = [make('clipboard.pasteEvent'), make('other')];
+    const custom = make('clipboard.pasteEvent');
+    const paste = [make('clipboard.pasteEvent'), custom, make('other')];
     let reg!: ActionsRegistry;
     function Probe({ withIngest, ingestFirst }: { withIngest: boolean; ingestFirst: boolean }) {
       reg = useActionsRegistry()!;
@@ -235,6 +236,7 @@ describe('useActionSet', () => {
       expect(ids()).toEqual(['ingest', 'other']);
       utils.rerender(view(false));
       expect(ids()).toEqual(['clipboard.pasteEvent', 'other']);
+      expect(reg.list().find((action) => action.id === custom.id)).toBe(custom);
       utils.rerender(view(true));
       expect(ids()).toEqual(['ingest', 'other']);
       utils.unmount();
