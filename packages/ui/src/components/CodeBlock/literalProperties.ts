@@ -193,7 +193,7 @@ function classify(items: readonly Item[]): void {
     top.start = false;
 
     if (text === '{' || text === '${') {
-      const kind = text === '${' ? 'expr' : openedBy(top, prev, k - 1, atStart);
+      const kind = text === '${' ? 'expr' : openedBy(top, prev, atStart);
       stack.push(frame(kind));
     } else if (text === '(' || text === '[') {
       stack.push(frame('paren', text === '(' && prev?.type === 'keyword' && CONTROL_HEADERS.has(prev.text)));
@@ -267,31 +267,29 @@ function classify(items: readonly Item[]): void {
     }
     if (statementColons.has(k)) top.start = true;
   }
+}
 
-  function openedBy(top: Frame, prev: Item | undefined, at: number, atStart: boolean): Kind {
-    if (!prev) return 'object';
-    if (prev.type === 'tag' || prev.type === 'plain-text' || prev.type === 'script-punctuation') return 'expr';
-    const header = top.header;
-    if (header && !(isPunctuation(prev) && TYPE_CONTINUES.has(prev.text))) {
-      top.header = undefined;
-      return header;
-    }
-    if (top.type === 'alias') return 'object';
-    if (top.type === 'return') {
-      // A `{` where the annotation's type still expects more is a type literal; anywhere else, it is the body.
-      if (TYPE_CONTINUES.has(prev.text) && (isPunctuation(prev) || prev.type === 'keyword')) return 'object';
-      top.type = undefined;
-      return 'block';
-    }
-    if (top.kind === 'block' && atStart) return 'block';
-    if (prev.type === 'keyword') return BLOCK_KEYWORDS.has(prev.text) ? 'block' : 'object';
-    if (!isPunctuation(prev) && prev.type !== 'plain') return 'object';
-    switch (prev.text) {
-      case ')': case '=>': case ';': case '}': return 'block';
-      case '{': return top.kind === 'block' && atStart ? 'block' : 'object';
-      case ':': return statementColons.has(at) ? 'block' : 'object';
-      default: return 'object';
-    }
+function openedBy(top: Frame, prev: Item | undefined, atStart: boolean): Kind {
+  if (!prev) return 'object';
+  if (prev.type === 'tag' || prev.type === 'plain-text' || prev.type === 'script-punctuation') return 'expr';
+  const header = top.header;
+  if (header && !(isPunctuation(prev) && TYPE_CONTINUES.has(prev.text))) {
+    top.header = undefined;
+    return header;
+  }
+  if (top.type === 'alias') return 'object';
+  if (top.type === 'return') {
+    // A `{` where the annotation's type still expects more is a type literal; anywhere else, it is the body.
+    if (TYPE_CONTINUES.has(prev.text) && (isPunctuation(prev) || prev.type === 'keyword')) return 'object';
+    top.type = undefined;
+    return 'block';
+  }
+  if (top.kind === 'block' && atStart) return 'block';
+  if (prev.type === 'keyword') return BLOCK_KEYWORDS.has(prev.text) ? 'block' : 'object';
+  if (!isPunctuation(prev) && prev.type !== 'plain') return 'object';
+  switch (prev.text) {
+    case ')': case '=>': case ';': case '}': return 'block';
+    default: return 'object';
   }
 }
 
