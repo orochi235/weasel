@@ -59,7 +59,7 @@ export function resolveBooleanOperands(
  * empty `pieces` deletes every source.
  *
  * Changes nothing, answering `operands-changed`, when a source is gone, is no
- * longer an operand, or gives another path or paint than it did: the pieces
+ * longer an operand, gives another path or paint, or a piece names an unknown source. The pieces
  * were cut from what it was. An edit that leaves both alone, a rename or a
  * restack, still commits.
  */
@@ -69,6 +69,8 @@ export function commitBooleanPieces(
   pieces: readonly BooleanCommitPiece[],
   label: string,
 ): Extract<BooleanOpResult, { kind: 'applied' } | { reason: 'operands-changed' | 'outlines' | 'refused' }> {
+  const sourceIds = new Set(operands.sources.map(({ id }) => id));
+  if (pieces.some(({ sourceId }) => !sourceIds.has(sourceId))) return { kind: 'noop', reason: 'operands-changed' };
   let current: (BooleanOperand | undefined)[];
   try {
     current = operands.sources.map(({ id }) => resolveOperand(adapter, id, operands.options));

@@ -24,11 +24,11 @@ export type NodeReplaceCommit =
     removeNode(id: string): void;
   };
 
-/** One path to mint: the index of the source it stands in for, and the op it
+/** One path to mint: the id of the source it stands in for, and the op it
  *  is recorded as made by. */
 export interface BooleanCommitPiece {
   path: Path;
-  source: number;
+  sourceId: NodeId;
   producedBy: BooleanOp;
 }
 
@@ -43,12 +43,14 @@ export function commitPieces(
   pieces: readonly BooleanCommitPiece[],
   label: string,
 ): string[] | null {
-  // Every source's slot, read before the scene is mutated.
-  const slots: (BooleanZOrder | undefined)[] =
-    entries.map((e) => locateChild(adapter, e.id) ?? undefined);
-  const made = pieces.map((piece) => {
-    const { id, operand } = entries[piece.source]!;
-    return { node: adapter.createPathNode(piece.path, piece.producedBy, id, operand.paint), slot: slots[piece.source] };
+  const indices = new Map(entries.map((entry, index) => [entry.id, index]));
+  const pieceIndices = pieces.map((piece) => indices.get(piece.sourceId));
+  if (pieceIndices.some((index) => index === undefined)) return null;
+  const slots = entries.map((entry) => locateChild(adapter, entry.id) ?? undefined);
+  const made = pieces.map((piece, i) => {
+    const index = pieceIndices[i]!;
+    const { id, operand } = entries[index]!;
+    return { node: adapter.createPathNode(piece.path, piece.producedBy, id, operand.paint), slot: slots[index] };
   });
   const newNodes = made.map((m) => m.node);
   const ops: Op[] = [];

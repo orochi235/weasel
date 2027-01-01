@@ -67,7 +67,7 @@ export function planShapeBuilder(
       const chosen = [...new Set(picked)].filter((i) => Number.isInteger(i) && i >= 0 && i < cut.length);
       if (chosen.length === 0) return { kind: 'noop', reason: 'empty-result' };
       const taken = new Set(chosen);
-      const pieces: BooleanCommitPiece[] = cut.flatMap((c, i) => (taken.has(i) ? [] : [{ ...c, producedBy: 'divide' as const }]));
+      const pieces = cut.flatMap((c, i) => (taken.has(i) ? [] : [{ ...c, producedBy: 'divide' as BooleanCommitPiece['producedBy'] }]));
       if (mode === 'merge') {
         const first = cut[chosen[0]!]!;
         const path = chosen.length === 1 ? first.path : pathUnion(...chosen.map((i) => cut[i]!.path));
@@ -75,7 +75,9 @@ export function planShapeBuilder(
       }
       // Stable, so each source's pieces keep their order and stack where it did.
       pieces.sort((a, b) => a.source - b.source);
-      return commitBooleanPieces(adapter, operands, pieces, LABEL);
+      return commitBooleanPieces(adapter, operands, pieces.map(({ path, source, producedBy }) => ({
+        path, sourceId: sources[source]!.id, producedBy,
+      })), LABEL);
     },
   };
 }

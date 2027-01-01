@@ -12732,3 +12732,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2650): A preference contributes once to an option's
   count if it holds its own value there under any outer selection. The form's rows still describe the
   options they currently read.
+
+## Custom Boolean piece sources
+
+- 2027-01-01 (scour fix 2653): Custom Boolean pieces name a source by node ID because the operand list may be
+  filtered or reordered. An ID outside the operand list refuses the entire commit before any node is minted.

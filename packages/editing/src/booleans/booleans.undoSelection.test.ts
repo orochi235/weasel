@@ -120,7 +120,7 @@ describe('a custom Boolean commit over saved operands', () => {
     if ('kind' in operands) throw new Error(operands.kind);
     return operands;
   };
-  const piece = (operands: BooleanOperands) => [{ path: operands.sources[0]!.path, source: 0, producedBy: 'union' as const }];
+  const piece = (operands: BooleanOperands) => [{ path: operands.sources[0]!.path, sourceId: operands.sources[0]!.id, producedBy: 'union' as const }];
 
   it('records the selection at the commit for undo, not the one the operands were read from', () => {
     const h = setup('applyBatch');
@@ -140,6 +140,16 @@ describe('a custom Boolean commit over saved operands', () => {
       expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut')).toEqual({ kind: 'noop', reason: 'operands-changed' });
       expect(h.scene.get(asNodeId('a'))).toBeDefined();
     }
+  });
+
+  it('rejects a piece naming a node outside the operands', () => {
+    const h = setup('applyBatch');
+    const operands = saved(h);
+    const valid = piece(operands);
+    expect(commitBooleanPieces(h.adapter, operands, [
+      ...valid, { ...valid[0]!, sourceId: asNodeId('c') },
+    ], 'Cut')).toEqual({ kind: 'noop', reason: 'operands-changed' });
+    expect(h.scene.get(asNodeId('a'))).toBeDefined();
   });
 
   it('still commits after an edit that leaves the geometry and paint alone', () => {
