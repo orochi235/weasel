@@ -2,12 +2,42 @@ import type { LoupePoint } from '../lens/lensTypes';
 import type { LensCorner } from './insideLens';
 import type { LitePlacement } from './useLitePlacement';
 
-/** `[x, y]` radii in px from a computed `border-*-radius`, whose percentages are of the border box; null for none given. */
-function radiiOf(value: string, width: number, height: number): [number, number] | null {
-  const [x, y = x] = value.trim().split(/\s+/);
-  const px = (part: string | undefined, side: number) =>
-    part?.endsWith('%') ? (Number.parseFloat(part) / 100) * side : Number.parseFloat(part ?? '');
-  const radii: [number, number] = [px(x, width), px(y, height)];
+function radiusParts(value: string): readonly [string, string] {
+  const css = value.trim();
+  let depth = 0;
+  for (const [i, char] of [...css].entries()) {
+    if (char === '(') depth++;
+    else if (char === ')') depth--;
+    else if (depth === 0 && /\s/.test(char)) return [css.slice(0, i), css.slice(i).trim()];
+  }
+  return [css, css];
+}
+
+function resolveLength(doc: Document, part: string, side: number): number {
+  if (/^-?(?:\d+\.?\d*|\.\d+)(?:%|px)?$/.test(part)) {
+    const amount = Number.parseFloat(part);
+    return part.endsWith('%') ? amount * side / 100 : amount;
+  }
+  if (!part.includes('(') || !doc.body || !doc.defaultView) return NaN;
+  const box = doc.createElement('div');
+  const measure = doc.createElement('div');
+  box.style.cssText = `all: initial !important; position: fixed !important; visibility: hidden !important; width: ${side}px !important`;
+  measure.style.cssText = 'all: initial !important; display: block !important';
+  measure.style.setProperty('width', part, 'important');
+  if (!measure.style.width) return NaN;
+  box.append(measure);
+  doc.body.append(box);
+  try {
+    return Number.parseFloat(doc.defaultView.getComputedStyle(measure).width);
+  } finally {
+    box.remove();
+  }
+}
+
+/** Computed radii are length-percentages of the border box on their respective axes. */
+function radiiOf(doc: Document, value: string, width: number, height: number): [number, number] | null {
+  const [x, y] = radiusParts(value);
+  const radii: [number, number] = [resolveLength(doc, x, width), resolveLength(doc, y, height)];
   return radii.every(Number.isFinite) ? radii : null;
 }
 
@@ -16,13 +46,14 @@ function radiiOf(value: string, width: number, height: number): [number, number]
  * corners that would overlap, less the border the content lies inside. Null where the browser computes none.
  */
 function innerRadius(bubble: HTMLElement, corner: LensCorner): LoupePoint | null {
-  const view = bubble.ownerDocument.defaultView;
+  const doc = bubble.ownerDocument;
+  const view = doc.defaultView;
   if (!view) return null;
   const style = view.getComputedStyle(bubble);
   const { offsetWidth: width, offsetHeight: height } = bubble;
   const at = (y: number, x: number) => {
     const name = `border-${y < 0 ? 'top' : 'bottom'}-${x < 0 ? 'left' : 'right'}-radius`;
-    return radiiOf(style.getPropertyValue(name), width, height);
+    return radiiOf(doc, style.getPropertyValue(name), width, height);
   };
   const [tl, tr, bl, br] = [at(-1, -1), at(-1, 1), at(1, -1), at(1, 1)];
   if (!tl || !tr || !bl || !br) return null;
