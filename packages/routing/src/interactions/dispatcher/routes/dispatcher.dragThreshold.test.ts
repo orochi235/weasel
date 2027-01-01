@@ -9,7 +9,7 @@ const at = (kind: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number) 
 } satisfies InputEvent);
 
 /** A drag action declaring `actionPx`, bound with `bindingOpts`, run through a dispatcher. */
-function setup(actionPx: number | undefined, bindingOpts?: BindingOptions) {
+function setup(actionPx: number | undefined, bindingOpts?: Pick<BindingOptions, 'dragThresholdPx'>) {
   const handle = { kind: 'probe', onMove: vi.fn(), onEnd: vi.fn(), overlay: vi.fn(() => null) };
   const start = vi.fn((_ctx: InvocationCtx) => handle);
   const action = ongoingAction('probe', bindingOpts ? [{ spec: { kind: 'drag' }, opts: bindingOpts }] : { kind: 'drag' }, start);

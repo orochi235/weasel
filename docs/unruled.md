@@ -11632,6 +11632,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2660): both clicks in a double click must route to the same view
   and dispatcher. Reusing a closed view's ID starts a fresh click sequence (D86).
 
+- 2027-01-01 (the ruling's direction, scour fix 2660): only key and key-held specs can declare keyboard reach
+  with `over` or `inFields` (D75).
+
 - 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
   as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
   An enclosing surface can take over after the halt expires (D87).

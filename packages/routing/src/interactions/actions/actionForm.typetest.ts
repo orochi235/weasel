@@ -1,5 +1,6 @@
 import type { Action, ActionVariant } from './action';
 import type { ActionSettings } from './actionSettings';
+import { bindAction } from './binding';
 import { defineAction } from './defineAction';
 import type { CommandOptions, CommandSettings } from './useCommand';
 
@@ -35,3 +36,8 @@ defineAction<'test.flip' | 'test.mirror', FlipParams>({ id: 'test.flip', label: 
 defineAction<'test.unknown', { axis: number }>({ id: 'test.unknown', label: 'Unknown' });
 declare const runtimeId: string;
 defineAction<string, { axis: number }>({ id: runtimeId, label: 'Runtime' });
+
+// @ts-expect-error a drag cannot request keyboard-only reach
+bindAction({ kind: 'drag' }, 'test.flip', { over: true });
+// @ts-expect-error a click cannot request access to text fields
+defineAction({ id: 'test.flip', label: 'Flip', defaultBinding: [{ spec: { kind: 'click' }, opts: { inFields: true } }] });

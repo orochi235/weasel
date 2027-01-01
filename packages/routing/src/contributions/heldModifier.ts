@@ -42,8 +42,8 @@ export function withHeldModifier(binding: GestureBinding, modifier: HeldModifier
   if ((modifier === 'ctrl' || modifier === 'meta') && mods?.mod === false) return binding;
   return loosened(binding)[modifier] ??= {
     ...binding,
-    spec: { ...binding.spec, mods: { ...mods, [modifier]: 'optional' } } as GestureSpec,
-  };
+    spec: { ...binding.spec, mods: { ...mods, [modifier]: 'optional' } },
+  } as GestureBinding;
 }
 
 /** `binding` with each of `modifiers` taken down, as {@link withHeldModifier} takes one. */
