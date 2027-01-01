@@ -55,7 +55,7 @@ export function groupHeading(ctx: WalkCtx, group: PrefGroup, path: string): Grou
   const { renderCtx } = prefRenderContext(ctx, own, { ...shown.pref, name: group.name }, shown.at);
   const error = ctx.errors?.get(renderCtx.path);
   const changed = ctx.changed?.has(renderCtx.path);
-  const control = <BareRow error={error}>{renderPrefControl(renderCtx, ctx.renderers)}</BareRow>;
+  const control = <BareRow inline error={error}>{renderPrefControl(renderCtx, ctx.renderers)}</BareRow>;
   const note = ctx.notes?.at(renderCtx.path, shown.pref, renderCtx.value);
   return {
     off,
