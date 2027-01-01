@@ -1,7 +1,7 @@
 // What `usePrefsState` binds a form to: everything the form shows of one scope
 // of one layer, kept the same object until it changes, and the writes to it.
 
-import { createPart, deepEqual, setOwn } from '@weasel-js/registry';
+import { createPart, createWarnOnce, deepEqual, setOwn } from '@weasel-js/registry';
 import { isPrefScope, type PrefGroup, type PrefScope, PREF_ELSE, type PrefSelection } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt } from '@weasel-js/prefs-schema/internal';
 import { type FormLeaf, formLeaves } from './formLeaf';
@@ -41,7 +41,7 @@ export interface FormReader {
   canEditAt: (path: string, at: PrefSelection) => boolean;
 }
 
-const lackingOf = createPart((_store: PrefsStore<PrefGroup>) => new Set<string>());
+const lackingOf = createPart((_store: PrefsStore<PrefGroup>) => createWarnOnce());
 
 /** `next`, or `was` where the two hold the same. */
 const keptValue = <T>(was: T | undefined, next: T): T => (was !== undefined && deepEqual(was, next) ? was : next);
@@ -101,9 +101,8 @@ function shownOf(store: PrefsStore<PrefGroup>, places: ReturnType<typeof formPla
 export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoice): FormReader {
   const { layer } = choice;
   const names = store.layers().map(({ name }) => name);
-  if (layer !== undefined && names.length > 1 && !names.includes(layer) && !lackingOf(store).has(layer)) {
-    lackingOf(store).add(layer);
-    console.warn(`[prefs] a form names the layer "${layer}", which the store does not have (${names.join(', ')}); showing the one it writes to`);
+  if (layer !== undefined && names.length > 1 && !names.includes(layer)) {
+    lackingOf(store)(`[prefs] a form names the layer "${layer}", which the store does not have (${names.join(', ')}); showing the one it writes to`, layer);
   }
   let heard = 0;
   let made: { by: readonly unknown[]; leaves: ReadonlyMap<string, FormLeaf>; places: ReturnType<typeof formPlaces>; shown: FormShown; canEdit: Map<string, boolean> } | undefined;
