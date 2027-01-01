@@ -111,7 +111,17 @@ function countCarriers(commands: readonly DrawCommand[]): number {
 
 /** `cmd` under `state` and `clips`, as a command drawn in the page's frame; undefined when a collapsed clip hides it. */
 function placed(cmd: DrawCommand, state: DrawState, clips: readonly Clip[]): DrawCommand | undefined {
-  let out: GroupDrawCommand = { kind: 'group', transform: state.transform, alpha: state.alpha, children: [cmd] };
+  const { transform, paintFrame, alpha } = state;
+  let out: GroupDrawCommand = { kind: 'group', transform, alpha, children: [cmd] };
+  if (paintFrame) {
+    const inverse = mat3.invert(paintFrame);
+    if (inverse) {
+      const geometry: GroupDrawCommand = {
+        kind: 'group', transform: mat3.multiply(inverse, transform), keepPaintFrame: true, children: [cmd],
+      };
+      out = { kind: 'group', transform: paintFrame, alpha, children: [geometry] };
+    }
+  }
   for (let i = clips.length - 1; i >= 0; i--) {
     const { path, transform } = clips[i]!;
     const inverse = mat3.invert(transform);
@@ -232,7 +242,9 @@ function collect(commands: readonly DrawCommand[], state: DrawState, clips: read
       // Without an isolate, a clipped group's children paint one by one, so each carries the clip on its own.
       const transform = cmd.transform ? mat3.multiply(state.transform, cmd.transform) : state.transform;
       const inner = cmd.clip ? [...clips, { path: cmd.clip, transform }] : clips;
-      const innerState = { transform, alpha: state.alpha * (cmd.alpha ?? 1) };
+      const paintFrame = cmd.keepPaintFrame ? state.paintFrame ?? state.transform
+        : cmd.transform ? undefined : state.paintFrame;
+      const innerState = { transform, paintFrame, alpha: state.alpha * (cmd.alpha ?? 1) };
       // A carrier is a group, so its own transform, opacity and clip reach its objects as a wrapping group's would.
       const carried = carriedObjects(cmd);
       if (carried) placeCarriedItems(carried, innerState, inner, walk);

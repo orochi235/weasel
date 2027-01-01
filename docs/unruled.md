@@ -13047,3 +13047,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the fixer's call): an input or output node belongs to one graph definition or insert slot
   at a time, including during its fade. Reusing a node in several ports of the same definition is allowed.
   Sharing one node between routes was the alternative.
+
+## Paint frames on placed marker outlines
+
+- 2027-01-01 (the fixer's call): a draw group can keep the enclosing local paint frame while placing
+  its children. Screen-sized marker outlines that use the line's paint carry their original numeric
+  widths through that group, using the placement resolved for the marker. Resolving their widths again
+  as independent screen lengths was the alternative.
