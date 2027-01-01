@@ -81,17 +81,29 @@ export class CommonJsGraph {
   private modules: ModuleCache = {};
 
   private readonly prepared = new Map<string, string>();
+  private preparing: Promise<void> = Promise.resolve();
 
   constructor(private readonly read: Set<string>) {}
 
-  async prepare(file: string, code: string, load: (file: string) => Promise<string | undefined>): Promise<void> {
+  prepare(file: string, code: string, load: (file: string) => Promise<string | undefined>): Promise<void> {
+    const next = this.preparing.then(() => this.prepareBranch(file, code, load));
+    this.preparing = next.catch(() => {});
+    return next;
+  }
+
+  private async prepareBranch(file: string, code: string, load: (file: string) => Promise<string | undefined>): Promise<void> {
     if (this.prepared.has(file)) return;
     this.prepared.set(file, code);
-    for (const dependency of requiredFiles(file, code)) {
-      if (this.prepared.has(dependency)) continue;
-      this.read.add(dependency);
-      const source = await load(dependency);
-      if (source !== undefined) await this.prepare(dependency, source, load);
+    try {
+      for (const dependency of requiredFiles(file, code)) {
+        if (this.prepared.has(dependency)) continue;
+        this.read.add(dependency);
+        const source = await load(dependency);
+        if (source !== undefined) await this.prepareBranch(dependency, source, load);
+      }
+    } catch (error) {
+      this.prepared.delete(file);
+      throw error;
     }
   }
 

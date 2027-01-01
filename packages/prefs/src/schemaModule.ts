@@ -140,7 +140,12 @@ export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Pl
       return { externalize: pathToFileURL(fetched.file).href, type: 'commonjs' };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      throw Object.assign(new Error(message, { cause: error }), error, { [UNLOADABLE]: true });
+      const issue = new Error(message);
+      if (error instanceof Error) {
+        issue.name = error.name;
+        issue.stack = error.stack;
+      }
+      throw Object.assign(issue, error, { cause: error, [UNLOADABLE]: true });
     }
   };
   await environment.init();
