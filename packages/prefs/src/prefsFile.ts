@@ -112,10 +112,11 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
     stopLooking = undefined;
   };
 
-  const under = (prefix: string, records: Iterable<[string, unknown]>): [string, unknown][] => structuredClone([...records].filter(([key]) => key.startsWith(prefix)));
+  const under = (prefix: string, records: Iterable<[string, unknown]>, owns?: (key: string) => boolean): [string, unknown][] =>
+    structuredClone([...records].filter(([key]) => key.startsWith(prefix) && (!owns || owns(key))));
   const listed = (records: LastSeen['records'], prefix: string, layer?: AmendedLayer): [string, unknown][] => {
     const owns = layer && layerKeysIn(records, layer.prefix, prefixes);
-    return under(prefix, owns ? [...records].filter(([key]) => owns(key)) : records);
+    return under(prefix, records, owns);
   };
   const listSync = (prefix: string, layer?: AmendedLayer): [string, unknown][] => {
     const text = readText(at);
