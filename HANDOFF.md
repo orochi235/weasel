@@ -11,23 +11,35 @@ Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. sho
 This session, in `.worktrees/hand-scour`, is where the other sessions send a ready sha; keep the worktree while they do. It lands on local `main` and does not push: Mike has
 not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
 
-**Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
-(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`.
+Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**Batch 31j landed 2027-01-01 at 51c25f979e**, its full run green on that commit: `blits-three` (clock D42, animator.timeline D45, labkit.clock.transport D51), with blits
-raised to 3.3.0. A checkout that takes it in needs `npm install --ignore-scripts`; without the flag, and with `alpo bump`, npm's `prepare` builds every package on
-this machine.
+**In flight: batch 2027-01-01c**, branch `batch/2027-01-01c` in this worktree, whole run on d663bd9102 (the commit in `~/.local/state/weasel-batch-0101c/sha`; later commits on the
+branch are this file). It carries 15307fe5d1 from the todo pass: a canvas past the GPU's size limit draws at a density that fits. `run.sh` there runs the checks, then the whole run, detached;
+`batch.log` ends with `batch-exit:`. Green, land it as below and send the todo pass the landed sha, the tested sha, and the job ids: it is waiting to push. Red, fix it here.
 
-**Batch 2027-01-01a landed at 9f3d2b1026**, its run green on that commit: `todo/prefs-declared-kinds`. What it taught:
-- **Merging `main` in while scour lands UI work brings test fixtures the stricter `PrefLeaf` refuses,** which only the typechecks see. After such a merge run
-  `node scripts/fleet-test.mjs <sha> --tests typecheck typecheck:packages` before a whole run, and read every `error TS` line, not the first.
-- **Scour can land during a run and void it.** Merging its `land/*` branch into the batch ahead of its landing worked. Ask Mike before pausing its fix queue.
+**Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, and 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children, and site's tests
+get a 20 s limit). `git rev-list --count origin/main..main` says what is unpushed.
+
+**The blits fix waits on Mike.** Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about its subject, so N ending in one frame cost N squared, and
+`packages/animator/src/loop.passes.test.ts` fails in most full runs. Fixed on `drop-index` (648d721c2, `~/src/blits/.worktrees/drop-index`): 5,000 ending in one frame went from 1,062 to 15 ms in blits alone.
+- It conflicts with blits `main` in `src/engine/voice/cue.ts` only. **Mike was asked, and has not answered, whether to resolve that, rerun blits' suite, and merge it into blits' local `main`.**
+- weasel gets it only with a blits release, which Mike starts. Then raise weasel's blits and close the "Load failures" entry in `docs/TODO.md` on its condition.
+- blits' hardening suite fails 4 tests with the fix and without it: two seeds listed as known failures now pass (985 and 1790 in `back.test.ts`), and seeds 23 and 31 of `callbacks.test.ts` fail for real.
+  Nobody has taken those up.
+
+**What earlier batches taught:**
+- **A test on `npm run load-failures` can be a slow engine rather than a busy node.** Time it at several sizes before raising a limit.
+- **The hourly promotion commits TODO entries to `main`** ("todo: load failures"), which moves it during a run. Merge `main` into the batch, then
+  `npm run test:fleet -- HEAD --since <tested sha>` (4 minutes) covers the difference.
+- **Merging `main` in while scour lands UI work brings test fixtures the stricter `PrefLeaf` refuses,** which only the typechecks see. Read every `error TS` line, not the first.
+- **Scour can land during a run and void it.** Merging its `land/*` branch into the batch ahead of its landing worked. Ask Mike before pausing its fix queue. Its `scour26xx-group-b1` branches are its
+  own to land.
 - **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once under load** (13 paints for 12), then passed 20 of 20 alone on the fleet.
 - Told to Mike, unanswered: the `PrefLeaf` calls in `docs/unruled.md`, among them that a wrong `auto` value is no longer a type error.
 
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
-  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-1231i/` is a template: it also waits for the batch under it.
+  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-0101c/` is the template: checks first, then the run. Start it in a session of its own (python's `start_new_session=True`), or it dies with this one.
 - Checks a branch has not run go first, as `node scripts/fleet-test.mjs <sha> --tests typecheck lint <checks>`; exports go through `node scripts/fleet-ci.mjs unnameable <sha>`. Both
   batches that went red did so on a check their author had not run, and both were fixed here in a few lines rather than sent back.
 - Green, `main` fast-forwards from `~/src/weasel`. Then message the author, and send the todo pass the landed sha, the tested sha where it differs, and the three job ids
