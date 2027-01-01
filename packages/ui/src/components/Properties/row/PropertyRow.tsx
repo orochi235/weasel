@@ -91,15 +91,9 @@ export function PropertyRow(props: PropertyRowProps) {
     readout,
     description,
     variant = 'default',
-    layout,
-    span,
-    hug,
     children,
     htmlFor,
     group,
-    className,
-    spacing,
-    align,
     hint,
     mixed = false, holds = true,
   } = props;
@@ -107,28 +101,9 @@ export function PropertyRow(props: PropertyRowProps) {
   const { auto, onAutoChange, onReset, changed = false, autoValue, error, note } = state;
   // A disabled row disables its control, and its help reads the reason.
   const { disabled, reason: why } = useDisabled(props);
-  const variantClass = variant === 'color' ? s.rowColor : variant === 'checkbox' ? s.rowCheckbox : '';
-  // Each variant already lays out one way; a class is only needed for the
-  // other one. The default variant stacks, so it needs `.rowInline`; color and
-  // checkbox read as a row, so they need `.rowBlock`.
   const intrinsic: PropertyRowLayout = variant === 'default' ? 'block' : 'inline';
-  const resolved = layout ?? intrinsic;
-  const layoutClass =
-    resolved === intrinsic ? '' : resolved === 'inline' ? s.rowInline : s.rowBlock;
-  const cls = propertyMetricClass(
-    [
-      s.row,
-      variantClass,
-      layoutClass,
-      span && s.span,
-      hug && !span && s.hug,
-      auto && s.rowAuto,
-    ]
-      .filter(Boolean)
-      .join(' '),
-    { spacing, align },
-    className,
-  );
+  const resolved = props.layout ?? intrinsic;
+  const cls = rowClass(props, variant, resolved === intrinsic ? undefined : resolved, auto);
   // A stacked row reads label, readout, control down the column, so its readout
   // belongs on the label line. An inline row would put a value of changing width
   // in front of the control, which then moves under the pointer as it changes.
@@ -211,6 +186,31 @@ export function PropertyRow(props: PropertyRowProps) {
     >
       {body}
     </label>
+  );
+}
+
+function rowClass(
+  { span, hug, spacing, align, className }: PropertyRowProps,
+  variant: PropertyRowVariant,
+  layoutOverride: PropertyRowLayout | undefined,
+  auto: boolean | undefined,
+): string {
+  const variantClass = variant === 'color' ? s.rowColor : variant === 'checkbox' ? s.rowCheckbox : '';
+  const layoutClass =
+    layoutOverride === undefined ? '' : layoutOverride === 'inline' ? s.rowInline : s.rowBlock;
+  return propertyMetricClass(
+    [
+      s.row,
+      variantClass,
+      layoutClass,
+      span && s.span,
+      hug && !span && s.hug,
+      auto && s.rowAuto,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    { spacing, align },
+    className,
   );
 }
 
