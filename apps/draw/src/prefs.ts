@@ -59,6 +59,13 @@ export interface WeaselDrawPrefRegistryEnum extends PrefBase<'registry-enum', st
  *  editor (`ui.surfaces`). Unlike the built-in `object`, it has no `children`. */
 export type WeaselDrawPrefData<T = unknown> = PrefBase<'data', T>;
 
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'registry-enum': WeaselDrawPrefRegistryEnum;
+    data: WeaselDrawPrefData;
+  }
+}
+
 /** Every draw tool with options, as its prefs keep them: each tool's own under its id, and the shared ones once. */
 export const DRAW_OPTIONED_TOOLS: readonly OptionedTool[] = [
   { id: 'rect', options: RECT_TOOL_OPTIONS },
@@ -81,31 +88,6 @@ const TOOL_OPTION_PREFS = toolOptionsPrefs(DRAW_OPTIONED_TOOLS, { base: 'tools',
 export const DRAW_TOOL_OPTION_KEYS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   Object.entries(TOOL_OPTION_PREFS.children).map(([owner, node]) => [owner, new Set('children' in node ? Object.keys(node.children) : [])]),
 );
-
-// Declared apart: inline, the schema's open `kind: string` leaf widens the literal
-// `kind` (dropping the path from `DrawPrefPath`) and rejects `source`.
-const SURFACES_PREF = {
-  kind: 'data',
-  name: 'Toolbars, panels, and menus',
-  description: 'Where each one is shown, and whether its panel is hidden or collapsed.',
-  block: true,
-  default: {} as SurfacesValue,
-} as const satisfies WeaselDrawPrefData;
-
-const TOOLBARS_PREF = {
-  kind: 'data',
-  name: 'Toolbar layout',
-  description: 'Which row each toolbar sits in, at which end, and in what order, or where it floats.',
-  default: { docks: {}, floating: {} } as ToolbarLayout,
-} as const satisfies WeaselDrawPrefData;
-
-const LAST_TOOL = {
-  kind: 'registry-enum',
-  source: 'tools',
-  name: 'Last used tool',
-  description: 'Restored on app start.',
-  default: 'select' as string,
-} as const satisfies WeaselDrawPrefRegistryEnum;
 
 // ──────────────────────────────────────────────────────────────────────────
 // Registry — single source of truth for available prefs + their defaults.
@@ -130,8 +112,19 @@ export const PREFS = {
           min: 200,
           max: 600,
         },
-        surfaces: SURFACES_PREF,
-        toolbars: TOOLBARS_PREF,
+        surfaces: {
+          kind: 'data',
+          name: 'Toolbars, panels, and menus',
+          description: 'Where each one is shown, and whether its panel is hidden or collapsed.',
+          block: true,
+          default: {} as SurfacesValue,
+        },
+        toolbars: {
+          kind: 'data',
+          name: 'Toolbar layout',
+          description: 'Which row each toolbar sits in, at which end, and in what order, or where it floats.',
+          default: { docks: {}, floating: {} } as ToolbarLayout,
+        },
         colorMode: pref.enum<ColorModePreference>('Color mode', 'auto', [
           { value: 'auto', label: 'Auto (follow the system)' },
           { value: 'light', label: 'Light' },
@@ -224,7 +217,13 @@ export const PREFS = {
       name: 'Tools',
       description: 'Tool memory and per-tool settings.',
       children: {
-        lastTool: LAST_TOOL,
+        lastTool: {
+          kind: 'registry-enum',
+          source: 'tools',
+          name: 'Last used tool',
+          description: 'Restored on app start.',
+          default: 'select' as string,
+        },
         ...TOOL_OPTION_PREFS.children,
       },
     },

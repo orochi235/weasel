@@ -198,4 +198,42 @@ describe('Callout onDismiss and Escape', () => {
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     expect(enclosing).not.toHaveBeenCalled();
   });
+  it('hears Escape at its composed trigger when positioned by a rectangle', () => {
+    const onDismiss = vi.fn();
+    renderWithIcons(
+      <CalloutTrigger>
+        <Pressable><button type="button">Explain</button></Pressable>
+        <Callout anchorRect={RECT} title="Note" onDismiss={onDismiss}>Body</Callout>
+      </CalloutTrigger>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Explain' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows the current anchor and lets its input take Escape first', () => {
+    const onDismiss = vi.fn();
+    const first = createRef<HTMLDivElement>();
+    const second = createRef<HTMLDivElement>();
+    const view = (moved: boolean) => (
+      <>
+        <div ref={first}><input aria-label="First" /></div>
+        <div ref={second}>
+          <input aria-label="Editing" onKeyDown={(e) => e.preventDefault()} />
+          <input aria-label="Idle" />
+        </div>
+        <Callout triggerRef={moved ? second : first} defaultOpen title="Note" onDismiss={onDismiss}>Body</Callout>
+      </>
+    );
+    const { rerender } = renderWithIcons(view(false));
+    rerender(view(true));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'First' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Editing' }), { key: 'Escape' });
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Idle' }), { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
 });

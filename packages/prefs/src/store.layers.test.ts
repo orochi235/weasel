@@ -1,9 +1,13 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type PrefGroup, type PrefLeaf, type PrefLineage, type PrefSelection, PREF_ELSE, VERSION_RECORD } from '@weasel-js/prefs-schema';
+import { type PrefGroup, type PrefLeaf, type PrefLineage, type PrefSelection, PREF_ELSE, VERSION_RECORD, type PrefValueBase } from '@weasel-js/prefs-schema';
 import { LOCKS_RECORD, type PrefCacheLayer, type PrefCacheLayers } from './layers';
 import { autoRecord, emptyRecord } from './stamp';
 import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { odd: PrefValueBase<'odd', number> }
+}
 
 const WHERE: PrefLineage = { where: (id) => (id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined) };
 const number = (extra: object = {}): PrefLeaf => ({ kind: 'number', name: 'N', description: '', default: 0, ...extra }) as PrefLeaf;

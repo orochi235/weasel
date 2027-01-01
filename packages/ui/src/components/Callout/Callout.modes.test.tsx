@@ -143,6 +143,17 @@ describe('Callout pinned open, on an outside press', () => {
     expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
   });
 
+  it('dismisses on a primary press but leaves right and middle presses alone', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Pinned onOpenChange={onOpenChange} />);
+    const user = userEvent.setup();
+    const target = screen.getByText('outside');
+    await user.pointer([{ keys: '[MouseRight]', target }, { keys: '[MouseMiddle]', target }]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.click(target);
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+  });
+
   it('stays quiet for a press inside it', async () => {
     const onOpenChange = vi.fn();
     renderWithIcons(<Pinned onOpenChange={onOpenChange} />);

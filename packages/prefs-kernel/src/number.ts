@@ -21,7 +21,7 @@ export type PrefNumberScale =
   | { to(value: number): number; from(warped: number): number };
 
 /** What every number leaf carries; {@link PrefNumber} adds `clearable`. */
-export interface PrefNumberBase extends PrefValueBase<'number', number | undefined> {
+export interface PrefNumberBase extends PrefValueBase<'number', number | undefined, unknown> {
   /** Translate between the held value and the numeric control. */
   encoding?: {
     read(stored: unknown, siblings: Record<string, unknown> | undefined): number | undefined;

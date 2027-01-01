@@ -253,6 +253,17 @@ describe('CheckboxGroup', () => {
       });
     }
 
+    it('restores visible choices and keeps a hidden choice selected', async () => {
+      const onChange = vi.fn();
+      const group = (value: string[], filtered = false) => (
+        <form><CheckboxGroup aria-label="Letters" items={filtered ? ITEMS.slice(0, 1) : ITEMS} value={value} onChange={onChange} /></form>
+      );
+      const { rerender } = render(group(['a']));
+      rerender(group(['b'], true));
+      await reset(boxes()[0]!.form!);
+      expect(onChange.mock.calls).toEqual([[['a', 'b']]]);
+    });
+
     it('leaves a disabled item as it is', async () => {
       const seen: string[][] = [];
       const Owner = () => {

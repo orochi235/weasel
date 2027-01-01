@@ -143,7 +143,7 @@ function labSurface(spec: LabSpec): Surface {
   const node = spec === 'resolver' ? plain.auto(() => false) : spec === 'starts' ? plain.initial(AUTO) : plain;
   const resolved = resolveConfigSchema(f.schema({ view: f.group({ grid: node }).resettable() }));
   const view = resolved.group.children.view as PrefGroup;
-  if (typeof spec === 'object') view.children.grid = { ...(view.children.grid as PrefLeaf), auto: { value: spec.value } };
+  if (typeof spec === 'object') view.children.grid = { ...(view.children.grid as PrefLeaf), auto: { value: spec.value } } as PrefLeaf;
   const leaf = prefLeafAt(resolved.group, 'view.grid')!;
   const now = { config: { view: { grid: true } } as Record<string, unknown>, auto: new Set<string>(prefResetOf(leaf).auto ? ['view.grid'] : []) };
   function Host() {

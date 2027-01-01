@@ -1,7 +1,24 @@
 // The attributes the schema editor offers, per kind, as the leaves that edit them.
 
 import { GRADES } from '@weasel-js/registry';
-import type { PrefKind, PrefLeaf } from '../index';
+import type {
+  PrefCondition, PrefEnumGroup, PrefEnumOption, PrefKind, PrefLeaf, PrefNumberUnit, PrefPair, PrefValueBase,
+} from '../index';
+import type { PrefIcon } from '@weasel-js/prefs-schema';
+
+// The kinds an attribute is edited as where no plain one fits, drawn by the schema editor.
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'schema-condition': PrefValueBase<'schema-condition', PrefCondition | undefined>;
+    'schema-enum-groups': PrefValueBase<'schema-enum-groups', readonly PrefEnumGroup[]>;
+    'schema-enum-options': PrefValueBase<'schema-enum-options', readonly PrefEnumOption[]>;
+    'schema-icon': PrefValueBase<'schema-icon', PrefIcon | undefined>;
+    'schema-optional-number': PrefValueBase<'schema-optional-number', number | undefined>;
+    'schema-pair': PrefValueBase<'schema-pair', PrefPair | undefined>;
+    'schema-symbol': PrefValueBase<'schema-symbol', string>;
+    'schema-unit': PrefValueBase<'schema-unit', PrefNumberUnit | undefined>;
+  }
+}
 
 /** One attribute of a kind, as the leaf that edits it. `required` keeps it on a leaf when it is emptied, and seeds
  *  it, from this leaf's `default`, in a new leaf of the kind. */
@@ -14,17 +31,17 @@ export type CustomKinds = Record<string, KindAttrs>;
 export const text = (name: string, description: string, multiline = false): PrefLeaf =>
   ({ kind: 'string', name, description, default: '', ...(multiline ? { control: 'textarea' } : {}) }) as PrefLeaf;
 export const flag = (name: string, description: string): PrefLeaf => ({ kind: 'boolean', name, description, default: false });
-const optNumber = (name: string, description: string): PrefLeaf => ({ kind: 'optional-number', name, description, default: undefined });
+const optNumber = (name: string, description: string): PrefLeaf => ({ kind: 'schema-optional-number', name, description, default: undefined });
 export const choice = (name: string, description: string, values: readonly string[]): PrefLeaf =>
   ({ kind: 'enum', name, description, default: undefined, clearable: true, options: values.map((v) => ({ value: v, label: v })) }) as PrefLeaf;
 export const strings = (name: string, description: string): PrefLeaf =>
   ({ kind: 'list', name, description, default: [], control: 'tokens', item: { kind: 'string', name: '', description: '', default: '' } }) as PrefLeaf;
 /** Text the code spells, which the editor sets in monospace. */
-const symbol = (name: string, description: string): PrefLeaf => ({ kind: 'symbol', name, description, default: '' });
+const symbol = (name: string, description: string): PrefLeaf => ({ kind: 'schema-symbol', name, description, default: '' });
 /** The attribute kind an `icon` is edited as: a picker over every registered icon. */
-export const ICON_KIND = 'icon';
+export const ICON_KIND = 'schema-icon';
 /** The attribute kind a `showIf` or an `enableIf` is edited as: a `PrefCondition` over the schema's other leaves. */
-export const CONDITION_KIND = 'condition';
+export const CONDITION_KIND = 'schema-condition';
 const condition = (name: string, description: string): PrefLeaf => ({ kind: CONDITION_KIND, name, description, default: undefined });
 export const SHOW_IF = condition('Shown if', 'Shown only while this condition on other prefs holds. None: always shown.');
 export const ENABLE_IF = condition('Enabled if', 'Editable only while this condition on other prefs holds, and shown grayed out otherwise. None: always editable.');
@@ -44,7 +61,7 @@ export const LEAF_BASE: KindAttrs = {
   block: flag('Block', 'Takes the full width with no label, for a control that brings its own header.'),
   heading: flag('In heading', 'Shown in its group\'s heading instead of as a row. A boolean or an enum only.'),
   icon: { kind: ICON_KIND, name: 'Icon', description: 'An icon from the app\'s registered icon sets, by its full name.', default: undefined } as PrefLeaf,
-  pair: { kind: 'pair', name: 'Pair', description: 'Other fields shown on this one\'s row in property panels, and the label that row shows.', default: undefined },
+  pair: { kind: 'schema-pair', name: 'Pair', description: 'Other fields shown on this one\'s row in property panels, and the label that row shows.', default: undefined },
   short: strings('Short names', 'Shorter versions of the name, longest first, for where the full name does not fit.'),
   absentIsDefault: flag('Absent is default', 'With nothing stored, show its default, because the code reading it treats a missing value as the default. For node properties, where a missing value otherwise means the node has no such property.'),
 };
@@ -54,7 +71,7 @@ export const KIND_ATTRS: Record<PrefKind, KindAttrs> = {
     min: optNumber('Min', 'The lowest value it takes.'),
     max: optNumber('Max', 'The highest value it takes.'),
     step: optNumber('Step', 'How much one nudge changes it.'),
-    unit: { kind: 'unit', name: 'Unit', description: 'The unit it is shown and typed in, where that differs from the unit it is stored in: stored = shown × scale + offset, shown to the given decimal places. Each extra suffix lets it be typed in that unit instead, where shown = typed × that suffix\'s scale + its offset.', default: undefined },
+    unit: { kind: 'schema-unit', name: 'Unit', description: 'The unit it is shown and typed in, where that differs from the unit it is stored in: stored = shown × scale + offset, shown to the given decimal places. Each extra suffix lets it be typed in that unit instead, where shown = typed × that suffix\'s scale + its offset.', default: undefined },
     stops: { kind: 'list', name: 'Stops', description: 'Values its slider catches on, in the unit it is stored in.', default: [], item: { kind: 'number', name: 'Stop', description: '', default: 0 } } as PrefLeaf,
     control: control(['input', 'slider']),
     scale: choice('Scale', 'How its slider spaces values along the track: log gives even ratios even distances, for a range above zero; sqrt spreads the low end less. Typed values, step and stops are unchanged.', ['linear', 'log', 'sqrt']),
@@ -64,8 +81,8 @@ export const KIND_ATTRS: Record<PrefKind, KindAttrs> = {
   boolean: { control: control(['checkbox', 'switch', 'toggle']) },
   string: { control: control(['input', 'textarea']) },
   enum: {
-    options: { kind: 'enum-options', name: 'Options', description: 'The values it can take, each with the label shown for it, in order.', default: [] },
-    groups: { kind: 'enum-groups', name: 'Groups', description: 'Parents for its options that are not options themselves. A pref kept separately per option can hold a value for a group, which the options following it read until they hold their own.', default: [] },
+    options: { kind: 'schema-enum-options', name: 'Options', description: 'The values it can take, each with the label shown for it, in order.', default: [] },
+    groups: { kind: 'schema-enum-groups', name: 'Groups', description: 'Parents for its options that are not options themselves. A pref kept separately per option can hold a value for a group, which the options following it read until they hold their own.', default: [] },
     clearable: flag('Clearable', 'Can be cleared back to no value.'),
     control: control(['select', 'radio', 'toggle', 'menu']),
   },

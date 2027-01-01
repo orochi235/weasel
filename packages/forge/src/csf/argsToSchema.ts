@@ -7,6 +7,16 @@ import { sentPart } from './portSafe';
 import { isConfigArg } from './configArg';
 import { isOmissionMark, markOf } from './unsentMark';
 import { CHOICE_META, choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
+import type { PrefValueBase } from '@weasel-js/prefs-schema';
+
+/** An arg edited as JSON text: one with no control of its own. */
+export type PrefJson = PrefValueBase<'json', unknown>;
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    json: PrefJson;
+  }
+}
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
 export type ArgCondition = ({ arg: string } | { global: string }) & {

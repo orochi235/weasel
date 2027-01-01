@@ -97,7 +97,7 @@ describe('knobs in the URL', () => {
       default: meta({ title: 'X' }),
       A: story({
         config: f.schema({ options: f.custom('json', {} as Record<string, unknown>) }),
-        render: ({ config }) => <output data-testid="story">fields:{Object.keys(config.options).join(',')}</output>,
+        render: ({ config }) => <output data-testid="story">fields:{Object.keys(config.options as object).join(',')}</output>,
       }),
     };
     const param = '~{"a":{"$type":"undefined","value":null}}';

@@ -2,9 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { isPrefKindKnown, prefKindOf, registerPrefKind } from './kinds';
 import { prefLeafLacks } from './lacks';
 import { repairPrefValue } from './repair';
-import type { PrefLeaf } from './schema';
+import type { PrefLeaf, PrefValueBase } from './schema';
 
-const day = (rest: object = {}): PrefLeaf => ({ kind: 'test-day', name: 'Day', description: '', default: '2026-01-01', ...rest }) as PrefLeaf;
+declare module './index' {
+  interface PrefHostKinds { 'test-day': PrefValueBase<'test-day', string> & { calendar?: string } }
+}
+
+const day = (rest: { calendar?: string } = {}): PrefLeaf => ({ kind: 'test-day', name: 'Day', description: '', default: '2026-01-01', ...rest });
 let remove: (() => void) | undefined;
 afterEach(() => { remove?.(); remove = undefined; });
 
@@ -28,6 +32,7 @@ describe('a registered kind', () => {
     remove = registerPrefKind('test-day', { compares: 'string' });
     registerPrefKind('test-day', { compares: 'number' })();
     expect(prefKindOf('test-day')?.compares).toBe('string');
+    // @ts-expect-error a plain kind is not an app's to register
     expect(() => registerPrefKind('number', {})).toThrow('plain kind');
   });
 });

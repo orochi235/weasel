@@ -1,0 +1,519 @@
+{
+ "run": 2642,
+ "areas": [
+  {
+   "area": "ui.components.Prefs.schemaReads",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76c93b095d75bc1a67085d7e30ae45a7c1e7ff8a",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/valueText.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/valueText.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/valueText.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/valueText.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/tabRun.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/tabRun.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/tabRun.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/objectRows.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/objectRows.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/selection.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/selection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Dotted field names in entry summaries (scour) — fixed `5a455e0474`",
+       "sha": "e696c50473"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Display units for dotted fields (scour) — fixed `5a455e0474`. Formatting a changed field copies the objects along its path.",
+       "sha": "e696c50473"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Decoded values in scope notes (scour) — fixed `fbca79d90a`",
+       "sha": "e696c50473"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Scope notes for enums missing options (scour) — fixed `fbca79d90a`",
+       "sha": "e696c50473"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Tab identity in dotted object fields (scour) — fixed `da6112c2c8`. Lookup work grows with the number of candidate variants.",
+       "sha": "91b80e9a7e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Tab identity in dotted map entries (scour) — fixed `da6112c2c8`. Lookup work grows with the number of candidate map-key splits.",
+       "sha": "91b80e9a7e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Tab order in mixed selections of one variant (scour) — fixed `2a3de96433`",
+       "sha": "fae5a77448"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Object field and reset key collisions (scour) — fixed `43dcd9d7a0`",
+       "sha": "28d3d64fc4"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Resets for sections nested in object bars (scour) — fixed `c31c2a45fc`",
+       "sha": "23ff8bd42d"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Shift-selection from the root page (scour) — fixed `9c401ff512`",
+       "sha": "aec313d091"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Keyboard activation after a canceled row press (scour) — fixed `8ef17ae0ce`",
+       "sha": "aec313d091"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2642-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 573,
+       "total": 573
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0764639875000002,
+     "minutes": 13.922069791666667
+    }
+   ]
+  },
+  {
+   "area": "ui.components.callout-checkbox-code",
+   "ledgerCommit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76c93b095d75bc1a67085d7e30ae45a7c1e7ff8a",
+     "defects": [
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.tsx"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.tsx"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.tsx",
+        "packages/ui/src/components/Callout/useCalloutDismissal.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/useCalloutDismissal.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/useCalloutDismissal.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/useCalloutDismissal.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Checkbox/toggleFormReset.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Switch/Switch.tsx"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.module.css"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/CodeBlock.module.css"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Composed trigger dismissal with a rectangle anchor (scour) — fixed `093188a1e5`",
+       "sha": "fc2c8a13ce"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Outside clicks within a programmatic anchor (scour) — fixed `093188a1e5`. Recorded the anchor click ordering in `docs/unruled.md`.",
+       "sha": "e4bcc068d5"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Escape after the trigger changes (scour) — fixed `093188a1e5`",
+       "sha": "fc2c8a13ce"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Right and middle outside presses (scour) — fixed `a8a8fc3551`",
+       "sha": "1cde6e57d2"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Escape handling in editable anchor descendants (scour) — fixed `093188a1e5`. Recorded the event ordering in `docs/unruled.md`.",
+       "sha": "fc2c8a13ce"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Escape inside an inline nested overlay (scour) — fixed `01385b1260`",
+       "sha": "e4f1c70903"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Deferred reset reports from removed toggles (scour) — fixed `ed7ba2a18c`",
+       "sha": "51144b53af"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Reset reconciliation after a synchronous owner update (scour) — fixed `ed7ba2a18c`",
+       "sha": "51144b53af"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Toggle clicks immediately after reset (scour) — fixed `aafee8f4b8`",
+       "sha": "87fd56a683"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Checkbox group resets inside an iframe (scour) — fixed `ed7ba2a18c`",
+       "sha": "51144b53af"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Deferred reset reports from removed groups (scour) — fixed `ed7ba2a18c`",
+       "sha": "51144b53af"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Hidden selections during checkbox group reset (scour) — fixed `2cd4a8363d`. Recorded the hidden-item behavior in `docs/unruled.md`.",
+       "sha": "bce144ca5c"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Touch scrolling beside sweepable choices (scour) — fixed `10ed446967`",
+       "sha": "d819648bdf"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] CodeText line breaks in DOM text (scour) — fixed `88174a4d39`. Each source line break adds one DOM text node.",
+       "sha": "13e3b8ae60"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Labels after callback return annotations (scour) — fixed `1e95211293`",
+       "sha": "a8d8dbde9f"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Object keys named `else` or `do` (scour) — fixed `1e95211293`",
+       "sha": "a8d8dbde9f"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Multiline return annotations (scour) — fixed `1e95211293`",
+       "sha": "a8d8dbde9f"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Labels in blocks after an implicit semicolon (scour) — fixed `1e95211293`",
+       "sha": "a8d8dbde9f"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Members in function return types (scour) — fixed `1e95211293`",
+       "sha": "a8d8dbde9f"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Labels in unbraced control bodies (scour) — fixed `1e95211293`",
+       "sha": "a8d8dbde9f"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2642-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 573,
+       "total": 573
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.9572072500000002,
+     "minutes": 25.312854166666664
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Properties.panel.parts",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76c93b095d75bc1a67085d7e30ae45a7c1e7ff8a",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Properties/Subpanel.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Nested subpanel width in pairs packing (scour) — fixed `d24a40f92e`",
+       "sha": "652e23d561"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2642-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 573,
+       "total": 573
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.0978603625,
+     "minutes": 1.2656427083333333
+    }
+   ]
+  }
+ ],
+ "commit": "76c93b095d75bc1a67085d7e30ae45a7c1e7ff8a",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T04:32:20.250Z"
+}

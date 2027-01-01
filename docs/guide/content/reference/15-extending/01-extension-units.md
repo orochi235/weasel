@@ -207,7 +207,7 @@ useDepSource('recording', () => session);
 
 | Unit | Implement | Register with | Page |
 |---|---|---|---|
-| A pref kind | A leaf whose `kind` is outside the built-ins: a `PrefCustom` | `registerPrefKind(kind, def)` from `@weasel-js/prefs-schema`, for how its values are checked, compared, and laid out; optional. Each surface takes a `LeafRenderer` for it in `renderers`, keyed by kind | [§12.1](../12-settings/01-schemas.md#custom-kinds), [§12.4](../12-settings/04-one-schema-every-surface.md) |
+| A pref kind | A leaf whose `kind` is declared in `PrefHostKinds` | `registerPrefKind(kind, def)` from `@weasel-js/prefs-schema`, for how its values are checked, compared, and laid out; optional. Each surface takes a `LeafRenderer` for it in `renderers`, keyed by kind | [§12.1](../12-settings/01-schemas.md#custom-kinds), [§12.4](../12-settings/04-one-schema-every-surface.md) |
 | A quantity display kind | `DisplayKind` (`kind`, `format`; optional `speak`, `parse`, `mathml`, `nextChange`) | `registerDisplayKind(kind)` from `@weasel-js/quantity` | [§2.5](../02-foundations/05-numbers-with-units.md#kinds) |
 | A unit | `UnitDefinition` (`name`, `symbol`; optional `compact`, `intl`, `spoken`, `css`) | `registerUnit(def)` from `@weasel-js/quantity` | [§2.5](../02-foundations/05-numbers-with-units.md#the-catalog) |
 

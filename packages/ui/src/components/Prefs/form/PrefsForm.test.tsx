@@ -5,12 +5,21 @@ import {
   type PrefEnumEncoding,
   type PrefGroup,
   type PrefKind,
+  type PrefLeaf,
   type PrefNumber,
+  type PrefValueBase,
 } from '@weasel-js/prefs';
 import { PrefsDialog } from './PrefsDialog';
 import { PrefsForm, type LeafContext } from './PrefsForm';
 import { rotationDegreesUnit } from '@weasel-js/core';
 import { renderWithIcons } from '../../../testing/withIcons';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    'test-registry': PrefValueBase<'test-registry', string>;
+    'test-swatch': PrefValueBase<'test-swatch', string>;
+  }
+}
 
 const SCHEMA: PrefGroup = {
   name: 'Preferences',
@@ -78,7 +87,7 @@ const SCHEMA: PrefGroup = {
           default: '',
         },
         favoriteShape: {
-          kind: 'registry-enum',
+          kind: 'test-registry',
           name: 'Favorite shape',
           description: 'Resolved from a runtime registry.',
           default: 'rect',
@@ -140,7 +149,7 @@ describe('PrefsForm', () => {
         values={{ io: { favoriteShape: 'ellipse' } }}
         onChange={() => {}}
         renderers={{
-          'registry-enum': (ctx) => {
+          'test-registry': (ctx) => {
             seen.push(ctx);
             return <input aria-label={ctx.pref.name} defaultValue={String(ctx.value)} />;
           },
@@ -155,12 +164,12 @@ describe('PrefsForm', () => {
 
   it('renders a labeled placeholder for unknown kinds with no renderer', () => {
     renderWithIcons(<PrefsForm schema={SCHEMA} onChange={() => {}} />);
-    expect(screen.getByText('(registry-enum: no renderer)')).toBeTruthy();
+    expect(screen.getByText('(test-registry: no renderer)')).toBeTruthy();
   });
 
   it.each([['enum', 'options'], ['object', 'children'], ['union', 'tag'], ['actions', 'group']])(
     'renders a labeled placeholder naming what a leaf of kind %s lacks', (kind, field) => {
-      const bare: PrefGroup = { name: 'Bare', children: { mode: { kind, name: 'Mode', description: '', default: 'dark' } } };
+      const bare: PrefGroup = { name: 'Bare', children: { mode: { kind, name: 'Mode', description: '', default: 'dark' } as unknown as PrefLeaf } };
       renderWithIcons(<PrefsForm schema={bare} onChange={() => {}} />);
       expect(screen.getByText(`(${kind}: no renderer, no ${field})`)).toBeTruthy();
     },
@@ -425,7 +434,7 @@ describe('PrefsForm — exhaustiveness over built-in kinds', () => {
     children: {
       g: {
         name: 'G',
-        children: { leaf: { kind, name: 'Leaf', description: '', default: null } },
+        children: { leaf: { kind, name: 'Leaf', description: '', default: null } as unknown as PrefLeaf },
       },
     },
   });
@@ -646,14 +655,14 @@ describe('PrefsForm — inherited leaves', () => {
     const seen: LeafContext[] = [];
     const schema: PrefGroup = {
       name: 'Looks',
-      children: { tint: { kind: 'swatch', name: 'Tint', description: '', default: 'red' } },
+      children: { tint: { kind: 'test-swatch', name: 'Tint', description: '', default: 'red' } },
     };
     renderWithIcons(
       <PrefsForm
         schema={schema}
         auto={new Set(['tint'])}
         onChange={() => {}}
-        renderers={{ swatch: (ctx) => (seen.push(ctx), <span>swatch</span>) }}
+        renderers={{ 'test-swatch': (ctx) => (seen.push(ctx), <span>swatch</span>) }}
       />,
     );
     expect(screen.queryByRole('button', { name: 'Pin Tint' })).toBeNull();
@@ -683,7 +692,7 @@ describe('PrefsForm rows side by side', () => {
       <PrefsForm layout="rail" rowsAcross={2} values={{}} onChange={() => {}}
         renderers={{ list: () => <span>globs</span> }}
         schema={{ name: 'Prefs', children: { icons: { name: 'Icons', children: {
-          paths: { kind: 'list', name: 'Draw as icons', description: '', default: ['**/dist'] },
+          paths: { kind: 'list', name: 'Draw as icons', description: '', default: ['**/dist'], item: { kind: 'string', name: 'Glob', description: '', default: '' } },
           size: { kind: 'number', name: 'Size', description: '', default: 1 },
         } } } }}
       />,

@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefValueBase } from '@weasel-js/prefs';
 import type { CustomKinds } from '@weasel-js/prefs/edit';
 import { PrefSchemaEditor } from './PrefSchemaEditor';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { isApplePlatform } from '@weasel-js/gestures';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    boxed: PrefValueBase<'boxed', string> & { frame: object };
+    lookup: PrefValueBase<'lookup', string> & { source: string; hint?: string };
+  }
+}
 
 const MOD = isApplePlatform() ? { metaKey: true } : { ctrlKey: true };
 

@@ -4,14 +4,14 @@ import { createReflectable } from '@weasel-js/registry';
 import type { PrefConditionValue } from './condition';
 import type { PrefHostKinds } from './index';
 import { PLAIN_NEEDS, type PrefKindNeed } from './needs';
-import { PREF_CORE_KINDS, type PrefCustom, type PrefLeaf } from './schema';
+import { PREF_CORE_KINDS, type PrefLeaf } from './schema';
 
-/** The leaf a kind is declared with: its interface in {@link PrefHostKinds}, else any leaf. */
-export type PrefLeafOfKind<K extends string> = K extends keyof PrefHostKinds ? PrefHostKinds[K] : PrefCustom;
+/** The leaf a kind is declared with: its interface in {@link PrefHostKinds}. */
+export type PrefLeafOfKind<K extends keyof PrefHostKinds> = PrefHostKinds[K];
 
 /** What a kind says about itself. Every field is optional; a kind that registers none takes any stored value and has nothing a
  *  condition may compare it against. */
-export interface PrefKindDef<L = PrefCustom> {
+export interface PrefKindDef<L = PrefLeaf> {
   /** What a stored value reads as: the value to read, or `undefined` for one that is not the kind's, which reads as the
    *  default. Unset, every stored value is taken. */
   check?: (stored: unknown, leaf: L) => unknown;
@@ -50,10 +50,10 @@ function relist(kind: string): void {
 }
 
 /**
- * Adds a kind of leaf, or replaces one added before. Returns a function that removes it again, restoring what it
+ * Adds a kind of leaf declared in {@link PrefHostKinds}, or replaces one added before. Returns a function that removes it again, restoring what it
  * replaced. A plain kind (`number`, `enum`, `list`) cannot be replaced: its meaning is this package's.
  */
-export function registerPrefKind<K extends string>(kind: K, def: PrefKindDef<PrefLeafOfKind<K>>): () => void {
+export function registerPrefKind<K extends keyof PrefHostKinds>(kind: K, def: PrefKindDef<PrefLeafOfKind<K>>): () => void {
   if (Object.hasOwn(PREF_CORE_KINDS, kind)) throw new Error(`[prefs] "${kind}" is a plain kind, which cannot be replaced`);
   const release = KINDS.push(kind, def as PrefKindDef<never>);
   relist(kind);

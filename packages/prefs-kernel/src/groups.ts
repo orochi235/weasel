@@ -43,6 +43,8 @@ export type PrefSectionAs = Exclude<PrefGroupAs, 'page'>;
  * tool declares its options as. A key holds no `.`.
  */
 export interface PrefGroup {
+  /** Never: a node with a `kind` is a leaf, so one whose kind is undeclared is no group either, whatever it holds. */
+  kind?: never;
   /** Heading for the group's rows. **Empty means no heading** — for a group
    *  that exists to organize, not to name: one whose children are themselves
    *  groups carrying the labels a reader needs. Give it a name whenever the
@@ -96,6 +98,8 @@ export interface PrefGroup {
  * a {@link PrefObject}, where a key is relative to the object.
  */
 export interface PrefSection {
+  /** As a {@link PrefGroup}'s. */
+  kind?: never;
   /** Heading for the section's rows. Empty means no heading, as for a
    *  {@link PrefGroup}. */
   name: string;

@@ -1,4 +1,5 @@
 import { f } from './builder';
+import './testKinds.fixture';
 
 export const flat = f.schema({ n: f.number(1).range(0, 4), s: f.string('x').label('S') });
 

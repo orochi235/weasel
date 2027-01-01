@@ -134,7 +134,12 @@ describe('<ControlPanel> built-in kind coverage', () => {
     expect(() =>
       render(
         <ControlPanel
-          schema={schemaWith({ kind: KIND, name: 'Curve', description: '', default: null })}
+          schema={schemaWith({
+            kind: KIND,
+            name: 'Curve',
+            description: '',
+            default: null,
+          } as unknown as PrefLeaf)}
           config={{}}
           setConfig={vi.fn()}
         />,

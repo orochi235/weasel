@@ -125,8 +125,11 @@ describe('f.prefs', () => {
           name: 'Mode',
           description: '',
           default: 'a',
-          options: ['a', 'b'],
-        } as PrefLeaf,
+          options: [
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+          ],
+        },
         stroke: {
           name: 'Stroke',
           showIf: { path: 'mode', is: 'a' },

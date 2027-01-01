@@ -24,6 +24,20 @@ function formResetCases(Toggle: ComponentType<ResetToggleProps>, role: 'checkbox
     await act(() => new Promise((r) => setTimeout(r, 0)));
   };
 
+  it('keeps a click immediately after a reset', async () => {
+    const onChange = vi.fn();
+    render(<form><Toggle defaultSelected onChange={onChange}>x</Toggle></form>);
+    fireEvent.click(box());
+    onChange.mockClear();
+    act(() => {
+      box().form!.reset();
+      box().click();
+    });
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(onChange.mock.calls).toEqual([[false, { alt: false }]]);
+    expect(box().checked).toBe(false);
+  });
+
   it('goes back to defaultSelected on a form reset when uncontrolled, and stays there through a rerender', async () => {
     const onChange = vi.fn();
     const ui = (className: string) => <form><Toggle defaultSelected onChange={onChange} className={className}>x</Toggle></form>;

@@ -138,7 +138,7 @@ describe('PrefSchemaEditor', () => {
   });
 
   it('draws a group\'s row with the glyph of the palette tool that makes it, and a leaf\'s with its kind\'s', () => {
-    renderWithIcons(<Live start={{ name: 'Prefs', children: { view: { ...START.children.view!, children: {
+    renderWithIcons(<Live start={{ name: 'Prefs', children: { view: { ...(START.children.view as PrefGroup), children: {
       box: { name: 'Box', as: 'panel', children: {} },
       grid: (START.children.view as PrefGroup).children.grid!,
     } } } }} />);

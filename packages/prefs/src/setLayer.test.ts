@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerPrefKind, type PrefGroup } from '@weasel-js/prefs-schema';
+import { registerPrefKind, type PrefGroup, type PrefValueBase } from '@weasel-js/prefs-schema';
 import { createMemoryAdapter, createRecordCache, type SyncStorageAdapter } from '@weasel-js/storage';
 import type { PrefLayerSource } from './layers';
 import { openPrefsSync } from './open';
@@ -9,6 +9,10 @@ import { lateStorage, settle, testStorage } from './openLayers.fixture';
 import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
 import { at, scoped, where } from './store.layerWrites.fixture';
 import { group, MODE, number } from './store.notices.fixture';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds { 'test-odd': PrefValueBase<'test-odd', string> }
+}
 
 const SCHEMA = group({ n: number(), m: number(), k: number(), here: number({ layers: ['repo', 'user'] }), mine: number({ layers: ['repo'] }) });
 
@@ -555,9 +559,9 @@ describe('what leaves the old source in place', () => {
   });
 
   it('records the app\'s own code throws on, in a store of one layer, and it throws', async () => {
-    registerPrefKind('odd', { check: (stored) => { if (stored === 'throw') throw new Error('app'); return stored; } });
+    registerPrefKind('test-odd', { check: (stored) => { if (stored === 'throw') throw new Error('app'); return stored; } });
     const [a, b] = [testStorage({ n: 1 }), testStorage({ odd: 'throw' })];
-    const store = openPrefsSync(group({ n: number(), odd: { kind: 'odd', name: 'O', description: '', default: '' } as never }), { storage: a.storage, prefix: '' });
+    const store = openPrefsSync(group({ n: number(), odd: { kind: 'test-odd', name: 'O', description: '', default: '' } }), { storage: a.storage, prefix: '' });
     const heard: PrefChange[][] = [];
     store.subscribe((changes) => heard.push(changes));
     expect(() => store.setLayer('user', { storage: b.storage })).toThrow('app');

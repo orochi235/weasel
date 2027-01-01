@@ -95,8 +95,8 @@ it is a preference, like the sidebar's width, since how a person arranges the ap
 --8<-- "stoat/src/steps/30-kit/shell.ts:toolbar-layout"
 ```
 
-The schema has no kind for a layout, so the toolbars' is a leaf of a kind of Stoat's own, written as a literal: the
-store keeps such a value whole and types it by its default. `hidden` keeps both leaves here out of the
+The schema has no kind for a layout, so the toolbars' is a leaf of a kind of Stoat's own, declared in `PrefHostKinds` and
+written as a literal: the store keeps such a value whole and types it by its default. `hidden` keeps both leaves here out of the
 preferences dialog, and "Reset preferences" puts them back with the rest.
 
 **A dock** holds toolbars on the edges of a workspace. The app declares the docks, and each bar lists the ones it

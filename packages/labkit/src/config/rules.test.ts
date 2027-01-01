@@ -1,3 +1,4 @@
+import type { PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
@@ -27,7 +28,7 @@ describe('a list item a rule infers', () => {
 });
 
 describe('a rule that supplies a list’s item', () => {
-  const stringItem = { kind: 'string', name: '', description: '', default: '' };
+  const stringItem: PrefLeaf = { kind: 'string', name: '', description: '', default: '' };
   const atTags: ConfigRule = (ctx) => (ctx.path === 'tags' ? { item: stringItem } : null);
   const itemOf = (leaf: unknown) => (leaf as { item: Record<string, unknown> }).item;
 
@@ -50,7 +51,7 @@ describe('a rule that supplies a list’s item', () => {
   it('keyed on kind, giving a list item, ends with the inner list filled from its default', () => {
     const lists: ConfigRule = (ctx) =>
       ctx.leaf.kind === 'list' && !ctx.leaf.item
-        ? { item: { kind: 'list', name: '', description: '', default: [] } }
+        ? { item: { kind: 'list', name: '', description: '', default: [] } as unknown as PrefLeaf }
         : null;
     const { children } = resolveConfigSchema(f.schema({ grid: f.list([]) }), [lists]).group;
     expect(itemOf(children.grid)).toMatchObject({ kind: 'list' });
@@ -58,7 +59,7 @@ describe('a rule that supplies a list’s item', () => {
   });
 
   it('ends where two rules each supply one', () => {
-    const numberItem = { kind: 'number', name: '', description: '', default: 0 };
+    const numberItem: PrefLeaf = { kind: 'number', name: '', description: '', default: 0 };
     const alsoAtTags: ConfigRule = (ctx) => (ctx.path === 'tags' ? { item: numberItem } : null);
     const { children } = resolveConfigSchema(f.schema({ tags: f.value([] as string[]) }), [
       atTags,

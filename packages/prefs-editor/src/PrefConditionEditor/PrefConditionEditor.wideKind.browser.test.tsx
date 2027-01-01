@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, screen } from '@testing-library/react';
 import type { PrefCondition, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { CONDITION_KIND } from '@weasel-js/prefs/edit';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { PrefConditionEditor } from '@weasel-js/prefs-editor';
@@ -24,7 +25,7 @@ const condition = (wide: boolean): LeafRenderer =>
     { group: true, wide },
   );
 
-const shownIf = { kind: 'condition', name: 'Shown if', description: '', default: undefined } as PrefLeaf;
+const shownIf = { kind: CONDITION_KIND, name: 'Shown if', description: '', default: undefined } as PrefLeaf;
 const plain = { kind: 'number', name: 'Size', description: '', default: 1 } as PrefLeaf;
 const top: PrefGroup = { name: 'Attributes', children: { size: plain, showIf: shownIf } };
 const nested: PrefGroup = {
@@ -38,7 +39,7 @@ const parts = () => ['pref', 'comparison', 'value'].map((part) => box(screen.get
 function mount(schema: PrefGroup, wide: boolean, values: unknown) {
   const { container } = renderWithIcons(
     <div style={{ width: 520 }}>
-      <PrefsForm layout="list" schema={schema} values={values} onChange={() => {}} renderers={{ condition: condition(wide) }} />
+      <PrefsForm layout="list" schema={schema} values={values} onChange={() => {}} renderers={{ [CONDITION_KIND]: condition(wide) }} />
     </div>,
   );
   return container.firstElementChild as HTMLElement;

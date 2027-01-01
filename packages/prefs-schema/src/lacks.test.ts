@@ -8,7 +8,7 @@ import { PREF_KINDS, type PrefLeaf } from './index';
 import { repairPrefValue } from './index';
 import { applyPrefConditions, prefStatusAt } from './index';
 
-const leaf = (kind: string, extra: object = {}): PrefLeaf => ({ kind, name: 'L', description: '', default: 'd', ...extra });
+const leaf = (kind: string, extra: object = {}): PrefLeaf => ({ kind, name: 'L', description: '', default: 'd', ...extra }) as unknown as PrefLeaf;
 
 const LACKING: [lacks: string, leaf: PrefLeaf][] = [
   ['options', leaf('enum')],
@@ -23,7 +23,7 @@ const LACKING: [lacks: string, leaf: PrefLeaf][] = [
 describe('a built-in leaf missing a field its kind needs', () => {
   it('is named the field, and any other leaf none', () => {
     for (const [lacks, bare] of LACKING) expect(prefLeafLacks(bare)).toBe(lacks);
-    const bare = new Set(LACKING.map(([, { kind }]) => kind));
+    const bare = new Set<string>(LACKING.map(([, { kind }]) => kind));
     for (const kind of [...Object.keys(PREF_KINDS), 'toString', 'app-kind']) {
       if (!bare.has(kind)) expect(prefLeafLacks(leaf(kind))).toBeUndefined();
     }

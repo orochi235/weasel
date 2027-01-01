@@ -17,7 +17,7 @@ import {
 } from '@weasel-js/labkit/config';
 import {
   isPrefLeaf, prefConditionInGroup, prefConditionPaths,
-  prefJudge, prefReader, prefSchemaHolding, type PrefCondition, type PrefGroup, type PrefSection,
+  prefJudge, prefReader, prefSchemaHolding, type PrefCondition, type PrefGroup, type PrefLeaf, type PrefSection,
 } from '@weasel-js/prefs-schema';
 import { prefIsEncoded, prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
 import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
@@ -44,7 +44,7 @@ export type DescribedEntry =
     }
   | {
       branch: false;
-      kind: string | null;
+      kind: PrefLeaf['kind'] | null;
       default: unknown;
       annotations: Annotations;
       section?: SectionDescription;

@@ -1,11 +1,18 @@
 import { f, isRowEnabled, isRowVisible, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { createAnswerBook } from '../shell/answers';
 import { readyKey } from '../shell/readyKey';
-import { pref, prefLeafAt } from '@weasel-js/prefs-schema';
+import { pref, prefLeafAt, type PrefValueBase } from '@weasel-js/prefs-schema';
 import { knobsToParams, paramsToKnobs } from '../route/url';
 import { stableStringify } from './messages';
 import { describe, expect, it, vi } from 'vitest';
 import { answerSchema, describeSchema, schemaActionAt, schemaFromDescription } from './schema';
+
+declare module '@weasel-js/prefs-kernel' {
+  interface PrefHostKinds {
+    motif: PrefValueBase<'motif', { name: string; draw: () => null }>;
+    point: PrefValueBase<'point', { x: number }>;
+  }
+}
 
 const original = f.schema({
   size: f.number(12).range(8, 48).step(1).slider().label('Size'),
