@@ -26,7 +26,7 @@ function keepsBee(hide: () => void, show: () => void): void {
   for (const step of [hide, show]) {
     step();
     expect(bee()).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('textbox', { name: /key$/ })).toHaveLength(1);
+    expect(within(screen.getByRole('tabpanel')).getAllByRole('textbox', { name: /key$/ })).toHaveLength(1);
   }
 }
 

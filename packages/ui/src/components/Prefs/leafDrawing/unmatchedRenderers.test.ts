@@ -6,7 +6,7 @@ afterEach(() => vi.restoreAllMocks());
 const num = (name: string) => ({ kind: 'number' as const, name, description: '', default: 0 });
 const schema = {
   name: 'Prefs',
-  children: {
+  members: {
     stroke: { kind: 'object' as const, name: 'Stroke', description: '', default: {}, children: { look: { name: 'Look', members: { width: num('Width') } } } },
     more: { name: 'More', members: { gap: num('Gap') } },
   },
