@@ -72,6 +72,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
   };
 
   return {
+    owesExit: () => owed !== null,
     /** What was last found under `at`, if it was found there in the view routed now. */
     whereAt: (at: Hover): UnderPointer | undefined => (sample?.at === at && sameRoute(sample.view, core.saveRoute()) ? sample.where : undefined),
     /** Report a hover at `at`. */

@@ -1,6 +1,6 @@
 import { createPaintedCursorState } from '@weasel-js/cursor';
 import { describe, expect, it, vi } from 'vitest';
-import type { DispatchCore } from '../dispatchCore';
+import { holdSurface, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../routes/matcher';
 import { hoverCursorInput } from './hoverCursor';
 
@@ -88,6 +88,28 @@ describe('hoverCursorInput', () => {
     expect(sent.at(-1)?.event).toMatchObject({ off: true, shiftKey: true, clientX: 10 });
   });
 
+  it('ends the outer hover on a captured move over a nested surface', () => {
+    const { canvas, input, sent, pointer, begin } = setup();
+    const child = document.createElement('canvas');
+    canvas.append(child);
+    document.body.append(canvas);
+    const release = holdSurface(child, { pointer: true });
+    const hit = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => child });
+    try {
+      input.moved(pointer('pointermove', 10));
+      canvas.hasPointerCapture = () => true;
+      begin();
+      input.moved(pointer('pointermove', 20));
+      expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true } });
+    } finally {
+      if (hit) Object.defineProperty(document, 'elementFromPoint', hit);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+      release();
+      canvas.remove();
+    }
+  });
+
   it('samples a held pointer’s last move in its own view at exit', () => {
     const { input, sent, pointer, begin, route } = setup();
     input.moved(pointer('pointermove', 10));
@@ -125,7 +147,6 @@ describe('hoverCursorInput', () => {
     try {
       const { canvas, input, pointer, begin, end, hideHandle } = setup();
       input.moved(pointer('pointermove', 10));
-      begin();
       input.moved(pointer('pointermove', 20));
       end();
       input.released(pointer('pointerup', 20));

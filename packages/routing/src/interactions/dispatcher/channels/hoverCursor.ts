@@ -6,7 +6,7 @@
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
 import { actionCursor } from '../../actions/action';
 import type { DispatchCore } from '../dispatchCore';
-import { capturedMoveOf, releasedOver } from '../surface/pointerHit';
+import { capturedHoverOver, capturedMoveOf, releasedOver } from '../surface/pointerHit';
 import type { Dispatcher, ResolveOnlyResult } from '../contract/dispatcherApi';
 import { immediateRunParams } from '../surface/inputFacts';
 import type { InputEvent } from '../routes/matcher';
@@ -266,8 +266,14 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     paint.refreshSoon();
   };
 
-  const reportMove = (at: Hover): void => {
-    if (!heard()) {
+  const reportMove = (at: Hover, captured?: PointerEvent): void => {
+    const hearsMove = heard();
+    if (captured && core.canvas && (hearsMove || reports.owesExit()) && !capturedHoverOver(core.canvas, captured, src.through)) {
+      reports.leave(null);
+      paint.refresh();
+      return;
+    }
+    if (!hearsMove) {
       reports.unheard(at);
       paint.refresh(true);
       return;
@@ -315,12 +321,13 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     pressed: remember,
     moved(e) {
       if (stillOutside(e)) return;
-      if (capturedMoveOf(core.canvas, e) === 'outside') {
+      const captured = capturedMoveOf(core.canvas, e);
+      if (captured === 'outside') {
         leave(e.pointerId, e);
         outside.add(e.pointerId);
         return;
       }
-      reportMove(remember(e));
+      reportMove(remember(e), captured === 'inside' ? e : undefined);
     },
     released(e) {
       if (!core.canvas || !releasedOver(core.canvas, e, src.through)) return gone(e.pointerId, e);
