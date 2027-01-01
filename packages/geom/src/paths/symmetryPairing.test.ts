@@ -27,7 +27,7 @@ it('rejects a half turn when the only assignments cycle among three strokes', ()
 });
 
 it('compares the clamped cuts of oversized corners', () => {
-  const set = pathToAnchors(pathFromD('M0 0 H100 V100 H0 Z'));
+  const set = pathToAnchors(pathFromD('M0 0 H100 V1000 H0 Z'));
   const mirror = [-1, 0, 0, 1, 100, 0] as const;
   for (const a of set.anchors[0]) a.corner = { shape: 'round', radius: a.x === 0 ? 120 : 240 };
   expect(anchorSymmetry(set, mirror)).toBeNull();

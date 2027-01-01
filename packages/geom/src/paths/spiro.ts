@@ -129,7 +129,7 @@ function buildSystem(points: readonly SpiroPoint[], closed: boolean): System {
   for (let i = 0; i < count; i++) {
     const j = (i + 1) % n;
     ends.push(j);
-    const line = joins[i] === joins[j] || joins[i].straightOut || joins[j].straightIn;
+    const line = distance(points[i], points[j]) < 1e-9 || joins[i].straightOut || joins[j].straightIn;
     straight.push(line);
     slot.push(line ? -1 : unknowns);
     const higher = !line && (joins[i].kind === 'g4' || joins[j].kind === 'g4');

@@ -261,7 +261,7 @@ function boundaryProbe(seg: Seg, set: ReturnType<typeof outlineSet>, t0: number,
       if (h.seg !== seg) clear = false;
     }
   }
-  const left = fills(onLeft, set.rule), right = fills(onLeft + along, set.rule);
+  const left = fills(onLeft, set.fillRule), right = fills(onLeft + along, set.fillRule);
   return { clear, turn: Number(left) - Number(right) };
 }
 
