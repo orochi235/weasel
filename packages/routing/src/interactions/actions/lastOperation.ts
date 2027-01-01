@@ -247,8 +247,9 @@ export class LastOperationKeeper implements LastOperationStore {
       if (!schema) return withResolvedParams(action, resolved, (params) => invoker.run(deps, params));
       const restore = host.takeSelection(origin);
       const values = formValues(schema, leavesOf(resolved));
-      // Bound as the form is read, before the run can change what the tunings answer.
-      const keep = keepOf(host, action);
+      const read = this.atRelease(host, action, () => resolved);
+      if (!read) return withResolvedParams(action, resolved, (params) => invoker.run(deps, params));
+      const { keep } = read;
       const stack = editStackOf(history);
       const { out, entry } = soleEntry(stack, () => withResolvedParams(action, resolved, (params) => invoker.run(deps, params)));
       if (entry !== null && out !== 'pass') {
