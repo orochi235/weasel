@@ -1,3 +1,4 @@
+import { bindingAt } from './bindingHistory.ts';
 import { type ParserPlugin, parse } from '@babel/parser';
 import type * as t from '@babel/types';
 import { patternNames } from './topLevel.ts';
@@ -85,7 +86,7 @@ export function targetOf(node: t.Node | undefined, bindings: Bindings, file = bi
   const bare = uncast(node);
   if (!bare || depth > 16) return { node: undefined, followed };
   if (bare.type === 'Identifier') {
-    const bound = bindings.get(bare.name);
+    const bound = bindingAt(bindings, bare.name, bare.start ?? Infinity);
     return bound ? targetOf(bound, file, file, true, depth + 1) : { name: bare.name, node: bare, followed };
   }
   const member = bare.type === 'MemberExpression' ? memberName(bare) : undefined;
@@ -136,7 +137,7 @@ export function isLiteralValue(node: t.Node | undefined, bindings: Bindings, dep
   if (isTransparent(node)) return isLiteralValue(node.expression, bindings, depth + 1);
   switch (node.type) {
     case 'Identifier':
-      return isLiteralValue(bindings.get(node.name), bindings, depth + 1);
+      return isLiteralValue(bindingAt(bindings, node.name, node.start ?? Infinity), bindings, depth + 1);
     case 'ObjectExpression':
       // A spread can carry a story's brand into the copy.
       return node.properties.every((p) => p.type !== 'SpreadElement');
@@ -177,7 +178,7 @@ export function valueOf(node: t.Node | undefined, bindings: Bindings, depth = 0)
   if (isTransparent(node)) return valueOf(node.expression, bindings, depth + 1);
   switch (node.type) {
     case 'Identifier':
-      return valueOf(bindings.get(node.name), bindings, depth + 1);
+      return valueOf(bindingAt(bindings, node.name, node.start ?? Infinity), bindings, depth + 1);
     default:
       return node;
   }
@@ -189,7 +190,7 @@ export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth 
   if (isTransparent(node)) return isUndefined(node.expression, bindings, depth + 1);
   switch (node.type) {
     case 'Identifier': {
-      const bound = bindings.get(node.name);
+      const bound = bindingAt(bindings, node.name, node.start ?? Infinity);
       return bound ? isUndefined(bound, bindings, depth + 1) : node.name === 'undefined';
     }
     case 'UnaryExpression':
@@ -321,7 +322,7 @@ export function objectOf(
       return wrappers.has(name) || identity ? objectOf(node.arguments[0], bindings, wrappers, depth + 1) : null;
     }
     case 'Identifier':
-      return objectOf(bindings.get(node.name), bindings, wrappers, depth + 1);
+      return objectOf(bindingAt(bindings, node.name, node.start ?? Infinity), bindings, wrappers, depth + 1);
     default:
       return null;
   }

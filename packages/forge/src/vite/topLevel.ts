@@ -1,3 +1,4 @@
+import { recordInitializer } from './bindingHistory.ts';
 import type * as t from '@babel/types';
 import { type Bindings, isTransparent, isUndefined, keyOf, objectOf, prop, targetOf, valueOf, type Wrappers } from './ast.ts';
 
@@ -26,7 +27,10 @@ export function bindingsOf(program: t.Program, wrappers: Wrappers = new Map()): 
         if (decl.kind === 'var' && !d.init && d.id.type === 'Identifier' && bindings.has(d.id.name)) continue;
         if (decl.kind !== 'const') reassigned ??= assignedNames(program);
         const fixed = decl.kind === 'const' || !reassigned?.has(d.id.type === 'Identifier' ? d.id.name : '');
-        if (d.id.type === 'Identifier' && d.init && fixed) bindings.set(d.id.name, d.init);
+        if (d.id.type === 'Identifier' && d.init && fixed) {
+          bindings.set(d.id.name, d.init);
+          if (decl.kind === 'var' && d.end != null) recordInitializer(bindings, d.id.name, d.init, d.end);
+        }
         // A destructured, uninitialized or reassigned local is still a local, though nothing here can read its value.
         else {
           const names = patternNames(d.id);
