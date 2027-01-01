@@ -39,10 +39,12 @@ export function readSolidColor(v: string, warn: Warn, prop: string): { color: st
 }
 
 /** `null` is `none`. */
-export function readMarkerRef(v: string): string | null | undefined {
+export function readMarkerRef(v: string, warn: Warn, prop: string): string | null | undefined {
   if (v.toLowerCase() === 'none') return null;
   const url = parseUrlRef(v);
-  return url?.rest === '' ? url.id ?? undefined : undefined;
+  if (url?.rest !== '') return undefined;
+  if (url.id === null) warn(`${prop} "${v}": a marker outside this document is not read`);
+  return url.id ?? undefined;
 }
 
 export function readLinecap(v: string, warn: Warn): 'butt' | 'round' | 'square' | undefined {

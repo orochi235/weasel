@@ -204,6 +204,14 @@ describe('a paint-server reference with a fallback', () => {
   });
 });
 
+it('reports external marker references on every marker longhand', () => {
+  for (const prop of ['marker-start', 'marker-mid', 'marker-end'] as const) {
+    const warnings: string[] = [];
+    expect(readProperty(prop, 'url(other.svg#arrow)', (warning) => warnings.push(warning))).toBeUndefined();
+    expect(warnings).toEqual([expect.stringContaining('outside this document')]);
+  }
+});
+
 describe('escaped paint URLs', () => {
   it.each([
     String.raw`url("#my\2d gradient")`,
