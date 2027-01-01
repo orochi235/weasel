@@ -106,6 +106,35 @@ describe('mirrorFocusedTree of a leaf whose role is not named by its text', () =
 });
 
 describe('mirrorFocusedTree of a canvas in a shadow root', () => {
+  it('moves an existing mirror when the disconnected canvas joins a shadow root', () => {
+    const canvas = document.createElement('canvas');
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const hud = createHud();
+    let notify = () => {};
+    const w: Widget = {
+      ...menu(),
+      accessibleTree: {
+        read: () => node,
+        subscribe: (fn) => { notify = fn; return () => {}; },
+      },
+    };
+    hud.add(w);
+    hud.focus(w);
+    const detach = mirrorFocusedTree(canvas, hud);
+    try {
+      const id = canvas.getAttribute('aria-owns')!;
+      const mirror = document.getElementById(id);
+      expect(mirror).not.toBeNull();
+      shadow.appendChild(canvas);
+      notify();
+      expect(shadow.getElementById(id)).toBe(mirror);
+    } finally {
+      detach();
+      host.remove();
+    }
+  });
+
   it('puts the mirror in that root, where the canvas and the nested menu can refer to it', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);

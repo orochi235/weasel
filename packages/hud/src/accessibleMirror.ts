@@ -124,11 +124,12 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
       root = build(doc, node, prefix);
       shape = next;
       hideVisually(root);
-      const tree = treeRootOf(element);
-      ('body' in tree ? tree.body : tree).appendChild(root);
       const owns = element.getAttribute('aria-owns');
       element.setAttribute('aria-owns', owns ? `${owns} ${root.id}` : root.id);
     }
+    const tree = treeRootOf(element);
+    const parent = 'body' in tree ? tree.body : tree;
+    if (root.parentNode !== parent) parent.appendChild(root);
     const mirrored = [root, ...root.querySelectorAll('[id]')];
     for (const el of mirrored) el.removeAttribute('aria-activedescendant');
     const active = node.active ? { id: prefix, container: null } : activeIn(node, prefix);
