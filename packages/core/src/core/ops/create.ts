@@ -10,7 +10,7 @@ interface InsertAdapter<TNode> extends CascadeAdapter<TNode> {
    *  ignores the second arg falls back to its default placement (typically
    *  append-to-end). `fnKeys` names the functions of a node that went
    *  through JSON. */
-  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys): void;
+  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
 }
 
 /** Type alias for ops produced by `createInsertOp`. Carries no extra type info today;
@@ -81,13 +81,14 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
     label,
     apply(adapter) {
       const a = adapter as InsertAdapter<TNode>;
-      const insert = (n: TNode, index: number | undefined): void => {
+      const insert = (n: TNode, index: number | undefined, parentId?: string | null): void => {
         const fnKeys = self.fnKeys?.find((keys) => keys.id === n.id);
-        if (fnKeys) a.insertNode(n, index, fnKeys);
+        if (parentId !== undefined) a.insertNode(n, index, fnKeys, parentId);
+        else if (fnKeys) a.insertNode(n, index, fnKeys);
         else a.insertNode(n, index);
       };
       const insertRoot = (): void => {
-        insert(node, resolveSlot(a.getChildren(slot.parentId === undefined ? parentOf(node) : slot.parentId), slot));
+        insert(node, resolveSlot(a.getChildren(slot.parentId === undefined ? parentOf(node) : slot.parentId), slot), slot.parentId);
       };
       const replay = self.inserted && new Set(self.inserted);
       const inserted: string[] = [];
@@ -103,12 +104,12 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
           onRollback(() => {
             if (inserted.length > 0) removeKeeping(a, inserted, new Set(takenBesides(a, inserted)));
           });
+          const entries = new Map(cascaded.map((entry) => [entry.node.id, entry]));
           for (const entry of cascaded) {
             if (replay && !replay.has(entry.node.id)) continue;
             if (a.getNode(entry.node.id)) continue;
-            // Its anchor stays through the removal, where `slot`'s can be a sibling that is not back yet.
-            if (entry.node.id === node.id && entry.before === undefined) insertRoot();
-            else insert(entry.node, placeOf(a, entry));
+            if (entry.node.id === node.id && entry.before === undefined && entry.next === undefined && entry.parentId === undefined) insertRoot();
+            else insert(entry.node, placeOf(a, entry, entries), entry.parentId);
             inserted.push(entry.node.id);
           }
         });

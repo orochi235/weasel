@@ -226,12 +226,12 @@ export function stagedPlacing(
       if (stayingChildren(held, order, locked) === null) meet();
       reorder(parent, held, order);
     },
-    insert(node: Omit<RecordedNode, 'id' | 'parent'> & { id: string; parent?: string | null }, index?: number): void {
-      const parent = node.parent ?? null;
+    insert(node: Omit<RecordedNode, 'id' | 'parent'> & { id: string; parent?: string | null }, index?: number, _fnKeys?: unknown, destination?: string | null): void {
+      const parent = destination === undefined ? (node.parent ?? null) : destination;
       if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');
       if (!isPageStructure(node)) guardLayer(node.layer);
       if (parent !== null) guard(parent);
-      if (validatePlacement(reads, node.id, node)) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
+      if (validatePlacement(reads, node.id, { ...node, parent })) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
       layouts.move(asNodeId(node.id), null, parentId(parent));
       const order = getChildren(parent);
       order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);

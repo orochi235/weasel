@@ -1,3 +1,4 @@
+import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import type { ApplyOps } from '../applyOps';
 import type { NodeId } from '../scene/types';
 import type { ParallaxOptions } from '../viewport/parallax';
@@ -232,7 +233,7 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  and `invert()` forwards it, so an implementation that drops it makes
    *  undo of a delete restore the node at the top instead of where it was.
    *  Omit only for an unordered store. */
-  insertNode(node: TNode, index?: number): void;
+  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
   /** Mutator wired by `setSelection` ops batched alongside paste. */
   setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */

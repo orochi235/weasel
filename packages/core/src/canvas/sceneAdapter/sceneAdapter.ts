@@ -132,7 +132,7 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       getSelection(): readonly string[];
       setSelection(ids: readonly string[]): void;
       /** Add `node` as it is. A function it lost to JSON is the one `fnKeys` names in the scene's registry. */
-      insertNode(node: Node<TData, TLayer, TPose>, index?: number, fnKeys?: NodeFnKeys): void;
+      insertNode(node: Node<TData, TLayer, TPose>, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
       /** The registry keys of the functions `ids` carry: what an insert or a delete op records to save. */
       getFnKeys(ids: readonly string[]): NodeFnKeys[];
       removeNode(id: string): void;

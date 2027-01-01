@@ -62,7 +62,7 @@ and wraps each in an insert op.
 
 | Member | Meaning |
 |---|---|
-| `insertNode(node, index?)` | What an insert op writes through. `index` is the node's place among its siblings. A delete op captures it and its inverse passes it back, so an implementation that drops it restores an undone delete at the top. Omit it only for an unordered store. |
+| `insertNode(node, index?, fnKeys?, parentId?)` | What an insert op writes through. `index` is the node's place among its siblings. A delete op captures it and its inverse passes it back, so an implementation that drops it restores an undone delete at the top. Omit it only for an unordered store. `fnKeys` identifies registered functions to restore. When supplied, `parentId` is the tree destination, including `null` for the root list. |
 | `commitInsert(bounds)` | Makes a node from a drag's bounds, or answers `null` to abort. |
 | `snapshotSelection(ids)` | The selection as a `ClipboardSnapshot`. Needed for copy, cut, and clone. |
 | `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. `clipboard` is the copy as it was taken; `offset` is the steps the run of pastes of it has taken, and `ctx.dropPoint`, when present, where it lands instead. |

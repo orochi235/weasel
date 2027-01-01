@@ -24,7 +24,7 @@ export interface CascadeAdapter<TNode> extends OrderedReader {
    *  has to leave some takes them and puts them back, which makes them new nodes and meets their locks. */
   removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
   /** Put back a node `removeNode` took, at sibling `index` when one is given. Needed only to put nodes back. */
-  insertNode?(node: TNode, index?: number, fnKeys?: NodeFnKeys): void;
+  insertNode?(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
   /** The registry keys of the functions `ids` carry, which `insertNode` resolves for a node read back from JSON. */
   getFnKeys?(ids: readonly string[]): NodeFnKeys[];
 }
@@ -39,7 +39,9 @@ export interface PlacedNode<TNode> {
    *  re-insert is placed by, as a `SiblingSlot`'s is. Absent for a node restored under a parent restored with it,
    *  whose ordinal is enough, and in entries saved before it was recorded. */
   before?: string | null;
-  /** The parent `before` is among, where the node does not name it itself. */
+  /** The immediate next sibling, including another captured entry, or null at the end. */
+  next?: string | null;
+  /** The parent as read from the tree. Older entries can use the node record. */
   parentId?: string | null;
 }
 
@@ -121,10 +123,7 @@ export function captureCascade<TNode extends { id: string }>(
       const parentId = treeParent(a, n);
       const siblings = a.getChildren(parentId);
       const index = siblings.indexOf(n.id);
-      if (index < 0) return { node: n, index };
-      // Anchored on a sibling that stays: one also going is not back yet when this entry is.
-      const before = siblings.slice(index + 1).find((id) => !taken.has(id)) ?? null;
-      return { node: n, index, before, ...(parentId === parentOf(n) ? {} : { parentId }) };
+      return { node: n, index, parentId, ...(index < 0 ? {} : { next: siblings[index + 1] ?? null }) };
     })
     .sort((l, r) => l.index - r.index);
 
@@ -134,7 +133,7 @@ export function captureCascade<TNode extends { id: string }>(
     const kids = a.getChildren(entry.node.id);
     for (let i = 0; i < kids.length; i++) {
       const child = taken.get(kids[i]!);
-      if (child) emitSubtree({ node: child, index: i });
+      if (child) emitSubtree({ node: child, index: i, parentId: entry.node.id, next: kids[i + 1] ?? null });
     }
   };
   for (const entry of detachRoots) emitSubtree(entry);
@@ -142,11 +141,21 @@ export function captureCascade<TNode extends { id: string }>(
 }
 
 
-/** Where a captured entry goes back among its parent's children: by its anchor where it has one, else its ordinal. */
-export function placeOf<TNode extends { id: string }>(a: OrderedReader, entry: PlacedNode<TNode>): number | undefined {
-  if (entry.before === undefined) return entry.index;
+/** Where a captured entry goes back among its parent's current children. */
+export function placeOf<TNode extends { id: string }>(
+  a: OrderedReader, entry: PlacedNode<TNode>, entries: ReadonlyMap<string, PlacedNode<TNode>>,
+): number | undefined {
+  if (entry.next === undefined && entry.before === undefined) return entry.index;
   const parentId = entry.parentId === undefined ? parentOf(entry.node) : entry.parentId;
-  return resolveSlot(a.getChildren(parentId), { index: entry.index, before: entry.before });
+  const siblings = a.getChildren(parentId);
+  if (entry.next === undefined) return resolveSlot(siblings, { index: entry.index, before: entry.before });
+  let next = entry.next;
+  while (next !== null) {
+    const at = siblings.indexOf(next);
+    if (at >= 0) return at;
+    next = entries.get(next)?.next ?? null;
+  }
+  return undefined;
 }
 
 /**
@@ -177,6 +186,7 @@ function removeAndPutBack<TNode extends { id: string }>(
 ): void {
   const going = new Set(removalIds(a, rootIds, keep));
   const captured = captureCascade(a, rootIds);
+  const capturedById = new Map(captured.map((entry) => [entry.node.id, entry]));
   const staying = captured.filter((entry) => !going.has(entry.node.id));
   if ((staying.length > 0 || rootIds.length > 1) && !a.insertNode) {
     throw new Error('Cannot restore nodes through an adapter without insertNode');
@@ -185,9 +195,7 @@ function removeAndPutBack<TNode extends { id: string }>(
   const restore = (entries: readonly PlacedNode<TNode>[]): void => {
     for (const entry of entries) {
       if (a.getNode(entry.node.id) != null) continue;
-      const fnKeys = keys.get(entry.node.id);
-      if (fnKeys) a.insertNode!(entry.node, placeOf(a, entry), fnKeys);
-      else a.insertNode!(entry.node, placeOf(a, entry));
+      a.insertNode!(entry.node, placeOf(a, entry, capturedById), keys.get(entry.node.id), entry.parentId);
     }
   };
   writeWithRollback((onRollback) => {

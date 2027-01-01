@@ -58,7 +58,7 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   getFnKeys(ids: readonly string[]): NodeFnKeys[];
   /** Re-add `node` as it was, at sibling `index` when one is given. A function it lost to JSON is the one `fnKeys`
    *  names in the scene's registry. */
-  insertNode(node: Node<TData, TLayer, TPose>, index?: number, fnKeys?: NodeFnKeys): void;
+  insertNode(node: Node<TData, TLayer, TPose>, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
 }
 
 /** A scene's function fields, for reading a node's keys and resolving them. A host's partial scene may have no registry. */
@@ -171,7 +171,8 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
       const keys = node ? recordedFns(fnFieldsIn(scene as never), node as unknown as FnBearingNode) : {};
       return Object.keys(keys).length > 0 ? [{ id, ...keys }] : [];
     }),
-    insertNode: (node, index, fnKeys) => {
+    insertNode: (node, index, fnKeys, parentId) => {
+      const parent = parentId === undefined ? node.parent : parentId === null ? null : asNodeId(parentId);
       scene.add({
         kind: node.kind,
         layer: node.layer,
@@ -179,7 +180,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
         data: node.data,
         id: node.id,
         ...(index !== undefined ? { index } : {}),
-        ...(node.parent != null ? { parent: node.parent } : {}),
+        ...(parent != null ? { parent } : {}),
         // Derivation travels with the node, or undo of a delete brings an
         // edge back as a static path that never follows its endpoints again.
         ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),

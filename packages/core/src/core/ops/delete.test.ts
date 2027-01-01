@@ -188,6 +188,26 @@ describe('createDeleteOp over nodes that store no parent', () => {
     expect(children).toEqual(['a', 'b', 'c']);
   });
 
+  it('passes the captured parent to a store that keeps parent links outside the node record', () => {
+    const g = { id: 'g' }, c = { id: 'c' };
+    const nodes = new Map([['g', g], ['c', c]]);
+    const parents = new Map<string, string | null>([['g', null], ['c', 'g']]);
+    const adapter = {
+      getNode: (id: string) => nodes.get(id),
+      getChildren: (parent: string | null) => [...parents].filter(([, p]) => p === parent).map(([id]) => id),
+      removeNode: () => { nodes.clear(); parents.clear(); },
+      insertNode: (node: { id: string }, _index?: number, _fnKeys?: unknown, parent?: string | null) => {
+        nodes.set(node.id, node);
+        parents.set(node.id, parent ?? null);
+      },
+    };
+    const op = createDeleteOp({ node: g });
+    op.apply(adapter);
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.invert().apply(adapter);
+    expect(adapter.getChildren(null)).toEqual(['g']);
+    expect(adapter.getChildren('g')).toEqual(['c']);
+  });
+
   it('captures the subtree once, parent first', () => {
     const order: Record<string, string[]> = { ROOT: ['g'], g: ['c1', 'c2'] };
     const nodes = new Map(['g', 'c1', 'c2'].map((id) => [id, { id }]));
@@ -327,6 +347,19 @@ describe('createDeleteOp — slot anchoring', () => {
 });
 
 describe('createDeleteOp anchors every detached node it takes', () => {
+  it('restores a root before a sibling already put back by another edit', () => {
+    const s = makeScene();
+    const a = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'a' } });
+    const b = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'b' }, dependsOn: [a] });
+    const c = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'c' } });
+    const m = sceneMutators(s);
+    const op = createDeleteOp({ node: m.getNode(a)! });
+    op.apply(m);
+    s.add({ id: b, index: 0, kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'b' }, dependsOn: [a] });
+    op.invert().apply(m);
+    expect(s.roots).toEqual([a, b, c]);
+  });
+
   it('puts a cascaded dependent back before the sibling that followed it, after another root left', () => {
     const s = makeScene();
     const add = (label: string, dependsOn?: string[]) => s.add({
@@ -447,6 +480,6 @@ describe('single-node cascade removal', () => {
     removeKeeping(store, ['source'], keep);
     expect(adapter.getChildren(null)).toEqual(['g']);
     expect(adapter.getChildren('g')).toEqual(['c']);
-    expect(store.insertNode).toHaveBeenCalledWith(leaf('g', 1), undefined, { id: 'g' });
+    expect(store.insertNode).toHaveBeenCalledWith(leaf('g', 1), undefined, { id: 'g' }, null);
   });
 });
