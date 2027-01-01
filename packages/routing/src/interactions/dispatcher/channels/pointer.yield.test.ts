@@ -23,6 +23,7 @@ function pressInput(
   const core = {
     canvas: surface,
     routeAt: () => {}, routeDown: () => {}, routeRelease, routedView: () => null, setRoutedView: () => {},
+    saveRoute: () => ({ id: viewId }), restoreRoute: () => true,
     toWorld: (x: number, y: number) => ({ x, y }), toViewLocal: (x: number, y: number) => ({ x, y }),
     toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: viewId }),
     dispatch: (ev: InputEvent) => { onDispatch?.(ev); return 'unhandled'; }, dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
