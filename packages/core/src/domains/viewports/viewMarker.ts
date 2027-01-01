@@ -109,7 +109,7 @@ export interface ViewMarkerLayer extends RenderLayer<unknown> {
 export interface ViewMarkerGrab {
   readonly markerId: string;
   /** Pan the source so the world point under the press ends up under `world`, a point in the target's world. */
-  moveTo(world: { x: number; y: number }): void;
+  moveTo(world: { x: number; y: number }): boolean;
 }
 
 /** A press this many screen px outside the outline still counts. */
@@ -120,13 +120,14 @@ const INTERIOR_MAX_COVER = 0.75;
 
 /** The writer that moves the aim `props` names, or `null` while it may not be moved: not interactive, its own
  *  target, or a source with no writer. */
-function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: ViewAim) => void) | null {
+function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: ViewAim) => boolean) | null {
   const { source, target, interactive } = props;
   if (interactive === false || source === target) return null;
   if (source === null || typeof source === 'string') {
-    return host.canSetAim(source) ? (aim) => { host.setAim(source, aim); } : null;
+    return host.canSetAim(source) ? (aim) => host.setAim(source, aim) : null;
   }
-  return source.setAim?.bind(source) ?? null;
+  const set = source.setAim;
+  return set ? (aim) => { set.call(source, aim); return true; } : null;
 }
 
 /**
@@ -163,19 +164,19 @@ export function grabViewMarker(
   return {
     markerId: id,
     moveTo: (world) => {
-      if (ended) return;
+      if (ended) return false;
       const now = current ? current() : props;
       const compatibleSource = now && (now.source === source || (objectSource(now.source) && objectSource(source)));
       const live = compatibleSource && now.id === id && now.target === target ? markerSourceAim(now.source, host) : null;
       if (!now || !live || !startAim.sameViewAfterPan(live)) {
         ended = true;
-        return;
+        return false;
       }
       const write = markerWriter(now, host);
-      if (!write) return;
+      if (!write) return false;
       const to = space.project(world);
       const next = to && startAim.pannedIn(space, at, to);
-      if (next) write(next);
+      return next ? write(next) : false;
     },
   };
 }
