@@ -12764,3 +12764,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Focus on excluded HUD layers
 
 - 2027-01-01 (the ruling's direction, scour fix 2656): An excluded HUD layer refuses direct focus and Tab steps at once. An unbound HUD or one on a standalone host can still take focus (hud.host D58).
+
+## Canvas role for HUD keyboard focus
+
+- 2027-01-01 (the ruling's direction, scour fix 2656): A HUD supplies the application role on a canvas with no author role for the lifetime of its attachment. The group role also supports active descendants, but application describes a surface that handles its own keys (hud.host D49).

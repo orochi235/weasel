@@ -516,3 +516,15 @@ it('uses the pointer claimant cursor beneath a wheel-only widget', () => {
   hud.add(box('wheel', 0, [], { claims: ['wheel'] }).w);
   expect(api.hitTestExtras(5, 5)?.hit.cursor).toBe('pointer');
 });
+
+it('keeps the default canvas role until its last HUD detaches', () => {
+  const second = attachHud(api, createHud(), { font: 'sans-serif' });
+  try {
+    expect(el.getAttribute('role')).toBe('application');
+    detach();
+    expect(el.getAttribute('role')).toBe('application');
+  } finally {
+    second();
+  }
+  expect(el.hasAttribute('role')).toBe(false);
+});

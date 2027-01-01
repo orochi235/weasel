@@ -12,7 +12,7 @@ import type {} from './actionParamSchema';
 
 /** What the HUD layer's `hitTest` resolves and hands to the actions below. */
 export interface HudHitPayload {
-  /** The topmost widget hit, which hover follow. */
+  /** The topmost widget hit, which receives hover. */
   widget: Widget;
   /** For each gesture a widget at the point claims, the topmost widget claiming it: the one that gesture goes to.
    *  A gesture the top widget declines goes to a widget beneath that claims it, or to the scene where none does. */
