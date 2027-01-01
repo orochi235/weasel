@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { splitPathBySegment, splitPathByPolyline, snipPathByPolyline } from './splitBySegment';
+import { pathFromD } from '../paths/pathFromD';
 import { PathBuilder, rectPath, polygonFromPoints } from '../paths/builder';
 import { extractPolylines } from '../tessellate/polyline';
 import { boundsOfPath } from '../paths/bounds';
@@ -687,4 +688,12 @@ describe('splitPathBySegment on a cusp', () => {
     const drop = new PathBuilder().moveTo(0, 0).curveTo(1, 1, 0, 1, 1, 0).close().build();
     expect(splitPathBySegment(drop, { x: 0.5, y: -1 }, { x: 0.5, y: 2 })).toHaveLength(2);
   });
+});
+
+it('cuts the shell when a hole touches the shell’s midpoint', () => {
+  const path = pathFromD('M0 0 H100 V20 H0 Z M65 5 Q50 -5 35 5 V10 H65 Z');
+  const pieces = splitPathBySegment(path, { x: 10, y: -5 }, { x: 10, y: 25 });
+  expect(pieces).toHaveLength(2);
+  expect(pieces?.some((piece) => pathContainsPoint(piece, 5, 5))).toBe(true);
+  expect(pieces?.every((piece) => !pathContainsPoint(piece, 50, 5))).toBe(true);
 });

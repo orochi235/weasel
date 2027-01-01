@@ -242,15 +242,36 @@ export function orientBoundaries(contours: Contour[], fillRule: PathFillRule): C
       const len = Math.hypot(s[s.length - 1].x - s[0].x, s[s.length - 1].y - s[0].y);
       if (len > best) { best = len; longest = s; }
     }
-    const from = standOn(longest, 0, 1);
-    if (!from) continue;
-    let onLeft = 0, along = 0;
-    for (const h of castHits(from, set, 0)) {
-      if (h.pos > h.noise) onLeft += h.step; else along += h.step;
-    }
-    const left = fills(onLeft, fillRule), right = fills(onLeft + along, fillRule);
-    if (left && !right) out.push(contour);
-    else if (right && !left) out.push(reverseContour(contour));
+    const middle = boundaryProbe(longest, set, 0, 1);
+    const orientation = middle?.clear ? middle.turn : clearProbe(contour, set, longest) ?? middle?.turn;
+    if (orientation === 1) out.push(contour);
+    else if (orientation === -1) out.push(reverseContour(contour));
   }
   return out;
+}
+
+function boundaryProbe(seg: Seg, set: ReturnType<typeof outlineSet>, t0: number, t1: number) {
+  const from = standOn(seg, t0, t1);
+  if (!from) return undefined;
+  let onLeft = 0, along = 0, clear = true;
+  for (const h of castHits(from, set, 0)) {
+    if (h.pos > h.noise) onLeft += h.step;
+    else {
+      along += h.step;
+      if (h.seg !== seg) clear = false;
+    }
+  }
+  const left = fills(onLeft, set.rule), right = fills(onLeft + along, set.rule);
+  return { clear, turn: Number(left) - Number(right) };
+}
+
+function clearProbe(contour: Contour, set: ReturnType<typeof outlineSet>, longest: Seg): number | undefined {
+  for (const seg of contour) {
+    const ranges = seg === longest ? [[0, 0.5], [0.5, 1]] : [[0, 1], [0, 0.5], [0.5, 1]];
+    for (const [lo, hi] of ranges) {
+      const probe = boundaryProbe(seg, set, lo, hi);
+      if (probe?.clear) return probe.turn;
+    }
+  }
+  return undefined;
 }
