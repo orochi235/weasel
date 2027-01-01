@@ -42,8 +42,8 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     if (!off) return false;
     const last = to && sameRoute(to.view, off.view) ? to : off;
     const routed = core.saveRoute();
-    if (!core.restoreRoute(off.view)) return false;
     try {
+      if (!core.restoreRoute(off.view)) return false;
       const { clientX, clientY } = last.at;
       const w = toWorld(clientX, clientY) ?? last.world;
       return dispatch({

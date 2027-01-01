@@ -52,6 +52,22 @@ describe('hoverReports', () => {
     expect(sent[1]).toMatchObject({ view: 'A', ev: { off: true, crossed: true } });
   });
 
+  it('restores the current route when closing the old view reenters routing', () => {
+    const { reports, sent, at, core, open } = twoViews();
+    reports.hover(at(10));
+    open.delete('A');
+    const restore = core.restoreRoute;
+    core.restoreRoute = (view) => {
+      if (view.id === 'A') {
+        core.setRoutedView(null);
+        return false;
+      }
+      return restore(view);
+    };
+    reports.hover(at(110));
+    expect(sent[1]!.view).toBe('B');
+  });
+
   it('settles the previous view when the new view cannot map the point', () => {
     const { reports, sent, at } = twoViews();
     reports.hover(at(10));
