@@ -110,10 +110,12 @@ export function inertOutside(keep: readonly Element[], root?: Element): () => vo
   const kept = [...keep];
   const made = new Map<Element, Claim<string>>();
   const homes = new Map<Element, readonly Node[]>();
+  let live = true;
   const observer = new MutationObserver(() => update());
   const release = (el: Element): void => {
-    made.get(el)?.release();
+    const claim = made.get(el);
     made.delete(el);
+    claim?.release();
   };
   const update = (): void => {
     for (const el of kept) if (el.isConnected) homes.set(el, rootsOf(el));
@@ -121,12 +123,20 @@ export function inertOutside(keep: readonly Element[], root?: Element): () => vo
     const rootOf = (el: Element): Element => root ?? el.ownerDocument.body ?? el.ownerDocument.documentElement;
     for (const top of new Set(kept.map(rootOf))) planUnder(top, kept.filter((el) => rootOf(el) === top), homes, plan);
     for (const el of [...made.keys()]) if (!plan.inert.has(el)) release(el);
-    for (const el of plan.inert) if (!made.has(el)) made.set(el, claimAttribute(el, 'inert', ''));
+    for (const el of plan.inert) {
+      if (!live) return;
+      if (made.has(el)) continue;
+      const claim = claimAttribute(el, 'inert', '');
+      if (live) made.set(el, claim);
+      else claim.release();
+    }
+    if (!live) return;
     observer.disconnect();
     for (const [node, options] of watchesFor(plan)) observer.observe(node, options);
   };
   update();
   return () => {
+    live = false;
     observer.disconnect();
     for (const el of [...made.keys()]) release(el);
   };

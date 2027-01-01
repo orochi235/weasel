@@ -47,6 +47,21 @@ describe('inertOutside, when a kept element moves', () => {
   });
 });
 
+it('releases a late claim when its attribute reaction ends inert placement', async () => {
+  const keep = add(document.body);
+  release = inertOutside([keep]);
+  customElements.define('inert-dismiss', class extends HTMLElement {
+    static observedAttributes = ['inert'];
+    attributeChangedCallback(_name: string, _previous: string | null, value: string | null) {
+      if (value !== null) release();
+    }
+  });
+  const late = document.body.appendChild(document.createElement('inert-dismiss'));
+  const after = add(document.body);
+  await Promise.resolve();
+  expect(inert(late, after)).toEqual([false, false]);
+});
+
 describe('inertOutside, across shadow roots', () => {
   it('makes inert what is beside a kept element in a shadow root, and beside its host', async () => {
     const [page, host] = [add(document.body), add(document.body)];
