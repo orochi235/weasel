@@ -119,6 +119,19 @@ export function depFrameRebase<TPose>(
   };
 }
 
+/** The world-to-reader map for geometry read in the frame its children share. */
+export function childReaderFrame<TPose>(
+  adapter: PoseAdapter<TPose>, reader: NodeId, composition: PoseComposition<TPose>,
+): Affine | null {
+  if (!composesFrames(composition)) return null;
+  const id = frameAtOrAbove(adapter, reader);
+  if (id === null) return null;
+  const frame = composeWorldPose(adapter, id, composition.compose);
+  const intoWorld = frameAffineOf(composition.compose, frame);
+  // A singular enclosing frame has no inverse to use for world-space copies.
+  return intoWorld === null ? null : invert(intoWorld) ?? intoWorld;
+}
+
 /** The affine from the frame posed `from` in world to the one posed `to`, a
  *  `null` pose being the root frame; into world where `to` is singular, as the
  *  pose rebase falls back to. `null` where either pose is not a box. */

@@ -7,15 +7,15 @@
  * dragged or derived node is.
  */
 import { deriveRecorded, emptyDepRecord, sameDeps, type DepRecord } from '../derived/depMemo';
-import { composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter, type PoseComposition } from './composeFrame';
-import { depFrameRebase, frameAffineOf, pathAsPainted, RebasedDep, type DepCarry } from '../derived/depFrame';
+import { composeWorldPose, composesFrames, type PoseAdapter, type PoseComposition } from './composeFrame';
+import { childReaderFrame, depFrameRebase, frameAffineOf, pathAsPainted, RebasedDep, type DepCarry } from '../derived/depFrame';
 import { dependencyIdsOf } from '../derived/dependents';
 import { resolveDerivedPath } from '../derived/derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from '../nodeFields/inheritedPaint';
 import { documentOf, isDocument } from '../saving/documentOf';
 import { nodeAsShown, nodeAsStored, shownLookup } from '../nodeState/nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from '../nodeState/nodeMemo';
-import { invert, type Affine, type Path } from '@weasel-js/geom';
+import type { Affine, Path } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { DerivedDep, DerivePathFn, DerivePoseFn, Node, NodeId, PoseOverrides } from '../types';
 
@@ -193,10 +193,11 @@ function depsAsRead<TPose>(
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   const plain = (id: NodeId) => createSceneDep(source, id, reading);
   if (reader.dependsOn === 'children') {
-    if (!source.composition || !composesFrames(source.composition)) return plain;
+    const composition = source.composition;
+    if (!composition || !composesFrames(composition)) return plain;
     let inFrame: Affine | null | undefined;
     const frame = () => {
-      if (inFrame === undefined) inFrame = childReaderFrame(source, reader, reading);
+      if (inFrame === undefined) inFrame = childReaderFrame(poseAdapter(source, reading), reader.id, composition);
       return inFrame;
     };
     return (id) => createSceneDep(source, id, reading, frame);
@@ -231,18 +232,6 @@ function poseAdapter<TPose>(source: PoseSource<TPose>, reading: Reading): PoseAd
       return node === undefined || definesFrame(node);
     },
   };
-}
-
-function childReaderFrame<TPose>(source: PoseSource<TPose>, reader: PosedNode<TPose>, reading: Reading): Affine | null {
-  const composition = source.composition;
-  if (!composition || !composesFrames(composition)) return null;
-  const adapter = poseAdapter(source, reading);
-  const id = frameAtOrAbove(adapter, reader.id);
-  if (id === null) return null;
-  const frame = composeWorldPose(adapter, id, composition.compose);
-  const intoWorld = frameAffineOf(composition.compose, frame);
-  // A singular enclosing frame has no inverse to use for world-space copies.
-  return intoWorld === null ? null : invert(intoWorld) ?? intoWorld;
 }
 
 function createSceneDep<TPose>(
