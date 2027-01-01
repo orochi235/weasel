@@ -92,6 +92,7 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
     // The stop of each pointer's press in progress, by pointer.
     const presses = new Map<number, () => void>();
     const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
       const pressed = { event: e, target: e.composedPath()[0] ?? e.target, closes: closes.current };
       const stop = onPointerEnd(e, (end) => {
         if (presses.get(e.pointerId) === stop) presses.delete(e.pointerId);
