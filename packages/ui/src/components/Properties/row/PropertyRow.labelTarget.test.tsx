@@ -60,3 +60,9 @@ it('follows the remaining control when a child removes the original target', asy
   fireEvent.click(screen.getByRole('button', { name: 'Remove original' }));
   await waitFor(() => expect(rowLabel().control).toBe(screen.getByRole('textbox', { name: 'Units' })));
 });
+
+it.each(['block', 'inline'] as const)('reserves the primary id in a %s row with a kit readout', (layout) => {
+  render(<PropertyRow label="Width" htmlFor="width" layout={layout} readout={<Input data-testid="readout" />}><Input data-testid="primary" /></PropertyRow>);
+  expect(screen.getByTestId('readout').id).not.toBe('width');
+  expect(rowLabel().control).toBe(screen.getByTestId('primary'));
+});
