@@ -347,6 +347,41 @@ describe('useDecayLoop', () => {
     expect(x).toBeCloseTo(10);
   });
 
+  it('keeps coasting when the live view moves away from the next wall', () => {
+    let x = 94;
+    const { result } = renderHook(() => useDecayLoop());
+    act(() => {
+      result.current.start({
+        velocity: { vx: 1, vy: 0 }, viewBounds: { maxX: 100 }, boundary: 'stop',
+        position: () => ({ x, y: 0 }), onTick: (dx) => { x += dx; },
+      });
+      stepRAF(1);
+      stepRAF(1);
+      x = 50;
+      stepRAF(16);
+    });
+    expect(x).toBeGreaterThan(60);
+  });
+
+  it('keeps the same y travel when the channel repeatedly clamps x', () => {
+    const run = (clampX: boolean) => {
+      let x = 0;
+      let y = 0;
+      const { result, unmount } = renderHook(() => useDecayLoop());
+      act(() => {
+        result.current.start({
+          velocity: { vx: 1, vy: 1 }, viewBounds: { maxX: 100 }, boundary: 'stop',
+          position: () => ({ x, y }),
+          onTick: (dx, dy) => { x = clampX ? Math.min(x + dx, 1) : x + dx; y += dy; },
+        });
+        for (let i = 0; i < 8; i++) stepRAF(2);
+      });
+      unmount();
+      return y;
+    };
+    expect(run(true)).toBeCloseTo(run(false));
+  });
+
   it('refuses viewBounds with a boundary but no position to check them from', () => {
     const onTick = vi.fn();
     const { result } = renderHook(() => useDecayLoop());

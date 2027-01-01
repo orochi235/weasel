@@ -95,6 +95,7 @@ interface Coast {
   k: { x: number; y: number };
   /** Whether the glide is cued yet: that happens on the first frame, at its time. */
   cued: boolean;
+  lastFrame: number | null;
   /** What a glide re-cued from a live position is built from. */
   config: DecayLoopOptions;
   friction: number;
@@ -162,8 +163,9 @@ export function useDecayLoop() {
   const tick = useCallback((now: number, frameLoop: VisibleRaf) => {
     const c = coastRef.current;
     if (!c) return;
-    c.mix.sync(now);
     if (!c.cued) {
+      c.mix.sync(now);
+      c.lastFrame = now;
       // Cued at the first frame's time, so the coast starts at the frame that first shows it.
       c.mix.cue({ patch: c.glide });
       c.cued = true;
@@ -171,7 +173,9 @@ export function useDecayLoop() {
       return;
     }
     const live = c.position?.();
-    if (live && (live.x !== c.at[0] || live.y !== c.at[1])) recue(c, live, now);
+    if (live && (live.x !== c.at[0] || live.y !== c.at[1])) recue(c, live, c.lastFrame ?? now);
+    c.mix.sync(now);
+    c.lastFrame = now;
     const p = c.mix.probe(VIEW).p;
     const [x, y] = [p[0] as number, p[1] as number];
     const dx = x - (c.at[0] as number);
@@ -195,7 +199,13 @@ export function useDecayLoop() {
       phase: 'update',
       // Coasting does not continue while suspended: the resuming frame picks
       // up where the coast was rather than an hour further on.
-      onResume: useCallback(() => { coastRef.current?.mix.rebase(); }, []),
+      onResume: useCallback(() => {
+        const coast = coastRef.current;
+        if (coast) {
+          coast.mix.rebase();
+          coast.lastFrame = null;
+        }
+      }, []),
     },
   );
 
@@ -227,6 +237,7 @@ export function useDecayLoop() {
       minSpeed,
       k,
       cued: false,
+      lastFrame: null,
       config,
       friction,
       position,
