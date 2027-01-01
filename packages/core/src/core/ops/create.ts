@@ -5,7 +5,12 @@ import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { placeOf, removalIds, removeKeeping, type CascadeAdapter, type PlacedNode } from './cascade';
 import { parentOf, resolveSlot, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 
+export type InsertBatch<TNode> = (
+  entries: readonly PlacedNode<TNode>[], insert: () => void,
+) => void;
+
 interface InsertAdapter<TNode> extends CascadeAdapter<TNode> {
+  withInsertBatch?: InsertBatch<TNode>;
   /** When `index` is supplied, insert at that position; an adapter that
    *  ignores the second arg falls back to its default placement (typically
    *  append-to-end). `fnKeys` names the functions of a node that went
@@ -56,7 +61,7 @@ function mergedFnKeys(known: readonly NodeFnKeys[] = [], observed: readonly Node
 }
 
 /** The nodes removing `inserted` would take besides them: those already there. */
-function takenBesides(a: InsertAdapter<unknown>, inserted: readonly string[]): string[] {
+function takenBesides(a: CascadeAdapter<unknown>, inserted: readonly string[]): string[] {
   const ours = new Set(inserted);
   return removalIds(a, inserted).filter((id) => !ours.has(id));
 }
@@ -98,21 +103,29 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
           inserted.push(node.id);
         }
       } else {
-        writeWithRollback((onRollback) => {
-          // Takes back only what this apply inserted, leaving a node it skipped
-          // as present even where the adapter's removal would cascade to it.
-          onRollback(() => {
-            if (inserted.length > 0) removeKeeping(a, inserted, new Set(takenBesides(a, inserted)));
-          });
+        const pending = cascaded.filter((entry) => (!replay || replay.has(entry.node.id)) && !a.getNode(entry.node.id));
+        const write = () => {
           const entries = new Map(cascaded.map((entry) => [entry.node.id, entry]));
-          for (const entry of cascaded) {
-            if (replay && !replay.has(entry.node.id)) continue;
-            if (a.getNode(entry.node.id)) continue;
+          for (const entry of pending) {
             if (entry.node.id === node.id && entry.before === undefined && entry.next === undefined && entry.parentId === undefined) insertRoot();
             else insert(entry.node, placeOf(a, entry, entries), entry.parentId);
             inserted.push(entry.node.id);
           }
-        });
+        };
+        if (pending.length > 0 && a.withInsertBatch) {
+          const destinations = pending.map((entry) =>
+            entry.node.id === node.id && entry.before === undefined && entry.next === undefined
+              && entry.parentId === undefined && slot.parentId !== undefined
+              ? { ...entry, parentId: slot.parentId } : entry);
+          a.withInsertBatch(destinations, write);
+        } else if (pending.length > 0) {
+          writeWithRollback((onRollback) => {
+            onRollback(() => {
+              if (inserted.length > 0) removeKeeping(a, inserted, new Set(takenBesides(a, inserted)), true);
+            });
+            write();
+          });
+        }
       }
       if (self.inserted === undefined) self.inserted = inserted;
       else self.lastInserted = inserted;
@@ -132,7 +145,7 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
       if (inserted?.length === 0) return { label, apply: () => 'noop', invert: () => op };
       const ours = inserted && new Set(inserted);
       return createDeleteOp({
-        node, label, slot,
+        node, label, slot, undoInsert: true,
         ...(cascaded ? { cascaded: ours ? cascaded.filter((e) => ours.has(e.node.id)) : cascaded } : {}),
         ...(inserted && (inserted.length > 1 || inserted[0] !== node.id) ? { roots: inserted } : {}),
         ...(self.kept ? { keep: self.kept } : {}),

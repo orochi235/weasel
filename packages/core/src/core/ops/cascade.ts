@@ -22,7 +22,7 @@ export interface CascadeAdapter<TNode> extends OrderedReader {
   getRemovalClosure?(ids: readonly string[], keep?: readonly string[]): readonly string[];
   /** Remove `ids` and what they take as one edit, leaving each node of `keep` untouched. Without it, a removal that
    *  has to leave some takes them and puts them back, which makes them new nodes and meets their locks. */
-  removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
+  removeNodes?(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): void;
   /** Put back a node `removeNode` took, at sibling `index` when one is given. Needed only to put nodes back. */
   insertNode?(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
   /** The registry keys of the functions `ids` carry, which `insertNode` resolves for a node read back from JSON. */
@@ -167,6 +167,7 @@ export function removeKeeping<TNode extends { id: string }>(
   a: CascadeAdapter<TNode>,
   rootIds: readonly string[],
   keep: ReadonlySet<string>,
+  undoInsert = false,
 ): void {
   const roots = a.removeNodes ? outermostRemovals(a, rootIds, keep) : rootIds;
   if (keep.size > 0) {
@@ -175,7 +176,8 @@ export function removeKeeping<TNode extends { id: string }>(
       if (child !== undefined) throw new Error(`Cannot remove node "${id}" and leave its child "${child}"`);
     }
   }
-  if (keep.size === 0 && roots.length === 1) a.removeNode(roots[0]!);
+  if (undoInsert && a.removeNodes) a.removeNodes(roots, [...keep], true);
+  else if (keep.size === 0 && roots.length === 1) a.removeNode(roots[0]!);
   else if (a.removeNodes) a.removeNodes(roots, [...keep]);
   else removeAndPutBack(a, roots, keep);
 }

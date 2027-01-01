@@ -33,6 +33,8 @@ export interface DeleteArgs<TNode extends { id: string }> {
   keep?: readonly string[];
   /** The ids removed by the last apply. An empty list records a no-op. */
   removed?: readonly string[];
+  /** The removal is the inverse of an insertion. */
+  undoInsert?: boolean;
   /** The registry keys of the captured nodes' functions, which JSON drops from the nodes themselves. Written by
    *  `apply`, where the adapter reads them. */
   fnKeys?: NodeFnKeys[];
@@ -45,7 +47,7 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
   let slot: SiblingSlot = args.slot ? serialSlot(args.slot) : slotFromIndex(args.index);
   const keep = new Set(args.keep);
   const roots = args.roots ?? [node.id];
-  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.removed ? { removed: args.removed } : {}), ...(args.roots ? { roots: args.roots } : {}), ...(args.keep ? { keep: args.keep } : {}), ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}) };
+  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.removed ? { removed: args.removed } : {}), ...(args.undoInsert ? { undoInsert: true } : {}), ...(args.roots ? { roots: args.roots } : {}), ...(args.keep ? { keep: args.keep } : {}), ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}) };
   let captured: PlacedNode<TNode>[] = args.cascaded ?? [];
   const self: Op = {
     name: 'delete',
@@ -67,7 +69,7 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       const live = snapshot.find((e) => e.node.id === node.id)?.node;
       const parentId = treeParent(a, live ?? node);
       const observed = captureSlot(a, parentId, node.id);
-      removeKeeping(a, going, keep);
+      removeKeeping(a, going, keep, args.undoInsert);
       captured = argsForSerial.cascaded = snapshot.filter((entry) => a.getNode(entry.node.id) == null);
       argsForSerial.removed = captured.map((entry) => entry.node.id);
       if (fnKeys) {

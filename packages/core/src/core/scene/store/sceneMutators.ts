@@ -1,3 +1,4 @@
+import type { InsertBatch } from 'core/ops/create';
 /**
  * What every scene-backed adapter shares: the writes an op applies through,
  * and the structural reads those ops need. `sceneToAdapter`,
@@ -14,11 +15,14 @@ import type { LayoutStrategy } from '../../../layout/types';
 import { arrangedNoteOf, layoutWriterOf, withLayoutRestore } from '../layout/layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
 import { createNodeFnFields, insertedFns, recordedFns, type FnBearingNode, type NodeFnKeys } from '../nodeFields/nodeFnFields';
+import { guardLifted } from '../sessions/lockGuard';
+import { isPageStructure } from '../nodeState/nodeGates';
 import { statedFields } from '../nodeFields/statedFields';
 import { asNodeId, type LayoutMove, type Node, type Scene, type SetPoseOptions } from '../types';
 
 /** The calls an op commits through: the scene's tree, read, and each field an op writes. */
 export interface SceneMutators<TData, TLayer extends string, TPose> {
+  withInsertBatch(...args: Parameters<InsertBatch<Node<TData, TLayer, TPose>>>): void;
   getNode(id: string): Node<TData, TLayer, TPose> | undefined;
   getParent(id: string): string | null;
   /** Ordered children of `parentId`; `null` names the root siblings. */
@@ -53,7 +57,7 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   removeNode(id: string): void;
   /** Remove `ids` and what they take, as one edit, leaving each node of `keep` untouched. Throws, changing nothing,
    *  where one of those sits under a node that goes. */
-  removeNodes(ids: readonly string[], keep?: readonly string[]): void;
+  removeNodes(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): void;
   /** The registry keys of the functions `ids` carry, one entry for each node that has any. */
   getFnKeys(ids: readonly string[]): NodeFnKeys[];
   /** Re-add `node` as it was, at sibling `index` when one is given. A function it lost to JSON is the one `fnKeys`
@@ -134,6 +138,17 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
   const adapter: SceneMutators<TData, TLayer, TPose> & {
     getLayoutKey(layout: LayoutStrategy<TPose>): string | undefined;
   } = {
+    withInsertBatch: (entries, insert) => {
+      if (!guardLifted(scene)) {
+        const lockedLayers = new Set(scene.layers.filter((layer) => layer.locked).map((layer) => layer.id));
+        for (const { node, parentId } of entries) {
+          const parent = parentId === undefined ? node.parent : parentId;
+          if (parent != null && scene.isLocked(asNodeId(parent))) throw new Error(`Scene: cannot add under locked node "${parent}"`);
+          if (!isPageStructure(node) && lockedLayers.has(node.layer)) throw new Error(`Scene: cannot add to locked layer "${node.layer}"`);
+        }
+      }
+      scene.batch('Insert', () => scene.unlocked(insert));
+    },
     getNode: (id) => scene.get(asNodeId(id)),
     getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
     getChildren,
@@ -165,7 +180,11 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),
     setLocked: (id, locked) => scene.setLocked(asNodeId(id), locked),
     removeNode: (id) => scene.remove(asNodeId(id)),
-    removeNodes: (ids, keep) => scene.removeMany(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) }),
+    removeNodes: (ids, keep, undoInsert) => {
+      const remove = () => scene.removeMany(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) });
+      if (undoInsert) scene.unlocked(remove);
+      else remove();
+    },
     getFnKeys: (ids) => ids.flatMap((id) => {
       const node = scene.get(asNodeId(id));
       const keys = node ? recordedFns(fnFieldsIn(scene as never), node as unknown as FnBearingNode) : {};

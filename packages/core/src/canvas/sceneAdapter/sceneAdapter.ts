@@ -1,3 +1,4 @@
+import type { InsertBatch } from 'core/ops/create';
 import { rectToPlane } from 'core/viewport/parallax';
 import type { LayerPlaneOf } from '../deps/insertParent';
 /**
@@ -132,12 +133,13 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       getSelection(): readonly string[];
       setSelection(ids: readonly string[]): void;
       /** Add `node` as it is. A function it lost to JSON is the one `fnKeys` names in the scene's registry. */
+      withInsertBatch(...args: Parameters<InsertBatch<Node<TData, TLayer, TPose>>>): void;
       insertNode(node: Node<TData, TLayer, TPose>, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
       /** The registry keys of the functions `ids` carry: what an insert or a delete op records to save. */
       getFnKeys(ids: readonly string[]): NodeFnKeys[];
       removeNode(id: string): void;
       /** Remove `ids` and what they take, leaving each node of `keep` untouched: what an insert's undo writes through. */
-      removeNodes(ids: readonly string[], keep?: readonly string[]): void;
+      removeNodes(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): void;
       /** Replace a node's `data` — what a `setData` op writes through. */
       setData(id: string, data: TData): void;
       /** Swap a container's layout — what a `setLayout` op writes through. */

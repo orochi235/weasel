@@ -189,6 +189,7 @@ export function stagedPlacing(
 ) {
   const closureOf = (ids: readonly string[], keep: readonly string[] = []): string[] =>
     removalClosureOf(ids, keep, new Set([...sc.nodes.keys(), ...staged.keys()]), getNode, getChildren);
+  let writingInsertBatch = false;
   const parentId = (parent: string | null): NodeId | null => (parent === null ? null : asNodeId(parent));
   const reorder = (parent: string | null, held: readonly string[], order: string[]): void => {
     if (sameValue(held, order)) return;
@@ -226,11 +227,22 @@ export function stagedPlacing(
       if (stayingChildren(held, order, locked) === null) meet();
       reorder(parent, held, order);
     },
+    withInsertBatch(entries: readonly { node: RecordedNode; parentId?: string | null }[], insert: () => void): void {
+      for (const { node, parentId } of entries) {
+        const parent = parentId === undefined ? node.parent : parentId;
+        if (!isPageStructure(node)) guardLayer(node.layer);
+        if (parent != null && getNode(parent)) guard(parent);
+      }
+      writingInsertBatch = true;
+      try { insert(); } finally { writingInsertBatch = false; }
+    },
     insert(node: Omit<RecordedNode, 'id' | 'parent'> & { id: string; parent?: string | null }, index?: number, _fnKeys?: unknown, destination?: string | null): void {
       const parent = destination === undefined ? (node.parent ?? null) : destination;
       if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');
-      if (!isPageStructure(node)) guardLayer(node.layer);
-      if (parent !== null) guard(parent);
+      if (!writingInsertBatch) {
+        if (!isPageStructure(node)) guardLayer(node.layer);
+        if (parent !== null) guard(parent);
+      }
       if (validatePlacement(reads, node.id, { ...node, parent })) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
       layouts.move(asNodeId(node.id), null, parentId(parent));
       const order = getChildren(parent);
@@ -239,12 +251,12 @@ export function stagedPlacing(
       staged.set(node.id, { ...node, id: asNodeId(node.id), parent: parentId(parent) });
     },
     /** Remove `ids` and all they take along, and answer every id that went. */
-    remove(ids: readonly string[], keep?: readonly string[]): readonly string[] {
+    remove(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): readonly string[] {
       ids.forEach(requireNode);
       const closure = closureOf(ids, keep);
       const going = new Set(closure);
       if (closure.some((id) => getChildren(id).some((child) => !going.has(child)))) throw new Error('writtenBy: cannot remove a node and leave its child');
-      closure.forEach(guard);
+      if (!undoInsert) closure.forEach(guard);
       for (const removed of closure) {
         const node = getNode(removed);
         if (node?.parent && !going.has(node.parent)) layouts.move(node.id, node.parent, null);

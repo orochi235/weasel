@@ -12924,3 +12924,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2664): replacing a canvas's Scene object starts a fresh level-of-detail
   record. Reloading data into the same Scene or resynchronizing a render worker keeps the record for that view
   (`core.canvas.renderWorker.page` D16).
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): a cascade insert checks the locks in place when the edit starts.
+  A lock restored by that insert cannot block its children or its rollback. Undoing an insert can remove the locked
+  nodes it added in standalone history, as it can in scene history (`core.core.ops.create-arrange` D36, D44, D49).

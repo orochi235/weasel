@@ -270,3 +270,53 @@ it.each([false, true])('replays only the cascade members its first apply inserte
     expect(s.roots).toEqual([]);
   }
 });
+
+describe('cascade insertion locks', () => {
+  const part = (id: string, layer: Layer = 'structures') => ({
+    id: asNodeId(id), kind: 'mark' as const, layer, pose: POSE, data: { label: id },
+  });
+
+  it('leaves no locked node behind when another entry cannot be placed', () => {
+    const s = makeScene();
+    const first = { ...part('first'), locked: true };
+    const second = { ...part('second'), parent: asNodeId('missing') };
+    const op = createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: second, index: 0 }] });
+    expect(() => op.apply(sceneMutators(s))).toThrow();
+    expect(s.get(first.id)).toBeUndefined();
+
+    s.setLayerLocked('plantings', true);
+    const planted = part('planted', 'plantings');
+    const lockedLayer = createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: planted, index: 0 }] });
+    expect(() => lockedLayer.apply(sceneMutators(s))).toThrow(/locked/);
+    expect(s.get(first.id)).toBeUndefined();
+  });
+
+  it.each([false, true])('restores the children of a locked group as one insert (restored: %s)', (restore) => {
+    const s = makeScene();
+    const group = { ...part('group'), kind: 'group' as const, locked: true };
+    s.add(group);
+    const child = { ...part('child'), parent: group.id };
+    s.unlocked(() => s.add(child));
+    const m = sceneMutators(s);
+    const history = createHistory(m);
+    s.unlocked(() => history.apply(createDeleteOp({ node: m.getNode(group.id)! })));
+    if (restore) history.restore(JSON.parse(JSON.stringify(history.serialize())));
+    history.undo();
+    expect(s.get(group.id)?.locked).toBe(true);
+    expect(s.childrenOf(group.id)).toEqual([child.id]);
+  });
+
+  it.each([false, true])('undoes a locked insert in standalone history (restored: %s)', (restore) => {
+    const s = makeScene();
+    const node = { ...part('locked'), locked: true };
+    const m = sceneMutators(s);
+    const history = createHistory(m);
+    history.apply(createInsertOp({ node }));
+    expect(() => createDeleteOp({ node }).apply(m)).toThrow(/locked/);
+    if (restore) history.restore(JSON.parse(JSON.stringify(history.serialize())));
+    history.undo();
+    expect(s.get(node.id)).toBeUndefined();
+    history.redo();
+    expect(s.get(node.id)?.locked).toBe(true);
+  });
+});

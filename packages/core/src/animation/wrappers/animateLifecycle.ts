@@ -1,3 +1,4 @@
+import type { InsertBatch } from 'core/ops/create';
 import type { NodeFnKeys } from 'core/scene/nodeFields/nodeFnFields';
 import type { PoseAnimationAdapter } from '../poseHelpers';
 import { createEntrances } from './entrances';
@@ -25,10 +26,11 @@ export interface LifecycleAnimation<TPose> {
 /** The part of an adapter `animateLifecycle` reads and wraps. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
 export interface LifecycleAdapter<TNode extends { id: string }, TPose> extends PoseAnimationAdapter<TPose> {
+  withInsertBatch?: InsertBatch<TNode>;
   insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void;
   removeNode(id: string): void;
   /** Remove `ids` and what they take, leaving each node of `keep` untouched. Wrapped where the adapter has it. */
-  removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
+  removeNodes?(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): void;
   /**
    * Optional. A token for the node `id` names now: the same for as long as the node stays, whatever edits it takes,
    * different each time the id enters the document again, and `undefined` while nothing has it. `Scene.incarnation`
@@ -76,7 +78,12 @@ export function animateLifecycle<
 
   const { exitTo } = opts;
   const removals = typeof adapter.removeNodes !== 'function' ? {} : {
-    removeNodes(ids: readonly string[], keep?: readonly string[]): void {
+    removeNodes(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): void {
+      if (undoInsert) {
+        adapter.removeNodes!(ids, keep, true);
+        ids.forEach((id) => entrances.end(id));
+        return;
+      }
       if (!exitTo) {
         ids.forEach(settle);
         adapter.removeNodes!(ids, keep);
@@ -87,7 +94,25 @@ export function animateLifecycle<
     },
   };
 
+  let pendingEntrances: string[] | undefined;
+  const batch: { withInsertBatch?: InsertBatch<TNode> } = adapter.withInsertBatch ? {
+    withInsertBatch(entries, insert) {
+      const pending: string[] = [];
+      const outer = pendingEntrances;
+      pendingEntrances = pending;
+      try {
+        adapter.withInsertBatch!(entries, insert);
+      } finally {
+        pendingEntrances = outer;
+      }
+      for (const id of pending) {
+        if (outer) outer.push(id);
+        else if (opts.enterFrom) entrances.start(id, opts.enterFrom);
+      }
+    },
+  } : {};
   return overlayAdapter(adapter, {
+    ...batch,
     ...reads,
     ...removals,
     insertNode(object: TNode, index?: number, fnKeys?: NodeFnKeys, parentId?: string | null): void {
@@ -98,7 +123,8 @@ export function animateLifecycle<
       else if (fnKeys) adapter.insertNode(object, index, fnKeys);
       else adapter.insertNode(object, index);
       entrances.end(object.id);
-      if (opts.enterFrom) entrances.start(object.id, opts.enterFrom);
+      if (pendingEntrances) pendingEntrances.push(object.id);
+      else if (opts.enterFrom) entrances.start(object.id, opts.enterFrom);
     },
     removeNode(id: string): void {
       if (exitTo) {
