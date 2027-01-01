@@ -1,0 +1,692 @@
+{
+ "run": 2664,
+ "areas": [
+  {
+   "area": "core.core.ops.create-arrange",
+   "ledgerCommit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts",
+        "packages/core/src/core/ops/delete.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/create.ts",
+        "packages/core/src/core/scene/sceneMutators.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/create.ts",
+        "packages/core/src/core/scene/sceneMutators.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts",
+        "packages/core/src/core/scene/sceneMutators.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/create.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/create.ts",
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts",
+        "packages/core/src/core/ops/delete.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts",
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/arrange.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/adapters/types.ts",
+        "docs/guide/content/reference/03-the-scene/18-the-adapter.md"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/reorder/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Cascade undo leaves explicitly inserted children behind (scour) | fixed c9ef74302d",
+       "sha": "c9ef74302d"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A later removal refusal leaves earlier roots deleted (scour) | fixed c9ef74302d. The rollback rule is recorded in `docs/unruled.md`.",
+       "sha": "c9ef74302d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Fallback removal deletes descendants of a kept node (scour) | fixed c9ef74302d",
+       "sha": "c9ef74302d"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Fallback restoration drops registered function keys (scour) | fixed c9ef74302d",
+       "sha": "c9ef74302d"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Fallback removal discovers the missing restoration writer after deleting nodes (scour) | fixed c9ef74302d. The adapter now refuses before writing, as recorded in `docs/unruled.md`.",
+       "sha": "c9ef74302d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Failed cascade insertion leaves a locked node behind (scour) | fixed bb7909393e",
+       "sha": "bb7909393e"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A restored group’s own lock blocks restoration of its children (scour) | fixed bb7909393e",
+       "sha": "bb7909393e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Standalone history cannot undo insertion of a locked node (scour) | fixed bb7909393e. The lock behavior for all three cases is recorded in `docs/unruled.md`.",
+       "sha": "bb7909393e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Redo inserts cascade members the original edit skipped (scour) | fixed 15f2b789fe",
+       "sha": "15f2b789fe"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Undo misplaces a node beside an already-restored sibling (scour) | fixed 9795c890a9. Captured entries store one successor link each, and restoration follows links to find a live sibling.",
+       "sha": "9795c890a9"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Cascade restoration loses the parent on adapters that store parent links separately (scour) | fixed 44c121a190",
+       "sha": "44c121a190"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A missing node becomes an undoable deletion on a fresh adapter (scour) | fixed 58a1becc42",
+       "sha": "58a1becc42"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Deleting a kept root records an insertion for undo (scour) | fixed 58a1becc42",
+       "sha": "58a1becc42"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Rebuilding a no-op delete can resurrect nodes (scour) | fixed 58a1becc42",
+       "sha": "58a1becc42"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Delete undo restores the seed instead of the absent alternate root (scour) | fixed 58a1becc42",
+       "sha": "58a1becc42"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Arrange writes locked nodes already at their destination (scour) | fixed 315cc6c405",
+       "sha": "315cc6c405"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Reorder factories require a parent lookup missing from `OrderedAdapter` (scour) | fixed b93aeb73cb. The breaking adapter contract is documented in the guide and `docs/unruled.md`.",
+       "sha": "b93aeb73cb"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Redo executes a reorder that originally changed nothing (scour) | fixed a2097c97b6",
+       "sha": "a2097c97b6"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.7197235125,
+     "minutes": 23.997450000000004
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeDraw",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/ownClip.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/paintStandIns.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Outline clipping passes an empty derived path for ordinary nodes (scour) | fixed 73e301d421",
+       "sha": "73e301d421"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] A second paint stand-in replaces the first filter (scour) | fixed dd6d555403",
+       "sha": "dd6d555403"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4133026125,
+     "minutes": 2.6663833333333335
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.painters",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/groupBoxPainter.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/imagePainter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Node color overrides replace a derived part’s own paint (scour) | fixed 233384e955",
+       "sha": "233384e955"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Marquee selection counts an unfilled open contour as paint (scour) | fixed 0d0f425f2d. An immutable path can retain one filtered fill outline, and derived enclosure queries also test painted stroke regions.",
+       "sha": "0d0f425f2d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A marker-only border counts as paint where it has no marker site (scour) | fixed 86adc6a451. Marker-only borders evaluate marker placements when resolving box paint or bounds.",
+       "sha": "86adc6a451"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Rotated SVG images request the wrong raster size under nonuniform zoom (scour) | fixed f525826f9a. Transformed image paints compose a frame, and larger corrected rasters can use more bitmap memory.",
+       "sha": "f525826f9a"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.826605225,
+     "minutes": 5.332766666666667
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.pickIndex",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pickIndex/nodeBroadBox.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapeTypes.ts",
+        "packages/core/src/canvas/pickIndex/scenePickIndex.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] The index prunes part of a flipped and stretched rectangle’s stroke (scour) | fixed 92f3b8fe8d",
+       "sha": "92f3b8fe8d"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Scale probes prune valid picks at another zoom (scour) | fixed 627ff45ef3. Painters without a conservative bound remain candidates for every pick, including unclipped screen-sized text. The rule is recorded in `docs/unruled.md`.",
+       "sha": "627ff45ef3"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4133026125,
+     "minutes": 2.6663833333333335
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.pixelReads",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/debug/createDebugOverlayLayer.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/drawEnvelope.ts",
+        "packages/core/src/canvas/buildSceneLayer.ts",
+        "packages/core/src/canvas/useCanvasPaint.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerSample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] ID replay drops a caller layer named `debug-overlay` (scour) | fixed f397233665",
+       "sha": "f397233665"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] An ID read advances the last painted LOD fade (scour) | fixed f397233665",
+       "sha": "f397233665"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Fractional backing-store rounding shifts the sampled pixel (scour) | fixed 5587b9014b",
+       "sha": "5587b9014b"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.61995391875,
+     "minutes": 3.999575000000001
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.renderWorker.page",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/frameWriter.ts",
+        "packages/core/src/canvas/renderWorker/protocol.ts",
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A replacement scene inherits the previous scene’s LOD hysteresis (scour) | fixed 41b4b09359. Scene replacement and resynchronization are distinguished in `docs/unruled.md`.",
+       "sha": "41b4b09359"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.20665130625,
+     "minutes": 1.3331916666666668
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.renderWorker.stack",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/useWorkerStack.ts",
+        "packages/core/src/canvas/canvasProps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Scene-prefixed page layers are routed to a worker that cannot paint them (scour) | fixed 0c4684e89e",
+       "sha": "0c4684e89e"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.20665130625,
+     "minutes": 1.3331916666666668
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.renderWorker.wire",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/protocol.ts",
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts",
+        "packages/core/src/canvas/renderWorker/paintedFrame.ts",
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/renderWorker/frameWriter.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneWorkerSurface.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Worker LOD drops selected children that a rung should keep (scour) | fixed 9a8e134de6. Frames compare selection by value and copy and send its IDs when it changes.",
+       "sha": "9a8e134de6"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2664-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 110,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3545,
+       "total": 3545
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.20665130625,
+     "minutes": 1.3331916666666668
+    }
+   ]
+  }
+ ],
+ "commit": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T16:15:21.856Z"
+}
