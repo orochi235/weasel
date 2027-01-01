@@ -73,7 +73,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   };
 
   const set = (
-    <div ref={root} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-orientation={orientation} data-sweeps={sweeps ? '' : undefined}>
+    <div ref={root} onKeyDownCapture={(event) => { guard.refusesKey(event, 'input, [role="switch"]'); }} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-orientation={orientation} data-sweeps={sweeps ? '' : undefined}>
       {/* The group takes the field's name, description and error; its boxes take none of them. */}
       <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
@@ -101,7 +101,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   return (
     <>
       {holdScope(props, set)}
-      {props.sweep && <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} onDraft={draft.onDraft} swept={guard.swept} />}
+      {props.sweep && <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} onDraft={draft.onDraft} swept={guard.swept} started={guard.started} held={held} />}
     </>
   );
 }
