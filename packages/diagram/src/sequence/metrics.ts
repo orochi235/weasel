@@ -3,6 +3,7 @@ import type { MeasureRowText, RowTextStyle } from '../body';
 import { DEFAULT_FONT } from '../edgeLabel';
 import { estimatedWidth, measureRowText } from '../rowMeasure';
 import { boxForContent, type Outline } from '../outline';
+import { LABELED } from '../outlineContext';
 import type { SeqParticipant } from './types';
 
 /** The spacing a sequence keeps, in world units. */
@@ -73,6 +74,6 @@ export function seqMeasure(measure: MeasureRowText | undefined, font = DEFAULT_F
 export function headSize(p: SeqParticipant, m: SeqMeasure): { width: number; height: number } {
   const t = m.text(p.label ?? p.id);
   const outline: Outline = p.outline ?? 'rect';
-  const box = boxForContent(outline, { width: t.width + SEQ.headPad * 2, height: t.height + SEQ.headPad * 2 });
+  const box = boxForContent(outline, { width: t.width + SEQ.headPad * 2, height: t.height + SEQ.headPad * 2 }, LABELED);
   return { width: Math.max(SEQ.headMinWidth, Math.ceil(box.width)), height: Math.max(SEQ.headMinHeight, Math.ceil(box.height)) };
 }

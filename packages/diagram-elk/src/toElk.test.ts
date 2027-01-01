@@ -3,7 +3,7 @@ import ELK from 'elkjs/lib/elk.bundled.js';
 import type { Graph, GraphEdge, GraphNode } from '@weasel-js/diagram/layout';
 import { elkRootOptions } from './elkPlan';
 import { fromElk } from './fromElk';
-import { toElk } from './toElk';
+import { portPoints, portSites, toElk } from './toElk';
 
 function node(id: string): GraphNode {
   return { id, bounds: { x: 0, y: 0, width: 80, height: 40 }, pinned: false };
@@ -15,6 +15,16 @@ function graphOf(nodes: GraphNode[], edges: GraphEdge[]): Graph {
 }
 
 const offsetLabel = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 40, height: 16, offset: 30 } }]);
+
+describe('a node\'s ports', () => {
+  it('sit on the outline a labeled node is drawn with', () => {
+    const bar: GraphNode = { ...node('f'), bounds: { x: 0, y: 0, width: 40, height: 100 }, outline: 'bar' };
+    const foot = (n: GraphNode) => portPoints(n, { x: 0, y: 0 }).find((p) => p.id === 's')!.point.y;
+    expect(foot(bar)).toBeCloseTo(100);
+    expect(foot({ ...bar, labeled: true })).toBeCloseTo(75);
+    expect(portSites({ ...bar, labeled: true }, { x: 0, y: 0 }, 's')[0]!.point.y).toBeCloseTo(75);
+  });
+});
 
 describe('toElk', () => {
   for (const [direction, cross] of [['down', 'width'], ['right', 'height']] as const) {

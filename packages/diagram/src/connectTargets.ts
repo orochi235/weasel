@@ -14,6 +14,7 @@ import { diagramEdgeOf, type DiagramEdge, type EdgeEnd } from './edgeTrait';
 import { diagramClusterOf } from './clusterBox';
 import { diagramLabelOf } from './labelTrait';
 import { outlinePath } from './outline';
+import { outlineContextOf } from './outlineContext';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
 import { portsOf, type PortsOptions } from './ports';
 import { carried } from './labelPlace';
@@ -81,7 +82,7 @@ export function bodyAt<TPose>(
     const local = carried(inverse, at);
     const inside = trait.outline === undefined
       ? rectContainsPoint(bounds, local.x, local.y)
-      : pathContainsPoint(outlinePath(trait.outline, bounds), local.x, local.y);
+      : pathContainsPoint(outlinePath(trait.outline, bounds, outlineContextOf(trait)), local.x, local.y);
     if (!inside) continue;
     const found: BodyHit<TPose> = { end: { kind: 'body', nodeId: node.id, point: { x: at.x, y: at.y } }, participant };
     if (opts.accepts === undefined || opts.accepts(found)) hit = found;

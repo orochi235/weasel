@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## A labeled bar standing up (2026-12-31)
+
+- 2026-12-31 (my call): the strip a tall labeled state bar leaves is the bottom quarter of its box, as an actor's label strip is. The ruling
+  says it gets a strip, not how tall; a strip fitted to the label's own height was the alternative, and an outline is not told that height.
+- 2026-12-31 (my call): a node counts as labeled when it has any row, a blank one included, so clearing a fork's label leaves its strip.
+- 2026-12-31 (my call): a tall labeled bar whose label is wider than its box is tall still grows wide enough to lie down, since a bar runs
+  along its box's longer side.
+
 ## A CSF story's own writes, counted (2026-12-31)
 
 - 2026-12-31 (my call): the count of a story's writes reaches forge's `useArgs` through a React context each host provides, not a field of
@@ -9588,8 +9596,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-24 (the ruling's direction): a square stadium offers its rows the square inscribed in its circle, and its
   content never narrows as the box widens (diagram.outlines D15).
-- 2026-12-24 (the ruling's direction): a vertical state bar lays its label out at its right. A strip at its foot was the
-  alternative, and would shorten every unlabeled vertical fork (diagram.outlines D16).
 - 2026-12-24 (the ruling's direction): `registerOutline` throws on a name starting with `~turned:`. Letting such a
   registration replace a turned outline was the alternative (diagram.outlines D19).
 - 2026-12-24 (the ruling's direction): a component narrower than 58 px lays its rows out under its glyph when that
@@ -12522,3 +12528,18 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (my call): `inherit`, `unset`, and a `var()` with nothing to give list their own step, then the parent's, so a property can
   appear twice in a row, as `color ← color` already did for `currentColor`.
 - 2026-12-31 (my call): text whose own color the browser sets, as a link's or a button's, has an empty chain. It used to name the nearest ancestor's rule.
+
+## Recorded text (2026-12-31)
+
+- 2026-12-31 (my call): a recording keeps typing as the whole content of the edit after each change, not as keystrokes or differences.
+  That covers input methods, pastes, styling, and the edit's own undo with one event type, at the cost of repeating a long
+  label's text once per change.
+- 2026-12-31 (my call): the edit's opening state is an event too, so a replay can open the edit by its node where no replayed input does, as
+  for a recording started mid-edit.
+- 2026-12-31 (my call): a replay starting over an open edit commits it, before the baseline loads, and one that ends or is stopped inside a
+  replayed edit commits that.
+- 2026-12-31 (my call): presses, wheels, and context menus inside a text field are left out of a recording while a label edit is open, when
+  the recorder listens on the whole document. Replayed on the canvas they would end the edit.
+- 2026-12-31 (my call): each replayed change is its own step in the edit's undo, where live typing joins a run of keys into one.
+- 2026-12-31 (my call): the recording's format version stays 1, so an older package refuses the file by its unknown event type, as it did
+  for pastes and pinches.

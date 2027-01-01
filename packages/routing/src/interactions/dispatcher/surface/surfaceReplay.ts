@@ -1,6 +1,7 @@
 import { replayedInputSurface } from '@weasel-js/gestures';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { cancelPointerSessionsWithin } from '../../pointerSession/pointerSession';
+import { surfaceTextEditor } from './surfaceText';
 
 const resetsOf = createPart((_surface: Element) => createEmitter());
 const held = new WeakMap<Element, object>();
@@ -14,7 +15,8 @@ export function acceptsSurfaceInput(surface: Element | null, event: Event): bool
   return replay ? replay === surface : !surface || !held.has(surface);
 }
 
-/** End this surface's live input and isolate its dispatcher for one playback. Release in a finally block. */
+/** End this surface's live input, committing a text edit open over it, and isolate its dispatcher for one playback.
+ *  Release in a finally block. */
 export function beginSurfaceReplay(surface: Element): () => void {
   if (held.has(surface)) throw new Error('This surface is already playing a recording.');
   const own = {};
@@ -25,6 +27,7 @@ export function beginSurfaceReplay(surface: Element): () => void {
   try {
     resetsOf(surface).emit();
     cancelPointerSessionsWithin(surface);
+    surfaceTextEditor(surface)?.end('commit');
     return release;
   } catch (error) {
     release();

@@ -18,6 +18,17 @@ interface HostEditor {
 
 const editors = new Map<symbol, HostEditor>();
 
+/** The scene each canvas of the text preset shows, which tells a container's canvases apart. */
+const shown = new WeakMap<Element, object>();
+
+/** Note that the canvas `el` shows `scene`. */
+export function noteCanvasScene(el: Element, scene: object): void {
+  shown.set(el, scene);
+}
+
+/** Whether the canvas `el` shows `scene`, as far as is known: one that noted none may. */
+export const mayShow = (el: Element, scene: object): boolean => (shown.get(el) ?? scene) === scene;
+
 /** A host's editor, registered with {@link registerHostTextEditor}. */
 export interface HostTextEditorHandle {
   /** Report the node the editor now has open, `null` for none. */

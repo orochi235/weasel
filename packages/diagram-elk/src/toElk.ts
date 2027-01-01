@@ -39,16 +39,23 @@ export interface ElkIndex {
   edges: Map<string, DrawnEdge>;
 }
 
+/** What `portsOf` reads to put `node`'s ports on the outline it is drawn with. */
+const traitOf = (node: GraphNode) => ({
+  ports: node.ports ?? DEFAULT_PORTS,
+  ...(node.outline !== undefined ? { outline: node.outline } : {}),
+  ...(node.labeled !== undefined ? { labeled: node.labeled } : {}),
+});
+
 /** Where each of a node's declared ports sits, as `portsOf` places them, for a node whose top-left is `at`. */
 export function portPoints(node: GraphNode, at: Vec2): Port[] {
-  const trait = { ports: node.ports ?? DEFAULT_PORTS, ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  const trait = traitOf(node);
   const pose = { x: at.x, y: at.y, width: node.bounds.width, height: node.bounds.height };
   return portsOf({ id: node.id, kind: 'mark', data: null }, pose, { read: () => trait });
 }
 
 /** Each of a node's places for `port`, `at` first, as `portSitesOf` lists them, for a node whose top-left is `at`. */
 export function portSites(node: GraphNode, at: Vec2, port: string): Port[] {
-  const trait = { ports: node.ports ?? DEFAULT_PORTS, ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  const trait = traitOf(node);
   const pose = { x: at.x, y: at.y, width: node.bounds.width, height: node.bounds.height };
   return portSitesOf({ id: node.id, kind: 'mark', data: null }, pose, port, { read: () => trait });
 }

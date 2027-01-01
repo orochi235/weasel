@@ -5,6 +5,7 @@
 import type { BodySpec, Row, RowBox } from './body';
 import { DEFAULT_BODY_GAP, HEADER_ASIDE_GAP, HEADER_PAD } from './bodyMeasure';
 import { contentBox, type Bounds, type Outline } from './outline';
+import { LABELED, specContextOf } from './outlineContext';
 import type { HeaderBand } from './types';
 
 /** The space between a body's outline and its rows when it names none. */
@@ -31,7 +32,7 @@ export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly numb
   const gap = spec.gap ?? DEFAULT_BODY_GAP;
   const { header, rows } = splitHeader(spec.rows);
   const out: RowBox[] = [];
-  const content = contentBox(spec.outline, bounds);
+  const content = contentBox(spec.outline, bounds, specContextOf(spec));
   let inner = content;
   if (header !== undefined) {
     const tall = Math.min(heights[0] ?? 0, content.height);
@@ -72,7 +73,7 @@ export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly numb
  *  title, which sits at the top of the outline's content box. The painter clips it to the outline. For a rect it is
  *  the band's own height. */
 export function headerBandBox(outline: Outline, bounds: Bounds, band: Pick<HeaderBand, 'height'>): Bounds {
-  const content = contentBox(outline, bounds);
+  const content = contentBox(outline, bounds, LABELED);
   const height = Math.min(Math.max(content.y - bounds.y + Math.min(band.height, content.height), 0), bounds.height);
   return { x: bounds.x, y: bounds.y, width: bounds.width, height };
 }

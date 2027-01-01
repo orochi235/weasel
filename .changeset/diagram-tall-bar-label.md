@@ -2,6 +2,6 @@
 '@weasel-js/diagram': patch
 ---
 
-A label on a vertical state bar is laid out in the space at the bar's right, and the bar's box grows until the label fits.
+A label on a vertical state bar is laid out in a strip under the bar, which stops short of it; a bar with no label runs its box's whole height.
 
 <!-- entry: fix visual -->

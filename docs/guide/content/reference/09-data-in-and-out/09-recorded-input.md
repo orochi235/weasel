@@ -9,6 +9,8 @@ packages: [replay]
 DOM events again and dispatching them at the canvas, where the gesture dispatcher hears them as it hears live input.
 It records input, not edits: what an edit changed is history's record ([§2.4](../02-foundations/04-history.md),
 [§3.13](../03-the-scene/13-history-on-a-scene.md)).
+Text typed in the canvas's text editor is the exception: it is kept as the text, and written back into the editor
+([Typed text](#typed-text)).
 
 | Import | Carries | Needs |
 |---|---|---|
@@ -109,7 +111,7 @@ again. A field the event did not have, or that holds its default, is omitted, so
 
 | Field | On | Meaning |
 |---|---|---|
-| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerenter'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, `'keyup'`, `'paste'`, `'drop'`, `'gesturestart'`, `'gesturechange'`, or `'gestureend'`. |
+| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerenter'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, `'keyup'`, `'paste'`, `'drop'`, `'gesturestart'`, `'gesturechange'`, `'gestureend'`, or `'text'`. |
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
 | `clientX`, `clientY` | pointer, wheel, context menu, drop, pinch | Client pixels. |
@@ -126,6 +128,9 @@ again. A field the event did not have, or that holds its default, is omitted, so
 | `inField` | keydown | Set when a binding took the shortcut in an editable field. |
 | `scale`, `rotation` | WebKit pinch | Cumulative scale and rotation in degrees. |
 | `items` | paste, drop | The transfer data as it was during the event, a `RecordedClipboardItem` each: `{ kind: 'string', type, data }` for each string flavor `DataTransfer.types` listed, its text from `getData`, and `{ kind: 'file', type, name, file }` for each file, the `Blob` itself in memory. |
+| `node` | text | The id of the node the text was typed in. |
+| `content` | text | What the edit held after a change, whole: `{ runs, style?, selection, holder? }`. `runs` are its styled runs, `style` the node style it has rewritten, `selection` `{ start, end, backward? }` in characters, and `holder` `true` while the last line feed only holds an empty line open. |
+| `end` | text | How the edit ended, `'commit'` or `'cancel'`, in place of `content`. |
 | `m` | all | The modifier bitmask; omitted when none was held. |
 | `altKey`, `ctrlKey`, `metaKey`, `shiftKey` | | Deprecated. Read only from recordings made before `m`. |
 
@@ -200,9 +205,26 @@ with these event types.
 |---|---|
 | Matched by `skipKey` | Never. |
 | On a control the key activates, or inside a `[role="menu"]` | No. |
-| Typed in an editable field | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless a dispatcher binding handled it. Chords handled only by custom field listeners are dropped. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
+| Typed in an editable field, the canvas's text editor included | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless a dispatcher binding handled it. Chords handled only by custom field listeners are dropped. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
 | Anywhere else | Yes. |
 | The release of a key whose press was recorded | Always, wherever it lands. Keys are matched by `code`, else by `key` lowercased, since Shift pressed mid-hold changes the `key` a release reports. |
+
+### Typed text
+
+Typing in the canvas's text editor ([§6.10](../06-editing/10-text-on-a-canvas.md)) is kept as `text` events rather than
+keys, whatever the profile, so text from an input method, a paste, a styling control, or an undo inside the edit is kept
+the same way.
+
+- **An edit opening, and every change after, is an event holding the whole of the edit**: its runs, styling, and
+  selection. Its end is another. A caret moved with no change to the text is kept with the next change.
+- **An edit already open at `start()`** is the first event, since the baseline holds its node's old text.
+- **A recording holds what was typed, and so does every file saved from it.** Text typed in any other field is left out.
+- While an edit is open, a press, a wheel, or a context menu inside a text field is left out where the surface is the
+  document, since replayed on the canvas it would end the edit.
+
+The recorder hears the editor through `observeSurfaceText`, and replay finds it with `surfaceTextEditor`, both from
+`@weasel-js/routing`. An editor joins them with `registerSurfaceTextEditor`, as `@weasel-js/text-tools`' do for the
+canvases they serve. One that does not register, such as a host's own that sits outside its canvas's container, is not recorded.
 
 ### Profiles
 
@@ -242,9 +264,9 @@ held, and its `pointerType` unless it is a mouse.
 `deserializeRecording` rejects when the file is gzipped and `DecompressionStream` is missing, or the file is not JSON,
 not an object, lacks `version: 1`, or lacks an `events` list. It rejects on the first event, naming its position from
 1, whose `type` or `target` is unknown, whose `t` is not finite, that lacks a finite position (pointer and wheel) or a
-string `key` (keys), that lacks an `items` list (paste) each of whose items is a string flavor with a string `type`
+string `key` (keys), that lacks a string `node` or has not exactly one of a whole `content` and an `end` (text), that lacks an `items` list (paste) each of whose items is a string flavor with a string `type`
 and `data` or a file with a string `type`, `name`, and base64 `data`, or that holds a number, string, or boolean
-field of the wrong type. A version of the package from before pastes were kept refuses a file holding one. It rejects a `scene` that is
+field of the wrong type. A version of the package from before pastes, or text, were kept refuses a file holding one. It rejects a `scene` that is
 missing, or is neither `null` nor a version 2 baseline holding `scene` and `view`, or one whose `tool`, `returnTool`,
 `enteredGroup` or `symmetry` is neither a string nor `null`, whose `selection` is not a list of strings, whose
 `toolOptions` is not an object of objects, whose `mode` lacks a string `id` or has a `target` that is not one, whose
@@ -304,8 +326,13 @@ recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) des
 | Modifiers | `decodeModifiers`. |
 | A wheel's `deltaMode` | Its own, else 0. A key's `code` and `repeat`, theirs, else `''` and `false`. |
 
-**Live input while it plays.** Before loading the baseline, playback ends live pointer sessions, keys, hover, and
-keymaps for its own surface. Until the last cancel and release, that surface's dispatcher accepts only events
+**Typed text.** A `text` event is written into the canvas's text editor rather than dispatched. It goes to the edit the
+replayed input opened, whose node may have another id where the replay made it anew, or else to one opened on the same
+node. The replay waits up to half a second for the editor to show, and passes over the text of an edit that never opens.
+An `end` commits or cancels the edit if the replayed input has not ended it already.
+
+**Live input while it plays.** Before loading the baseline, playback commits a text edit open on the canvas, and ends live
+pointer sessions, keys, hover, and keymaps for its own surface. Until the last cancel and release, that surface's dispatcher accepts only events
 marked for it. Playback gives its canvas the keys when dispatching a recorded key or paste. A canvas can play one
 recording at a time, and different canvases can play concurrently.
 
@@ -316,7 +343,7 @@ when playback finishes, stops, or throws.
 
 **Ending mid-gesture.** However the replay ends (the last event, an abort, or a throw), it then dispatches a
 `pointercancel` for each press still held, in the order they went down, and a `keyup` for each key still down, so the
-next real press does not land inside a replayed gesture.
+next real press does not land inside a replayed gesture. A text edit still open is committed.
 
 **When the scene differs from the baseline.** Replay fires positions in client pixels, not world points: it does not
 compare the scene, the camera, or the viewport with the recording's. An event lands on whatever is under that pixel
@@ -408,6 +435,7 @@ replay's drawing.
 
 `packages/replay/package.json` and `README.md`; in `packages/replay/src/`: `index.ts`, `recording.ts`, `recorder.ts`,
 `eventRecords.ts`, `pointerLog.ts`, `moveSampler.ts`, `recordingIO.ts`, `replay.ts`, `session.ts`, `canvas.ts`,
-`depSchemaAugmentation.ts`, `icons.table.ts`, and `icons.gen.ts`; `packages/core/src/canvas/extension/surfaceContribution.ts`
-(`attach`); and in `apps/draw/src/`: `recording/useRecording.ts`, `recording/baseline.ts`, and `prefs.ts`
-(2026-12-13).
+`replayText.ts`, `depSchemaAugmentation.ts`, `icons.table.ts`, and `icons.gen.ts`; `packages/core/src/canvas/extension/surfaceContribution.ts`
+(`attach`); `packages/routing/src/interactions/dispatcher/surface/surfaceText.ts`;
+`packages/text-tools/src/editor/surfaceTextEdit.ts`; and in `apps/draw/src/`: `recording/useRecording.ts`, `recording/baseline.ts`, and `prefs.ts`
+(2026-12-31).

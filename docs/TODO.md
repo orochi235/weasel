@@ -996,12 +996,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
   group and a press between two corner badges ranks the child on top.
 
-- **(P2) [agent] A diagram outline knows whether its node is labeled (scour diagram.body D24).** Ruled 2026-12-25: a tall
-  labeled bar gets a strip for its label and an unlabeled one keeps its full length, which needs `labeled` passed in the
-  outline's context (not a `~labeled:` variant name) to every place that draws, measures or picks an outline in
-  packages/diagram (painting, body layout, `growToFit`, connector picking; about 12 sites). Its own arc. Closes when a
-  tall labeled bar fits with nonzero content space and an unlabeled one keeps its length.
-
 - **(P2) [agent] Rasterize mesh paints on the GPU at device resolution (scour renderer.paints D67, D68, D70).** Ruled
   2026-12-25: stop baking a mesh into a bitmap of at most `MESH_BAKE_MAX` texels with one color per texel; rasterize the
   subdivided patches on the GPU at the device resolution of the visible region, composited in patch order, on both
@@ -1213,14 +1207,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   frame px, for both `Popover` and `Tooltip`. Correcting the height afterward leaves left and right placements wrong.
   Closes when a browser test at scale 0.5, with the trigger at 60% of the viewport height, gives every placement the
   height its side really has.
-
-- **(P2) [agent] A recording leaves out text typed in the canvas's text editor, so a replay commits the old text
-  (scour apps.guide-stoat.src.steps.part4_2 D12).** The double-click that opens the editor is recorded and the typing is
-  not, and a replayed key inserts no text. Record the text each edit receives as an event of its own, and have replay
-  write it into the open editor; it spans `packages/replay`, text-dom, and text-tools. Mike ruled on 2026-12-27 that
-  recordings, draw's saved files included, hold what people type into labels, so correct the replay README, reference
-  9.9's table of recorded keys, and Chapter 50, which all say typing is left out. Closes when a recorded label edit
-  replays to the same text in Chapter 50's example and in draw, through a saved file.
 
 - **(P3) [agent] A mixed or unset `ColorField` cannot be set directly to its placeholder color (scour ui.components.part1_2
   D72).** The native input holds `#000000` there, and a browser fires no event when the color already shown is accepted,
