@@ -11624,6 +11624,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction, scour fix 2401): a WebKit pinch can suppress page zoom at gesture start.
   The first surface to handle a change owns the gesture, with nested surfaces offered the change in bubble order.
   An expired halted owner yields to a new owner (D73, D77, D66).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
+  as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
+  An enclosing surface can take over after the halt expires (D87).
+
 ## Keymap held bindings that decline at startup
 
 - 2026-12-28 (the ruling's direction, scour fix 2396): a held binding may reserve the key half of a keystroke

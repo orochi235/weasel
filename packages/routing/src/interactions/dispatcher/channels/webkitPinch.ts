@@ -69,7 +69,7 @@ function sampleOf(e: Event, from: PinchSample | null): PinchSample {
   };
 }
 
-function pinchTarget(core: DispatchCore) {
+function pinchTarget(core: DispatchCore, halt: () => void) {
   const { canvas, routeAt, toWorld, target } = core;
   // The view under the gesture's first sample stays pinned for every step.
   let pinView: SavedRoute | undefined;
@@ -89,6 +89,7 @@ function pinchTarget(core: DispatchCore) {
       routeAt(null, cx, cy);
       pinView = core.saveRoute();
     } else if (!core.restoreRoute(pinView)) {
+      halt();
       return null;
     }
     const local = core.toViewLocal(cx, cy);
@@ -129,11 +130,16 @@ export interface WebkitPinchInput {
 
 export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
   const { canvas, dispatch, dispatcherNow, ctxNow } = core;
-  const target = pinchTarget(core);
   const page = canvas?.ownerDocument ?? document;
 
   const channel = {};
   let released = false;
+
+  const end = (): void => {
+    const surface = streams.get(page)?.surfaces.get(channel);
+    if (surface) surface.haltedAt ??= performance.now();
+  };
+  const target = pinchTarget(core, end);
 
   const hear = (): { stream: PinchStream; surface: PinchSurface } | undefined => {
     if (!canvas || released) return;
@@ -194,6 +200,10 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
         return;
       }
       const ev = target.eventOf(e, sample.scale / from.scale, sample.rotation - from.rotation);
+      if (surface.haltedAt !== undefined) {
+        if (owner === surface) takeEvent(e);
+        return;
+      }
       const handled = ev !== null && dispatch(ev) === 'handled';
       if (handled && stream.surfaces.get(channel) === surface && streams.get(page) === stream) {
         if (owner && owner !== surface) owner.holdsPage = false;
@@ -211,10 +221,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       streams.delete(page);
       target.reset();
     },
-    end() {
-      const surface = streams.get(page)?.surfaces.get(channel);
-      if (surface) surface.haltedAt ??= performance.now();
-    },
+    end,
     release() {
       released = true;
       const stream = streams.get(page);
