@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { diagramScene } from '../fromData';
 import { graphOf, type Graph, type GraphNode } from '../graph';
-import { layeredPlan } from '../layered';
-import { axesFor, type LayoutDirection } from '../layout';
+import { layered, layeredPlan } from '../layered';
+import { axesFor, planOf, type LayoutDirection } from '../layout';
 import { levelRoutes } from './level';
 
 /** Every node pinned where it is given, and an edge for each pair. */
@@ -134,4 +134,15 @@ describe('level routes', () => {
     expect(result.ports.get('ab')).toEqual({ from: 'n', to: 'n' });
     expect(result.waypoints.get('ab')).toEqual([{ x: 40, y: -48 }, { x: 440, y: -48 }]);
   });
+});
+
+it('uses the same margined footprints with either layered layout entry point', () => {
+  const graph = pinnedGraph({ a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, c: { x: 300, y: 80 } }, [['a', 'c']]);
+  const a = graph.node('a')!;
+  a.margin = { top: 0, right: 40, bottom: 10, left: 5 };
+  a.cluster = 'C';
+  const clustered: Graph = { ...graph, clusters: [{ id: 'C', members: ['a'] }] };
+  const direct = layeredPlan(clustered);
+  expect(direct.unheld.has('b')).toBe(true);
+  expect(direct).toEqual(planOf(layered, clustered));
 });

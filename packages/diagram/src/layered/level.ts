@@ -14,7 +14,6 @@ import type { Bounds } from '../outline';
 import { unionRects } from '@weasel-js/geom';
 import { boxAround } from '../cluster';
 import { entersBox } from '../avoid/segmentBox';
-import { grownBy } from '../footprint';
 import { center, coordOf, extent, pointOn, type LayoutAxes, type LayoutDirection, type LayoutPorts, type PlaneAxis } from '../layout';
 import { FACES, hasCompassPort, type Compass } from '../route';
 import { graphPortSites } from './expand';
@@ -107,7 +106,7 @@ function clusterBoxes(graph: Graph, boxes: ReadonlyMap<string, Bounds>): { clust
   for (const g of [...clusters].sort((p, q) => depth(q) - depth(p))) {
     const nodes = g.members.flatMap((id) => {
       const box = boxes.get(id);
-      return box === undefined ? [] : [grownBy(box, graph.node(id)?.margin)];
+      return box === undefined ? [] : [box];
     });
     const union = unionRects([...nodes, ...clusters.filter((c) => c.parent === g.id).flatMap((c) => built.get(c.id) ?? [])]);
     if (union !== null) built.set(g.id, boxAround(union, g));

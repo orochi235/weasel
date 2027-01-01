@@ -49,13 +49,6 @@ describe('settleAcross, a node between two pins with no room', () => {
   });
 });
 
-it('includes a pinned member margin in the clearance for its cluster column', () => {
-  const c = { ...node('c', 0, 'C'), margin: { top: 0, right: 24, bottom: 0, left: 0 } };
-  const p = node('p', 100);
-  const clusters = [{ id: 'C', members: ['c'], inset: { top: 0, right: 0, bottom: 0, left: 0 } }];
-  expect(settle([c, p], clusters, { c: 0, p: 100 })).toBeUndefined();
-});
-
 it('moves a spanning cluster as a unit when it cannot fit between two pins', () => {
   const [p, q, c0, c1] = [node('p', 0), node('q', 120), node('c0', 60, 'C'), node('c1', 60, 'C')];
   const clusters = [{ id: 'C', members: ['c0', 'c1'], inset: { top: 0, right: 0, bottom: 0, left: 0 } }];

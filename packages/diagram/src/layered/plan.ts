@@ -5,6 +5,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { packClusters } from '../cluster';
 import { rankedGaps } from '../chainClusters';
+import { planWithMargins } from '../footprint';
 import type { Graph, GraphEdge } from '../graph';
 import { backEdges } from './cycles';
 import {
@@ -67,6 +68,10 @@ const LABEL_GAP = 0.75;
 const MIN_GAP = 0.25;
 /** The layered layout, with the ranks and edge routes it settled on. */
 export function layeredPlan(graph: Graph, opts: LayoutOptions = {}): LayeredPlan {
+  return planWithMargins(graph, (footprints) => planFootprints(footprints, opts));
+}
+
+function planFootprints(graph: Graph, opts: LayoutOptions): LayeredPlan {
   // A pass can leave nodes in an order the next seeded run reads differently: an
   // outsider moved out of a cluster's column, or a node beside a second pin off its
   // slot. Barycenter ordering reorders on every run, so it has no arrangement to

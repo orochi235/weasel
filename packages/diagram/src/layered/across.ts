@@ -6,7 +6,6 @@
  * and widens to take in any other.
  */
 import { maxOf, minOf } from '@weasel-js/geom';
-import { crossInset } from '../cluster';
 import type { Graph, GraphCluster } from '../graph';
 import { extent, type LayoutAxes } from '../layout';
 import { clusterSpans } from './clusterSpans';
@@ -185,9 +184,7 @@ function itemsAt(ctx: Context, ids: readonly string[], depth: number, pref: Read
 function spanOf(ctx: Context, cluster: GraphCluster | undefined, members: readonly string[], at: ReadonlyMap<string, number>): { pref: number; width: number } {
   const nodes = members.map((id) => {
     const x = at.get(id)!;
-    const margin = cluster === undefined ? undefined : ctx.input.graph.node(id)?.margin;
-    const inset = margin === undefined ? { lo: 0, hi: 0 } : crossInset(margin, ctx.input.axes);
-    return { cluster: ctx.chains.get(id)!.at(-1)?.id, span: [x - inset.lo, x + ctx.sizes.get(id)! + inset.hi] as const };
+    return { cluster: ctx.chains.get(id)!.at(-1)?.id, span: [x, x + ctx.sizes.get(id)!] as const };
   });
   const [lo, hi] = cluster === undefined
     ? [minOf(nodes, (n) => n.span[0]), maxOf(nodes, (n) => n.span[1])]
