@@ -4,7 +4,7 @@
  */
 
 import { captureOrigin } from '../sources/captureRect';
-import { axesOf, mirrorTransform } from '../sources/lensAim';
+import { axesOf } from '../sources/lensAim';
 import type { LensCapture } from '../sources/lensSource';
 import { readBitmap } from './pixelGrid';
 
@@ -57,23 +57,37 @@ export function diffPixels(a: ImageData, b: ImageData, opts: DiffOptions = {}): 
   return { image: new ImageData(out, a.width, a.height), changed };
 }
 
-function densityOf({ bitmap, box }: LensCapture): { x: number; y: number } {
-  return { x: bitmap.width / box.width, y: bitmap.height / box.height };
+function slotCapture(capture: LensCapture, factor: number) {
+  const { bitmap, box, at, mirrored } = capture;
+  const drawn = axesOf(capture.drawn ?? factor);
+  const width = box.width * drawn.x;
+  const height = box.height * drawn.y;
+  return {
+    capture,
+    drawn,
+    width,
+    height,
+    at: {
+      x: (mirrored?.x ? box.width - at.x : at.x) * drawn.x,
+      y: (mirrored?.y ? box.height - at.y : at.y) * drawn.y,
+    },
+    density: { x: bitmap.width / width, y: bitmap.height / height },
+  };
 }
 
-/** The capture on the comparison grid, enlarged nearest-neighbor where it was taken at fewer pixels. */
 function pixelsOf(
   doc: Document,
-  capture: LensCapture,
+  shot: ReturnType<typeof slotCapture>,
   density: { x: number; y: number },
 ): ImageData | null {
   return readBitmap(
-    capture.bitmap,
+    shot.capture.bitmap,
     {
-      width: Math.round(capture.box.width * density.x),
-      height: Math.round(capture.box.height * density.y),
+      width: Math.round(shot.width * density.x),
+      height: Math.round(shot.height * density.y),
     },
     doc,
+    shot.capture.mirrored,
   );
 }
 
@@ -97,7 +111,7 @@ function cropOf(image: ImageData, x: number, y: number, width: number, height: n
   return new ImageData(out, width, height);
 }
 
-/** The parts of `a` and `b` that cover the same host px, lined up by each capture's reticle, and where their
+/** The parts of `a` and `b` that cover the same slot px, lined up by each capture's reticle, and where their
  *  top-left pixel lies from the reticle, in pixels on the comparison grid. Null where they share none. */
 export function alignedPixels(
   a: ImageData,
@@ -128,7 +142,7 @@ export function alignedPixels(
  * Draws the difference of `base` and `compared` into `canvas`, `factor` times
  * its CSS size about the reticle. Two captures are compared at the finer density on each axis, pixel against the pixel at the same
  * place from each one's reticle, over the part both cover. Returns how many pixels differ, or null where there is no 2D
- * canvas to read or draw them with, leaving `canvas` cleared. The canvas is mirrored where the captures' lens is.
+ * canvas to read or draw them with, leaving `canvas` cleared. Each capture is oriented as the lens draws it.
  */
 export function paintDifference(
   canvas: HTMLCanvasElement,
@@ -137,16 +151,19 @@ export function paintDifference(
   view: DifferenceView,
 ): number | null {
   const doc = canvas.ownerDocument;
-  const da = densityOf(base);
-  const db = densityOf(compared);
-  const density = { x: Math.max(da.x, db.x), y: Math.max(da.y, db.y) };
-  const a = pixelsOf(doc, base, density);
-  const b = pixelsOf(doc, compared, density);
+  const first = slotCapture(base, view.factor);
+  const second = slotCapture(compared, view.factor);
+  const density = {
+    x: Math.max(first.density.x, second.density.x),
+    y: Math.max(first.density.y, second.density.y),
+  };
+  const a = pixelsOf(doc, first, density);
+  const b = pixelsOf(doc, second, density);
   if (!a || !b) {
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     return null;
   }
-  const aligned = alignedPixels(a, base.at, b, compared.at, density);
+  const aligned = alignedPixels(a, first.at, b, second.at, density);
   if (!aligned) {
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     return 0;
@@ -164,15 +181,15 @@ export function paintDifference(
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  canvas.style.transform = base.mirrored ? mirrorTransform(base.mirrored) : '';
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
-  const drawn = axesOf(base.drawn ?? view.factor);
-  const scale = { x: (drawn.x * sd) / density.x, y: (drawn.y * sd) / density.y };
-  const baseX = Math.round(base.at.x * density.x) + aligned.left;
-  const baseY = Math.round(base.at.y * density.y) + aligned.top;
-  const x = captureOrigin(width, base.at.x, drawn.x * sd, 1) + baseX * scale.x;
-  const y = captureOrigin(height, base.at.y, drawn.y * sd, 1) + baseY * scale.y;
+  const scale = { x: sd / density.x, y: sd / density.y };
+  const baseX = Math.round(first.at.x * density.x) + aligned.left;
+  const baseY = Math.round(first.at.y * density.y) + aligned.top;
+  const origX = captureOrigin(width, base.at.x, first.drawn.x * sd, 1);
+  const origY = captureOrigin(height, base.at.y, first.drawn.y * sd, 1);
+  const x = (base.mirrored?.x ? width - origX - a.width * scale.x : origX) + baseX * scale.x;
+  const y = (base.mirrored?.y ? height - origY - a.height * scale.y : origY) + baseY * scale.y;
   ctx.drawImage(diff, x, y, image.width * scale.x, image.height * scale.y);
   return changed;
 }
