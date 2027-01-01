@@ -156,6 +156,7 @@ function isElement(target: EventTarget | null): target is Element {
 
 /** Is `target` inside a kit overlay other than the callout's own popover `root`? */
 function fromAnotherOverlay(target: EventTarget, root: HTMLElement | null): boolean {
-  if (!isElement(target) || root?.contains(target)) return false;
-  return target.closest('[data-weasel-overlay]') !== null;
+  if (!isElement(target)) return false;
+  const near = target.closest('[data-weasel-overlay]');
+  return near !== null && near !== root;
 }
