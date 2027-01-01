@@ -125,7 +125,7 @@ describe('LastOperationKeeper.wrap', () => {
     host.keep = (_id, params) => { kept.push(params); return true; };
     const action: Action = {
       id: 'a', label: 'A',
-      params: pref.group('A', { width: pref.number('Width', 1), size: pref.number('Size', 4, { clearable: true }) }),
+      params: pref.group('A', { width: pref.number('Width', 1), size: { kind: 'number', name: 'Size', description: '', default: 4, clearable: true } }),
       invoker: { timing: 'immediate', run() { history.applyOps([noop], 'Edit'); } },
     };
     const wrapped = keeper.wrap(action, host).invoker as ImmediateInvoker;
