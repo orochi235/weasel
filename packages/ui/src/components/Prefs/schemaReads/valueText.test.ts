@@ -41,5 +41,5 @@ it('formats encoded enums, booleans, and numbers as their controls show them', (
 });
 
 it('has no text for an enum missing its options', () => {
-  expect(valueText({ kind: 'enum', name: 'Orientation', description: '', default: 'v' }, 'v')).toBeUndefined();
+  expect(valueText({ kind: 'enum', name: 'Orientation', description: '', default: 'v' } as unknown as PrefEnum, 'v')).toBeUndefined();
 });
