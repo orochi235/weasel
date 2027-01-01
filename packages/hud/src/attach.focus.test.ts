@@ -534,7 +534,7 @@ it('releases the layer and host when a hovered widget throws on leave', () => {
     onPointer: (event) => { if (event.type === 'hoverleave') throw new Error('leave failed'); },
   }).w;
   hud.add(w);
-  api._layer?.onUncapturedMove?.(5, 5, new Event('pointermove') as PointerEvent, IDENTITY_VIEW);
+  api._layer?.onUncapturedMove?.(5, 5, new Event('pointermove') as PointerEvent, IDENTITY_VIEW, { width: 200, height: 200, dpr: 1 });
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
     detach();

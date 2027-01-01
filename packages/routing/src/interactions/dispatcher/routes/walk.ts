@@ -16,7 +16,7 @@ import { assembleEntries, scopeBindings } from '../../../contributions/assemble'
 import type { DispatcherContext } from '../contract/dispatcherApi';
 import type { WalkStep } from '../records/dispatchRecord';
 import { createFirstSeen } from '../records/firstSeen';
-import { carriedBy, gatePointOf, immediateRunParams, isBroadcast, pressIdOf } from '../surface/inputFacts';
+import { carriedBy, gatePointOf, immediateRunParams, isBroadcast, pressAffordanceOf, pressIdOf } from '../surface/inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchOutcome, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred } from './matcher';
@@ -289,14 +289,13 @@ export function walk(
       continue;
     }
     const immediate = action.invoker?.timing === 'immediate';
-    const runParams = immediate && (attempt || action.enabled)
+    const runParams = immediate && (action.enabled || (attempt && stop === 'exhausted'))
       ? immediateRunParams(event, params, { action, binding: match.binding, viewId: ctx.viewId, apple: ctx.apple })
       : params;
     const enabled = action.enabled && judged.ran.length === 0
       ? gateEnabled(action, () => {
-        const gateParams = action.invoker?.timing === 'ongoing' && 'affordance' in event && event.affordance
-          ? { ...params, affordance: event.affordance }
-          : runParams;
+        const affordance = action.invoker?.timing === 'ongoing' ? pressAffordanceOf(event) : undefined;
+        const gateParams = affordance === undefined ? runParams : { ...params, affordance };
         const args = [deps, gatePointOf(event), carriedBy(event), gateParams, ctx.viewId] as const;
         const pressId = pressIdOf(event);
         return pressId === undefined ? [...args] : [...args, pressId];
