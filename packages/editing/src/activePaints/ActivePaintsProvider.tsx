@@ -1,9 +1,9 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { PaintSlot } from '@weasel-js/paint';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import {
-  createActivePaints, DEFAULT_ACTIVE_PAINTS, type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsState,
+  createActivePaints, type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsState,
 } from './activePaints';
 
 /** What {@link useActivePaints} answers: the active paints now, and every edit to them. */
@@ -35,26 +35,19 @@ const ActivePaintsContext = createContext<ActivePaints | null>(null);
 export function ActivePaintsProvider({
   paints: given, values, initialFill, initialStroke, initialFocus, defaults, children,
 }: ActivePaintsProviderProps) {
-  const [start] = useState(() => {
-    const initial: Partial<ActivePaintPair> = {};
-    if (initialFill !== undefined) initial.fill = initialFill;
-    if (initialStroke !== undefined) initial.stroke = initialStroke;
-    return { initial, focus: initialFocus };
-  });
   const defaultsRef = useLatest(defaults);
   const paints = useMemo(
     () => given ?? createActivePaints({
-      values, ...start,
+      values, focus: initialFocus,
       initial: {
-        fill: defaults?.fill === undefined ? DEFAULT_ACTIVE_PAINTS.fill : defaults.fill,
-        stroke: defaults?.stroke === undefined ? DEFAULT_ACTIVE_PAINTS.stroke : defaults.stroke,
-        ...start.initial,
+        fill: initialFill === undefined ? defaults?.fill : initialFill,
+        stroke: initialStroke === undefined ? defaults?.stroke : initialStroke,
       },
       defaults: () => defaultsRef.current,
       seed: false,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- defaults seed a new store without replacing the current one
-    [given, values, start, defaultsRef],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- starting props seed a new store without replacing the current one
+    [given, values, defaultsRef],
   );
   useLayoutEffect(() => {
     if (paints === given) return;
