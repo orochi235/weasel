@@ -95,53 +95,59 @@ export function createUiOngoing(
     };
   }
 
-  return {
-    begin: (actionId, givenDeps, params, given, admit) => boundary(() => {
-      if (!given && !getAction) {
-        console.warn('weasel dispatcher: beginUiOngoing called but no getAction was provided to createDispatcher');
-        return null;
-      }
-      const asked = given ?? getAction?.(actionId);
-      if (asked?.invoker?.timing !== 'ongoing') return null;
-      const gestureId = uiGestureId(actionId, ++seq);
-      claim(actionId, gestureId, givenDeps);
-      // The prior handle's end began the action again, or ended every UI handle.
-      if (!owns(actionId, gestureId)) return null;
-      // Asked only now, so the action and its deps are what the prior handle's commit left.
-      const admitted = admit ? admit() : { action: asked, deps: givenDeps };
-      if (admitted?.action.invoker?.timing !== 'ongoing' || !owns(actionId, gestureId)) {
-        release(actionId, gestureId);
-        return null;
-      }
-      const { action, deps } = admitted;
-      const handle = startUiHandle(admitted.action.invoker, actionId, deps, params);
-      if (!handle || isEmptyOngoingHandle(handle)) {
-        release(actionId, gestureId);
-        return null;
-      }
-      if (!owns(actionId, gestureId)) {
-        // `start` began the action again or ended every UI handle, and nothing would end what it returned.
-        cancelQuietly(actionId, handle, deps);
-        return null;
-      }
+  const start: UiOngoing['begin'] = (actionId, givenDeps, params, given, admit) => boundary(() => {
+    if (!given && !getAction) {
+      console.warn('weasel dispatcher: beginUiOngoing called but no getAction was provided to createDispatcher');
+      return null;
+    }
+    const asked = given ?? getAction?.(actionId);
+    if (asked?.invoker?.timing !== 'ongoing') return null;
+    const gestureId = uiGestureId(actionId, ++seq);
+    claim(actionId, gestureId, givenDeps);
+    // The prior handle's end began the action again, or ended every UI handle.
+    if (!owns(actionId, gestureId)) return null;
+    // Asked only now, so the action and its deps are what the prior handle's commit left.
+    const admitted = admit ? admit() : { action: asked, deps: givenDeps };
+    if (admitted?.action.invoker?.timing !== 'ongoing' || !owns(actionId, gestureId)) {
+      release(actionId, gestureId);
+      return null;
+    }
+    const { action, deps } = admitted;
+    const handle = startUiHandle(admitted.action.invoker, actionId, deps, params);
+    if (!handle || isEmptyOngoingHandle(handle)) {
+      release(actionId, gestureId);
+      return null;
+    }
+    if (!owns(actionId, gestureId)) {
+      // `start` began the action again or ended every UI handle, and nothing would end what it returned.
+      cancelQuietly(actionId, handle, deps);
+      return null;
+    }
 
-      let open: boolean;
-      try {
-        open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => {
-          endedListeners.emit(gestureId);
-          endedListeners.clear(gestureId);
-        } });
-      } catch (e) {
-        console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
-        release(actionId, gestureId);
-        cancelQuietly(actionId, handle, deps);
-        return null;
-      }
-      // A listener its subscription told at once canceled it or began the action again, and ended it.
-      if (!open) return null;
-      notify();
-      return inFlight.handles.get(gestureId) === handle ? control(actionId, gestureId, handle, deps) : null;
-    }),
+    let open: boolean;
+    try {
+      open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => {
+        endedListeners.emit(gestureId);
+        endedListeners.clear(gestureId);
+      } });
+    } catch (e) {
+      console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
+      release(actionId, gestureId);
+      cancelQuietly(actionId, handle, deps);
+      return null;
+    }
+    // A listener its subscription told at once canceled it or began the action again, and ended it.
+    if (!open) return null;
+    notify();
+    return inFlight.handles.get(gestureId) === handle ? control(actionId, gestureId, handle, deps) : null;
+  });
+
+  return {
+    begin: (...args) => {
+      const begun = start(...args);
+      // Subscribers are told as the boundary closes, and one may have ended the handle.
+      return begun?.active ? begun : null;
+    },
     clear: () => { byAction.clear(); },
   };
 }
