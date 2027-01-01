@@ -1,9 +1,10 @@
 /** Outlines that run along each other: where a shared stretch starts and ends, and its pieces made one edge. */
 
 import type { Point } from '../paths/cubicMath';
-import { type Seg, evalSeg, nearestOnSeg } from './contourSegments';
+import { type Seg, evalSeg, nearestOnSeg, subSeg } from './contourSegments';
 import type { Edge } from './curveEdges';
 import { lerp } from '../scalar';
+import { segmentCrossings, type SegmentCrossing } from '../intersect/segmentIntersections';
 import { type Rounding, type Spread, sameLine, samePoint, sum } from './rounding';
 
 /** One end of a stretch two segments share: the parameter on each, and the point. */
@@ -51,7 +52,7 @@ const SAMPLES = [0.25, 0.5, 0.75];
  * The ends of the stretch `a` and `b` share, or null when they share none.
  * Each end of a shared stretch is an end of one segment lying on the other,
  * so only those are tried: two segments of degree three or less that share a
- * stretch are pieces of one curve and cross nowhere else.
+ * stretch are pieces of one curve. A loop can also cross another branch of that curve.
  */
 export function sharedStretch(a: Seg, b: Seg, weld: Spread): [OverlapEnd, OverlapEnd] | null {
   const ends: OverlapEnd[] = [];
@@ -76,6 +77,34 @@ export function sharedStretch(a: Seg, b: Seg, weld: Spread): [OverlapEnd, Overla
     }
   }
   return best;
+}
+
+/**
+ * Crossings for which at least one parameter is outside the shared stretch.
+ * Test the outside pieces separately so the intersection search never follows coincident curves.
+ */
+export function crossingsOutsideStretch(
+  a: Seg, b: Seg, [p, q]: readonly [OverlapEnd, OverlapEnd],
+): SegmentCrossing[] {
+  if (a.length === 2 && b.length === 2) return [];
+  const a0 = p.ta, a1 = q.ta;
+  const b0 = Math.min(p.tb, q.tb), b1 = Math.max(p.tb, q.tb);
+  const out: SegmentCrossing[] = [];
+  const outside = (first: Seg, second: Seg, lo: number, hi: number, swapped: boolean) => {
+    for (const [start, end] of [[0, lo], [hi, 1]]) {
+      if (end - start <= 1e-8) continue;
+      const piece = subSeg(first, start, end, evalSeg(first, start), evalSeg(first, end))!;
+      for (const hit of segmentCrossings(piece, second)) {
+        const t = lerp(start, end, hit.ta);
+        if (t >= lo - 1e-8 && t <= hi + 1e-8) continue;
+        if (!swapped) out.push({ ...hit, ta: t });
+        else if (hit.tb >= a0 - 1e-8 && hit.tb <= a1 + 1e-8) out.push({ ...hit, ta: hit.tb, tb: t });
+      }
+    }
+  };
+  outside(a, b, a0, a1, false);
+  outside(b, a, b0, b1, true);
+  return out;
 }
 
 /** Whether `e` and `f` join the same two vertices along the same curve. */

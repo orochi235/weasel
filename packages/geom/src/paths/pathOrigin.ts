@@ -57,8 +57,9 @@ export function coordsFrom(origin: { readonly x: number; readonly y: number } | 
 
 /** A polygon path of `commands` through `world`, interleaved pairs in the path's own space, measured from
  *  the origin {@link originFor} picks for them. */
-export function polygonPathFrom(commands: ArrayLike<number>, world: ArrayLike<number>, fillRule: PathFillRule): PolygonPath {
-  const origin = originFor(world);
+export function polygonPathFrom(
+  commands: ArrayLike<number>, world: ArrayLike<number>, fillRule: PathFillRule, origin = originFor(world),
+): PolygonPath {
   return {
     kind: 'polygon', commands: commands instanceof Uint8Array ? commands : Uint8Array.from(commands), coords: coordsFrom(origin, world), fillRule, ...(origin ? { origin } : {}),
   };

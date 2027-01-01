@@ -77,7 +77,7 @@ function bisect(below: (t: number) => boolean, lo: number, hi: number): number {
   return (lo + hi) / 2;
 }
 
-/** Each place cubic `c` passes from one side of the run from `a` to `b` to the other, or ends on it, as the fraction
+/** Each place cubic `c` passes from one side of the run from `a` to `b` to the other, or meets it transversely at an endpoint, as the fraction
  *  of the way along the run and the parameter on `c`: the roots of its signed distance on each monotone interval. */
 export function lineCurveCrossings({ a, b }: StraightRun, c: C): Pt[] {
   const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -96,8 +96,8 @@ export function lineCurveCrossings({ a, b }: StraightRun, c: C): Pt[] {
   const roots: number[] = [];
   for (let i = 0; i < bounds.length; i++) {
     if (signs[i] !== 0) continue;
-    const passes = i === 0 ? signs[1] !== 0
-      : i === bounds.length - 1 ? signs[i - 1] !== 0 : signs[i - 1] !== 0 && signs[i - 1] === -signs[i + 1];
+    const passes = i === 0 ? Math.abs(ds[1] - ds[0]) > rounding
+      : i === bounds.length - 1 ? Math.abs(ds[3] - ds[2]) > rounding : signs[i - 1] !== 0 && signs[i - 1] === -signs[i + 1];
     if (passes) roots.push(bounds[i]);
   }
   for (let i = 1; i < bounds.length; i++) {

@@ -12866,3 +12866,23 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): In a group whose composite changes uncovered pixels, tiled layers
   draw live until their on-screen tiles are ready and finished fading. The same rule applies within a
   container in the group. Baking continues under the normal frame budget.
+
+## Corner symmetry
+
+- 2027-01-01 (scour fix 2658): Symmetry compares the clamped cuts each corner draws. Stored radii may differ where their drawn cuts agree.
+
+## Spiro joins between straight sides
+
+- 2027-01-01 (scour fix 2658): Where both sides are straight, the point keeps their authored angle for every kind. Continuity constrains a curved side.
+
+## Snipping dot strokes
+
+- 2027-01-01 (scour fix 2658): A drawable dot competes by distance with other strokes. A stroke with length wins an exact tie. Snip removes the dot whole only when another outline touches it.
+
+## Knife crossing detection
+
+- 2027-01-01 (scour fix 2658): Knife resolves crossing authored curves before cutting. The crossing check uses the curves directly, so the Knife flattening option is removed.
+
+## Tug on rounded corners
+
+- 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.

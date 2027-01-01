@@ -240,7 +240,7 @@ interface Placed { contour: number; trace: CornerTrace; flat: number }
 
 function write(contours: readonly Rebuilt[], result: PolygonPath): { path: PolygonPath; sources: number[]; placed: Placed[] } {
   const b = new PathBuilder();
-  if (result.origin) b.setOrigin(result.origin.x, result.origin.y);
+  b.setOrigin(result.origin?.x ?? 0, result.origin?.y ?? 0);
   const written: { node: Node; contour: number; source: number }[] = [];
   contours.forEach(({ nodes, segs, closed }, contour) => {
     b.moveTo(nodes[0]!.at.x, nodes[0]!.at.y);

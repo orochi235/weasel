@@ -337,8 +337,8 @@ the topmost of inputs given back to front.
   it and left out where not. Every result's `fillRule` is `'nonzero'`.
 - **Divide and the faces are traced on a fine flattening.** `pathFaceArrangement(paths, { flattenTolerance })`
   defaults to a hundred-thousandth of the inputs' extent, finer for a small contour, and throws a `RangeError` for
-  anything but a positive finite number, or one so fine a segment would need more than 1024 chords. Curves within
-  that tolerance of each other may part into slivers.
+  anything but a positive finite number, or one so fine a segment would need more than 1024 chords. Coincident curves share chord stops across inserted anchors. Distinct curves closer than
+  that tolerance may produce slivers.
 
 ## Read from
 

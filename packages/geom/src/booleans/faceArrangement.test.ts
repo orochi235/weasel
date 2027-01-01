@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import polygonClipping from 'polygon-clipping';
 import { pathToMultiPolygon, type MultiPolygon, type Ring } from './adapter';
-import { pathFacePieces } from './ops';
+import { pathDividePieces, pathFaceArrangement, pathFacePieces } from './ops';
+import { pathFromD } from '../paths/pathFromD';
+import { transformPath } from '../paths/transformPath';
 import type { Path, PolygonPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
 
@@ -156,4 +158,32 @@ describe('pathFacePieces against subset clipping', () => {
     expect(pathFacePieces()).toEqual([]);
     expect(pathFacePieces(polygonPath([]))).toEqual([]);
   });
+});
+
+it('preserves thin faces translated along their long axes', () => {
+  const vertical = { kind: 'rect', x: 0, y: 1e9, width: 2 ** -20, height: 64 } as const;
+  const horizontal = { kind: 'rect', x: 1e9, y: 0, width: 64, height: 2 ** -20 } as const;
+  expect(pathDividePieces(vertical)).toHaveLength(1);
+  expect(pathDividePieces(horizontal)).toHaveLength(1);
+  expect(pathFaceArrangement([vertical, horizontal]).faces).toHaveLength(2);
+  const c = Math.cos(0.1), s = Math.sin(0.1);
+  const rotated = transformPath({ ...vertical, y: 0 }, [c, s, -s, c, 0, 1e9]);
+  expect(pathDividePieces(rotated)).toHaveLength(1);
+});
+
+it('cuts a shallow but resolved crossing in a face arrangement', () => {
+  const delta = 2 ** -28;
+  const a = pathFromD('M0 0 H10000 V10 H0 Z');
+  const b = pathFromD(`M0 ${-delta} L10000 ${delta} V20 H0 Z`);
+  expect(pathFaceArrangement([a, b]).faces).toHaveLength(4);
+});
+
+it('shares Divide chords across inserted anchors and reversed contours', () => {
+  const quad = pathFromD('M0 0 Q500 100 1000 0 Z');
+  const splitQuad = pathFromD('M0 0 Q250 50 500 50 Q750 50 1000 0 Z');
+  expect(pathDividePieces(quad, splitQuad).map(({ sources }) => sources)).toEqual([[0, 1]]);
+  const cubic = pathFromD('M0 0 C0 80 80 80 80 0 Z');
+  const half = pathFromD('M0 0 C0 40 20 60 40 60 C60 60 80 40 80 0 Z');
+  const reversed = pathFromD('M80 0 C80 40 60 60 40 60 C20 60 0 40 0 0 Z');
+  expect(pathDividePieces(cubic, half, reversed).map(({ sources }) => sources)).toEqual([[0, 1, 2]]);
 });

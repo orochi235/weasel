@@ -6,7 +6,7 @@
 import type { Path, PolygonPath } from '../path';
 import type { Point } from './cubicMath';
 import { evalSeg, nearestOnSeg, subSeg, type Seg } from '../booleans/contourSegments';
-import { parseSubpaths, type ParsedSubpath } from '../booleans/contours';
+import { onOutline, parseSubpaths, type ParsedSubpath } from '../booleans/contours';
 import { crossingStops } from '../intersect/pathCrossings';
 import { writeSubpaths, type SegmentRun } from '../intersect/writeSubpaths';
 import { joinPathsFrom } from './pathOrigin';
@@ -65,22 +65,26 @@ export function snipPathAt(
   probe: Point,
   opts: SnipPathOptions = {},
 ): SnipResult | null {
-  const subs = parseSubpaths(path, false);
+  const subs = parseSubpaths(path, false, undefined, true);
   const sx = opts.scale?.x ?? 1, sy = opts.scale?.y ?? 1;
   const scaled = sx !== 1 || sy !== 1;
   // An affine map keeps each segment's parameter, so the nearest `t` found on the scaled segment holds on the path.
   const measured = scaled ? { x: probe.x * sx, y: probe.y * sy } : probe;
-  let hit: { sub: ParsedSubpath; at: number; distance: number } | null = null;
+  type Hit = { sub: ParsedSubpath; at: number; distance: number };
+  let hit: Hit | null = null;
   subs.forEach((sub) => {
     sub.segs.forEach((s, k) => {
       const n = nearestOnSeg(scaled ? s.map((q) => ({ x: q.x * sx, y: q.y * sy })) : s, measured);
-      if (!hit || n.distance < hit.distance) hit = { sub, at: k + n.t, distance: n.distance };
+      if (!hit || n.distance < hit.distance || (n.distance === hit.distance && hit.sub.dot && !sub.dot)) {
+        hit = { sub, at: k + n.t, distance: n.distance };
+      }
     });
   });
-  const found = hit as { sub: ParsedSubpath; at: number; distance: number } | null;
+  const found = hit as Hit | null;
   if (!found || found.distance > (opts.radius ?? Infinity)) return null;
 
   const { segs, closed, index } = found.sub;
+  if (found.sub.dot) return snipDot(path, cutters, subs, found.sub);
   const n = segs.length;
   const touches = crossingStops(path, cutters)
     .filter((s) => s.sub === index)
@@ -100,7 +104,8 @@ export function snipPathAt(
     const lo = below.length > 0 ? below[below.length - 1] : stops[stops.length - 1] - n;
     const hi = above.length > 0 ? above[0] : stops[0] + n;
     removed = stretch(segs, lo, hi);
-    if (hi < lo + n) keep.push({ segs: stretch(segs, hi, lo + n), closed: false });
+    const nextStart = above.length > 0 && below.length === 0 ? stops[stops.length - 1] : lo + n;
+    if (stops[0] !== stops[stops.length - 1] && nextStart > hi) keep.push({ segs: stretch(segs, hi, nextStart), closed: false });
   } else {
     const lo = below.length > 0 ? below[below.length - 1] : 0;
     const hi = above.length > 0 ? above[0] : n;
@@ -113,6 +118,18 @@ export function snipPathAt(
   return {
     path: path.kind === 'rect' ? snipped : withOthersAsHeld(path, index, snipped),
     removed: writeSubpaths([{ segs: removed, closed: false }], path),
+  };
+}
+
+function snipDot(path: Path, cutters: readonly Path[], subs: readonly ParsedSubpath[], dot: ParsedSubpath): SnipResult | null {
+  const point = dot.segs[0][0];
+  const touches = (s: ParsedSubpath) => onOutline(point, s.segs);
+  if (!subs.some((s) => s !== dot && touches(s))
+    && !cutters.some((c) => parseSubpaths(c, false, undefined, true).some(touches))) return null;
+  const empty = writeSubpaths([], path);
+  return {
+    path: path.kind === 'rect' ? empty : withOthersAsHeld(path, dot.index, empty),
+    removed: writeSubpaths([{ segs: [[point, point]], closed: false }], path),
   };
 }
 

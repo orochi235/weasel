@@ -521,3 +521,12 @@ describe('flattenPolygon (closed contours only)', () => {
     expect(flattenPolygon(path, 0.25).coords.length).toBe(n * 2);
   });
 });
+
+it.each(['nonzero', 'evenodd'] as const)('keeps thin authored rectangles under %s fill', (fillRule) => {
+  for (const [width, height] of [[100000, 0.00005], [1000000, 0.0005]]) {
+    const thin = [0, 0, width, 0, width, height, 0, height];
+    const a = [0, 2, 1, 2, 1, 3, 0, 3], b = [1, 2, 2, 2, 2, 3, 1, 3];
+    expect(meshArea(tessellate({ ...evenodd(thin), fillRule }))).toBeCloseTo(width * height, 3);
+    expect(meshArea(tessellate({ ...evenodd(thin, a, b), fillRule }))).toBeCloseTo(width * height + 2, 3);
+  }
+});
