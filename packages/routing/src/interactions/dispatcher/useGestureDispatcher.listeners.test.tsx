@@ -164,6 +164,27 @@ describe('useGestureDispatcher', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('releases document pointer tracking when disabled', () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const action: Action = {
+      id: 'demo.presence',
+      label: 'Presence',
+      invoker: { timing: 'immediate', run: () => {} },
+    };
+    try {
+      const probe = (enabled: boolean) => <Harness><Probe actionDef={action} enabled={enabled} /></Harness>;
+      const { rerender } = render(probe(true));
+      const tracking = add.mock.calls.find(([type]) => type === 'pointerover');
+      expect(tracking).toBeDefined();
+      rerender(probe(false));
+      expect(remove).toHaveBeenCalledWith(...tracking!);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
   it('unmount detaches listeners and cancels in-flight handles', () => {
     const endSpy = vi.fn();
     const action: Action = {

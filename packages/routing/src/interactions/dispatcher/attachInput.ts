@@ -73,9 +73,8 @@ export function attachInput(
   takePresence: (canvas: HTMLElement) => PointerPresence | undefined,
   enabled: boolean,
 ): AttachedInput {
-  const bind = (presence?: PointerPresence): BoundInput => enabled
-    ? bindInput(canvas, src, channels, keysWindow, presence)
-    : { reach: () => new Set(src.dispatchers()), detach: () => {}, wheel: undefined };
+  if (!enabled) return { reach: () => new Set(src.dispatchers()), detach: () => {} };
+  const bind = (presence?: PointerPresence): BoundInput => bindInput(canvas, src, channels, keysWindow, presence);
   if (!canvas) return bind();
   const listeners = listenerSet();
   let document = canvas.ownerDocument;

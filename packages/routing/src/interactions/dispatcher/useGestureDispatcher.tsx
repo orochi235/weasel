@@ -141,7 +141,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();
-    if (!surface) takePresence(null);
+    if (!enabled || !surface) takePresence(null);
     const attached = attachInput(surface, {
       root: () => rootTargetRef.current,
       views: () => viewsRef.current,
