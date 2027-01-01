@@ -245,6 +245,12 @@ it.each(['0%', '0turn', '-1', '-2em'])('rejects an invalid tab size %s', (value)
   expect(isDeclarationInvalid('tab-size', value)).toBe(true);
 });
 
+it.each(['0em', 'calc(0px)', 'calc(-1px)'])('reads zero tab size %s without warning', (value) => {
+  const warnings: string[] = [];
+  expect(readProperty('tab-size', value, (warning) => warnings.push(warning))).toBe(0);
+  expect(warnings).toEqual([]);
+});
+
 it('silently accepts zero word spacing written with an exponent', () => {
   expect(parse('<text word-spacing="0e0px">a</text>').warnings).toEqual([]);
 });

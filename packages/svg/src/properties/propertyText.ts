@@ -85,7 +85,7 @@ export function readWhiteSpace(v: string, warn: Warn): 'collapse' | 'preserve' |
 export function readTabSize(v: string, warn: Warn): number | undefined {
   const q = cssQuantity(v);
   if (!q || (q.type !== 'number' && q.type !== 'length') || (!q.math && q.v < 0)) return undefined;
-  if (q.type === 'number' || (!q.math && q.v === 0)) return Math.max(0, q.v);
+  if (q.type === 'number' || (q.v <= 0 && (!q.math || !q.unknown))) return Math.max(0, q.v);
   warn(`tab-size "${v}" is a length, which is not read; tabs stop every 8 spaces`);
   return 8;
 }
