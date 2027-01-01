@@ -4,25 +4,23 @@ import type { KitSettings } from './index';
 /** A value a settings leaf can hold. */
 export type KitSettingLeaf = number | string | boolean;
 
-/** `T` with every area and leaf optional: what a provider sets. A key holding a dot has no path ({@link KitSettingPath}),
- *  so it cannot be set. */
+type ReadableKey<K> = K extends string ? K extends `${string}.${string}` ? never : K : never;
+
+/** `T` with every readable area and leaf optional: what a provider sets. */
 export type KitSettingsOverrides<T = KitSettings> = {
-  [K in keyof T]?: K extends `${string}.${string}` ? never : T[K] extends KitSettingLeaf ? T[K] : KitSettingsOverrides<T[K]>;
+  [K in keyof T]?: [ReadableKey<K>] extends [never] ? never
+    : NonNullable<T[K]> extends KitSettingLeaf ? T[K] : KitSettingsOverrides<NonNullable<T[K]>>;
 };
 
-/**
- * The dotted path of every leaf in `T`: `'tree.typeaheadMs'`. A key holding a dot, at any depth, has no path: its
- * path would read as another leaf's (`{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path), so none is advertised.
- */
+/** The dotted path of every readable leaf in `T`, for example `'tree.typeaheadMs'`. */
 export type KitSettingPath<T = KitSettings> = {
-  [K in keyof T & string]: K extends `${string}.${string}`
-    ? never
-    : T[K] extends KitSettingLeaf ? K : `${K}.${KitSettingPath<T[K]>}`;
-}[keyof T & string];
+  [K in ReadableKey<keyof T>]: NonNullable<T[K]> extends KitSettingLeaf
+    ? K : `${K}.${KitSettingPath<NonNullable<T[K]>>}`;
+}[ReadableKey<keyof T>];
 
 /** The type of the leaf at `P` in `T`. */
 export type KitSettingAt<P extends string, T = KitSettings> = P extends `${infer H}.${infer R}`
-  ? H extends keyof T ? KitSettingAt<R, T[H]> : never
+  ? H extends keyof T ? KitSettingAt<R, NonNullable<T[H]>> : never
   : P extends keyof T ? T[P] : never;
 
 /** Reads settings by path and says when any of them changed. */

@@ -111,6 +111,21 @@ describe('createKitSettingsStore', () => {
     expect([ok, top, deep]).toHaveLength(3);
   });
 
+  it('allows overrides only for readable leaves, including optional ones', () => {
+    const privateKey = Symbol();
+    interface Schema {
+      editor?: { size?: number; 1: boolean; [privateKey]: boolean };
+    }
+    const store = createKitSettingsStore<Schema>({ editor: { size: 2 } });
+    expect(store.get('editor.size')).toBe(2);
+    if (false) {
+      // @ts-expect-error a numeric key has no settings path
+      store.set({ editor: { 1: true } });
+      // @ts-expect-error a symbol key has no settings path
+      store.set({ editor: { [privateKey]: true } });
+    }
+  });
+
   it('sets nothing for a key holding a dot, whichever side of the nested leaf it comes', () => {
     interface Dotted {
       'a.b': number;
