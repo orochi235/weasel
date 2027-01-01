@@ -1732,7 +1732,6 @@
     "SpecificityPart": "type",
     "SpecsFromSerializedOptions": "type",
     "SpiroKind": "type",
-    "SplitBySegmentOptions": "type",
     "SpringOptions": "type",
     "SpringPoseOptions": "type",
     "SpringPreset": "type",

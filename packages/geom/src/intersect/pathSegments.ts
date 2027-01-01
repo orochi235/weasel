@@ -26,15 +26,19 @@ export function pathSegments(path: Path): PathSegment[] {
   const out: PathSegment[] = [];
   parseSubpaths(path, false).forEach(({ segs, closed, index: sub }) => {
     segs.forEach((pts, index) => {
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const p of pts) {
-        x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
-        y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
-      }
-      out.push({ pts, sub, index, count: segs.length, closed, box: { x0, y0, x1, y1 } });
+      out.push({ pts, sub, index, count: segs.length, closed, box: segmentBox(pts) });
     });
   });
   return out;
+}
+
+export function segmentBox(pts: readonly Point[]): PathSegment['box'] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) {
+    x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
+    y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+  }
+  return { x0, y0, x1, y1 };
 }
 
 /** Whether two boxes overlap or touch. */

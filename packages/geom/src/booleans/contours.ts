@@ -1,6 +1,5 @@
 /** Reading a path into contours, and what a set of contours encloses. */
 
-import { segmentsCross } from '../polyline';
 import type { Path, PathFillRule, RectPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Point } from '../paths/cubicMath';
@@ -112,39 +111,6 @@ const withSource = (seg: Seg, sourceOf: SegSourceReader | undefined, from: numbe
 
 function closingEdge(pen: Point, start: Point) {
   return Object.assign([pen, start], { syntheticClose: true as const });
-}
-
-/** Whether any contour crosses another or itself, judged on a flattening. */
-export function contoursIntersect(contours: Contour[], tol: number): boolean {
-  type Edge = { x0: number; y0: number; x1: number; y1: number; c: number; i: number; n: number };
-  const edges: Edge[] = [];
-  contours.forEach((contour, ci) => {
-    const pts: Point[] = [];
-    for (const s of contour) {
-      let n = 1;
-      if (s.length > 2) {
-        let len = 0;
-        for (let i = 0; i + 1 < s.length; i++) len += Math.hypot(s[i + 1].x - s[i].x, s[i + 1].y - s[i].y);
-        n = Math.min(64, Math.max(2, Math.ceil(Math.sqrt(len / Math.max(tol, 1e-3)))));
-      }
-      for (let i = 0; i < n; i++) pts.push(evalSeg(s, i / n));
-    }
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length];
-      edges.push({ x0: p.x, y0: p.y, x1: q.x, y1: q.y, c: ci, i, n: pts.length });
-    }
-  });
-  for (let i = 0; i < edges.length; i++) {
-    const e = edges[i];
-    for (let j = i + 1; j < edges.length; j++) {
-      const f = edges[j];
-      if (e.c === f.c && (j - i === 1 || (e.i === 0 && f.i === f.n - 1))) continue;
-      if (Math.max(e.x0, e.x1) < Math.min(f.x0, f.x1) || Math.max(f.x0, f.x1) < Math.min(e.x0, e.x1)) continue;
-      if (Math.max(e.y0, e.y1) < Math.min(f.y0, f.y1) || Math.max(f.y0, f.y1) < Math.min(e.y0, e.y1)) continue;
-      if (segmentsCross(e.x0, e.y0, e.x1, e.y1, f.x0, f.y0, f.x1, f.y1)) return true;
-    }
-  }
-  return false;
 }
 
 /** Winding number of `q`, by a ray cast in +x against the exact curves. */

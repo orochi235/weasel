@@ -6,29 +6,20 @@ import { placeSubpaths } from '../paths/splitSubpaths';
 import { pathUnion } from './ops';
 import { alignSnipFrames, prepareRun, writeSnip, type SnipRun } from './snipFrames';
 import { frameOf } from './rounding';
+import { contoursIntersect } from './contourCrossings';
 import { type Contour, type Station, signedArea } from './contourSegments';
 import { type Crossing, cutStations, findCrossings } from './cutCrossings';
 import {
   distinctPoints, chordRuns, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
 } from './cutPolyline';
 import {
-  parseContours, type ParsedSubpath, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
+  parseContours, type ParsedSubpath, type Subpath, parseSubpaths, isRounding, orientBoundaries,
 } from './contours';
 import { chordLinks, type Link } from './chordContacts';
 import { traceLoops, arcBetween } from './cutLoops';
 import { assembleRegions, toPath } from './cutRegions';
 
 export type { Point };
-
-/** Options for `splitPathBySegment` and `splitPathByPolyline`. */
-export interface SplitBySegmentOptions {
-  /**
-   * Flattening tolerance for the check that decides whether contours cross
-   * each other. Only a path whose contours do cross is resolved by a union
-   * first (see `splitPathByPolyline`).
-   */
-  flattenTolerance?: number;
-}
 
 /**
  * Split `path` along the finite segment a→b into closed pieces (Knife).
@@ -38,9 +29,8 @@ export function splitPathBySegment(
   path: Path,
   a: Point,
   b: Point,
-  opts: SplitBySegmentOptions = {},
 ): Path[] | null {
-  return splitPathByPolyline(path, [a, b], opts);
+  return splitPathByPolyline(path, [a, b]);
 }
 
 /**
@@ -74,12 +64,11 @@ export function splitPathBySegment(
 export function splitPathByPolyline(
   path: Path,
   cut: readonly Point[],
-  opts: SplitBySegmentOptions = {},
 ): Path[] | null {
   let pts = distinctPoints(cut);
   if (pts.length < 2) return null;
   const outRule = fillRuleOf(path);
-  const boundaries = resolveBoundaries(path, opts);
+  const boundaries = resolveBoundaries(path);
   if (boundaries.length === 0) return null;
 
   pts = openClosedCut(pts, boundaries);
@@ -97,9 +86,9 @@ const fillRuleOf = (path: Path): PathFillRule => (path.kind === 'polygon' ? path
 
 /** The contours bounding `path`'s fill, fill on their left. Contours that
  *  cross are first resolved by a union. */
-function resolveBoundaries(path: Path, opts: SplitBySegmentOptions): Contour[] {
+function resolveBoundaries(path: Path): Contour[] {
   const contours = parseContours(path);
-  if (contoursIntersect(contours, opts.flattenTolerance ?? 0.5)) {
+  if (contoursIntersect(contours)) {
     return orientBoundaries(parseContours(pathUnion(path)), 'nonzero');
   }
   return orientBoundaries(contours, fillRuleOf(path));

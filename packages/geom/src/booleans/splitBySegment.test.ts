@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { splitPathBySegment, splitPathByPolyline, snipPathByPolyline } from './splitBySegment';
+import { pathCrossings } from '../intersect/pathCrossings';
 import { pathFromD } from '../paths/pathFromD';
 import { PathBuilder, rectPath, polygonFromPoints } from '../paths/builder';
 import { extractPolylines } from '../tessellate/polyline';
@@ -696,7 +697,7 @@ describe('splitPathBySegment on a cusp', () => {
 it('cuts every chord of a closed knife that exits and enters at a shared corner', () => {
   const path = pathFromD('M0 0H10V10H0Z M10 10H20V20H10Z');
   const cut = [{ x: 5, y: 5 }, { x: 25, y: 25 }, { x: 25, y: -5 }, { x: 5, y: -5 }];
-  for (const direction of [cut, cut.toReversed()]) {
+  for (const direction of [cut, [...cut].reverse()]) {
     for (let start = 0; start < cut.length; start++) {
       const ring = [...direction.slice(start), ...direction.slice(0, start)];
       expect(splitPathByPolyline(path, [...ring, ring[0]])).toHaveLength(4);
@@ -729,4 +730,17 @@ it('returns islands the knife missed together after the loop pieces', () => {
   expect(splitPathByPolyline(path, ring)?.map(area)).toEqual([84, 16, 200]);
   const chordAndRing = [{ x: -1, y: 5 }, { x: 11, y: 5 }, { x: 18, y: -2 }, ...ring];
   expect(splitPathByPolyline(path, chordAndRing)?.map(area)).toEqual([50, 50, 84, 16, 100]);
+});
+
+it('resolves a small self-intersecting cubic loop before tracing the knife', () => {
+  const path = pathFromD('M0 0 C.1 .1 -.1 .1 .02 0 Z');
+  const pieces = splitPathBySegment(path, { x: -0.2, y: 0.05 }, { x: 0.2, y: 0.05 });
+  expect(pieces).toHaveLength(3);
+  for (const piece of pieces!) expect(pathCrossings([piece])).toEqual([]);
+});
+
+it('keeps the filled even-odd strips where contours share edges', () => {
+  const path = { ...pathFromD('M0 0H10V4H0Z M2 0H12V4H2Z'), fillRule: 'evenodd' } as const;
+  const pieces = splitPathBySegment(path, { x: -1, y: 2 }, { x: 13, y: 2 });
+  expect(pieces?.map(area)).toEqual([4, 4, 4, 4]);
 });
