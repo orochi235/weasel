@@ -224,6 +224,8 @@ describe('dialog draft access', () => {
     expect(within(screen.getByRole('dialog')).getByText('draft')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(write).not.toHaveBeenCalled();
+    const cancel = screen.queryByRole('button', { name: 'Cancel' });
+    if (cancel) fireEvent.click(cancel);
     rerender(panel(false));
     open('Tags');
     fireEvent.change(screen.getByDisplayValue('initial'), { target: { value: 'draft tag' } });
