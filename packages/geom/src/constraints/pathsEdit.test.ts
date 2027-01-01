@@ -435,3 +435,13 @@ it('keeps a reversed loop link failing when its ends were named through separate
   expect(r.links).toEqual([{ constraint: link.constraint, satisfied: false }]);
   expect(r.items.map((it) => it.path)).toEqual([probe, edit.path]);
 });
+
+it('keeps an on-path constraint that held within the old rounding across a locked rebase', () => {
+  const path = (origin: number, y: number) => new PathBuilder().setOrigin(origin, 0)
+    .moveTo(99_999, -1).lineTo(100_001, 1).moveTo(100_000, y).lineTo(100_000, 1).build() as PolygonPath;
+  const before = path(0, 0.0035);
+  const constraints: PathConstraint[] = [{ kind: 'onPath', anchor: 2, segment: [0, 1] }];
+  const edit = (y: number) => constrainPathsEdit([{ before, after: path(100_000, y), constraints, locked: true }]);
+  expect(edit(0.0035).converged).toBe(true);
+  expect(edit(0.03).items[0].unsatisfied).toEqual([0]);
+});

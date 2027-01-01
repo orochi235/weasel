@@ -297,3 +297,10 @@ it.each(['parallel', 'perpendicular'] as const)('ignores %s collapse when one se
   const now = [P(0, 0), P(0, 0), P(5, 0), P(5, 0)];
   expect(collapsedBy(was, now, [{ kind, segments: [[0, 1], [2, 3]] }], new Set())).toEqual([]);
 });
+
+it('accepts an on-path parameter within the rounding box even when weighted distance misses it', () => {
+  const points = [P(1_049_999, -0.00255), P(1_050_001, 0.00545), P(1_050_000, 0)];
+  const constraint = { kind: 'onPath', anchor: 2, segment: [0, 1] } as const;
+  expect(unsatisfiedConstraints(points, [constraint], { float32: true })).toEqual([]);
+  expect(unsatisfiedConstraints(points, [constraint])).toEqual([0]);
+});

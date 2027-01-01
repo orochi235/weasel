@@ -4,6 +4,7 @@
  */
 
 import { constraintApplies, pack, type ConstraintPoint } from './points';
+import { nearestWithinRounding } from './onPathRounding';
 import { meetings, type NamedAnchor } from './meetings';
 import { projectPoint, scaleAlong, type ConstraintProjections } from './projection';
 import { frameAt, hasAngleScale, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
@@ -149,18 +150,21 @@ export function unsatisfiedConstraints(
       return;
     }
     const space = spaceOf(i);
-    const { r, slack } = measure(c, space);
+    const { r, slack } = measure.at(c, space);
     const rows = residualRows(c);
     if (withinRounding(r, slack, rows, tolerance)) return;
-    if (oldPoints && oldMeasure && together?.(c, space.maps) && constraintApplies(c, oldPoints)) {
-      const old = oldMeasure(c, space);
-      if (withinRounding(old.r, old.slack, rows, tolerance)
-        && withinRounding(r.map((value, k) => value - old.r[k]), slack, rows, tolerance)) return;
-    }
     if (rounding && c.kind === 'onPath') {
-      const weights: [number, number] = [1 / (tolerance + slack[0]), 1 / (tolerance + slack[1])];
-      const weighted = measure(c, space, weights);
-      if (withinRounding(weighted.r, weighted.slack, rows, tolerance)) return;
+      const best = measure.closest(c, space);
+      if (withinRounding(best.r, best.slack, rows, tolerance)) return;
+    }
+    if (oldPoints && oldMeasure && together?.(c, space.maps) && constraintApplies(c, oldPoints)) {
+      const old = oldMeasure.at(c, space);
+      const prior = c.kind === 'onPath' && !withinRounding(old.r, old.slack, rows, tolerance)
+        ? oldMeasure.closest(c, space) : old;
+      if (withinRounding(prior.r, prior.slack, rows, tolerance)) {
+        const current = c.kind === 'onPath' ? measure.at(c, space, prior.t) : { r, slack };
+        if (withinRounding(current.r.map((value, k) => value - prior.r[k]), current.slack, rows, tolerance)) return;
+      }
     }
     out.push(i);
   });
@@ -177,7 +181,7 @@ export function constraintRoundingAt(
     const c = constraints[i];
     if (c.kind === 'fixed' || !constraintApplies(c, points)) return [];
     const frame = frameAt(opts.axisAngles?.[i] ?? opts.axisAngle);
-    const { slack } = measure(c, { frame, count: points.length, maps: opts.projections?.[i] });
+    const { slack } = measure.at(c, { frame, count: points.length, maps: opts.projections?.[i] });
     return [[i, slack.slice()]];
   }));
 }
@@ -190,8 +194,8 @@ function residualMeasurement(points: readonly ConstraintPoint[], rounding?: (v: 
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
   const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
-  return (c: PathConstraint, space: ResidualSpace, weights?: [number, number]) => {
-    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, space.maps, weights);
+  const at = (c: PathConstraint, space: ResidualSpace, t?: number) => {
+    if (c.kind === 'onPath') x[param] = t ?? nearestParam(c, x, points.length, space.maps);
     slack.fill(0);
     for (const row of byCoordinate) row.clear();
     writeResiduals(c, x, space, r, 0, rounding && ((k, v, d) => {
@@ -201,6 +205,11 @@ function residualMeasurement(points: readonly ConstraintPoint[], rounding?: (v: 
     if (rounding && (c.kind === 'length' || c.kind === 'equalLength')) {
       slack[0] = lengthRounding(c, points, space.maps, rounding, r[0], slack[0]);
     }
-    return { r, slack };
+    return { r, slack, t: x[param] };
+  };
+  return {
+    at,
+    closest: (c: PathConstraint & { kind: 'onPath' }, space: ResidualSpace) =>
+      at(c, space, rounding && nearestWithinRounding(points, c, x, space, rounding)),
   };
 }

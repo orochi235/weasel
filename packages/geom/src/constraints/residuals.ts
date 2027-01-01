@@ -66,15 +66,9 @@ function segmentCubic(x: ArrayLike<number>, count: number, [a, b]: AnchorPair, m
 /** The parameter of the point on `c`'s segment nearest its anchor, in the link's frame. */
 export function nearestParam(
   c: PathConstraint & { kind: 'onPath' }, x: ArrayLike<number>, count: number, maps?: ConstraintProjections,
-  weights?: readonly [number, number],
 ): number {
   const q = segmentCubic(x, count, c.segment, maps);
   const [px, py] = [project(maps?.[0], 0, x[2 * c.anchor]), project(maps?.[0], 1, x[2 * c.anchor + 1])];
-  if (weights) {
-    const [wx, wy] = weights;
-    return nearestOnCubic(px * wx, py * wy, q[0] * wx, q[1] * wy,
-      q[2] * wx, q[3] * wy, q[4] * wx, q[5] * wy, q[6] * wx, q[7] * wy).t;
-  }
   return nearestOnCubic(px, py, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]).t;
 }
 
@@ -95,18 +89,39 @@ function onPathRows(
     out[at + k] = project(maps?.[0], k, x[2 * c.anchor + k]) - cubicAt(q, w, k);
   }
   if (!grad) return;
-  // Apply the chain rule back to each world coordinate. The curve parameter is frame-independent.
+  onPathGradient(c, count, maps, w, grad);
+  const speed = paramSpeed(q, t);
+  for (let k = 0; k < 2; k++) grad(k, param, -speed[k]);
+}
+
+type OnPath = PathConstraint & { kind: 'onPath' };
+
+function onPathGradient(
+  c: OnPath, count: number, maps: ConstraintProjections | undefined, w: readonly number[], grad: Grad,
+): void {
   const put = (slot: number, k: number, v: number, d: number) => grad(k, v + k, d * scaleAlong(maps?.[slot], k));
   const [a, b] = c.segment;
-  const speed = paramSpeed(q, t);
   for (let k = 0; k < 2; k++) {
     put(0, k, 2 * c.anchor, 1);
     put(1, k, 2 * a, -(w[0] + w[1]));
     put(2, k, 2 * b, -(w[2] + w[3]));
     put(1, k, handleAt(count, a) + 2, -w[1]);
     put(2, k, handleAt(count, b), -w[2]);
-    grad(k, param, -speed[k]);
   }
+}
+
+/** The residual's Bernstein controls and each control's derivatives in solve coordinates. */
+export function onPathControls(
+  c: OnPath, x: ArrayLike<number>, { count, maps }: ResidualSpace, derivative: (control: number, ...d: Parameters<Grad>) => void,
+): number[][] {
+  const q = segmentCubic(x, count, c.segment, maps);
+  for (let j = 0; j < 4; j++) {
+    onPathGradient(c, count, maps, [0, 1, 2, 3].map((i) => Number(i === j)), (row, v, d) => derivative(j, row, v, d));
+  }
+  return [0, 1].map((k) => {
+    const anchor = project(maps?.[0], k, x[2 * c.anchor + k]);
+    return [0, 1, 2, 3].map((j) => anchor - q[2 * j + k]);
+  });
 }
 
 const bernstein = (t: number) => {
