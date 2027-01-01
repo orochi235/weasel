@@ -1,4 +1,4 @@
-import { toHex8 } from '@weasel-js/paint';
+import { rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
 import { isBuiltinPref, isEncodedLeaf, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
 import { qty } from '@weasel-js/quantity';
 import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
@@ -205,6 +205,13 @@ export function MatrixCell({
   );
 }
 
+function pickerHex(color: string): string | undefined {
+  const hex = tryNormalizeHex(color, 'rgb');
+  if (hex !== null) return hex;
+  const rgba = tryParseColor(color);
+  return rgba === null ? undefined : rgbaToHex(rgba).slice(0, 7);
+}
+
 /** A switch cell, which flips in place. */
 function switchCell({
   on,
@@ -260,14 +267,14 @@ function colorCell({
   onOpen: (el: HTMLElement) => void;
 }): ReactElement<DOMAttributes<HTMLElement>, string> {
   const set = typeof value === 'string' && value !== '';
-  if (inPlace) {
-    const stored = set ? toHex8(value) : '#000000ff';
+  const stored = inPlace ? (set ? pickerHex(value) : '#000000') : undefined;
+  if (stored !== undefined) {
     return (
       <input
         type="color"
         aria-label={label}
         className="lk-control-matrix__swatch"
-        value={stored.slice(0, 7)}
+        value={stored}
         onClick={(e) => {
           unpinned(e);
         }}
