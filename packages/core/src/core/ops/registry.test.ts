@@ -20,7 +20,9 @@ import type { Op } from './types';
 
 interface Node { id: string; value?: number }
 
-function makeFullAdapter() {
+/** Records each write, over a store that starts out holding `present`. */
+function makeFullAdapter(...present: Node[]) {
+  const nodes = new Map(present.map((n) => [n.id, n]));
   const insertCalls: Node[] = [];
   const removeCalls: string[] = [];
   const poseCalls: Array<[string, unknown]> = [];
@@ -35,14 +37,14 @@ function makeFullAdapter() {
   const children = new Map<string | null, string[]>();
 
   return {
-    insertNode: (n: Node) => { insertCalls.push(n); },
-    removeNode: (id: string) => { removeCalls.push(id); },
+    insertNode: (n: Node) => { nodes.set(n.id, n); insertCalls.push(n); },
+    removeNode: (id: string) => { nodes.delete(id); removeCalls.push(id); },
     setPose: (id: string, pose: unknown) => { poseCalls.push([id, pose]); },
     setPath: (id: string, fields: SetPathFields) => { pathCalls.push([id, fields]); },
     setText: (id: string, text: string) => { textCalls.push([id, text]); },
     setParent: (id: string, parentId: string | null) => { parentCalls.push([id, parentId]); },
     setSelection: (ids: string[]) => { selectionCalls.push([...ids]); },
-    getNode: (): Node | undefined => undefined,
+    getNode: (id: string): Node | undefined => nodes.get(id),
     getParent: (id: string) => parents.get(id) ?? null,
     getChildren: (parentId: string | null) => (children.get(parentId) ?? []).slice(),
     setChildOrder: (parentId: string | null, ids: string[]) => {
@@ -54,11 +56,11 @@ function makeFullAdapter() {
   };
 }
 
-/** Apply original + rebuilt to two fresh adapters and assert they produced
+/** Apply original + rebuilt to two fresh adapters holding `present` and assert they produced
  *  the same observable mutation. */
-function applyBoth(make: () => Op, pick: (a: ReturnType<typeof makeFullAdapter>) => unknown): void {
-  const a = makeFullAdapter();
-  const b = makeFullAdapter();
+function applyBoth(make: () => Op, pick: (a: ReturnType<typeof makeFullAdapter>) => unknown, ...present: Node[]): void {
+  const a = makeFullAdapter(...present);
+  const b = makeFullAdapter(...present);
   const original = make();
   original.apply(a);
   const rebuilt = defaultOpRegistry.rebuild(original.name!, original.args)!;
@@ -79,7 +81,7 @@ describe('op-factory registry — per-factory round trip', () => {
     const inverted = op.invert();
     expect(inverted.name).toBe('delete');
     const rebuiltInverted = defaultOpRegistry.rebuild(inverted.name!, inverted.args)!;
-    const a = makeFullAdapter();
+    const a = makeFullAdapter(node);
     rebuiltInverted.apply(a);
     expect(a.removeCalls).toEqual(['r1']);
   });
@@ -88,7 +90,8 @@ describe('op-factory registry — per-factory round trip', () => {
     const node = { id: 'r1', value: 3 };
     applyBoth(
       () => createDeleteOp<Node>({ node, index: 0 }),
-      (ad) => ad.removeCalls,
+      (ad) => { expect(ad.removeCalls).toEqual(['r1']); return ad.removeCalls; },
+      node,
     );
 
     // The inverse of delete is insert, with the captured node — that, too,
