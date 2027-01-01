@@ -18,6 +18,26 @@ function scene() {
 }
 
 describe('registerPaintStandIn', () => {
+  it('keeps only paint left by both stand-ins for the same node', () => {
+    const s = scene();
+    const within = document.createElement('div');
+    const canvas = within.appendChild(document.createElement('canvas'));
+    const path = { kind: 'path' } as DrawCommand;
+    const text = { kind: 'text' } as DrawCommand;
+    const first = registerPaintStandIn(s, within, withoutPaths);
+    const second = registerPaintStandIn(s, within, (cmds) => cmds.filter((cmd) => cmd !== text));
+    try {
+      first.show('r');
+      second.show('r');
+      expect(paintStandInsOver(canvas, s).get('r')?.([path, text])).toEqual([]);
+      second.dispose();
+      expect(paintStandInsOver(canvas, s).get('r')?.([path, text])).toEqual([text]);
+    } finally {
+      first.dispose();
+      second.dispose();
+    }
+  });
+
   it('answers for a canvas of its scene inside its element, while it shows a node', () => {
     const s = scene();
     const within = document.createElement('div');
