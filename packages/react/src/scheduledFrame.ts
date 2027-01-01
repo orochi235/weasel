@@ -88,6 +88,17 @@ function runUpdates(clock: FrameClock, time: number, first?: () => void): void {
   }
 }
 
+/** Mark the current frame so updates requested from it wait for the next one. */
+function runInFrame(frame: ClockFrame, time: number, early: boolean, fire: (time: number, early: boolean) => void): void {
+  const outer = frame.runningAt;
+  frame.runningAt = time;
+  try {
+    fire(time, early);
+  } finally {
+    frame.runningAt = outer;
+  }
+}
+
 /** What a scheduled frame reads of its loop. */
 export interface ScheduledFrameArgs {
   frameRef: { readonly current: (time: number, loop: VisibleRaf, clock: FrameClock) => void };
@@ -152,10 +163,12 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
     if (rafRef.current !== null || !aliveRef.current) return;
     const { request: clock, cancel } = clockFor(optsRef.current, documentOf());
     const update = optsRef.current.phase === 'update';
+    const clockFrame = clockFrameOf(clock);
     const scheduled = { clock, update };
     let handle: number | null = null;
     /** Set once its own animation frame calls it: a clock may do so before returning the handle. */
     let fired = false;
+    let calledInline = false;
     /** Whether this schedule is still its loop's: a cancel, or a newer schedule, takes that away. A clock that has not
      *  returned the handle yet has nothing to compare. */
     const owned = (): boolean => handle === null || (scheduleRef.current === scheduled && rafRef.current !== null);
@@ -183,7 +196,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       if (!update) {
         // The updates due run once a frame: one asked for after that belongs to the next, or two paints of one frame
         // would paint different states.
-        if (clockFrameOf(clock).drainedAt !== time) {
+        if (clockFrame.drainedAt !== time) {
           // Still held while updates run, so one asking this loop for a frame joins this one. One may also suspend it.
           runUpdates(clock, time);
           if (!owned() || !ready()) return;
@@ -199,20 +212,8 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       if (update) runUpdates(clock, time, run);
       else run();
     };
-    /** `fire`, marking its clock's frame as running, so an update asked for meanwhile waits for the next one. */
-    const fireMarked = (time: number, early: boolean): void => {
-      const frame = clockFrameOf(clock);
-      const outer = frame.runningAt;
-      frame.runningAt = time;
-      try {
-        fire(time, early);
-      } finally {
-        frame.runningAt = outer;
-      }
-    };
-    const clockFrame = clockFrameOf(clock);
+    const fireMarked = (time: number, early: boolean) => runInFrame(clockFrame, time, early, fire);
     const afterUpdates = !update && clockFrame.updating;
-    let calledInline = false;
     handle = clock((time) => {
       if (afterUpdates && handle === null) {
         calledInline = true;
