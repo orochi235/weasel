@@ -66,12 +66,13 @@ function membersTakenOut(d: t.VariableDeclarator, bindings: Bindings): [string, 
 
 /** Each name `pattern` binds out of `value`, with the expression written for it, where the object or array is written out. */
 function takenOut(pattern: t.Node, value: t.Node | undefined, bindings: Bindings, wrappers: Wrappers): [string, t.Node][] {
+  if (pattern.type === 'AssignmentPattern') {
+    return takenOut(pattern.left, !value || isUndefined(value, bindings) ? pattern.right : value, bindings, wrappers);
+  }
   if (!value) return [];
   switch (pattern.type) {
     case 'Identifier':
       return [[pattern.name, value]];
-    case 'AssignmentPattern':
-      return isUndefined(value, bindings) ? [] : takenOut(pattern.left, value, bindings, wrappers);
     case 'ObjectPattern': {
       const object = objectOf(value, bindings, wrappers);
       return pattern.properties.flatMap((p) => {
@@ -79,7 +80,7 @@ function takenOut(pattern: t.Node, value: t.Node | undefined, bindings: Bindings
         const held = key === undefined ? undefined : prop(object, key, bindings, wrappers);
         // A getter's value is not the function that answers it.
         const readable = held?.type !== 'ObjectMethod' || held.kind === 'method';
-        return p.type === 'ObjectProperty' && readable ? takenOut(p.value, held, bindings, wrappers) : [];
+        return p.type === 'ObjectProperty' && readable && (held || (object && object.properties.every((member) => member.type !== 'SpreadElement' && keyOf(member) !== undefined))) ? takenOut(p.value, held, bindings, wrappers) : [];
       });
     }
     case 'ArrayPattern': {
@@ -87,7 +88,7 @@ function takenOut(pattern: t.Node, value: t.Node | undefined, bindings: Bindings
       const items = array?.type === 'ArrayExpression' ? array.elements : [];
       const spread = items.findIndex((item) => item?.type === 'SpreadElement');
       const known = spread === -1 ? items : items.slice(0, spread);
-      return pattern.elements.flatMap((e, i) => (e ? takenOut(e, known[i] ?? undefined, bindings, wrappers) : []));
+      return pattern.elements.flatMap((e, i) => (e && array?.type === 'ArrayExpression' && (spread === -1 || i < spread) ? takenOut(e, known[i] ?? undefined, bindings, wrappers) : []));
     }
     default:
       return [];
