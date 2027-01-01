@@ -182,6 +182,78 @@
    "at": "2026-12-27T10:14:19.928Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5980246,
+   "minutes": 3.9958,
+   "at": "2026-12-30T01:14:01.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5475475,
+   "minutes": 4.129683333333333,
+   "at": "2026-12-30T01:18:39.164Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4700099,
+   "minutes": 2.9873166666666666,
+   "at": "2026-12-30T01:22:03.229Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4490613,
+   "minutes": 2.8463833333333333,
+   "at": "2026-12-30T01:25:35.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5927093,
+   "minutes": 4.11305,
+   "at": "2026-12-30T01:30:05.323Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4363956,
+   "minutes": 2.7671333333333332,
+   "at": "2026-12-30T01:33:07.639Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1076,6 +1148,10 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "geom.intersect-hit",
+    "id": "D59"
    }
   },
   {
@@ -1250,11 +1326,13 @@
    "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
-    13
+    13,
+    17
    ],
    "sources": {
     "codex": [
-     13
+     13,
+     17
     ]
    }
   },
@@ -1274,6 +1352,253 @@
    "sources": {
     "codex": [
      13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A stationary endpoint seed hides two crossings of a shallow cubic",
+   "where": "packages/geom/src/intersect/curveContact.ts:141 (contactsNear)",
+   "severity": "medium",
+   "scenario": "Pass the controls of cubic M0 .00001 C0 .00001 1 -.00003 2 .00001 and quadratic M-1 0 Q1 0 3 0 to segmentCrossings in that order. Both are flat enough to stay one piece. The horizontal chords are closest along the whole cubic chord, so the caller seeds its first endpoint. The cubic has zero derivative there. Foot projection onto the quadratic preserves the nonzero gap, and both Newton systems stop at singular Jacobians. The endpoint and chord-overlap checks give no hits either. The cubic is below the quadratic at t = 0.5 and above it at both ends, so there should be two crossings.",
+   "fix": [
+    "packages/geom/src/intersect/curveCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "singular seed without an interior retry",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   },
+   "movedTo": {
+    "area": "geom.intersect-hit",
+    "id": "D60"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Sampling a join can use the incoming segment's tangent and curvature",
+   "where": "packages/geom/src/curves/anchorHandles.ts:68 (segmentAt)",
+   "severity": "medium",
+   "scenario": "Prepare a cubic with 23 anchors and a corner at anchor index 15, with explicit handles that arrive horizontally and leave vertically. Call tangentAt(15 / 22) on that source. Multiplying the represented parameter by 22 gives 14.999999999999998, so it returns the nearly horizontal incoming tangent. The documented later-piece rule calls for the vertical outgoing tangent. Curvature sampling can select the wrong side of the same join.",
+   "size": "function",
+   "cause": "flooring the rounded scaled parameter",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A visitor can suppress the documented error for an unknown path opcode",
+   "where": "packages/geom/src/commands.ts:94 (forEachSegment)",
+   "severity": "low",
+   "scenario": "Walk a command stream containing M followed by byte 99, as in the unknown-opcode test, with a visitor that stops on the second visited command. Byte 99 reaches the visitor, but returning false exits before opcode validation. The documented error is supposed to fire once the visitor has seen an unknown opcode.",
+   "size": "line",
+   "cause": "early exit before opcode validation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Long horizontal quadratics report contacts across a representable gap",
+   "where": "packages/geom/src/intersect/curveContact.ts:51 (curvePair)",
+   "severity": "low",
+   "scenario": "Call segmentCrossings with quadratic controls (0,0), (500,0), (1000,0) and (0,0.0000000005), (500,0.0000000005), (1000,0.0000000005). The horizontal curves have no intersection. Their endpoint Y values are preserved exactly by evaluation, yet the 1000-unit X extent sets a reach above 0.000000001 and the endpoint contacts pass meetsAt. The near-collinear chord check also accepts the gap. A near-coincident SVG path can therefore acquire contacts between disjoint contours.",
+   "fix": [
+    "packages/geom/src/intersect/curveCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "isotropic tolerance derived from the longest axis",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "geom.intersect-hit",
+    "id": "D61"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "NURBS changes shape when all rational weights are scaled together, though a common scale should leave the curve unchanged",
+   "where": "packages/geom/src/curves/nurbs.ts:68 (weightOf)",
+   "severity": "medium",
+   "scenario": "Evaluate two anchors at x=0 and x=90, both at y=0, using weights 1 and 2. At t=0.5 the result is x=60. Multiply both weights by five and the result changes to x=720/13 because the evaluator replaces 10 with 8. A common rescaling of positive rational weights should leave the evaluation unchanged. The shared anchor contract mentions a UI minimum and gives no upper limit for programmatic weights.",
+   "fix": [
+    "packages/geom/src/curves/types.ts"
+   ],
+   "size": "design",
+   "cause": "the evaluation applies the weight slider's upper bound",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Finding an interior point rescans every edge for each height of a retraced polygon, so the search is quadratic in the edge count",
+   "where": "packages/geom/src/hitRegion.ts:111 (ringInteriorPoint)",
+   "severity": "low",
+   "scenario": "Extend the straight trace covered by `hitRegion.test.ts` to a densely sampled diagonal with 20,000 vertices and its implicit closing edge retracing the diagonal. There is no interior, and only two edges cross each height band. The search nevertheless tests roughly 400 million edge entries synchronously to return null. The early exit for paired coincident edges runs after this full scan in each band.",
+   "size": "function",
+   "cause": "each height band filters all edges from scratch",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Two crossings of long, shallow curves collapse to a single contact reported between them",
+   "where": "packages/geom/src/intersect/curveContact.ts:160 (meetsAt)",
+   "severity": "medium",
+   "scenario": "Call `segmentCrossings` with two quadratics whose x controls are 0, 500000, 1000000. Give the first y controls 0, 0, 0 and the second y controls `0.25 - 2**-21, -0.25 - 2**-21, 0.25 - 2**-21`. The real crossings are at `t = 0.5 ± sqrt(2**-21)`, about 1381 world units apart. The grazing search accepts the parallel point at `t = 0.5` as a touch and returns it in place of both crossings. The vertical gap there is about 0.000000477, exactly representable from these controls, but the million-unit horizontal reach makes the acceptance radius exceed 0.000001.",
+   "size": "design",
+   "cause": "isotropic extent-based slack used to decide tangency",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "geom.intersect-hit",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A cusp can make a curve crossing disappear",
+   "where": "packages/geom/src/intersect/curveContact.ts:83 (crossingNear)",
+   "severity": "medium",
+   "scenario": "Intersect two cubics via `segmentCrossings`. A has x controls `[0, 300, 0, 300]` and y controls `[0, h, h, 0]` with `h = 2^-16`. B has all x controls at 150 and y controls `[-3, -1, 1, 3]`. Both pass the flatness check and their chords seed both parameters at .5. A's derivative is exactly zero there, so its foot cannot move, the crossing Jacobian is singular, and its vertical second derivative makes the parallel Jacobian singular against the vertical B. The search returns no contact even though B passes through A's cusp at `(150, 3*h/4)`.",
+   "fix": [
+    "packages/geom/src/intersect/curveCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "derivative-only refinement has no fallback at a stationary point",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "geom.intersect-hit",
+    "id": "D63"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Contact deduplication merges distinct crossings when a third crossing lies at their midpoint",
+   "where": "packages/geom/src/intersect/curveContact.ts:173 (sameContact)",
+   "severity": "medium",
+   "scenario": "Compare crossings of two cubics with the same x controls [0,1000,2000,3000]. Set the first cubic's y controls to [k(-3+12d²),k(3+4d²),-k(3+4d²),k(3-12d²)], with d=1/2048 and k=100, and the second cubic's y controls to zero. The crossings are at 0.5-d, 0.5 and 0.5+d on both curves. Given the two outer contacts, sameContact projects their midpoint onto the third crossing and returns true, although the outer crossings are almost three world units apart and the curves separate between them. The caller uses this result to discard a candidate as a duplicate.",
+   "size": "function",
+   "cause": "midpoint coincidence used as proof of coincidence throughout the interval",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "geom.intersect-hit",
+    "id": "D64"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Cubic axis extrema are documented as turns but include stationary points that are not turns",
+   "where": "packages/geom/src/curve.ts:50 (cubicAxisExtremaTs)",
+   "severity": "low",
+   "scenario": "A caller uses the exported helper to locate x-direction turns of a cubic with x controls [0,1,0,1]. The helper returns 0.5 even though x increases on both sides. The test suite explicitly expects this stationary root and segmentExtremaTs separately excludes it, so the public helper's documentation should tell callers it returns stationary parameters, including those where the axis direction does not reverse.",
+   "size": "line",
+   "cause": "derivative roots described as changes of direction",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
     ]
    }
   }
@@ -1298,7 +1623,7 @@
   "lines": 4856
  },
  "firstArea": "geom.part1_2",
- "reviewAt": "856b3d85979f70c5884fc2165f796881a5454217",
+ "reviewAt": "af8e67761479f461d8923091dbd2c96d79131be9",
  "fixMoves": [
   {
    "run": 682,
@@ -1312,6 +1637,13 @@
    "after": 4,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
+   "changed": true
+  },
+  {
+   "run": 2400,
+   "after": 14,
+   "from": "856b3d85979f70c5884fc2165f796881a5454217",
+   "to": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
    "changed": true
   }
  ],
@@ -1336,6 +1668,12 @@
    "kept": 0.967,
    "gained": 1,
    "lost": 7
+  },
+  {
+   "after": 14,
+   "from": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "to": "af8e67761479f461d8923091dbd2c96d79131be9",
+   "kept": 1
   }
  ],
  "lines": 2546,
@@ -1356,6 +1694,42 @@
    "after": 9,
    "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "to": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "to": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "changed": false
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "to": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+   "to": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
    "changed": false
   }
  ]

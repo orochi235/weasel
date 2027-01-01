@@ -1,0 +1,533 @@
+{
+ "run": 2653,
+ "areas": [
+  {
+   "area": "editing.booleans",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/booleans.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/custom.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/sceneLeaves.ts",
+        "packages/editing/src/booleans/booleans.ts",
+        "packages/editing/src/booleans/commit.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/booleans.ts",
+        "packages/editing/src/booleans/commit.ts",
+        "packages/editing/src/booleans/custom.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/booleans.ts",
+        "packages/editing/src/booleans/commit.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/custom.ts",
+        "packages/editing/src/booleans/commit.ts",
+        "packages/editing/src/booleans/placement.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/commit.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/activePaints/ActivePaintsProvider.tsx",
+        "packages/editing/src/activePaints/activePaints.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/activePaints.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/ActivePaintsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/toolOptions.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/wireFormat.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertSite.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertFactories.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Merge loses distinct strokes — scour — fixed 5bd48ff258",
+       "sha": "5bd48ff258"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Stale custom piece indices select the wrong source or throw — scour — fixed 2d04ced2cf",
+       "sha": "2d04ced2cf"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Trimming stretches bounds-relative paint — scour — fixed 47e5804a2e",
+       "sha": "47e5804a2e"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Counted strokes lose independent marker paint — scour — fixed 645661bd1f. Piece-producing operations preserve marker paint. Unite follows the ruling for whole-shape operations and uses the topmost source’s main paint. Resource cost grows with the number of separately painted regions clipped.",
+       "sha": "645661bd1f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Trim loses rich-text run colors — scour — fixed 645661bd1f. Resource cost grows with the number of separately painted regions clipped.",
+       "sha": "645661bd1f"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Shape Builder lifts pieces above untouched siblings — scour — fixed 56821a254a",
+       "sha": "56821a254a"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Cascaded deletes shift Boolean placement — scour — fixed 56821a254a. Local regression coverage includes undo and redo.",
+       "sha": "56821a254a"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Active paint providers retain store subscriptions — scour — fixed 589b1f24fe",
+       "sha": "589b1f24fe"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Synchronous subscribers restore the default instead of the saved paint — scour — fixed 589b1f24fe",
+       "sha": "589b1f24fe"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Replacement stores use stale initial props — scour — fixed c324e1c8a3",
+       "sha": "c324e1c8a3"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Replay erases saved paint — scour — fixed c4279b3f21",
+       "sha": "c4279b3f21"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] SVG paste reads commented-out metadata — scour — fixed 1df1d4eaaf",
+       "sha": "1df1d4eaaf"
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "[D42] Pinned replay falls back to the root for a singular parent — scour — not a defect (no longer applies). `insertSite` already refuses a landing whose parent differs from the pinned parent, and `nodeFor` declines the insert.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Insert factory bounds and geometry use different planes — scour — fixed a78f2e5e98. Polygon and star radii use the smaller axis scale on nonuniform maps.",
+       "sha": "a78f2e5e98"
+      }
+     ],
+     "commits": 40,
+     "branch": "scour2653-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 81,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6841,
+       "total": 6841
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.45270663125,
+     "minutes": 17.60874791666667
+    }
+   ]
+  },
+  {
+   "area": "labkit.loupe.lite.hooks",
+   "ledgerCommit": "a97032d7a720ea20d3cf402866cf742060b16911",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useHostMoves.ts",
+        "packages/labkit/src/loupe/watchMoves.ts",
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useHostMoves.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/fixedSeat.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+        "packages/labkit/src/loupe/lite/useLensReport.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLensReport.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+        "packages/labkit/src/loupe/lite/useLiteSlot.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/hostLoupe.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/hostLoupe.ts",
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/LensRegion.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/watchBeneath.ts",
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLensDamage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Reflection leaves the aim stale — scour — fixed 9159942920. Resource cost includes host and portal measurements and a theme ancestor walk per visible frame. Browser cost was unmeasured.",
+       "sha": "9159942920"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Portal motion drifts the bubble — scour — fixed 9159942920. Shares the visible-frame measurement cost of D34.",
+       "sha": "9159942920"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Reparenting strands the lens in its old portal — scour — fixed 9159942920. Shares the visible-frame measurement cost of D34.",
+       "sha": "9159942920"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Carried theme attributes go stale — scour — fixed 9159942920. Shares the visible-frame measurement cost of D34.",
+       "sha": "9159942920"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Fixed hollow placement leaves stale tiles when its host moves — scour — fixed d358181282",
+       "sha": "d358181282"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Point property order triggers duplicate lens reports — scour — fixed 866cd5ddd9",
+       "sha": "866cd5ddd9"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Source requests combine new dimensions with an old reticle — scour — fixed faeed294d5",
+       "sha": "faeed294d5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Resampling during a pick reads through the lens — scour — fixed 4b18bb1145",
+       "sha": "4b18bb1145"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Reopening reports the previous aim’s color — scour — fixed 1a56eb99e2",
+       "sha": "1a56eb99e2"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Crossed magnification bounds resolve inconsistently — scour — fixed 1eb4e49aad",
+       "sha": "1eb4e49aad"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Popout render lenses follow the opener’s visibility — scour — fixed 57994676b2. Popout browser coverage was unrun.",
+       "sha": "57994676b2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Moving regions leave a still lens on its old source — scour — fixed 22fb2c2b28. Resource cost grows with registered regions while a lens is open. Movement reports are coalesced to one remeasurement per frame.",
+       "sha": "22fb2c2b28"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Fractional host shifts miss tile damage — scour — fixed b64c93368a",
+       "sha": "b64c93368a"
+      }
+     ],
+     "commits": 40,
+     "branch": "scour2653-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 81,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6841,
+       "total": 6841
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.348941871875,
+     "minutes": 16.350980208333333
+    }
+   ]
+  },
+  {
+   "area": "geom.curves",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/commands.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/curve.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/curves/anchorHandles.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/curves/types.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/hitRegion.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Early exit suppresses unknown-opcode validation — scour — fixed e862bd9807",
+       "sha": "e862bd9807"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Cubic extrema docs describe stationary points as turns — scour — fixed b2b01e4ce1",
+       "sha": "b2b01e4ce1"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Rounded join parameters select incoming derivatives — scour — fixed 392ffa3d5d",
+       "sha": "392ffa3d5d"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Scaling rational weights changes the curve — scour — fixed 5f2789e4ce",
+       "sha": "5f2789e4ce"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Interior-point search rescans inactive edges — scour — fixed 3a0fd80bdc. A throwaway local check of a 20,000-point retraced diagonal returned `null` in 17 ms, down from 1,135 ms in a single comparison.",
+       "sha": "3a0fd80bdc"
+      }
+     ],
+     "commits": 40,
+     "branch": "scour2653-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 81,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6841,
+       "total": 6841
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.518823796875,
+     "minutes": 6.288838541666667
+    }
+   ]
+  }
+ ],
+ "commit": "4d1a6d5922b5550cd9fc08c0782339284d817db4",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T10:39:17.583Z"
+}

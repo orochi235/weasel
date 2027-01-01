@@ -122,6 +122,66 @@
    "at": "2026-12-27T15:20:40.018Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5272166,
+   "minutes": 3.231933333333333,
+   "at": "2026-12-31T01:17:32.941Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6159178,
+   "minutes": 4.27355,
+   "at": "2026-12-31T01:22:33.128Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5756162,
+   "minutes": 4.710966666666667,
+   "at": "2026-12-31T01:28:40.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.427253,
+   "minutes": 3.9997333333333334,
+   "at": "2026-12-31T01:33:46.250Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.7740829,
+   "minutes": 5.485216666666667,
+   "at": "2026-12-31T01:40:32.135Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -403,7 +463,11 @@
     3,
     4,
     7,
-    8
+    8,
+    9,
+    10,
+    12,
+    13
    ],
    "sources": {
     "codex": [
@@ -411,12 +475,18 @@
      3,
      4,
      7,
-     8
+     8,
+     9,
+     10,
+     12,
+     13
     ]
    },
    "fix": [
     "packages/core/src/domains/paths/strokeRegion.ts",
-    "packages/stroke/src/strokeToPath.ts"
+    "packages/stroke/src/strokeToPath.ts",
+    "packages/editing/src/booleans/booleans.ts",
+    "packages/editing/src/booleans/commit.ts"
    ]
   },
   {
@@ -787,21 +857,24 @@
    "severity": "medium",
    "scenario": "Save operands for two red paths, compute pieces, then recolor one source blue before committing. With the default stroke mode, both operand paints are undefined and the commit deletes the edited source instead of returning operands-changed as documented.",
    "fix": [
-    "packages/editing/src/booleans/operands.ts"
+    "packages/editing/src/booleans/operands.ts",
+    "packages/editing/src/booleans/commit.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "stale-operand check only sees replacement paint synthesized from a stroke",
    "confidence": "sure",
    "recurs": "D18",
    "firstOccasion": 7,
    "sightings": [
     7,
-    8
+    8,
+    11
    ],
    "sources": {
     "codex": [
      7,
-     8
+     8,
+     11
     ]
    }
   },
@@ -983,6 +1056,413 @@
      8
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Replacing or unmounting an active-paints provider leaves its listener subscribed on the shared store",
+   "where": "packages/editing/src/activePaints/activePaints.ts:163 (createActivePaints)",
+   "severity": "medium",
+   "scenario": "Mount a provider over a retained tool-options store, toggle fill to none, and unmount while it is still none. React removes the UI subscriptions, but the store retains the private saved-paint listener and its abandoned state until a later change clears the saved paint. The provider should release the listener when it stops owning the active paints.",
+   "fix": [
+    "packages/editing/src/activePaints/ActivePaintsProvider.tsx",
+    "packages/editing/src/activePaints/activePaints.ts"
+   ],
+   "size": "design",
+   "cause": "saved-paint subscription has no owner teardown",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A replacement paint store is seeded with the previous store's initial props",
+   "where": "packages/editing/src/activePaints/ActivePaintsProvider.tsx:38 (ActivePaintsProvider)",
+   "severity": "medium",
+   "scenario": "A host switches from a document with initial red fill and fill focus to a new document with a fresh tool-options store, initial blue fill and stroke focus. The provider makes a new active-paints instance as documented, but seeds red and focuses fill because its initializer only read the first render's props. The replacement should take the initial props supplied when that instance is made.",
+   "size": "function",
+   "cause": "initial props are captured for the provider's lifetime instead of the paint instance's lifetime",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A counted stroke paints independently painted marker heads in the ribbon color",
+   "where": "packages/editing/src/booleans/operands.ts:65 (inkOf)",
+   "severity": "medium",
+   "scenario": "Union an unfilled black line with an independently painted red arrowhead and a second line behind it, using the standard Pathfinder unfilled-stroke mode. The black line's operand includes the arrowhead, but the result's only paint is the ribbon's black, so the arrowhead changes color. Its independent paint should survive conversion of the stroke into a filled region.",
+   "fix": [
+    "packages/editing/src/booleans/booleans.ts",
+    "packages/editing/src/booleans/commit.ts",
+    "packages/editing/src/booleans/custom.ts"
+   ],
+   "size": "design",
+   "cause": "stroke geometry with multiple paints collapses into one uniformly painted operand",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Trimming a shape stretches its bounds-relative gradient across the surviving fragment",
+   "where": "packages/editing/src/booleans/commit.ts:51 (commitPieces)",
+   "severity": "medium",
+   "scenario": "Give a 100-unit-wide rectangle a red-to-blue bounds-relative gradient and cover its right half with a second rectangle. Trim stores the visible left half as a 50-unit-wide path and copies the original bounds-relative gradient. The cut edge now ends in blue where it previously showed the midpoint color. The fragment should retain the source gradient's placement. Merge uses the same trim and commit path even when its merge key keeps the fills separate.",
+   "fix": [
+    "packages/editing/src/deps/sceneLeaves.ts",
+    "packages/editing/src/booleans/booleans.ts",
+    "packages/editing/src/booleans/commit.ts"
+   ],
+   "size": "design",
+   "cause": "copied bounds-relative paint resolves against the new fragment's bounds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A custom clipboard producer can split one copy into two paste cascades",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:105 (useClipboardOps)",
+   "severity": "medium",
+   "scenario": "Supply a documented custom flavor producer that emits Weasel JSON with a replacer that omits an app-only metadata field. Copy, paste through the hook, then paste the same copy through the OS handler into the same scene, with both pastes using the cascade. The hook independently serializes the original items to name its run, while the OS handler keys the producer's actual JSON. The second paste starts at the first offset again instead of advancing the run.",
+   "size": "function",
+   "cause": "custom flavor payload and in-memory copy key come from separate serializations",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/editing/src/clipboard/pasteRun.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Pinned insert replay can land at the root when its parent becomes singular",
+   "where": "packages/editing/src/deps/insert.ts:257 (insertPlacement)",
+   "severity": "low",
+   "scenario": "Draw inside a transformed, unlocked group, then collapse that group's frame to zero scale before replaying the insert with revised params. The recorded parent still exists and admits children, but insertSite falls back to a root site because it cannot localize a pose into the singular frame. The replay accepts that site and can insert a root node on the recorded layer. It should refuse the replay when the recorded parent cannot store the new node.",
+   "size": "function",
+   "cause": "replay checks the resolved layer without checking that the pinned parent survived resolution",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/deps/insertSite.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Shape Builder moves a lower face above an untouched sibling",
+   "where": "packages/editing/src/booleans/placement.ts:31 (placementOps)",
+   "severity": "medium",
+   "scenario": "Stack a selected rectangle A, an unselected rectangle B that partly covers A, and a selected rectangle C away from the other two. Use Shape Builder to delete C's face. The surviving face of A lands above B at the slot of the deleted C, although the custom commit promises to stack the face in its source's slot.",
+   "fix": [
+    "packages/editing/src/booleans/custom.ts",
+    "packages/editing/src/booleans/commit.ts",
+    "packages/editing/src/booleans/placement.ts"
+   ],
+   "size": "function",
+   "cause": "custom commits inherit the built-in operation's block placement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Trimming rich text drops run-specific paint",
+   "where": "packages/editing/src/booleans/operands.ts:92 (resolveOperand)",
+   "severity": "medium",
+   "scenario": "Trim text with a black base fill and a red rich-text run using a rectangle that hides some glyphs but leaves red and black glyphs visible. The text outline returns paths grouped by paint, but the operand unions their glyph paths and discards the separate paints. The result keeps the base fill and the visible red glyphs turn black.",
+   "fix": [
+    "packages/editing/src/booleans/booleans.ts",
+    "packages/editing/src/booleans/commit.ts"
+   ],
+   "size": "design",
+   "cause": "per-paint outline parts are flattened into one operand",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Insert factories receive bounds and shape points in different parallax planes",
+   "where": "packages/editing/src/deps/insert.ts:283 (insertPlacement)",
+   "severity": "medium",
+   "scenario": "Register a line factory that builds its path from the documented line extras endpoints. Draw a line in a plane at twice the destination plane's scale, as in the cross-plane insertion setup. The factory receives the destination-plane drag box but the original-plane endpoints, so its path no longer aligns with the pose or with the same gesture through the default line factory.",
+   "fix": [
+    "packages/core/src/canvas/deps/insertFactories.ts"
+   ],
+   "size": "design",
+   "cause": "only the box is converted at the custom factory boundary",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A synchronous paint subscriber can make the none toggle restore the default in place of the saved paint",
+   "where": "packages/editing/src/activePaints/activePaints.ts:197 (toggleNone)",
+   "severity": "low",
+   "scenario": "Subscribe to paint changes to restore a required fill when it becomes none. Start with red and toggle it off. The subscriber calls toggleNone for the same slot and gets the default white because the outer toggle publishes null before saving red.",
+   "size": "function",
+   "cause": "saved paint is written after notification",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An obsolete custom Boolean piece index throws during commit",
+   "where": "packages/editing/src/booleans/commit.ts:50 (commitPieces)",
+   "severity": "low",
+   "scenario": "A custom divider maps selected ids to piece indices. One selected id is a group, so resolveBooleanOperands skips it and the caller's index for the last path can exceed sources.length. Passing that piece is valid against the declared number type, and commit otherwise checks that the saved operands are still current, but dereferences an undefined entry and can already have minted ids for previous pieces.",
+   "fix": [
+    "packages/editing/src/booleans/custom.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked positional reference to a filtered list",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A refused in-memory paste reports an omission even when the omission list is empty",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:87 (useClipboardOps)",
+   "severity": "low",
+   "scenario": "Copy a normal rectangle and paste through an adapter that refuses the batch, such as a host that has switched to read-only. commitPaste plans the rectangle without omitting any items. The in-memory path calls onPasteOmitted with an empty list, which can trigger a host's omission notice for a refused edit. The OS path checks that the omission list is nonempty before calling its equivalent callback.",
+   "size": "line",
+   "cause": "failure path calls an omission callback without checking for omissions",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A Boolean commit can lose page structure from the selection on undo",
+   "where": "packages/editing/src/booleans/commit.ts:69 (commitPieces)",
+   "severity": "low",
+   "scenario": "A host sets the operands to a page structure node and two eligible shape leaves. The stock adapter hides page structure from getSelection so the two leaves are cut correctly. The commit also takes its undo selection from that filtered read, so undo restores just the two shapes and loses the page id from the host's operands list. The saved selection should be the complete set held before commit.",
+   "fix": [
+    "packages/editing/src/deps/sceneLeaves.ts",
+    "packages/editing/src/booleans/booleans.ts"
+   ],
+   "size": "design",
+   "cause": "filtered operands are reused as the selection snapshot",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Merge gives every visible contour the top source's stroke when fills match, losing the other sources' own strokes",
+   "where": "packages/editing/src/booleans/booleans.ts:186 (planBooleanOp)",
+   "severity": "medium",
+   "scenario": "Merge two disjoint rectangles with the same fill and different visible strokes in the default ignore mode. The rectangles share a merge key, so pathMerge produces one path and the adapter paints both contours with the top rectangle's stroke. The bottom rectangle changes color or width even though its entire contour survives.",
+   "size": "function",
+   "cause": "merge equality omits the stroke that the result keeps",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "SVG clipboard extraction mistakes commented-out metadata for a live element",
+   "where": "packages/editing/src/clipboard/wireFormat.ts:72 (extractWeaselClipboardFromSvg)",
+   "severity": "low",
+   "scenario": "Paste an SVG whose author commented out an old Weasel metadata element before updating the visible drawing. The text scan finds the old metadata inside the comment and restores its snapshot, bypassing the visible SVG. Commented-out metadata should be ignored so the visible SVG can be imported.",
+   "size": "function",
+   "cause": "metadata opening tag matched outside XML element context",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Boolean placement can jump over an untouched sibling after a cascaded delete",
+   "where": "packages/editing/src/booleans/placement.ts:31 (placementOps)",
+   "severity": "medium",
+   "scenario": "Order a dependent mark D, its source A, another path B, and an untouched mark C back to front under one parent. Unite A and B in a scene where removing A cascades to D. The placement subtracts only one removed sibling below B, so the result moves above C even though C was above both sources. The result should land below C once all removed siblings are accounted for.",
+   "fix": [
+    "packages/editing/src/booleans/commit.ts"
+   ],
+   "size": "function",
+   "cause": "placement offset ignores cascaded removals",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Draw's temporary replay options erase the paint saved by the none toggle",
+   "where": "packages/editing/src/activePaints/activePaints.ts:208 (heard)",
+   "severity": "medium",
+   "scenario": "In Draw, set a custom red fill and toggle it to none. Replay a recording whose tool options include a blue fill. `holdDrawToolOptions` temporarily exposes blue through the same store and then restores the user's base values, where fill is still none. The temporary notification clears the saved red, so toggling fill back on uses the default. The replay overlay should leave the user's toggle history intact when it restores their options.",
+   "fix": [
+    "apps/draw/src/toolOptions.ts"
+   ],
+   "size": "design",
+   "cause": "temporary option overlay treated as a permanent paint write",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1006,7 +1486,7 @@
  },
  "lines": 1541,
  "firstArea": "editing_1",
- "reviewAt": "c70f2b4fdc4c3f32591fedc60745f122b18b1839",
+ "reviewAt": "46c8b657a2b256ce65d1a7f58f4bed39ad4964ca",
  "fixMoves": [
   {
    "run": 637,
@@ -1021,6 +1501,13 @@
    "from": "7679f7352df27d24c16415943ad347501e8825df",
    "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
    "changed": false
+  },
+  {
+   "run": 2495,
+   "after": 8,
+   "from": "c70f2b4fdc4c3f32591fedc60745f122b18b1839",
+   "to": "46c8b657a2b256ce65d1a7f58f4bed39ad4964ca",
+   "changed": true
   }
  ],
  "drifts": [
