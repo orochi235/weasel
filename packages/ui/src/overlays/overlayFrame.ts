@@ -167,15 +167,14 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   frame.style.width = `${size.width}px`;
   frame.style.height = `${size.height}px`;
   SIZES.set(frame, size);
-  return rectInFrame(rect, target, frame, block);
+  return rectInFrame(rect, getComputedStyle(target).position === 'fixed', frame, block);
 }
 
 /** `el`'s client `rect` in `frame`'s px, as React Aria's placement reads a rect: the page's scroll added to one that
  *  is not fixed. */
-function rectInFrame(rect: DOMRectReadOnly, el: Element, frame: HTMLElement, block: BlockFrame): DOMRect {
+function rectInFrame(rect: DOMRectReadOnly, fixed: boolean, frame: HTMLElement, block: BlockFrame): DOMRect {
   const root = frame.ownerDocument.documentElement;
   const at = blockFrame(frame);
-  const fixed = getComputedStyle(el).position === 'fixed';
   const shiftX = fixed ? 0 : root.clientLeft - root.scrollLeft;
   const shiftY = fixed ? 0 : root.clientTop - root.scrollTop;
   const local = rectInLocalUnits(rect, at.left, at.top, block);
@@ -190,7 +189,7 @@ function createStandIn(boundary: Element, frame: HTMLElement): HTMLElement {
   Object.defineProperties(standIn, {
     getBoundingClientRect: {
       configurable: true,
-      value: () => rectInFrame(boundary.getBoundingClientRect(), boundary, frame, blockFrame(containingBlock(frame), frame)),
+      value: () => rectInFrame(boundary.getBoundingClientRect(), false, frame, blockFrame(containingBlock(frame), frame)),
     },
     scrollTop: { configurable: true, get: () => boundary.scrollTop },
     scrollLeft: { configurable: true, get: () => boundary.scrollLeft },
