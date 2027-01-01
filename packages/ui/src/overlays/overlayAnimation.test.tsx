@@ -132,3 +132,15 @@ it('releases an exit animation paused after closing starts', () => {
   act(() => vi.advanceTimersByTime(200));
   expect(view.getByTestId('overlay')).not.toHaveAttribute('data-exiting');
 });
+
+it('releases an entry animation paused after placement', () => {
+  vi.useFakeTimers();
+  const entry = new FakeTransition(200);
+  animate((el) => el.hasAttribute('data-entering') ? [entry] : []);
+  const view = render(<Entering ready={false} />);
+  view.rerender(<Entering ready />);
+  expect(view.getByTestId('overlay')).toHaveAttribute('data-entering');
+  entry.playState = 'paused';
+  act(() => vi.advanceTimersByTime(200));
+  expect(view.getByTestId('overlay')).not.toHaveAttribute('data-entering');
+});

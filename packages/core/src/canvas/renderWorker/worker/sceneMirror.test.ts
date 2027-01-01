@@ -143,15 +143,27 @@ describe('the render worker scene copy', () => {
     const worker = overrides.hold();
     const pose = { x: 30, y: 0, width: 10, height: 10 };
     worker.set([[id('a'), pose]]);
-    mirror.setOverrides([{ id: 'b', alpha: 0.5 }]);
+    mirror.setOverrides([{ id: 'b', pose: { ...pose, x: 50 }, alpha: 0.5 }]);
     expect(overrides.read(id('a'))?.pose).toEqual(pose);
     worker.set([[id('a'), pose], [id('b'), pose]]);
-    mirror.setOverrides([{ id: 'b', alpha: 0.75 }]);
+    mirror.setOverrides([{ id: 'b', pose: { ...pose, x: 70 }, alpha: 0.75 }]);
     expect(overrides.read(id('b'))).toMatchObject({ pose, alpha: 0.75 });
     mirror.setOverrides([]);
     expect(overrides.read(id('a'))?.pose).toEqual(pose);
     expect(overrides.read(id('b'))?.pose).toEqual(pose);
     expect(overrides.read(id('b'))?.alpha).toBe(1);
+  });
+
+  it('releases only the page proposals when they leave', () => {
+    const mirror = createSceneMirror();
+    mirror.apply({ reset: structuredClone(sceneOf().toJSON()) as never });
+    const overrides = mirror.scene!.overrides;
+    const worker = overrides.hold();
+    worker.show([], [box('worker-preview', 5)]);
+    mirror.setOverrides([], [box('page-preview', 10)]);
+    expect(overrides.proposed().map((node) => node.id)).toEqual(['worker-preview', 'page-preview']);
+    mirror.setOverrides([]);
+    expect(overrides.proposed().map((node) => node.id)).toEqual(['worker-preview']);
   });
 
   it('carries scroll offsets', () => {
