@@ -1,5 +1,5 @@
 import {
-  prefHoldsValue, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefStoredReset, readingIsAtReset,
+  prefChildrenOf, prefHoldsValue, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefStoredReset, readingIsAtReset,
   type PrefLeaf, type PrefObject, type PrefSection,
 } from '@weasel-js/prefs';
 import type { LeafContext } from '../../PrefsSource/types';
@@ -22,12 +22,31 @@ export interface ObjectFieldReset {
 export function objectSectionResets(
   ctx: LeafContext, section: PrefSection, shown: (leaf: PrefLeaf, held: unknown) => unknown,
 ): ObjectFieldReset[] {
+  return resetsUnder(ctx, section, shown).resets;
+}
+
+function resetsUnder(ctx: LeafContext, section: PrefSection, shown: (leaf: PrefLeaf, held: unknown) => unknown): {
+  covered: boolean;
+  resets: ObjectFieldReset[];
+} {
+  let covered = true;
   const out: ObjectFieldReset[] = [];
   for (const [key, child] of prefSectionLeaves(section.members)) {
-    if (!prefHoldsValue(child) || isReadout(readoutUnder(ctx.pref, child))) continue;
     const path = `${ctx.path}.${key}`;
-    if (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true) continue;
+    const off = ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true;
+    if (!prefHoldsValue(child) || isReadout(readoutUnder(ctx.pref, child)) || off) {
+      covered = false;
+      continue;
+    }
     const field = objectFieldContext(ctx, key, child, shown);
+    if (child.kind === 'object') {
+      const nested = resetsUnder(field, { name: '', members: prefChildrenOf(child as PrefObject) }, shown);
+      if (!nested.covered) {
+        covered = false;
+        for (const reset of nested.resets) out.push({ ...reset, key: `${key}.${reset.key}` });
+        continue;
+      }
+    }
     // A target holding no object is left alone, and one no edit reaches never changes: only the rest are read.
     const held = field.each.filter((_, i) =>
       (field.eachSiblings === undefined || field.eachSiblings[i] !== undefined) && field.eachEditable?.[i] !== false);
@@ -35,7 +54,7 @@ export function objectSectionResets(
     if (readingIsAtReset(child, held.length === field.each.length ? field : { ...field, mixed: false, each: held })) continue;
     out.push({ key, leaf: child, value: prefStoredReset(child) });
   }
-  return out;
+  return { covered, resets: out };
 }
 
 /**
