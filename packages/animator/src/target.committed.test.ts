@@ -31,6 +31,16 @@ describe('a target’s committed value', () => {
     expect(target.read()).toEqual({ x: 5, y: 6 });
   });
 
+  it('keeps the committed value when an array does not match its inferred axes', () => {
+    let value = [10, 20];
+    const target = createTarget({ get: () => value, set: (next) => { value = next; } });
+    expect(() => target.commit([30])).toThrow(/shape/);
+    expect(() => target.commit([30, 40, 50])).toThrow(/shape/);
+    expect(target.committed()).toEqual([10, 20]);
+    target.commit([30, 40]);
+    expect(target.read()).toEqual([30, 40]);
+  });
+
   it('carries the axes it was made with', () => {
     const axes = { count: 1, to: (v: { n: number }) => [v.n], from: (a: ArrayLike<number>) => ({ n: a[0]! }) };
     const target = createTarget({ get: () => ({ n: 3 }), set: () => {}, axes });

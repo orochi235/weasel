@@ -1,5 +1,5 @@
 import { axisIndexes, type AxisName, type AxisPaths, type AxisRef } from './axisNames';
-import { axesOf } from './engine/axes';
+import { axesFor, axesOf } from './engine/axes';
 import type { HoldStore } from './engine/holdStore';
 import type { LaneColumns, LanePlace, Reader } from './engine/lanes';
 import { rotationBlocks, zeroOffset } from './engine/offsetMath';
@@ -318,6 +318,10 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     committed: s.get,
     commit: (value) => {
       checkOpenTarget(s);
+      if (!opts.axes && Array.isArray(value) && value.length !== axes.count) {
+        throw new Error('animator: commit value is not the target’s shape');
+      }
+      axesFor(axes, value, 'commit value');
       s.handoff?.release();
       s.set(value);
       // No frame will show it with nothing moving it, so it is shown here, as one coming to rest.
