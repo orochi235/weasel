@@ -146,18 +146,14 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
       } else {
         inserted = [];
       }
+      const fnKeys = inserted.length === 0 ? self.fnKeys : mergedFnKeys(self.fnKeys, a.getFnKeys?.(inserted) ?? []);
+      const kept = inserted.length === 0 ? [] : takenBesides(a, inserted);
       if (self.inserted === undefined) self.inserted = inserted;
       else self.lastInserted = inserted;
-      if (inserted.length === 0) {
-        delete self.kept;
-        return 'noop';
-      }
-      const fnKeys = mergedFnKeys(self.fnKeys, a.getFnKeys?.(inserted) ?? []);
-      if (fnKeys.length > 0) self.fnKeys = fnKeys;
-      const kept = takenBesides(a, inserted);
+      if (fnKeys?.length) self.fnKeys = fnKeys;
       if (kept.length > 0) self.kept = kept;
       else delete self.kept;
-      return undefined;
+      return inserted.length === 0 ? 'noop' : undefined;
     },
     invert() {
       const inserted = self.lastInserted ?? self.inserted;
