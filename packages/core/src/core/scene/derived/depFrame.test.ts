@@ -3,9 +3,10 @@
  * own turn applied once, carried by the frame change between the two.
  */
 import { describe, expect, it } from 'vitest';
-import { linePath, type PoseLinear } from '@weasel-js/geom';
+import { linePath, polygonFromPoints, resolveCorners, transformPath, type PoseLinear } from '@weasel-js/geom';
 import { RIGID_POSE_COMPOSITION } from '../posing/composePose';
 import { carryPathBy } from './depFrame';
+import { derivedPartsOf, pathFromParts } from './derivedParts';
 import { derivedDepOf } from '../posing/effectivePose';
 import { createScene } from '../scene';
 import type { DerivedDep, RectPose } from '../types';
@@ -75,4 +76,34 @@ it('reads a derived path with the turn of the node that paints it', () => {
   expect(path?.kind).toBe('polygon');
   if (path?.kind !== 'polygon') throw new Error('expected a polygon path');
   expect([...path.coords]).toEqual([5, expect.closeTo(0, 6), 5, 10]);
+});
+
+
+it('carries already rounded curves through a nonuniform frame, including parts', () => {
+  const corner = { radius: 4, shape: 'round' } as const;
+  const rounded = {
+    ...polygonFromPoints([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }, { x: 0, y: 20 }]),
+    corners: [corner, corner, corner, corner],
+  };
+  const frame = [2, 0, 0, 1, 0, 0] as const;
+  const expected = transformPath(resolveCorners(rounded), frame);
+  expect(carryPathBy(rounded, frame)).toEqual(expected);
+
+  const joined = pathFromParts([{ path: rounded }])!;
+  expect(derivedPartsOf(carryPathBy(joined, frame))?.[0]?.path).toEqual(expected);
+});
+
+it('rebuilds the transformed override after an in-place coordinate edit and commit', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const read = { x: 0, y: 0, width: 10, height: 10, rotation: Math.PI / 2 };
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: read, data: {} });
+  const path = linePath({ x: 0, y: 5 }, { x: 10, y: 5 });
+  scene.overrides.set(id, { path });
+  const before = derivedDepOf(scene, id)?.path;
+  path.coords[2] = 20;
+  scene.overrides.commit();
+  const after = derivedDepOf(scene, id)?.path;
+  expect(after).not.toEqual(before);
+  if (after?.kind !== 'polygon') throw new Error('expected a polygon path');
+  expect([...after.coords]).toEqual([5, expect.closeTo(0, 6), 5, 20]);
 });
