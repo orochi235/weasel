@@ -57,3 +57,13 @@ describe('a quiet title holding a control of its own', () => {
   });
 });
 
+
+it('keeps custom title content mounted while folding and unfolding', () => {
+  render(<Subpanel title={<span>Look <input aria-label="Name" /></span>} collapsible twisty="folded">rows</Subpanel>);
+  const field = screen.getByRole('textbox', { name: 'Name' });
+  fireEvent.change(field, { target: { value: 'New name' } });
+  fireEvent.click(screen.getByText('Look'));
+  expect(screen.getByRole('textbox', { name: 'Name' })).toBe(field);
+  fireEvent.click(screen.getByRole('button'));
+  expect(field).toHaveValue('New name');
+});

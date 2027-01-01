@@ -49,6 +49,7 @@ export function useCollapse({ collapsible, defaultCollapsed, collapsed, onCollap
     folds,
     folded,
     toggle,
+    titleFolds: twisty === 'folded',
     quiet: folds && !folded && twisty === 'folded',
     control: { 'aria-expanded': !folded, 'aria-controls': id, onClick: toggle },
     body: { id, hidden: folded },
@@ -71,6 +72,7 @@ export interface Fold {
   toggle: () => void;
   /** The twisty is hidden for now, and the title folds in its place. */
   quiet: boolean;
+  titleFolds: boolean;
   /** For a `<button>` that folds the container: its state for a screen reader, and the toggle. */
   control: { 'aria-expanded': boolean; 'aria-controls': string; onClick: () => void };
   /** For the element holding the contents: the id `control` names, and whether it is hidden. */
@@ -102,11 +104,11 @@ function fromControl(e: MouseEvent, wrapper: Element): boolean {
  * folds nothing; keyboard activation arrives as a click, so it is answered the same way.
  */
 export function foldTitle(title: ReactNode, fold: Fold): ReactNode {
-  if (!fold.quiet) return title;
+  if (!fold.titleFolds) return title;
   const onClick = (e: ReactMouseEvent<HTMLSpanElement>): void => {
     if (!fromControl(e.nativeEvent, e.currentTarget)) fold.toggle();
   };
-  return createElement('span', { className: s.foldTitle, onClick }, title);
+  return createElement('span', fold.quiet ? { className: s.foldTitle, onClick } : undefined, title);
 }
 
 /**
