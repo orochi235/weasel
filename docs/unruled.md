@@ -12829,3 +12829,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Snipping dot strokes
 
 - 2027-01-01 (scour fix 2658): A drawable dot competes by distance with other strokes. A stroke with length wins an exact tie. Snip removes the dot whole only when another outline touches it.
+
+## Knife crossing detection
+
+- 2027-01-01 (scour fix 2658): Knife resolves crossing authored curves before cutting. The crossing check uses the curves directly, so the Knife flattening option is removed.

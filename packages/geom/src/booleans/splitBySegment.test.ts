@@ -697,3 +697,12 @@ it('cuts the shell when a hole touches the shell’s midpoint', () => {
   expect(pieces?.some((piece) => pathContainsPoint(piece, 5, 5))).toBe(true);
   expect(pieces?.every((piece) => !pathContainsPoint(piece, 50, 5))).toBe(true);
 });
+
+it.each(['nonzero', 'evenodd'] as const)('cuts a small cubic lobe under %s fill', (fillRule) => {
+  for (const scale of [0.1, 1, 10]) {
+    const path = pathFromD(`M0 0 C0 ${scale} ${scale} ${-2 * scale} ${scale} 0 Z`);
+    const x = 0.104 * scale;
+    const pieces = splitPathBySegment({ ...path, fillRule }, { x, y: -scale }, { x, y: scale });
+    expect(pieces?.length).toBeGreaterThan(1);
+  }
+});

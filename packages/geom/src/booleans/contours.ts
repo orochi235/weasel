@@ -1,13 +1,15 @@
 /** Reading a path into contours, and what a set of contours encloses. */
 
-import { segmentsCross } from '../polyline';
+import { nearlyParallel } from '../scalar';
+import { boxPairs } from '../paths/boxPairs';
+import { segmentCrossings, segmentSelfCrossing } from '../intersect/segmentIntersections';
 import type { Path, PathFillRule, RectPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Point } from '../paths/cubicMath';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
 import { originOf, worldCoords } from '../paths/pathOrigin';
-import { type Contour, type Seg, type SegSource, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
+import { type Contour, type Seg, type SegSource, derivSeg, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
 import { castHits, fills, outlineSet, standOn } from './outlineCasts';
 import { COMPUTED, roundingOf, sweptArea } from './rounding';
 
@@ -117,34 +119,37 @@ function closingEdge(pen: Point, start: Point) {
   return Object.assign([pen, start], { syntheticClose: true as const });
 }
 
-/** Whether any contour crosses another or itself, judged on a flattening. */
-export function contoursIntersect(contours: Contour[], tol: number): boolean {
-  type Edge = { x0: number; y0: number; x1: number; y1: number; c: number; i: number; n: number };
-  const edges: Edge[] = [];
-  contours.forEach((contour, ci) => {
-    const pts: Point[] = [];
-    for (const s of contour) {
-      let n = 1;
-      if (s.length > 2) {
-        let len = 0;
-        for (let i = 0; i + 1 < s.length; i++) len += Math.hypot(s[i + 1].x - s[i].x, s[i + 1].y - s[i].y);
-        n = Math.min(64, Math.max(2, Math.ceil(Math.sqrt(len / Math.max(tol, 1e-3)))));
-      }
-      for (let i = 0; i < n; i++) pts.push(evalSeg(s, i / n));
+/** Whether any of the authored segments cross each other or themselves. */
+export function contoursIntersect(contours: Contour[]): boolean {
+  const segments = contours.flat();
+  if (segments.some((seg) => {
+    const self = segmentSelfCrossing(seg);
+    return self !== null && (self.ta > 0 || self.tb < 1);
+  })) return true;
+  const ends = new Set<number>();
+  let end = -1;
+  for (const contour of contours) { end += contour.length; ends.add(end); }
+  const boxes = segments.map((seg) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of seg) {
+      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
     }
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length];
-      edges.push({ x0: p.x, y0: p.y, x1: q.x, y1: q.y, c: ci, i, n: pts.length });
-    }
+    return [x0, y0, x1, y1] as const;
   });
-  for (let i = 0; i < edges.length; i++) {
-    const e = edges[i];
-    for (let j = i + 1; j < edges.length; j++) {
-      const f = edges[j];
-      if (e.c === f.c && (j - i === 1 || (e.i === 0 && f.i === f.n - 1))) continue;
-      if (Math.max(e.x0, e.x1) < Math.min(f.x0, f.x1) || Math.max(f.x0, f.x1) < Math.min(e.x0, e.x1)) continue;
-      if (Math.max(e.y0, e.y1) < Math.min(f.y0, f.y1) || Math.max(f.y0, f.y1) < Math.min(e.y0, e.y1)) continue;
-      if (segmentsCross(e.x0, e.y0, e.x1, e.y1, f.x0, f.y0, f.x1, f.y1)) return true;
+  let first = 0, last = contours[0]?.length - 1;
+  for (const [i, j] of boxPairs(boxes)) {
+    while (i > last) {
+      first = last + 1;
+      last = first;
+      while (!ends.has(last)) last++;
+    }
+    const a = segments[i], b = segments[j];
+    for (const { ta, tb } of segmentCrossings(a, b)) {
+      if (j === i + 1 && i < last && ta >= 1 - 1e-8 && tb <= 1e-8) continue;
+      if (i === first && j === last && ta <= 1e-8 && tb >= 1 - 1e-8) continue;
+      const da = derivSeg(a, ta), db = derivSeg(b, tb);
+      if (!nearlyParallel(da.x, da.y, db.x, db.y)) return true;
     }
   }
   return false;

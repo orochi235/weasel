@@ -181,7 +181,6 @@ export type {
   RoughenPathOptions,
   ZigzagPathOptions,
   PuckerBloatPathOptions,
-  SplitBySegmentOptions,
   OffsetPathOptions,
   SimplifyPathOptions,
   AverageAxis,
