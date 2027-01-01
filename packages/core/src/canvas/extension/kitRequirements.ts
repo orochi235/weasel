@@ -45,8 +45,10 @@ const UNKNOWN_SUFFIX = '-unknown';
 const PRE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
 const BUILD_ID = '[0-9A-Za-z-]+';
 const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+${BUILD_ID}(?:\\.${BUILD_ID})*)?$`;
-const VERSION_RE = new RegExp(`^v?(\\d+)\\.(\\d+)\\.(\\d+)${TAIL}`);
-const PARTIAL_RE = new RegExp(`^v?(\\d+|[xX*])(?:\\.(\\d+|[xX*]))?(?:\\.(\\d+|[xX*]))?${TAIL}`);
+const NUMERIC = '(?:0|[1-9]\\d*)';
+const VERSION_RE = new RegExp(`^v?(${NUMERIC})\\.(${NUMERIC})\\.(${NUMERIC})${TAIL}`);
+const COMPONENT = `(${NUMERIC}|[xX*])`;
+const PARTIAL_RE = new RegExp(`^v?${COMPONENT}(?:\\.${COMPONENT})?(?:\\.${COMPONENT})?${TAIL}`);
 
 function preOf(s: string | undefined): (string | number)[] {
   return s ? s.split('.').map((id) => (/^\d+$/.test(id) ? Number(id) : id)) : [];
