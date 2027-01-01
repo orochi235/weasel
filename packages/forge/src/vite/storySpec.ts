@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { regexFilter } from '../story/exportFilter.ts';
-import { type Bindings, isLiteralValue, isUndefined, objectOf, prop, stringOf, stringsOf, valueOf as expressionOf, type Wrappers } from './ast.ts';
+import { type Bindings, isLiteralValue, isUndefined, objectOf, prop, stringOf, stringsOf, targetOf, valueOf as expressionOf, type Wrappers } from './ast.ts';
 
 /**
  * What a story's or a meta's isolation is set to: a `reason`; `cleared`, which drops the one its meta sets; `computed`,
@@ -24,11 +24,20 @@ export function isolateOf(value: t.Node, bindings: Bindings): Isolate {
  * What `parameters: value` sets by its `forge.isolate`. In CSF, `parameters.forge` replaced by anything but an object,
  * or `isolate` by `null`, clears the reason its meta sets, as the loader's parameter merge replaces them.
  */
+const NON_PLAIN_CONSTRUCTORS = new Set([
+  'Array', 'ArrayBuffer', 'Boolean', 'DataView', 'Date', 'Error', 'Map', 'Number', 'Promise',
+  'RegExp', 'Set', 'String', 'WeakMap', 'WeakSet',
+]);
+
 export function forgeIsolateOf(value: t.Node, bindings: Bindings, wrappers: Wrappers): Isolate {
   const held = prop(objectOf(value, bindings, wrappers), 'forge', bindings, wrappers);
   if (held === undefined || isUndefined(held, bindings)) return {};
   const forge = objectOf(held, bindings, wrappers);
-  if (!forge) return isLiteralValue(held, bindings) ? { cleared: true } : {};
+  if (!forge) {
+    const value = expressionOf(held, bindings);
+    const constructor = value?.type === 'NewExpression' && targetOf(value.callee, bindings).name;
+    return isLiteralValue(held, bindings) || (constructor && NON_PLAIN_CONSTRUCTORS.has(constructor)) ? { cleared: true } : {};
+  }
   const isolate = prop(forge, 'isolate', bindings, wrappers);
   if (isolate === undefined) return {};
   return expressionOf(isolate, bindings)?.type === 'NullLiteral' ? { cleared: true } : isolateOf(isolate, bindings);
