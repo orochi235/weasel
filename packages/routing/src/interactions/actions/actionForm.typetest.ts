@@ -59,3 +59,9 @@ defineAction<'test.flip' | 'test.stroke'>({
   // @ts-expect-error the supplied parameters must work for both IDs
   variants: [{ key: 'wide', label: 'Wide', params: { stroke: { color: 'red', width: 3 }, stops: [], date: new Date() } }],
 });
+
+defineAction<'test.flip' | 'test.stroke'>({
+  id: 'test.flip', label: 'Flip',
+  // @ts-expect-error stroke is not a settings field common to both IDs
+  settings: { ...settings, params: () => ({ stroke: { width: 1 } }) },
+});

@@ -7,7 +7,7 @@ import type { CursorSpec } from '@weasel-js/cursor';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { Action, ActionDispatch, ActionLabeling, ActionUnavailable, ActionVariant, Carried } from './action';
 import type { ActionSettings } from './actionSettings';
-import type { ActionParamsOf, DescriptorParams, KnownActionId } from './actionIds';
+import type { ActionParamsOf, DescriptorParams, DescriptorSettingsParams, KnownActionId } from './actionIds';
 import type { BoundGesture } from './binding';
 import type { ActionDeps, Invoker } from './invoker';
 
@@ -47,7 +47,7 @@ type VariantActionOf<Id extends string, P> = ActionMembersOf<Id, P> & {
 
 type SettingsActionOf<Id extends string, P> = ActionMembersOf<Id, P, SettingsPatch<P>> & {
   variants?: undefined;
-  settings: ActionSettingsOf<DescriptorParams<Id, P>>;
+  settings: ActionSettingsOf<DescriptorSettingsParams<Id, P>>;
 };
 
 export type ActionOf<Id extends string, P = ActionParamsOf<Id>> =
