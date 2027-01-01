@@ -72,8 +72,8 @@ before its press starts, even when that particular handle omits `replay`.
 
 The params read are the run's resolved params: every tuning's, root first and those marked `under` first, with
 what the run was handed laid over them (an immediate run's `trigger` or binding params; a gesture's binding
-params; a control's last successful update). A gesture keeps the params it last read before release. If it
-never read them, the keeper resolves them before `onEnd` runs. What its handle's `params()` answers once it has ended is laid
+params; a control's last successful update). A gesture keeps the params it last read before writing its commit entry. The keeper takes a release snapshot
+for handles that never resolve their binding params. What its handle's `params()` answers once it has ended is laid
 over those: params the commit took from what it edited rather than from its binding.
 
 A tuning's `form` is merged into the action's own: the tuning's leaves first, then the action's, an action leaf

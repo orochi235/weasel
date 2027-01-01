@@ -139,6 +139,36 @@ describe('a gesture as the last operation', () => {
     expect(store.get()).toBeNull();
   });
 
+  it('records tuned params read by a drag before its defaults change', () => {
+    const { history, doc, registry, store } = setup({ replays: true });
+    let factor = 2;
+    act(() => {
+      registry.register({
+        id: 'stretch', label: 'Stretch', params: STRETCH_PARAMS,
+        invoker: {
+          timing: 'ongoing', replays: true,
+          start(_ctx, opts) {
+            const value = Number(resolveParams(opts?.params)?.factor);
+            return {
+              onEnd() { push(history, [setWidth(doc, value)]); },
+              replay() {},
+            };
+          },
+        },
+      });
+      registry.tune('stretch', { params: () => ({ factor }) });
+    });
+    const invoker = registry.list().find((action) => action.id === 'stretch')?.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      factor = 4;
+      handle.onEnd?.(ctxAt(0), 'commit');
+    });
+    expect(doc.width).toBe(2);
+    expect(store.get()?.values).toEqual({ factor: 2 });
+  });
+
   it('holds a drag whose handle replays, at the params it ended with', () => {
     const { store, drag } = setup({ replays: true });
     drag(4, { factor: 2 });

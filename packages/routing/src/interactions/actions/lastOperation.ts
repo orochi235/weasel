@@ -327,8 +327,9 @@ export class LastOperationKeeper implements LastOperationStore {
       const uiDriven = ctx.params !== undefined;
       let observed: { params: Record<string, unknown> | undefined } | undefined;
       let recording = true;
+      let releaseVersion: number | undefined;
       const startOpts = !uiDriven && watch ? observeInvocationParams(invoker, opts, (params) => {
-        if (recording) observed = { params };
+        if (recording && (releaseVersion === undefined || stack?.getVersion() === releaseVersion)) observed = { params };
       }) : opts;
       let driven: Record<string, unknown> | undefined;
       let handle: OngoingHandle;
@@ -360,17 +361,19 @@ export class LastOperationKeeper implements LastOperationStore {
       };
       const ended: OngoingHandle['onEnd'] = (endCtx, reason) => {
         // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
-        recording = false;
+        releaseVersion = stack.getVersion();
         const read = reason === 'commit' ? this.atRelease(host, action, () =>
           uiDriven ? driven : observed ? observed.params : invokedParams(action, resolveParams(opts?.params))) : null;
         let entry: number | null = null;
         try {
           within(() => onEnd.call(handle, endCtx, reason));
         } finally {
+          recording = false;
           entry = watch.stop().entry;
         }
         if (!read || entry === null) return;
-        const { params, keep } = read;
+        const { keep } = read;
+        const params = uiDriven || !observed ? read.params : observed.params ?? {};
         const resolved = tunedParams([{ params }], handle.params?.());
         const schema = schemaOf(resolved);
         if (!schema) return;
