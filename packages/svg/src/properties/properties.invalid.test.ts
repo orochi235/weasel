@@ -198,8 +198,9 @@ describe('a paint-server reference with a fallback', () => {
   });
 
   it('keeps the reference under a fallback function it cannot read, but does not honor it', () => {
-    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
-    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
+    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(true);
+    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 0.2 0.3 0.4)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 0.2 0.3 0.4)')).toBe(false);
     expect(isDeclarationHonored('fill', 'url(#a) red')).toBe(true);
     expect(isDeclarationHonored('fill', 'url(#a) none')).toBe(true);
   });
@@ -246,4 +247,15 @@ it.each(['0%', '0turn', '-1', '-2em'])('rejects an invalid tab size %s', (value)
 
 it('silently accepts zero word spacing written with an exponent', () => {
   expect(parse('<text word-spacing="0e0px">a</text>').warnings).toEqual([]);
+});
+
+it.each(['rgb(bogus)', 'url(#g) blur(2px)'])('keeps a lower-ranked fill under %s', (value) => {
+  const { nodes } = parse(`<path d="M0 0h9v9z" fill="blue" style="fill: ${value}"/>`);
+  expect((leafOf(nodes[0]) as SvgPathNode).fill).toMatchObject({ color: '#0000ff' });
+});
+
+it('rejects filter functions in decoration and numeric properties', () => {
+  expect(longhandsOf('text-decoration', 'underline blur(2px)')).toBeNull();
+  expect(isDeclarationInvalid('stroke-width', 'blur(2px)')).toBe(true);
+  expect(isDeclarationInvalid('stop-color', 'rgb(bogus)')).toBe(true);
 });

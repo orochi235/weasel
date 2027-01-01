@@ -1,3 +1,5 @@
+import { hasSubstitution } from '../stylesheets/cssTokens';
+import { acceptsColor } from './color';
 /**
  * The presentation properties this parser reads through the cascade: whether
  * each inherits, and the one reader that turns its value into what the parser
@@ -18,7 +20,7 @@ import {
   worldLength, type Warn,
 } from './propertyLengths';
 import {
-  badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
+  badMarkerRef, badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
   badDisplay, badFontVariant, keyword, readDominantBaseline, readFontStyle, readFontVariant,
@@ -59,7 +61,10 @@ type Invalid = 'unread' | 'plain' | ((v: string) => boolean);
 
 const unreadBy = <T>(read: PropertyDef<T>['read']) => (v: string): boolean =>
   read(v.toLowerCase(), () => {}, '', DEFAULT_FONT_SIZE) === undefined;
-const plainUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean => !v.includes('(') && unreadBy(read)(v);
+const isMathValue = (v: string): boolean =>
+  /^(?:oblique\s+)?(?:calc|min|max|clamp|round|mod|rem|sin|cos|tan|asin|acos|atan|atan2|pow|sqrt|hypot|log|exp|abs|sign)\(/i.test(v);
+
+const plainUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean => !isMathValue(v) && !hasSubstitution(v) && unreadBy(read)(v);
 
 const invalidOf = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): { invalid?: (v: string) => boolean } => {
   if (invalid === 'unread') return { invalid: unreadBy(read) };
@@ -76,10 +81,6 @@ const inherited = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): Property
 const own = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): PropertyDef<T> & { inherits: false } =>
   ({ inherits: false, read, ...invalidOf(read, invalid) });
 
-/** A color the reader cannot read is invalid unless it is a function, some of which it does not know. */
-const unreadColor = (read: (v: string) => unknown) => (v: string): boolean =>
-  !v.includes('(') && read(v) === undefined;
-
 /** The properties this parser reads. */
 export const READ_PROPERTIES = {
   'fill': inherited(readPaint, badPaint),
@@ -93,10 +94,10 @@ export const READ_PROPERTIES = {
   'stroke-dasharray': inherited(readDashArray, 'plain'),
   'stroke-dashoffset': inherited(worldLength, 'plain'),
   'stroke-miterlimit': inherited(readMiterLimit, 'plain'),
-  'marker-start': inherited(readMarkerRef, 'plain'),
-  'marker-mid': inherited(readMarkerRef, 'plain'),
-  'marker-end': inherited(readMarkerRef, 'plain'),
-  'color': inherited(readColor, unreadColor(readColor)),
+  'marker-start': inherited(readMarkerRef, badMarkerRef),
+  'marker-mid': inherited(readMarkerRef, badMarkerRef),
+  'marker-end': inherited(readMarkerRef, badMarkerRef),
+  'color': inherited(readColor, (v) => !acceptsColor(v)),
   'font-size': inherited(readFontSize, 'plain'),
   'font-family': inherited((v) => (v.length > 0 ? v : undefined)),
   'font-weight': inherited(readFontWeight, 'plain'),
@@ -109,7 +110,7 @@ export const READ_PROPERTIES = {
   'text-transform': inherited(readTextTransform, 'unread'),
   'font-variant': inherited(readFontVariant, badFontVariant),
   'opacity': own(readRatio, 'plain'),
-  'stop-color': own(readSolidColor, unreadColor((v) => readSolidColor(v, () => {}, ''))),
+  'stop-color': own(readSolidColor, (v) => !acceptsColor(v)),
   'stop-opacity': own(readRatio, 'plain'),
   'baseline-shift': own(readBaselineShift, (v) => !/^(?:top|center|bottom)$/i.test(v) && plainUnread(readBaselineShift)(v)),
   'vector-effect': own(keyword('none', 'non-scaling-stroke'), 'unread'),

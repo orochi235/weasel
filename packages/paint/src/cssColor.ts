@@ -2,7 +2,7 @@ import { isNamedColor, isPercent, parseAlpha, parseChannel, parseHue, tryParseCo
 import { normalizeCssColorText } from './cssColorText';
 import { parseHexBytes } from './hex';
 
-const COLOR_FUNCTION = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/i;
+const COLOR_FUNCTION = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|device-cmyk|contrast-color)\(/i;
 const KEYWORDS = new Set([
   'transparent', 'currentcolor',
   'accentcolor', 'accentcolortext', 'activetext', 'buttonborder', 'buttonface', 'buttontext', 'canvas', 'canvastext',
@@ -79,6 +79,12 @@ function isColorFunction(v: string): boolean {
   const name = open[1]!.toLowerCase();
   const body = v.slice(open[0].length, -1).trim().toLowerCase();
   if (name === 'color-mix') return isColorMix(body);
+  if (name === 'contrast-color') return isColor(body);
+  if (name === 'light-dark') {
+    const colors = splitTopLevel(body, /,/);
+    return colors.length === 2 && colors.every(isColor);
+  }
+  if (name === 'device-cmyk') return isCmyk(body);
   return hasChannels(name, body);
 }
 
@@ -92,6 +98,17 @@ const words = (text: string): string[] => splitTopLevel(text, /\s/).filter(Boole
 function isMath(token: string): boolean {
   const open = /^(?:calc|min|max|clamp|round|mod|rem|sin|cos|tan|asin|acos|atan|atan2|pow|sqrt|hypot|log|exp|abs|sign)\(/.exec(token);
   return open !== null && token.length > open[0].length + 1 && closeOf(token, open[0].length - 1) === token.length - 1;
+}
+
+function isCmyk(body: string): boolean {
+  const components = splitTopLevel(body, /,/);
+  if (components.length > 1) {
+    return components.length === 4 && components.every((v) => isMath(v) || (v !== 'none' && !isPercent(v) && isNumeric(v)));
+  }
+  const [channels, alpha, extra] = splitTopLevel(body, /\//);
+  const values = words(channels!);
+  return extra === undefined && values.length === 4 && values.every((v) => isNumeric(v) || isMath(v))
+    && (alpha === undefined || (alpha !== '' && (parseAlpha(alpha) !== null || isMath(alpha))));
 }
 
 function channelNames(name: string): string {

@@ -8,8 +8,9 @@
  */
 
 import { rgbaToHex, tryParseColor } from '@weasel-js/core';
+import { parsesAsColor } from '@weasel-js/paint';
 import { cssUnescape } from '@weasel-js/registry';
-import { cssTokens, isDelim, tokenAt } from '../stylesheets/cssTokens';
+import { cssTokens, hasSubstitution, isDelim, tokenAt } from '../stylesheets/cssTokens';
 
 /** Result of parsing a `fill=` / `stroke=` attribute value. */
 export type ParsedColor =
@@ -53,6 +54,10 @@ export function parseUrlRef(s: string): { id: string | null; rest: string } | nu
   return { id: url.startsWith('#') && url.length > 1 ? url.slice(1) : null, rest: v.slice(end).trim() };
 }
 
+/** A CSS color can be valid even when SVG import cannot convert it. */
+export const acceptsColor = (value: string): boolean =>
+  parsesAsColor(value, null) || hasSubstitution(value);
+
 /**
  * Parse an SVG paint string. Returns `null` for inputs we don't recognize
  * (so the caller can emit a warning and fall back). `currentColor` resolves
@@ -82,7 +87,7 @@ export function parsePaintAttr(raw: string | null | undefined): ParsedColor | nu
       const fallback = parsePaintAttr(url.rest);
       if (fallback?.kind === 'solid' || fallback?.kind === 'none') {
         (out as { fallback?: typeof fallback }).fallback = fallback;
-      } else if (!url.rest.includes('(') || fallback?.kind === 'ref') {
+      } else if (fallback?.kind === 'ref' || !acceptsColor(url.rest)) {
         return null;
       }
     }
