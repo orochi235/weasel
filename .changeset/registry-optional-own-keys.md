@@ -1,5 +1,5 @@
 ---
-"@weasel-js/registry": minor
+"@weasel-js/registry": major
 ---
 
 An own-property miss leaves optional keys in the probe's type.
