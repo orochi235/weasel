@@ -28,6 +28,27 @@ function plain(extra: Partial<Widget> = {}): Widget {
 }
 
 describe('attachHud: widget command cache', () => {
+  it('invalidates both caches when a widget refills its dependency array', () => {
+    const { hud, paint, layerDeps, detach } = attached();
+    const entries = [1];
+    const draw = vi.fn(() => []);
+    hud.add(plain({ deps: () => entries, draw }));
+    try {
+      const first = layerDeps();
+      paint();
+      entries[0] = 2;
+      const second = layerDeps();
+      paint();
+      expect(draw).toHaveBeenCalledTimes(2);
+      expect(second).not.toBe(first);
+      expect(layerDeps()).toBe(second);
+      paint();
+      expect(draw).toHaveBeenCalledTimes(2);
+    } finally {
+      detach();
+    }
+  });
+
   it('builds an unchanged text widget once across repaints', () => {
     const { hud, paint } = attached();
     const label = hud.text({ id: 't', x: 10, y: 10, text: 'static label', fontSize: 14 });

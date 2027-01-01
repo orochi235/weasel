@@ -167,6 +167,18 @@ describe('drawLayers command caching', () => {
     expect(calls.n).toBe(2);
   });
 
+  it('rebuilds when a layer refills its dependency array', () => {
+    const calls = { n: 0 };
+    const entries = [1];
+    const layers = [{ ...countingLayer('a', calls), deps: () => entries }];
+    const cache: LayerCommandCache = new Map();
+    drawLayers(layers, { v: 1 }, {}, undefined, undefined, DIMS, cache);
+    entries[0] = 2;
+    drawLayers(layers, { v: 2 }, {}, undefined, undefined, DIMS, cache);
+    drawLayers(layers, { v: 2 }, {}, undefined, undefined, DIMS, cache);
+    expect(calls.n).toBe(2);
+  });
+
   it('rebuilds every call for a layer with no deps', () => {
     const calls = { n: 0 };
     const layer = { ...countingLayer('a', calls) };

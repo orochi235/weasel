@@ -56,12 +56,14 @@ export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown
       if (!w.hidden && (!w.deps || hasContent)) same = false;
       const d = w.hidden ? undefined : w.deps?.(ctx);
       const k = i * 4;
-      if (same && (w !== widgets[i] || w.hidden !== hidden[i]
-        || b.x !== bounds[k] || b.y !== bounds[k + 1] || b.width !== bounds[k + 2] || b.height !== bounds[k + 3]
-        || (d !== deps[i] && (d === undefined || deps[i] === undefined || !depsUnchanged(deps[i]!, d))))) {
+      const prior = deps[i];
+      const depsSame = d === undefined ? prior === undefined : prior !== undefined && depsUnchanged(prior, d);
+      if (!depsSame) deps[i] = d?.slice();
+      if (same && (!depsSame || w !== widgets[i] || w.hidden !== hidden[i]
+        || b.x !== bounds[k] || b.y !== bounds[k + 1] || b.width !== bounds[k + 2] || b.height !== bounds[k + 3])) {
         same = false;
       }
-      widgets[i] = w; hidden[i] = w.hidden; deps[i] = d;
+      widgets[i] = w; hidden[i] = w.hidden;
       bounds[k] = b.x; bounds[k + 1] = b.y; bounds[k + 2] = b.width; bounds[k + 3] = b.height;
     }
     widgets.length = hidden.length = deps.length = list.length;
