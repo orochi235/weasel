@@ -2,6 +2,7 @@ import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@
 import { expect, it, vi } from 'vitest';
 import type { PrefGroup, PrefLiveParents } from '@weasel-js/prefs-schema';
 import { createPrefsStore } from './store';
+import { lineageSource } from './lineageSource';
 
 const SCHEMA = {
   name: 'Gates',
