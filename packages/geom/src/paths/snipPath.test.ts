@@ -106,7 +106,8 @@ it('keeps an authored line back to the start on an untouched closed subpath', ()
 });
 
 it('keeps a crossing just before the seam distinct from the seam itself', () => {
-  const outline = pathFromD('M0 0 V100 H1000000 V0 Z');
+  // Stored about (0, 0): a snip answers in its source's frame, and one centered on this outline steps by 1/32 here.
+  const outline = new PathBuilder().setOrigin(0, 0).moveTo(0, 0).lineTo(0, 100).lineTo(1e6, 100).lineTo(1e6, 0).close().build();
   const cutters = [pathFromD('M-1 -1 L1 1'), pathFromD('M0.05 -1 V1')];
   const result = snipPathAt(outline, cutters, { x: 0.025, y: 0 })!;
   expect(result.path.commands.length).toBeGreaterThan(2);
