@@ -39,6 +39,19 @@ function saysTheSame(then: Snapshot, now: Snapshot, path: string, seen: Set<stri
 /** For the store that reads `caches`, as `current` has it. */
 export function createReplacedNotices(caches: () => readonly LayerCache[], current: () => Snapshot): ReplacedNotices {
   const known = new WeakMap<LayerCache, Map<string, Known>>();
+  const draining = new WeakSet<LayerCache>();
+  const releaseWhenTold = (cache: LayerCache): void => {
+    if (draining.has(cache)) return;
+    draining.add(cache);
+    queueMicrotask(() => {
+      draining.delete(cache);
+      const leaves = known.get(cache);
+      const told = cache.notices?.told;
+      if (!leaves || told === undefined) return;
+      for (const [path, { raised }] of leaves) if (raised <= told) leaves.delete(path);
+      if (leaves.size === 0) known.delete(cache);
+    });
+  };
   return {
     replaced: (paths, before) => {
       const now = current();
@@ -54,6 +67,7 @@ export function createReplacedNotices(caches: () => readonly LayerCache[], curre
         for (const path of listed) leaves.set(path, { raised: notices.raised, at: now });
         for (const path of untold) leaves.set(path, { raised: notices.raised, at: undefined });
         known.set(cache, leaves);
+        releaseWhenTold(cache);
       }
     },
     putRight: (told, changes, cache) => {
@@ -74,6 +88,7 @@ export function createReplacedNotices(caches: () => readonly LayerCache[], curre
         else if (at && saysTheSame(at, now, path)) out.delete(path);
       }
       if (leaves.size === 0) known.delete(cache);
+      else releaseWhenTold(cache);
       return out;
     },
     told: (paths) => {
