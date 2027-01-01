@@ -355,7 +355,7 @@ describe('checkPrefConditions', () => {
     ]);
   });
 
-  it('walks a section schema, naming a leaf by its key and a section by its own', () => {
+  it('walks a section schema, naming each node by every key from the root', () => {
     const node: PrefSection = {
       name: '',
       members: {
@@ -365,7 +365,7 @@ describe('checkPrefConditions', () => {
     };
     expect(checkPrefConditions(node).map(({ at, field, code }) => ({ at, field, code }))).toEqual([
       { at: 'look', field: 'enableIf', code: 'no-leaf' },
-      { at: 'data.closed', field: 'showIf', code: 'value' },
+      { at: 'look.data.closed', field: 'showIf', code: 'value' },
     ]);
   });
 
