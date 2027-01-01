@@ -66,7 +66,8 @@ export function ContainedModal(props: ContainedModalProps) {
   const dismissOnEscape = useContainedDismissal(props, modal, layer, owner, state.isOpen, state.close);
 
   useLayoutEffect(() => {
-    if (state.isOpen && modal.current) return holdContainedToastHost(root, modal.current);
+    const content = modal.current;
+    return state.isOpen && content ? holdContainedToastHost(root, content) : undefined;
   }, [state.isOpen, root]);
 
   useEffect(() => {
