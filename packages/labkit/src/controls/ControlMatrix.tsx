@@ -129,7 +129,9 @@ export function ControlMatrix({
   const { anchor, provide, ready } = useOverlayPortal();
 
   const targets = aliasTargetsOf(schema, config, over);
-  const cellAt = (path: string): MatrixTarget | undefined => matrixTargetAt(schema, path, targets);
+  const external = (over ?? schema.over ?? schema.group) !== schema.group;
+  const cellAt = (path: string): MatrixTarget | undefined =>
+    matrixTargetAt(schema, path, targets, external);
 
   // A row is named in `rows`, so a leaf's static `hidden` does not drop it; a `showIf` does.
   const visible = (path: string): boolean => isRowVisible(schema, path, config, true, over);

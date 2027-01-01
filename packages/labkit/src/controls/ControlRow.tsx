@@ -30,7 +30,7 @@ import {
 } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
-import { drawsOwn, entryAt } from '../config/drawsOwn';
+import { drawsOwn, entryAt, schemaEditorAt } from '../config/drawsOwn';
 import { configValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { aliasTargetsOf, isRowActive } from '../config/visible';
@@ -130,7 +130,13 @@ function TargetRow<TC extends Record<string, unknown>>(
   props: ControlRowProps<TC> & { inside?: PrefAliasTargets },
 ) {
   const { leaf, resolved, renderers } = props;
-  const custom = drawsOwn(resolved, renderers, props.path, leaf);
+  const custom = drawsOwn(
+    resolved,
+    renderers,
+    props.path,
+    leaf,
+    props.over !== resolved.group && props.inside !== undefined,
+  );
   if (prefDrawsNoControl(leaf) && !custom) {
     return (
       <PropertySpan className="lk-control-words">
@@ -173,11 +179,12 @@ function customRow(
   renderers: Record<string, LeafRenderer> | undefined,
   path: string,
   leaf: PrefLeaf,
+  external: boolean,
 ): LeafRenderer | undefined {
-  const dialog = entryAt(resolved.dialogs, path);
+  const dialog = schemaEditorAt(resolved.dialogs, path, external);
   return (
     entryAt(renderers, path) ??
-    entryAt(resolved.renderers, path) ??
+    schemaEditorAt(resolved.renderers, path, external) ??
     (dialog ? inDialog(dialog.body, dialog) : undefined) ??
     entryAt(renderers, leaf.kind)
   );
@@ -277,7 +284,13 @@ function LeafRow<TC extends Record<string, unknown>>({
   const { value, setAuto, readout: autoReadout, props: autoProps } = rowAuto;
 
   const changed = changedPaths?.has(path) === true;
-  const custom = customRow(resolved, renderers, path, leaf);
+  const custom = customRow(
+    resolved,
+    renderers,
+    path,
+    leaf,
+    over !== resolved.group && inside !== undefined,
+  );
   // The grid cannot see what a custom row draws, so the row takes the whole width rather than half a pair.
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
