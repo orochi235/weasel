@@ -127,7 +127,7 @@ export function wrapGroup(
 ): DrawCommand[] {
   const effects = effectsFor(group, view, dims, onEffectsError);
   const fades = group.alpha !== undefined && group.alpha < 1;
-  const isolate = !effects && !isOwnComposite(group.composite)
+  const isolate = !isOwnComposite(group.composite)
     && (fades || group.colorMatrix !== undefined || readsBackdrop(children));
   if (!effects && !isolate && group.alpha === undefined && group.composite === undefined) return children;
   return [{
