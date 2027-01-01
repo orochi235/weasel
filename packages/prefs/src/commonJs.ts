@@ -32,9 +32,11 @@ async function packageType(file: string): Promise<unknown> {
 function hasModuleExpression(node: unknown, inFunction = false): boolean {
   if (Array.isArray(node)) return node.some((each) => hasModuleExpression(each, inFunction));
   if (typeof node !== 'object' || node === null) return false;
-  const { type, meta } = node as { type?: string; meta?: { name?: string } };
+  const { type, meta, await: waits, kind } = node as { type?: string; meta?: { name?: string }; await?: boolean; kind?: string };
   if (type === 'MetaProperty') return meta?.name === 'import';
-  if (type === 'AwaitExpression' && !inFunction) return true;
+  if (!inFunction && (type === 'AwaitExpression' ||
+    (type === 'ForOfStatement' && waits) ||
+    (type === 'VariableDeclaration' && kind === 'await using'))) return true;
   const inside = inFunction || (type !== undefined && type.includes('Function'));
   return Object.values(node).some((child) => hasModuleExpression(child, inside));
 }
