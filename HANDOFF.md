@@ -4,6 +4,32 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Landing other sessions' branches (2026-12-31, msb account)
+
+Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` (`blits-three`
+waits on a blits release) and `grep -cE '^- \*\*' docs/TODO.md`.
+
+This session, in `.worktrees/hand-scour`, is where the other sessions send a ready sha; keep the worktree while they do. It lands on local `main` and does not push: Mike has
+not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
+
+**Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
+(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`. Still being written, by their own sessions: `todo/prefs-declared-kinds`.
+
+**How a batch goes here:**
+- `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
+  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-1231i/` is a template: it also waits for the batch under it.
+- Checks a branch has not run go first, as `node scripts/fleet-test.mjs <sha> --tests typecheck lint <checks>`; exports go through `node scripts/fleet-ci.mjs unnameable <sha>`. Both
+  batches that went red did so on a check their author had not run, and both were fixed here in a few lines rather than sent back.
+- Green, `main` fast-forwards from `~/src/weasel`. Then message the author, and send the todo pass the landed sha, the tested sha where it differs, and the three job ids
+  (`onto jobs --since 15m --internal`).
+- **Scour commits rulings to `main` while a batch runs**, which refuses the fast-forward. Merge `main` into the batch, and land without a rerun only if
+  `git diff --name-only <tested sha> HEAD` lists nothing outside `.scour/ledgers/`, which no test or check reads. That was this session's call; Mike was told and has not ruled on it.
+
+**For Mike to look at when he likes**, told and unanswered: the calls made without him in `docs/unruled.md` under "A paint kind's own shader programs" (a breaking change), "A labeled bar
+standing up", and "Recorded text".
+
+Scour fix run 2635 (31 `ui.components.Prefs` defects) has changed nothing: Codex refused it at 19:23 and it is parked until the quota resets, 2027-01-05 20:46. `scour fix ls` calls it "verifying".
+
 ## Triage and open questions, ruled by hand (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
