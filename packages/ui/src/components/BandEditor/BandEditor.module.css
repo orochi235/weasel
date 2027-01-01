@@ -106,6 +106,13 @@
   cursor: var(--_held-cursor, grab);
 }
 
+.band::before {
+  content: '';
+  position: absolute;
+  inset: 0 25%;
+  z-index: 2;
+}
+
 .band:hover:not(:where([data-held] *)) {
   background: var(--wzl-surface-hover);
 }

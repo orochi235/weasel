@@ -232,3 +232,16 @@ describe('BandEditor mid-drag', () => {
     fireEvent.pointerUp(document, { pointerId: 1 });
   });
 });
+
+test('keeps the body and both seams of a narrow band reachable', () => {
+  const value = [{ from: 0, data: 'a' }, { from: 40, data: 'b' }, { from: 41, data: 'c' }];
+  const { container } = render(
+    <div style={{ width: 400 }}><BandEditor value={value} min={0} max={100} scale="linear" onChange={() => {}} /></div>,
+  );
+  const band = container.querySelector('[data-band-index="1"]')!;
+  const box = band.getBoundingClientRect();
+  const y = box.top + box.height / 2;
+  expect(document.elementFromPoint(box.left + box.width / 2, y)).toBe(band);
+  expect(document.elementFromPoint(box.left, y)).toHaveAttribute('aria-label', 'Seam 1');
+  expect(document.elementFromPoint(box.right, y)).toHaveAttribute('aria-label', 'Seam 2');
+});

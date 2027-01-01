@@ -12542,3 +12542,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Controls in band content
 
 - 2026-12-31 (the fixer's call): Controls in a band's content take their own presses. Focusing one selects its band, and plain content leaves the band's gestures available.
+
+## Pointer targets for narrow bands
+
+- 2026-12-31 (the fixer's call): The middle half of each band remains reachable when a neighboring seam or range end overlaps it. The seams and range ends keep their hit area nearest their lines.
