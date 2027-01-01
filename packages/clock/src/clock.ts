@@ -240,8 +240,14 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     owedEnd: null,
     t,
     refit() {
+      if (!mix) return;
       // While the history still reaches inside the new run, a place before it lands on the earliest time kept.
-      if (!mix || !(run.t.horizon > run.span)) return;
+      if (!(run.t.horizon > run.span)) {
+        // Only ever longer: a run cut short may grow back, and what a shorter history lets go of is gone.
+        const keep = keepFor(spec, run.span, run.duration);
+        if (keep > run.t.historyMs) run.t.historyMs = keep;
+        return;
+      }
       const { rate, ramping } = run.t;
       remake();
       run.t.ramp(rate, 0);

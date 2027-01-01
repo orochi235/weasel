@@ -38,6 +38,7 @@ export const PART_CACHE_ALLOWED = new Map([
   // the rest
   ['packages/animator/src/elementTarget.ts', 'set at creation from creation arguments, and read without being made'],
   ['packages/animator/src/target.ts', 'a registry of targets: set at creation from its arguments, and tested with has'],
+  ['packages/animator/src/timeline/passClock.ts', 'the entry turns on the length of the run as well as the remap, and is replaced when either is edited'],
   ['packages/animator/src/targetTable.ts', 'set in createTargetTable from its options, and read without being made'],
   ['packages/svg/src/smil/smilShapes.ts', 'set for one parse of a document and deleted when takeShapes reads it'],
   ['packages/audio/src/graph/createAudioGraph.ts', 'set at graph creation from its state, and read without being made'],
@@ -134,6 +135,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/svg/src/cascade/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],
   ['packages/svg/src/text/lateBox.ts', 'set to the measure a painter\'s text was lowered with, copied to the runs made from its own, and read without being made'],
   ['packages/ui-input/src/selection.ts', 'set from the caller\'s mode and value, and copied between edits'],
+  ['packages/text-tools/src/editor/hostTextEditors.ts', 'set to the scene a canvas shows, overwritten when it is given another, and read with a fallback without being made'],
   ['packages/ui/src/components/Along/runTextMask.ts', 'set to the inline text-shadow a source had when its shadow was taken away, overwritten when the consumer writes over the mask, and deleted when it is given back'],
   ['packages/ui/src/components/Badge/composeOutline.ts', 'the entry turns on the box the base was drawn for and is replaced when it changes'],
   ['packages/ui/src/components/Bar/reorder/useReorderShortcuts.ts', 'set to the shortcuts a bar wrote over a control, overwritten as bars hand the control on, and deleted when the bar stops naming it'],

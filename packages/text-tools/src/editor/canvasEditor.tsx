@@ -13,7 +13,7 @@ import type { TextEditDep } from './textEditDep';
 import {
   useSceneTextEditor, type DefaultTextData, type UseSceneTextEditOptions, type UseSceneTextEditReturn,
 } from './useSceneTextEdit';
-import { hostTextEditDep } from './hostTextEditors';
+import { hostTextEditDep, noteCanvasScene } from './hostTextEditors';
 import { withoutText } from './editingDrawOne';
 import { useTextEditDepSource } from './textEditStub';
 
@@ -47,6 +47,7 @@ function useDefaultTextEditor<TData>(
   useLayoutEffect(() => {
     if (elementRef.current !== element) setElement(elementRef.current);
   });
+  useEffect(() => { if (element) noteCanvasScene(element, scene); }, [element, scene]);
   const live = on && config !== false;
   const container = live && element ? ((element.offsetParent ?? element.parentElement) as HTMLElement | null) : null;
   const elRef = useLatest(element);

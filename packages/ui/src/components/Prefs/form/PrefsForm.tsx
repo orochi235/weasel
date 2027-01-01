@@ -384,6 +384,7 @@ function GroupBody({ ctx, group, path, depth }: {
       attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
     >
       {!named && marked && <HiddenBadge lead />}
+      {!named && head.control}
       <div className={s.rows}>
         {paneChildren(ctx, head.entries, path, depth + 1, (key, child, childPath) => (
           <GroupBody key={key} ctx={ctx} group={child} path={childPath} depth={depth + 1} />

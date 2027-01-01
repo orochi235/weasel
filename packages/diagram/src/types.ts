@@ -76,6 +76,9 @@ export interface DiagramNode {
    *  participant that already had a look of its own — a text block, an image,
    *  a path — which keeps whatever painter it already matched. */
   outline?: Outline;
+  /** Whether the node holds rows, which its `outline` may leave room for (`OutlineContext.labeled`). A built body with
+   *  any says so; unset, it is whether `header`, `body`, or `fixed` records one. */
+  labeled?: boolean;
   /** Present on a cluster's box: a node drawn around the participants it
    *  depends on, which layout keeps together and leaves room for. The box
    *  itself is never laid out — it derives its pose from its members — but an

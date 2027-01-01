@@ -6,6 +6,8 @@ export function markPressed(range: Element, pressed: boolean): void {
   else PRESSED.delete(range);
 }
 
+export const rangeIsPressed = (range: Element | null): boolean => range !== null && PRESSED.has(range);
+
 /** The range or slider track in `root`, or `root` itself, that a pointer is down on, the first pressed of several. Its
  *  drag may not have sent anything yet, and a control around it refuses its own steps from the press on. */
 export function pressedRangeIn(root: Element | null): Element | null {

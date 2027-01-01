@@ -29,6 +29,8 @@ export type DialogProps = Omit<
   AppearanceProps & {
     /** Whether the dialog is open, controlled; pairs with `onOpenChange`. */
     open?: boolean;
+    /** ID of the outermost element: the overlay when modal, or the box when inline. */
+    id?: string;
     /** A click outside closes it. Default false. */
     dismissable?: boolean;
     /** Escape does not close it. Default false. */
@@ -125,7 +127,7 @@ export function Dialog(props: DialogProps) {
   );
   if (inline) {
     return (
-      <InlineDialog role={role} aria-label={ariaLabel} titled={titled} className={className} appearance={appearance}>
+      <InlineDialog boxProps={filterDOMProps(rest, { global: true })} role={role} aria-label={ariaLabel} titled={titled} className={className} appearance={appearance}>
         {box(() => onOpenChange?.(false))}
       </InlineDialog>
     );
@@ -189,7 +191,8 @@ function ModalContent({ children }: { children: ReactNode }) {
 
 /** A dialog's box drawn in the page's flow. A plain element with the dialog's role rather than React Aria's dialog,
  *  which takes focus when it mounts: a preview appearing beside a field must leave the user typing there. */
-function InlineDialog({ role, 'aria-label': ariaLabel, titled, className, appearance, children }: {
+function InlineDialog({ boxProps, role, 'aria-label': ariaLabel, titled, className, appearance, children }: {
+  boxProps: ReturnType<typeof filterDOMProps>;
   role: RACDialogProps['role'];
   'aria-label': string | undefined;
   titled: boolean;
@@ -199,7 +202,7 @@ function InlineDialog({ role, 'aria-label': ariaLabel, titled, className, appear
 }) {
   const titleId = useId();
   return (
-    <div className={[s.modal, s.inline, className].filter(Boolean).join(' ')} {...appearance}>
+    <div {...boxProps} className={[s.modal, s.inline, className].filter(Boolean).join(' ')} {...appearance}>
       <section role={role} className={s.dialog} aria-label={ariaLabel} aria-labelledby={ariaLabel || !titled ? undefined : titleId}>
         <HeadingContext.Provider value={{ slots: { [DEFAULT_SLOT]: {}, title: { id: titleId, level: 2 } } }}>
           {children}

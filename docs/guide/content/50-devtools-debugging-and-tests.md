@@ -124,7 +124,7 @@ or holds `*`. The kit's own namespaces include `tools`, `selection`, and `histor
 
 The trace says what the dispatcher decided about a press that has already happened. To see the bug again, the press
 has to happen again. **Recorded input** is what a person did: the pointer, wheel, and key events a canvas heard,
-and what was pasted or dropped on it, kept by `@weasel-js/replay`. Replaying it builds the same DOM events and
+what was pasted or dropped on it, and what was typed in its labels, kept by `@weasel-js/replay`. Replaying it builds the same DOM events and
 dispatches them at the canvas, so the dispatcher, the bindings, the tools, and the actions all run again. A history
 entry (Chapter 7) holds only what an edit changed, so replaying edits would skip the code that went wrong.
 
@@ -163,13 +163,16 @@ one both walk, so no part can be recorded without being put back:
 | `version`, `startedAt`, `profile` | `1`, when `start()` ran, and which moves were kept |
 | `viewport`, `origin` | The window's size, and the canvas's corner in it, at `start()` |
 | `scene` | The baseline, or `null` when `start` was given none |
-| `events` | Each event in order: its `type`, its time `t` in ms since `start()`, its `target` (`'canvas'`, `'document'`, or `'other'`), and the fields needed to fire it again, such as its client point, buttons, key, a bitmask `m` of modifiers, and a paste's clipboard |
+| `events` | Each event in order: its `type`, its time `t` in ms since `start()`, its `target` (`'canvas'`, `'document'`, or `'other'`), and the fields needed to fire it again, such as its client point, buttons, key, a bitmask `m` of modifiers, a paste's clipboard, and a label edit's text |
 
 A **profile** says which pointer moves are kept: `'gesture-only'`, the default, keeps a pointer's moves between its
 press and its release; `'full'` keeps hovers too; `'events-only'` keeps none. Moves are also throttled to one each 16
 ms per pointer, which the example turns off with `throttleMs: 0`.
 
-Keys the dispatcher would ignore, such as typing in a text field, are left out. A paste the canvas took is kept with
+Keys the dispatcher would ignore, such as typing in a panel's field, are left out. Typing in a label is kept, as the text
+the edit holds after each change rather than as keys: a synthetic key inserts no text, and an input method's text comes
+from no one key. So a saved recording holds what people typed into the drawing, which matters before you ask a
+user to send one. A paste the canvas took is kept with
 its clipboard, because a replayed Cmd+V is synthetic and the browser fires no paste for it.
 `serializeRecording` writes a recording to a gzipped Blob, a pasted image's bytes included, and
 `deserializeRecording` reads one back, rejecting a file that is not a recording.
@@ -300,5 +303,5 @@ A recording built in code drags Start by half its height, and replays to the dis
 divided by the view's scale. Replaying it again gives the same poses and one history entry, since each replay
 begins from the baseline and not from where the last one ended. Other tests replay input that means something only
 over the state it was recorded in: an undo, a deletion of what was selected, a drag under the select tool, a drag
-inside an entered group, and a Transform Again. Live input aimed at the canvas while a replay plays changes
+inside an entered group, a Transform Again, and a label typed while recording, from the recording and from its file. Live input aimed at the canvas while a replay plays changes
 nothing, and Stop replay ends it by click and by key.

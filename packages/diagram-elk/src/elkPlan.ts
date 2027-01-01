@@ -283,7 +283,10 @@ function drawnShapes(real: Graph, nodeBox: (id: string) => Bounds | undefined): 
     const g = clusters.get(id);
     const box = g === undefined ? undefined : clusterBox(id);
     if (g === undefined || box === undefined) return undefined;
-    return { id, bounds: box, pinned: false, ...(g.ports !== undefined ? { ports: g.ports } : {}), ...(g.outline !== undefined ? { outline: g.outline } : {}) };
+    return {
+      id, bounds: box, pinned: false, ...(g.ports !== undefined ? { ports: g.ports } : {}),
+      ...(g.outline !== undefined ? { outline: g.outline } : {}), ...(g.labeled !== undefined ? { labeled: g.labeled } : {}),
+    };
   };
 }
 

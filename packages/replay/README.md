@@ -1,6 +1,7 @@
 # @weasel-js/replay
 
-Records the DOM input a surface receives (pointer, wheel, keyboard, clipboard, drop, and WebKit pinch events) into a file, with a baseline
+Records the DOM input a surface receives (pointer, wheel, keyboard, clipboard, drop, and WebKit pinch events), and the text
+typed in its text editor, into a file, with a baseline
 of the scene and camera to restore first, and replays the file by dispatching the same events again.
 It records input, not scene edits: core's op recorder is a different thing.
 
@@ -43,12 +44,17 @@ runs, when a binding took it (as marked by the dispatcher); one into an editable
 is left out. Replay sends it again as a paste carrying the same clipboard. Canvas drops carry their position and transfer data,
 and WebKit pinches carry their focal point, scale, and rotation. Earlier replay versions reject their new event types.
 
+Text typed in the canvas's own text editor is kept as what the edit holds after each change, runs, styling, and selection
+together, and then as how the edit ended. **So a recording, and any file saved from it, holds what was typed into labels.**
+Replay writes each into the edit the replayed input opened, or opens one on the same node, and commits an edit the
+recording ended inside. Text typed anywhere else, such as a panel's fields, is still left out.
+
 `replayRecording` runs at recorded pace (`realtime`) or one event a frame (`flush`), and stops when
 its `signal` aborts. While it plays, live input aimed at the canvas is held off it, apart from keys a focused
 control, a menu or a field owns. `serializeRecording` writes a pasted file's bytes into the file as base64, and
 `deserializeRecording` reads a gzipped or plain JSON file, makes those files `File`s again, and rejects one that is
-not a recording, saying what it lacks. A recording holding a paste is refused by versions of the package before it
-kept pastes.
+not a recording, saying what it lacks. A recording holding a paste, or text, is refused by versions of the package before it
+kept them.
 
 ## A session on a canvas
 

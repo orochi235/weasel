@@ -3,6 +3,7 @@
  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
  "files": [
   "packages/ui/src/components/BandEditor/BandEditor.module.css",
+  "packages/ui/src/components/BandEditor/BandEditor.stories.module.css",
   "packages/ui/src/components/BandEditor/BandEditor.stories.tsx",
   "packages/ui/src/components/BandEditor/BandEditor.tsx",
   "packages/ui/src/components/BandEditor/BandRuler.tsx",
@@ -10,13 +11,14 @@
   "packages/ui/src/components/BandEditor/DraftGhost.tsx",
   "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx",
   "packages/ui/src/components/BandEditor/bandCommands.ts",
-  "packages/ui/src/components/BandEditor/bands.ts",
   "packages/ui/src/components/BandEditor/index.ts",
   "packages/ui/src/components/BandEditor/retag.ts",
   "packages/ui/src/components/BandEditor/scale.ts",
   "packages/ui/src/components/BandEditor/seamGhost.ts",
   "packages/ui/src/components/BandEditor/track.ts",
-  "packages/ui/src/components/BandEditor/useBandDraft.ts",
+  "packages/ui/src/components/BandEditor/useBandAxis.ts",
+  "packages/ui/src/components/BandEditor/useBandEdits.ts",
+  "packages/ui/src/components/BandEditor/useBandSelection.ts",
   "packages/ui/src/components/BandEditor/useTrackPointer.ts"
  ],
  "occasions": [
@@ -239,6 +241,78 @@
    "at": "2026-12-03T22:39:55.302Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.15723320000000002,
+   "minutes": 0.0629,
+   "at": "2026-12-27T18:49:25.401Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.47431979999999996,
+   "minutes": 2.3250833333333336,
+   "at": "2026-12-27T18:51:48.112Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5142916000000001,
+   "minutes": 2.6909333333333336,
+   "at": "2026-12-27T18:54:42.133Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4559974,
+   "minutes": 2.141966666666667,
+   "at": "2026-12-27T18:56:54.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.40401620000000005,
+   "minutes": 2.10195,
+   "at": "2026-12-27T18:59:09.794Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5744521,
+   "minutes": 3.0311,
+   "at": "2026-12-27T19:02:20.601Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
   }
  ],
  "defects": [
@@ -313,8 +387,7 @@
     3,
     4,
     5,
-    6,
-    16
+    6
    ],
    "sources": {
     "claude": [
@@ -322,10 +395,12 @@
      3,
      4,
      5,
-     6,
-     16
+     6
     ]
-   }
+   },
+   "late": [
+    16
+   ]
   },
   {
    "id": "D4",
@@ -547,17 +622,18 @@
    "confidence": "likely",
    "firstOccasion": 5,
    "sightings": [
-    5,
-    11
+    5
    ],
    "sources": {
     "claude": [
-     5,
-     11
+     5
     ]
    },
    "fix": [
     "packages/ui/src/components/BandEditor/useBandDraft.ts"
+   ],
+   "late": [
+    11
    ]
   },
   {
@@ -766,18 +842,20 @@
    "fix": [
     "packages/ui/src/components/BandEditor/bandCommands.ts",
     "packages/ui/src/components/BandEditor/BandEditor.tsx",
-    "packages/ui/src/components/BandEditor/useBandDraft.ts"
+    "packages/ui/src/components/BandEditor/useBandDraft.ts",
+    "packages/ui/src/components/BandEditor/BandStrip.tsx"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "one-shot commands not gated on a drag in progress",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
     9,
     11,
     12,
     14,
-    20
+    20,
+    22
    ],
    "sources": {
     "claude": [
@@ -786,6 +864,9 @@
      12,
      14,
      20
+    ],
+    "codex": [
+     22
     ]
    }
   },
@@ -811,6 +892,10 @@
      10,
      13
     ]
+   },
+   "movedTo": {
+    "area": "quantity.catalog",
+    "id": "D23"
    }
   },
   {
@@ -1008,6 +1093,530 @@
      20
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Changing the story's minimum to zero crashes the editor story",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.stories.tsx:80 (refit)",
+   "severity": "medium",
+   "scenario": "Leave the scale control on its default log setting and set min to 0 → refit passes the new domain to logScale, which throws before BandEditor can draw the range using its documented linear fallback.",
+   "size": "function",
+   "cause": "story bypasses named-scale fallback",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Range ends jump when grabbed off-center",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:161 (BandEditor)",
+   "severity": "medium",
+   "scenario": "With a linear 0–100 range on a 400px track, grab the min handle 4px inside the strip and move left 1px with snapping off → the minimum moves inward to 0.75 although the pointer moved outward. The range should track the displacement from the grab point. Returning exactly to the press position restores the starting range, creating a discontinuity.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/useBandEdits.ts",
+    "packages/ui/src/components/BandEditor/useTrackPointer.ts",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "absolute pointer position discards grab offset",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Splitting after a normalized seam can transfer the wrong quantity tags",
+   "where": "packages/ui/src/components/BandEditor/retag.ts:28 (sourceIndex)",
+   "severity": "medium",
+   "scenario": "Raise min from 0 to 20 while retaining tagged starts at 0, 10 and 50, with distinct displays. The second start is drawn at 20. Split the last band at 75 → the scan treats the normalized second start as the insertion, so the second band takes the first band's tag and the third takes the second band's tag. Existing starts should keep their tags and the new band should inherit the third band's tag.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "design",
+   "cause": "edit position inferred against unnormalized starts",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An invisible tick beyond the range can block a ruler split",
+   "where": "packages/ui/src/components/BandEditor/useTrackPointer.ts:35 (useTrackPointer)",
+   "severity": "medium",
+   "scenario": "On a 400px linear 0–100 track with a tick at 100.5, press the ruler at 99.5 → the split snaps to 100.5 and is rejected. The ruler omits that tick and Slider excludes it from seam snapping. The split should use 99.5. Edge drags can still snap to ticks beyond the current range.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "split snapping uses edge-drag tick candidates",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Removing range editing mid-drag leaves the range preview without an ending callback",
+   "where": "packages/ui/src/components/BandEditor/useBandEdits.ts:84 (useBandEdits)",
+   "severity": "medium",
+   "scenario": "A caller writes back onRangeInput and opens a transaction, then removes onRangeChange while leaving onRangeInput and onCancel connected. The handle disappears, but with the same band count the edit stays live on the root. On a changed release it can send another preview, then silently skip the removed commit callback. The open edit should cancel and restore its preview when the handle disappears.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/useBandEdits.ts"
+   ],
+   "size": "function",
+   "cause": "open range edit does not track removal of its handle",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The first arrow key after clicking a range handle can act on the previously focused control",
+   "where": "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx:94 (RangeEdgeHandle)",
+   "severity": "medium",
+   "scenario": "Focus a seam, click the range end and then press ArrowRight → the pointer handler suppresses default focus and never focuses the range end, so the arrow still moves the seam. Clicking a range handle should make it the keyboard target, as clicking a seam does.",
+   "size": "line",
+   "cause": "default focus canceled without transferring focus",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A range end with no movement available still sends preview and cancel callbacks",
+   "where": "packages/ui/src/components/BandEditor/useBandEdits.ts:143 (rangeRun)",
+   "severity": "low",
+   "scenario": "Lock every band in RescaleTheRange, then drag a range end with onRangeInput and onCancel connected → the fit returns the unchanged committed range, but the run marks the editor dragging, sends an unchanged preview, and cancels on release. A drag that never changes the range should leave the preview and transaction alone.",
+   "size": "function",
+   "cause": "unchanged fit is treated as first input",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Unbounded range handles expose incorrect default slider limits",
+   "where": "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx:118 (RangeEdgeHandle)",
+   "severity": "medium",
+   "scenario": "On a linear 200–500 editor with onRangeChange and default limits, the max handle renders aria-valuenow=500 and omits aria-valuemax. The slider role defaults the maximum to 100, so the published current value is outside its accessible range even before the handle moves. The accessibility representation needs bounds consistent with the values it exposes.",
+   "size": "design",
+   "cause": "omitted ARIA bound means a finite default",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A merge can change the surviving band's display and unit",
+   "where": "packages/ui/src/components/BandEditor/retag.ts:22 (sourceIndex)",
+   "severity": "medium",
+   "scenario": "A caller temporarily narrows a range to 0–50 while retaining tagged bands starting at 0, 60 and 80. The editor seats both trailing starts at 50. Select the last band and merge it. The middle band survives, but its normalized start no longer matches the original 60, so the first-mismatch scan gives it the removed band's tag. The same ambiguity occurs when bands with the same payload and start have different tags. A merge should preserve each surviving band's own tag.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/bandCommands.ts"
+   ],
+   "size": "design",
+   "cause": "source identity inferred from edited values",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A declined split can move selection to a different band",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:108 (splitAt)",
+   "severity": "medium",
+   "scenario": "Select the second of three bands, then click the ruler inside the first. The controlled value owner declines the split and retains all three bands, as permitted by the edit protocol. The editor still selects index 2, which is the third band in the retained value. The selected band should stay the same when the insertion never takes effect. A declined merge similarly changes selection before acceptance.",
+   "size": "design",
+   "cause": "selection is remapped before the caller accepts the structural edit",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Merging a band can move focus to an unrelated band or lose it entirely",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:149 (mergeSelected)",
+   "severity": "medium",
+   "scenario": "Focus the third band in a controlled editor with three bands, then have the caller change the selection to the second band while DOM focus stays on the third. Delete merges the second band into the first. The third band survives at index 1, but mergeSelected only hands off focus when the removed band held it. The old slot at index 2 disappears, leaving focus outside the editor.",
+   "size": "function",
+   "cause": "merge only handles focus on the deleted slot",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Very narrow band buttons paint outside their assigned region",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.module.css:95 (.band)",
+   "severity": "low",
+   "scenario": "At 200 px wide, put linear seams at 40 and 42 on a 0–100 track. The middle region is 4 px wide, but the absolutely positioned button still has 8 px of horizontal padding and 2 px of borders, so it paints past the second seam. Left-to-right placement can also let the button take clicks in the next band where it protrudes beyond the seam's hit target. A band's fill and button hit area should fit its region.",
+   "size": "line",
+   "cause": "fixed horizontal padding and border impose a minimum button width",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A second pointer can split a band while the first pointer holds a seam",
+   "where": "packages/ui/src/components/BandEditor/useBandEdits.ts:154 (useBandEdits)",
+   "severity": "medium",
+   "scenario": "Touch a seam and hold it without moving. The Slider opens its edit on press, but the BandEditor only opens its own edit after the first changed seam input. Touch the ruler on an interior value with a second finger before moving the first. The ruler sees editing() as false and splits the band, changing the seam list underneath the held drag. The second pointer should be ignored from the first press onward.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandStrip.tsx",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/Slider/useSliderInput.ts"
+   ],
+   "size": "design",
+   "cause": "editor ignores the strip's open edit until it sends a changed value",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A merge the consumer declines still moves selection and focus",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:156 (mergeSelected)",
+   "severity": "medium",
+   "scenario": "Focus the third band and press Delete in a controlled editor whose onChange declines the proposed merge, for example when deletion requires confirmation. All three bands remain, but focus moves to the second and selects it. Selection and focus should follow the accepted edit.",
+   "size": "design",
+   "cause": "selection and focus move before the new value is accepted",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Narrow bands lose their pointer target to the adjacent seams' hit areas",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.module.css:191 (seam and slider geometry)",
+   "severity": "medium",
+   "scenario": "On a 400px track, drag a seam against its neighbor until the band between them is one key step wide (4px). The 11px seam hit boxes cover the band's full height and width. Clicking, dragging, or right-clicking its visible body hits a seam, blocking selection, translation, and locking by pointer.",
+   "size": "design",
+   "cause": "fixed seam hit boxes cover narrow band bodies",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Split, merge and lock commit without first calling the editor's preview callback",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:105 (createBandCommands)",
+   "severity": "medium",
+   "scenario": "Wire onInput to update a live view and onChange to record the completed edit, as allowed by the edit callback convention. An arrow step on a seam calls both callbacks, but pressing s, Delete, or l calls onChange directly. The live view misses those edits even though BandEditor documents them under the same edit protocol and the shared edit implementation sends onInput for an immediate commit.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandEditor.tsx",
+    "packages/ui/src/components/BandEditor/useBandEdits.ts"
+   ],
+   "size": "function",
+   "cause": "one-shot commands bypass the shared edit lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A disabled band button can still take focus",
+   "where": "packages/ui/src/components/BandEditor/BandStrip.tsx:86 (renderRegion)",
+   "severity": "low",
+   "scenario": "Render the editor with disabled and no reason, then click a band. The button has tabIndex -1 and aria-disabled, and its handlers are withheld, but it still takes native focus and can steal it from another control. The kit's hold convention calls for native disabling when no reason is provided.",
+   "size": "line",
+   "cause": "focus attributes used in place of button hold attributes",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A canceled ruler press still commits a split",
+   "where": "packages/ui/src/components/BandEditor/bandCommands.ts:118 (onTrackPointerDown)",
+   "severity": "medium",
+   "scenario": "Press the ruler over a band, move away, and release outside the editor, or have the OS cancel the touch. The press alone has already inserted a seam and called onChange. The documented click-to-split interaction should commit only after activation.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandRuler.tsx",
+    "packages/ui/src/components/BandEditor/BandEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "split committed on pointer down",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Canceling a seam drag can publish bands in descending order",
+   "where": "packages/ui/src/components/BandEditor/useBandEdits.ts:48 (seamsPart)",
+   "severity": "medium",
+   "scenario": "Preview a seam from 40 to 65 and write the preview back into value. While the drag is open, update the preceding seam from 20 to 50, leaving the preview at 65. Escape restores the edited seam to 40 while retaining its neighbor at 50, so onInput receives descending starts. Rollback needs to reconcile with the current neighbor or cancel when the old seam position can no longer be restored.",
+   "size": "function",
+   "cause": "rollback writes a captured seam without checking current neighbors",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An active range drag can commit beyond a limit that was tightened during the drag",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.tsx:160 (beginEdge)",
+   "severity": "medium",
+   "scenario": "Begin dragging max on a 0–100 axis with limits [0, 200]. During the drag the caller tightens limits to [0, 110]. Continue to the position for 150 and release. The drag still sends 150 to onRangeChange, while a new edit would cap the value at 110. The active proposal should honor the new limit or the edit should cancel.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/useBandEdits.ts"
+   ],
+   "size": "function",
+   "cause": "the drag captures the original limits for its lifetime",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A supported inverse-power scale can rescale max below the fixed minimum",
+   "where": "packages/ui/src/components/BandEditor/RangeEdgeHandle.tsx:68 (edgeRescale)",
+   "severity": "medium",
+   "scenario": "Use the documented power-scale factory pattern with exponent -1 and a positive range [1, 2]. Drag max to three track widths from the left. The extrapolated inverse crosses its pole at two track widths and returns -2, so the proposed range is [1, -2]. A range drag must stop within the valid, increasing branch of the scale.",
+   "size": "design",
+   "cause": "unbounded edge travel assumes every scale has a globally valid inverse",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Controls rendered in band content cannot be clicked",
+   "where": "packages/ui/src/components/BandEditor/BandEditor.module.css:159 (.bandContent)",
+   "severity": "medium",
+   "scenario": "Render a select in a band's renderBand, as the keyboard ownership test does. Clicking the select hits the surrounding band button instead and cannot open the select. Keyboard focus can still reach the select, so the two inputs disagree about whether it is operable.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/BandStrip.tsx",
+    "packages/ui/src/components/Slider/sliderDrags.ts"
+   ],
+   "size": "design",
+   "cause": "band content disables pointer hit testing and wraps controls inside a button",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
   }
  ],
  "lines": 1479,
@@ -1039,5 +1648,24 @@
    "changed": false
   }
  ],
- "reviewAt": "ea653eabae8807efc8ab5b39da3fc153e54e8a27"
+ "reviewAt": "47e0ec8eb18e5f0d80d0164c821fdb4b190e3e44",
+ "fixMoves": [
+  {
+   "run": 521,
+   "after": 20,
+   "from": "ea653eabae8807efc8ab5b39da3fc153e54e8a27",
+   "to": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 20,
+   "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
+   "to": "47e0ec8eb18e5f0d80d0164c821fdb4b190e3e44",
+   "kept": 0.84,
+   "gained": 4,
+   "lost": 2
+  }
+ ]
 }

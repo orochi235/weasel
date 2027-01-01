@@ -1,4 +1,5 @@
 /** The recorded form of input: each event, a whole recording, and the recorder that makes one. */
+import type { SurfaceTextEntry } from '@weasel-js/routing';
 
 /** Self-contained baseline captured at `start()` time so replay can restore
  *  the scene and the camera before firing the first recorded event. `TView` is
@@ -178,8 +179,13 @@ export type RecordedPinch = RecordedEventFields & {
   type: (typeof PINCH_TYPES)[number]; clientX: number; clientY: number; scale: number; rotation: number;
 };
 
+/** What came of typing in the canvas's text editor: the whole of what the edit of `node` held after a change, as its
+ *  `content`, or how the edit ended, as its `end`. Kept in place of the keys, so text from an input method, a paste, or
+ *  a styling control replays as well. */
+export type RecordedText = RecordedEventFields & { type: 'text' } & SurfaceTextEntry;
+
 /** Positioned events require client coordinates. Keyboard events require the key reported by the browser, and a
- *  paste its clipboard's items. */
+ *  paste its clipboard's items, and text the node it was typed in. */
 export type RecordedEvent = RecordedEventFields & (
   | RecordedPointer
   | { type: (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
@@ -187,6 +193,7 @@ export type RecordedEvent = RecordedEventFields & (
   | RecordedPaste
   | RecordedDrop
   | RecordedPinch
+  | RecordedText
 );
 
 /** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.

@@ -8,25 +8,16 @@ export function untag<T, F extends Quantity>(band: Band<T, F>): Band<T> {
  * `next` with each `from` in the shape the consumer gave it, each band taking the tag of the input band it came
  * from: the same band, or for a band a split added, the band it was split from.
  */
-export function retagBands<T, F extends Quantity>(input: readonly Band<T, F>[], next: readonly Band<T>[]): Band<T, Retagged<F>>[] {
+export type BandStructure = { kind: 'split' | 'merge'; index: number };
+
+export function retagBands<T, F extends Quantity>(input: readonly Band<T, F>[], next: readonly Band<T>[], structure?: BandStructure): Band<T, Retagged<F>>[] {
   const firstTagged = input.find((b) => typeof b.from !== 'number');
   if (!firstTagged) return next as Band<T, Retagged<F>>[];
-  const sourceOf = sourceIndex(input, next);
-  return next.map((band, i) => ({ ...band, from: retag((input[sourceOf(i)] ?? firstTagged).from, band.from) }));
-}
-
-/**
- * Which input band each of `next`'s came from, where `next` is `input` edited in place or with one band split off
- * or merged away. The first band is skipped when looking for the edit, since `next` has its `from` pinned to `min`.
- */
-function sourceIndex<T, F extends Quantity>(input: readonly Band<T, F>[], next: readonly Band<T>[]): (i: number) => number {
-  const delta = next.length - input.length;
-  if (delta === 0) return (i) => i;
-  const same = (i: number): boolean =>
-    i < input.length && next[i]!.data === input[i]!.data && next[i]!.from === amount(input[i]!.from);
-  let edit = 1;
-  while (edit < next.length && same(edit)) edit++;
-  return (i) => (i < edit ? i : i - delta);
+  return next.map((band, i) => {
+    const source = structure?.kind === 'split' && i > structure.index ? i - 1
+      : structure?.kind === 'merge' && i >= structure.index ? i + 1 : i;
+    return { ...band, from: retag((input[source] ?? firstTagged).from, band.from) };
+  });
 }
 
 /** `max` as shown: it has no `from` of its own, so it takes the last band's tag, as `min` shows in the first's. */

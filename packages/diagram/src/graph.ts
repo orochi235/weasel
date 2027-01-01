@@ -17,6 +17,7 @@ import { nestClusters } from './clusterTree';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { frameFor, type FrameOptions } from './layoutFrame';
 import type { Bounds, Outline } from './outline';
+import { drawnOutlineOf } from './outlineContext';
 import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
 import type { DiagramNode, PortSpec } from './types';
@@ -55,6 +56,8 @@ export interface GraphNode {
   /** The shape its ports are cast onto, as `portsOf` casts them. Absent,
    *  its bounds. */
   outline?: Outline;
+  /** Whether it holds rows, which its `outline` may leave room for. Default false. */
+  labeled?: boolean;
   /** How far past `bounds` it reaches (`DiagramNode.margin`). `planOf` lays
    *  it out as that much bigger. */
   margin?: ClusterInset;
@@ -82,6 +85,8 @@ export interface GraphCluster {
   ports?: readonly PortSpec[];
   /** The shape its box's ports are cast onto. Absent, its box. */
   outline?: Outline;
+  /** Whether it holds rows, which its `outline` may leave room for. Default false. */
+  labeled?: boolean;
 }
 
 /** One connection. `id` is the edge node's own id, so a caller can go back to
@@ -171,7 +176,7 @@ export function buildGraph<TPose>(
   const byId = new Map<string, GraphNode>();
   const candidates: GraphEdge[] = [];
   const clusterNodes: {
-    id: string; members: readonly string[]; inset: ClusterInset; minWidth?: number; reorders?: boolean; ports?: readonly PortSpec[]; outline?: Outline;
+    id: string; members: readonly string[]; inset: ClusterInset; minWidth?: number; reorders?: boolean; ports?: readonly PortSpec[]; outline?: Outline; labeled?: boolean;
   }[] = [];
   const routed = new Set<string>();
   const wanting = new Map<string, { id: string; at: DiagramLabel['at']; room: EdgeLabelRoom; hidden?: boolean; locked?: boolean }[]>();
@@ -245,7 +250,7 @@ export function buildGraph<TPose>(
       // A locked participant stays where it is, so a layout plans around it as around a pin.
       pinned: trait.pinned === true || locked === true,
       ...(trait.ports !== undefined ? { ports: portsAt(trait, trait.ports, bounds) } : {}),
-      ...(trait.outline !== undefined ? { outline: trait.outline } : {}),
+      ...drawnOutlineOf(trait),
       ...(trait.margin !== undefined ? { margin: trait.margin } : {}),
     };
     nodes.push(entry);
@@ -267,6 +272,7 @@ export function buildGraph<TPose>(
       ...(declared.get(g.id)!.reorders === true ? { ordered: g.direct } : {}),
       ...(declared.get(g.id)!.ports !== undefined ? { ports: declared.get(g.id)!.ports } : {}),
       ...(declared.get(g.id)!.outline !== undefined ? { outline: declared.get(g.id)!.outline } : {}),
+      ...(declared.get(g.id)!.labeled === true ? { labeled: true } : {}),
     };
   });
   const known = (id: string) => byId.has(id) || live.some((g) => g.id === id);
@@ -280,8 +286,8 @@ export function buildGraph<TPose>(
 }
 
 /** A cluster box's own ports and outline, which its edges are drawn to. */
-function boxPortsOf(trait: DiagramNode): { ports?: readonly PortSpec[]; outline?: Outline } {
-  return { ...(trait.ports !== undefined ? { ports: trait.ports } : {}), ...(trait.outline !== undefined ? { outline: trait.outline } : {}) };
+function boxPortsOf(trait: DiagramNode): { ports?: readonly PortSpec[]; outline?: Outline; labeled?: boolean } {
+  return { ...(trait.ports !== undefined ? { ports: trait.ports } : {}), ...drawnOutlineOf(trait) };
 }
 
 /** For each node inside a boxed container or a pool, the outermost one holding

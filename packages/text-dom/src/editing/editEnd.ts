@@ -3,7 +3,7 @@ import { useCallback, useRef } from 'react';
 import type { TextStyle } from '@weasel-js/text';
 import type { CarriedEdit } from './overlayCarry';
 import { saversFor, writeEdit, type EditDraft } from '../textEntry/overlayDraft';
-import type { UseTextEditOptions } from '../textEditTypes';
+import type { TextEditEnd, UseTextEditOptions } from '../textEditTypes';
 
 /** What ending an edit reads, takes and reports, as `useTextEdit` holds it. */
 export interface EditEndHost {
@@ -17,7 +17,7 @@ export interface EditEndHost {
   readonly takeCarry: (id: string | null, session: number, hasContainer: boolean) => CarriedEdit | null;
   readonly putCarry: (carried: CarriedEdit | null) => void;
   readonly holdNodeStyle: (style: TextStyle | null) => void;
-  readonly setEditingId: (id: string | null) => void;
+  readonly setEditingId: (id: string | null, how?: TextEditEnd) => void;
 }
 
 /**
@@ -35,7 +35,7 @@ export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit:
   const cancelEdit = useCallback(() => {
     draftRef.current = null;
     takeCarry(null, 0, true);
-    setEditingId(null);
+    setEditingId(null, 'cancel');
   }, [draftRef, setEditingId, takeCarry]);
 
   const writing = useRef<number | null>(null);

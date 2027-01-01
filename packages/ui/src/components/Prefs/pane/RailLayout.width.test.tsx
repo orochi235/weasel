@@ -14,6 +14,18 @@ const width = (): string => (screen.getByRole('separator', { name: 'Resize secti
   .style.getPropertyValue('--wzl-prefs-rail-width');
 
 describe('a resizable rail', () => {
+  it.each([[90, 'ArrowRight', 91], [400, 'ArrowLeft', 399]] as const)(
+    'steps from a supplied width of %d', (initial, key, next) => {
+      const onRailWidthChange = vi.fn();
+      render(<PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={initial}
+        onRailWidthChange={onRailWidthChange} onChange={() => {}} />);
+      const handle = screen.getByRole('separator', { name: 'Resize sections' });
+      expect(handle).toHaveAttribute('aria-valuenow', String(initial));
+      fireEvent.keyDown(handle, { key });
+      expect(onRailWidthChange).toHaveBeenCalledWith(next);
+    },
+  );
+
   it('starts at the width its owner kept, and hands each settled drag back to keep', () => {
     const onRailWidthChange = vi.fn();
     render(<PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={300} onRailWidthChange={onRailWidthChange} onChange={() => {}} />);
@@ -35,8 +47,8 @@ describe('a resizable rail', () => {
     const onRailWidthChange = vi.fn();
     render(<PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={500} onRailWidthChange={onRailWidthChange} onChange={() => {}} />);
     const handle = screen.getByRole('separator', { name: 'Resize sections' });
-    expect(handle).toHaveAttribute('aria-valuenow', '360');
-    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 360 });
+    expect(handle).toHaveAttribute('aria-valuenow', '500');
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 500 });
     fireEvent.pointerMove(document, { pointerId: 1, clientX: 300 });
     expect(width()).toBe('300px');
     fireEvent.keyDown(document, { key: 'Escape' });

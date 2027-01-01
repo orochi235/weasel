@@ -100,6 +100,22 @@ export interface TextEditClipRect {
   clipPath?: string;
 }
 
+/** Everything an open edit holds, as `UseTextEditOptions.onContent` reads it and `UseTextEditReturn.writeContent` puts
+ *  it back. */
+export interface TextEditContent {
+  /** The text in styled runs, without the caret holder. */
+  runs: StyledRun[];
+  selection: TextEditSelection;
+  /** The node-wide style the edit has rewritten, or `null` for none. */
+  style: TextStyle | null;
+  /** Whether the overlay ends in a caret holder: the extra line break a browser keeps so that the caret can stand on an
+   *  empty last line. */
+  holder?: boolean;
+}
+
+/** How an edit ended: written to the node, or dropped. */
+export type TextEditEnd = 'commit' | 'cancel';
+
 /** What one edit session changed, as `UseTextEditOptions.onChange` receives it. */
 export interface TextEditCommit {
   text: string;
@@ -169,6 +185,13 @@ export interface TextEditOptionsBase {
    */
   onInput?: (id: string, draft: TextEditDraft) => void;
   /**
+   * Called as an edit's overlay is shown, and after each change to what it
+   * holds, whatever made it: a key, an input method, a paste, a styling, an
+   * undo. `read` answers the whole of it, at the cost of a walk over the text.
+   * For a recorder, which {@link UseTextEditReturn.writeContent} plays back.
+   */
+  onContent?: (id: string, read: () => TextEditContent) => void;
+  /**
    * Optional: read the current rich-text runs for `id`. When provided AND
    * returns a non-empty array, the overlay renders the runs as styled
    * `<span data-run>` elements; otherwise the overlay is seeded with plain
@@ -216,9 +239,11 @@ export interface TextEditOptionsBase {
   /**
    * Called as the edit of `id` closes, however it does: a commit, a cancel,
    * a click away, or another edit opening over it, which commits it. A commit
-   * has been written by then. Not called when the hook unmounts with an edit open.
+   * has been written by then. `how` is `'cancel'` only for an edit dropped; one
+   * committed with nothing changed is a `'commit'`. Not called when the hook
+   * unmounts with an edit open.
    */
-  onEnd?: (id: string) => void;
+  onEnd?: (id: string, how: TextEditEnd) => void;
   /**
    * How long, in ms, an edit opening waits for the overlay's face before
    * showing the text in the fallback. Defaults to {@link TEXT_EDIT_FONT_HOLD}.
@@ -281,6 +306,9 @@ export interface UseTextEditReturn {
    *  the node's style as it found them, or changes only what no writer given
    *  saves, writes nothing. */
   commitEdit: () => void;
+  /** Make the open edit hold `content`, as one step of its undo, as if it had been typed. Answers false, having done
+   *  nothing, while no edit is open or its overlay is not mounted yet. */
+  writeContent: (content: TextEditContent) => boolean;
   isEditing: (id: string) => boolean;
   /**
    * The node-wide style this edit has rewritten and not yet written back, or
