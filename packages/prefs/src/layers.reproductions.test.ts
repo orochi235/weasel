@@ -2,10 +2,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createMemoryAdapter, type StorageChange, type SyncStorageAdapter } from '@weasel-js/storage';
+import { createMemoryAdapter, createRecordCache, type StorageChange, type SyncStorageAdapter } from '@weasel-js/storage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPrefsSync, pref, type PrefChange, type PrefGroup, prefLeafAt, type PrefLayer, prefStoredReset } from './index';
 import { prefsFile } from './node';
+import { migratedView } from './readOnlyCaches';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -315,4 +316,38 @@ describe('gates', () => {
     writeFileSync(path, '{ "max": 25 }');
     await until(() => expect([drain.get('max'), store.get('max'), store.get('need')]).toEqual([25, 25, 1]));
   });
+});
+
+it('preserves records with an invalid version in a read-only migration', async () => {
+  const raw = createRecordCache({ storage: createMemoryAdapter(), prefix: '', initial: [['$version', null], ['limit', 4]] });
+  const migration = vi.fn();
+  const view = migratedView(raw, [migration]);
+  expect(view.get('limit')).toBe(4);
+  expect(migration).not.toHaveBeenCalled();
+  await view.close();
+  await raw.close();
+});
+
+it('delivers changes held by a migrated view when its cache sends an empty notice', async () => {
+  const raw = createRecordCache({ storage: createMemoryAdapter(), prefix: '', initial: [] });
+  const view = migratedView(raw, []);
+  const listener = vi.fn();
+  view.subscribe(listener);
+  raw.seed([['limit', 4]]);
+  raw.seed([], 'remote');
+  expect(listener).toHaveBeenCalledWith([{ name: 'limit', value: 4, origin: 'remote' }], undefined);
+  await view.close();
+  await raw.close();
+});
+
+it('refreshes layered reads after an override list is replaced', () => {
+  const scope = { selector: 'mode', overrides: { dark: 8 } };
+  const schema = pref.group('Editor', {
+    mode: pref.enum('Mode', 'dark', ['dark', 'light']),
+    gap: pref.number('Gap', 0, { scopes: [scope] }),
+  });
+  const { store } = open(schema, [{ name: 'local', values: {} }, { name: 'shared', values: {} }]);
+  expect(store.get('gap')).toBe(8);
+  scope.overrides = { dark: 12 };
+  expect([store.get('gap'), store.values().gap, store.get('gap', { at: { mode: 'dark' } })]).toEqual([12, 12, 12]);
 });

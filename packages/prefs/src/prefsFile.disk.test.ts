@@ -1,5 +1,5 @@
 /** What `prefsFile` asks of the disk, and what happens between its reading a file and replacing it. */
-import { existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, readFileSync, renameSync, rmSync, symlinkSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StorageChange } from '@weasel-js/storage';
 import { sweepLeft } from './prefsFileDisk';
@@ -198,4 +198,19 @@ it('keeps a save that replaces the file during its final reread', async () => {
     };
   }, () => file.open({ watch: false }).set('c', 3));
   expect(file.json()).toEqual({ a: 1, b: 2, c: 3 });
+});
+
+it('retries a write when its settings link is retargeted during preparation', async () => {
+  file = tempFile();
+  const old = `${file.path}.old`;
+  const next = `${file.path}.next`;
+  writeFileSync(old, '{"old":1}');
+  writeFileSync(next, '{"next":1}');
+  symlinkSync(old, file.path);
+  await partway(() => {
+    symlinkSync(next, `${file.path}.link`);
+    renameSync(`${file.path}.link`, file.path);
+  }, () => file.open({ watch: false }).set('c', 3));
+  expect(JSON.parse(readFileSync(old, 'utf8'))).toEqual({ old: 1 });
+  expect(file.json()).toEqual({ next: 1, c: 3 });
 });
