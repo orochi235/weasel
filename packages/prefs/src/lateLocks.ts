@@ -1,4 +1,4 @@
-import type { RecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache } from '@weasel-js/storage';
 import { LOCKS_RECORD } from '@weasel-js/prefs-schema';
 import { locksIn } from './layers';
 import { migratedRecords, type PrefsMigration } from './migrated';
@@ -11,7 +11,7 @@ export const unlockedIn = (record: unknown): Iterable<string> => unlockedBy.get(
 
 /** Apply the session's lock edits to the migrated records when the first read lands. */
 export function storeLateLocks(
-  cache: Pick<RecordCache, 'get' | 'edit'>,
+  cache: Pick<OwnedRecordCache, 'get' | 'edit'>,
   locks: readonly string[],
   unlocked: readonly string[],
   version: number,

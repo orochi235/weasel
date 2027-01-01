@@ -171,9 +171,6 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
       const now = current();
       const was = announced;
       const isPending = pendingIn(now);
-    const hasLocks = !isReplaced && named.has(LOCKS_RECORD);
-    const lockMoved = (path: string): boolean => hasLocks && beforeRead.holdings.get(path)?.lock !== afterRead.holdings.get(path)?.lock;
-    const isNamed = (path: string): boolean => named.has(path) || lockMoved(path);
       const pending = new Set(paths.filter(isPending));
       // A write whose notice is still to come is left for that to tell of, so only the parents are new here.
       const { reading, changed } = refold(was);

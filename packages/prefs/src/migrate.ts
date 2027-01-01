@@ -1,5 +1,5 @@
 import type { OwnedRecordCache } from '@weasel-js/storage';
-import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
+import { VERSION_RECORD } from '@weasel-js/prefs-schema';
 import { findRecords, isVersion, migrateFound, type PrefsMigration } from './migrated';
 
 export type { PrefsMigration };

@@ -194,7 +194,7 @@ it('reads stable empty values for nested and action-only groups', () => {
     children: {
       help: { name: 'Help', children: {
         empty: { name: 'Empty', children: {} },
-        run: { name: 'Run', children: { action: { kind: 'action', name: 'Run', description: '', action: 'test.run' } } },
+        run: { name: 'Run', children: { action: { kind: 'action', name: 'Run', description: '', default: undefined, action: 'test.run' } } },
       } },
     },
   } satisfies PrefGroup, { storage: createMemoryAdapter(), prefix: '' });
