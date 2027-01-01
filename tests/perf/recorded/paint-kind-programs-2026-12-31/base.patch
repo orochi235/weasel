@@ -1,0 +1,1443 @@
+diff --git a/packages/core/src/barrel/renderer.ts b/packages/core/src/barrel/renderer.ts
+index 0702aa8a6e..7a69aa3e96 100644
+--- a/packages/core/src/barrel/renderer.ts
++++ b/packages/core/src/barrel/renderer.ts
+@@ -233,7 +233,7 @@ export type {
+ export type { InterpolatorFactory } from '@weasel-js/animator';
+ export type { Platform } from '@weasel-js/gestures';
+ export type { EnterModeArgs, ModeMachine } from '@weasel-js/modes';
+-export type { OwnedExtensionRegistry, PushOptions, ReflectableOptions } from '@weasel-js/registry';
++export type { PushOptions, ReflectableOptions } from '@weasel-js/registry';
+ export type { DeviceScale, ProgramLookup } from '@weasel-js/renderer';
+ export type { CaptureThresholds, ContributionRoles } from '@weasel-js/routing';
+ 
+diff --git a/packages/core/src/canvas/backend/canvasBackend.ts b/packages/core/src/canvas/backend/canvasBackend.ts
+index 804c7fe70e..f081506609 100644
+--- a/packages/core/src/canvas/backend/canvasBackend.ts
++++ b/packages/core/src/canvas/backend/canvasBackend.ts
+@@ -2,7 +2,7 @@
+  * Which GPU API a canvas paints with. A canvas holds one kind of context for
+  * its whole life, so the choice is made once, when its first renderer is built.
+  */
+-import { programSourceRegistry, requestRendererDevice, type RendererBackend } from '@weasel-js/renderer';
++import { paintDrawKindRegistry, programSourceRegistry, requestRendererDevice, type RendererBackend } from '@weasel-js/renderer';
+ import { after, createEmitter } from '@weasel-js/registry';
+ 
+ /**
+@@ -77,9 +77,10 @@ export function canvasPaintsWith(canvas: HTMLCanvasElement): RendererBackend | u
+   return CHOSEN.get(canvas);
+ }
+ 
+-/** Whether every program registered so far carries WGSL. */
++/** Whether every program registered so far carries WGSL, the ones paint kinds declare included. */
+ export function everyProgramHasWgsl(): boolean {
+-  return programSourceRegistry.entries().every((e) => e.value.wgsl !== undefined);
++  return programSourceRegistry.entries().every((e) => e.value.wgsl !== undefined)
++    && paintDrawKindRegistry.entries().every((e) => Object.values(e.value.programs ?? {}).every((p) => p.wgsl !== undefined));
+ }
+ 
+ /** What `canvas` paints with when it asks for `asked`. */
+diff --git a/packages/core/src/canvas/frame/lateContent.ts b/packages/core/src/canvas/frame/lateContent.ts
+index 87d44d06d6..b3b6b38e5c 100644
+--- a/packages/core/src/canvas/frame/lateContent.ts
++++ b/packages/core/src/canvas/frame/lateContent.ts
+@@ -1,19 +1,19 @@
+ import { subscribeGlyphReady } from '@weasel-js/font';
+-import { subscribeImageReady, subscribeTileReady } from '@weasel-js/renderer';
++import { paintDrawKindRegistry, subscribeImageReady, subscribeTileReady } from '@weasel-js/renderer';
+ import { paintKindRegistry } from '@weasel-js/paint-kinds';
+ import { subscribeNodeShapes } from '../shapeTrait/NodeShape';
+ 
+ /**
+  * Run `fn` whenever something a paint could not draw becomes drawable: an image
+  * finishes decoding, a refused pattern tile rasterizes, a deferred glyph bake or font load lands, a paint kind
+- * registers late, or the node shape set changes. Each of these drew nothing (or
++ * or its draw half registers late or is overridden, or the node shape set changes. Each of these drew nothing (or
+  * a placeholder, or the old painter) on the frame that asked for it and says
+  * nothing further unless something is listening. Returns an unsubscribe.
+  */
+ export function subscribeLateContent(fn: () => void): () => void {
+   const offs = [
+     subscribeImageReady(fn), subscribeTileReady(fn), subscribeGlyphReady(fn), paintKindRegistry.subscribe(fn),
+-    subscribeNodeShapes(fn),
++    paintDrawKindRegistry.subscribe(fn), subscribeNodeShapes(fn),
+   ];
+   return () => { for (const off of offs) off(); };
+ }
+diff --git a/packages/core/src/canvas/headless/renderSceneToPixels.ts b/packages/core/src/canvas/headless/renderSceneToPixels.ts
+index 7782f9a0e6..0bdc913133 100644
+--- a/packages/core/src/canvas/headless/renderSceneToPixels.ts
++++ b/packages/core/src/canvas/headless/renderSceneToPixels.ts
+@@ -23,7 +23,7 @@
+  *   curve tessellation runs at an output-scale tolerance (`flattenTolerancePx`, default 0.25
+  *   output px).
+  */
+-import { getProgramSource, readWebGlRgba, WeaselRenderer } from '@weasel-js/renderer';
++import { getProgramSource, paintDrawKindRegistry, readWebGlRgba, WeaselRenderer } from '@weasel-js/renderer';
+ import { registerShaders } from '../backend/registerShaders';
+ import { mat3, viewToMat3 } from '@weasel-js/geom';
+ import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
+@@ -227,12 +227,16 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
+   }
+   const target = rasterTarget(options);
+   const report = options.report;
+-  const onProgramUnavailable = report && ((id: string) => report({
+-    kind: 'shader', subject: id,
+-    message: getProgramSource(id)?.glsl
+-      ? `the shader program "${id}" failed to compile; what it draws is left out`
+-      : `the shader program "${id}" has no GLSL source; what it draws is left out`,
+-  }));
++  const onProgramUnavailable = report && ((id: string, paintKind?: string) => {
++    const source = paintKind === undefined ? getProgramSource(id) : paintDrawKindRegistry.get(paintKind)?.programs?.[id];
++    const name = paintKind === undefined ? `"${id}"` : `"${id}" of paint kind "${paintKind}"`;
++    report({
++      kind: 'shader', subject: id,
++      message: source?.glsl
++        ? `the shader program ${name} failed to compile; what it draws is left out`
++        : `the shader program ${name} has no GLSL source; what it draws is left out`,
++    });
++  });
+   let renderer: WeaselRenderer | null = null;
+   let disposed = false;
+ 
+diff --git a/packages/registry/src/extensions/extensionRegistry.ts b/packages/registry/src/extensions/extensionRegistry.ts
+index 20cd7c7038..0bd9c28644 100644
+--- a/packages/registry/src/extensions/extensionRegistry.ts
++++ b/packages/registry/src/extensions/extensionRegistry.ts
+@@ -150,24 +150,6 @@ function earlier(a: number | undefined, b: number | undefined): number | undefin
+   return a === undefined ? b : b === undefined ? a : Math.min(a, b);
+ }
+ 
+-function createReleases(end: (id: string, holding: Holding) => void) {
+-  const holdings = new WeakMap<() => void, Holding>();
+-  return {
+-    create(id: string, holding: Holding): () => void {
+-      const release = () => {
+-        if (!holdings.delete(release)) return;
+-        end(id, holding);
+-      };
+-      holdings.set(release, holding);
+-      return release;
+-    },
+-    hasOther(holding: Holding, owners: readonly (() => void)[]): boolean {
+-      const owned = new Set(owners.filter((release) => holdings.get(release) === holding));
+-      return holding.count > owned.size;
+-    },
+-  };
+-}
+-
+ /** What a registry answers for an id: its hold through the parent first, then its own, then the parent's. */
+ function createAnswers<V>(
+   own: Own<V>, parent: Reflection<V> | null, leans: Leans<V> | null, parentOrder: Pick<Internals, 'orderOf'> | undefined,
+@@ -196,15 +178,9 @@ function createAnswers<V>(
+   return { get, holdingOf, orderOf };
+ }
+ 
+-/** The registry {@link createExtensionRegistry} makes, which also tells its owner who else holds an id. */
+-export interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
+-  /** Whether a local registration has a live hold outside the supplied disposers. */
+-  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
+-}
+-
+ /** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
+  *  shared by hosts that should not. */
+-export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): OwnedExtensionRegistry<V> {
++export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): ExtensionRegistry<V> {
+   const { kind } = options;
+   const parent = options.parent ?? null;
+   const same = options.same ?? Object.is;
+@@ -239,7 +215,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
+   };
+ 
+   const entries = createEntryReader({ store, parent, leans, getVersion, refreshOrder, orderOf: parentOrder ? orderOf : undefined });
+-  const releases = createReleases((id, holding) => {
++  const end = (id: string, holding: Holding): void => {
+     const leaning = leans?.get(id)?.holding === holding;
+     const owning = own.holding(id) === holding;
+     if ((!leaning && !owning) || --holding.count > 0) return;
+@@ -253,9 +229,17 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
+       if (owning) own.release(id);
+       wrote(id);
+     });
+-  });
++  };
++  const releaseOf = (id: string, holding: Holding) => {
++    let done = false;
++    return (): void => {
++      if (done) return;
++      done = true;
++      end(id, holding);
++    };
++  };
+ 
+-  const registry: OwnedExtensionRegistry<V> = {
++  const registry: ExtensionRegistry<V> = {
+     name: kind,
+     parent,
+     own: parent && leans
+@@ -266,11 +250,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
+     entries,
+     subscribe,
+     getVersion,
+-    hasOtherHolders(id, owners) {
+-      const holding = holdingOf(id);
+-      if (!holding) return get(id) !== undefined;
+-      return releases.hasOther(holding, owners);
+-    },
+     register(id, value, opts = {}) {
+       if (value === undefined) throw new TypeError(`${kind} "${id}" cannot be registered as undefined, which reads as no registration`);
+       const have = get(id);
+@@ -278,7 +257,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
+         const holding = holdingOf(id);
+         if (holding) {
+           holding.count++;
+-          return releases.create(id, holding);
++          return releaseOf(id, holding);
+         }
+         refreshOrder();
+         const lean: Lean<V> = { holding: { count: 1 }, value: have, source: opts.source, order: earlier(leans!.get(id) ? undefined : own.placeOf(id), orderOf(id)) ?? nextOrder++ };
+@@ -286,7 +265,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
+           leans!.settle(id);
+           leans!.add(id, lean);
+         });
+-        return releases.create(id, lean.holding);
++        return releaseOf(id, lean.holding);
+       }
+       if (have !== undefined && !opts.replace) throw new ExtensionConflictError(kind, id);
+       refreshOrder();
+@@ -299,7 +278,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
+         own.put(id, next, value, opts.source, place);
+         wrote(id);
+       });
+-      return releases.create(id, next);
++      return releaseOf(id, next);
+     },
+     clear() {
+       const version = store.getVersion();
+diff --git a/packages/registry/src/index.ts b/packages/registry/src/index.ts
+index e93fd1606a..7593cb4655 100644
+--- a/packages/registry/src/index.ts
++++ b/packages/registry/src/index.ts
+@@ -1,6 +1,6 @@
+ export { createReflectable, createValuesReader } from './extensions/reflectable';
+ export { createExtensionRegistry, ExtensionConflictError } from './extensions/extensionRegistry';
+-export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions, OwnedExtensionRegistry } from './extensions/extensionRegistry';
++export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions } from './extensions/extensionRegistry';
+ export { createEmitter, createKeyedEmitter, type Emitter, type KeyedEmitter } from './signals/emitter';
+ export { createChangeBatch, type ChangeBatch, type ChangeBatchOptions } from './signals/changeBatch';
+ export { createValueStore, type ValueStore } from './signals/valueStore';
+diff --git a/packages/renderer/src/WeaselRenderer.ts b/packages/renderer/src/WeaselRenderer.ts
+index 0df9344888..01654252a0 100644
+--- a/packages/renderer/src/WeaselRenderer.ts
++++ b/packages/renderer/src/WeaselRenderer.ts
+@@ -17,6 +17,8 @@ import { readPixels, readPixelsSync } from './readPixels';
+ import { createIdComposite } from './draw/idComposite';
+ import type { ShaderProgramHandle } from './shaders/registerProgram';
+ import { CustomPrograms, type FramePrograms } from './shaders/CustomPrograms';
++import { bindablePrograms, type ProgramKey } from './shaders/kindPrograms';
++import { paintDrawKindRegistry } from './paintKinds';
+ import { EffectTargets } from './effects/EffectTargets';
+ import { RetainedSurfaces } from './retain/RetainedSurfaces';
+ import { TileTextures } from './retain/TileTextures';
+@@ -170,6 +172,20 @@ export class WeaselRenderer {
+     await this.programs.settled(handle.id);
+   }
+ 
++  /**
++   * Compile every program the paint kind `kind` draws with, those in its `programs` and those its `registeredPrograms`
++   * lists, resolving and rejecting as {@link registerProgramAsync} does. Optional, as `registerProgram` is. Rejects for a
++   * kind that is not registered: await `warmPaintKinds` first for one that loads on first use.
++   */
++  async registerPaintKindPrograms(kind: string): Promise<void> {
++    if (this.disposed) return;
++    const entry = paintDrawKindRegistry.get(kind);
++    if (!entry) throw new Error(`WeaselRenderer.registerPaintKindPrograms: paint kind "${kind}" is not registered.`);
++    const keys = bindablePrograms(entry);
++    for (const key of keys) this.programs.register(key);
++    await Promise.all(keys.map((key) => this.programs.settled(key)));
++  }
++
+   private deviceRect(): Rect {
+     return deviceRectFor(this.target, this.widthCss, this.heightCss, this.dpr);
+   }
+@@ -294,12 +310,12 @@ export class WeaselRenderer {
+       ctx.projection = windowProjection(canvas.window, deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss));
+     }
+     const onProgramUnavailable = opts?.onProgramUnavailable;
+-    const failed = onProgramUnavailable ? new Set<string>() : undefined;
++    const failed = onProgramUnavailable ? new Set<ProgramKey>() : undefined;
+     if (failed) {
+       const ensure = ctx.ensureProgram!;
+-      ctx.ensureProgram = (id) => {
+-        const program = ensure(id);
+-        if (!program) failed.add(id);
++      ctx.ensureProgram = (key) => {
++        const program = ensure(key);
++        if (!program) failed.add(key);
+         return program;
+       };
+     }
+@@ -320,7 +336,12 @@ export class WeaselRenderer {
+         declined: retained.declined, bytes: retained.bytes,
+       },
+     };
+-    if (failed && onProgramUnavailable) for (const id of failed) onProgramUnavailable(id);
++    if (failed && onProgramUnavailable) {
++      for (const key of failed) {
++        if (typeof key === 'string') onProgramUnavailable(key);
++        else onProgramUnavailable(key.id, key.kind);
++      }
++    }
+   }
+ 
+   /**
+@@ -407,7 +428,7 @@ export class WeaselRenderer {
+     const device = this.deviceRect();
+     return this.res.drawContext({
+       ...programs,
+-      ensureProgram: (id) => (this.disposed ? null : programs.ensureProgram(id)),
++      ensureProgram: (key) => (this.disposed ? null : programs.ensureProgram(key)),
+       state: this.groupState,
+       widthCss: this.widthCss,
+       heightCss: this.heightCss,
+diff --git a/packages/renderer/src/draw/drawContext.ts b/packages/renderer/src/draw/drawContext.ts
+index 319edb796f..dd7c7743c8 100644
+--- a/packages/renderer/src/draw/drawContext.ts
++++ b/packages/renderer/src/draw/drawContext.ts
+@@ -20,16 +20,17 @@ import type { FlattenTolerance } from './flattenTolerance';
+ import type { IdFrame } from './idFrame';
+ import type { TextLayers } from './textLayer';
+ import type { GpuBuffer, GpuDevice, GpuPassDesc, GpuTexture } from '../gpu/types';
+-import type { ProgramLookup } from '../paintedBounds';
++import type { ProgramKey } from '../shaders/kindPrograms';
++import type { ProgramSourceLookup } from '../shaders/programSources';
+ 
+ /** The custom programs a renderer draws with. Each member is absent without a renderer behind the caller. */
+ export interface DrawnPrograms {
+-  /** The source behind the program drawn for an id, which trails the registered one while a new source compiles. */
+-  drawnProgramSource?: ProgramLookup;
++  /** The source behind the program drawn for a key, which trails the registered one while a new source compiles. */
++  drawnProgramSource?: ProgramSourceLookup;
+   /** Moves whenever `drawnProgramSource` may answer differently. */
+   drawnProgramEpoch?: number;
+-  /** The program registered under `id`, compiled on first use; null where there is none. */
+-  ensureProgram?(id: string): ShaderProgram | null;
++  /** The program `key` names, compiled on first use; null where there is none. */
++  ensureProgram?(key: ProgramKey): ShaderProgram | null;
+ }
+ 
+ export interface DrawContext extends DrawnPrograms {
+@@ -51,7 +52,7 @@ export interface DrawContext extends DrawnPrograms {
+   textureCache: GLTextureCache;
+   imageCache: GLImageCache;
+   gradRamps: GradientRampAtlas;
+-  programRegistry: Map<string, ShaderProgram>;
++  programRegistry: Map<ProgramKey, ShaderProgram>;
+   /** The program atlas glyphs under a texture paint draw with, compiled on
+    *  first use. Absent without a renderer behind the context, and then such
+    *  glyphs draw nothing. */
+diff --git a/packages/renderer/src/draw/groupEffects.ts b/packages/renderer/src/draw/groupEffects.ts
+index 1053487c24..25829a3870 100644
+--- a/packages/renderer/src/draw/groupEffects.ts
++++ b/packages/renderer/src/draw/groupEffects.ts
+@@ -1,4 +1,5 @@
+-import { holdsRawFragShader, type ProgramLookup } from '../paintedBounds';
++import { holdsRawFragShader } from '../paintedBounds';
++import type { ProgramSourceLookup } from '../shaders/programSources';
+ import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
+ import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
+ import { compositeProgramId } from '../effects/composite';
+@@ -42,7 +43,7 @@ const SIDE_STEP = 64;
+  */
+ export function effectsWindow(
+   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
+-  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup, programEpoch = 0,
++  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramSourceLookup, programEpoch = 0,
+ ): Rect | null {
+   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
+   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
+diff --git a/packages/renderer/src/draw/paintBind.ts b/packages/renderer/src/draw/paintBind.ts
+index 92a32d4fcf..dd10156ee8 100644
+--- a/packages/renderer/src/draw/paintBind.ts
++++ b/packages/renderer/src/draw/paintBind.ts
+@@ -1,11 +1,12 @@
+ import type { Paint, TexturePaint } from '@weasel-js/paint';
+ import {
+-  getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintBinding, type PaintDrawKind, type PaintResources,
++  getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintDrawKind, type PaintResources,
+ } from '../paintKinds';
+ import type { GpuDevice } from '../gpu/types';
+ import { resetOmittedUniforms, setUniforms } from './customShader';
+ import { createPaintResources } from '../paintResources';
+ import { getTexture, isOwnedTextureId } from '../textures/registerTexture';
++import { declaredPrograms, programName, type ProgramKey } from '../shaders/kindPrograms';
+ import type { ShaderProgram } from '../shaders/ShaderProgram';
+ import { mat3, type GlMat3 } from '@weasel-js/geom';
+ import { patternTileSpace } from '../math/patternSpace';
+@@ -15,7 +16,7 @@ import { isIdentityColorMatrix } from './foldColor';
+ import { gradientSpaceInverse, spaceInverseAbout, spaceToDevice } from './gradient';
+ import { noteTileDrawnAt, tileExtent } from './patternBatch';
+ import { uploadTexture } from './uploadTexture';
+-import { createPart, getOwn, isDev } from '@weasel-js/registry';
++import { createPart, isDev } from '@weasel-js/registry';
+ import { warnOnce } from '../warnOnce';
+ import { setKitColor } from '../shaders/kitColor';
+ import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
+@@ -63,48 +64,49 @@ export function bindPaintKind(
+   origin?: Parameters<typeof setFragmentOrigin>[2],
+ ): ShaderProgram | null {
+   const kind = paintDrawKind(fill.kind);
+-  const binding = kind ? bindDeclared(kind, paintBindContext(ctx), fill) : null;
+-  if (!binding) return null;
+-  const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
++  const binding = kind?.bind?.(paintBindContext(ctx), fill) ?? null;
++  if (!kind || !binding) return null;
++  const key = declaredKey(kind, binding.program);
++  if (key === null) return null;
++  const prog = ctx.ensureProgram?.(key) ?? ctx.programRegistry.get(key) ?? null;
+   if (!prog) return null;
+   resetOmittedUniforms(ctx, prog, binding.uniforms, 'paint');
+   setProjAndModel(ctx, prog, model, proj);
+   setFragmentOrigin(ctx, prog, origin);
+   // The kind maps its own colors: the wrap its program has as a shader command stays at identity.
+   setKitColor(prog, 1, IDENTITY_COLOR_MATRIX);
+-  bindKindColorMatrix(ctx, prog, binding.program);
++  bindKindColorMatrix(ctx, prog, key);
+   if (binding.uniforms) setUniforms(ctx, prog, binding.program, binding.uniforms, false);
+   return prog;
+ }
+ 
+ /**
+- * `kind`'s binding for `fill`, or `null` where it declines or names a program in neither its `programs` nor its
+- * `registeredPrograms`: what the renderer judges a paint by before `bind` runs (whether it reads its fragment position
+- * raw) is read from those, so an undeclared program would draw misplaced. Development warns once for each.
++ * The program `kind` names `id`: its own where `programs` declares one, else the registered one where
++ * `registeredPrograms` lists it, else `null`. What the renderer judges a paint by before `bind` runs (whether it reads
++ * its fragment position raw) is read from those, so an undeclared program would draw misplaced. Development warns once
++ * for each.
+  */
+-function bindDeclared(kind: PaintDrawKind, ctx: PaintBindContext, fill: Paint): PaintBinding | null {
+-  const binding = kind.bind?.(ctx, fill) ?? null;
+-  if (!binding || declaresProgram(kind, binding.program)) return binding;
++function declaredKey(kind: PaintDrawKind, id: string): ProgramKey | null {
++  const own = declaredPrograms(kind).get(id);
++  if (own) return own.key;
++  if (kind.registeredPrograms?.includes(id)) return id;
+   if (isDev()) {
+-    warnOnce(`paint-kind-undeclared-program:${kind.id}:${binding.program}`,
+-      `weasel: paint kind "${kind.id}" bound program "${binding.program}", which neither its programs nor its `
++    warnOnce(`paint-kind-undeclared-program:${kind.id}:${id}`,
++      `weasel: paint kind "${kind.id}" bound program "${id}", which neither its programs nor its `
+       + 'registeredPrograms declare, so the paint draws nothing; declare the program in programs, or list its id in '
+       + 'registeredPrograms.');
+   }
+   return null;
+ }
+ 
+-function declaresProgram(kind: PaintDrawKind, program: string): boolean {
+-  return getOwn(kind.programs, program) !== undefined || (kind.registeredPrograms?.includes(program) ?? false);
+-}
+-
+-function bindKindColorMatrix(ctx: DrawContext, prog: ShaderProgram, program: string): void {
++function bindKindColorMatrix(ctx: DrawContext, prog: ShaderProgram, key: ProgramKey): void {
+   if (prog.has('u_colorMatrix')) {
+     setColorMatrixUniforms(ctx, prog);
+     return;
+   }
+   if (isDev() && !isIdentityColorMatrix(ctx.state.colorMatrix)) {
+-    warnOnce(`paint-kind-color-matrix:${program}`, `weasel: program "${program}" declares no u_colorMatrix, so a `
++    const name = programName(key);
++    warnOnce(`paint-kind-color-matrix:${name}`, `weasel: program ${name} declares no u_colorMatrix, so a `
+       + "group's color matrix does not reach the paint it draws; declare u_colorMatrix (mat4) and u_colorBias (vec4) "
+       + 'and apply them as clamp(u_colorMatrix * color + u_colorBias, 0.0, 1.0).');
+   }
+diff --git a/packages/renderer/src/index.ts b/packages/renderer/src/index.ts
+index 83e30e5374..8d69a5db60 100644
+--- a/packages/renderer/src/index.ts
++++ b/packages/renderer/src/index.ts
+@@ -156,5 +156,7 @@ export type { DeviceScale } from './deviceScale';
+ export { canBakeTiles } from './retain/bakeTile';
+ export { canDrawTileOverlay } from './draw';
+ export type { DrawnPrograms } from './draw/drawContext';
++export type { KindProgram, ProgramKey } from './shaders/kindPrograms';
++export type { ProgramSourceLookup } from './shaders/programSources';
+ 
+ export { readRgba as readWebGlRgba } from './gpu/webgl/glTargets';
+diff --git a/packages/renderer/src/paintKindTypes.ts b/packages/renderer/src/paintKindTypes.ts
+index 2100ed30ef..9062f896da 100644
+--- a/packages/renderer/src/paintKindTypes.ts
++++ b/packages/renderer/src/paintKindTypes.ts
+@@ -18,7 +18,7 @@ export type PaintUniform = ShaderUniform | PaintTexture;
+  *  uniforms to draw it under, by name. The renderer binds them on whichever
+  *  backend it runs, and sends `u_proj`, `u_model` and `u_origin` itself. */
+ export interface PaintBinding {
+-  /** A program the kind declares: a key of its `programs`, or an id its
++  /** A program the kind declares: a key of its `programs`, else an id its
+    *  `registeredPrograms` lists. The renderer declines a binding naming any
+    *  other, and development warns once. */
+   readonly program: string;
+@@ -137,11 +137,11 @@ export interface PaintDrawSlots {
+    */
+   bind?(ctx: PaintBindContext, fill: Paint): PaintBinding | null;
+   /**
+-   * Shader programs `bind` names, keyed by program id; registering the kind
+-   * registers them. One already holding other source, from a kind of another
+-   * id or from `registerProgram`, throws `ExtensionConflictError`. Declaring them here rather than
+-   * calling `registerProgram` at import keeps a kind loaded by
+-   * {@link registerPaintDrawKindLoader} free of the shader registry.
++   * Shader programs `bind` names, keyed by program id. They belong to this
++   * registration, as they stood when it was made: another kind, an override
++   * of this one, and `registerProgram` may each hold other source under the
++   * same id, and `bind` names the one declared here first. Nothing outside
++   * the kind reaches them: not `getProgramSource`, nor a `shader` command.
+    *
+    * GLSL supplies both stages; its vertex stage reads `a_position` and the
+    * `u_proj`, `u_model`, `u_origin` and `u_worldInv` the renderer and `bind`
+diff --git a/packages/renderer/src/paintKinds.ts b/packages/renderer/src/paintKinds.ts
+index 7fd242b7e1..833bcea7da 100644
+--- a/packages/renderer/src/paintKinds.ts
++++ b/packages/renderer/src/paintKinds.ts
+@@ -7,9 +7,8 @@
+  * this registry for any kind it does not recognize.
+  */
+ 
+-import { createEmitter, createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection, type Registrant } from '@weasel-js/registry';
+-import { authoredPaintWgsl, programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
+-import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
++import { createEmitter, createReflectable, type PushOptions, type Reflection } from '@weasel-js/registry';
++import { readPrograms } from './shaders/kindPrograms';
+ import type { PaintDrawKind } from './paintKindTypes';
+ 
+ export type {
+@@ -21,59 +20,12 @@ const KINDS = createReflectable<PaintDrawKind>({ name: 'draw kinds' });
+ /** Every registered draw kind, with the overrides each displaced. */
+ export const paintDrawKindRegistry: Reflection<PaintDrawKind> = KINDS.reflection;
+ 
+-const PROGRAMS_HELD = new Map<Registrant<PaintDrawKind>, Map<string, () => void>>();
+-
+-/** Register the programs `entry` declares in place of whatever another kind's registration of those ids holds:
+- *  the kind owns them. Throws `ExtensionConflictError` for one a kind of another id declares with other source,
+- *  or one registered outside any kind (`registerProgram`) with other source. */
+-function holdPrograms(registration: Registrant<PaintDrawKind>): void {
+-  const entry = registration.value;
+-  const programs = Object.entries(entry.programs ?? {}).map(([id, declared]) => {
+-    if (!declared.glsl && !declared.wgsl) {
+-      throw new Error(`weasel registerPaintDrawKind: kind "${entry.id}" declares program "${id}" with no source.`);
+-    }
+-    return { id, declared, source: paintProgramSource(declared) };
+-  });
+-  for (const { id, declared, source } of programs) {
+-    for (const { value: held } of PROGRAMS_HELD.keys()) {
+-      const theirs = held.id === entry.id || !held.programs ? undefined : getOwn(held.programs, id);
+-      if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
+-    }
+-    const have = programSourceRegistry.get(id);
+-    if (have && !sameProgramSource(have, source) && programHasOtherHolders(id, programHolds(id))) {
+-      throw new ExtensionConflictError('shader program', id);
+-    }
+-  }
+-  const releases = PROGRAMS_HELD.get(registration) ?? new Map<string, () => void>();
+-  for (const { id, source } of programs) {
+-    const release = programSourceRegistry.register(id, source, { replace: true });
+-    releases.get(id)?.();
+-    releases.set(id, release);
+-  }
+-  if (releases.size > 0) PROGRAMS_HELD.set(registration, releases);
+-}
+-
+-function programHolds(id: string): (() => void)[] {
+-  const holds: (() => void)[] = [];
+-  for (const releases of PROGRAMS_HELD.values()) {
+-    const release = releases.get(id);
+-    if (release) holds.push(release);
+-  }
+-  return holds;
+-}
+-
+-function releasePrograms(registration: Registrant<PaintDrawKind>): void {
+-  for (const release of PROGRAMS_HELD.get(registration)?.values() ?? []) release();
+-  PROGRAMS_HELD.delete(registration);
+-}
+-
+-/** Register a kind's draw half. Returns a disposer that removes it, and the
+- *  shader programs it declared. Re-registering an existing id is an
+- *  override; disposing it uncovers whatever it displaced, programs included.
+- *  `fallback` marks an engine default, which a later registration replaces
+- *  without the development clash warning; one registered after an override
+- *  goes beneath it, and holds its programs only once disposing the override
+- *  uncovers it. */
++/** Register a kind's draw half, with the shader programs it declares. Returns
++ *  a disposer that removes it. Re-registering an existing id is an override;
++ *  disposing it uncovers whatever it displaced, which draws with its own
++ *  programs again. `fallback` marks an engine default, which a later
++ *  registration replaces without the development clash warning; one
++ *  registered after an override goes beneath it. */
+ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushOptions, 'fallback'>): () => void {
+   if ((entry.toLocalUnits === undefined) !== (entry.toBoundsUnits === undefined)) {
+     const missing = entry.toLocalUnits === undefined ? 'toLocalUnits' : 'toBoundsUnits';
+@@ -83,36 +35,8 @@ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushO
+       'resize; supply both or neither.',
+     );
+   }
+-  const id = entry.id;
+-  const registration = KINDS.batch(() => {
+-    const before = new Set(KINDS.stack(id));
+-    const drop = KINDS.push(id, entry, options);
+-    // By identity: a fallback pushed under an override is not the live registrant.
+-    const record = KINDS.stack(id).find((r) => !before.has(r))!;
+-    if (KINDS.stack(id).at(-1) !== record) return record;
+-    try {
+-      holdPrograms(record);
+-    } catch (err) {
+-      drop();
+-      throw err;
+-    }
+-    return record;
+-  });
+-  return () => KINDS.batch(() => {
+-    const wasLive = KINDS.stack(id).at(-1) === registration;
+-    if (!KINDS.release(id, registration)) return;
+-    releasePrograms(registration);
+-    const live = KINDS.stack(id).at(-1);
+-    if (wasLive && live) holdPrograms(live);
+-  });
+-}
+-
+-/** A kind's program as the registry holds it: its WGSL inside the paint prelude. */
+-function paintProgramSource(src: ProgramSource): ProgramSource {
+-  if (!src.wgsl) return src;
+-  const wgsl = { frag: assemblePaintWgsl(src.wgsl) };
+-  authoredPaintWgsl.set(wgsl, { ...src.wgsl });
+-  return { ...src, wgsl };
++  readPrograms(entry);
++  return KINDS.push(entry.id, entry, options);
+ }
+ 
+ /** The draw half for `kind`, or `undefined`. A lookup of a kind whose loader
+@@ -329,8 +253,6 @@ export async function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
+ /** @internal Test helper — do not call from product code. */
+ export function _resetPaintDrawKindsForTests(): void {
+   KINDS.clear();
+-  for (const releases of PROGRAMS_HELD.values()) for (const release of releases.values()) release();
+-  PROGRAMS_HELD.clear();
+   LOADERS.clear();
+   generation++;
+ }
+diff --git a/packages/renderer/src/paintedBounds.ts b/packages/renderer/src/paintedBounds.ts
+index 996c4391c9..15f6c99426 100644
+--- a/packages/renderer/src/paintedBounds.ts
++++ b/packages/renderer/src/paintedBounds.ts
+@@ -1,7 +1,7 @@
+ import { faceGeneration } from '@weasel-js/font';
+ import { textEngineGeneration } from '@weasel-js/text';
+ import { refreshTextForLayout } from './textLayout';
+-import { createPart, getOwn } from '@weasel-js/registry';
++import { createPart } from '@weasel-js/registry';
+ import { expandedGlsl, stripComments } from './shaders/glslSource';
+ import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
+ import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
+@@ -16,6 +16,8 @@ import { effectsReach } from './effects/types';
+ import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
+ import { fragmentReadsPosition } from './gpu/webgpu/wgslEntries';
+ import { stripWgslComments } from './gpu/webgpu/wgslLexical';
++import { declaredPrograms } from './shaders/kindPrograms';
++import { programSourceOf, type ProgramSourceLookup } from './shaders/programSources';
+ import { authoredPaintWgsl, getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
+ import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
+ import { paintDrawKindRegistry } from './paintKinds';
+@@ -184,20 +186,21 @@ function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' |
+  * by the program actually drawn. A listed id with no source reads raw.
+  */
+ export function paintReadsRawPosition(
+-  paint: Paint | undefined, language?: 'glsl' | 'wgsl', lookup: ProgramLookup = getProgramSource, anyPosition = false,
++  paint: Paint | undefined, language?: 'glsl' | 'wgsl', lookup: ProgramSourceLookup = programSourceOf, anyPosition = false,
+ ): boolean {
+   if (!paint?.kind) return false;
+   const kind = paintDrawKindRegistry.get(paint.kind);
+   if (!kind) return false;
+-  const inline = kind.programs ?? {};
+-  return Object.keys(inline).some((id) => programReadsRawPosition(lookup(id) ?? getOwn(inline, id) ?? null, language, anyPosition))
+-    || (kind.registeredPrograms ?? []).some((id) => {
+-      const src = lookup(id);
+-      return !src || programReadsRawPosition(src, language, anyPosition);
+-    });
++  for (const { key, source } of declaredPrograms(kind).values()) {
++    if (programReadsRawPosition(lookup(key) ?? source, language, anyPosition)) return true;
++  }
++  return (kind.registeredPrograms ?? []).some((id) => {
++    const src = lookup(id);
++    return !src || programReadsRawPosition(src, language, anyPosition);
++  });
+ }
+ 
+-function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: ProgramLookup, anyPosition: boolean): boolean {
++function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: ProgramSourceLookup, anyPosition: boolean): boolean {
+   const raw = (paint: Paint | string | undefined): boolean =>
+     typeof paint !== 'string' && paintReadsRawPosition(paint, undefined, lookup, anyPosition);
+   return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].some((ref) => {
+@@ -206,7 +209,7 @@ function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: Progr
+   });
+ }
+ 
+-function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, anyPosition: boolean): boolean {
++function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramSourceLookup, anyPosition: boolean): boolean {
+   const raw = (paint: Paint | undefined) => paintReadsRawPosition(paint, undefined, lookup, anyPosition);
+   switch (cmd.kind) {
+     case 'path':
+@@ -230,7 +233,7 @@ interface FragmentMemo {
+ type FragmentMemos = WeakMap<readonly DrawCommand[], FragmentMemo>;
+ 
+ /** A lookup's verdicts, kept apart by which reads of the position count. */
+-const fragMemosOf = createPart((_lookup: ProgramLookup): { raw: FragmentMemos; any: FragmentMemos } =>
++const fragMemosOf = createPart((_lookup: ProgramSourceLookup): { raw: FragmentMemos; any: FragmentMemos } =>
+   ({ raw: new WeakMap(), any: new WeakMap() }));
+ 
+ /**
+@@ -239,7 +242,7 @@ const fragMemosOf = createPart((_lookup: ProgramLookup): { raw: FragmentMemos; a
+  * drawing buffer's corner and holds it whole.
+  */
+ export function holdsRawFragShader(
+-  cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0, anyPosition = false,
++  cmds: readonly DrawCommand[], lookup: ProgramSourceLookup = programSourceOf, epoch = 0, anyPosition = false,
+ ): boolean {
+   const memo = fragMemosOf(lookup)[anyPosition ? 'any' : 'raw'];
+   const version = programSourceRegistry.getVersion();
+diff --git a/packages/renderer/src/rendererTypes.ts b/packages/renderer/src/rendererTypes.ts
+index dd8df98133..2703ca4208 100644
+--- a/packages/renderer/src/rendererTypes.ts
++++ b/packages/renderer/src/rendererTypes.ts
+@@ -15,8 +15,9 @@ export interface RenderSpan {
+ /** Per-frame options for {@link WeaselRenderer.render}. */
+ export interface RenderOptions {
+   spans?: readonly RenderSpan[];
+-  /** Called for each requested program that the renderer cannot supply. */
+-  onProgramUnavailable?: (id: string) => void;
++  /** Called for each requested program that the renderer cannot supply, `paintKind` naming the paint kind whose own
++   *  `programs` declares it. */
++  onProgramUnavailable?: (id: string, paintKind?: string) => void;
+   /**
+    * The frame's screen space → CSS pixels of the drawing surface. `'screen'`-unit
+    * paint is measured in screen space, and so is `'world'`-unit paint without a
+diff --git a/packages/renderer/src/shaders/CustomPrograms.ts b/packages/renderer/src/shaders/CustomPrograms.ts
+index f25f3803db..48ae7dcef9 100644
+--- a/packages/renderer/src/shaders/CustomPrograms.ts
++++ b/packages/renderer/src/shaders/CustomPrograms.ts
+@@ -1,7 +1,10 @@
+ import { compileCustomProgram, MissingSourceError, settleRegisteredSource } from './compileCustomProgram';
+ import type { GpuDevice } from '../gpu/types';
+ import type { ShaderProgram } from './ShaderProgram';
+-import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
++import { deferredWait, type DeferredCompile } from './deferredCompile';
++import { programName, type ProgramKey } from './kindPrograms';
++import { programSourceOf, programSourcesVersion } from './programSources';
++import { sameProgramSource, type ProgramSource } from './registerProgram';
+ import { warnMissingProgram } from '../warnOnce';
+ import type { DrawContext } from '../draw/drawContext';
+ 
+@@ -10,36 +13,24 @@ export type FramePrograms = Required<Pick<DrawContext, 'programRegistry' | 'draw
+ 
+ interface Compiled { readonly src: ProgramSource; readonly program: ShaderProgram }
+ 
+-interface DeferredCompile {
+-  src: ProgramSource;
+-  wait?: { promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void };
+-}
+-
+-function deferredWait(): NonNullable<DeferredCompile['wait']> {
+-  let resolve!: () => void;
+-  let reject!: (error: unknown) => void;
+-  const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
+-  return { promise, resolve, reject };
+-}
+-
+-/** One renderer's compiled copies of the module-level registered programs. */
++/** One renderer's compiled copies of the registered programs and the paint kinds' own. */
+ export class CustomPrograms {
+-  readonly registry = new Map<string, ShaderProgram>();
++  readonly registry = new Map<ProgramKey, ShaderProgram>();
+   /** The source each compiled program was built from. */
+-  private readonly sources = new Map<string, ProgramSource>();
++  private readonly sources = new Map<ProgramKey, ProgramSource>();
+   /** Advanced when a program drawn with is replaced or dropped, or one that failed to compile now has: each leaves
+    *  retained surfaces stale. A change of registered source does too, which `retainStampFor` reads for itself. */
+   epoch = 0;
+-  /** The source last failed to compile for each id, so that source is
++  /** The source last failed to compile for each key, so that source is
+    *  reported once and not compiled again every frame. */
+-  private readonly declined = new Map<string, ProgramSource>();
+-  private sourceVersion = programSourceRegistry.getVersion();
+-  /** A replacement in trial for each id, which the program it replaces draws in place of until the trial ends. */
+-  private readonly pending = new Map<string, Compiled>();
+-  private readonly deferred = new Map<string, DeferredCompile>();
+-  /** What the last render had for each id replaced or dropped since: the canvas still shows it. Freed as the next
++  private readonly declined = new Map<ProgramKey, ProgramSource>();
++  private sourceVersion = programSourcesVersion();
++  /** A replacement in trial for each key, which the program it replaces draws in place of until the trial ends. */
++  private readonly pending = new Map<ProgramKey, Compiled>();
++  private readonly deferred = new Map<ProgramKey, DeferredCompile>();
++  /** What the last render had for each key replaced or dropped since: the canvas still shows it. Freed as the next
+    *  render takes over. */
+-  private readonly presented = new Map<string, Compiled>();
++  private readonly presented = new Map<ProgramKey, Compiled>();
+   /** Programs in `registry` no render has had. */
+   private readonly unseen = new Set<ShaderProgram>();
+   /** Advanced when `presented` is emptied, which changes what `presentedSource` answers and no retained surface. */
+@@ -50,9 +41,9 @@ export class CustomPrograms {
+     private readonly isLost = () => gpu.isContextLost?.() ?? false,
+   ) {}
+ 
+-  readonly drawnSource = (id: string): ProgramSource | null => this.sources.get(id) ?? getProgramSource(id);
++  readonly drawnSource = (key: ProgramKey): ProgramSource | null => this.sources.get(key) ?? programSourceOf(key);
+ 
+-  private readonly presentedSource = (id: string): ProgramSource | null => this.presented.get(id)?.src ?? this.drawnSource(id);
++  private readonly presentedSource = (key: ProgramKey): ProgramSource | null => this.presented.get(key)?.src ?? this.drawnSource(key);
+ 
+   /** The programs a render has from here on: those compiled now, and each it goes on to compile. Frees what only the
+    *  render before it had. */
+@@ -65,8 +56,8 @@ export class CustomPrograms {
+     }
+     return {
+       ...this.current(),
+-      ensureProgram: (id) => {
+-        const program = this.ensure(id);
++      ensureProgram: (key) => {
++        const program = this.ensure(key);
+         if (program) this.unseen.delete(program);
+         return program;
+       },
+@@ -77,75 +68,75 @@ export class CustomPrograms {
+   current(): FramePrograms {
+     return {
+       programRegistry: this.registry, drawnProgramSource: this.drawnSource, drawnProgramEpoch: this.epoch,
+-      ensureProgram: (id) => this.ensure(id),
++      ensureProgram: (key) => this.ensure(key),
+     };
+   }
+ 
+-  /** The programs the last render had, and the current one for an id it had none for. */
++  /** The programs the last render had, and the current one for a key it had none for. */
+   lastRendered(): FramePrograms {
+     const programRegistry = new Map(this.registry);
+-    for (const [id, { program }] of this.presented) programRegistry.set(id, program);
++    for (const [key, { program }] of this.presented) programRegistry.set(key, program);
+     return {
+       programRegistry, drawnProgramSource: this.presentedSource, drawnProgramEpoch: this.epoch + this.handovers,
+-      ensureProgram: (id) => this.presented.get(id)?.program ?? this.ensure(id),
++      ensureProgram: (key) => this.presented.get(key)?.program ?? this.ensure(key),
+     };
+   }
+ 
+-  /** Stop drawing with `id`'s `program`: kept while the canvas shows it, else deleted. */
+-  private retire(id: string, program: ShaderProgram): void {
+-    const src = this.sources.get(id);
+-    if (this.unseen.delete(program) || this.presented.has(id) || !src) this.gpu.deleteProgram(program);
+-    else this.presented.set(id, { src, program });
++  /** Stop drawing with `key`'s `program`: kept while the canvas shows it, else deleted. */
++  private retire(key: ProgramKey, program: ShaderProgram): void {
++    const src = this.sources.get(key);
++    if (this.unseen.delete(program) || this.presented.has(key) || !src) this.gpu.deleteProgram(program);
++    else this.presented.set(key, { src, program });
+   }
+ 
+-  /** Draw `id` with `program`, built from `src`, which no render has had yet. */
+-  private place(id: string, src: ProgramSource, program: ShaderProgram): void {
+-    this.registry.set(id, program);
+-    this.sources.set(id, src);
++  /** Draw `key` with `program`, built from `src`, which no render has had yet. */
++  private place(key: ProgramKey, src: ProgramSource, program: ShaderProgram): void {
++    this.registry.set(key, program);
++    this.sources.set(key, src);
+     this.unseen.add(program);
+   }
+ 
+-  /** Compile `id`'s registered source, unless the program held is already
++  /** Compile `key`'s source, unless the program held is already
+    *  built from it. Throws when there is none, or on a compile failure. */
+-  register(id: string): void {
+-    const src = getProgramSource(id);
++  register(key: ProgramKey): void {
++    const src = programSourceOf(key);
+     if (!src) {
+-      throw new Error(`WeaselRenderer.registerProgram: program "${id}" not found in source registry. `
++      throw new Error(`WeaselRenderer.registerProgram: program ${programName(key)} not found in source registry. `
+         + 'Call the module-level registerProgram() first.');
+     }
+-    if (!(this.gpu.language === 'wgsl' ? src.wgsl : src.glsl)) throw new MissingSourceError(id, this.gpu.language);
++    if (!(this.gpu.language === 'wgsl' ? src.wgsl : src.glsl)) throw new MissingSourceError(key, this.gpu.language);
+     if (this.isLost()) {
+-      this.deferCompile(id, src);
++      this.deferCompile(key, src);
+       return;
+     }
+-    const compiled = this.sources.get(id);
+-    if (compiled && this.registry.has(id) && sameProgramSource(src, compiled)) {
+-      this.discardPending(id);
+-      this.sources.set(id, src);
++    const compiled = this.sources.get(key);
++    if (compiled && this.registry.has(key) && sameProgramSource(src, compiled)) {
++      this.discardPending(key);
++      this.sources.set(key, src);
+       return;
+     }
+-    if (this.isPending(id, src)) return;
+-    this.compileAndInstall(id, src);
++    if (this.isPending(key, src)) return;
++    this.compileAndInstall(key, src);
+   }
+ 
+-  private deferCompile(id: string, src: ProgramSource): void {
++  private deferCompile(key: ProgramKey, src: ProgramSource): void {
+     if (this.gpu.language === 'wgsl') throw new Error('weasel: the WebGPU device is lost.');
+-    const previous = this.deferred.get(id);
++    const previous = this.deferred.get(key);
+     if (previous && sameProgramSource(previous.src, src)) return;
+     previous?.wait?.resolve();
+-    this.deferred.set(id, { src });
++    this.deferred.set(key, { src });
+   }
+ 
+-  private compileAndInstall(id: string, src: ProgramSource): void {
+-    const program = this.compileLive(id, src);
+-    if (program) this.install(id, src, program);
+-    else this.deferCompile(id, src);
++  private compileAndInstall(key: ProgramKey, src: ProgramSource): void {
++    const program = this.compileLive(key, src);
++    if (program) this.install(key, src, program);
++    else this.deferCompile(key, src);
+   }
+ 
+-  private compileLive(id: string, src: ProgramSource): ShaderProgram | null {
++  private compileLive(key: ProgramKey, src: ProgramSource): ShaderProgram | null {
+     if (this.isLost()) return null;
+     try {
+-      const program = compileCustomProgram(this.gpu, id, src);
++      const program = compileCustomProgram(this.gpu, key, src);
+       if (!this.isLost()) return program;
+       this.gpu.deleteProgram(program);
+       return null;
+@@ -155,85 +146,85 @@ export class CustomPrograms {
+     }
+   }
+ 
+-  /** Resolve once the program `register` last compiled for `id` (a replacement still in trial, or the one drawing)
++  /** Resolve once the program `register` last compiled for `key` (a replacement still in trial, or the one drawing)
+    *  has compiled, and a replacement has been answered for in every state its predecessor draws in, rejecting with
+    *  its `ShaderCompileError` or the GPU's refusal (`GpuProgram.settled`). */
+-  settled(id: string): Promise<void> {
+-    const deferred = this.deferred.get(id);
++  settled(key: ProgramKey): Promise<void> {
++    const deferred = this.deferred.get(key);
+     if (deferred) {
+-      return settleRegisteredSource(id, deferred.src, () => {
++      return settleRegisteredSource(key, deferred.src, () => {
+         deferred.wait ??= deferredWait();
+         return deferred.wait.promise;
+       });
+     }
+-    const pending = this.pending.get(id);
+-    if (pending) return settleRegisteredSource(id, pending.src, () => pending.program.settled());
+-    return this.registry.get(id)?.settled() ?? Promise.resolve();
++    const pending = this.pending.get(key);
++    if (pending) return settleRegisteredSource(key, pending.src, () => pending.program.settled());
++    return this.registry.get(key)?.settled() ?? Promise.resolve();
+   }
+ 
+-  /** Whether a replacement built from `src` is already compiling for `id`. */
+-  private isPending(id: string, src: ProgramSource): boolean {
+-    const waiting = this.pending.get(id);
++  /** Whether a replacement built from `src` is already compiling for `key`. */
++  private isPending(key: ProgramKey, src: ProgramSource): boolean {
++    const waiting = this.pending.get(key);
+     return waiting !== undefined && sameProgramSource(src, waiting.src);
+   }
+ 
+-  /** Draw `id` with `program` from now on; one replacing a program and not yet known to draw what that one draws
++  /** Draw `key` with `program` from now on; one replacing a program and not yet known to draw what that one draws
+    *  waits in `pending`, the replaced one drawing until then. */
+-  private install(id: string, src: ProgramSource, program: ShaderProgram): void {
+-    this.discardPending(id);
+-    const previous = this.registry.get(id);
++  private install(key: ProgramKey, src: ProgramSource, program: ShaderProgram): void {
++    this.discardPending(key);
++    const previous = this.registry.get(key);
+     if (previous) {
+       this.gpu.holdInTrial?.(program, previous);
+       if (!program.ready()) {
+-        this.pending.set(id, { src, program });
++        this.pending.set(key, { src, program });
+         return;
+       }
+       this.gpu.holdInTrial?.(program, null);
+-      this.retire(id, previous);
++      this.retire(key, previous);
+     }
+-    if (previous || this.declined.has(id)) this.epoch++;
+-    this.place(id, src, program);
+-    this.declined.delete(id);
++    if (previous || this.declined.has(key)) this.epoch++;
++    this.place(key, src, program);
++    this.declined.delete(key);
+   }
+ 
+-  private discardPending(id: string): void {
+-    const waiting = this.pending.get(id);
++  private discardPending(key: ProgramKey): void {
++    const waiting = this.pending.get(key);
+     if (!waiting) return;
+     // Ends its trial, so a caller awaiting its `settled()` is answered rather than left waiting on pipelines no one makes.
+     this.gpu.holdInTrial?.(waiting.program, null);
+     this.gpu.deleteProgram(waiting.program);
+-    this.pending.delete(id);
++    this.pending.delete(key);
+   }
+ 
+   /** Swap in each pending replacement known to draw, and decline each that failed, its predecessor still
+    *  drawing. One whose source is no longer the registered one is dropped, whatever became of it. */
+   private settlePending(): void {
+-    for (const [id, { src, program }] of [...this.pending]) {
+-      const current = getProgramSource(id);
++    for (const [key, { src, program }] of [...this.pending]) {
++      const current = programSourceOf(key);
+       if (!current || !sameProgramSource(current, src)) {
+-        this.discardPending(id);
++        this.discardPending(key);
+         continue;
+       }
+       if (!program.ready()) continue;
+-      this.pending.delete(id);
++      this.pending.delete(key);
+       try {
+         program.settle();
+       } catch (e) {
+         this.gpu.deleteProgram(program);
+-        this.declined.set(id, src);
+-        console.error(`weasel: failed to recompile re-registered program "${id}"; still drawing the previous one:`, e);
++        this.declined.set(key, src);
++        console.error(`weasel: failed to recompile re-registered program ${programName(key)}; still drawing the previous one:`, e);
+         continue;
+       }
+-      this.install(id, src, program);
++      this.install(key, src, program);
+     }
+   }
+ 
+-  private drop(id: string): void {
+-    this.discardPending(id);
+-    const program = this.registry.get(id);
+-    if (program) this.retire(id, program);
+-    this.registry.delete(id);
+-    this.sources.delete(id);
++  private drop(key: ProgramKey): void {
++    this.discardPending(key);
++    const program = this.registry.get(key);
++    if (program) this.retire(key, program);
++    this.registry.delete(key);
++    this.sources.delete(key);
+     this.epoch++;
+   }
+ 
+@@ -242,61 +233,61 @@ export class CustomPrograms {
+    *  source that fails keeps the old program drawing. */
+   refresh(): void {
+     this.settlePending();
+-    const version = programSourceRegistry.getVersion();
++    const version = programSourcesVersion();
+     if (version !== this.sourceVersion) {
+       this.sourceVersion = version;
+-      for (const [id, source] of this.declined) {
+-        if (getProgramSource(id) !== source) this.declined.delete(id);
++      for (const [key, source] of this.declined) {
++        if (programSourceOf(key) !== source) this.declined.delete(key);
+       }
+     }
+-    for (const [id, compiled] of this.sources) {
+-      const src = getProgramSource(id);
++    for (const [key, compiled] of this.sources) {
++      const src = programSourceOf(key);
+       if (!src) {
+-        this.drop(id);
++        this.drop(key);
+         continue;
+       }
+-      if (src === compiled || this.declined.get(id) === src || this.isPending(id, src)) continue;
++      if (src === compiled || this.declined.get(key) === src || this.isPending(key, src)) continue;
+       if (sameProgramSource(src, compiled)) {
+-        this.discardPending(id);
+-        this.sources.set(id, src);
++        this.discardPending(key);
++        this.sources.set(key, src);
+         continue;
+       }
+       try {
+-        this.compileAndInstall(id, src);
++        this.compileAndInstall(key, src);
+       } catch (e) {
+-        this.declined.set(id, src);
+-        console.error(`weasel: failed to recompile re-registered program "${id}"; still drawing the previous one:`, e);
++        this.declined.set(key, src);
++        console.error(`weasel: failed to recompile re-registered program ${programName(key)}; still drawing the previous one:`, e);
+       }
+     }
+   }
+ 
+   /**
+-   * The compiled program for `id`, compiling it on first use. Unlike
++   * The compiled program for `key`, compiling it on first use. Unlike
+    * `register` this neither throws on a missing source nor on a compile
+    * failure: a paint kind asking for a program it never registered must
+    * decline the paint, not take down the frame.
+    */
+-  ensure(id: string): ShaderProgram | null {
+-    return this.registry.get(id) ?? this.compileFirst(id);
++  ensure(key: ProgramKey): ShaderProgram | null {
++    return this.registry.get(key) ?? this.compileFirst(key);
+   }
+ 
+-  private compileFirst(id: string): ShaderProgram | null {
+-    const src = getProgramSource(id);
++  private compileFirst(key: ProgramKey): ShaderProgram | null {
++    const src = programSourceOf(key);
+     if (!src) {
+-      warnMissingProgram(id, `weasel: no program "${id}" is registered, so what draws with it draws nothing; `
++      warnMissingProgram(typeof key === 'string' ? key : programName(key), `weasel: no program ${programName(key)} is registered, so what draws with it draws nothing; `
+         + 'register its source with registerProgram() first.');
+       return null;
+     }
+-    if (this.declined.get(id) === src) return null;
++    if (this.declined.get(key) === src) return null;
+     try {
+-      this.register(id);
++      this.register(key);
+     } catch (e) {
+-      this.declined.set(id, src);
++      this.declined.set(key, src);
+       if (e instanceof MissingSourceError) console.error(e.message);
+-      else console.error(`weasel: failed to compile program "${id}":`, e);
++      else console.error(`weasel: failed to compile program ${programName(key)}:`, e);
+       return null;
+     }
+-    return this.registry.get(id) ?? null;
++    return this.registry.get(key) ?? null;
+   }
+ 
+   /** Forget every program a lost context took with it, deleting none. What each was built from is kept, for `restore`. */
+@@ -318,51 +309,51 @@ export class CustomPrograms {
+     this.epoch++;
+     this.contextLost();
+     this.declined.clear();
+-    const ids = new Set([...this.sources.keys(), ...this.deferred.keys()]);
+-    for (const id of ids) {
++    const keys = new Set([...this.sources.keys(), ...this.deferred.keys()]);
++    for (const key of keys) {
+       if (this.isLost()) break;
+-      this.restoreProgram(id);
++      this.restoreProgram(key);
+     }
+   }
+ 
+-  private restoreProgram(id: string): void {
+-    const src = getProgramSource(id);
+-    const drawn = this.sources.get(id);
+-    const deferred = this.deferred.get(id);
++  private restoreProgram(key: ProgramKey): void {
++    const src = programSourceOf(key);
++    const drawn = this.sources.get(key);
++    const deferred = this.deferred.get(key);
+     if (!src) {
+-      this.sources.delete(id);
++      this.sources.delete(key);
+       deferred?.wait?.resolve();
+-      this.deferred.delete(id);
++      this.deferred.delete(key);
+       return;
+     }
+     const wait = deferred && sameProgramSource(deferred.src, src) ? deferred.wait : undefined;
+     if (deferred && !wait) deferred.wait?.resolve();
+     try {
+-      const program = this.compileLive(id, src);
++      const program = this.compileLive(key, src);
+       if (!program) return;
+-      this.place(id, src, program);
++      this.place(key, src, program);
+       wait?.resolve();
+     } catch (error) {
+-      if (drawn && !sameProgramSource(drawn, src) && this.restoreDrawn(id, drawn)) {
+-        this.declined.set(id, src);
+-        console.error(`weasel: failed to recompile re-registered program "${id}" after context restore; `
++      if (drawn && !sameProgramSource(drawn, src) && this.restoreDrawn(key, drawn)) {
++        this.declined.set(key, src);
++        console.error(`weasel: failed to recompile re-registered program ${programName(key)} after context restore; `
+           + 'still drawing the previous one:', error);
+       } else {
+         if (this.isLost()) return;
+-        this.sources.delete(id);
+-        this.declined.set(id, src);
+-        console.error(`weasel: failed to recompile program "${id}" after context restore:`, error);
++        this.sources.delete(key);
++        this.declined.set(key, src);
++        console.error(`weasel: failed to recompile program ${programName(key)} after context restore:`, error);
+       }
+       wait?.reject(error);
+     }
+-    this.deferred.delete(id);
++    this.deferred.delete(key);
+   }
+ 
+-  private restoreDrawn(id: string, drawn: ProgramSource): boolean {
++  private restoreDrawn(key: ProgramKey, drawn: ProgramSource): boolean {
+     try {
+-      const program = this.compileLive(id, drawn);
++      const program = this.compileLive(key, drawn);
+       if (!program) return false;
+-      this.place(id, drawn, program);
++      this.place(key, drawn, program);
+       return true;
+     } catch {
+       return false;
+@@ -387,7 +378,7 @@ export class CustomPrograms {
+   dispose(): void {
+     for (const deferred of this.deferred.values()) deferred.wait?.resolve();
+     this.deferred.clear();
+-    for (const id of [...this.pending.keys()]) this.discardPending(id);
++    for (const key of [...this.pending.keys()]) this.discardPending(key);
+     for (const prog of this.registry.values()) this.gpu.deleteProgram(prog);
+     for (const { program } of this.presented.values()) this.gpu.deleteProgram(program);
+     this.presented.clear();
+diff --git a/packages/renderer/src/shaders/compileCustomProgram.ts b/packages/renderer/src/shaders/compileCustomProgram.ts
+index 7e1d898ec3..27a61fee26 100644
+--- a/packages/renderer/src/shaders/compileCustomProgram.ts
++++ b/packages/renderer/src/shaders/compileCustomProgram.ts
+@@ -1,22 +1,24 @@
+ import type { GpuDevice } from '../gpu/types';
+ import type { ShaderProgram } from './ShaderProgram';
+ import { CUSTOM_ATTRIBUTES, CUSTOM_VERT_SRC } from './customPrelude';
+-import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
++import { programName, type ProgramKey } from './kindPrograms';
++import { programSourceOf, subscribeProgramSources } from './programSources';
++import { sameProgramSource, type ProgramSource } from './registerProgram';
+ import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
+ import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
+ 
+ 
+ /** Compile a registered program's source on `gpu`, with every uniform
+  *  location and array base it may be written through. */
+-export function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): ShaderProgram {
++export function compileCustomProgram(gpu: GpuDevice, key: ProgramKey, src: ProgramSource): ShaderProgram {
+   if (gpu.language === 'wgsl') {
+-    if (!src.wgsl) throw new MissingSourceError(id, 'wgsl');
++    if (!src.wgsl) throw new MissingSourceError(key, 'wgsl');
+     const module = wgslModuleOf(src.wgsl);
+     const program = gpu.createProgram({ wgsl: module });
+     program.lookupUniforms(wgslUniformNames(module));
+     return program;
+   }
+-  if (!src.glsl) throw new MissingSourceError(id, 'glsl');
++  if (!src.glsl) throw new MissingSourceError(key, 'glsl');
+   const { frag } = src.glsl;
+   const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
+   const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true, reflectUniforms: true });
+@@ -29,25 +31,25 @@ export function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSou
+ /** Thrown for a program registered without the language its renderer's
+  *  backend compiles, which that renderer cannot draw. */
+ export class MissingSourceError extends Error {
+-  constructor(id: string, language: 'glsl' | 'wgsl') {
++  constructor(key: ProgramKey, language: 'glsl' | 'wgsl') {
+     super(language === 'glsl'
+-      ? `weasel: program "${id}" has no GLSL source, so the WebGL renderer cannot draw it; `
++      ? `weasel: program ${programName(key)} has no GLSL source, so the WebGL renderer cannot draw it; `
+         + 'register it with `glsl` as well as `wgsl`.'
+-      : `weasel: program "${id}" has no WGSL source, so the WebGPU renderer cannot draw it; `
++      : `weasel: program ${programName(key)} has no WGSL source, so the WebGPU renderer cannot draw it; `
+         + 'register it with `wgsl` as well as `glsl`.');
+   }
+ }
+ 
+-export async function settleRegisteredSource(id: string, src: ProgramSource, settled: () => Promise<void>): Promise<void> {
++export async function settleRegisteredSource(key: ProgramKey, src: ProgramSource, settled: () => Promise<void>): Promise<void> {
+   const current = (): boolean => {
+-    const registered = getProgramSource(id);
++    const registered = programSourceOf(key);
+     return registered !== null && sameProgramSource(src, registered);
+   };
+   if (!current()) return;
+   let unsubscribe: (() => void) | undefined;
+   const canceled = new Promise<void>((resolve) => {
+     const check = () => { if (!current()) resolve(); };
+-    unsubscribe = programSourceRegistry.subscribe(check);
++    unsubscribe = subscribeProgramSources(check);
+     check();
+   });
+   try {
+diff --git a/packages/renderer/src/shaders/deferredCompile.ts b/packages/renderer/src/shaders/deferredCompile.ts
+new file mode 100644
+index 0000000000..ec2c8a6688
+--- /dev/null
++++ b/packages/renderer/src/shaders/deferredCompile.ts
+@@ -0,0 +1,14 @@
++import type { ProgramSource } from './registerProgram';
++
++/** A source waiting for a lost context to come back before it compiles, and whoever awaits it. */
++export interface DeferredCompile {
++  src: ProgramSource;
++  wait?: { promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void };
++}
++
++export function deferredWait(): NonNullable<DeferredCompile['wait']> {
++  let resolve!: () => void;
++  let reject!: (error: unknown) => void;
++  const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
++  return { promise, resolve, reject };
++}
+diff --git a/packages/renderer/src/shaders/kindPrograms.ts b/packages/renderer/src/shaders/kindPrograms.ts
+new file mode 100644
+index 0000000000..817a4343be
+--- /dev/null
++++ b/packages/renderer/src/shaders/kindPrograms.ts
+@@ -0,0 +1,64 @@
++/** The shader programs a paint kind declares, kept apart from every other holder of their ids. */
++
++import { assemblePaintWgsl } from '../gpu/webgpu/wgsl/paintPrelude';
++import type { PaintDrawKind } from '../paintKindTypes';
++import { authoredPaintWgsl, snapshotSource, type ProgramSource } from './registerProgram';
++
++/** Names a program `kind` declares under `id`, and never one `registerProgram` holds there. Compared by identity:
++ *  {@link kindProgram} answers one object for a pair, so a re-registered kind's source replaces the old one's in place. */
++export interface KindProgram { readonly kind: string; readonly id: string }
++
++/** What a renderer keeps a compiled program under: an id given to `registerProgram`, or a paint kind's own program. */
++export type ProgramKey = string | KindProgram;
++
++/** Never emptied: a renderer may hold a compiled program under any of them. */
++const KEYS = new Map<string, Map<string, KindProgram>>();
++
++/** The key of the program `kind` declares under `id`. */
++export function kindProgram(kind: string, id: string): KindProgram {
++  let ids = KEYS.get(kind);
++  if (!ids) KEYS.set(kind, ids = new Map<string, KindProgram>());
++  let key = ids.get(id);
++  if (!key) ids.set(id, key = Object.freeze({ kind, id }));
++  return key;
++}
++
++/** `key` as a message names it, quoted. */
++export const programName = (key: ProgramKey): string =>
++  (typeof key === 'string' ? `"${key}"` : `"${key.id}" of paint kind "${key.kind}"`);
++
++/** One program of a kind's `programs`, as it stood when the kind was registered. */
++export interface DeclaredProgram {
++  readonly key: KindProgram;
++  /** Its WGSL inside the paint prelude. */
++  readonly source: ProgramSource;
++}
++
++const DECLARED = new WeakMap<PaintDrawKind, ReadonlyMap<string, DeclaredProgram>>();
++const NONE: ReadonlyMap<string, DeclaredProgram> = new Map();
++
++/** Read `kind`'s `programs` for {@link declaredPrograms}. Throws for one with no source, or WGSL that cannot be assembled. */
++export function readPrograms(kind: PaintDrawKind): void {
++  const programs = new Map<string, DeclaredProgram>();
++  for (const [id, declared] of Object.entries(kind.programs ?? {})) {
++    if (!declared.glsl && !declared.wgsl) {
++      throw new Error(`weasel registerPaintDrawKind: kind "${kind.id}" declares program "${id}" with no source.`);
++    }
++    programs.set(id, { key: kindProgram(kind.id, id), source: paintProgramSource(declared) });
++  }
++  DECLARED.set(kind, programs);
++}
++
++/** The programs a registered kind declares, by id. */
++export const declaredPrograms = (kind: PaintDrawKind): ReadonlyMap<string, DeclaredProgram> => DECLARED.get(kind) ?? NONE;
++
++/** Every program a registered kind's `bind` may name. */
++export const bindablePrograms = (kind: PaintDrawKind): ProgramKey[] =>
++  [...[...declaredPrograms(kind).values()].map(({ key }) => key), ...(kind.registeredPrograms ?? [])];
++
++function paintProgramSource(declared: ProgramSource): ProgramSource {
++  if (!declared.wgsl) return snapshotSource(declared);
++  const source = snapshotSource({ ...declared, wgsl: { frag: assemblePaintWgsl(declared.wgsl) } });
++  authoredPaintWgsl.set(source.wgsl!, { ...declared.wgsl });
++  return source;
++}
+diff --git a/packages/renderer/src/shaders/programSources.ts b/packages/renderer/src/shaders/programSources.ts
+new file mode 100644
+index 0000000000..e69c8f9ed6
+--- /dev/null
++++ b/packages/renderer/src/shaders/programSources.ts
+@@ -0,0 +1,24 @@
++/** One lookup over both homes of a program's source: the registered programs, and the live paint kinds' own. */
++
++import { paintDrawKindRegistry } from '../paintKinds';
++import { declaredPrograms, type ProgramKey } from './kindPrograms';
++import { getProgramSource, programSourceRegistry, type ProgramSource } from './registerProgram';
++
++/** Finds the source of a program by its key. */
++export type ProgramSourceLookup = (key: ProgramKey) => ProgramSource | null;
++
++/** The source `key` names now: the live registration's, for a paint kind's program. */
++export const programSourceOf: ProgramSourceLookup = (key) => {
++  if (typeof key === 'string') return getProgramSource(key);
++  const kind = paintDrawKindRegistry.get(key.kind);
++  return (kind && declaredPrograms(kind).get(key.id)?.source) ?? null;
++};
++
++/** Moves whenever {@link programSourceOf} may answer differently. */
++export const programSourcesVersion = (): number => programSourceRegistry.getVersion() + paintDrawKindRegistry.getVersion();
++
++/** Run `listener` after each change {@link programSourcesVersion} counts. Returns the unsubscribe. */
++export function subscribeProgramSources(listener: () => void): () => void {
++  const offs = [programSourceRegistry.subscribe(listener), paintDrawKindRegistry.subscribe(listener)];
++  return () => { for (const off of offs) off(); };
++}
+diff --git a/packages/renderer/src/shaders/registerProgram.ts b/packages/renderer/src/shaders/registerProgram.ts
+index 6ceebe05bf..b02926892d 100644
+--- a/packages/renderer/src/shaders/registerProgram.ts
++++ b/packages/renderer/src/shaders/registerProgram.ts
+@@ -84,6 +84,13 @@ export type ProgramSource =
+ /** The authored WGSL behind a generated paint program. */
+ export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
+ 
++/** A frozen copy of `source`, which a later write to the caller's objects cannot reach. */
++export function snapshotSource({ glsl, wgsl }: ProgramSource): ProgramSource {
++  return Object.freeze(glsl
++    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
++    : { wgsl: Object.freeze({ ...wgsl! }) });
++}
++
+ /** Whether `a` and `b` hold the same source in every language. */
+ export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
+   const same = (x?: ShaderSource, y?: ShaderSource) => x === y
+@@ -97,29 +104,20 @@ export type ProgramSourceRegistry = ExtensionRegistry<ProgramSource>;
+ 
+ const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program', same: sameProgramSource });
+ const registerSource = registry.register;
+-registry.register = (id, source, options) => {
+-  const { glsl, wgsl } = source;
+-  const snapshot = glsl
+-    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
+-    : { wgsl: Object.freeze({ ...source.wgsl! }) };
+-  const authored = wgsl && authoredPaintWgsl.get(wgsl);
+-  if (authored && snapshot.wgsl) authoredPaintWgsl.set(snapshot.wgsl, authored);
+-  return registerSource(id, Object.freeze(snapshot), options);
+-};
++registry.register = (id, source, options) => registerSource(id, snapshotSource(source), options);
+ 
+-/** Every registered program's source, keyed by program id. `register` on it returns the release
++/** The source of every program registered on its own, keyed by program id; a paint kind's are in its own `programs`.
++ *  `register` on it returns the release
+  *  `registerProgram` does not. */
+ export const programSourceRegistry: ProgramSourceRegistry = registry;
+ 
+-/** @internal Whether another owner holds the shader source. */
+-export const programHasOtherHolders = registry.hasOtherHolders;
+-
+ /** @internal Test helper — do not call from product code. */
+ export function _resetProgramRegistryForTests(): void {
+   registry.clear();
+ }
+ 
+-/** The source registered under `id`, or `null` when nothing is. */
++/** The source `registerProgram` registered under `id`, or `null` when nothing is. A paint kind's programs are its own:
++ *  read them from `paintDrawKindRegistry.get(kind)?.programs`. */
+ export function getProgramSource(id: string): ProgramSource | null {
+   return registry.get(id) ?? null;
+ }
