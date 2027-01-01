@@ -73,11 +73,11 @@ describe('ToggleChips', () => {
     render(<ToggleChips items={ITEMS} value={['b']} mixedValues={['d']} onChange={onChange} />);
     const buttons = screen.getAllByRole('button');
     fireEvent.click(buttons[0]!);
-    expect(onChange).toHaveBeenLastCalledWith(['b', 'a']);
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'a'], []);
     fireEvent.click(buttons[1]!);
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith([], []);
     fireEvent.click(buttons[3]!);
-    expect(onChange).toHaveBeenLastCalledWith(['b', 'd']);
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'd'], []);
   });
 
   it('ignores a disabled chip, and every chip when the set is read-only', () => {
@@ -121,10 +121,10 @@ describe('ToggleChips', () => {
       const on = [{ value: 'x', label: 'X', disabled: true }, ...ITEMS.slice(0, 2)];
       const { rerender } = render(<ToggleChips items={on} value={['x', 'a']} mixedValues={['b']} onChange={onChange} />);
       fireEvent.click(screen.getAllByRole('button')[1]!, { altKey: true });
-      expect(onChange).toHaveBeenLastCalledWith(['x', 'a', 'b']);
+      expect(onChange).toHaveBeenLastCalledWith(['x', 'a', 'b'], []);
       rerender(<ToggleChips items={on} value={['x']} mixedValues={['b']} onChange={onChange} />);
       fireEvent.click(screen.getAllByRole('button')[1]!, { altKey: true });
-      expect(onChange).toHaveBeenLastCalledWith(['x', 'a']);
+      expect(onChange).toHaveBeenLastCalledWith(['x', 'a'], []);
     });
 
     it('solos the focused chip on Alt+Space and Alt+Enter', () => {
@@ -135,6 +135,13 @@ describe('ToggleChips', () => {
       fireEvent.keyDown(buttons[3]!, { key: 'Enter', altKey: true });
       expect(pressed()).toEqual(['true', 'true', 'false', 'true', 'true']);
     });
+  });
+
+  it('reports enabled mixed chips as off after a solo and keeps disabled mixed chips mixed', () => {
+    const onChange = vi.fn();
+    render(<ToggleChips aria-label="letters" items={ITEMS} value={['a', 'd']} mixedValues={['b', 'c']} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'A' }), { altKey: true });
+    expect(onChange).toHaveBeenCalledWith(['a'], ['c']);
   });
 
   describe('sweep', () => {

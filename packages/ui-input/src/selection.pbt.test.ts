@@ -273,3 +273,23 @@ describe('selection — stateful model', () => {
     t.atLeast('press:noop', 1);
   }, timeoutFor(RUNS, 10));
 });
+
+it('reports only unreached mixed values when a sweep sets mixed items off', () => {
+  fc.assert(fc.property(fc.subarray([...VALUES], { minLength: 1 }), fc.boolean(), (reached, preview) => {
+    const expected = VALUES.filter((v) => !reached.includes(v));
+    const input: V[][] = [];
+    const changed: V[][] = [];
+    const model = createSelectionModel<V>({
+      mode: 'multiple',
+      value: [],
+      mixedValues: VALUES,
+      onChange: (_, mixed) => { changed.push(mixed); },
+      onInput: preview ? (_, mixed) => { input.push(mixed); } : undefined,
+    }, VALUES);
+    const edit = model.edit();
+    edit.apply(new Map(reached.map((v) => [VALUES.indexOf(v), false] as const)));
+    edit.commit();
+    expect(changed).toEqual([expected]);
+    expect(input).toEqual(preview ? [expected] : []);
+  }));
+});

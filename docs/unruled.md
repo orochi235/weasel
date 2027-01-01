@@ -12930,3 +12930,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D140, D141): Toasts animate in
   the region's document. A queue update applies immediately while that document reports an active app transition.
+
+## Mixed values in multiple selection (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D154): A multiple selection's
+  preview and commit report the selected values and the values still mixed. A step that sets a value on or off
+  clears that value from the mixed list, including when it was already absent from the list of selected values.

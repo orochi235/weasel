@@ -119,15 +119,17 @@ function ItemReset({ target, children }: { target: boolean | undefined; children
  */
 function useGroupFormReset<V extends string | number>(
   root: { readonly current: HTMLElement | null },
-  options: { items: readonly CheckboxGroupItem<V>[]; value: readonly V[]; onChange: (next: V[]) => void; initial: readonly V[]; held: boolean },
+  options: { items: readonly CheckboxGroupItem<V>[]; value: readonly V[]; onChange: (next: V[], mixed: V[]) => void; mixedValues?: readonly V[]; initial: readonly V[]; held: boolean },
 ) {
   return useFormResetJob(root, (el, target) => isNode(target) && target.contains(el), () => {
-    const { items, value, onChange, initial, held } = options;
+    const { items, value, onChange, initial, held, mixedValues = [] } = options;
     if (held) return;
     const next = new Set(value);
+    const mixed = new Set(mixedValues);
     let changed = false;
     for (const item of items) {
       if (item.disabled) continue;
+      if (mixed.delete(item.value)) changed = true;
       const selected = initial.includes(item.value);
       if (selected === next.has(item.value)) continue;
       changed = true;
@@ -137,6 +139,6 @@ function useGroupFormReset<V extends string | number>(
     if (!changed) return;
     const visible = new Set(items.map((item) => item.value));
     const selected = items.filter((item) => next.has(item.value)).map((item) => item.value);
-    onChange([...selected, ...value.filter((key) => !visible.has(key))]);
+    onChange([...selected, ...value.filter((key) => !visible.has(key))], [...mixed]);
   });
 }

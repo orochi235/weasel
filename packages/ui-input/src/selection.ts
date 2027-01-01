@@ -41,14 +41,15 @@ export interface MultipleSelection<V> {
   mode: 'multiple';
   value: readonly V[];
   /** The edit is finished; see {@link SingleSelection.onChange}. */
-  onChange: (next: V[]) => void;
+  onChange: (next: V[], mixed: V[]) => void;
   /** A value to preview while a sweep runs; see {@link SingleSelection.onInput}. */
-  onInput?: (next: V[]) => void;
+  onInput?: (next: V[], mixed: V[]) => void;
   /** A sweep was abandoned; see {@link SingleSelection.onCancel}. A caller holding `mixedValues` restores them here. */
   onCancel?: () => void;
   /**
    * Values that are neither on nor off: the sources this aggregates disagree (a text range bold in part of it, a
-   * multi-selection whose nodes differ). `value` wins where the two lists overlap. A click on one turns it on.
+   * multi-selection whose nodes differ). `value` wins where the two lists overlap. A click on one turns it on. Edits report
+   *  the values still mixed as the second argument to `onChange` and `onInput`.
    */
   mixedValues?: readonly V[];
 }
@@ -259,24 +260,49 @@ function valueEdit<V, T>(
 export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly V[]): SelectionModel {
   const mixed = spec.mixedValues ?? [];
   if (spec.mode === 'multiple') {
+    type Multiple = { on: readonly V[]; mixed: readonly V[] };
     const on = spec.value;
     const flip = (list: readonly V[], v: V, to: boolean): V[] => (to ? [...list, v] : list.filter((w) => !same(w, v)));
+    const listSame = (a: readonly V[], b: readonly V[]): boolean =>
+      a === b || (a.length === b.length && a.every((v) => b.some((w) => same(v, w))));
+    const rebaseList = (base: readonly V[], from: readonly V[], reached: ReadonlySet<V>): readonly V[] =>
+      base.length + from.length === 0 ? base : [
+        ...base.filter((v) => !reached.has(v)),
+        ...from.filter((v) => reached.has(v)),
+      ];
+    const report = (callback: MultipleSelection<V>['onChange'], next: Multiple): void =>
+      callback([...next.on], [...next.mixed]);
+    const step = (value: Multiple, v: V, to: boolean): Multiple => {
+      const wasOn = value.on.includes(v);
+      const wasMixed = value.mixed.includes(v);
+      if (wasOn === to && !wasMixed) return value;
+      return {
+        on: wasOn === to ? value.on : flip(value.on, v, to),
+        mixed: wasMixed ? value.mixed.filter((w) => !same(w, v)) : value.mixed,
+      };
+    };
     return {
       mode: 'multiple',
       followsFocus: false,
       stateOf: (i) => (on.includes(values[i]!) ? 'on' : mixed.includes(values[i]!) ? 'mixed' : 'off'),
-      press: (i) => spec.onChange(flip(on, values[i]!, !on.includes(values[i]!))),
-      edit: (from) => valueEdit<V, readonly V[]>(
-        from, 'multiple', on, values.some((v) => mixed.includes(v) && !on.includes(v)), values,
-        spec as unknown as ValueCallbacks<readonly V[]>, {
-          copy: (list) => [...list],
-          same: (a, b) => a.length === b.length && a.every((v) => b.some((w) => same(v, w))),
-          holds: (list, v) => list.some((w) => same(w, v)),
-          step: (list, v, to) => (list.some((w) => same(w, v)) === to ? list : flip(list, v, to)),
-          rebase: (base, from, reached) => [
-            ...base.filter((v) => !reached.has(v)),
-            ...from.filter((v) => reached.has(v)),
-          ],
+      press: (i) => {
+        const v = values[i]!;
+        report(spec.onChange, step({ on, mixed }, v, !on.includes(v)));
+      },
+      edit: (from) => valueEdit<V, Multiple>(
+        from, 'multiple', { on, mixed }, values.some((v) => mixed.includes(v) && !on.includes(v)), values, {
+          onChange: (next) => report(spec.onChange, next),
+          onInput: spec.onInput && ((next) => report(spec.onInput!, next)),
+          onCancel: spec.onCancel,
+        }, {
+          copy: (value) => value,
+          same: (a, b) => listSame(a.on, b.on) && listSame(a.mixed, b.mixed),
+          holds: (value, v) => value.on.includes(v),
+          step,
+          rebase: (base, from, reached) => ({
+            on: rebaseList(base.on, from.on, reached),
+            mixed: rebaseList(base.mixed, from.mixed, reached),
+          }),
           unheld: () => 'off',
         },
       ),
