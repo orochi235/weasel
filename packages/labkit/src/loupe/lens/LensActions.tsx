@@ -76,9 +76,13 @@ function FollowDispatch({
     const body = boundBody ?? bodyRef.current;
     if (!body) return;
     // Moves inside a frame cannot reach the outer hover dispatcher.
-    return watchLabPointers(body, ({ x, y }, insideFrame) => {
-      if (insideFrame) registry.trigger(LENS_ACTION_IDS.followMove, { clientX: x, clientY: y });
-    }, schedule);
+    return watchLabPointers(
+      body,
+      ({ x, y }, insideFrame) => {
+        if (insideFrame) registry.trigger(LENS_ACTION_IDS.followMove, { clientX: x, clientY: y });
+      },
+      schedule,
+    );
   }, [bodyRef, registry, boundBody, schedule]);
   return null;
 }

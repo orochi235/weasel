@@ -16,7 +16,7 @@ function radiusParts(value: string): readonly [string, string] {
 function resolveLength(doc: Document, part: string, side: number): number {
   if (/^-?(?:\d+\.?\d*|\.\d+)(?:%|px)?$/.test(part)) {
     const amount = Number.parseFloat(part);
-    return part.endsWith('%') ? amount * side / 100 : amount;
+    return part.endsWith('%') ? (amount * side) / 100 : amount;
   }
   if (!part.includes('(') || !doc.body || !doc.defaultView) return NaN;
   const box = doc.createElement('div');
@@ -35,7 +35,12 @@ function resolveLength(doc: Document, part: string, side: number): number {
 }
 
 /** Computed radii are length-percentages of the border box on their respective axes. */
-function radiiOf(doc: Document, value: string, width: number, height: number): [number, number] | null {
+function radiiOf(
+  doc: Document,
+  value: string,
+  width: number,
+  height: number,
+): [number, number] | null {
   const [x, y] = radiusParts(value);
   const radii: [number, number] = [resolveLength(doc, x, width), resolveLength(doc, y, height)];
   return radii.every(Number.isFinite) ? radii : null;

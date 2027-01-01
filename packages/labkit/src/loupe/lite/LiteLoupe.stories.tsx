@@ -54,7 +54,10 @@ function RawCanvas({
   }, []);
   return (
     <LiteLoupe source={pixels} hostRef={ref} {...props} place={beside ? placeBeside : props.place}>
-      <DetailCanvas canvasRef={ref} className={beside ? 'lk-story-loupe-canvas lk-story-loupe-beside' : undefined} />
+      <DetailCanvas
+        canvasRef={ref}
+        className={beside ? 'lk-story-loupe-canvas lk-story-loupe-beside' : undefined}
+      />
     </LiteLoupe>
   );
 }

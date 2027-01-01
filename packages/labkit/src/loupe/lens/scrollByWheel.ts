@@ -72,8 +72,14 @@ function move(el: Element, style: CSSStyleDeclaration, dx: number, dy: number) {
   el.scrollBy({ left, top, behavior: 'instant' });
   // A snap can return the offset to the same position even within its scroll range.
   return {
-    x: left !== 0 && (el.scrollLeft !== beforeX || snapRetains(style, 'x', left, beforeX, el.scrollWidth - el.clientWidth)),
-    y: top !== 0 && (el.scrollTop !== beforeY || snapRetains(style, 'y', top, beforeY, el.scrollHeight - el.clientHeight)),
+    x:
+      left !== 0 &&
+      (el.scrollLeft !== beforeX ||
+        snapRetains(style, 'x', left, beforeX, el.scrollWidth - el.clientWidth)),
+    y:
+      top !== 0 &&
+      (el.scrollTop !== beforeY ||
+        snapRetains(style, 'y', top, beforeY, el.scrollHeight - el.clientHeight)),
   };
 }
 

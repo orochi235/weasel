@@ -149,3 +149,16 @@ it('maps the corner of a canvas mirrored by scaleX(-1) to its drawn right edge',
   const [x] = clientToCanvas(canvas, r.left + 10 + 10, r.top + 20)!;
   expect(x).toBeCloseTo(190, 6);
 });
+
+it.each(['rotate(90deg)', 'skewX(24deg)', 'rotate(30deg) scaleX(-1)'])(
+  'maps the raster under %s to and from client coordinates',
+  async (transform) => {
+    const { frame, canvas } = mount(false, `left: 160px; top: 140px; transform: ${transform}`);
+    const client = canvasToClient(canvas, 62, 42);
+    const img = await shot(frame);
+    expect(rgbAt(img, frame, client)).toSatisfy((rgb: number[]) => near(rgb, RED));
+    const [x, y] = clientToCanvas(canvas, ...client)!;
+    expect(x).toBeCloseTo(62, 6);
+    expect(y).toBeCloseTo(42, 6);
+  },
+);

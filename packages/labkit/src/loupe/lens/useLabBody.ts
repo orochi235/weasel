@@ -34,9 +34,13 @@ export function useLabBody(): LabBody {
   const schedule = useFrameSchedule();
   useEffect(() => {
     if (!body) return;
-    return watchLabPointers(body, (p) => {
-      pointer.current = p;
-    }, schedule);
+    return watchLabPointers(
+      body,
+      (p) => {
+        pointer.current = p;
+      },
+      schedule,
+    );
   }, [body, schedule]);
 
   return { body, bodyRef, frameRef, pointer, attachMarker };

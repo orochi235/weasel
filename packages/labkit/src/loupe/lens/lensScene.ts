@@ -207,7 +207,14 @@ export function keepHeldOps<C>(
 ): Op[] {
   const node = held && scene.get(held.id as never);
   return node && held
-    ? [coreOps.setPose({ id: node.id, from: node.pose, to: { ...node.pose, ...patchAt(node.pose, 1, center(held.pose)) }, label })]
+    ? [
+        coreOps.setPose({
+          id: node.id,
+          from: node.pose,
+          to: { ...node.pose, ...patchAt(node.pose, 1, center(held.pose)) },
+          label,
+        }),
+      ]
     : [];
 }
 

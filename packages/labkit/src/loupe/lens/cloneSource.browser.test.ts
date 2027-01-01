@@ -281,6 +281,42 @@ test('shows a popover inside a framed trial where its frame does', async () => {
   expectShown(lens, own, lens.copy('.pop'));
 });
 
+test('keeps a framed modal in the native top layer and draws its backdrop', async () => {
+  const body = trial('<iframe class="lk-clone-test-frame"></iframe>');
+  const doc = await load(
+    requireValue(body.querySelector('iframe')),
+    '<style>dialog::backdrop { background: rgb(12, 34, 56) }</style><dialog class="pop">modal</dialog>',
+  );
+  const modal = popoverIn(doc.body) as HTMLDialogElement;
+  modal.showModal();
+  const lens = lensAt({ x: 100, y: 100 });
+  await frames(3);
+  const copy = lens.copy('.pop');
+  expect(copy.matches(':modal')).toBe(true);
+  expect(copy.ownerDocument.defaultView?.getComputedStyle(copy, '::backdrop').backgroundColor).toBe(
+    'rgb(12, 34, 56)',
+  );
+  modal.close();
+  await frames(3);
+  expect(lens.copy('.pop').matches(':modal')).toBe(false);
+  expect(lens.copy('[data-lk-copy-top], body').localName).toBe('body');
+});
+
+test('copies initially open pointer-transparent popovers in their paint order', async () => {
+  const body = trial(`
+    <style>.pop { pointer-events: none; inset: 50px auto auto 50px; margin: 0; width: 120px; }</style>
+    <div popover="manual" class="pop top">front</div>
+    <div popover="manual" class="pop bottom">back</div>
+  `);
+  requireValue(body.querySelector<HTMLElement>('.bottom')).showPopover();
+  requireValue(body.querySelector<HTMLElement>('.top')).showPopover();
+  const lens = lensAt({ x: 100, y: 100 });
+  await frames(3);
+  expect(lens.copy('[data-lk-copy-top]').lastElementChild?.querySelector('.top')).toBe(
+    lens.copy('.top'),
+  );
+});
+
 test('mirrors a nested open shadow tree and its changes inside a framed trial', async () => {
   const body = trial('<iframe class="lk-clone-test-frame"></iframe>');
   const doc = await load(requireValue(body.querySelector('iframe')), '<div class="host"></div>');

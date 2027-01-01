@@ -17,7 +17,12 @@ export function lensApiFixture(): LensActionApi<string> & {
   let focused: string | null = null;
   const holds = new Map<
     string,
-    { hold: PoseHold<RectPose>; aim: string | undefined; client: LoupePoint; set?: { id: string; pose: RectPose } }
+    {
+      hold: PoseHold<RectPose>;
+      aim: string | undefined;
+      client: LoupePoint;
+      set?: { id: string; pose: RectPose };
+    }
   >();
   const apply = (ops: readonly Op[]) => {
     if (ops.length > 0) sceneToAdapter(scene).applyOps([...ops], 'lens');

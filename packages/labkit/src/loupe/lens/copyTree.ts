@@ -61,7 +61,6 @@ function* childSlots(
   }
 }
 
-
 /** Reconcile live styles after the copy is connected and has its own sheets. */
 export function copyStyles(source: Document | ShadowRoot, copy: Document | ShadowRoot): void {
   const targets = copy.querySelectorAll('style').values();

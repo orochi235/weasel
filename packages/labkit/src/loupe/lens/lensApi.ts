@@ -10,8 +10,8 @@ import {
   viewWorldToScreen,
 } from '@weasel-js/core';
 import { clamp } from '@weasel-js/geom';
-import { clientToCanvasRect } from '@weasel-js/routing';
 import { getOwn } from '@weasel-js/registry';
+import { clientToCanvasRect } from '@weasel-js/routing';
 import { type RefObject, useCallback, useRef } from 'react';
 import {
   type LensSampler,

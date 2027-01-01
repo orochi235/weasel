@@ -92,7 +92,19 @@ function placementOf(
   const scale = ratioOf(hostScale, seat.scale);
   const { host: into, scale: slotScale, topLayer, carried } = seat;
   const mirrored = lensMirror(hostScale, slotScale);
-  return { host, into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
+  return {
+    host,
+    into,
+    fixed: true,
+    topLayer,
+    aim,
+    reticle,
+    dpr,
+    scale,
+    slotScale,
+    mirrored,
+    carried,
+  };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
@@ -138,7 +150,9 @@ export function useLitePlacement(
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
-      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused === el) : null;
+      visible && el
+        ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused === el)
+        : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
   }, [host, visible, cx, cy, sx, sy, density, refused, moves]);

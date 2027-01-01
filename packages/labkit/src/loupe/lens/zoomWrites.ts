@@ -22,7 +22,12 @@ export function createZoomWrites<C>(scene: LensScene<C>, lensId: string) {
       };
       const frame: [NodeId, { data?: typeof data; pose?: RectPose }][] = [[ids.body, { data }]];
       const reticle = scene.get(ids.reticle);
-      if (body.data.role === 'lens-body' && body.data.aim !== 'glass' && reticle && !edit.hold.others().has(ids.reticle)) {
+      if (
+        body.data.role === 'lens-body' &&
+        body.data.aim !== 'glass' &&
+        reticle &&
+        !edit.hold.others().has(ids.reticle)
+      ) {
         const at = centerOf(reticle.pose);
         frame.push([ids.reticle, { pose: patchAt(effectivePose(scene, body), factor, at) }]);
       }

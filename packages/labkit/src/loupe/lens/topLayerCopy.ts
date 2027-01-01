@@ -147,8 +147,8 @@ function hideNative(target: HTMLElement): void {
 }
 
 function showNative(source: HTMLElement, target: HTMLElement): void {
-  target.inert = true;
   if (matches(source, ':modal')) {
+    target.inert = true;
     target.removeAttribute('open');
     (target as HTMLDialogElement).showModal();
   } else {
@@ -273,6 +273,7 @@ export class TopLayerCopies {
     }
     copyStyle(lifted.backdrop, view.getComputedStyle(source, '::backdrop'));
     set(lifted.backdrop, 'position', 'absolute');
+    set(lifted.backdrop, 'pointer-events', 'none');
     for (const [name, value] of LIFTED) set(lifted.target, name, value);
     moveTo(lifted.target, lifted.left, lifted.top);
     this.lifted.set(source, lifted);
