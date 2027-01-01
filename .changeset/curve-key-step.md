@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': minor
 ---
 
 CurveField moves an anchor vertically by the field step when you press an arrow key.
