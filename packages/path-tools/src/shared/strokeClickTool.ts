@@ -68,7 +68,7 @@ export function useStrokeClickTool(
       ...(extras.onDeactivate ? { onDeactivate: extras.onDeactivate } : {}),
       bindings: [
         // `actionId` and the extras' are the spec's to name, each reading `radiusPx`.
-        { spec: { kind: 'click' }, actionId: dynamicActionId(actionId), opts: withRadius({ id: `${id}.click` }) },
+        { spec: { kind: 'click' }, actionId: dynamicActionId(actionId), opts: { id: `${id}.click`, ...(hasRadius ? { params: () => ({ radiusPx: radius() }) } : {}) } },
         ...(extras.bindings ?? []).map((b) => ({ ...b, actionId: dynamicActionId(b.actionId), opts: withRadius(bindingOptionsOf(b)) }) as GestureBinding),
       ],
     });
