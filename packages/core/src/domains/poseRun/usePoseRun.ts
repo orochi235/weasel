@@ -163,8 +163,9 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
         scene.batch(optsRef.current.label ?? 'Layout', () => {
           for (const [id, pose] of run.previews) {
             if (!mayWrite(scene, id, pinned)) continue;
+            const before = scene.get(id);
             scene.setPose(id, pose);
-            moved++;
+            if (scene.get(id)?.pose !== before?.pose) moved++;
           }
           also?.(finished);
         });
