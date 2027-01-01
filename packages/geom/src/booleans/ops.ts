@@ -214,17 +214,22 @@ export function pathTrim(...paths: Path[]): BooleanPiece[] {
 
 /**
  * {@link pathTrim}, then unite the pieces of the inputs `keyOf` gives the same
- * key, such as their paint. Keys compare with `===`. A piece
+ * key, such as their paint. Each input key is requested at most once. Keys compare with `===`. A piece
  * names every input left showing in it, and the pieces are ordered by their
  * topmost one. Pieces that share a key and do not touch come back as one path
  * of several contours.
  */
 export function pathMerge(paths: readonly Path[], keyOf: (index: number) => unknown): BooleanPiece[] {
-  const curved = curveMerge(paths, keyOf);
+  const keys = new Map<number, unknown>();
+  const keyFor = (index: number): unknown => {
+    if (!keys.has(index)) keys.set(index, strictKey(keyOf(index)));
+    return keys.get(index);
+  };
+  const curved = curveMerge(paths, keyFor);
   if (curved) return cornered(curved, paths);
   const groups = new Map<unknown, BooleanPiece[]>();
   for (const piece of pathTrim(...paths)) {
-    const key = strictKey(keyOf(piece.sources[0]!));
+    const key = keyFor(piece.sources[0]!);
     const group = groups.get(key);
     if (group) group.push(piece);
     else groups.set(key, [piece]);
