@@ -276,7 +276,7 @@ export function referenceGaps(bounds: Bounds, measured: readonly MeasuredGap[]):
  * placement is offered across a gap another box blocks, nor one that runs
  * the box into a target it stood clear of. Where the two axes' snaps
  * together undo one's gap or run the box into a target, one is dropped: the
- * one that lost its gap when only one did, else the farther, x on a tie. So
+ * one that lost its gap when only one did, else the farther, y on a tie. So
  * every gap marked is one the box has. The returned gaps are every gap equal
  * to the one snapped to, with the box at its snapped position — ready to draw
  * with `createGuidesLayer`'s `getGaps`.
@@ -295,7 +295,7 @@ export function matchSpacing(
   let y = moving.y === null ? null : bestAxis(box, 'y', moving.y, finite, gapsOnY, worldTolerance.y);
   // Each axis placed the box with the other unmoved, so either offer alone stands. Together, one axis's move can
   // carry the box out of the row of the other's gap, or into a target diagonal to it. Then one snap is dropped:
-  // the one that lost its gaps when only one did, else the farther, x on a tie.
+  // the one that lost its gaps when only one did, else the farther, y on a tie.
   let final = applyEdges(box, x?.delta ?? 0, y?.delta ?? 0, moving);
   if (x !== null && y !== null) {
     const lostX = equalGaps(final, 'x', moving.x!, x.size, finite, gapsOnX).length === 0;
