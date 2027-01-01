@@ -13053,3 +13053,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2696, clock D54): A duration write stays underneath an active
   duration override until the override is lifted. A write that ends the override was the alternative.
+
+## Recorded starts of removed clock passes
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, clock D63): A recorded pass start remains pending when a
+  shorter loop ends at the same elapsed time on the preceding pass's end. It is reached when the pass returns.

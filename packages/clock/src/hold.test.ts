@@ -342,8 +342,9 @@ describe('holdPosition reads where the source stood from the record, not from th
     const h = createClock({ duration: 200 });
     const hold = holdPosition(h, at);
     expect(h.clock.elapsed).toBe(200);
-    expect(hold.pending()).toBeNull();
+    expect(hold.pending()).toBe(200);
     h.clock.loop = 3;
+    expect(hold.pending()).toBeNull();
     expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([200, 1, 0]);
   });
 

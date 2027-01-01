@@ -77,8 +77,9 @@ export function holdPosition(handle: ClockHandle, at: HeldPosition): PlayheadHol
       return [elapsed, line];
     },
     (clock) => {
-      const [target, , wanted] = elapsedOn(clock, at, source(clock));
-      return clock.elapsed === target && target === wanted ? null : wanted;
+      const recorded = source(clock);
+      const [target, , wanted] = elapsedOn(clock, at, recorded);
+      return clock.elapsed === target && reaches(clock, recorded, target, wanted) ? null : wanted;
     },
   );
 }
@@ -115,7 +116,7 @@ export function positionOn(spec: ClockSpec, at: ClockPosition): PlacedPosition {
     return { at: moved ? placed : at, reached: at.elapsed <= span, moved };
   }
   const [target, line, wanted] = elapsedOn(run, at, source);
-  const reached = target === wanted && target >= 0 && target <= span;
+  const reached = reaches(run, source, target, wanted);
   if (same && source.origin === run.origin) return { at, reached, moved: false };
   // An endless run has one pass, and a time past the run is in none of its passes.
   const inPass = Number.isFinite(source.duration) && Number.isFinite(run.duration) && target <= span;
@@ -179,6 +180,12 @@ function elapsedOn(clock: RunSpan, at: HeldPosition, source: Source): [elapsed: 
   const within = Math.min(Math.max(0, shown), clock.duration);
   const { elapsed, end } = passPoint(source.pass, within, clock.duration);
   return [elapsed, end ? 'end' : 'start', within === shown ? elapsed : source.pass * clock.duration + shown];
+}
+
+function reaches(run: RunSpan, source: Source, target: number, wanted: number): boolean {
+  const passes = passesOf(run.loop);
+  return target === wanted && target >= 0 && target <= run.duration * passes &&
+    (!Number.isFinite(source.duration) || !Number.isFinite(run.duration) || source.pass < Math.ceil(passes));
 }
 
 type Line = 'start' | 'end';
