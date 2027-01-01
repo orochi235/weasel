@@ -315,9 +315,14 @@ describe('CurveField edits its flat values, judged from where each edit began', 
 
   it('flips horizontally without snapping heights, so flipping back restores the curve', () => {
     const onChange = vi.fn();
-    render(<CurveField values={[0, 0.25, 1, 0.75]} min={0} max={1} step={0.1} width={200} onChange={onChange} />);
+    const original = [0, 0.25, 0.8, 0.42, 1, 0.75];
+    const field = (values: number[]) => <CurveField values={values} min={0} max={1} step={0.1} width={200} onChange={onChange} />;
+    const { rerender } = render(field(original));
     screen.getByRole('button', { name: /flip horizontally/i }).click();
-    expect(onChange.mock.calls).toEqual([[[0, 0.75, 1, 0.25]]]);
+    expect(onChange.mock.calls).toEqual([[[0, 0.75, 0.2, 0.42, 1, 0.25]]]);
+    rerender(field(onChange.mock.calls[0]![0]));
+    screen.getByRole('button', { name: /flip horizontally/i }).click();
+    expect(onChange).toHaveBeenLastCalledWith(original);
   });
 
   it.each([
