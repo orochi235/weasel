@@ -60,6 +60,7 @@ const trig: Signature = (args) => {
 
 const FUNCTIONS = new Map<string, Signature>([
   ['calc', same(1)],
+  ['-webkit-calc', same(1)],
   ['abs', same(1)],
   ['min', same(1, Infinity)],
   ['max', same(1, Infinity)],

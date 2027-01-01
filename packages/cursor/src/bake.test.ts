@@ -371,7 +371,7 @@ describe('math in a fallback', () => {
   };
 
   it.each([
-    ['calc(2 + 3)', true], ['calc(2 +3)', false], ['calc(2/**/+/**/3)', false], ['calc(2*3)', true],
+    ['-webkit-calc(2 + 3)', true], ['calc(2 + 3)', true], ['calc(2 +3)', false], ['calc(2/**/+/**/3)', false], ['calc(2*3)', true],
     ['calc(1x)', false], ['calc(4x / 2x)', true], ['calc(4 / 2x)', false], ['calc(pi)', true], ['calc()', false],
     ['calc(1, 2)', false], ['clamp(1, 2, 3)', true], ['clamp(1, 2)', false], ['min(1, 2, 3)', true], ['pow(2)', false],
     ['round(up, 2.5)', true], ['round(up 2.5)', false], ['mod(5, 2x)', false], ['sin(45deg)', true], ['asin(1)', false],
