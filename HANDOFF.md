@@ -26,8 +26,9 @@ this machine.
 - **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once**, 13 paints for 12, in the second run; it passed in the first and alone here. 2643 changed `useCanvasPaint`,
   by reading only to wrap the same single draw. `repaint20b.log` counts 20 runs of it on the fleet ("repaint: N passed M failed"). Any failure there: find the cause first, and
   if it is 2643's, it is on `main` already.
-- **Next:** typechecks green (`retype5.log`) and the paint test settled, write the tip to `sha`, start `run.sh` detached into `batch.log`, and fast-forward `main` when it is green and
-  `main` has nothing new outside `.scour/ledgers/`. Then tell the two sessions ("Make every custom preference kind a declared one", and the todo pass, which pushes the tested sha).
+- **The typechecks are green and the paint test passed 20 of 20, with 2643 in it, so that failure was load.** The third run was started 2027-01-01, detached, on the commit in `sha`, into
+  `batch.log`. Green (`batch-exit: 0`), fast-forward `main` if it has nothing new outside `.scour/ledgers/`. Then tell the two sessions ("Make every custom preference kind a declared
+  one", and the todo pass, which pushes the tested sha), and delete the batch's branch and `todo/prefs-declared-kinds` once its session is done with the worktree.
 - **If scour lands first again,** ask Mike before pausing its fix queue for the run; he was told that is the next step. Merging scour's `land/*` branch in ahead of its landing also worked.
 - Breaking, and told to Mike without an answer: the calls in `docs/unruled.md` about `PrefLeaf`, among them that a wrong `auto` value is no longer a type error.
 
