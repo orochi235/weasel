@@ -237,8 +237,9 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     const keymaps = src.context().keymaps;
     return keymaps ? keymaps.batch(fn) : fn();
   };
+  const localFor = (view: DispatcherViewTarget) => view.clientToLocal ?? toCanvasLocal;
   const contextAt = (view: () => DispatcherViewTarget): DispatcherContext =>
-    contextForView(src.context, view, canvas, view().clientToLocal ?? src.clientToLocal());
+    contextForView(src.context, view, canvas, localFor(view()));
   const ctxNow = (): DispatcherContext => {
     const route = target();
     return contextAt(() => targetForDispatcher(route.dispatcher, route.id));
@@ -256,10 +257,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       return fn ? fn(cx, cy) : { x: cx, y: cy };
     },
     toCanvasLocal,
-    toViewLocal: (cx, cy) => {
-      const fn = target().clientToLocal;
-      return fn ? fn(cx, cy) : toCanvasLocal(cx, cy);
-    },
+    toViewLocal: (cx, cy) => localFor(target())(cx, cy),
     dispatch: (ev, on, reach, refused) => batch(() => {
       if (src.disposed()) return 'unhandled';
       const d = on ?? dispatcherNow();

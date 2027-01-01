@@ -211,3 +211,31 @@ it('does not dispatch or resubscribe when reconciliation disposes the surface', 
   expect(handled).not.toHaveBeenCalled();
   expect(subscribed).toHaveBeenCalledOnce();
 });
+
+it('measures drag and wheel points in the same pixels on a scaled surface', () => {
+  const canvas = document.createElement('canvas');
+  Object.defineProperties(canvas, { offsetWidth: { value: 100 }, offsetHeight: { value: 100 } });
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200));
+  const dispatcher = createDispatcher();
+  const move = vi.fn();
+  const context = makeCtx({ actions: makeRegistry([
+    ongoingAction('drag', { kind: 'drag' }, () => ({ onMove: move })),
+  ]) });
+  const core = createDispatchCore({
+    canvas,
+    root: () => ({ id: null, dispatcher }),
+    views: () => undefined,
+    context: () => context,
+    clientToLocal: () => undefined,
+    uses: () => true,
+    disposed: () => false,
+  } as unknown as DispatchCoreSources);
+  const down = {
+    kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0,
+    altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  } satisfies InputEvent;
+  core.dispatch(down);
+  core.dispatch({ ...down, kind: 'pointermove', x: 20, clientX: 40 });
+  expect(core.toViewLocal(40, 0)).toEqual({ x: 20, y: 0 });
+  expect(move).toHaveBeenCalledWith(expect.objectContaining({ screenDelta: { x: 20, y: 0 } }));
+});
