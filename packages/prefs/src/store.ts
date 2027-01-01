@@ -11,7 +11,7 @@ import { answerHeldIn } from './layerHeld';
 import { layerQueries } from './layerQueries';
 import type { LayerCache, PrefBlock, PrefCacheLayers, PrefLayerInfo, PrefLayerSource, StoreCache } from './layers';
 import { layerWrites } from './layerWrites';
-import { layerReplacing } from './setLayer';
+import { layerReplacing, type LayerReplacing } from './setLayer';
 import { storeLocks } from './locks';
 import type { PrefOrigin } from './scopeQueries';
 import { storedRecords } from './storedRecords';
@@ -250,6 +250,31 @@ export interface PrefsStore<S extends PrefGroup> {
   hold(values: Readonly<Record<string, unknown>>): () => void;
 }
 
+function storeLifetime(
+  sources: LayerReplacing, detach: () => StoreCache, stopParents: () => void, onClose: (() => void) | undefined,
+): Pick<StoreCache, 'close' | 'flush'> {
+  let closing: Promise<boolean> | undefined;
+  let own: StoreCache | undefined;
+  return {
+    flush: async () => closing ? (await closing) && own!.flush() : sources.flush(),
+    close: () => {
+      if (closing) return closing;
+      // Install the promise before teardown can call back into the store.
+      let finish = (_sent: Promise<boolean>): void => {};
+      closing = new Promise((resolve) => { finish = resolve; });
+      own = detach();
+      sources.endReads(own);
+      try {
+        stopParents();
+      } finally {
+        finish(sources.close());
+      }
+      onClose?.();
+      return closing;
+    },
+  };
+}
+
 /** A store over an open cache, or over several as layers. `openPrefs` / `openPrefsSync` are the usual
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
@@ -313,7 +338,12 @@ export function createPrefsStore<S extends PrefGroup>(
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
   const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
   const holds = storeHolds({ source, opened, snapshots, write: written.hold, batch: telling.batch, tell: telling.tellReplaced, isClosed: () => closed });
-  let closing: Promise<boolean> | undefined;
+  const lifetime = storeLifetime(sources, () => {
+    closed = true;
+    telling.close();
+    holds.drop();
+    return (own = opened.cacheNow().detached());
+  }, telling.stopParents, onClose);
   const store: PrefsStore<S> = {
     schema,
     set: written.set,
@@ -359,26 +389,8 @@ export function createPrefsStore<S extends PrefGroup>(
     },
     read: () => (own ? own.read() : sources.read()),
     whenRead: () => (own ? own.whenRead() : sources.whenRead()),
-    flush: async () => (closing ? (await closing) && own!.flush() : sources.flush()),
+    ...lifetime,
     hold: holds.hold,
-    close: () => {
-      if (closing) return closing;
-      // Set before anything reaches a storage adapter, which may close the store again.
-      let finish = (_sent: Promise<boolean>): void => {};
-      closing = new Promise((resolve) => { finish = resolve; });
-      closed = true;
-      telling.close();
-      holds.drop();
-      own = opened.cacheNow().detached();
-      sources.endReads(own);
-      try {
-        telling.stopParents();
-      } finally {
-        finish(sources.close());
-      }
-      onClose?.();
-      return closing;
-    },
   };
   answerHeldIn(store, { source, caches, layersNow, from: layered.from, several, editsOf });
   return store;
