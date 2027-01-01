@@ -13,7 +13,7 @@ export const isRendered = (el: HTMLElement, within?: Element | null): boolean =>
   }
   if (typeof el.checkVisibility === 'function') {
     if (el.checkVisibility(NATIVE)) return true;
-    if (!within || within.checkVisibility(NATIVE)) return false;
+    if (!within) return false;
   }
   return drawnBelow(el, within);
 };
@@ -24,17 +24,29 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   if (!el.isConnected) return false;
   if (!view) return true;
   const own = view.getComputedStyle(el);
-  if (own.display === 'none') return false;
+  if (own.display === 'none' || own.display === 'contents') return false;
   const hidden = own.visibility !== 'visible';
   if (hidden && !within) return false;
-  let at = drawnParentOf(el);
+  let inherited = true;
+  let at: Element | null = el;
   for (; at && at !== within; at = drawnParentOf(at)) {
-    const style = view.getComputedStyle(at);
+    const style = at === el ? own : view.getComputedStyle(at);
+    const inline = (at as HTMLElement | SVGElement).style?.visibility;
+    if (hidden && (style.visibility !== own.visibility || inline === 'hidden' || inline === 'collapse')) inherited = false;
     // `content-visibility: hidden` lays the ancestor out but skips drawing what it holds.
-    if (hidden && style.visibility !== own.visibility) return false;
-    if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
+    if (style.display === 'none' || (at !== el && style.getPropertyValue('content-visibility') === 'hidden')) return false;
   }
-  return !hidden || (at !== null && view.getComputedStyle(at).visibility === own.visibility);
+  if (!hidden) return true;
+  if (!at || view.getComputedStyle(at).visibility === 'visible') return false;
+  if (typeof at.animate === 'function') {
+    const showing = at.animate({ visibility: 'visible' }, { duration: 1, fill: 'both' });
+    try {
+      if (view.getComputedStyle(at).visibility === 'visible') return view.getComputedStyle(el).visibility === 'visible';
+    } finally {
+      showing.cancel();
+    }
+  }
+  return inherited && view.getComputedStyle(at).visibility === own.visibility;
 }
 
 function areaIsRendered(area: HTMLElement, within?: Element | null): boolean {
