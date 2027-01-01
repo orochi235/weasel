@@ -3,7 +3,7 @@
  * that are its own: how an object leaf lays out its fields, and how a one-control field is sized.
  */
 import type { ReactNode } from 'react';
-import { prefLeafLacks, prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
+import { prefListHeld, type PrefList, prefLeafLacks, prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
 import { renderBarLeaf, withBarLabel } from '../../Bar/fields/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../../ActionButton/controlForm';
 import type { PropertyControlProps } from '../../Properties/PropertyField';
@@ -116,7 +116,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   }
   if (pref.kind === 'object') return parts.object(ctx);
   if (mixed && (pref.kind === 'list' || pref.kind === 'map')) {
-    return <PrefMixed onReplace={ctx.disabled || isReadout(pref) ? undefined : () => setValue(pref.kind === 'list' ? [] : {})} />;
+    return <PrefMixed onReplace={ctx.disabled || isReadout(pref) ? undefined : () => setValue(pref.kind === 'list' ? prefListHeld(pref as PrefList, []) : {})} />;
   }
   if (pref.kind === 'list') {
     return (
