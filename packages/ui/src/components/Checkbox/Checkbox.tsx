@@ -89,15 +89,17 @@ export const Checkbox = forwardRef(function Checkbox(
   // A form reset goes back to the first selection, as React Aria's toggle does: `defaultSelected`, else the
   // selection at mount.
   const [initial] = useState(props.defaultSelected ?? isSelected ?? false);
-  useToggleFormReset(input, {
+  const setSelected = (next: boolean, modifiers: ToggleModifiers) => {
+    if (isSelected === undefined && !hold.refuses) setUncontrolled(next);
+    onChange?.(next, modifiers);
+  };
+  const reset = useToggleFormReset(input, {
     checked,
     indeterminate,
     initial,
     refuses: hold.refuses,
-    onReset: (next) => {
-      if (isSelected === undefined) setUncontrolled(next);
-      onChange?.(next, modifiersOf(undefined));
-    },
+    onReset: (next) => setSelected(next, modifiersOf(undefined)),
+    onChange: setSelected,
   });
   return hold.wrap(
     <label
@@ -119,10 +121,10 @@ export const Checkbox = forwardRef(function Checkbox(
         aria-required={required || undefined}
         aria-invalid={invalid || field['aria-invalid']}
         onChange={(e) => {
+          reset.cancel();
           // A click clears `indeterminate`, and the effect only puts it back if something renders.
           e.target.indeterminate = indeterminate;
-          if (isSelected === undefined && !hold.refuses) setUncontrolled(e.target.checked);
-          onChange?.(e.target.checked, modifiersOf(e.nativeEvent as MouseEvent));
+          setSelected(e.target.checked, modifiersOf(e.nativeEvent as MouseEvent));
         }}
       />
       {labeled && <span className={s.label}>{children}</span>}

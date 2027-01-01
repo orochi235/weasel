@@ -66,7 +66,7 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
               disabled={item.disabled}
               className={s.chip}
               data-state={state}
-              {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}
+              {...(props.sweep && usable(i) ? { [SWEEP_INDEX_ATTR]: i } : {})}
               onClick={(event) => {
                 if (!usable(i) || guard.sweeping(event)) return;
                 if (event.altKey) soloFrom(model, i, items.length, usable);
