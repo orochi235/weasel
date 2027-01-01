@@ -3,7 +3,7 @@ import type { RenderLayer } from 'core/layers/render';
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
-import { transformPath, translatePath, viewRectToScreen, type Path } from '@weasel-js/geom';
+import { poseFrameOf, multiply, transformPath, translatePath, viewRectToScreen, type Path } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { NodeId, Scene } from 'core/scene/types';
 import { enteredOperandOutlines } from './enteredOperands';
@@ -47,9 +47,11 @@ export function createEnteredGroupFrameLayer(opts: {
         stroke: { paint, width: FRAME_WIDTH },
       }));
       if (b === null) return outlines;
+      const local = { kind: 'rect', x: b.x - view.x, y: b.y - view.y, width: b.width, height: b.height } as const;
+      const frame = poseFrameOf({ ...local, rotation: b.rotation, transform: b.transform });
       return [...outlines, {
         kind: 'path',
-        path: { kind: 'rect', ...viewRectToScreen(view, b) },
+        path: frame ? transformPath(local, multiply(scale, frame)) : { kind: 'rect', ...viewRectToScreen(view, b) },
         stroke: { paint, width: FRAME_WIDTH, dash: FRAME_DASH },
       }];
     },
