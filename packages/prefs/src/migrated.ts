@@ -85,55 +85,63 @@ function locksUnderWay(found: FoundRecord | undefined, target: number) {
   };
 }
 
+type StandingRecord = FoundRecord & { kind: 'value' | Mark };
+
+function standingRecords({ held, marked }: FoundRecords): Map<string, StandingRecord> {
+  const records = new Map<string, StandingRecord>();
+  for (const { name, ...record } of held) records.set(name, { ...record, kind: 'value' });
+  for (const mark of MARK_NAMES) {
+    for (const [name, at] of marked[mark]) records.set(name, { at, kind: mark, stamped: true, value: undefined });
+  }
+  return records;
+}
+
+function migrateStep(records: Map<string, StandingRecord>, migration: PrefsMigration, version: number, locks: Set<string>): void {
+  const due = new Map<string, unknown>();
+  const marks = byMark(() => new Set<string>());
+  for (const [name, record] of records) {
+    if (record.at > version) continue;
+    records.delete(name);
+    if (record.kind === 'value') due.set(name, record.value);
+    else marks[record.kind].add(name);
+  }
+  migration(due, marks.auto, marks.empty, locks);
+  const take = (name: string, kind: StandingRecord['kind'], value: unknown): void => {
+    if (!records.has(name)) records.set(name, { kind, value, at: version + 1, stamped: true });
+  };
+  for (const [name, value] of due) take(name, 'value', value);
+  for (const mark of MARK_NAMES) for (const name of marks[mark]) take(name, mark, undefined);
+}
+
 /** What `migrations` make of the records `found`, none newer than they reach. With `stampAll`, one that needs no migration
  *  and carries no stamp is changed to carry one. */
-export function migrateFound({ held, marked, locks: lockRecord }: FoundRecords, migrations: readonly PrefsMigration[], stampAll: boolean): MigratedRecords {
+export function migrateFound(found: FoundRecords, migrations: readonly PrefsMigration[], stampAll: boolean): MigratedRecords {
   const target = migrations.length;
-  // Where each record now stands, and the records that are behind.
-  const at = new Map(held.filter((r) => r.at < target).map((r) => [r.name, r.at]));
-  const current = new Set(held.filter((r) => r.at >= target).map((r) => r.name));
-  const records = new Map(held.filter((r) => at.has(r.name)).map((r): [string, unknown] => [r.name, structuredClone(r.value)]));
-  const markAt = byMark((mark) => new Map([...marked[mark]].filter(([, a]) => a < target)));
-  const locks = locksUnderWay(lockRecord, target);
-  for (let v = [...at.values(), ...markAt.auto.values(), ...markAt.empty.values()].reduce((least, a) => Math.min(least, a), locks.from); v < target; v++) {
-    const due = new Map([...records].filter(([name]) => at.get(name)! <= v));
-    const before = [...due.keys()];
-    const dueMarks = byMark((mark) => new Set([...markAt[mark]].filter(([, a]) => a <= v).map(([name]) => name)));
-    const marksBefore = byMark((mark) => [...dueMarks[mark]]);
-    const dueLocks = locks.dueAt(v);
+  const original = standingRecords(found);
+  const records = new Map(original);
+  const locks = locksUnderWay(found.locks, target);
+  let from = locks.from;
+  for (const [name, record] of original) {
+    if (record.at >= target) continue;
+    from = Math.min(from, record.at);
+    if (record.kind === 'value') records.set(name, { ...record, value: structuredClone(record.value) });
+  }
+  for (let version = from; version < target; version++) {
+    const dueLocks = locks.dueAt(version);
     try {
-      migrations[v]!(due, dueMarks.auto, dueMarks.empty, dueLocks);
+      migrateStep(records, migrations[version]!, version, dueLocks);
     } catch (error) {
-      return { threw: v, error };
+      return { threw: version, error };
     }
-    for (const name of before) if (!due.has(name)) records.delete(name);
-    for (const [name, value] of due) {
-      records.set(name, value);
-      at.set(name, v + 1);
-    }
-    for (const mark of MARK_NAMES) {
-      for (const name of marksBefore[mark]) if (!dueMarks[mark].has(name)) markAt[mark].delete(name);
-      for (const name of dueMarks[mark]) markAt[mark].set(name, v + 1);
-    }
-    locks.take(dueLocks, v);
+    locks.take(dueLocks, version);
   }
   const changes: [string, unknown][] = [];
-  for (const r of held) {
-    if (current.has(r.name)) {
-      if (stampAll && !r.stamped) changes.push([r.name, stampRecord(r.value, target)]);
-    } else if (!records.has(r.name)) changes.push([r.name, undefined]);
+  for (const name of original.keys()) if (!records.has(name)) changes.push([name, undefined]);
+  for (const [name, record] of records) {
+    if (record === original.get(name) && (!stampAll || record.stamped)) continue;
+    const { kind, value } = record;
+    changes.push([name, kind === 'value' ? (value === undefined ? undefined : stampRecord(value, target)) : MARKS[kind](target)]);
   }
-  for (const mark of MARK_NAMES) {
-    for (const [name, was] of marked[mark]) if (was < target && !markAt[mark].has(name)) changes.push([name, undefined]);
-  }
-  for (const mark of MARK_NAMES) {
-    for (const name of markAt[mark].keys()) {
-      if (records.has(name) || current.has(name) || (mark === 'empty' && markAt.auto.has(name))) continue;
-      changes.push([name, MARKS[mark](target)]);
-    }
-  }
-  // A record already at this version is newer than anything a migration carried onto its path.
-  for (const [name, value] of records) if (!current.has(name)) changes.push([name, value === undefined ? undefined : stampRecord(value, target)]);
   changes.push(...locks.change(stampAll));
   return { changes };
 }

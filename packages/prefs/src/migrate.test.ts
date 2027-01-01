@@ -1,5 +1,5 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { autoRecord, recordValue, stampRecord } from './stamp';
+import { autoRecord, emptyRecord, recordValue, stampRecord } from './stamp';
 import { describe, expect, it, vi } from 'vitest';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
@@ -57,6 +57,23 @@ describe('runPrefsMigrations', () => {
     runPrefsMigrations(cache, [renameGrid]);
     expect(cache.has('view.gridOn')).toBe(false);
     expect(recordValue(cache.get('view.grid.visible'))).toBe(false);
+  });
+
+  it.each([autoRecord, emptyRecord])('keeps a current mark when a migration renames a value onto its path', (mark) => {
+    const cache = cacheWith([[VERSION_RECORD, 1], ['view.gridOn', stampRecord(true, 0)], ['view.grid.visible', mark(1)]]);
+    runPrefsMigrations(cache, [renameGrid]);
+    expect(cache.has('view.gridOn')).toBe(false);
+    expect(cache.get('view.grid.visible')).toEqual(mark(1));
+  });
+
+  it('hands a newer destination value to its own migration', () => {
+    const cache = cacheWith([[VERSION_RECORD, 1], ['view.gridOn', stampRecord(true, 0)], ['view.grid.visible', stampRecord(false, 1)]]);
+    const next: PrefsMigration = (records) => {
+      records.set('view.grid.visible', records.get('view.grid.visible') === false ? 'hidden' : 'shown');
+    };
+    runPrefsMigrations(cache, [renameGrid, next]);
+    expect(cache.has('view.gridOn')).toBe(false);
+    expect(cache.get('view.grid.visible')).toEqual(stampRecord('hidden', 2));
   });
 
   it('reports a write of a value a migration leaves at an auto-marked path, with the version already current', () => {
