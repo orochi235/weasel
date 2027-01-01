@@ -96,7 +96,7 @@ export { overlaysOf, resolveParams } from '@weasel-js/routing';
 export type { Point2, WorldPoint, ImmediateParams, DragSample, InvocationCtx, BindingOptions, ActionDeps, AffordanceHit, OngoingHandle, OngoingOverlay, ProposedNode, ProposedNodeFields, OverlayRole, ImmediateInvoker, OngoingInvoker, Invoker, DragWatch } from '@weasel-js/routing';
 export type { GestureBinding } from '@weasel-js/routing';
 export { ActiveToolContextProvider, ActiveToolContextProviderIfRoot, useActiveToolContext, useOptionalActiveToolContext } from '@weasel-js/routing/react';
-export type { ActiveToolContextValue, ActiveToolContextProviderProps } from '@weasel-js/routing/react';
+export type { ActiveToolContextValue, ActiveToolContextProviderProps, HotkeyHold } from '@weasel-js/routing/react';
 
 // ─── Dep registry ───
 export { DepRegistryProvider, useDepRegistry, useOptionalDepRegistry, useDepSource } from '@weasel-js/routing/react';

@@ -3,13 +3,14 @@ import { capabilitiesAllowed, type AllowedCapabilities, type CapabilityTag } fro
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { liveScope, type EligibilityState } from './eligibility';
 import type { Contribution } from './types';
-import { heldModifierFor, withHeldModifier } from './heldModifier';
+import type { HotkeyHold } from '../interactions/actions/activeToolContext';
+import { heldModifiersOf, withHeldModifiers } from './heldModifier';
 
 /**
  * Every binding the entry set contributes right now, each tiered by the
  * entry's own declared eligibility. Entries with no live tier are omitted. An
- * entry held on a modifier key, as its offhand binding's override or else its
- * declared trigger names it, has its bindings read through {@link withHeldModifier}.
+ * engaged entry has its bindings read through {@link withHeldModifiers} for the
+ * modifiers held now; an open keymap, which nothing holds, does not.
  *
  * Order is preserved: `matchSorted` sorts by specificity within a scope and
  * breaks ties by declaration order, so the caller's entry order decides which
@@ -24,9 +25,9 @@ export function scopeBindings(
   for (const entry of entries) {
     const scope = liveScope(entry.id, entry.eligibility ?? {}, state);
     if (scope === null) continue;
-    const held = scope === 'hotkey' ? heldModifierFor(entry.id, entry.eligibility?.offhand, overrides) : null;
+    const held = scope === 'hotkey' && !entry.eligibility?.keymap ? state.heldModifiers ?? [] : [];
     for (const binding of overriddenBindings(entry.bindings ?? [], entry.id, overrides)) {
-      out.push({ binding: held ? withHeldModifier(binding, held) : binding, scope, ownerId: entry.id });
+      out.push({ binding: withHeldModifiers(binding, held), scope, ownerId: entry.id });
     }
   }
   return out;
@@ -37,6 +38,8 @@ export interface AssemblyInputs {
   focusedId: string | null;
   /** Ids held by a hotkey, oldest first, as the active-tool context keeps them. */
   hotkeyStack: readonly string[];
+  /** The holds behind `hotkeyStack`, each with its key. Absent, none is taken to be on a modifier. */
+  hotkeyHolds?: readonly HotkeyHold[];
   /** What the active mode allows. Omitted: no mode system, so every entry is
    *  allowed. */
   allowedCapabilities?: AllowedCapabilities;
@@ -75,6 +78,7 @@ export function assembleEntries<T extends Contribution<unknown>>(
     state: {
       focusedId: inputs.focusedId,
       engagedIds: new Set(inputs.hotkeyStack),
+      heldModifiers: heldModifiersOf(inputs.hotkeyHolds ?? []),
       ...(typeof inputs.openKeymap === 'string' ? { openKeymap: inputs.openKeymap } : {}),
       ...(inputs.inputOwner !== undefined ? { inputOwner: inputs.inputOwner } : {}),
       ...(allowed ? { allows: (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) } : {}),

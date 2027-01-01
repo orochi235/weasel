@@ -9,6 +9,11 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Tools held on modifier keys (2026-12-31)
+
+- 2026-12-31 (my call): the dev-time conflict check does not report two tools held at once on different modifier keys, though both now
+  take the same press then: the newer hold wins it, by rule.
+
 ## Words down a vertical bar (2026-12-31)
 
 - 2026-12-31 (my call): in a vertical `Bar`, a `Button` or `ActionButton` showing words always turns to read up the bar, short words

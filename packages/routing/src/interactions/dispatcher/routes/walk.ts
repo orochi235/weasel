@@ -45,6 +45,7 @@ function assembleScopedBindings(ctx: DispatcherContext, event?: InputEvent): Sco
   const { ordered, state } = assembleEntries(ctx.entriesById.values(), {
     focusedId: ctx.activeToolId,
     hotkeyStack: ctx.hotkeyStack,
+    ...(ctx.hotkeyHolds ? { hotkeyHolds: ctx.hotkeyHolds } : {}),
     ...(allowedCapabilities ? { allowedCapabilities } : {}),
     ...(openKeymap !== null ? { openKeymap } : {}),
     ...(event ? { inputOwner: affordanceOwnerOf(event) } : {}),
