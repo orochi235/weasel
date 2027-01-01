@@ -1,8 +1,9 @@
+import { rectFromPlane } from 'core/viewport/parallax';
 import type { Bounds } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import { pageNodeOf, pageRunOf } from 'core/pages/pageNodes';
 import { followerLandings, homeOfPage, keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
-import { takingPage } from 'canvas/deps/insertParent';
+import { takingPage, type LayerPlaneOf } from 'canvas/deps/insertParent';
 import type { ArrivingNode, CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { siteIn, type InsertSite } from '../deps/insertSite';
 import type { ContainerRefusal } from 'core/adapters/types';
@@ -43,6 +44,7 @@ export function pasteOnPages(
   roots: readonly PastedRoot[],
   dropPoint: { x: number; y: number } | null | undefined,
   canDropInto?: CanDropIntoDep,
+  planeOf?: LayerPlaneOf,
 ): PageLanding[] | { refusal: ContainerRefusal } | null {
   const run = pageRunOf(scene);
   if (run === null) return null;
@@ -54,7 +56,7 @@ export function pasteOnPages(
     if (root.follows !== undefined) continue;
     const own = root.node ?? {};
     const { at, refusal } = takingPage(
-      scene, lone && dropPoint ? dropPoint : middle(root.bounds), canDropInto, undefined,
+      scene, lone && dropPoint ? dropPoint : middle(root.bounds), canDropInto, planeOf,
       (page) => [...landed.get(page) ?? [], own],
     );
     if (refusal) return { refusal };
@@ -69,9 +71,13 @@ export function pasteOnPages(
     }
     const pageId = pages.get(root.id)!;
     const page = pageId === null || pasteboard ? null : placedPage(scene, pageId);
+    const parent = pageId === null ? null : pageNodeOf(scene, pageId);
+    const layer = parent === null ? undefined : scene.get(parent)?.layer;
+    const plane = layer === undefined ? null : planeOf?.(layer);
+    const pageBounds = page && plane ? rectFromPlane(plane, page) : page;
     return {
-      site: siteIn(scene, pageId === null ? null : pageNodeOf(scene, pageId)),
-      shift: page ? keepOnPage(page, root.bounds) : { dx: 0, dy: 0 },
+      site: siteIn(scene, parent),
+      shift: pageBounds ? keepOnPage(pageBounds, root.bounds) : { dx: 0, dy: 0 },
     };
   });
 }

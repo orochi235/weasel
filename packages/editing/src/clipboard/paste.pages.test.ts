@@ -151,3 +151,17 @@ describe('materializePaste in a paged scene', () => {
     }
   });
 });
+
+it.each([false, true])('pastes on the page under the camera-world point, pasteboard %s', (pasteboard) => {
+  const { scene } = pagedScene({ pasteboard });
+  const adapter = sceneToAdapter(scene, {
+    planeOf: () => () => ({ scale: { x: 1, y: 1 }, offset: { x: -300, y: 0 } }),
+  });
+  const pasted = materializePaste(adapter as never, adapter.snapshotSelection([ON_PAGE]), {
+    currentSelection: [], dropPoint: { x: 450, y: 20 },
+  })!;
+  scene.applyBatch(pasted.ops, 'Paste', adapter as never);
+  const node = scene.get(asNodeId(pasted.newIds[0]!))!;
+  expect(node.parent).toBe(PAGE_B);
+  expect(node.pose).toMatchObject({ x: 40, y: 20 });
+});

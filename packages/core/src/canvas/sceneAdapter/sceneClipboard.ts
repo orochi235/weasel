@@ -1,3 +1,5 @@
+import { planeToPlane, rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
+import type { LayerPlaneOf } from '../deps/insertParent';
 /**
  * The scene adapter's clipboard seam: what a copy captures and what a paste
  * mints from it.
@@ -50,6 +52,8 @@ export interface SceneClipboardEnv<TData, TLayer extends string, TPose> {
   /** The `canDropInto` dep, read at each paste: a page it answers `false` for is passed over as an insert's would be,
    *  and one it refuses with a reason refuses the paste. */
   canDropInto?: () => CanDropIntoDep | undefined;
+  planeOf?: () => LayerPlaneOf | null;
+  remapPose?: (pose: TPose, map: PlaneMap, node: unknown) => TPose;
 }
 
 // Spread-level copy per the clipboard contract: mutating a snapshot's
@@ -273,7 +277,10 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     return false;
   };
   const roots = src.filter(isRoot);
-  const { dx, dy } = pasteOffset(roots, fns, env.poseBounds, offset, ctx?.dropPoint);
+  const planeOf = env.planeOf?.() ?? undefined;
+  const boundsInCamera = (pose: TPose, node: Item<TData, TLayer, TPose>): Bounds =>
+    cameraBounds(env.poseBounds(pose, node), node.layer, planeOf);
+  const { dx, dy } = pasteOffset(roots, fns, boundsInCamera, offset, ctx?.dropPoint);
   const site = env.landing?.(roots);
   if (site?.refused) {
     if (site.refusal) ctx?.onRefuse?.(site.refusal);
@@ -287,7 +294,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const item = byId.get(id);
     return item && rootOf(item).id as string;
   };
-  const paged = into === null ? pagedLandings(env, roots, { dx, dy }, ctx?.dropPoint, rootIdOf) : null;
+  const paged = into === null ? pagedLandings(env, roots, { dx, dy }, ctx?.dropPoint, rootIdOf, planeOf) : null;
   if (paged && 'refusal' in paged) {
     ctx?.onRefuse?.(paged.refusal);
     return [];
@@ -307,15 +314,24 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const above = layerOf(byId.get(item.parent as string)!);
     return (stack.get(item.layer) ?? 0) < (stack.get(above) ?? 0) ? above : item.layer;
   };
+  const translated = (item: Item<TData, TLayer, TPose>, delta: { dx: number; dy: number }): TPose => {
+    const from = planeOf?.(item.layer) ?? null;
+    const to = planeOf?.(layerOf(item)) ?? null;
+    const moved = env.translate(copyField(item.pose), delta.dx * (from?.scale.x ?? 1), delta.dy * (from?.scale.y ?? 1), item);
+    const map = planeToPlane(from, to);
+    return map && env.remapPose ? env.remapPose(moved, map, item) : moved;
+  };
   const namedFit = into?.pageFit;
   const namedShifts = namedFit && new Map(roots.map((root) =>
-    [root.id, namedFit.shift(env.translate(copyField(root.pose), dx, dy, root))]));
+    [root.id, namedFit.shift(translated(root, { dx, dy }))]));
   const placed = (item: Item<TData, TLayer, TPose>): TPose => {
     if (ridesPastedFrame(item)) return copyField(item.pose);
     // Captured in world, so it is made local to the frame its root lands under.
     const root = rootOf(item);
-    const shift = paged?.get(root.id)!.shift ?? namedShifts?.get(root.id) ?? { dx: 0, dy: 0 };
-    const moved = env.translate(copyField(item.pose), dx + shift.dx, dy + shift.dy, item);
+    const shift = paged?.get(root.id)!.shift;
+    let moved = translated(item, { dx: dx + (shift?.dx ?? 0), dy: dy + (shift?.dy ?? 0) });
+    const namedShift = namedShifts?.get(root.id);
+    if (namedShift) moved = env.translate(moved, namedShift.dx, namedShift.dy, item);
     const site = landing(root);
     return (site?.pageFit ?? site)?.local(moved) as TPose ?? moved;
   };
@@ -341,6 +357,11 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
   } as Node<TData, TLayer, TPose>));
 }
 
+function cameraBounds(bounds: Bounds, layer: string, planeOf: LayerPlaneOf | undefined): Bounds {
+  const plane = planeOf?.(layer);
+  return plane ? rectFromPlane(plane, bounds) : bounds;
+}
+
 /** {@link pasteOnPages} for `roots` once moved by `offset`, by root id. */
 function pagedLandings<TData, TLayer extends string, TPose>(
   env: SceneClipboardEnv<TData, TLayer, TPose>,
@@ -348,13 +369,17 @@ function pagedLandings<TData, TLayer extends string, TPose>(
   offset: { dx: number; dy: number },
   dropPoint: { x: number; y: number } | null | undefined,
   rootOf: (id: string) => string | undefined,
+  planeOf: LayerPlaneOf | undefined,
 ): Map<string, PageLanding> | { refusal: ContainerRefusal } | null {
   const landings = pasteOnPages(env.scene as never, roots.map((item) => ({
     id: item.id as string,
     node: item,
-    bounds: env.poseBounds(env.translate(item.pose, offset.dx, offset.dy, item), item),
+    bounds: (() => {
+      const box = cameraBounds(env.poseBounds(item.pose, item), item.layer, planeOf);
+      return { ...box, x: box.x + offset.dx, y: box.y + offset.dy };
+    })(),
     ...(isFollower(item) ? { follows: sourcesOf(item).map((dep) => rootOf(dep) ?? dep) } : {}),
-  })), dropPoint, env.canDropInto?.());
+  })), dropPoint, env.canDropInto?.(), planeOf);
   if (landings === null || 'refusal' in landings) return landings;
   return new Map(roots.map((item, i) => [item.id as string, landings[i]!]));
 }
