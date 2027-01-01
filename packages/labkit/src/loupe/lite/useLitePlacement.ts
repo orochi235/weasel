@@ -10,6 +10,7 @@ import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
 export interface LitePlacement {
+  host: HTMLElement;
   /** The element the bubble renders into: the lab body around the host, else the nearest portal host. */
   into: HTMLElement;
   /** Whether the bubble is fixed to the viewport, as it is outside a lab. */
@@ -73,6 +74,7 @@ function placementOf(
       y: at[1] - body.clientTop + body.scrollTop,
     };
     return {
+      host,
       into: body,
       fixed: false,
       topLayer: false,
@@ -90,7 +92,7 @@ function placementOf(
   const scale = ratioOf(hostScale, seat.scale);
   const { host: into, scale: slotScale, topLayer, carried } = seat;
   const mirrored = lensMirror(hostScale, slotScale);
-  return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
+  return { host, into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
@@ -101,7 +103,7 @@ export function useLitePlacement(
   visible: boolean,
   center: LoupePoint,
   shows: LoupePoint,
-  refused: boolean,
+  refused: HTMLElement | null,
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
@@ -136,7 +138,7 @@ export function useLitePlacement(
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
-      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused) : null;
+      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused === el) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
   }, [host, visible, cx, cy, sx, sy, density, refused, moves]);

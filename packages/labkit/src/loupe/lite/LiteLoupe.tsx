@@ -199,15 +199,16 @@ export function LiteLoupe({
   useReadByLab(host, loupe.read);
   useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const { center, width, height, factor, shape } = loupe.lens;
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState<HTMLElement | null>(null);
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows, refused);
   const topLayer = placement?.topLayer ?? false;
+  const placedHost = placement?.host;
   const attachLens = useCallback(
     (el: HTMLDivElement | null) => {
       setSlot(el);
-      if (el && topLayer && !showInTopLayer(el)) setRefused(true);
+      if (el && placedHost && topLayer && !showInTopLayer(el)) setRefused(placedHost);
     },
-    [topLayer],
+    [placedHost, topLayer],
   );
   useLayoutEffect(() => {
     drawnRef.current = slot && placement && { bubble: slot, placement };
