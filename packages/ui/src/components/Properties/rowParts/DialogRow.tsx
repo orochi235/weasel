@@ -12,6 +12,11 @@ import { describedBy } from '../../Disabled/HoldReason';
 import { useFieldControl } from '../../Field/fieldSemantics';
 import { inertWhen } from '../../../inertWhen';
 
+interface DialogSession {
+  close: () => void;
+  exit: () => void;
+}
+
 /** Props for `<DialogRow>`. Its auto, changed, reset, and error state come from the `<RowScope>` around it. */
 export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
   label: ReactNode;
@@ -65,24 +70,29 @@ export function DialogRow({
   disabled: own,
   disabledReason,
 }: DialogRowProps) {
-  const [open, setOpen] = useState(false);
   // Held by its own props or any scope around it. A row held while its dialog is open keeps it open, takes no
   // edit in it and commits nothing: every way out closes it as a cancel.
   const { disabled: held, reason } = useDisabled({ disabled: own, disabledReason });
   const { readOnly, reason: readOnlyReason } = useReadOnly();
-  const exit = (): void => {
-    setOpen(false);
-    onCancel?.();
-  };
-  // A body may call `close` from a handler it kept from before the hold: it reads the row as it is then.
-  const heldNow = useLatest(held);
-  const close = (): void => {
-    if (heldNow.current) {
-      exit();
-      return;
-    }
-    setOpen(false);
-    onDone?.();
+  const [session, setSession] = useState<DialogSession | null>(null);
+  const active = useRef<DialogSession | null>(null);
+  const settlement = useLatest({ held, onDone, onCancel });
+  useLayoutEffect(() => () => { active.current = null; }, []);
+
+  const openDialog = (): void => {
+    if (active.current) return;
+    const settle = (dismiss: boolean): void => {
+      if (active.current !== opening) return;
+      active.current = null;
+      setSession(null);
+      const { held, onDone, onCancel } = settlement.current;
+      const callback = held || (dismiss && onCancel) ? onCancel : onDone;
+      callback?.();
+    };
+    const opening: DialogSession = { close: () => settle(false), exit: () => settle(true) };
+    active.current = opening;
+    setSession(opening);
+    onOpen?.();
   };
   const body = useRef<HTMLDivElement | null>(null);
   // Focus in the body would be dropped to the page as the body goes inert; it goes to the dialog instead.
@@ -106,33 +116,23 @@ export function DialogRow({
       // the dialog from the label — and the label is the auto toggle.
       group
     >
-      <DialogTrigger
-        summary={summary}
-        onPress={() => {
-          setOpen(true);
-          onOpen?.();
-        }}
-      />
+      <DialogTrigger summary={summary} onPress={openDialog} />
       {/* The row's hold reaches through the portal; Cancel and the close button stay live under it. */}
       <Unheld>
         <Dialog
-          open={open}
+          open={session !== null}
           dismissable
-          onOpenChange={(next) => {
-            if (next) return;
-            if (onCancel) exit();
-            else close();
-          }}
+          onOpenChange={(next) => { if (!next) session?.exit(); }}
           title={title ?? label}
           footer={
             footer === undefined ? (
               <>
                 {onCancel && (
-                  <Button variant="ghost" onClick={exit}>
+                  <Button variant="ghost" onClick={session?.exit}>
                     Cancel
                   </Button>
                 )}
-                <Button stance="confirm" onClick={close} disabled={held} disabledReason={reason}>
+                <Button stance="confirm" onClick={session?.close} disabled={held} disabledReason={reason}>
                   Done
                 </Button>
               </>
@@ -152,7 +152,7 @@ export function DialogRow({
           >
             <Disabled when={held} reason={reason}>
               <ReadOnly when={readOnly} reason={readOnlyReason}>
-                {typeof children === 'function' ? <DialogBody render={children} close={close} /> : children}
+                {typeof children === 'function' ? session && <DialogBody render={children} close={session.close} /> : children}
               </ReadOnly>
             </Disabled>
           </div>

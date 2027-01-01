@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '../../../testing/withIcons';
 import { DialogRow } from './DialogRow';
@@ -56,4 +56,34 @@ describe('DialogRow without onCancel', () => {
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'glob' }), { key: 'Escape' });
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+});
+
+
+it('settles only the opening that supplied close, using the latest callbacks', () => {
+  const staleDone = vi.fn();
+  const done = vi.fn();
+  const cancel = vi.fn();
+  let close!: () => void;
+  const body = (settle: () => void) => {
+    close = settle;
+    return null;
+  };
+  const view = (onDone: () => void) => (
+    <DialogRow label="Globs" summary="a" onDone={onDone} onCancel={cancel}>{body}</DialogRow>
+  );
+  const { rerender } = renderWithIcons(view(staleDone));
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Edit Globs' }));
+  open();
+  const previous = close;
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  act(previous);
+  expect(staleDone).not.toHaveBeenCalled();
+  open();
+  const current = close;
+  act(previous);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  rerender(view(done));
+  act(() => { current(); current(); });
+  expect(staleDone).not.toHaveBeenCalled();
+  expect(done).toHaveBeenCalledTimes(1);
 });
