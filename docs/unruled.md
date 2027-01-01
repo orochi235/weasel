@@ -12672,3 +12672,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): A scoped reset can create an absent outer option to restore a nested default.
   Other options in that branch keep the value they previously followed (prefs.scope-reset D16).
+- 2027-01-01 (the ruling's direction): A cascade reaches descendants through every option of an unnamed outer selector,
+  whichever selector the saved value splits by first (prefs.scope-reset D28).

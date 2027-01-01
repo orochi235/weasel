@@ -123,6 +123,7 @@ interface Step {
   option: string;
   /** Whether that is an option below the one the caller named. */
   below: boolean;
+  descendantsOnly?: boolean;
 }
 
 const isOwn = (step: Step | undefined): boolean => step !== undefined && step.option !== PREF_ELSE;
@@ -175,7 +176,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
   const putBack = (node: unknown, from: unknown): unknown => (same(node, from) ? node : from);
 
   const walkValue = (node: unknown, from: unknown, path: readonly Step[]): unknown => {
-    if (belowOnly && !isBelowOne(path)) return node;
+    if ((belowOnly || path.some((step) => step.descendantsOnly)) && !isBelowOne(path)) return node;
     // A shared value may be split by any selector left. An option's own stands for all their options, and is split only
     // to hold apart one the caller named.
     const isOptions = path.some(isOwn);
@@ -209,9 +210,9 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     // No write makes a value for an option of a selector the pref no longer declares, so it is the one read there.
     const target = selectors.includes(by) ? askedOf(by) : supplierIn(scope, askedOf(by));
     let out = scope;
-    const visit = (option: string, below: boolean): void => {
+    const visit = (option: string, below: boolean, descendantsOnly = false): void => {
       const was = ownMemberOf(scope, by, option);
-      const nextPath = [...path, { by, option, below }];
+      const nextPath = [...path, { by, option, below, descendantsOnly }];
       const given = givenMemberOf(from, by, option, overridesOf);
       const list = overridesOf(by);
       const proposal = !layer && given === PREF_NO_MEMBER && proposes(list) && Object.hasOwn(list, option)
@@ -227,10 +228,13 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
       if (next !== was) out = withMember(out, option, next);
     };
     if (canHold(by, target)) visit(target, false);
-    if (isWhole || cascade.has(by)) {
+    const across = cascade.size > 0 && !named.has(by) && !isWhole;
+    if (isWhole || cascade.has(by) || across) {
       const top = selectors.includes(by) ? target : askedOf(by);
       for (const option of new Set([...Object.keys(scope.$in), ...givenOptionsOf(from, by, overridesOf), PREF_ELSE])) {
-        if (option !== target && canHold(by, option) && (isWhole || isBelow(chainOf, by, option, top))) visit(option, option !== PREF_ELSE);
+        if (option !== target && canHold(by, option) && (across || isWhole || isBelow(chainOf, by, option, top))) {
+          visit(option, !across && option !== PREF_ELSE, across);
+        }
       }
     }
     if (!isLeftEmpty(out, from, path, target)) return out;
