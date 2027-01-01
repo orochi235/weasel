@@ -1,5 +1,6 @@
 /** A boolean group's path, from its children: see `booleanGroup.ts`. */
 import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { clipPathOutline } from '@weasel-js/geom/booleans';
 import { isRectPose } from '../../geometry/autoPoseDescriptor';
 import { booleanOfPaths, type BooleanShapeOp } from '../../geometry/booleanOfPaths';
 import { boxPath, builtInOutline } from './builtInOutlines';
@@ -84,7 +85,7 @@ function shownOutlines(dep: DerivedDep<unknown>, combine: (paths: Path[]) => Pat
   const inside = combine((dep.children ?? []).flatMap((child) => child === undefined ? [] : shownOutlines(child, combine)));
   if (inside.length === 0) return shown;
   const clip = depClipOf(dep);
-  const clipped = clip === null ? inside : inside.map((path) => booleanOfPaths('intersect', [path, clip]));
+  const clipped = clip === null ? inside : inside.map((path) => clipPathOutline(path, clip));
   for (const path of clipped) shown.push(path);
   for (const copy of ownCopiesOf(dep.node, dep.pose)) for (const path of clipped) shown.push(carryPathBy(path, copy));
   return shown;

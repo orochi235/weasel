@@ -10,6 +10,7 @@ export {
   pathDividePieces, pathFacePieces, pathCropPieces, pathTrim, pathMerge, type BooleanPiece,
   pathFaceArrangement, type FaceArrangement, type FaceArrangementOptions,
 } from './ops';
+export { clipPathOutline } from './clipOutline';
 export type { FaceNeighbor } from './curveFaces';
 export { trianglesToPath } from './trianglesToPath';
 export { ringsToPath } from './ringsToPath';
