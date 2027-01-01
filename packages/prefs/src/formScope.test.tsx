@@ -343,3 +343,11 @@ describe('the form staying the same object', () => {
     expect(result.current.form.values.max).toBe(3);
   });
 });
+
+it('keeps unsplit siblings when resetting a form on a missing option', () => {
+  const schema = gates({ mode: MODES, plain: numberOf({ scopes: undefined }), max: numberOf({ scopes: [{ selector: 'mode' }] }) });
+  const { store } = make(schema, [['plain', 7]]);
+  const { form } = bind({ store }, 'removed', { selector: 'mode' });
+  act(() => form().onReset(''));
+  expect(store.get('plain')).toBe(7);
+});

@@ -90,7 +90,7 @@ export function formPlaces(store: Pick<PrefsStore<PrefGroup>, 'schema' | 'layers
       const from = isLockedOut(path, leaf) ? {} : own;
       const declared = (declaredSelectorsOf(leaf) ?? []).filter((by) => options.has(by) || admitted.has(by));
       const index = selector === undefined ? -1 : declared.indexOf(selector);
-      if (index < 0) return { leaf, read: from, edit: own, reset: selector === undefined || option === PREF_ELSE ? own : undefined };
+      if (index < 0) return { leaf, read: from, edit: own, reset: selector === undefined || asked === PREF_ELSE ? own : undefined };
       const [outer, inner] = [declared.slice(0, index), declared.slice(index + 1)];
       // A value stored before the leaf's scopes changed is still split by a selector it has dropped.
       const dropped = [...options.keys(), ...admitted].filter((by) => !declared.includes(by) && by !== path);
