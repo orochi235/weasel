@@ -92,6 +92,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!isPrimaryPress(e)) return;
     e.preventDefault();
+    e.currentTarget.focus();
     e.stopPropagation();
   };
 
