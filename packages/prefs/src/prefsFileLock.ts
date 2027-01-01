@@ -1,7 +1,8 @@
 // A lock file, which processes writing one settings file take turns by. Its
 // holder never waits for anything while it has it, so one is held for a moment
 // only. A process may all the same be stopped for as long as you like at any
-// point, and find its lock taken over: it asks before each step that matters.
+// point. Acquiring the lock clears earlier writers’ temporary files, and a
+// writer checks its hold before replacing the settings file.
 
 import { existsSync, linkSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 
@@ -102,14 +103,11 @@ export function breakStaleLock(lock: string, stale: string): void {
 export interface LockHold {
   /** Whether it is held still: one held too long is taken over by another. */
   isHeld(): boolean;
-  /** Whether it was taken over from one left behind. */
-  isTakenOver: boolean;
 }
 
 /** Runs `run` holding `lock`, and gives what it answers; `undefined`, without running it, where another holds it. */
 export function locked<T>(lock: string, run: (hold: LockHold) => T): { answer: T } | undefined {
   let name = take(lock);
-  const isTakenOver = name === undefined;
   if (name === undefined) {
     const stale = staleLock(lock);
     if (stale === undefined) return undefined;
@@ -119,7 +117,7 @@ export function locked<T>(lock: string, run: (hold: LockHold) => T): { answer: T
   }
   const isHeld = (): boolean => nameOf(lock) === name;
   try {
-    return { answer: run({ isHeld, isTakenOver }) };
+    return { answer: run({ isHeld }) };
   } finally {
     // Another's is left to it.
     if (isHeld()) rmSync(lock, { force: true });

@@ -322,16 +322,17 @@ describe('a write for a layer whose records it brings up to date', () => {
 describe('the lock beside the file', () => {
   const backdate = (path: string, ms: number): void => { const then = (Date.now() - ms) / 1000; utimesSync(path, then, then); };
 
-  it('taking a stale one over removes what this file\'s writers left beside it over a minute ago, and nothing else', async () => {
+  it('every acquisition removes temporary files and abandoned lock preparations', async () => {
     const file = fileOf('{}');
     const name = basename(file.path);
     const left = [`${name}.123-ab1.tmp`, `${name}.lock.45-678`, `${name}.lock.45-678.9-10`, `${name}.lock.123-ab1.new`, `${name}.lock.45-678.123-ab1.new`];
     const kept = [`${name}.bak`, `${name}.tmp`, `${name}.mine-ab1.tmp`, `x${name}.123-ab1.tmp`, `${name}.123-ab1.tmp.txt`, `${name}.lock.45`, `other.json.123-ab1.tmp`];
-    const recent = [`${name}.124-ab1.tmp`, `${name}.lock.46-678`];
+    const recent = [`${name}.lock.46-678`];
+    left.push(`${name}.124-ab1.tmp`);
     for (const each of [...left, ...kept, ...recent]) writeFileSync(join(file.directory, each), '');
     for (const each of [...left, ...kept]) backdate(join(file.directory, each), 61_000);
     await file.open().set('a', 1);
-    expect(readdirSync(file.directory).sort()).toEqual([name, ...left, ...kept, ...recent].sort());
+    expect(readdirSync(file.directory).sort()).toEqual([name, ...kept, ...recent].sort());
 
     writeFileSync(`${file.path}.lock`, String(process.ppid));
     backdate(`${file.path}.lock`, 61_000);

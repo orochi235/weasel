@@ -78,8 +78,8 @@ interface Tried {
 
 /** Puts `writes` in `file`, whose lock is held. `undefined` where it has to be tried again: it changed meanwhile, the lock was
  *  lost, or the file was there a moment ago and may be put back. */
-function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld, isTakenOver }: LockHold): Tried | undefined {
-  if (isTakenOver) sweepLeft(file);
+function rewrite(path: string, file: string, writes: readonly FileWrite[], seen: LastSeen, isGone: boolean, { isHeld }: LockHold): Tried | undefined {
+  sweepLeft(file);
   const read = readFile(file);
   const found = parsed(read);
   if (!found && seen.isThere && !isGone) return undefined;

@@ -130,8 +130,7 @@ export function replaceFile(path: string, text: string, isStill: () => boolean):
     writeFileSync(temporary, text, { flag: 'wx', mode, flush: true });
     if (mode !== undefined) chmodSync(temporary, mode);
     if (isStill()) {
-      renameSync(temporary, path);
-      isPlaced = true;
+      isPlaced = ifThere(() => { renameSync(temporary, path); return true; }) ?? false;
     }
     return isPlaced;
   } finally {
@@ -146,15 +145,15 @@ const LEFT = /^(?:\.\d+-[0-9a-z]+\.tmp|\.lock(?:\.\d+-\d+)*\.\d+-[0-9a-z]+\.new|
 /** Deletes what writers of the file at `path` left beside it when they died, long enough ago that none is still at it. */
 export function sweepLeft(path: string): void {
   const [directory, name] = [dirname(path), basename(path)];
-  let beside: string[] = [];
-  try {
-    beside = readdirSync(directory);
-  } catch { /* one that can be written to, but not listed */ }
-  for (const each of beside) {
+  for (const each of readdirSync(directory)) {
     if (!each.startsWith(name) || !LEFT.test(each.slice(name.length))) continue;
-    try {
-      const left = join(directory, each);
-      if (Date.now() - lstatSync(left).mtimeMs > ABANDONED_MS) rmSync(left);
-    } catch { /* another swept it, or it can't be deleted, which is no reason not to write */ }
+    const left = join(directory, each);
+    if (each.endsWith('.tmp')) {
+      rmSync(left, { force: true });
+    } else {
+      try {
+        if (Date.now() - lstatSync(left).mtimeMs > ABANDONED_MS) rmSync(left);
+      } catch { /* A claim or lock preparation may have been removed by its owner. */ }
+    }
   }
 }
