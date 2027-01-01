@@ -6,7 +6,7 @@
  */
 import type { GestureSpec } from '@weasel-js/gestures';
 import type { Action } from './action';
-import type { BoundGesture } from './binding';
+import type { BoundGesture, BoundSpec } from './binding';
 import { resolveParams, type BindingOptions, type Invoker } from './invoker';
 import { rebindRoles, type RoleRebinds } from './modifierRoles';
 import { formWith } from './tunedForm';
@@ -20,7 +20,7 @@ export type ActionParams<P = Record<string, unknown>> = Partial<P> | (() => Part
  *  options it passes — the {@link BoundGesture} shape, its params typed. */
 export type TunedBinding<P = Record<string, unknown>> =
   | GestureSpec
-  | { spec: GestureSpec; opts?: Omit<BindingOptions, 'params'> & { params?: ActionParams<P> } };
+  | BoundSpec<Omit<BindingOptions, 'params'> & { params?: ActionParams<P> }>;
 
 /** What a host changes about one action. */
 export interface ActionTuning<P = Record<string, unknown>> {
@@ -112,14 +112,16 @@ export function actionTunings(action: Action): readonly ActionTuning[] {
 }
 
 function invocationTunings(action: Action): readonly ActionTuning[] {
-  const applied = actionTunings(action);
-  if (applied.length) return applied;
+  let layers: ActionTuning[] | undefined;
   for (let invoker = action.invoker; invoker;) {
     const wrapped = WRAPS.get(invoker);
-    if (wrapped?.params) return asTunings(wrapped.params);
+    if (wrapped?.params) {
+      const own = asTunings(wrapped.params);
+      layers = layers ? [...own, ...layers] : own;
+    }
     invoker = wrapped?.inner;
   }
-  return applied;
+  return layers ?? actionTunings(action);
 }
 
 /** The params an action receives, with invocation values over its applied tunings. */

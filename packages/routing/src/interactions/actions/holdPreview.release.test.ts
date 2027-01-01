@@ -134,7 +134,7 @@ it('carries the modifiers from the press through a release without Shift', () =>
   expect(run.mock.calls[0]?.[1]).not.toHaveProperty('world');
 });
 
-it('admits a UI hold at its tuned point and view, and rechecks the current tuning on commit', () => {
+it.each(['none', 'binding', 'params'])('admits a UI hold at its tuned point and view with %s tuning on the hold', (kind) => {
   let x = 1;
   const run = vi.fn();
   const preview = vi.fn();
@@ -145,9 +145,13 @@ it('admits a UI hold at its tuned point and view, and rechecks the current tunin
   }));
   r.deps.register('ruleCtx', () => () => ({}) as RuleCtx);
   r.registry.tune(dynamicActionId('a'), { params: () => ({ world: { x, y: 0 }, viewId: 'minimap' }) });
+  if (kind === 'binding') r.registry.tune(holdPreviewId('a'), { bindings: [{ kind: 'keyHeld', key: 'a' }] });
+  if (kind === 'params') r.registry.tune(holdPreviewId('a'), { params: { op: 'union' } });
   const control = r.registry.begin(holdPreviewId('a'));
   expect(control).not.toBeNull();
-  expect(preview.mock.calls[0]?.[1]).toEqual({ world: { x: 1, y: 0 }, viewId: 'minimap' });
+  expect(preview.mock.calls[0]?.[1]).toEqual({
+    world: { x: 1, y: 0 }, viewId: 'minimap', ...(kind === 'params' ? { op: 'union' } : {}),
+  });
   x = 2;
   control!.end('commit');
   expect(run).not.toHaveBeenCalled();
