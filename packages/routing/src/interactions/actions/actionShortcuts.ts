@@ -2,7 +2,7 @@
  * Project an action's keyboard bindings into the shape a shortcut chip
  * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/gestures`).
  */
-import { foldKey, isLayoutKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
+import { foldKey, isLayoutKey, matchKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
@@ -77,13 +77,12 @@ function keycaps(spec: KeySpec): Keycap[] {
     ascii ||= /^[\x00-\x7f]$/.test(key);
     placed ||= nonAscii;
   }
-  const listed = new Set(caps.keys());
   for (const code of [spec.code ?? []].flat()) {
     if (placed && isLayoutKey(code)) continue;
     const key = usKeyNameOf(code);
     const identity = logicalKeycap(key);
     if (code.startsWith('Numpad')) {
-      if (!listed.has(identity)) add(`Numpad ${code.slice('Numpad'.length)}`, `code:${code}`);
+      if (!matchKey(key, spec.key)) add(`Numpad ${code.slice('Numpad'.length)}`, `code:${code}`);
     } else {
       add(key, identity);
     }

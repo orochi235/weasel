@@ -80,6 +80,9 @@ describe('actionShortcuts', () => {
       of([{ spec: { kind: 'keyHeld', key, code, mods }, opts: {} }]).map((s) => s.key);
     expect(keys('F13', ['ShiftLeft', 'ShiftRight'])).toEqual(['F13', 'Shift']);
     expect(keys('a', 'KeyQ')).toEqual(['a', 'q']);
+    expect(keys('*', 'Numpad8')).toEqual(['*', 'Numpad 8']);
+    expect(keys('!', 'Numpad1')).toEqual(['!', 'Numpad 1']);
+    expect(keys('*', 'NumpadMultiply')).toEqual(['*']);
     for (const [key, code] of [['0', 'Digit0'], [']', 'BracketRight'], ['|', 'Backslash'], ['p', 'KeyP'], ['Space', 'Space'], ['1', 'Numpad1']]) {
       expect(keys(key!, code!)).toEqual([key]);
     }
