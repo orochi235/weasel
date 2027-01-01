@@ -64,8 +64,9 @@ export function landingAt(overlay: HTMLElement, host: LandingHost, range: TextEd
 export function routedLanding(overlay: HTMLElement, host: LandingHost, ie: InputEvent | null, lineBreak = false): Landing | null {
   const range = selectedIn(overlay)?.range;
   if (range && !range.collapsed) {
-    const over = ie ? replacedOffsets(overlay, ie, host) : readSelectionOffsets(overlay);
-    return over && over.start !== over.end ? landingAt(overlay, host, over) : null;
+    const selected = readSelectionOffsets(overlay);
+    const over = selected?.start === selected?.end ? selected : ie ? replacedOffsets(overlay, ie, host) : selected;
+    return over ? landingAt(overlay, host, over) : null;
   }
   const target = ie?.getTargetRanges?.()[0];
   if (range && target && !target.collapsed) return null;
