@@ -98,9 +98,24 @@ function optionsIn({ over, leaf }: Target, held: readonly unknown[]): Map<string
   return named;
 }
 
-/** Every choice of one option for each selector of `named`. */
-const choicesOf = (named: ReadonlyMap<string, ReadonlySet<string>>): PrefSelection[] =>
-  [...named].reduce<PrefSelection[]>((all, [by, options]) => all.flatMap((at) => [...options].map((option) => withOption(at, by, option))), [{}]);
+/** Walks the choices with a single selection, which is valid until the next step. */
+function* choicesOf(named: ReadonlyMap<string, ReadonlySet<string>>): Iterable<PrefSelection> {
+  const selectors = [...named];
+  const at: Record<string, string> = {};
+  function* choose(depth: number): Iterable<PrefSelection> {
+    const axis = selectors[depth];
+    if (axis === undefined) {
+      yield at;
+      return;
+    }
+    const [by, options] = axis;
+    for (const option of options) {
+      setOwn(at, by, option);
+      yield* choose(depth + 1);
+    }
+  }
+  yield* choose(0);
+}
 
 function withOption(at: PrefSelection, by: string, option: string): PrefSelection {
   const out: Record<string, string> = { ...at };
@@ -165,10 +180,12 @@ export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, 
   if (reading(after, asked) !== TRIED) return false;
   const named = optionsIn(target, [...before.held, after]);
   named.set(selector, new Set([...(named.get(selector) ?? [PREF_ELSE])].filter((id) => id !== option)));
-  return choicesOf(named).every((each) => {
+  for (const each of choicesOf(named)) {
     const [was, is] = [reading(before.held[0], each), reading(after, each)];
-    return deepEqual(was, is) || (isBelow(source.chainOf, selector, getOwn(each, selector)!, option) && !readsApart(store, places, target, before.stored, each));
-  });
+    if (deepEqual(was, is)) continue;
+    if (!isBelow(source.chainOf, selector, getOwn(each, selector)!, option) || readsApart(store, places, target, before.stored, each)) return false;
+  }
+  return true;
 }
 
 /**
