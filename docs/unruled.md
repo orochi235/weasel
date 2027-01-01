@@ -13052,3 +13052,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D19): A mode that declares
   a tint takes precedence over the fallback, including when its tint is transparent.
+
+## Path-edit chrome visibility
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D26): The single
+  `path-edit.anchors` visibility rule governs both drawing and grabbing anchor chrome.

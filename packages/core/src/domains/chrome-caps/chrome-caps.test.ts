@@ -236,7 +236,6 @@ describe('chrome-caps / defaults table', () => {
       'action.marquee',
       'action.move-ghosts',
       'path-edit.anchors',
-      'path-edit.overlay',
       'selection.axis-handles',
       'selection.outline',
       'selection.resize-handles',
@@ -308,26 +307,25 @@ describe('mode-gated defaults', () => {
   // consumer without a mode registry (they report mode 'normal') while
   // the overlay layer — which consulted no rule at all — drew them
   // anyway: visible but not grabbable.
-  for (const id of ['path-edit.anchors', 'path-edit.overlay'] as const) {
-    it(`${id} is ON whenever a path is being anchor-edited`, () => {
-      expect(resolveVisibility(undefined, baseCtx({ editingAnchors: true }))(id)).toBe(true);
-      expect(resolveVisibility(undefined, baseCtx({ editingAnchors: false }))(id)).toBe(false);
-    });
+  const id = 'path-edit.anchors';
+  it(`${id} is ON whenever a path is being anchor-edited`, () => {
+    expect(resolveVisibility(undefined, baseCtx({ editingAnchors: true }))(id)).toBe(true);
+    expect(resolveVisibility(undefined, baseCtx({ editingAnchors: false }))(id)).toBe(false);
+  });
 
-    it(`${id} does not depend on the mode id`, () => {
-      // path-edit mode with nothing actually being edited draws nothing...
-      expect(
-        resolveVisibility(undefined, baseCtx({ mode: 'path-edit', editingAnchors: false }))(id),
-      ).toBe(false);
-      // ...and a consumer-defined mode that permits anchor editing gets
-      // the chrome without having to be named 'path-edit'.
-      expect(
-        resolveVisibility(undefined, baseCtx({ mode: 'my-node-editor', editingAnchors: true }))(id),
-      ).toBe(true);
-    });
+  it(`${id} does not depend on the mode id`, () => {
+    // path-edit mode with nothing actually being edited draws nothing...
+    expect(
+      resolveVisibility(undefined, baseCtx({ mode: 'path-edit', editingAnchors: false }))(id),
+    ).toBe(false);
+    // ...and a consumer-defined mode that permits anchor editing gets
+    // the chrome without having to be named 'path-edit'.
+    expect(
+      resolveVisibility(undefined, baseCtx({ mode: 'my-node-editor', editingAnchors: true }))(id),
+    ).toBe(true);
+  });
 
-    it(`${id} is off when the ctx predates the flag`, () => {
-      expect(resolveVisibility(undefined, baseCtx({}))(id)).toBe(false);
-    });
-  }
+  it(`${id} is off when the ctx predates the flag`, () => {
+    expect(resolveVisibility(undefined, baseCtx({}))(id)).toBe(false);
+  });
 });

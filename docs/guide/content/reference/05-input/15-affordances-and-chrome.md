@@ -372,7 +372,7 @@ under the same precedence), and a container with no leaves to null.
 | `'selection.rotation-handle'` | At least one selected, the canvas focused, not gesturing, and `'selection.transform'` allowed. |
 | `'selection.axis-handles'` | `'selection.transform'` allowed. kernel3d's axis move draws and hits its handles under it. |
 | `'action.marquee'`, `'action.lasso'`, `'action.move-ghosts'` | While the action in flight is `marquee`, `lasso`, `move`. |
-| `'path-edit.anchors'`, `'path-edit.overlay'` | While a path is in anchor edit. |
+| `'path-edit.anchors'` | While a path is in anchor edit. |
 | `'snap.guides'` | While gesturing. |
 | `'action.insert-preview'`, `'action.polyline'`, `'action.brush'`, `'snap.targets'`, `'grid'` | None: shown. |
 
