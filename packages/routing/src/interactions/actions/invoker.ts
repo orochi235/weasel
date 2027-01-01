@@ -304,6 +304,7 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * also shows both answers to the scene as overrides (core's
    * `publishPreviews`), so what derives from a previewed node follows it.
    */
+  /** Each reader gets the full membership, including when several readers ask in one frame. */
   previewIds?(): Iterable<string> | null;
   previewPose?(id: string): unknown | null;
 
