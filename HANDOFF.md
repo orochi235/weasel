@@ -57,6 +57,7 @@ areas have names from `names.txt`. The copies from before are in `~/.local/state
 so nothing was carried), the drains were started on the current code, and the delve, triage, and fix queues were resumed in the order he left them, one lane each. The state from before the
 cut is in `~/.local/state/weasel-scour-before-cut-2026-12-31/` (1.4 GB): delete it once the queues have run a day without trouble. Triage's drain ends when nothing is due, and starts itself.
 Delves and fixes run on Codex, whose weekly quota read 100% at the start and resets 2027-01-05 20:47: a run stopped by the limit parks until then and goes on by itself.
+Asked whether to move some of it to Claude meanwhile, Mike said "sit it out for now" (2026-12-31): leave the agents table alone.
 
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
