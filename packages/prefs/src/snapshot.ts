@@ -29,6 +29,7 @@ export interface Snapshot {
   selection: PrefSelection;
   /** The leaves split by each selector, by the selector's path. */
   splitUnder: Map<string, string[]>;
+  selectorsByPath: ReadonlyMap<string, ReadonlySet<string>>;
   tree: Record<string, unknown>;
   unset: ReadonlySet<string>;
   /** The leaves now auto, unpinned. */
@@ -200,16 +201,19 @@ export function snapshotOf(source: Omit<SnapshotSource, 'cache'>, { held, unset,
   const readSelectors = readSelectorsOf(source);
   const byPath = new Map<string, unknown>();
   const splitUnder = new Map<string, string[]>();
+  const selectorsByPath = new Map<string, ReadonlySet<string>>();
   const scopes = new Map<string, PrefScope>();
   for (const [path, leaf] of source.leaves) {
     const value = held.get(path);
     if (isPrefScope(value)) scopes.set(path, value);
-    for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
+    const reads = selectorsReadBy(value, repairedOverridesOf(leaf, source.validators));
+    if (reads.size > 0) selectorsByPath.set(path, reads);
+    for (const selector of reads) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
     const read = readSelectors.has(path) ? selectorOption(source, { held, selectorsHeld }, path, selection) : resolveHeld(source, leaf, value, weights);
     byPath.set(path, read);
   }
   const tree = valuesTree(byPath, source.emptyGroups);
-  return { byPath, held, selectorsHeld, scopes, selection, splitUnder, tree, unset, auto, underAt: new Map() };
+  return { byPath, held, selectorsHeld, scopes, selection, splitUnder, selectorsByPath, tree, unset, auto, underAt: new Map() };
 }
 
 export function createSnapshots(source: SnapshotSource, warnLocks?: () => void): RecordSnapshots {

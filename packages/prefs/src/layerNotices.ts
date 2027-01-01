@@ -4,7 +4,6 @@
 
 import { deepEqual } from '@weasel-js/registry';
 import type { RecordChange } from '@weasel-js/storage';
-import { prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 import { reachSplit, type Snapshot } from './snapshot';
 
 /** Some records, by name. */
@@ -75,7 +74,9 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
     const walk = (at: string): boolean => {
       if (seen.has(at)) return false;
       seen.add(at);
-      return announced.holdings.get(at) !== now.holdings.get(at) || [...prefStoredSelectors(now.snapshot.held.get(at))].some(walk);
+      if (announced.holdings.get(at) !== now.holdings.get(at)) return true;
+      for (const selector of now.snapshot.selectorsByPath.get(at) ?? []) if (walk(selector)) return true;
+      return false;
     };
     return announced !== now && walk(path);
   };

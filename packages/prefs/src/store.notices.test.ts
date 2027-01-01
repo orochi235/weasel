@@ -72,3 +72,22 @@ it.each([true, false])('two writes to one record, the second from a listener, ar
   layer.write('n', 5);
   expect(heard).toEqual([[{ path: 'n', value: 6, origin: 'local' }], [{ path: 'n', value: 6, origin: 'local' }]]);
 });
+
+it('leaves changes through a proposed scope for the selector’s own notice', () => {
+  const near = layerOf();
+  const far = layerOf({ density: 'light' }, true);
+  const schema = group({
+    mode: MODE, density: MODE, m: number(),
+    n: number({
+      scopes: [{ selector: 'mode', overrides: { dark: by('density')({ dark: 7, light: 9 }) } }, { selector: 'density' }],
+      defaultScope: mode({}, 4),
+    }),
+  });
+  far.cache.subscribe(([change]) => { if (change!.name === 'density') near.write('m', 3); });
+  const store = storeOver(schema, [near, far]);
+  const heard: PrefChange[] = [];
+  store.subscribe((changes) => heard.push(...changes));
+  expect(store.get('n')).toBe(9);
+  far.write('density', 'dark');
+  expect(heard.filter(({ path }) => path === 'n')).toEqual([{ path: 'n', value: 7, origin: 'remote' }]);
+});

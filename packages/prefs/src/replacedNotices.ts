@@ -3,7 +3,6 @@
 // changes the replacement already read. Nothing raised later is touched.
 
 import type { RecordChange } from '@weasel-js/storage';
-import { prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 import { isApart } from './layerNotices';
 import type { LayerCache } from './layers';
 import { reachSplit, type Snapshot } from './snapshot';
@@ -33,7 +32,9 @@ export interface ReplacedNotices {
 function saysTheSame(then: Snapshot, now: Snapshot, path: string, seen: Set<string> = new Set()): boolean {
   if (seen.has(path)) return true;
   seen.add(path);
-  return !isApart(then, now, path) && [...prefStoredSelectors(now.held.get(path))].every((selector) => saysTheSame(then, now, selector, seen));
+  if (isApart(then, now, path)) return false;
+  for (const selector of now.selectorsByPath.get(path) ?? []) if (!saysTheSame(then, now, selector, seen)) return false;
+  return true;
 }
 
 /** For the store that reads `caches`, as `current` has it. */
