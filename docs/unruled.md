@@ -12522,3 +12522,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-31 (my call): `inherit`, `unset`, and a `var()` with nothing to give list their own step, then the parent's, so a property can
   appear twice in a row, as `color ← color` already did for `currentColor`.
 - 2026-12-31 (my call): text whose own color the browser sets, as a link's or a button's, has an empty chain. It used to name the nearest ancestor's rule.
+
+## Preferences rail folds
+
+- 2026-12-31 (the fixer's call): Opening a page reveals its entry, including when a parent redirects to the current page. When filtering ends, folds above the open page are cleared and the page keeps its own fold.

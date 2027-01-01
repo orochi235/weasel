@@ -32,6 +32,7 @@ export function RailLayout(props: PrefsFormProps & {
   const [uncontrolled, setUncontrolled] = useState(
     () => props.defaultSection ?? '',
   );
+  const [reopening, setReopening] = useState(0);
   const rail = useRailWidth(props.railWidth, props.onRailWidthChange);
   const requested = props.section ?? uncontrolled;
   const open = openPage(root, items, requested, schema.name);
@@ -51,7 +52,10 @@ export function RailLayout(props: PrefsFormProps & {
   const setOpen = (path: string): void => {
     show(path);
     // The entry of the page already open: any other scrolls to its top below, once its owner opens it.
-    if (openPage(root, items, path, schema.name) === open) toTop();
+    if (openPage(root, items, path, schema.name) === open) {
+      toTop();
+      if (path !== open) setReopening((count) => count + 1);
+    }
   };
   // The pane's scrolling box outlives the page in it, and a page opens at its top however it came to open.
   useLayoutEffect(toTop, [open]);
@@ -94,6 +98,7 @@ export function RailLayout(props: PrefsFormProps & {
       <PrefsRail
         items={drawnItems}
         section={page}
+        reopening={reopening}
         onOpen={setOpen}
         aria-label={schema.name}
         header={filterField}

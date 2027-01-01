@@ -16,6 +16,8 @@ export interface PrefsRailProps {
   items: readonly PrefRailItem[];
   /** Path of the open page. */
   section: string;
+  /** A new opening of the current page, even when its path did not change. */
+  reopening?: number;
   /** A page's entry was chosen: open it. */
   onOpen: (path: string) => void;
   /** Accessible name for the rail's landmark. */
@@ -56,11 +58,14 @@ export function PrefsRail(props: PrefsRailProps) {
   };
   // Folds the reader set by hand, by entry; any other entry is unfolded only while the open group is it or under it.
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
-  // Filtering, every entry is unfolded and no fold is set or dropped, so clearing the filter brings them all back.
-  const [lastSection, setLastSection] = useState(section);
-  if (section !== lastSection && showCounts !== true) {
-    setLastSection(section);
-    const kept = new Map([...folds].filter(([path]) => !holds(path)));
+  const [last, setLast] = useState({ section, showCounts, reopening: props.reopening });
+  const opened = section !== last.section || props.reopening !== last.reopening;
+  const cleared = last.showCounts === true && showCounts !== true;
+  if (opened || last.showCounts !== showCounts) {
+    setLast({ section, showCounts, reopening: props.reopening });
+  }
+  if (cleared || (opened && showCounts !== true)) {
+    const kept = new Map([...folds].filter(([path]) => !holds(path) || (cleared && path === section)));
     if (kept.size !== folds.size) setFolds(kept);
   }
   const unfolded = (path: string): boolean =>
