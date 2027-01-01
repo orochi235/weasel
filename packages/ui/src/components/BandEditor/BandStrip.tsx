@@ -84,7 +84,7 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
         aria-pressed={isSelected}
         data-band-index={i}
         tabIndex={hold.tabIndex(0)}
-        {...hold.focus}
+        {...hold.button(false)}
         onPointerDown={selects ? props.onBandPointerDown(i) : undefined}
         onFocus={selects ? props.onBandFocus(i) : undefined}
         onClick={selects ? props.onBandClick(i) : undefined}
