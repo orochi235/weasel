@@ -44,3 +44,18 @@ it.each(['#1a1a40', '#f5e663', '#c53030'])('inks a held key tinted %s in an ink 
   const key = getComputedStyle(container.querySelector('[data-code="KeyA"] > kbd')!);
   expect(contrastOver(parseComputedColor(key.color), parseComputedColor(key.backgroundColor))).toBeGreaterThanOrEqual(4.5);
 });
+
+
+it('resolves a relative key unit once for the board, keys, and captions', () => {
+  const { container } = renderWithIcons(
+    <div style={{ fontSize: 20, '--key-diagram-unit': '1em' } as CSSProperties}>
+      <KeyDiagram layout={ansiLayout('windows')} keys={['KeyA', 'KeyS']} marks={{ KeyA: { caption: 'Left' } }} />
+    </div>,
+  );
+  const a = container.querySelector('[data-code="KeyA"] > kbd')!;
+  const s = container.querySelector('[data-code="KeyS"] > kbd')!;
+  expect(a.getBoundingClientRect().height).toBeCloseTo(20);
+  expect(s.getBoundingClientRect().left - a.getBoundingClientRect().left).toBeCloseTo(23);
+  expect(a.nextElementSibling!.getBoundingClientRect().height).toBeCloseTo(12);
+  expect(parseFloat(getComputedStyle(a).paddingLeft)).toBeCloseTo(20 / 11);
+});

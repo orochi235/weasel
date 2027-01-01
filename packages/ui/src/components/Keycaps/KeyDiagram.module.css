@@ -1,15 +1,21 @@
+@property --wzl-key-diagram-resolved-unit {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 22px;
+}
+
 /* A keyboard drawn from a layout: each key absolutely placed in key units, so a layout of any shape
    needs no grid of its own. A consumer resizes the whole diagram with --key-diagram-unit. */
 .diagram {
-  --u: var(--key-diagram-unit, var(--wzl-control-h-xs));
+  --wzl-key-diagram-resolved-unit: var(--key-diagram-unit, var(--wzl-control-h-xs));
   --gap: 3px;
-  --pitch: calc(var(--u) + var(--gap));
+  --pitch: calc(var(--wzl-key-diagram-resolved-unit) + var(--gap));
   --caption-h: 0px;
   --pitch-y: calc(var(--pitch) + var(--caption-h));
 }
 
 .diagram[data-captioned] {
-  --caption-h: calc(var(--u) * 0.6);
+  --caption-h: calc(var(--wzl-key-diagram-resolved-unit) * 0.6);
 }
 
 .diagram[data-lingers] {
@@ -56,15 +62,15 @@
 .slot[data-sized] > kbd.cap {
   width: 100%;
   min-width: 0;
-  padding: 0 var(--wzl-space-1);
+  padding: 0 min(var(--wzl-space-1), calc(var(--wzl-key-diagram-resolved-unit) / 11));
 }
 
 .slot > kbd.cap {
   /* A square key keeps its own width, so stretching leaves it at the start of a slot its caption widens. */
   align-self: center;
   /* The key follows the unit; its legend keeps the default's ratio of type size to key height. */
-  --key-h: var(--u);
-  --key-type-size: calc(var(--u) * 0.59);
+  --key-h: var(--wzl-key-diagram-resolved-unit);
+  --key-type-size: calc(var(--wzl-key-diagram-resolved-unit) * 0.59);
   /* A whole keyboard of bold legends reads as a wall. */
   font-weight: var(--wzl-font-weight-normal);
   /* A key let go fades back, so a tap too quick to see held still shows. */
@@ -103,7 +109,7 @@
 .caption {
   height: var(--caption-h);
   overflow: hidden;
-  font-size: calc(var(--u) * 0.45);
+  font-size: calc(var(--wzl-key-diagram-resolved-unit) * 0.45);
   line-height: var(--caption-h);
   text-align: center;
   white-space: nowrap;
@@ -112,8 +118,8 @@
 }
 
 .caption svg {
-  width: calc(var(--u) * 0.5);
-  height: calc(var(--u) * 0.5);
+  width: calc(var(--wzl-key-diagram-resolved-unit) * 0.5);
+  height: calc(var(--wzl-key-diagram-resolved-unit) * 0.5);
   vertical-align: middle;
 }
 
