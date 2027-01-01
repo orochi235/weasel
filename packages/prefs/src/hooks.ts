@@ -15,7 +15,7 @@ import { schemaLeaves } from './formPlace';
 import { optionsNamed, type PrefsFormScope, type PrefsScopeOptions, scopeLabel, withoutHidden } from './formScope';
 import type { PrefsStore } from './store';
 
-export type { PrefGroupPatch } from './groupPatch';
+export type { PrefGroupPatch, PrefLeafPatch, PrefPatchFields } from './groupPatch';
 
 /** One leaf of `store`, as React state. */
 export function usePref<S extends PrefGroup, P extends PrefPath<S>>(

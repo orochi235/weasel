@@ -4,21 +4,23 @@ import {
 } from '@weasel-js/prefs-schema';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 
-type Fields<C> = {
-  [K in keyof C as C[K] extends { kind: string } ? K : never]: LeafPatch<C[K]>;
+/** The fields a patch to an object leaf may name, those of its sections included. */
+export type PrefPatchFields<C> = {
+  [K in keyof C as C[K] extends { kind: string } ? K : never]: PrefLeafPatch<C[K]>;
 } & (
-  ({ [K in keyof C]: C[K] extends { members: infer M } ? (fields: Fields<M>) => void : never }[keyof C]) extends
+  ({ [K in keyof C]: C[K] extends { members: infer M } ? (fields: PrefPatchFields<M>) => void : never }[keyof C]) extends
     (fields: infer M) => void ? M : never
 );
 
-type LeafPatch<L> = L extends { kind: 'object'; children: infer C }
-  ? PrefNestedFields<Fields<C>> | Exclude<PrefValueOf<L>, object>
+/** A patch to one leaf: some of an object's fields, or any other leaf's whole value. */
+export type PrefLeafPatch<L> = L extends { kind: 'object'; children: infer C }
+  ? PrefNestedFields<PrefPatchFields<C>> | Exclude<PrefValueOf<L>, object>
   : PrefValueOf<L>;
 
 /** A partial schema group. Object leaves also accept patches, and other leaves take whole values. */
 export type PrefGroupPatch<G> = G extends { children: infer C }
   ? { [K in keyof C as C[K] extends { kind: 'action' | 'actions' | 'alias' | 'label' | 'separator' } ? never : K]?:
-      C[K] extends { kind: string } ? LeafPatch<C[K]> : PrefGroupPatch<C[K]> }
+      C[K] extends { kind: string } ? PrefLeafPatch<C[K]> : PrefGroupPatch<C[K]> }
   : never;
 
 const ABSENT = Symbol('absent group patch field');
