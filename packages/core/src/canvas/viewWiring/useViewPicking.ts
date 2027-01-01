@@ -55,7 +55,7 @@ export function useViewPicking({
       getView: camera,
       affordances,
       getIsVisible: () => helpersRef.current.getIsVisible(),
-      paintsChrome: (slot, stack) => registry?.surface()?.paintsChrome?.(slot, stack) ?? true,
+      paintsChrome: (slot, stack) => helpersRef.current.paintsChrome?.(slot, stack) ?? true,
     });
     return (world: { x: number; y: number }) => {
       const surface = registry?.surface();

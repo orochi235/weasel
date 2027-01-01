@@ -96,6 +96,7 @@ export interface CanvasViewHelpers<TPose> {
    * Unwired, it is the universal `() => true`.
    */
   getIsVisible(): (id: string) => boolean;
+  paintsChrome?: NonNullable<import('../subviews/viewRegistry').SurfaceHandle['paintsChrome']>;
 }
 
 /**

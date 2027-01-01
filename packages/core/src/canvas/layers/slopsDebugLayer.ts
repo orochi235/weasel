@@ -15,6 +15,8 @@ import type { Affordance } from 'affordances/types';
 import { pointRegionLive, pointRegionScreenArea, regionShown, transformOf } from 'affordances/hitAffordanceRegions';
 import { polygonFromPoints, viewWorldToScreen } from '@weasel-js/geom';
 import { chromeStateFrom, isVisibleFrom } from '../nodeDraw/drawEnvelope';
+import { chromeSlotForAffordance } from '../hitTargets/affordanceAt';
+import type { CanvasViewHelpers } from '../viewWiring/useViewHelpers';
 
 /** Options for {@link createSlopsDebugLayer}. */
 export interface CreateSlopsDebugLayerOptions {
@@ -40,6 +42,9 @@ export function createSlopsDebugLayer(
       const chrome = chromeStateFrom(data);
       if (!chrome) return [];
       const isVisible = isVisibleFrom(data);
+      const paintsChrome = (data as Partial<CanvasViewHelpers<unknown>> | null)?.paintsChrome;
+      const selection = paintsChrome?.('selectionOverlay') ?? true;
+      const anchors = paintsChrome?.('pathEditingOverlay') ?? true;
       const toScreen = (x: number, y: number): [number, number] => {
         const p = viewWorldToScreen(view, { x, y });
         return [p.x, p.y];
@@ -47,6 +52,7 @@ export function createSlopsDebugLayer(
       const out: DrawCommand[] = [];
       for (const a of opts.getAffordances()) {
         if (isVisible && !isVisible(a.id)) continue;
+        if (!(chromeSlotForAffordance(a.id) === 'pathEditingOverlay' ? anchors : selection)) continue;
         for (const region of a.regions(chrome, view)) {
           if (!regionShown(region, isVisible)) continue;
           if (region.shape.kind !== 'point') continue;
