@@ -137,7 +137,7 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
   const {
-    trackRef, sc, unit: axis, lo, hi, axisMin, axisMax, bandScale, toUnit, fromUnit, snapRadiusPx, valueAt, pointerUnit,
+    trackRef, sc, unit: axis, lo, hi, axisMin, axisMax, bandScale, toUnit, fromUnit, snapRadiusPx, valueAt, rawUnitAt, pointerUnit,
   } = useBandAxis({ scale, axis: drawn.axis, range: drawn.range, snap, ticks });
 
   // The band handlers go to the strip as they are named.
@@ -153,12 +153,23 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   };
   // On the editor rather than each end, which can stop being drawn mid-drag. The strip's own drags have already had
   // their say by the time a press comes here.
+  const liveLimits = useLatest(limits);
   const beginEdge = useLatest((press: ControlPress): ControlDragRun | null => {
     const mark = press.element.closest(`[${RANGE_EDGE_ATTR}]`);
     if (!mark || mark.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
     const edge = mark.getAttribute(RANGE_EDGE_ATTR) as RangeEdge;
-    const { fit } = edgeRescale({ ...edgeProps, edge });
-    return rangeRun(edge, press, (clientX, alt) => fit(pointerUnit(clientX, alt)));
+    const start = edge === 'min' ? 0 : 1;
+    const offset = start - rawUnitAt(press.at.x);
+    let bounds = liveLimits.current;
+    let rescale = edgeRescale({ ...edgeProps, edge, limits: bounds });
+    return rangeRun(edge, (clientX, alt) => {
+      const latest = liveLimits.current;
+      if (bounds?.[0] !== latest?.[0] || bounds?.[1] !== latest?.[1]) {
+        bounds = latest;
+        rescale = edgeRescale({ ...edgeProps, edge, limits: bounds });
+      }
+      return rescale.fit(clientX === press.at.x ? start : pointerUnit(clientX, alt, offset));
+    });
   });
   const [drags] = useState((): ControlDrag[] => [
     { id: 'band.range.move', label: 'Move range end', opens: 'press', begin: (press) => beginEdge.current(press) },

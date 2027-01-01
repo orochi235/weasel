@@ -1,6 +1,6 @@
 import { useInsertionEffect, useRef, useState } from 'react';
 import type { Band, RangeEdge } from '@weasel-js/quantity';
-import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
+import { editRun, type ControlDragRun, type ControlRelease } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import type { Edit, EditCallbacks, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
@@ -151,20 +151,24 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     if (edit) ofRange.current = true;
     return edit;
   };
-  /** Follows a press on the range's `edge`, `place` answering the rescale a client x asks for, with Alt held or not. */
-  const rangeRun = (edge: RangeEdge, press: ControlPress, place: (clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
+  /** Follows a range edge, reading its placement again at release so updated limits apply. */
+  const rangeRun = (edge: RangeEdge, place: (clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
     const edit = beginRange();
     if (!edit) return null;
     let drawn = false;
-    return editRun(edit, (at, { modifiers }) => {
-      const to = at.x === press.at.x ? edit.from : place(at.x, modifiers.alt);
+    const atPoint = (x: number, alt: boolean): RangePart | null => {
+      const to = place(x, alt);
       if (to === null) return null;
-      const next = 'range' in to && 'bands' in to ? rangeOf(to) : to;
+      const next = rangeOf(to);
       if (!drawn && deepEqual(next, edit.from)) return null;
       if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: edge === 'min' ? min : max }, axis: [min, max] });
       drawn = true;
       return next;
-    }, { live: () => rangeAvailable.current });
+    };
+    return editRun(edit, (at, { modifiers }) => atPoint(at.x, modifiers.alt), {
+      live: () => rangeAvailable.current,
+      released: ({ at, ctx }: ControlRelease) => atPoint(at.x, ctx.modifiers.alt),
+    });
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
 

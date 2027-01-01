@@ -30,14 +30,15 @@ export function useTrackPointer(
   };
   return {
     snapRadiusPx,
+    rawUnitAt,
     // A tick's own value, not its round trip through track units, as a seam dragged onto it takes.
     valueAt: (clientX: number, altKey: boolean): number => {
       const v = fromUnit(clamp01(rawUnitAt(clientX)));
       const t = tolerance(altKey);
       return t === null ? v : attract(v, ticks!.filter((tick) => tick.at >= min && tick.at <= max).map((tick) => tick.at), t, position);
     },
-    pointerUnit: (clientX: number, altKey: boolean): number => {
-      const unit = rawUnitAt(clientX);
+    pointerUnit: (clientX: number, altKey: boolean, offset: number): number => {
+      const unit = rawUnitAt(clientX) + offset;
       const t = tolerance(altKey);
       return t === null ? unit : attract(unit, ticks!.map((tick) => position(tick.at)).filter(Number.isFinite), t);
     },
