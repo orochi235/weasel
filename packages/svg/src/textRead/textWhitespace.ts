@@ -38,7 +38,7 @@ export const isCharacterData = (node: Node): boolean => node.nodeType === 3 || n
 export const glyphCount = (text: string): number => Array.from(text).length;
 
 /** What each text node of a `<text>` holds once SVG has handled its white space. */
-export type KeptText = ReadonlyMap<Node, string>;
+export type KeptText = ReadonlyMap<Node, string> & { readonly preserved: ReadonlySet<Element> };
 
 /**
  * The characters of `text`'s content SVG keeps, by text node, as browsers draw it: newlines and tabs read as spaces,
@@ -48,13 +48,15 @@ export type KeptText = ReadonlyMap<Node, string>;
  * positioning list counts.
  */
 export function keptText(text: Element): KeptText {
-  const out = new Map<Node, string>();
+  const preserved = new Set<Element>();
+  const out = Object.assign(new Map<Node, string>(), { preserved });
   /** The last node that kept anything, and whether its space folds. */
   let last: Node | undefined;
   let folds = false;
   let afterSpace = true;
   const walk = (el: Element): void => void nested(undefined, () => {
     const preserve = preservesSpace(el);
+    if (preserve) preserved.add(el);
     for (const child of Array.from(el.childNodes)) {
       if (child.nodeType === 1) {
         if (!leftOutOfText(child as Element)) walk(child as Element);

@@ -124,3 +124,10 @@ describe('a link inside a <text>, read as its text', () => {
     expect(runWith(runs, 'C')?.fill).toBeUndefined();
   });
 });
+
+it.each([
+  '<a>A<tspan xml:space="preserve">B </tspan></a>',
+  '<tspan><a>A<tspan xml:space="preserve">B </tspan></a></tspan>',
+])('keeps preserved trailing whitespace inside flattened text %s', (body) => {
+  expect(runsOf(`<text>${body}</text>`).text).toBe('AB ');
+});

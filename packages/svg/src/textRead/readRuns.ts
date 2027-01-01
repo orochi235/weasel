@@ -10,7 +10,7 @@ import { placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { raiseRuns } from './glyphRises';
 import { type Piece, planLines } from './linePlan';
 import { flatParts } from './flatText';
-import { glyphCount, isCharacterData, type KeptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
+import { glyphCount, isCharacterData, type KeptText, preservedRun, trimLineEnd } from './textWhitespace';
 import { strokeScale } from '../properties/lengths';
 import { lineHeightOf } from '../properties/propertyLengths';
 import { fontSizeOf } from '../properties/fontSize';
@@ -97,9 +97,6 @@ export function readRuns(
   return { runs, lead, ...(firstX !== undefined ? { firstX } : {}), ...(runsFrom ? { runsFrom } : {}) };
 }
 
-/** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */
-const spaced = (from: Element, run: StyledRun): StyledRun => (preservesSpace(from) ? preservedRun(run) : run);
-
 /** `run` taking its place on the line and painting nothing, as a hidden glyph does. */
 function unpainted(run: StyledRun): StyledRun {
   return { ...run, fill: null, stroke: {} };
@@ -116,25 +113,28 @@ function piecesOf(
     return fontSizeOf(styled.style(chain));
   };
   const partsOf = (flat: Element, chain: readonly Element[]) => flatParts(flat, styled.style(chain), kept);
-  const piece = (tspan: Element | null, from: Element, run: StyledRun, hidden: boolean): Piece =>
-    ({ tspan, run: spaced(from, hidden ? unpainted(run) : run) });
+  const piece = (tspan: Element | null, run: StyledRun, hidden: boolean, preserve: boolean): Piece => {
+    const styledRun = hidden ? unpainted(run) : run;
+    return { tspan, run: preserve ? preservedRun(styledRun) : styledRun };
+  };
   return nested(onWarn, () => Array.from(el.childNodes).flatMap((child): Piece[] => {
     if (isCharacterData(child)) {
       const text = shownText(child, onWarn, kept);
-      return text ? [piece(null, el, { text, ...inheritedShift }, visibilityHides(styled.style([])))] : [];
+      return text ? [piece(null, { text, ...inheritedShift }, visibilityHides(styled.style([])), kept.preserved.has(el))] : [];
     }
     if (child.nodeType !== 1 || leftOutOfText(child as Element)) return [];
     const inner = child as Element;
     if (tagOf(inner) !== 'tspan') {
       onWarn(`<text> child <${inner.tagName}> not supported; flattening text content`);
       return flatParts(inner, styled.style([]), kept, onWarn)
-        .map(({ text, hidden }) => piece(null, inner, { ...styled.run([], text, inner), ...inheritedShift }, hidden));
+        .map(({ text, hidden, preserve }) => piece(null, { ...styled.run([], text, inner), ...inheritedShift }, hidden, preserve));
     }
-    return tspanStretches(inner, kept, onWarn, sizeOf, partsOf).map(({ at, chain, text: shown, flat, hidden }) => {
+    return tspanStretches(inner, kept, onWarn, sizeOf, partsOf).map(({ at, chain, text: shown, flat, hidden, preserve }) => {
       // A line written as the layout broke it ends in the hyphen it draws, which the text holds as a soft hyphen.
       const text = chain.at(-1)!.hasAttribute(HYPHEN_ATTR) ? SOFT_HYPHEN : shown;
       const run = styled.run(chain, text, flat);
-      return piece(at, flat ?? at, styled.shifts(chain) ? run : { ...run, ...inheritedShift }, hidden ?? visibilityHides(styled.style(chain)));
+      return piece(at, styled.shifts(chain) ? run : { ...run, ...inheritedShift },
+        hidden ?? visibilityHides(styled.style(chain)), preserve ?? kept.preserved.has(chain.at(-1)!));
     });
   })) ?? [];
 }
