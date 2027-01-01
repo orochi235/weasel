@@ -8,7 +8,7 @@ export { builtLeaf, labeled, type EnumFields, type PinnedEnum } from './build';
 export { formOf, mapPrefTests, ORDERINGS, partsOf, prefRootConditionReader, type Form } from './condition';
 export { prefConditionFieldsOf } from './judge';
 export { assignPrefValueAt, leafAtUnchecked, sectionLeavesUnchecked, setOwnPrefValue } from './helpers';
-export { prefLeavesHolding, prefLeavesHoldingIn, UNSEEN, type HoldingContext, type PrefLeavesFound, type PrefHeld, type PrefHeldVariant, type PrefHeldEntry } from './holding';
+export { prefLeavesHolding, prefLeavesHoldingIn, prefPathSteps, UNSEEN, type HoldingContext, type PrefLeavesFound, type PrefHeld, type PrefHeldVariant, type PrefHeldEntry } from './holding';
 export {
   dropUnlisted,
   mapScopeValues,
