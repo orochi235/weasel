@@ -120,3 +120,9 @@ it('removes a closed contour whole at a single nonbinary stop', () => {
   expect(cmds(result.path)).toEqual([]);
   expect(coords(result.removed)).toEqual([10, 0, 100, 0, 100, 100, 0, 100, 0, 0, 10, 0]);
 });
+
+it('keeps short surviving runs in the source frame', () => {
+  const path = { ...pathFromD('M0 0 H1'), coords: new Float32Array([0, 0, 1e6, 0]) };
+  const result = snipPathAt(path, [pathFromD('M0.01 -1 V1 M10 -1 V1')], { x: 5, y: 0 })!;
+  expect(coords(result.path)).toEqual([0, 0, Math.fround(0.01), 0, 10, 0, 1e6, 0]);
+});
