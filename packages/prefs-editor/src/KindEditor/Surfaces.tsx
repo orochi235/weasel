@@ -10,7 +10,7 @@ import s from './KindEditor.module.css';
 /** What a surface draws the sample from. */
 export interface BenchSurfaceContext {
   leaf: PrefLeaf;
-  /** The value every surface shows: the bench's, or the leaf's default while it holds none. */
+  /** The sample's repaired stored value, which may be empty or encoded. */
   value: unknown;
   /** Write a new value, for every surface to show. */
   setValue(value: unknown): void;

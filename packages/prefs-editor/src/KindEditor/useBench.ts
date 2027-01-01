@@ -11,8 +11,8 @@ export type BenchHold = 'disabled' | 'readOnly' | 'mixed' | 'error' | 'changed';
 /** What the bench shows: the sample leaf, the value every surface shares, and the states they are drawn in. */
 export interface Bench {
   leaf: PrefLeaf;
-  /** What the surfaces hold; `undefined` reads as the leaf's default. */
-  value: unknown;
+  /** A stored sample, including an explicitly cleared value. Omit to use the leaf's default. */
+  stored?: { value: unknown };
   holds: readonly BenchHold[];
 }
 

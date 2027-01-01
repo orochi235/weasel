@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useReducer, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { historyKey } from '@weasel-js/core';
-import { isPrefLeaf, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, prefStoredReset, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs';
 import {
   benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
@@ -56,10 +56,10 @@ const ignore = (): void => {};
  * but for a text field holding typing the bench has not taken, which undoes that itself.
  */
 export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, startOn = 'number', surfaces, prefs, bar, className }: KindEditorProps) {
-  const doc = useBench(() => ({ leaf: sampleLeafOf(startOn, types, kinds), value: undefined, holds: [] }));
+  const doc = useBench(() => ({ leaf: sampleLeafOf(startOn, types, kinds), stored: undefined, holds: [] }));
   const { leaf, holds } = doc.bench;
   // The stored value is left as it was, so widening an attribute again brings it back.
-  const value = useMemo(() => doc.bench.value === undefined ? leaf.default : repairPrefValue(leaf, doc.bench.value), [leaf, doc.bench.value]);
+  const value = useMemo(() => repairPrefValue(leaf, doc.bench.stored ? doc.bench.stored.value : prefStoredReset(leaf)), [leaf, doc.bench.stored]);
   // The inspector's field redraws a pass after `value` changes, once its scene holds it, so typing settles on that pass.
   const [drawn, redraw] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => { redraw(); }, [value]);
@@ -79,16 +79,16 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   const attributeRoot = useMemo(() => benchSchemas(leaf).form, [leaf]);
 
   const pick = (choice: string) => {
-    if (choice !== choiceOf(leaf)) doc.commit({ ...doc.bench, leaf: sampleLeafOf(choice, types, kinds), value: undefined });
+    if (choice !== choiceOf(leaf)) doc.commit({ ...doc.bench, leaf: sampleLeafOf(choice, types, kinds), stored: undefined });
   };
   const editLeaf = (next: SchemaRoot) => {
     const made = nodeAt(next, SAMPLE_KEY);
     if (!made || !isPrefLeaf(made)) return;
     const changedKind = made.kind !== leaf.kind || choiceOf(made) !== choiceOf(leaf);
-    doc.commit({ ...doc.bench, leaf: made as PrefLeaf, value: changedKind ? undefined : doc.bench.value },
+    doc.commit({ ...doc.bench, leaf: made as PrefLeaf, stored: changedKind ? undefined : doc.bench.stored },
       changedKind ? undefined : 'attr');
   };
-  const setValue = (v: unknown) => doc.commit({ ...doc.bench, value: v }, 'value');
+  const setValue = (v: unknown) => doc.commit({ ...doc.bench, stored: { value: v } }, 'value');
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const to = historyKey(e);
     if (!to || e.defaultPrevented || fieldDraft.in(e.target)) return;
@@ -109,7 +109,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
           <div className={s.barEnd}>
             <ToolGroup aria-label="Value and history">
               <ActionButton icon={<Icon name={icon('ui:reset')} />} label="Reset value" tooltip="Every surface back to the sample's default"
-                disabled={doc.bench.value === undefined} onPress={() => doc.commit({ ...doc.bench, value: undefined })} />
+                disabled={doc.bench.stored === undefined} onPress={() => doc.commit({ ...doc.bench, stored: undefined })} />
               <ActionButton icon={<Icon name={icon('core:undo')} />} label="Undo" disabled={!doc.canUndo} onPress={() => doc.step('undo')} />
               <ActionButton icon={<Icon name={icon('core:redo')} />} label="Redo" disabled={!doc.canRedo} onPress={() => doc.step('redo')} />
             </ToolGroup>

@@ -11047,6 +11047,9 @@ Calls the lanes made without a ruling:
   shown repaired and kept as it was, so widening the attribute brings it back. Writing the repaired value into the
   attribute's undo step was the alternative (`prefs-editor.KindEditor` D16).
 
+- 2027-01-01 (scour fix 2671): Clearing a clearable kind editor sample pins it empty. Reset and choosing a different
+  kind return the sample to its default. Treating a clear as a reset was the alternative (prefs-editor.KindEditor D24).
+
 ## Audit scour fix 2026 (2026-12-26): react hooks
 
 - 2026-12-26 (the ruling's direction, scour fix 2026): `watchElementMove` compares every watched box about once a second
