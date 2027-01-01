@@ -18,7 +18,3 @@
 @import './row/PropertyRow.auto.css';
 @import './row/PropertyRow.message.css';
 @import './rowParts/ResetControl.css';
-
-.dialogFooterRegion {
-  display: contents;
-}
