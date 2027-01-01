@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Dialog } from '../../Dialog';
-import { PrefsForm, type PrefsFormProps } from './PrefsForm';
+import { PrefsForm, usesPrefsRail, type PrefsFormProps } from './PrefsForm';
 import s from '../Prefs.module.css';
 
 /**
@@ -40,7 +40,7 @@ export interface PrefsDialogProps extends PrefsFormProps {
  */
 export function PrefsDialog(props: PrefsDialogProps) {
   const { open, onOpenChange, inline, title, headerExtra, footer, dialogClassName, ...form } = props;
-  const rail = form.layout === 'rail';
+  const rail = usesPrefsRail(form.schema, form.layout);
   return (
     <Dialog
       open={open}

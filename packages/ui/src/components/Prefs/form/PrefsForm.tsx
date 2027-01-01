@@ -37,6 +37,10 @@ export type { LeafRenderer, LeafContext } from '../row/PrefsRow';
 /** How a {@link PrefsForm} lays its groups out. */
 export type PrefsLayout = 'columns' | 'rail' | 'list';
 
+export function usesPrefsRail(schema: PrefGroup, layout: PrefsLayout | undefined): boolean {
+  return layout === 'rail' && schema.as !== 'bar';
+}
+
 /** Props for {@link PrefsForm}. */
 export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, PrefPlaceProps, HoldProps {
   /** Root of the schema tree. A root drawn `as: 'bar'` is the form: one bar,
@@ -257,7 +261,7 @@ function PrefsFormBody(props: PrefsFormProps) {
   const fields = props.fields ?? own;
   const selected = props.selected ?? NO_SELECTION;
   // A selection the filter hides clears the filter, so the row selected comes into view.
-  const railed = layout === 'rail' && schema.as !== 'bar';
+  const railed = usesPrefsRail(schema, layout);
   const selectedKey = JSON.stringify(selected);
   const [revealed, setRevealed] = useState(selectedKey);
   if (revealed !== selectedKey) {
@@ -286,7 +290,7 @@ function PrefsFormBody(props: PrefsFormProps) {
   const body = schema.as === 'bar' ? (
     <BarRootLayout root={root} ctx={ctx} drop={props.drop} selection={rootProps} orientation={props.orientation}
       filterField={field} noMatches={noMatches} className={className} />
-  ) : layout === 'rail' ? (
+  ) : railed ? (
     <RailLayout
       {...props}
       root={root}
