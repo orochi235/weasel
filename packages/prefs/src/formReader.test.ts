@@ -1,3 +1,4 @@
+import * as registry from '@weasel-js/registry';
 import { expect, it, vi } from 'vitest';
 import { createFormReader } from './formReader';
 import { openPrefsSync } from './open';
@@ -62,4 +63,24 @@ it('refreshes editability when an unlisted outer option changes parents', () => 
   } finally {
     stop();
   }
+});
+
+it('stops building selections once a split edit crosses the form boundary', () => {
+  const options = Array.from({ length: 8 }, (_, i) => String(i));
+  const extra = ['locale', 'theme', 'role', 'tool'];
+  const n = number({ scopes: [
+    { selector: 'layout', overrides: ['desktop', 'mobile'] },
+    { selector: 'where' },
+    ...extra.map((selector) => ({ selector, overrides: options })),
+  ] });
+  const prefs = { ...group({ n }), admits: ['layout', 'where', ...extra] };
+  const kept = testStorage({ n: { $by: 'layout', $in: { desktop: 1, mobile: where({ ui: 2, core: 3 }) } } });
+  const store = openPrefsSync(prefs, {
+    layers: [{ name: 'user', storage: kept.storage }, { name: 'defaults', values: {} }],
+  });
+  const reader = createFormReader(store, { selector: 'where', option: 'ui' });
+  reader.shown();
+  using assignments = vi.spyOn(registry, 'setOwn');
+  expect(reader.canEditAt('n', { layout: 'desktop' })).toBe(false);
+  expect(assignments.mock.calls.length).toBeLessThan(1500);
 });
