@@ -110,7 +110,7 @@ function CanvasInner<TPose>(
 
   useMountedCanvas(canvasRef, getView);
 
-  const { paintedCursor, paintedCursorLayer, cursorSink } = usePaintedCursor(canvasRef, requestRedraw);
+  const { paintedCursor, paintedCursorLayer, cursorSink } = usePaintedCursor(canvasRef);
 
   const frame = { viewRef, dimsRef, helpersRef: helpersForLayersRef };
 

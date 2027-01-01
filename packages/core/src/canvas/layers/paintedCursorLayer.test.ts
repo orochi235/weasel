@@ -26,6 +26,20 @@ function drawnRadius(cmds: DrawCommand[]): number {
 }
 
 describe('createPaintedCursorLayer', () => {
+  it('requests a frame when an active cursor moves and unsubscribes on release', () => {
+    const state = createPaintedCursorState();
+    const layer = createPaintedCursorLayer(state);
+    state.setBase(BRUSH);
+    state.setPointer(10, 10);
+    const redraw = vi.fn();
+    const unsubscribe = layer.subscribe!(redraw);
+    state.setPointer(20, 30);
+    expect(redraw).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    state.setPointer(30, 40);
+    expect(redraw).toHaveBeenCalledTimes(1);
+  });
+
   it('draws nothing until a cursor and a pointer are both set', () => {
     const state = createPaintedCursorState();
     const layer = createPaintedCursorLayer(state);
