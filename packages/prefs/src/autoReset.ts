@@ -2,7 +2,7 @@
 // lab's controls.
 
 import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefDecodedValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
-import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
+import { prefIsEncoded, prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 import { sameLeafValue } from './sameLeafValue';
 
 /** Whether a leaf can be auto: one holding a value that opts in by declaring `auto`. A leaf without it never is. */
@@ -60,6 +60,7 @@ export function prefIsAtReset(leaf: PrefLeaf, state: { auto: boolean | undefined
 export function prefStoredIsAtReset(
   leaf: PrefLeaf, value: unknown, siblings?: Record<string, unknown>, auto?: boolean,
 ): boolean {
+  if (prefIsEncoded(leaf)) return auto !== undefined && prefStartsAuto(leaf) ? auto : !auto && value === prefStoredReset(leaf);
   return prefIsAtReset(leaf, { auto, value: prefValueOrDefault(leaf, prefDecodedValue(leaf, value, siblings)) });
 }
 
