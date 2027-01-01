@@ -12,7 +12,7 @@ interface PinchSurface {
   element: Element;
   last: PinchSample | null;
   holdsPage: boolean;
-  halted: boolean;
+  haltedAt?: number;
   heardAt: number;
 }
 
@@ -25,6 +25,9 @@ const streams = new WeakMap<Document, PinchStream>();
 
 /** How long after a pinch was last heard it is taken to be still running: its `gestureend` may never come. */
 const STREAM_MS = 250;
+
+const haltPending = (surface: PinchSurface): boolean =>
+  surface.haltedAt !== undefined && performance.now() - surface.haltedAt < STREAM_MS;
 
 const streaming = (surface: PinchSurface): boolean => performance.now() - surface.heardAt < STREAM_MS;
 
@@ -141,10 +144,10 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     }
     let surface = stream.surfaces.get(channel);
     if (!surface) {
-      surface = { element: canvas, last: null, holdsPage: false, halted: false, heardAt: performance.now() };
+      surface = { element: canvas, last: null, holdsPage: false, heardAt: 0 };
       stream.surfaces.set(channel, surface);
     }
-    if (!surface.halted || stream.owner === surface || !stream.owner) surface.heardAt = performance.now();
+    surface.heardAt = performance.now();
     return { stream, surface };
   };
 
@@ -179,13 +182,13 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       if (takenElsewhere(e)) return;
       const owner = stream.owner;
       if (owner === surface || (!owner && surface.holdsPage)) holdFromPage(e);
-      if (owner && owner !== surface && (!owner.halted || streaming(owner))) return;
-      if (surface.halted) {
-        if (owner === surface) takeEvent(e);
+      if (owner && owner !== surface && (owner.haltedAt === undefined || haltPending(owner))) return;
+      if (surface.haltedAt !== undefined) {
+        if (owner === surface && haltPending(surface)) takeEvent(e);
         return;
       }
       // A blur before the first handled change keeps a suppressed gesture quiet until the halt expires.
-      if (!owner && [...stream.surfaces.values()].some((other) => other.holdsPage && other.halted && streaming(other))) return;
+      if (!owner && [...stream.surfaces.values()].some((other) => other.holdsPage && haltPending(other))) return;
       if (!from) {
         target.pin(e);
         return;
@@ -210,7 +213,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     },
     end() {
       const surface = streams.get(page)?.surfaces.get(channel);
-      if (surface) surface.halted = true;
+      if (surface) surface.haltedAt ??= performance.now();
     },
     release() {
       released = true;
