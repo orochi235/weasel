@@ -114,7 +114,8 @@ export function notePaintOrder(el: Element, style: StyleContext, fill: SvgPaint 
   const stroked = stroke !== undefined && paintShows(stroke.paint) && resolveScreenLength(stroke.width, 1) > 0
     && dashPattern(stroke.dash) !== 'non-finite';
   const marked = stroke !== undefined && (markerShows(stroke.markerStart, el) || markerShows(stroke.markerMid, el) || markerShows(stroke.markerEnd, el));
-  const before = (a: string, b: string): boolean => order.indexOf(a) < order.indexOf(b);
+  type PaintedPart = (typeof DEFAULT_PAINT_ORDER)[number];
+  const before = (a: PaintedPart, b: PaintedPart): boolean => order.indexOf(a) < order.indexOf(b);
   if ((filled && stroked && !before('fill', 'stroke'))
     || (marked && ((filled && !before('fill', 'markers')) || (stroked && !before('stroke', 'markers'))))) {
     warnings.add(UNREAD_INHERITED['paint-order'].lost);

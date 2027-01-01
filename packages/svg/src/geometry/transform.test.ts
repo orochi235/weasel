@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import { invert } from '@weasel-js/geom';
 import { placeNode } from './placeBox';
 import { boundsOfPath } from '@weasel-js/core';
@@ -144,4 +145,18 @@ describe('placing small and degenerate boxes', () => {
 
 it('writes nearly dependent invertible matrix columns without making them singular', () => {
   expect(invert(parseTransform(formatMatrix([1, 1, 1, 1.0000004, 0, 0])!))).not.toBeNull();
+});
+
+
+it('preserves invertibility across matrices with nearly parallel columns', () => {
+  fc.assert(fc.property(
+    fc.integer({ min: 1, max: 100 }),
+    fc.integer({ min: 1, max: 100 }),
+    fc.integer({ min: 1, max: 8 }),
+    (a, b, exponent) => {
+      const matrix = [a, b, a, b + 10 ** -exponent, 0, 0] as const;
+      if (invert(matrix) === null) return;
+      expect(invert(parseTransform(formatMatrix(matrix)!))).not.toBeNull();
+    },
+  ), { numRuns: 80 });
 });

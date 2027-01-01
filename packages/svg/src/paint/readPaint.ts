@@ -6,7 +6,6 @@ import type { Coverage } from '@weasel-js/registry';
 import { gradientAt, type GradientTable } from './readGradients';
 import { settledPaint } from '../geometry/paintThroughMatrix';
 import { strokeScale } from '../properties/lengths';
-import { fontSizeOf } from '../properties/fontSize';
 import { namesCurrentColor, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from '../cascade/cascade';
 import { ownOf, type ElementKind, type OwnRead } from '../cascade/own';
 import { readProperty, type InheritedPropertyName } from '../properties/properties';
@@ -104,8 +103,7 @@ export function readStroke(
   const paint = readPaint(style, 'stroke', gradients, onWarn, held);
   if (paint.kind === 'none' && !marked) return undefined;
   const scale = el ? (unit: string) => strokeScale(el, unit) : undefined;
-  const fontSize = fontSizeOf(style);
-  const n = readProperty('stroke-width', inheritedWidth, onWarn, fontSize, scale) ?? 1;
+  const n = readProperty('stroke-width', inheritedWidth, onWarn, undefined, scale) ?? 1;
   const stroke: SvgStroke = { paint, width: nonScaling ? { px: n } : n };
   // The paint already carries `stroke-opacity`, times a color's own alpha.
   if (styleValue(style, 'stroke-opacity', onWarn) != null && paint.kind !== 'none') {
@@ -115,9 +113,9 @@ export function readStroke(
   if (cap) stroke.cap = cap;
   const join = styleValue(style, 'stroke-linejoin', onWarn);
   if (join) stroke.join = join;
-  const dash = readProperty('stroke-dasharray', style['stroke-dasharray'], onWarn, fontSize, scale);
+  const dash = readProperty('stroke-dasharray', style['stroke-dasharray'], onWarn, undefined, scale);
   if (dash) stroke.dash = dash;
-  const dashOffset = readProperty('stroke-dashoffset', style['stroke-dashoffset'], onWarn, fontSize, scale);
+  const dashOffset = readProperty('stroke-dashoffset', style['stroke-dashoffset'], onWarn, undefined, scale);
   if (dashOffset) stroke.dashOffset = dashOffset;
   const miterLimit = styleValue(style, 'stroke-miterlimit', onWarn);
   if (miterLimit != null) stroke.miterLimit = miterLimit;
