@@ -8,8 +8,7 @@ import { bandName } from './retag';
 import { KEY_STEP, pct } from './track';
 import type { ControlHold } from '../Disabled/controlHold';
 
-/** A seam draws nothing of its own: its line is the stylesheet's. */
-const SEAM_SHAPE = { render: () => null };
+import { SeamHit } from './SeamHit';
 
 export interface BandStripProps<T, F extends Quantity> {
   /** The bands as drawn right now, mid-drag or not. */
@@ -63,12 +62,18 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
     const above = fromUnit(toUnit(thumbs[index + 1]?.value ?? hi) - KEY_STEP);
     return [Math.min(own, below), Math.max(own, above)];
   };
-  const thumbs: Thumb[] = bands.slice(1).map((band, k) => ({
-    value: band.from,
-    label: `Seam ${k + 1}`,
-    valueText: qty(shown[k + 1]!.from, display, { locale }).spoken,
-    bounds: neighbors,
-  }));
+  const thumbs: Thumb[] = bands.slice(1).map((band, k) => {
+    const at = toUnit(band.from);
+    const left = at - toUnit(bands[k]!.from);
+    const right = toUnit(bands[k + 2]?.from ?? hi) - at;
+    return {
+      value: band.from,
+      label: `Seam ${k + 1}`,
+      valueText: qty(shown[k + 1]!.from, display, { locale }).spoken,
+      bounds: neighbors,
+      shape: { render: () => <SeamHit left={left} right={right} /> },
+    };
+  });
 
   const renderRegion = ({ index: i }: { index: number }): ReactNode => {
     // With no bands the slider still asks for the region after its last thumb.
@@ -117,7 +122,6 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
           keyStep={(thumb, steps) => fromUnit(toUnit(thumb.value) + steps * KEY_STEP)}
           trackClick="none"
           thumbFit="overhang"
-          thumbShape={SEAM_SHAPE}
           renderRegion={renderRegion}
           regionDrag
           onInput={(next) => props.onInput(values(next))}

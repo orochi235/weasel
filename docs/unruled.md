@@ -12545,4 +12545,4 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 ## Pointer targets for narrow bands
 
-- 2026-12-31 (the fixer's call): The middle half of each band remains reachable when a neighboring seam or range end overlaps it. The seams and range ends keep their hit area nearest their lines.
+- 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.

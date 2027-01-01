@@ -162,6 +162,9 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
       {...edgeProps}
       edge={edge}
       at={edge === 'min' ? lo : hi}
+      neighborSpan={edge === 'min'
+        ? toUnit(drawn.bands[1]?.from ?? hi) - toUnit(lo)
+        : toUnit(hi) - toUnit(drawn.bands.at(-1)?.from ?? lo)}
       tagged={edge === 'min' ? shown[0]?.from : maxShown}
     />
   );

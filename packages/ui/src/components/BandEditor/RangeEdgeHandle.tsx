@@ -12,6 +12,7 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { KEY_STEP, pct } from './track';
 import { rangeKey } from '@weasel-js/ui-input';
 import { isPrimaryPress } from '@weasel-js/gestures';
+import { SeamHit } from './SeamHit';
 import type { ControlHold } from '../Disabled/controlHold';
 
 /** A rescale of the whole range: the new ends and the bands refitted between them. `bands` is the committed
@@ -35,6 +36,8 @@ export interface RangeEdgeHandleProps<T> {
   toUnit: (value: number) => number;
   /** A key step: its preview and its commit at once, with no drag drawn. */
   onStep: (edit: RangeEdit<T>) => void;
+  /** Width of the neighboring band on the drawn axis, in track units. */
+  neighborSpan: number;
   /** The editor's hold: held, the end neither drags nor steps. */
   hold: ControlHold;
 }
@@ -129,6 +132,8 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
       {...{ [RANGE_EDGE_ATTR]: edge }}
       onPointerDown={props.hold.gate(onPointerDown)}
       onKeyDown={props.hold.gate(onKeyDown)}
-    />
+    >
+      <SeamHit left={edge === 'min' ? 1 : props.neighborSpan} right={edge === 'max' ? 1 : props.neighborSpan} />
+    </div>
   );
 }

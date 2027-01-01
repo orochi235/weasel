@@ -53,6 +53,7 @@
 
 .bands {
   position: relative;
+  container-type: inline-size;
   height: var(--be-band-height, 34px);
 }
 
@@ -104,13 +105,6 @@
   font-size: var(--wzl-font-size-sm);
   line-height: var(--wzl-leading-tight);
   cursor: var(--_held-cursor, grab);
-}
-
-.band::before {
-  content: '';
-  position: absolute;
-  inset: 0 25%;
-  z-index: 2;
 }
 
 .band:hover:not(:where([data-held] *)) {
@@ -201,13 +195,14 @@
 /* Wider than the line it draws: a 1px seam is unhittable. A seam is one of
  * the strip's thumbs, whose own look is undone here, and a range edge. */
 .seam,
-.strip [role='slider'] {
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider'] {
   position: absolute;
   top: -3px;
   bottom: -3px;
   width: 11px;
   margin-left: -5px;
   z-index: 1;
+  pointer-events: none;
   cursor: var(--_held-cursor, ew-resize);
   background: none;
   border: none;
@@ -217,21 +212,32 @@
   -webkit-backdrop-filter: none;
 }
 
+.seamHit {
+  position: absolute;
+  inset-block: 0;
+  left: calc(5px - min(5px, var(--be-hit-left)));
+  right: calc(5px - min(5px, var(--be-hit-right)));
+}
+
+.root:not([data-dragging]) .seamHit {
+  pointer-events: auto;
+}
+
 .seam {
   left: var(--be-at);
 }
 
 /* A thumb's slop is drawn in its `::before`; the seam needs no more than its own width. */
-.strip [role='slider'] {
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider'] {
   --wzl-slider-thumb-slop: 0px;
 }
 
-.strip [role='slider']::before {
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider']::before {
   content: none;
 }
 
 .seam::after,
-.strip [role='slider']::after {
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider']::after {
   content: '';
   position: absolute;
   top: 0;
@@ -243,14 +249,14 @@
 
 .seam:hover:not(:where([data-held] *))::after,
 .seam:focus-visible::after,
-.strip [role='slider']:hover:not(:where([data-held] *))::after,
-.strip [role='slider']:focus-visible::after {
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider']:hover:not(:where([data-held] *))::after,
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider']:focus-visible::after {
   background: var(--wzl-accent);
   width: 2px;
 }
 
 .seam:focus-visible,
-.strip [role='slider']:focus-visible {
+.strip > div > [data-slider-track] > [data-slider-rail] > [role='slider']:focus-visible {
   outline: 2px solid var(--wzl-accent);
   outline-offset: 0;
   border-radius: var(--wzl-radius-sm);

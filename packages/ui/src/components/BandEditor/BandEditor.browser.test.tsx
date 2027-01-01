@@ -242,6 +242,6 @@ test('keeps the body and both seams of a narrow band reachable', () => {
   const box = band.getBoundingClientRect();
   const y = box.top + box.height / 2;
   expect(document.elementFromPoint(box.left + box.width / 2, y)).toBe(band);
-  expect(document.elementFromPoint(box.left, y)).toHaveAttribute('aria-label', 'Seam 1');
-  expect(document.elementFromPoint(box.right, y)).toHaveAttribute('aria-label', 'Seam 2');
+  expect(document.elementFromPoint(box.left + 0.5, y)?.closest('[role=slider]')).toHaveAttribute('aria-label', 'Seam 1');
+  expect(document.elementFromPoint(box.right + 0.5, y)?.closest('[role=slider]')).toHaveAttribute('aria-label', 'Seam 2');
 });
