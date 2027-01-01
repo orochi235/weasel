@@ -16,6 +16,13 @@ export type PageRequest =
   | { readonly end: 'first' | 'last' }
   | { readonly to: string | number };
 
+const presentationOwners = new WeakMap<object, object>();
+
+/** @internal */
+export function registerPresentationOwner(adapter: object, owner: object): void {
+  presentationOwners.set(adapter, owner);
+}
+
 const canvasWriters = new WeakMap<PresentationCanvas, () => boolean>();
 
 /** @internal */
@@ -88,7 +95,8 @@ const cameraOwners = new WeakMap<PresentationCamera, object>();
 const arrivedAt = new WeakMap<object, string>();
 
 function ownerOf(camera: PresentationCamera): object {
-  return cameraOwners.get(camera) ?? camera;
+  const adapter = cameraOwners.get(camera) ?? camera;
+  return presentationOwners.get(adapter) ?? adapter;
 }
 
 function ownedCamera(owner: object, camera: PresentationCamera): PresentationCamera {
