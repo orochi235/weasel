@@ -5,6 +5,9 @@ import { getOwn } from '@weasel-js/registry';
 import type { Warn } from './propertyLengths';
 import { dimension } from './propertyLengths';
 import { isLengthUnit } from './lengthUnits';
+import { cssCalls } from '../stylesheets/cssCalls';
+import { customIdent } from '../stylesheets/cssScan';
+import { closeOf, cssTokens, hasSubstitution, tokenAt } from '../stylesheets/cssTokens';
 
 /** `text-transform` keywords the runs model carries. */
 const TEXT_TRANSFORMS: ReadonlySet<string> = new Set(['none', 'uppercase', 'lowercase', 'capitalize']);
@@ -101,17 +104,37 @@ const VARIANT_CHOICE: ReadonlyMap<string, string> = new Map([
   ['stylistic()'], ['styleset()'], ['character-variant()'], ['swash()'], ['ornaments()'], ['annotation()'],
 ].flatMap((words) => words.map((w) => [w, words[0]!] as const)));
 
-/** The words of a `font-variant`, each function of it as its name and `()`. */
-const variantWords = (v: string): string[] => v.trim().toLowerCase().replace(/([a-z-]+)\([^()]*\)/g, ' $1() ').trim().split(/\s+/);
+const VARIANT_LISTS: ReadonlySet<string> = new Set(['styleset', 'character-variant']);
 
-/** Whether CSS rejects `v` as a `font-variant` shorthand: a word it does not have, `normal` or `none` beside another,
- *  or two words making one choice. A value holding a function that is no variant's, such as `var()`, is not checked. */
-export function badFontVariant(v: string): boolean {
-  const words = variantWords(v);
-  if (words.length === 1 && (words[0] === 'normal' || words[0] === 'none')) return false;
-  if (words.some((w) => w.includes('(') && !VARIANT_CHOICE.has(w))) return false;
+function variantWords(value: string): string[] | null {
+  const words: string[] = [];
+  for (let t = tokenAt(value, 0); t;) {
+    let next = t.end;
+    if (t.kind === 'ident') words.push(t.value.toLowerCase());
+    else if (t.kind === 'function') {
+      next = closeOf(value, t.start) ?? value.length;
+      const call = cssCalls(value.slice(t.start, next))?.[0];
+      if (!call || !validVariantCall(call.name, call.args)) return null;
+      words.push(`${call.name}()`);
+    } else if (t.kind !== 'space' && t.kind !== 'comment') return null;
+    t = tokenAt(value, next);
+  }
+  if (words.length === 1 && (words[0] === 'normal' || words[0] === 'none')) return words;
   const choices = words.map((w) => VARIANT_CHOICE.get(w));
-  return choices.includes(undefined) || new Set(choices).size < choices.length;
+  return !words.length || choices.includes(undefined) || new Set(choices).size < choices.length ? null : words;
+}
+
+function validVariantCall(name: string, args: readonly string[]): boolean {
+  if (!VARIANT_CHOICE.has(`${name}()`) || (!VARIANT_LISTS.has(name) && args.length !== 1)) return false;
+  return args.length > 0 && args.every((arg) => {
+    const tokens = [...cssTokens(arg)].filter((t) => t.kind !== 'space');
+    return tokens.length === 1 && customIdent(tokens[0], ['default']) !== null;
+  });
+}
+
+/** Whether CSS rejects the shorthand before substituting any computed values. */
+export function badFontVariant(v: string): boolean {
+  return !hasSubstitution(v) && variantWords(v) === null;
 }
 
 /** Whether `v` is one of the words `font-variant-caps` takes, or holds a `var()` that may be. */
@@ -123,9 +146,10 @@ export const isVariantCaps = (v: string): boolean => {
 /** `small-caps`, or the `normal` a `font-variant` naming no caps resets to; any other variant is one the run model
  *  does not carry, and other caps leave the inherited ones. */
 export function readFontVariant(v: string, warn: Warn): FontVariantCaps | undefined {
-  if (badFontVariant(v)) return undefined;
+  const words = variantWords(v);
+  if (!words) return undefined;
   let out: FontVariantCaps | undefined = 'normal';
-  for (const t of variantWords(v)) {
+  for (const t of words) {
     if (t === 'normal') continue;
     if (t === 'none') {
       warn('font-variant "none": ligature suppression is not modeled; dropped');
@@ -134,7 +158,7 @@ export function readFontVariant(v: string, warn: Warn): FontVariantCaps | undefi
     if (t === 'small-caps') out = t;
     else {
       warn(`font-variant "${v}": "${t}" is not modeled; dropped`);
-      if (CAPS_WORDS.includes(t) || !VARIANT_CHOICE.has(t)) out = undefined;
+      if (CAPS_WORDS.includes(t)) out = undefined;
     }
   }
   return out;

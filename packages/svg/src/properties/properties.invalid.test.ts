@@ -77,7 +77,8 @@ describe('a text-decoration line CSS rejects', () => {
 
 describe('a font-variant shorthand CSS rejects', () => {
   it.each(['small-caps normal', 'normal small-caps', 'none small-caps', 'small-caps small-caps', 'small-caps unicase', 'small-cap',
-    'common-ligatures no-common-ligatures', 'lining-nums swash(a) swash(b)'])(
+    'common-ligatures no-common-ligatures', 'lining-nums swash(a) swash(b)', 'styleset()',
+    'styleset(a,)', 'character-variant(a b)', 'stylistic(a,b)', 'swash(inherit)', 'blur(2px)'])(
     'is invalid as %s', (v) => {
       expect(isDeclarationInvalid('font-variant', v)).toBe(true);
       expect(readProperty('font-variant', v)).toBeUndefined();
@@ -98,7 +99,7 @@ describe('a font-variant shorthand CSS rejects', () => {
   it('resets small caps by any valid value naming no caps', () => {
     expect(inSmallCaps('font-variant:none')).toEqual({ caps: 'normal', warnings: 1 });
     expect(inSmallCaps('font-variant:common-ligatures')).toEqual({ caps: 'normal', warnings: 1 });
-    expect(inSmallCaps('font-variant:STYLISTIC(a b) ruby')).toMatchObject({ caps: 'normal' });
+    expect(inSmallCaps('font-variant:STYLISTIC(a) ruby')).toMatchObject({ caps: 'normal' });
   });
 
   it('keeps inherited small caps under a word the property does not have', () => {

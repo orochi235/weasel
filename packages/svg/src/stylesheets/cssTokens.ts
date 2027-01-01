@@ -118,6 +118,16 @@ export function* cssTokens(s: string, from = 0): Generator<CssToken, void> {
   for (let t = tokenAt(s, from); t; t = tokenAt(s, t.end)) if (t.kind !== 'comment') yield t;
 }
 
+const SUBSTITUTION_FUNCTIONS: ReadonlySet<string> = new Set(['var', 'env', 'attr', 'if']);
+
+export function hasSubstitution(raw: string): boolean {
+  if (!raw.includes('(')) return false;
+  for (const token of cssTokens(raw)) {
+    if (token.kind === 'function' && SUBSTITUTION_FUNCTIONS.has(token.value.toLowerCase())) return true;
+  }
+  return false;
+}
+
 const CLOSERS: ReadonlyMap<string, string> = new Map([['(', ')'], ['[', ']'], ['{', '}']]);
 
 /** Whether `t` is the delimiter token `ch`, such as `,`, `&` or `>`. */

@@ -7,7 +7,7 @@ import { cssCalls } from '../stylesheets/cssCalls';
 import { cssNumber } from '../stylesheets/cssNumber';
 import { cssQuantity } from '../stylesheets/cssNumeric';
 import { splitSpaces } from '../stylesheets/cssScan';
-import { cssTokens } from '../stylesheets/cssTokens';
+import { hasSubstitution } from '../stylesheets/cssTokens';
 import type { Quantity } from '../stylesheets/quantity';
 import { pathDataOfCss } from './cssPathValue';
 
@@ -90,13 +90,10 @@ const GRAMMAR: Readonly<Record<string, Takes>> = {
 export const PLACING_PROPERTIES: readonly string[] = Object.keys(GRAMMAR);
 
 const WIDE: ReadonlySet<string> = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
-/** The functions CSS puts a value in place of only once it computes it, so nothing around one is checked before. */
-const SUBSTITUTED: ReadonlySet<string> = new Set(['var', 'env', 'attr', 'if']);
-
 /** Whether CSS drops `prop: value` for `transform`, what places it, or geometry; false for any other property. */
 export function isPlacementInvalid(prop: string, value: string): boolean {
   const takes = getOwn(GRAMMAR, prop);
   const v = value.trim();
   if (!takes || WIDE.has(v.toLowerCase()) || takes(v)) return false;
-  return ![...cssTokens(v)].some((t) => t.kind === 'function' && SUBSTITUTED.has(t.value.toLowerCase()));
+  return !hasSubstitution(v);
 }
