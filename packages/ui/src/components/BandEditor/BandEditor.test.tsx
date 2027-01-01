@@ -319,11 +319,11 @@ describe('split', () => {
     expect(froms(next)).toEqual([0, 10, 20, 60]);
   });
 
-  it('keeps the selection on the band it named when a split lands to its left', () => {
+  it('keeps selection when the owner declines a split to its left', () => {
     const { ruler, onSelectionChange } = setup({ selectedIndex: 2 });
     fireEvent.pointerDown(ruler(), { clientX: 40, clientY: 5, button: 0 });
     fireEvent.pointerUp(ruler(), { clientX: 40, clientY: 5, button: 0 });
-    expect(onSelectionChange.mock.calls).toEqual([[3]]);
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
   it('leaves the selection alone when a split lands in or right of the selected band', () => {
@@ -409,7 +409,7 @@ describe('keyboard', () => {
       const next = onChange.mock.calls[0][0];
       expect(next).toHaveLength(2);
       expect(next.map((b: Band<string>) => b.data)).toEqual(['a', 'b']);
-      expect(onSelectionChange).toHaveBeenCalledWith(1);
+      expect(onSelectionChange).not.toHaveBeenCalled();
     }
   });
 
@@ -418,12 +418,14 @@ describe('keyboard', () => {
     bodies()[2].focus();
     onSelectionChange.mockClear();
     fireEvent.keyDown(bodies()[2], { key: 'x' });
-    expect(document.activeElement).toBe(bodies()[1]);
-    expect(onSelectionChange.mock.calls).toEqual([[1]]);
+    expect(document.activeElement).toBe(bodies()[2]);
+    expect(onSelectionChange).not.toHaveBeenCalled();
     rerender(
-      <BandEditor value={onChange.mock.calls[0][0]} min={MIN} max={MAX} scale="linear" onChange={onChange} selectedIndex={1} />,
+      <BandEditor value={onChange.mock.calls[0][0]} min={MIN} max={MAX} scale="linear"
+        onChange={onChange} selectedIndex={2} onSelectionChange={onSelectionChange} />,
     );
     expect(document.activeElement).toBe(bodies()[1]);
+    expect(onSelectionChange.mock.calls).toEqual([[1]]);
   });
 
   it('merges on X with Caps Lock on, which reports the letter capitalized', () => {

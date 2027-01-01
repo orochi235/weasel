@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { focusedControlOwnsKey, instanceRootOf, isContextPress, isEditableTarget, isPrimaryPress, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
+import { deepEqual } from '@weasel-js/registry';
 import type { BandStructure } from './retag';
 import { activeNear } from '../../focusNear';
 
@@ -44,31 +45,62 @@ function fromNested(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
   return editor !== null && editor !== e.currentTarget;
 }
 
-/** Where a band editor's focus is, by band, and focus handed to a band once the render that draws it commits. */
-export interface BandFocus {
+interface BandFocus<T> {
   rootRef: RefObject<HTMLDivElement | null>;
-  /** The index of the band holding focus, or null where no band does. */
-  focused: () => number | null;
-  /** Focus band `index` after the next render, if that render draws `count` bands. */
-  handOff: (index: number, count: number) => void;
+  propose: (next: Band<T>[], structure: BandStructure) => void;
+  clear: () => void;
+  handingOff: () => boolean;
 }
 
-/** A band's slot is its index, so an edit that shifts indices under a focused band hands focus on by hand. */
-export function useBandFocus(bandCount: number): BandFocus {
+function movedIndex(index: number, { kind, index: at }: BandStructure): number {
+  return kind === 'split' ? (index > at ? index + 1 : index) : (index >= at ? index - 1 : index);
+}
+
+/** Apply a structural edit's index map once the caller's controlled value draws it. */
+export function useBandFocus<T>(
+  committed: Band<T>[], selected: number | null | undefined, select: (index: number) => void,
+): BandFocus<T> {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const pending = useRef<{ index: number; count: number } | null>(null);
-  useLayoutEffect(() => {
-    const handOff = pending.current;
-    pending.current = null;
-    // A caller that refused the edit draws the old count, where the slot shows some other band.
-    if (handOff && handOff.count === bandCount) bandSlot(rootRef.current, handOff.index)?.focus();
-  });
+  const pending = useRef<{
+    from: Band<T>[]; next: Band<T>[]; structure: BandStructure;
+    selected: number | null | undefined; focused: number | null;
+  } | null>(null);
+  const handingOff = useRef(false);
   const focused = (): number | null => {
     const root = rootRef.current;
     const slot = root && ownClosest(root, activeNear(root), '[data-band-index]', EDITOR);
     return slot ? Number(slot.getAttribute('data-band-index')) : null;
   };
-  return { rootRef, focused, handOff: (index, count) => { pending.current = { index, count }; } };
+  useLayoutEffect(() => {
+    const edit = pending.current;
+    if (!edit) return;
+    if (selected !== edit.selected) {
+      pending.current = null;
+      return;
+    }
+    if (deepEqual(committed, edit.from)) return;
+    pending.current = null;
+    if (!deepEqual(committed, edit.next)) return;
+    const { structure } = edit;
+    if (edit.focused !== null) {
+      const index = movedIndex(edit.focused, structure);
+      if (index !== edit.focused) {
+        handingOff.current = true;
+        bandSlot(rootRef.current, index)?.focus();
+        handingOff.current = false;
+      }
+    }
+    if (selected != null) {
+      const index = movedIndex(selected, structure);
+      if (index !== selected) select(index);
+    }
+  });
+  return {
+    rootRef,
+    propose: (next, structure) => { pending.current = { from: committed, next, structure, selected, focused: focused() }; },
+    clear: () => { pending.current = null; },
+    handingOff: () => handingOff.current,
+  };
 }
 
 /** What the one-shot edits read, all of it as of this render. */
@@ -85,7 +117,7 @@ export interface BandCommandInputs<T> {
   /** Track position as drawn, `[0, 1]`, and back. */
   toUnit: (value: number) => number;
   fromUnit: (unit: number) => number;
-  focus: BandFocus;
+  focus: BandFocus<T>;
   /** An edit is open, so no one-shot edit runs until it ends. */
   editing: () => boolean;
 }
@@ -102,19 +134,17 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const next = splitBands(committed, at, min, max, inputs.splitBand);
     if (next === committed) return false;
     const split = next.findIndex((b) => b.from === at) - 1;
-    onChange(next, { kind: 'split', index: split });
-    // The new band takes the next index, so a selection to its right moves up one to stay on its band.
-    if (selectedIndex !== null && selectedIndex !== undefined && selectedIndex > split) onSelectionChange?.(selectedIndex + 1);
-    // A focused band to its right moves up one too, or its slot would keep focus while drawing its left neighbor.
-    const focused = inputs.focus.focused();
-    if (focused !== null && focused > split) inputs.focus.handOff(focused + 1, next.length);
+    const structure = { kind: 'split', index: split } as const;
+    inputs.focus.propose(next, structure);
+    onChange(next, structure);
     return true;
   };
 
   // A press focuses its band before the caller's answer renders, so both ask from this render: ask once.
   let requested = selectedIndex;
   const select = (index: number): void => {
-    if (index === requested) return;
+    if (inputs.focus.handingOff() || index === requested) return;
+    inputs.focus.clear();
     requested = index;
     onSelectionChange?.(index);
   };
@@ -130,7 +160,10 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
 
   const lockAt = (index: number): void => {
     const next = toggleLock(committed, index);
-    if (next !== committed) onChange(next);
+    if (next !== committed) {
+      inputs.focus.clear();
+      onChange(next);
+    }
   };
 
   const onBandContextMenu = (index: number) => (e: ReactMouseEvent<HTMLButtonElement>): void => {
@@ -143,13 +176,9 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const next = mergeBand(committed, selected);
     if (next === committed) return;
     e.preventDefault();
-    const root = e.currentTarget;
-    const merged = bandSlot(root, selected);
-    const absorbing = bandSlot(root, selected - 1);
-    onChange(next, { kind: 'merge', index: selected });
-    // Focusing a band selects it, so a merged band that held focus hands over both at once.
-    if (absorbing && merged?.contains(activeNear(root))) absorbing.focus();
-    else onSelectionChange?.(selected - 1);
+    const structure = { kind: 'merge', index: selected } as const;
+    inputs.focus.propose(next, structure);
+    onChange(next, structure);
   };
 
   const onRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {

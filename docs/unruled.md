@@ -12534,3 +12534,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Preference bar menus
 
 - 2026-12-31 (the fixer's call): A bar menu opens while any of its leaves stays enabled, including a switch that can enable the rest of the menu.
+
+## Band editor selection after structural edits
+
+- 2026-12-31 (the fixer's call): A split or merge remaps band focus and reports a new selection once the caller draws the accepted value.

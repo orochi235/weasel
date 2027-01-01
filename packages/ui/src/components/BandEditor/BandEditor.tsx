@@ -132,7 +132,7 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   const retagged = (next: Band<T>[], structure?: BandStructure): Band<T, Retagged<F>>[] => retagBands(tagged, next, structure);
   const onChange = (next: Band<T>[], structure?: BandStructure) => props.onChange(retagged(next, structure));
   const committed = normalizeBands(value, min, max);
-  const focus = useBandFocus(committed.length);
+  const focus = useBandFocus(committed, selectedIndex, onSelectionChange);
   const { drag, drawn, bandStep, editing: editingBands, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({
     committed, min, max, refuses: hold.refuses, onChange, ...previewsRetagged(props, retagged),
   });
