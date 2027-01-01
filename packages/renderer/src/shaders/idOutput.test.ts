@@ -115,6 +115,12 @@ void main() { color = vec4(float(${expression})); }`;
     expect(withIdOutput(CUSTOM_VERT_SRC, frag.replace('out vec4 color;', '#if __LINE__ > 1\nout vec4 color;\n#endif'))).toBeNull();
   });
 
+  it('treats a null directive between entry point tokens as whitespace', () => {
+    const source = FRAG.replace('void main()', 'void\n#\nmain()');
+    const kit = withKitColor(CUSTOM_VERT_SRC, source)!;
+    expect(withIdOutput(CUSTOM_VERT_SRC, kit.frag)?.frag).toContain('void\n#\nweasel_kitMain()');
+  });
+
   it('leaves entry points gated by an unknown extension alone', () => {
     const source = FRAG.replace('void main()', '#ifdef GL_UNKNOWN_extension\nvoid main()') + '\n#endif';
     expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();
