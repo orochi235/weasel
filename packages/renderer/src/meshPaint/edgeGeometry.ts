@@ -29,4 +29,3 @@ export function straightEdge([a, b, c, d]: Edge, tolerance: number): boolean {
     return along >= -tolerance && along <= length + tolerance && Math.abs(away) <= tolerance;
   });
 }
-

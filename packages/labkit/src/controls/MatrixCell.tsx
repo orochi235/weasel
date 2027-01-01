@@ -203,8 +203,16 @@ export function MatrixCell({
     ) : (
       (whole ?? note)
     );
+  return withCellTooltip(control, tip, inline && field?.kind === 'boolean');
+}
+
+function withCellTooltip(
+  control: ReactElement<DOMAttributes<HTMLElement>, string>,
+  tip: ReactNode,
+  keepTrigger: boolean,
+): ReactElement {
   const hasTip = tip !== undefined && tip !== '';
-  if (!hasTip && !(inline && field?.kind === 'boolean')) return control;
+  if (!hasTip && !keepTrigger) return control;
   return (
     <TooltipTrigger isDisabled={!hasTip}>
       <Focusable>{control}</Focusable>
