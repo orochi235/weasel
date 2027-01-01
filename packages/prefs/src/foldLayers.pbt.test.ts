@@ -95,3 +95,12 @@ describe('foldLayers, against asking each layer in turn', () => {
     t.atLeast('a split layer hidden behind a split answer', 10);
   }, timeoutFor(300, 60));
 });
+
+it.each([{ cycle: ['a', 'b'] }, { cycle: ['a', 'b', 'c'] }])('keeps a value held through the parent cycle $cycle', ({ cycle }) => {
+  const parents = (_by: string, option: string) => {
+    const start = cycle.indexOf(option);
+    return start < 0 ? [option] : [...cycle.slice(start), ...cycle.slice(0, start)];
+  };
+  const folded = foldLayers([split('mode')({ a: 1 }), split('mode')({ b: 2 })], split('mode')({}, 0), () => undefined, parents, 0);
+  for (const option of cycle) expect(prefScopeValue(folded, { mode: option }, 0, () => undefined, parents)).toBe(1);
+});

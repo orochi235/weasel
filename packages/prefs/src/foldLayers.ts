@@ -113,7 +113,10 @@ function foldSplit(
     return above === undefined ? rest : reads.get(above);
   };
   const $in: Record<string, unknown> = {};
-  for (const [option, read] of reads) if (!readsSame(read, without(option))) setOwn($in, option, read);
+  for (const [option, read] of reads) {
+    if (readsSame(read, without(option))) reads.delete(option);
+    else setOwn($in, option, read);
+  }
   return { $by: by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
 }
 
