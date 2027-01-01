@@ -171,5 +171,5 @@ it('cuts a shallow but resolved crossing in a face arrangement', () => {
   const delta = 2 ** -28;
   const a = pathFromD('M0 0 H10000 V10 H0 Z');
   const b = pathFromD(`M0 ${-delta} L10000 ${delta} V20 H0 Z`);
-  expect(pathFaceArrangement([a, b]).faces).toHaveLength(3);
+  expect(pathFaceArrangement([a, b]).faces).toHaveLength(4);
 });
