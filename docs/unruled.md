@@ -12910,3 +12910,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Tug on rounded corners
 
 - 2027-01-01 (scour fix 2658): Tug measures trims on the drawn outline. A cut inside an expanded corner keeps its drawn prefix, and a retained corner holds its old setback if the edit would let it grow.
+
+## Audit scour fix 2664 (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2664): an adapter with single-node removal must support insertion
+  before a delete can issue multiple removals or temporarily remove nodes it must keep. Refusal leaves the tree
+  intact so history never records half a delete (`core.core.ops.create-arrange` D37, D45).

@@ -1,3 +1,4 @@
+import { writeWithRollback } from './writeWithRollback';
 /**
  * What removing nodes takes with them, captured so it can be put back: the
  * snapshot a delete's undo re-inserts, and the nodes a removal must leave
@@ -158,7 +159,7 @@ export function removeKeeping<TNode extends { id: string }>(
   rootIds: readonly string[],
   keep: ReadonlySet<string>,
 ): void {
-  const roots = outermostRemovals(a, rootIds, keep);
+  const roots = a.removeNodes ? outermostRemovals(a, rootIds, keep) : rootIds;
   if (keep.size > 0) {
     for (const id of removalIds(a, roots, keep)) {
       const child = a.getChildren(id).find((c) => keep.has(c));
@@ -170,18 +171,30 @@ export function removeKeeping<TNode extends { id: string }>(
   else removeAndPutBack(a, roots, keep);
 }
 
-/** {@link removeKeeping} on an adapter whose only removal cascades: what it takes of `keep` is put back at its slots. */
+/** Single-node writes must be reversible before the first removal. */
 function removeAndPutBack<TNode extends { id: string }>(
   a: CascadeAdapter<TNode>, rootIds: readonly string[], keep: ReadonlySet<string>,
 ): void {
+  const going = new Set(removalIds(a, rootIds, keep));
   const captured = captureCascade(a, rootIds);
-  const seen = new Set(captured.map((e) => e.node.id));
-  for (const id of [...rootIds].reverse()) {
-    if (seen.has(id) && a.getNode(id) == null) continue;
-    a.removeNode(id);
+  const staying = captured.filter((entry) => !going.has(entry.node.id));
+  if ((staying.length > 0 || rootIds.length > 1) && !a.insertNode) {
+    throw new Error('Cannot restore nodes through an adapter without insertNode');
   }
-  for (const entry of captured) {
-    if (!keep.has(entry.node.id) || a.getNode(entry.node.id)) continue;
-    a.insertNode!(entry.node, placeOf(a, entry));
-  }
+  const keys = new Map(a.getFnKeys?.(captured.map((entry) => entry.node.id)).map((entry) => [entry.id, entry]));
+  const restore = (entries: readonly PlacedNode<TNode>[]): void => {
+    for (const entry of entries) {
+      if (a.getNode(entry.node.id) != null) continue;
+      const fnKeys = keys.get(entry.node.id);
+      if (fnKeys) a.insertNode!(entry.node, placeOf(a, entry), fnKeys);
+      else a.insertNode!(entry.node, placeOf(a, entry));
+    }
+  };
+  writeWithRollback((onRollback) => {
+    if (a.insertNode) onRollback(() => restore(captured));
+    for (const id of [...rootIds].reverse()) {
+      if (a.getNode(id) != null) a.removeNode(id);
+    }
+    restore(staying);
+  });
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { removeKeeping } from './cascade';
+import { createInsertOp } from './create';
 import { createDeleteOp } from './delete';
 import { defaultOpRegistry } from './registry';
 import { createHistory } from './createHistory';
@@ -403,5 +405,48 @@ describe('createDeleteOp on an adapter that removes only the subtree', () => {
     expect(second.apply(adapter as never)).toBe('noop');
     history.undo();
     expect(adapter.getChildren('g')).toEqual(['c', 'd']);
+  });
+});
+
+describe('single-node cascade removal', () => {
+  it('undoes every explicitly inserted node even where removal leaves children', () => {
+    const adapter = makeAdapter();
+    adapter.removeNode = (id) => { adapter.nodes.delete(id); };
+    const group = leaf('g', 0);
+    const child = leaf('c', 1, 'g');
+    const op = createInsertOp({ node: group, cascaded: [{ node: group, index: 0 }, { node: child, index: 0 }] });
+    op.apply(adapter);
+    op.invert().apply(adapter);
+    expect([...adapter.nodes.keys()]).toEqual([]);
+  });
+
+  it('restores earlier removals when a later root refuses', () => {
+    const adapter = makeAdapter([leaf('a', 0), leaf('b', 1)]);
+    const remove = adapter.removeNode;
+    adapter.removeNode = (id) => {
+      if (id === 'a') throw new Error('locked');
+      remove(id);
+    };
+    expect(() => removeKeeping(adapter, ['a', 'b'], new Set())).toThrow('locked');
+    expect(adapter.getChildren(null)).toEqual(['a', 'b']);
+  });
+
+  it('puts back the full kept branch and forwards its function keys', () => {
+    const adapter = makeAdapter([leaf('source', 0), leaf('g', 1), leaf('c', 2, 'g')]);
+    const store = {
+      ...adapter,
+      getRemovalClosure: (_ids: readonly string[], keep?: readonly string[]) =>
+        keep?.includes('g') ? ['source'] : ['source', 'g', 'c'],
+      removeNode(id: string) { adapter.removeNode(id); adapter.removeNode('g'); },
+      insertNode: vi.fn(adapter.insertNode),
+      getFnKeys: () => [{ id: 'g' }],
+    };
+    const keep = new Set(['g']);
+    expect(() => removeKeeping({ ...store, insertNode: undefined }, ['source'], keep)).toThrow('insertNode');
+    expect(adapter.removes).toEqual([]);
+    removeKeeping(store, ['source'], keep);
+    expect(adapter.getChildren(null)).toEqual(['g']);
+    expect(adapter.getChildren('g')).toEqual(['c']);
+    expect(store.insertNode).toHaveBeenCalledWith(leaf('g', 1), undefined, { id: 'g' });
   });
 });
