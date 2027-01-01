@@ -44,3 +44,19 @@ it('keeps the rank order when a wide label extends past the drawing but its wire
     wires: new Map([[label.id, 10]]),
   })).toBeUndefined();
 });
+
+it('keeps a wire inside a cluster box extended by an internal label', () => {
+  const body = node('body', 0, 80, 'C');
+  const label = node(`${PLACEHOLDER}internal:1`, 0, 240, 'C');
+  const neighbor = node('neighbor', 0, 80);
+  const wire = node(`${PLACEHOLDER}outside:2`, 200, 10);
+  expect(turnOutward({
+    graph: { clusters: [{ id: 'C', members: ['body'], inset: { top: 12, right: 12, bottom: 12, left: 12 } }] },
+    rows: [[body], [label], [neighbor, wire]],
+    crossAt: new Map([[body.id, 0], [label.id, 0], [neighbor.id, 0], [wire.id, 200]]),
+    axes: axesFor('down'),
+    pinned: new Set(),
+    hops: [],
+    labelSpans: new Map([[label.id, [50, 230]]]),
+  })).toBeUndefined();
+});

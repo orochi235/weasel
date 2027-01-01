@@ -13,6 +13,7 @@ import {
   DEFAULT_RANK_GAP,
   anchorOffset,
   axesFor,
+  coordOf,
   extent,
   pinnedSet,
   movesFrom,
@@ -25,7 +26,7 @@ import {
 } from '../layout';
 import { expand } from './expand';
 import { orderRows } from './order';
-import { levelRoutes } from './level';
+import { levelRoutes, type ClusterLabelBox } from './level';
 import { holdPins } from './pins';
 import { turnOutward } from './inward';
 import { boxReach } from './reach';
@@ -149,7 +150,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   };
   let packed = across();
   for (let turn = 0; turn < rows.length; turn++) {
-    const turned = turnOutward({ graph, rows, crossAt: packed, axes, pinned, hops: expanded.hops, wires: expanded.wires });
+    const turned = turnOutward({ graph, rows, crossAt: packed, axes, pinned, hops: expanded.hops, wires: expanded.wires, labelSpans: expanded.labelSpans });
     if (turned === undefined) break;
     rows = turned;
     packed = across();
@@ -199,6 +200,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
 
   const waypoints = new Map<string, Vec2[]>();
   const labels = new Map<string, Vec2>();
+  const labelEdges = new Map([...expanded.labels].map(([edge, id]) => [id, edge]));
   const rankOf = new Map<string, number>();
   rows.forEach((row, r) => row.forEach((n) => rankOf.set(n.id, r)));
   const reach = boxReach(graph, rows, axes, { bands, slots });
@@ -229,7 +231,21 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
 
   const ports = layeredPorts(graph, ranks, opts.direction);
   const boxes = new Map(graph.nodes.map((n) => [n.id, { ...n.bounds, ...moves.get(n.id) }]));
-  const level = levelRoutes({ graph, boxes, axes, rankGap, ...(opts.direction !== undefined ? { direction: opts.direction } : {}) });
+  const labelBoxes: ClusterLabelBox[] = [];
+  if (expanded.labelSpans.size > 0) {
+    for (const row of rows) for (const n of row) {
+      const span = expanded.labelSpans.get(n.id);
+      const near = span && n.cluster && labels.get(labelEdges.get(n.id)!);
+      if (!span || !near || !n.cluster) continue;
+      const depth = extent(n.bounds, axes.rank);
+      const cross = crossAt.get(n.id)! + span[0] + coordOf(offset, axes.cross);
+      const rank = coordOf(near, axes.rank) - depth / 2;
+      const width = span[1] - span[0];
+      const box = axes.cross === 0 ? { x: cross, y: rank, width, height: depth } : { x: rank, y: cross, width: depth, height: width };
+      labelBoxes.push({ cluster: n.cluster, box });
+    }
+  }
+  const level = levelRoutes({ graph, boxes, axes, rankGap, labelBoxes, ...(opts.direction !== undefined ? { direction: opts.direction } : {}) });
   for (const [edge, named] of level.ports) {
     ports.set(edge, named);
     waypoints.delete(edge);

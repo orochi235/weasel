@@ -27,6 +27,7 @@ export interface OutwardInput {
   hops: readonly Hop[];
   /** Each labeled placeholder’s wire offset across the rank. */
   wires?: ReadonlyMap<string, number>;
+  labelSpans?: ReadonlyMap<string, Span>;
 }
 
 /** How far past the drawing a placeholder may sit before its rank is reordered. */
@@ -97,9 +98,13 @@ function drawingSpan(input: OutwardInput, size: (n: GraphNode) => number): Span 
   return lo <= hi ? [lo, hi] : undefined;
 }
 
-/** Each cluster's box across the rank around its real nodes. */
+/** Each cluster's box across the rank around its real nodes and internal labels. */
 function clusterBoxes(input: OutwardInput, size: (n: GraphNode) => number): Map<string, Span> {
-  const nodes = input.rows.flat().filter((n) => !isPlaceholder(n.id));
-  const at = (n: GraphNode) => input.crossAt.get(n.id)!;
-  return clusterSpans(input.graph.clusters ?? [], nodes.map((n) => ({ cluster: n.cluster, span: [at(n), at(n) + size(n)] })), input.axes);
+  const footprints = input.rows.flatMap((row) => row.flatMap((n) => {
+    const at = input.crossAt.get(n.id)!;
+    const span = input.labelSpans?.get(n.id);
+    if (isPlaceholder(n.id) && !span) return [];
+    return [{ cluster: n.cluster, span: [at + (span?.[0] ?? 0), at + (span?.[1] ?? size(n))] as const }];
+  }));
+  return clusterSpans(input.graph.clusters ?? [], footprints, input.axes);
 }

@@ -28,7 +28,10 @@ export interface LevelInput {
   axes: LayoutAxes;
   direction?: LayoutDirection;
   rankGap: number;
+  labelBoxes?: readonly ClusterLabelBox[];
 }
+
+export interface ClusterLabelBox { cluster: string; box: Bounds }
 
 /** The ports, and the waypoints where it goes around, of each edge between
  *  two level nodes, keyed by the edge's id as drawn. */
@@ -57,7 +60,7 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
   const { graph, boxes, axes } = input;
   const out: LevelRoutes = { ports: new Map(), waypoints: new Map() };
   const seen = new Set<string>();
-  const clusters = clusterBoxes(graph, boxes);
+  const clusters = clusterBoxes(graph, boxes, input.labelBoxes);
   const clustersById = new Map(clusters.map((entry) => [entry.cluster.id, entry]));
   for (const e of graph.edges) {
     const id = e.origin?.id ?? e.id;
@@ -119,18 +122,24 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
 
 /** Each cluster's box around where its members finish, nested boxes
  *  included, as `clusterDerivePose` draws it. */
-function clusterBoxes(graph: Graph, boxes: ReadonlyMap<string, Bounds>): { cluster: GraphCluster; box: Bounds }[] {
+function clusterBoxes(graph: Graph, boxes: ReadonlyMap<string, Bounds>, labels: readonly ClusterLabelBox[] = []): { cluster: GraphCluster; box: Bounds }[] {
   const clusters = graph.clusters ?? [];
   const byId = new Map(clusters.map((g) => [g.id, g]));
   const depth = (g: GraphCluster): number => (g.parent === undefined || !byId.has(g.parent) ? 0 : 1 + depth(byId.get(g.parent)!));
   const built = new Map<string, Bounds>();
+  const labelBoxes = new Map<string, Bounds[]>();
+  for (const { cluster, box } of labels) {
+    const held = labelBoxes.get(cluster);
+    if (held) held.push(box);
+    else labelBoxes.set(cluster, [box]);
+  }
   // Innermost first, so a parent's box takes in its children's.
   for (const g of [...clusters].sort((p, q) => depth(q) - depth(p))) {
     const nodes = g.members.flatMap((id) => {
       const box = boxes.get(id);
       return box === undefined ? [] : [box];
     });
-    const union = unionRects([...nodes, ...clusters.filter((c) => c.parent === g.id).flatMap((c) => built.get(c.id) ?? [])]);
+    const union = unionRects([...nodes, ...(labelBoxes.get(g.id) ?? []), ...clusters.filter((c) => c.parent === g.id).flatMap((c) => built.get(c.id) ?? [])]);
     if (union !== null) built.set(g.id, boxAround(union, g));
   }
   return clusters.filter((g) => built.has(g.id)).map((g) => ({ cluster: g, box: built.get(g.id)! }));

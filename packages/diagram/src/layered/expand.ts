@@ -25,6 +25,8 @@ export interface Expanded {
   labelRows: ReadonlySet<number>;
   /** For each labeled edge given room, the placeholder its label sits beside. */
   labels: ReadonlyMap<string, string>;
+  /** Label extent inside each labeled placeholder, measured from its low cross edge. */
+  labelSpans: ReadonlyMap<string, readonly [number, number]>;
   /** Where a wire runs across its placeholder, from the placeholder's low
    *  corner; absent where that is its middle. */
   wires: ReadonlyMap<string, number>;
@@ -89,17 +91,18 @@ function below(sorted: readonly number[], r: number): number {
  * `offset` names, left of travel; a placeholder's usual half-width stays on
  * the wire's other side. With no offset the wire runs through the middle.
  */
-function labelRoom(room: EdgeLabelRoom, axes: LayoutAxes, back: boolean, nodeGap: number): { size: number; depth: number; wire: number } {
+function labelRoom(room: EdgeLabelRoom, axes: LayoutAxes, back: boolean, nodeGap: number): { size: number; depth: number; wire: number; span: readonly [number, number] } {
   const across = extent({ x: 0, y: 0, width: room.width, height: room.height }, axes.cross);
   const depth = extent({ x: 0, y: 0, width: room.width, height: room.height }, axes.rank);
   const offset = room.offset ?? 0;
-  if (offset === 0) return { size: across, depth, wire: across / 2 };
+  if (offset === 0) return { size: across, depth, wire: across / 2, span: [0, across] };
   // Left of travel, read along the cross axis: with y down, a wire running
   // down has its left toward +x, and one running right has it toward -y.
   const left = (axes.rank === 1 ? 1 : -1) * axes.sign * (back ? -1 : 1);
   const margin = nodeGap / 4;
   const size = margin + Math.abs(offset) + across;
-  return { size, depth, wire: left * Math.sign(offset) > 0 ? margin : size - margin };
+  const high = left * Math.sign(offset) > 0;
+  return { size, depth, wire: high ? margin : size - margin, span: high ? [size - across, size] : [0, across] };
 }
 
 const MIDDLE: readonly number[] = [0.5];
@@ -192,6 +195,7 @@ export function expand(graph: Graph, nodeRanks: ReadonlyMap<string, number>, bac
   const hops: Hop[] = [];
   const chains: Expanded['chains'] = new Map();
   const labels = new Map<string, string>();
+  const labelSpans = new Map<string, readonly [number, number]>();
   const wires = new Map<string, number>();
   for (const d of drawn) {
     const [from, to] = d.back ? [d.to, d.from] : [d.from, d.to];
@@ -237,6 +241,7 @@ export function expand(graph: Graph, nodeRanks: ReadonlyMap<string, number>, bac
       if (r === labelRow) {
         labels.set(d.id, id);
         wires.set(id, room.wire);
+        if (cluster !== undefined && 'span' in room) labelSpans.set(id, room.span);
       }
       prev = [id];
       prevAt = { fromAt: toAt };
@@ -257,7 +262,7 @@ export function expand(graph: Graph, nodeRanks: ReadonlyMap<string, number>, bac
     // A placeholder is not in the graph, so it ties after every node.
     rows.push(seededOrder(row, axes.cross, order));
   }
-  return { rows, hops: dedupe(hops), chains, labelRows: new Set(labeled.labelRow.values()), labels, wires };
+  return { rows, hops: dedupe(hops), chains, labelRows: new Set(labeled.labelRow.values()), labels, labelSpans, wires };
 }
 
 /** Each drawn edge once: the stand-ins `expandClusterEdges` made for one edge to
