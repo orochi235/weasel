@@ -9,6 +9,7 @@
 export { CANVAS_CONTEXT_ATTRIBUTES } from '../canvas/backend/contextAttributes';
 export { createEnteredGroup, isEnterable, reachableInGroup, useEnteredGroup } from '../canvas/deps/enteredGroup';
 export type { EnteredGroupApi } from '../canvas/deps/enteredGroup';
+export { insertExtrasInPlane } from '../canvas/deps/insertFactories';
 export type { GesturePreviewSource } from '../canvas/frame/gestureBounds';
 export { pressTarget } from '../canvas/hitTargets/pressTarget';
 export type { PressTargetTree } from '../canvas/hitTargets/pressTarget';
@@ -254,5 +255,3 @@ export { sceneKeyOf } from '../layout/sceneKey';
 export type { ContainerBounds, DropRegion, DropTarget, LayoutArrival, LayoutChild, LayoutContainer, LayoutDragged, LayoutDrop, LayoutDropMember, LayoutDropTargetMode, LayoutSnap, LayoutStrategy, ReflowGlideOptions, ReflowTransition } from '../layout/types';
 export { WeaselProvider } from '../WeaselProvider';
 export { watchDevicePixelRatio } from '@weasel-js/react';
-
-export { insertExtrasInPlane } from '../canvas/deps/insertFactories';
