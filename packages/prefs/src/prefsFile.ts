@@ -15,7 +15,9 @@ export interface PrefsFileAdapter extends SyncStorageAdapter {
   readonly handEdited: true;
   /** This storage, for writes that also bring the records under `prefix` up to date. As each is made, `amend` is given the
    *  records there at that moment and those being written, by their names after the prefix, and answers what to change,
-   *  `undefined` deleting one. What it answers for one being written is stored in its place. All of it lands together or
+   *  `undefined` deleting one. The last accepted write to each key wins. An amendment can replace that write when it
+   * belongs to the same adapter. It can change an unwritten key only within its own layer, using the batch's version
+   * marker writes to determine ownership. All of it lands together or
    *  not at all: where it throws, none of the writes made for it are, and each is refused. What else it changes is told of as
    *  another's change is. What it lists and tells of leaves out the records of a longer prefix that has a `$version` of its own. End a
    * layer prefix with a separator so adapters that have not opened that layer also recognize its version marker. */
