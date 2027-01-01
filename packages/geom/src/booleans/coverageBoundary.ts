@@ -19,12 +19,7 @@ import type { MeshEdge } from './meshOutline';
 import { crossingsOf } from './edgeCrossings';
 import { leftSector, sectorFacingLeft, sectorWindings, sortRays, type Ray } from './vertexFans';
 import { lerp } from '../scalar';
-import { heldAsFloat32 } from './meshJunctions';
-
-/** Boundary points nearer than this fraction of the outline's size are one point; the finer one when its
- *  coordinates are held in doubles. */
-const SAME_POINT = 2 ** -28;
-const SAME_POINT_64 = 2 ** -40;
+import { componentReach, coverageVertices, type LocalReach } from './coverageReach';
 
 /**
  * The loops bounding the nonzero region of `edges` (each edge counted `n`
@@ -52,20 +47,8 @@ function wide(edges: readonly MeshEdge[]): boolean {
 }
 
 function boundaryOf(edges: readonly MeshEdge[]): Ring[] | null {
-  const xs: number[] = [], ys: number[] = [];
-  const ids = new Map<number, Map<number, number>>();
-  const vertex = (x: number, y: number): number => {
-    let column = ids.get(x);
-    if (!column) {
-      column = new Map();
-      ids.set(x, column);
-    }
-    let id = column.get(y);
-    if (id === undefined) { id = xs.length; column.set(y, id); xs.push(x); ys.push(y); }
-    return id;
-  };
-  const from = edges.map((e) => vertex(e.ax, e.ay));
-  const to = edges.map((e) => vertex(e.bx, e.by));
+  const verticesOf = coverageVertices(edges);
+  const { xs, ys, from, to } = verticesOf;
   const vertices = xs.length;
   const start = windingsAtStart(edges, from, to, xs, ys);
   const cross = crossingsOf(edges);
@@ -91,21 +74,7 @@ function boundaryOf(edges: readonly MeshEdge[]): Ring[] | null {
     const c = (id - vertices) * 2, e = edges[cross.edge[c]!]!, t = cross.t[c]!;
     return [lerp(e.ax, e.bx, t), lerp(e.ay, e.by, t)];
   };
-  return loopsOf(pieces, point, samePointWithin(xs, ys));
-}
-
-/** How near one another two points of an outline whose coordinates are `xs` and `ys` count as one. */
-export function samePointWithin(xs: readonly number[], ys: readonly number[]): number {
-  return Math.max(extent(xs), extent(ys)) * (heldAsFloat32(xs) && heldAsFloat32(ys) ? SAME_POINT : SAME_POINT_64);
-}
-
-function extent(values: readonly number[]): number {
-  let low = Infinity, high = -Infinity;
-  for (const value of values) {
-    low = Math.min(low, value);
-    high = Math.max(high, value);
-  }
-  return values.length === 0 ? 0 : high - low;
+  return loopsOf(pieces, point, componentReach(verticesOf, cross));
 }
 
 /** The winding just left of each edge where it starts: around each vertex from the sector facing straight left,
@@ -195,7 +164,7 @@ function windingLeftOf(
  * points once points within `near` of one another are one, or null when one
  * does not close.
  */
-function loopsOf(pieces: number[], point: (id: number) => Pair, near: number): Ring[] | null {
+function loopsOf(pieces: number[], point: (id: number) => Pair, near: LocalReach): Ring[] | null {
   const merged = mergeNear(pieces, point, near);
   const next = new Map<number, number[]>();
   for (let k = 0; k < pieces.length; k += 2) {
@@ -267,8 +236,10 @@ function within(group: Int32Array, values: Float64Array, near: number): boolean 
 }
 
 /** Each point of `pieces` as the least id of the points within `near` of it, through any chain of such points. */
-export function mergeNear(pieces: readonly number[], point: (id: number) => Pair, near: number): Map<number, number> {
+export function mergeNear(pieces: readonly number[], point: (id: number) => Pair, reach: number | LocalReach): Map<number, number> {
+  const near = typeof reach === 'number' ? reach : reach.widest;
   const ids = [...new Set(pieces)];
+  const local = typeof reach === 'number' ? undefined : ids.map(reach.at);
   const xs = new Float64Array(ids.length), ys = new Float64Array(ids.length);
   ids.forEach((id, k) => { [xs[k], ys[k]] = point(id); });
   const parent = Int32Array.from(ids, (_, k) => k);
@@ -299,14 +270,18 @@ export function mergeNear(pieces: readonly number[], point: (id: number) => Pair
       }
       return;
     }
-    if (!wide && within(group, across, near)) {
+    if (!wide && within(group, across, near) && (!local || group.every((i) => local[i] === near))) {
       for (let i = 1; i < group.length; i++) join(group[0]!, group[i]!);
       return;
     }
     for (let i = 0, lo = 0; i < group.length; i++) {
       const a = group[i]!;
       while (along[a]! - along[group[lo]!]! > near) lo++;
-      for (let j = lo; j < i; j++) if (Math.abs(across[a]! - across[group[j]!]!) <= near) join(a, group[j]!);
+      for (let j = lo; j < i; j++) {
+        const b = group[j]!;
+        const limit = local ? Math.max(local[a], local[b]) : near;
+        if (along[a]! - along[b]! <= limit && Math.abs(across[a]! - across[b]!) <= limit) join(a, b);
+      }
     }
   };
   if (ids.length > 1) settle(Int32Array.from(ids, (_, k) => k), xs, ys, 0);
