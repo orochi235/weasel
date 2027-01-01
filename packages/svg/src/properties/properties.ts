@@ -17,7 +17,7 @@ import { CSS_WIDE_KEYWORDS } from './cssWide';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 import {
   readBaselineShift, readDashArray, readFontSize, readLetterSpacing, readMiterLimit, readRatio, readStrokeWidth,
-  worldLength, type Warn,
+  worldLength, type UnitScale, type Warn,
 } from './propertyLengths';
 import {
   badMarkerRef, badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
@@ -27,6 +27,7 @@ import {
   readFontWeight, readOverflow, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
 import { badDecorationLine, readDecorationLine } from './textDecoration';
+import { isViewportUnit } from '../stylesheets/viewportUnits';
 import { isPlacementRead } from '../cssAnimation/cssPlacementSyntax';
 import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
@@ -40,7 +41,7 @@ interface PropertyDef<T> {
   readonly inherits: boolean;
   /** `value` arrives trimmed and never `inherit`. Keywords compare case-sensitively unless a reader folds case.
    *  `fontSize` is what an `em` or `ex` in it is of. */
-  readonly read: (value: string, warn: Warn, prop: string, fontSize: number) => T | undefined;
+  readonly read: (value: string, warn: Warn, prop: string, fontSize: number, scaleOf?: UnitScale) => T | undefined;
   /** Whether CSS itself rejects a value, so the cascade drops the declaration as if it were never
    *  written. Absent where `read` covers only part of the property's grammar. */
   readonly invalid?: (value: string) => boolean;
@@ -161,12 +162,12 @@ const silent: Warn = () => {};
 /** Read a raw cascaded value of `prop`; `undefined` when absent or unreadable.
  *  `fontSize` is the size an `em` or `ex` in it is of. */
 export function readProperty<K extends ReadPropertyName>(
-  prop: K, raw: string | null | undefined, warn: Warn = silent, fontSize = DEFAULT_FONT_SIZE,
+  prop: K, raw: string | null | undefined, warn: Warn = silent, fontSize = DEFAULT_FONT_SIZE, scaleOf?: UnitScale,
 ): PropertyValue<K> | undefined {
   if (raw == null) return undefined;
   const v = raw.trim();
   if (CSS_WIDE_KEYWORDS.has(v.toLowerCase())) return undefined;
-  return READ_PROPERTIES[prop].read(v, warn, prop, fontSize) as PropertyValue<K> | undefined;
+  return READ_PROPERTIES[prop].read(v, warn, prop, fontSize, scaleOf) as PropertyValue<K> | undefined;
 }
 
 export { CSS_WIDE_KEYWORDS };
@@ -183,6 +184,10 @@ export function isDeclarationInvalid(prop: string, value: string): boolean {
   const invalid = (READ_PROPERTIES[prop] as PropertyDef<unknown>).invalid;
   return invalid ? invalid(v) : false;
 }
+
+const STROKE_LENGTHS: ReadonlySet<string> = new Set(['stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
+const strokeFeatureScale: UnitScale = (unit) => unit === '%' || isViewportUnit(unit) ? 1 : undefined;
+const fontFeatureScale: UnitScale = (unit) => isViewportUnit(unit) ? 1 : undefined;
 
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
 const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
@@ -202,5 +207,6 @@ export function isDeclarationHonored(prop: string, value: string): boolean {
   if (CSS_WIDE_KEYWORDS.has(word)) return true;
   if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;
-  return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
+  const scale = STROKE_LENGTHS.has(name) ? strokeFeatureScale : name === 'font-size' ? fontFeatureScale : undefined;
+  return readProperty(name, v, () => { warned = true; }, DEFAULT_FONT_SIZE, scale) !== undefined && !warned;
 }

@@ -281,7 +281,7 @@ function readTextPaint(
   // sampled field, with no geometry to stroke. The outline tier gave large
   // text real contours, so a stroke is now a paint like any other — and one
   // that stays in the document even at sizes that render it unstroked.
-  const stroke = coreStroke(withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el))));
+  const stroke = coreStroke(withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el), false, el)));
   if (stroke) out.stroke = stroke;
   return out;
 }

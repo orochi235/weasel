@@ -9,7 +9,7 @@
 
 import type { Rect } from '@weasel-js/geom';
 import { isLengthUnit } from './lengthUnits';
-import { emsPer, fixedPx, fontSizeOf } from './fontSize';
+import { emsPer, fixedPx, fontSizeOf, lengthScale } from './fontSize';
 import { mediaOf, rootFontSizeOf } from '../cascade/cascade';
 import { lengthAlong } from '../cssAnimation/cssTransformList';
 import { numeric } from '../stylesheets/cssNumeric';
@@ -218,6 +218,16 @@ export function resolveLength(
   return Number.isFinite(n) ? n : fallback;
 }
 
+/** The contextual units a stroke resolves on the element drawing it. */
+export function strokeScale(el: Element, unit: string): number | undefined {
+  if (unit === '%') {
+    const view = viewportOf(el);
+    return view ? Math.hypot(view.width, view.height) / (100 * Math.SQRT2) : undefined;
+  }
+  if (unit === 'rem') return rootFontSizeOf(el.ownerDocument);
+  return isViewportUnit(unit) ? viewportUnitPx(unit, mediaOf(el.ownerDocument)) : undefined;
+}
+
 /** `raw` as a length of CSS's on `el` in user units, no percentage: null for anything else, and for a unit this reader does
  *  not convert. */
 export function cssLength(raw: string, el: Element): number | null {
@@ -251,11 +261,14 @@ function lengthOf(
   }
   const n = Number(m[1]);
   if (unit === '') return n;
-  const scale = fixedPx(unit);
-  if (scale != null) return n * scale;
-  const ems = emsPer(unit);
-  if (ems != null) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
-  if (isViewportUnit(unit)) return n * viewportUnitPx(unit, mediaOf(el.ownerDocument))!;
+  if (unit !== '%') {
+    const scale = lengthScale(
+      unit, emsPer(unit) === undefined ? 0 : fontSize ?? fontSizeOf(styleAt(el)),
+      unit === 'rem' ? rootFontSizeOf(el.ownerDocument) : undefined,
+      isViewportUnit(unit) ? mediaOf(el.ownerDocument) : undefined,
+    );
+    if (scale !== undefined) return n * scale;
+  }
   if (unit !== '%') {
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;

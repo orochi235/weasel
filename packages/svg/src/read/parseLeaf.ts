@@ -86,7 +86,7 @@ function parseShape(
   const nonScaling = isNonScalingStroke(el, 'shape');
   const restoreTrim = weaselAttr(el, 'cut') === null || matchesCutStamp(el);
   const readOne = withOutlinedStroke(
-    el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true), restoreTrim,
+    el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true, el), restoreTrim,
   );
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
   const ownStroke = readOne && withDashScale(readOne, dashScale);

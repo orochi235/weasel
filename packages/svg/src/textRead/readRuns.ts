@@ -11,6 +11,7 @@ import { raiseRuns } from './glyphRises';
 import { type Piece, planLines } from './linePlan';
 import { flatParts } from './flatText';
 import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
+import { strokeScale } from '../properties/lengths';
 import { lineHeightOf } from '../properties/propertyLengths';
 import { fontSizeOf } from '../properties/fontSize';
 import { inheritedLang, ownLang } from './textLang';
@@ -213,7 +214,7 @@ class ChainStyle {
 
   /** The text's stroke as `chain`, which sets none, inherits it. */
   private textStroke(chain: readonly Element[], nonScaling: boolean): Stroke | undefined {
-    const stroke = readStroke(this.style(chain), this.gradients, this.onWarn, nonScaling, hasPrivateMarkers(this.text));
+    const stroke = readStroke(this.style(chain), this.gradients, this.onWarn, nonScaling, hasPrivateMarkers(this.text), false, this.text);
     return coreStroke(withOutlinedStroke(this.text, stroke));
   }
 
@@ -281,7 +282,7 @@ const INITIAL_WORDS = {
 function ownRead<K extends keyof typeof INITIAL_WORDS>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
   const own = ownProp(el, prop);
   const initial = own?.trim().toLowerCase() === 'initial' ? INITIAL_WORDS[prop] : undefined;
-  return readProperty(prop, initial ?? own, onWarn, fontSize);
+  return readProperty(prop, initial ?? own, onWarn, fontSize, prop === 'font-size' ? (unit) => strokeScale(el, unit) : undefined);
 }
 
 function readTspanRun(
@@ -341,7 +342,7 @@ function readTspanRun(
   }
   // Only where it overrides one — see `setsOwnStroke`. One with no paint draws nothing, so it still replaces the node's.
   if (setsOwnStroke(el, tspanStyle)) {
-    run.stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el)))) ?? {};
+    run.stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el, 'tspan'), hasPrivateMarkers(el), false, el))) ?? {};
   }
   return run;
 }
