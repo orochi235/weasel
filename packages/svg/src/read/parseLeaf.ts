@@ -5,7 +5,7 @@
  */
 import { boundsOfPath, transformPath, type Path } from '@weasel-js/core';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
-import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from '../geometry/transform';
+import { multiply, rebaseTransform, rotationOfBox, rotationComponent, isIdentity } from '../geometry/transform';
 import { fontSizeOf } from '../properties/fontSize';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { noteDropped } from '../cascade/dropped';
@@ -104,11 +104,7 @@ function parseShape(
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
     const worldLocal = rebaseTransform(ctm, localTransform);
-    const bounds = boundsOfPath(path);
-    const cx = bounds.x + bounds.width / 2;
-    const cy = bounds.y + bounds.height / 2;
-    const turn = worldLocal && decomposeRotation(worldLocal, cx, cy, undefined, Math.hypot(bounds.width, bounds.height) / 2);
-    const angle = turn != null && rotatesOnly(worldLocal!, turn, bounds) ? turn : null;
+    const angle = worldLocal && rotationOfBox(worldLocal, boundsOfPath(path));
     if (!worldLocal) {
       onWarn('leaf transform sits under a singular parent transform; dropped');
     } else if (angle != null && !isTransformAnimated(el) && !framed) {

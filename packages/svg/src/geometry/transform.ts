@@ -4,7 +4,7 @@
  * geometry at parse time.
  */
 
-import { DEG_TO_RAD, transformPoint, invert, multiply, trimNumber } from '@weasel-js/geom';
+import { type Rect, DEG_TO_RAD, transformPoint, invert, multiply, trimNumber } from '@weasel-js/geom';
 import type { Matrix } from '../types';
 import { IDENTITY_MATRIX } from '../types';
 import { getOwn } from '@weasel-js/registry';
@@ -185,6 +185,14 @@ export function rotatesOnly(m: Matrix, turn: number, box: { width: number; heigh
   const span = 2e-6 * Math.max(1, box.width, box.height);
   return Math.abs(a - cos) * box.width + Math.abs(c + sin) * box.height <= span
     && Math.abs(b - sin) * box.width + Math.abs(d - cos) * box.height <= span;
+}
+
+/** A turn about the box's own center, allowing for the pivot the SVG writer rounds to six places. */
+export function rotationOfBox(m: Matrix, box: Rect): number | null {
+  const { x, y, width, height } = box;
+  const eps = Math.max(2e-6, 1e-4 * Math.min(1, Math.max(width, height)));
+  const turn = decomposeRotation(m, x + width / 2, y + height / 2, eps, Math.hypot(width, height) / 2);
+  return turn !== null && rotatesOnly(m, turn, box) ? turn : null;
 }
 
 /** Best-effort rotational-component extraction for a general matrix (any
