@@ -249,20 +249,20 @@ function laidOver(
   pairs?: MergedPairs,
 ): Record<string, unknown> {
   if (!over) return { ...under };
-  const seen = pairs?.get(under)?.get(over);
+  const byOver = pairs?.get(under);
+  const seen = byOver?.get(over);
   if (seen) return seen;
   const out = { ...under };
-  let outputs: WeakMap<Record<string, unknown>, Record<string, unknown>> | undefined;
+  if (pairs) {
+    const outputs = byOver ?? new WeakMap();
+    outputs.set(over, out);
+    if (!byOver) pairs.set(under, outputs);
+  }
   for (const key of Object.keys(over)) {
     const was = getOwn(under, key);
     const now = getOwn(over, key);
     if (isPlainObject(was) && isPlainObject(now)) {
-      if (!outputs) {
-        pairs ??= new WeakMap();
-        outputs = pairs.get(under) ?? new WeakMap();
-        outputs.set(over, out);
-        pairs.set(under, outputs);
-      }
+      pairs ??= new WeakMap([[under, new WeakMap([[over, out]])]]);
       setOwn(out, key, laidOver(was, now, pairs));
     } else {
       setOwn(out, key, now);
