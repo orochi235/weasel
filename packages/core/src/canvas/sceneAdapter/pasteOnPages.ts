@@ -1,4 +1,4 @@
-import { rectFromPlane } from 'core/viewport/parallax';
+import { planeToPlane, rectToPlane } from 'core/viewport/parallax';
 import type { Bounds } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import { pageNodeOf, pageRunOf } from 'core/pages/pageNodes';
@@ -72,12 +72,17 @@ export function pasteOnPages(
     const pageId = pages.get(root.id)!;
     const page = pageId === null || pasteboard ? null : placedPage(scene, pageId);
     const parent = pageId === null ? null : pageNodeOf(scene, pageId);
+    const site = siteIn(scene, parent);
     const layer = parent === null ? undefined : scene.get(parent)?.layer;
-    const plane = layer === undefined ? null : planeOf?.(layer);
-    const pageBounds = page && plane ? rectFromPlane(plane, page) : page;
+    const plane = planeOf?.(site.layer) ?? null;
+    const pagePlane = layer === undefined ? null : planeOf?.(layer) ?? null;
+    const map = planeToPlane(pagePlane, plane);
+    const pageBounds = page && map ? rectToPlane(map, page) : page;
+    const bounds = plane ? rectToPlane(plane, root.bounds) : root.bounds;
+    const shift = pageBounds ? keepOnPage(pageBounds, bounds) : { dx: 0, dy: 0 };
     return {
-      site: siteIn(scene, parent),
-      shift: pageBounds ? keepOnPage(pageBounds, root.bounds) : { dx: 0, dy: 0 },
+      site,
+      shift: plane ? { dx: shift.dx / plane.scale.x, dy: shift.dy / plane.scale.y } : shift,
     };
   });
 }

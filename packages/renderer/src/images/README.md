@@ -72,6 +72,8 @@ reloading on every paint. `releaseImage(src)` drops one entry and its GL
 textures at once and asks canvases to redraw. A canvas still displaying a released URL starts loading it again on
 its next frame. A failed load stays `'error'` until `retryImage(src)` or until the cache prunes it. The cache targets
 256 failures and keeps those read by a live renderer's latest frame or read outside a frame since the previous failure.
+Build commands and call `render` inside `renderer.withImageReads` to associate their failed image reads with that
+renderer. Unscoped reads are kept if read since the previous failure.
 A failed SVG resize is retried after another raster lands or on `retryImage(src)`. The cache remembers the dimensions
 of a mismatched or refused answer and asks again only when that answer would improve the raster under the current
 texture limit. An uploadable raster wins over one past the size limits. Among uploadable answers, a raster covering the
