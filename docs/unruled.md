@@ -12925,3 +12925,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2669, text-dom.domText D59): An inline letter-spacing reset imports as
   zero so the imported run also cancels tracking when placed in a node with nonzero tracking.
+
+## Toast view transitions (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D140, D141): Toasts animate in
+  the region's document. A queue update applies immediately while that document reports an active app transition.

@@ -85,11 +85,16 @@ function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queu
 export function ToastRegion(props: ToastRegionProps) {
   const { queue = defaultToastQueue, placement = 'bottom-right', refusals = true, className, portalContainer } = props;
   const assigned = useAssignedPortalContainer(portalContainer);
-  const { anchor, provide, ready } = useOverlayPortal(portalContainer);
+  const { anchor, body, container, provide, ready } = useOverlayPortal(portalContainer);
   const settings = useKitSettings();
-  const currentSettings = useRef(settings);
-  useLayoutEffect(() => { currentSettings.current = settings; });
-  useLayoutEffect(() => holdRegion(queue, () => currentSettings.current.get('toast.ttlMs')), [queue]);
+  const portalDocument = ready
+    ? container?.ownerDocument ?? (assigned === null ? body?.ownerDocument : globalThis.document)
+    : undefined;
+  const regionState = useRef({ settings, portalDocument });
+  useLayoutEffect(() => { regionState.current = { settings, portalDocument }; });
+  useLayoutEffect(() => holdRegion(
+    queue, () => regionState.current.settings.get('toast.ttlMs'), () => regionState.current.portalDocument,
+  ), [queue]);
   const current = useRef(queue);
   useLayoutEffect(() => { current.current = queue; });
   const teller = useRef<ReturnType<typeof holdRefusals> | null>(null);

@@ -1,6 +1,5 @@
 import { UNSTABLE_ToastQueue } from 'react-aria-components';
 import { flushSync } from 'react-dom';
-import { prefersReducedMotion } from '@weasel-js/react';
 import { createPart, isDev, LONGEST_TIMER_MS } from '@weasel-js/registry';
 import type { Grade } from '../appearance';
 
@@ -37,40 +36,43 @@ export interface ToastOptions {
 
 export const DEFAULT_TTL_MS = 8000;
 
-// Tracks overlapping toast-triggered view transitions so the `:root`
-// marker class survives until the *last* one settles.
-let activeToastTransitions = 0;
+const toastTransitions = new WeakMap<Document, Set<ViewTransition>>();
 
-/**
- * RAC's sanctioned toast-animation hook: wrap every queue mutation in a
- * view transition so entry, exit, and the surviving stack's reflow all
- * animate (choreography lives in `toastViewTransitions.css`). Falls back
- * to a plain synchronous update when the browser lacks the API or the
- * user prefers reduced motion — i.e. exactly the pre-animation behavior.
- * The jsdom test environment always takes the fallback path.
- */
-function viewTransitionWrapUpdate(fn: () => void): void {
-  if (typeof document === 'undefined' || !('startViewTransition' in document) || prefersReducedMotion()) {
+function viewTransitionWrapUpdate(doc: Document | undefined, fn: () => void): void {
+  if (!doc || typeof doc.startViewTransition !== 'function'
+      || doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     fn();
     return;
   }
-  // The marker class scopes the CSS that un-names `:root` (keeps the rest
-  // of the page live and interactive during the transition) to
-  // toast-owned transitions only.
-  const root = document.documentElement;
-  activeToastTransitions++;
+  const running = toastTransitions.get(doc);
+  // Browsers without activeViewTransition cannot tell us about an app's transition.
+  if (doc.activeViewTransition && !running?.has(doc.activeViewTransition)) {
+    fn();
+    return;
+  }
+  const own = running ?? new Set<ViewTransition>();
+  toastTransitions.set(doc, own);
+  const root = doc.documentElement;
+  const cleanUp = (): void => {
+    if (own.size !== 0) return;
+    toastTransitions.delete(doc);
+    root.classList.remove('wzl-toast-vt');
+  };
   root.classList.add('wzl-toast-vt');
-  // flushSync: the DOM must reflect the queue change inside the
-  // transition callback, before the browser snapshots the new state.
-  const vt = document.startViewTransition(() => flushSync(fn));
-  // `ready` rejects when the browser skips the transition — routine under
-  // a rapid burst of toasts, where each new transition supersedes the
-  // in-flight one. The DOM update has still applied by then, but an
-  // untouched `ready` surfaces the rejection as a console error, so
-  // consume it.
+  let vt: ViewTransition;
+  try {
+    vt = doc.startViewTransition(() => flushSync(fn));
+  } catch (error) {
+    cleanUp();
+    throw error;
+  }
+  own.add(vt);
+  // Superseding a toast transition rejects ready even though its update still runs.
   vt.ready.catch(() => {});
-  // `finished` rejects too when the update throws; that error is the update's to report, not this cleanup's.
-  const settle = (): void => { if (--activeToastTransitions === 0) root.classList.remove('wzl-toast-vt'); };
+  const settle = (): void => {
+    own.delete(vt);
+    cleanUp();
+  };
   vt.finished.then(settle, settle);
 }
 
@@ -79,8 +81,12 @@ function viewTransitionWrapUpdate(fn: () => void): void {
 // containment rule. `racQueueOf` below is the folder-internal accessor.
 const RAC_QUEUES = new WeakMap<ToastQueue, UNSTABLE_ToastQueue<ToastContent>>();
 
-// By queue: the default-ttl reader of each mounted `ToastRegion`, the latest last.
-const REGIONS = new WeakMap<ToastQueue, Array<() => number | undefined>>();
+interface Region {
+  ttl: () => number | undefined;
+  document: () => Document | undefined;
+}
+
+const REGIONS = new WeakMap<ToastQueue, Region[]>();
 const warnedTwice = new WeakSet<ToastQueue>();
 // A queue's record of the last bad `toast.ttlMs` warned of, so a value that keeps changing holds one entry, not one
 // per value.
@@ -88,7 +94,7 @@ const ttlWarningOf = createPart((_queue: ToastQueue): { last?: number } => ({}))
 
 /** What the latest region on `queue` reads for `toast.ttlMs`, or the constant where it reads nothing usable. */
 function defaultTtl(queue: ToastQueue): number {
-  const read = REGIONS.get(queue)?.at(-1)?.();
+  const read = REGIONS.get(queue)?.at(-1)?.ttl();
   if (read === undefined) return DEFAULT_TTL_MS;
   if (read > 0) return read;
   const warned = ttlWarningOf(queue);
@@ -101,20 +107,21 @@ function defaultTtl(queue: ToastQueue): number {
 
 /**
  * Counts a mounted `ToastRegion` on `queue`, and has `queue` time a toast that
- * sets no `ttlMs` by `read` while it is the latest region mounted, falling back
+ * sets no `ttlMs` by `ttl` while it is the latest region mounted, falling back
  * to the constant where it answers `undefined`, until the returned release.
  * Folder-internal: `ToastRegion` feeds it the kit settings.
  */
-export function holdRegion(queue: ToastQueue, read: () => number | undefined): () => void {
+export function holdRegion(queue: ToastQueue, ttl: Region['ttl'], document: Region['document']): () => void {
+  const region = { ttl, document };
   const readers = REGIONS.get(queue) ?? [];
   REGIONS.set(queue, readers);
-  readers.push(read);
+  readers.push(region);
   if (readers.length > 1 && isDev() && !warnedTwice.has(queue)) {
     warnedTwice.add(queue);
     console.warn('weasel: a second <ToastRegion> is mounted on one toast queue, so every toast draws twice. Mount one region per queue, or give the other its own `createToastQueue()`.');
   }
   return () => {
-    const at = readers.indexOf(read);
+    const at = readers.indexOf(region);
     if (at >= 0) readers.splice(at, 1);
   };
 }
@@ -137,7 +144,7 @@ export class ToastQueue {
       new UNSTABLE_ToastQueue<ToastContent>({
         maxVisibleToasts: 5,
         // With no region drawing the queue there is nothing to animate, and a transition would skip any other one.
-        wrapUpdate: (fn) => ((REGIONS.get(this)?.length ?? 0) > 0 ? viewTransitionWrapUpdate(fn) : fn()),
+        wrapUpdate: (fn) => viewTransitionWrapUpdate(REGIONS.get(this)?.at(-1)?.document(), fn),
       }),
     );
   }
