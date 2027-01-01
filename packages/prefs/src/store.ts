@@ -364,8 +364,12 @@ export function createPrefsStore<S extends PrefGroup>(
       telling.close();
       holds.drop();
       own = opened.cacheNow().detached();
-      telling.stopParents();
-      finish(sources.close());
+      sources.endReads(own);
+      try {
+        telling.stopParents();
+      } finally {
+        finish(sources.close());
+      }
       onClose?.();
       return closing;
     },
