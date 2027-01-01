@@ -36,7 +36,11 @@ const subject = (targets: () => HTMLElement[]): HoldSubject => (mount, own) => {
       'band drag': () => drag(bodies()[1]!, 160, 200),
       'edge drag': () => drag(edges()[1]!, 400, 360),
       'edge arrow key': () => fireEvent.keyDown(edges()[0]!, { key: 'ArrowRight' }),
-      'ruler press': () => fireEvent.pointerDown(document.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0 }),
+      'ruler click': () => {
+        const ruler = document.querySelector('[data-band-ruler]')!;
+        fireEvent.pointerDown(ruler, { clientX: 40, clientY: 5, button: 0 });
+        fireEvent.pointerUp(ruler, { clientX: 40, clientY: 5, button: 0 });
+      },
       'band context menu': () => fireEvent.contextMenu(bodies()[1]!),
       'split key': () => fireEvent.keyDown(bodies()[1]!, { key: 's' }),
       'l key': () => fireEvent.keyDown(bodies()[1]!, { key: 'l' }),

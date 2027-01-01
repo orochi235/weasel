@@ -135,6 +135,8 @@ export function sliderDrags<T extends Thumb>(live: () => SliderPress<T>, hold: (
     {
       id: 'slider.region.move', label: 'Move both ends', opens: 'travel',
       begin: when((press, at, path) => {
+        const content = path.find((element) => element.hasAttribute('data-slider-region-content'));
+        if (content && isInControlWithin(press.element, content)) return null;
         const index = at.props.regionDrag ? regionOf(path) : null;
         return index === null ? null : regionRun(press, at, latest, index);
       }),

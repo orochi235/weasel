@@ -19,7 +19,7 @@ function Page({ open, onOpenChange, keep, handleTab }: { open: boolean; onOpenCh
         </div>
         {box ? (
           <OverlayPortalProvider container={box} contained>
-            <Dialog open={open} onOpenChange={onOpenChange} title="Prefs"
+            <Dialog open={open} onOpenChange={onOpenChange} title="Prefs" id="contained-prefs"
               {...(keep ? { dismissable: true, shouldCloseOnInteractOutside: keep } : {})}>
               <button type="button" onKeyDown={(event) => {
                 if (handleTab && event.key === 'Tab') event.preventDefault();
@@ -37,6 +37,7 @@ describe('Dialog in a contained portal', () => {
     renderWithIcons(<Page open />);
     const dialog = screen.getByRole('dialog', { name: 'Prefs' });
     expect(screen.getByTestId('box')).toContainElement(dialog);
+    expect(document.getElementById('contained-prefs')).toBe(dialog.closest('[data-contained]'));
     expect(screen.getByTestId('story').hasAttribute('inert')).toBe(true);
     expect(screen.getByRole('button', { name: 'chrome', hidden: true }).closest('[inert]')).toBeNull();
     expect(document.querySelectorAll('[aria-hidden="true"]:not(svg)')).toHaveLength(0);

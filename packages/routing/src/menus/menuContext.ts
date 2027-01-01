@@ -29,6 +29,8 @@ export interface MenuSources {
    *  lists, maps, unions, fields and paints without this; and `showIf`/`enableIf`
    *  are checked only with it. */
   values?(path: string): unknown;
+  /** Whether the host disables the row at this path. */
+  disabledAt?(path: string): boolean;
   onChange?(path: string, value: unknown): void;
   /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. What draws the
    *  menu resolves it again after either, since a value written can add or take away rows. */
