@@ -32,6 +32,28 @@ describe('Hud focus', () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 
+  it('notifies the next widget and focus subscribers even when blur throws', () => {
+    const hud = createHud();
+    const failed = new Error('blur failed');
+    const a = widget('a', { onFocusChange: (holds) => { if (!holds) throw failed; } });
+    const gained = vi.fn();
+    const b = widget('b', { onFocusChange: gained });
+    hud.add(a);
+    hud.add(b);
+    hud.focus(a);
+    const heard = vi.fn();
+    hud.subscribeFocus(heard);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(hud.focus(b)).toBe(true);
+      expect(gained).toHaveBeenCalledWith(true);
+      expect(heard).toHaveBeenCalledWith(b);
+      expect(log).toHaveBeenCalledWith('weasel-hud: widget.onFocusChange threw', failed);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it('starts with nothing focused', () => {
     const hud = createHud();
     expect(hud.focused).toBeNull();

@@ -42,6 +42,15 @@ function focusReports(): { emit(focused: Widget | null, holds: () => boolean): v
 const focusHow = ({ step, pointer }: FocusCause): [] | [FocusCause] =>
   (step || pointer ? [{ ...(step ? { step } : {}), ...(pointer ? { pointer } : {}) }] : []);
 
+function reportWidgetFocus(widget: Widget, focused: boolean, cause?: FocusCause): void {
+  try {
+    if (cause) widget.onFocusChange?.(focused, ...focusHow(cause));
+    else widget.onFocusChange?.(focused);
+  } catch (err) {
+    console.error('weasel-hud: widget.onFocusChange threw', err);
+  }
+}
+
 /** Focus on nothing. `redraw` hears each change once it has settled. */
 export function createFocusState(redraw: () => void): FocusState {
   let focused: Widget | null = null;
@@ -66,12 +75,12 @@ export function createFocusState(redraw: () => void): FocusState {
       if (told !== null && told !== next) {
         const loser = told;
         told = null;
-        loser.onFocusChange?.(false);
+        reportWidgetFocus(loser, false);
         if (!holds()) return;
       }
       if (next !== null && told !== next) {
         told = next;
-        next.onFocusChange?.(true, ...focusHow(cause));
+        reportWidgetFocus(next, true, cause);
         if (!holds()) return;
       }
       reports.emit(next, holds);
