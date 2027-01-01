@@ -102,6 +102,17 @@ describe('useHoverTracking', () => {
     }
   });
 
+  it('follows a captured pointer where the document cannot hit-test', () => {
+    const { canvas, getHover, cleanup } = renderHoverHook({
+      getNodeAtPoint: (x) => ({ id: asNodeId(String(x)) }),
+    });
+    Object.defineProperty(canvas, 'hasPointerCapture', { value: () => true });
+    expect('elementFromPoint' in document).toBe(false);
+    fireMove(canvas, 10, 10);
+    expect(getHover()).toBe('10');
+    cleanup();
+  });
+
   it('returns null before any pointer event', () => {
     const { getHover, cleanup } = renderHoverHook({ getNodeAtPoint: () => null });
     expect(getHover()).toBeNull();

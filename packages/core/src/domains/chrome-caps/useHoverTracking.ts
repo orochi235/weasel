@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { NodeId } from '../../core/scene/types';
+import { over } from '../../input/pointerArbiter';
 
 /** Options for `useHoverTracking`. */
 export interface UseHoverTrackingArgs {
@@ -80,8 +81,8 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     const onMove = (e: PointerEvent) => {
       const target = e.target;
       if (target instanceof Element && target.hasPointerCapture?.(e.pointerId)) {
-        const root = el.getRootNode() as Document | ShadowRoot;
-        if (!el.contains(root.elementFromPoint(e.clientX, e.clientY))) {
+        // Where the engine can't hit-test, the captured move counts as over the element.
+        if (!over(el, e.clientX, e.clientY, () => true)) {
           onLeave(e);
           return;
         }
