@@ -82,6 +82,29 @@ function layered(under: readonly ActionParams[], over: Params): Params {
   return () => tunedParams(tunings, resolveParams(over));
 }
 
+type ObserveParams = (params: Record<string, unknown> | undefined) => void;
+const PARAM_READS = new WeakMap<BindingOptions, ObserveParams>();
+
+function observeRead(params: Params, read: ObserveParams): Params {
+  if (typeof params !== 'function') {
+    read(params);
+    return params;
+  }
+  return () => {
+    const value = params();
+    read(value);
+    return value;
+  };
+}
+
+/** Observe the params at the invoker boundary, inside any tuning wrapper. */
+export function observeInvocationParams(invoker: Invoker, opts: BindingOptions | undefined, read: ObserveParams): BindingOptions {
+  const observed = { ...opts };
+  if (WRAPS.get(invoker)?.params) PARAM_READS.set(observed, read);
+  else observed.params = observeRead(opts?.params, read);
+  return observed;
+}
+
 function wrapInvoker(invoker: Invoker, list: readonly ActionParams[]): Invoker {
   const tunings = asTunings(list);
   const base = (given: Record<string, unknown> | undefined) => tunedParams(tunings, given);
@@ -90,7 +113,11 @@ function wrapInvoker(invoker: Invoker, list: readonly ActionParams[]): Invoker {
     : invokerWithStart(invoker, (ctx, opts) => {
       // Only a UI-driven start carries `ctx.params`, and then each of its updates takes the tuning too.
       const driven = ctx.params !== undefined;
-      const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(list, opts?.params) });
+      const params = layered(list, opts?.params);
+      const read = opts && PARAM_READS.get(opts);
+      const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, {
+        ...opts, params: read ? observeRead(params, read) : params,
+      });
       const { onMove } = handle;
       if (!onMove || !driven) return handle;
       return handleWith(handle, {

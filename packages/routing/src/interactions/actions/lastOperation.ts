@@ -10,7 +10,7 @@ import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createEmitter, setOwn } from '@weasel-js/registry';
 import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
-import { actionTunings, invokedParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
+import { actionTunings, invokedParams, observeInvocationParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
 import { immediateOrigin, originOf, type InvocationOrigin, type PressScope } from './pressScope';
 import { handleWith, invokerWithStart } from './handleWith';
 import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
@@ -285,7 +285,7 @@ export class LastOperationKeeper implements LastOperationStore {
   }
 
   /** `invoker` with each gesture whose handle can `replay` kept as the last operation when its commit leaves
-   *  one entry. The selection is taken at the press and the params at the release, as the commit read them. */
+   *  one entry. The selection is taken at the press, and the params follow the gesture’s reads. */
   private ongoing(action: Action, schemaOf: (params: Readonly<Record<string, unknown>>) => PrefGroup | null, invoker: OngoingInvoker, host: LastOperationHost): OngoingInvoker {
     const { id, label } = action;
     const start: OngoingInvoker['start'] = (ctx, opts) => {
@@ -308,19 +308,25 @@ export class LastOperationKeeper implements LastOperationStore {
       // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
       const watch = stack ? watchEntry(stack, () => inside > 0) : null;
       const uiDriven = ctx.params !== undefined;
+      let observed: { params: Record<string, unknown> | undefined } | undefined;
+      let recording = true;
+      const startOpts = !uiDriven && watch ? observeInvocationParams(invoker, opts, (params) => {
+        if (recording) observed = { params };
+      }) : opts;
       let driven: Record<string, unknown> | undefined;
       let handle: OngoingHandle;
       try {
         driven = uiDriven ? invokedParams(action, ctx.params) : undefined;
         handle = within(() => driven
           ? withResolvedParams(action, driven, (params) => invoker.start({ ...ctx, params }, opts))
-          : invoker.start(ctx, opts));
+          : invoker.start(ctx, startOpts));
       } catch (err) {
         watch?.stop();
         throw err;
       }
       const { onMove, onWheel, onEnd, replay } = handle;
       if (!history || !stack || !watch || !onEnd || !replay) {
+        recording = false;
         watch?.stop();
         return handle;
       }
@@ -330,12 +336,16 @@ export class LastOperationKeeper implements LastOperationStore {
       };
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
         if (!uiDriven) return within(() => onMove?.call(handle, moveCtx));
-        driven = invokedParams(action, moveCtx.params);
-        return within(() => withResolvedParams(action, driven!, (params) => onMove?.call(handle, { ...moveCtx, params })));
+        const next = invokedParams(action, moveCtx.params);
+        const result = within(() => withResolvedParams(action, next, (params) => onMove?.call(handle, { ...moveCtx, params })));
+        driven = next;
+        return result;
       };
       const ended: OngoingHandle['onEnd'] = (endCtx, reason) => {
         // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
-        const read = reason === 'commit' ? this.atRelease(host, action, () => uiDriven ? driven : invokedParams(action, resolveParams(opts?.params))) : null;
+        recording = false;
+        const read = reason === 'commit' ? this.atRelease(host, action, () =>
+          uiDriven ? driven : observed ? observed.params : invokedParams(action, resolveParams(opts?.params))) : null;
         let entry: number | null = null;
         try {
           within(() => onEnd.call(handle, endCtx, reason));
