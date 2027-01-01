@@ -119,7 +119,7 @@ function leafProblems(test: PrefTest, schema: Schema, site: PrefConditionSite, o
     out.push({ code, path, problem: `${named} never holds ${show(value)}: ${whys[0]}` });
   }
   const ordering = ORDERINGS.find((op) => test[op] !== undefined);
-  if (ordering !== undefined && valued.every((each) => isPrefKindKnown(each) && each.kind !== 'number' && prefKindOf(each.kind)?.compares !== 'number')) {
+  if (ordering !== undefined && valued.every((each) => isPrefKindKnown(each) && each.kind !== 'number' && !(each.kind === 'object' && (each as PrefObject).fromScalar) && prefKindOf(each.kind)?.compares !== 'number')) {
     out.push({ code: 'value', path, problem: `${named} is a${first.kind === 'object' || first.kind === 'enum' ? 'n' : ''} ${first.kind}, and "${ordering}" compares numbers` });
   }
   return out;
