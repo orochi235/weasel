@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, type RefCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefCallback } from 'react';
 import { useKitSettings } from '@weasel-js/react';
 import {
   UNSTABLE_ToastRegion as RACToastRegion,
@@ -88,11 +88,14 @@ export function ToastRegion(props: ToastRegionProps) {
   const { queue = defaultToastQueue, placement = 'bottom-right', refusals = true, className, portalContainer } = props;
   const assigned = useAssignedPortalContainer(portalContainer);
   const { anchor, body, container, provide, ready } = useOverlayPortal(portalContainer);
-  const modalHost = useToastModalHost(assigned === undefined ? container ?? body : undefined);
+  const base = assigned === undefined ? container ?? body : undefined;
+  const modalHost = useToastModalHost(base);
+  const regionElement = useRef<HTMLDivElement | null>(null);
+  const reopen = useCallback(() => setTopLayer(regionElement.current, true), []);
+  const seat = useToastPortalSeat(base, modalHost, reopen);
   const settings = useKitSettings();
-  const portalDocument = ready
-    ? modalHost?.ownerDocument ?? container?.ownerDocument ?? (assigned === null ? body?.ownerDocument : globalThis.document)
-    : undefined;
+  const portalDocument = assigned === undefined ? seat?.ownerDocument
+    : ready ? (container ?? body)?.ownerDocument : undefined;
   const regionState = useRef({ settings, portalDocument });
   useLayoutEffect(() => { regionState.current = { settings, portalDocument }; });
   useLayoutEffect(() => holdRegion(
@@ -113,7 +116,10 @@ export function ToastRegion(props: ToastRegionProps) {
 
   const doc = assigned?.ownerDocument;
   const contained = assigned && assigned !== doc?.body && assigned !== doc?.documentElement;
-  const topLayer = useTopLayer(!contained);
+  const topLayer: RefCallback<HTMLDivElement> = useCallback((el) => {
+    regionElement.current = el;
+    setTopLayer(el, !contained);
+  }, [contained]);
   const region = (
     <RACToastRegion
       ref={topLayer}
@@ -126,27 +132,48 @@ export function ToastRegion(props: ToastRegionProps) {
   return (
     <>
       {anchor}
-      {ready && (modalHost ? <ReactAriaPortalProvider container={modalHost}>{region}</ReactAriaPortalProvider> : provide(region))}
+      {ready && (assigned === undefined
+        ? seat && <ReactAriaPortalProvider container={seat}>{region}</ReactAriaPortalProvider>
+        : provide(region))}
     </>
   );
 }
 
-/** A ref that shows its element as a manual popover, in the top layer, while `on` and the browser has the API. */
-function useTopLayer(on: boolean): RefCallback<HTMLDivElement> {
-  return useCallback((el: HTMLDivElement | null) => {
-    if (!el || typeof el.showPopover !== 'function') return;
-    if (!on) {
-      el.removeAttribute('popover');
-      return;
-    }
-    el.setAttribute('popover', 'manual');
-    if (el.matches(':popover-open')) return;
-    try {
-      el.showPopover();
-    } catch (error) {
-      if (!(error instanceof DOMException) && !(error instanceof (el.ownerDocument.defaultView?.DOMException ?? DOMException))) throw error;
-      if (error.name !== 'InvalidStateError') throw error;
-      el.removeAttribute('popover');
-    }
-  }, [on]);
+/** A stable React portal container, since remounting a React Aria toast restarts its dismiss timer. */
+function useToastPortalSeat(base: Element | undefined, modal: Element | null, reopen: () => void): HTMLElement | null {
+  const doc = base?.ownerDocument;
+  const [seat, setSeat] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!doc) return undefined;
+    const own = doc.createElement('div');
+    own.style.display = 'contents';
+    own.setAttribute('data-react-aria-top-layer', 'true');
+    setSeat(own);
+    return () => { own.remove(); };
+  }, [doc]);
+  const target = modal ?? base;
+  useLayoutEffect(() => {
+    if (!seat || !target || seat.ownerDocument !== target.ownerDocument || seat.parentNode === target) return;
+    if (seat.isConnected && target.isConnected && typeof target.moveBefore === 'function') target.moveBefore(seat, null);
+    else target.appendChild(seat);
+    reopen();
+  }, [seat, target, reopen]);
+  return seat && seat.ownerDocument === doc ? seat : null;
+}
+
+function setTopLayer(el: HTMLDivElement | null, on: boolean): void {
+  if (!el || typeof el.showPopover !== 'function') return;
+  if (!on) {
+    el.removeAttribute('popover');
+    return;
+  }
+  el.setAttribute('popover', 'manual');
+  if (el.matches(':popover-open')) return;
+  try {
+    el.showPopover();
+  } catch (error) {
+    if (!(error instanceof DOMException) && !(error instanceof (el.ownerDocument.defaultView?.DOMException ?? DOMException))) throw error;
+    if (error.name !== 'InvalidStateError') throw error;
+    el.removeAttribute('popover');
+  }
 }

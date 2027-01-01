@@ -88,7 +88,7 @@ test('with no container, the region joins its themed ancestor but stays fixed to
   );
   act(() => queue.add('info', 'Page level', { ttlMs: null }));
   const region = await screen.findByRole('region', { name: /notification/i });
-  expect(region.parentElement).toBe(screen.getByTestId('themed'));
+  expect(screen.getByTestId('themed')).toContainElement(region);
   expect(getComputedStyle(region).position).toBe('fixed');
   const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
   expect(window.innerWidth - toast.right).toBeCloseTo(16, 0);
@@ -143,7 +143,7 @@ test('with no container, a transformed themed root in a scrolled page leaves the
   try {
     act(() => queue.add('info', 'Page level', { ttlMs: null }));
     const region = await screen.findByRole('region', { name: /notification/i });
-    expect(region.parentElement).toBe(screen.getByTestId('themed'));
+    expect(screen.getByTestId('themed')).toContainElement(region);
     const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
     const view = document.documentElement;
     expect(view.clientWidth - toast.right).toBeCloseTo(16, 0);
@@ -183,7 +183,8 @@ test('a visible toast follows stacked native modals in open order and returns wh
   const lower = screen.getByTestId('lower') as HTMLDialogElement;
   act(() => queue.add('info', 'Still running', { id: 'running', ttlMs: null }));
   const toast = () => screen.getByText('Still running');
-  const initialHost = toast().closest('[role="region"]')?.parentElement;
+  const original = toast();
+  const initialHost = original.closest('[role="region"]')?.parentElement?.parentElement;
   act(() => lower.showModal());
   await expect.poll(() => lower.contains(toast())).toBe(true);
   act(() => upper.showModal());
@@ -191,7 +192,8 @@ test('a visible toast follows stacked native modals in open order and returns wh
   act(() => upper.close());
   await expect.poll(() => lower.contains(toast())).toBe(true);
   act(() => lower.close());
-  await expect.poll(() => toast().closest('[role="region"]')?.parentElement).toBe(initialHost);
+  await expect.poll(() => toast().closest('[role="region"]')?.parentElement?.parentElement).toBe(initialHost);
+  expect(toast()).toBe(original);
   await page.getByRole('button', { name: /dismiss/i }).click();
   expect(screen.queryByText('Still running')).toBeNull();
 });
