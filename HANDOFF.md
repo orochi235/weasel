@@ -215,7 +215,12 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Batch 2027-01-01c (e52fe7b8fc: a canvas past the GPU's size limit draws at a density that fits) landed and was pushed on 2027-01-01.
 - Batch 2027-01-01d (b2ee9dd951: effect targets not in use are held to 256 MB within a frame) landed and was pushed on 2027-01-01. No batch of this pass is waiting.
 - The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
-- **Next after that:** radial and conic gradients that hold an ellipse (svg.geometry D23, D24, D27), chosen 2027-01-01 and not started; then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
+- **Sent, waiting to land (2027-01-01):** radial and conic gradients that hold an ellipse (svg.geometry D23, D24, D27), ready at f608dd806c and messaged to the landing session. When it answers with the
+  landed sha, check that the run's `fleet-tree:` lines name the tested one, then push. The visual baselines were not run on it, and 'bounds' gradients on boxes that are not square draw differently.
+- **Typecheck a branch with `node scripts/fleet-test.mjs <sha> --tests typecheck`, never `onto do -- npm run typecheck`:** by hand it read teitou's stale `~/src/blits` and reported exports missing that exist
+  (`docs/fleet.md` says why).
+- **Next:** gradient ramps that lose a band narrower than a texel (`docs/TODO.md`, "Gradient ramps point-sample their stops"), not started. It changes the atlas row format and the shaders on both backends, so
+  take its benchmark before changing anything. Then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
