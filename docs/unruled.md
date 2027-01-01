@@ -12499,3 +12499,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): Preference weight axes use a numbered suffix when the joined axis
   name would collide with a selector or another axis. The selector name continues to address its own
   options (prefs.part3_4 D47).
+
+## Writes from read-only preference forms
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A read-only preferences form refuses edits at the form
+  boundary. A local action may still run to copy or export values, but its context cannot write preferences.

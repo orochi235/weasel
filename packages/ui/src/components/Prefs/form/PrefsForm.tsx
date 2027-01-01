@@ -30,7 +30,9 @@ import { FormFocus } from './FormFocus';
 import { type EditsWrittenTo, EditTargetScope } from '../../../editTarget';
 import { warnUnmatchedRenderers } from '../leafDrawing/unmatchedRenderers';
 import s from '../Prefs.module.css';
-import { holdScope, useDisabled, type HoldProps } from '../../Disabled';
+import { holdScope, useControlAccess, type HoldProps } from '../../Disabled';
+
+import { useHeldCallbacks } from '../../Disabled/heldCallbacks';
 
 export type { LeafRenderer, LeafContext } from '../row/PrefsRow';
 
@@ -202,17 +204,19 @@ function PrefsFormBody(props: PrefsFormProps) {
   const {
     schema,
     values,
-    onChange,
     showHidden = false,
     layout = 'columns',
     filterable = false,
     auto,
-    onAutoChange,
     inheritHint,
     markHidden = false,
     className,
   } = props;
-  const { disabled: held } = useDisabled();
+  const access = useControlAccess();
+  const { onChange, onAutoChange, onReset, onChangeAt } = useHeldCallbacks(access)({
+    onChange: props.onChange, onAutoChange: props.onAutoChange, onReset: props.onReset, onChangeAt: props.onChangeAt,
+  });
+  const held = access.state !== 'enabled';
   const isScoped = props.scope !== undefined;
   const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped), [held, isScoped, props.renderers]);
   const [query, setQuery] = useState('');
@@ -279,15 +283,15 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
   const lead = shown.at(-1) ?? null;
   const selection = useSelectedRow(shown, lead, props.onSelect);
-  const split = useSplitRows(props, schema, props.over, judged, place.on);
+  const split = useSplitRows({ ...props, onChangeAt }, schema, props.over, judged, place.on);
   const { notes, root: rootProps, focus, leftFrom } = useNotedRoot(props, selection);
   const { settles, textWaitMs } = useParamsPolicy('form');
   const stateAt = useMemo(
     () => (path: string) => ({ enabled: disabled?.has(path) !== true, shown: applied?.hidden.has(path) !== true, active: applied?.active.has(path) ?? false }),
     [disabled, applied],
   );
-  const source = useValuesSource(place.schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
-  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: whole ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, notes, settles, textWaitMs };
+  const source = useValuesSource(place.schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset, over, stateAt, isAtReset: props.isAtReset });
+  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset, canInherit, inheritHint, fields, targets, unconditioned: whole ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, notes, settles, textWaitMs };
   const field = filterable ? <FilterField name={schema.name} query={query} onChange={setQuery} inputRef={filterInput} /> : null;
 
   const noMatches = <NoMatches query={query} onClear={clearFilter} />;
