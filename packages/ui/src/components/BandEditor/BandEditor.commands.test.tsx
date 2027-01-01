@@ -99,6 +99,7 @@ describe('a ruler split left of the focused band', () => {
     expect(slot(2).getAttribute('aria-pressed')).toBe('true');
     // Inside band 0, which runs 0…20 on the 400px track.
     fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0 });
+    fireEvent.pointerUp(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0 });
     expect(onChange).toHaveBeenCalledOnce();
     expect(slot(3).getAttribute('aria-pressed')).toBe('true');
     expect(document.activeElement).toBe(slot(3));

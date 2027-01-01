@@ -1,4 +1,4 @@
-import { forwardRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import type { Display, RangeEdge } from '@weasel-js/quantity';
 import type { ContinuousScale } from '@weasel-js/scale';
 import { QuantityText } from '../QuantityText';
@@ -19,7 +19,6 @@ export interface BandRulerProps {
   display?: Display;
   /** The range's ends, labeled, when they can be dragged. */
   ends?: { edge: RangeEdge; at: number; label: ReactNode }[];
-  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
 }
 
 /** A fraction stacks on the ruler unless its display asks for a form, since stacked is about half as wide. */
@@ -31,7 +30,7 @@ export function rulerDisplay(display: Display | undefined): Display | undefined 
 
 /** `BandEditor`'s tick strip. Its box is the track every pointer position is measured against. */
 export const BandRuler = forwardRef<HTMLDivElement, BandRulerProps>(function BandRuler(
-  { scale, ticks, display, ends, onPointerDown },
+  { scale, ticks, display, ends },
   ref,
 ) {
   const tickDisplay = rulerDisplay(display);
@@ -39,7 +38,7 @@ export const BandRuler = forwardRef<HTMLDivElement, BandRulerProps>(function Ban
     ? tick
     : { ...tick, label: <QuantityText value={tick.at} display={tickDisplay} mute /> }));
   return (
-    <Ruler ref={ref} scale={scale} ticks={labeled ?? []} className={s.ruler} data-band-ruler="" onPointerDown={onPointerDown}>
+    <Ruler ref={ref} scale={scale} ticks={labeled ?? []} className={s.ruler} data-band-ruler="">
       {ends?.map((end) => (
         <RulerMark key={end.edge} at={end.at} label={end.label} side={end.edge === 'min' ? 'start' : 'end'} data-range-end={end.edge} />
       ))}

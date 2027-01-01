@@ -29,6 +29,7 @@ describe('a Ctrl+click on a Mac, the secondary click there', () => {
       <BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={0} onChange={onChange} onSelectionChange={onSelectionChange} />,
     );
     fireEvent.pointerDown(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0, ctrlKey: true });
+    fireEvent.pointerUp(container.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0, ctrlKey: true });
     fireEvent.pointerDown(container.querySelector('[data-band-index="2"]')!, { clientX: 300, clientY: 20, button: 0, ctrlKey: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(onSelectionChange).not.toHaveBeenCalled();
@@ -58,8 +59,10 @@ describe('a ruler click near a tick', () => {
     const ruler = container.querySelector('[data-band-ruler]')!;
     // 162px of the 400px track is 40.5, two pixels off the tick at 40.
     fireEvent.pointerDown(ruler, { clientX: 162, clientY: 5, button: 0 });
+    fireEvent.pointerUp(ruler, { clientX: 162, clientY: 5, button: 0 });
     expect(onChange.mock.calls[0]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40, 60]);
     fireEvent.pointerDown(ruler, { clientX: 162, clientY: 5, button: 0, altKey: true });
+    fireEvent.pointerUp(ruler, { clientX: 162, clientY: 5, button: 0, altKey: true });
     expect(onChange.mock.calls[1]![0].map((b: Band<string>) => b.from)).toEqual([0, 20, 40.5, 60]);
   });
 });

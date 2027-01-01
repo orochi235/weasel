@@ -1,3 +1,4 @@
+import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routing';
@@ -141,9 +142,9 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
   } = useBandAxis({ scale, axis: drawn.axis, range: drawn.range, snap, ticks });
 
   // The band handlers go to the strip as they are named.
-  const { onTrackPointerDown, onRootKeyDown, ...bandHandlers } = createBandCommands({
+  const { splitAt, onRootKeyDown, ...bandHandlers } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange: bandStep,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, editing,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, focus, editing,
   });
 
   const maxShown = maxTagged(shown, hi);
@@ -171,7 +172,23 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
       return rescale.fit(clientX === press.at.x ? start : pointerUnit(clientX, alt, offset));
     });
   });
+  const splitRuler = useLatest((at: number): void => {
+    if (!hold.refuses && !editing()) splitAt(at);
+  });
+  const beginRuler = useLatest((press: ControlPress): ControlDragRun | null => {
+    if (hold.refuses || editing() || !isPrimaryPress(press.event) || isContextPress(press.event)
+      || press.element.closest('[data-band-ruler]') !== trackRef.current
+      || press.element.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
+    const at = valueAt(press.at.x, press.event.altKey);
+    return {
+      move() {},
+      end(_how, _release, why) {
+        if (why === 'click') splitRuler.current(at);
+      },
+    };
+  });
   const [drags] = useState((): ControlDrag[] => [
+    { id: 'band.ruler.split', label: 'Split band', opens: 'travel', begin: (press) => beginRuler.current(press) },
     { id: 'band.range.move', label: 'Move range end', opens: 'press', begin: (press) => beginEdge.current(press) },
   ]);
   useControlDrags(focus.rootRef, drags);
@@ -206,7 +223,6 @@ export function BandEditor<T, F extends Quantity = number>(given: BandEditorProp
             { edge: 'max', at: hi, label: <QuantityText value={maxShown} display={rulerDisplay(display)} mute /> },
           ]
         }
-        onPointerDown={hold.gate(onTrackPointerDown)}
       />
       <div className={s.bands}>
         {props.onRangeChange && edgeHandle('min')}

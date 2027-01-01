@@ -85,8 +85,6 @@ export interface BandCommandInputs<T> {
   /** Track position as drawn, `[0, 1]`, and back. */
   toUnit: (value: number) => number;
   fromUnit: (unit: number) => number;
-  /** The value under the pointer, snapped as a seam drag snaps and held to the track. */
-  valueAt: (clientX: number, altKey: boolean) => number;
   focus: BandFocus;
   /** An edit is open, so no one-shot edit runs until it ends. */
   editing: () => boolean;
@@ -111,12 +109,6 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const focused = inputs.focus.focused();
     if (focused !== null && focused > split) inputs.focus.handOff(focused + 1, next.length);
     return true;
-  };
-
-  const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPlainPress(e) || inputs.editing()) return;
-    e.preventDefault();
-    splitAt(inputs.valueAt(e.clientX, e.altKey));
   };
 
   // A press focuses its band before the caller's answer renders, so both ask from this render: ask once.
@@ -185,5 +177,5 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     mergeSelected(e, selectedIndex);
   };
 
-  return { onTrackPointerDown, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown };
+  return { splitAt, onBandPointerDown, onBandFocus, onBandClick, onBandContextMenu, onRootKeyDown };
 }
