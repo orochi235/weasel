@@ -3,6 +3,8 @@
 import {
   isPrefLinearUnit,
   prefChildrenOf,
+  prefDecodedValue,
+  prefLeafLacks,
   prefObjectField,
   prefObjectWithField,
   prefSectionLeaves,
@@ -137,9 +139,18 @@ export function valueText(leaf: PrefLeaf, value: unknown): string | undefined {
   // One held in a unit is an object, and still one text.
   const quantity = leaf.kind === 'quantity' ? quantityText(leaf, value) : undefined;
   if (quantity !== undefined) return quantity;
-  if (isPlainObject(value)) return undefined;
-  if (typeof value === 'boolean') return value ? 'on' : 'off';
-  if (leaf.kind === 'enum') return (leaf as PrefEnum).options.find((option) => option.value === value)?.label ?? summarizeAuto(value, leaf);
+  if (prefLeafLacks(leaf) !== undefined) return undefined;
+  if (leaf.kind === 'number' && (leaf as PrefNumber).encoding !== undefined) {
+    const number = leaf as PrefNumber;
+    const decoded = prefDecodedValue(number, value);
+    return typeof decoded === 'number' ? summarizeAuto(decoded, { ...number, encoding: undefined }) : undefined;
+  }
+  const decoded = prefDecodedValue(leaf, value);
+  if (isPlainObject(decoded)) return undefined;
+  if (typeof decoded === 'boolean') return decoded ? 'on' : 'off';
+  if (leaf.kind === 'enum') {
+    return (leaf as PrefEnum).options.find((option) => option.value === decoded)?.label ?? summarizeAuto(decoded, leaf);
+  }
   if (leaf.kind !== 'list' && prefFieldProps(leaf, { value, setValue: () => {} }) === null) return undefined;
   return summarizeAuto(value, leaf);
 }
