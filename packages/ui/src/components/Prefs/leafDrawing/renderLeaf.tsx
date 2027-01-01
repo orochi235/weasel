@@ -39,6 +39,10 @@ export interface LeafParts {
 /** What a leaf drawn inside this one's value is told: an entry of a list or a map, holding one value of its own,
  *  under the conditions over that entry. A list's entry drafts the list with it replaced; a map's drafts through
  *  `draft`, which its editor builds from its rows, and has no drafts without one. */
+function sharedEditability(ctx: LeafContext): Pick<LeafContext, 'eachEditable'> {
+  return { eachEditable: ctx.eachEditable && [ctx.eachEditable.some(Boolean)] };
+}
+
 export function entryContext(
   ctx: LeafContext, key: string | number, item: PrefLeaf, value: unknown, set: (next: unknown) => void, name?: string,
   draft: ((next: unknown) => void) | undefined = typeof key === 'number' && ctx.drafts ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined,
@@ -57,6 +61,7 @@ export function entryContext(
     mixed: false,
     unset: value === undefined,
     each: [value],
+    ...sharedEditability(ctx),
     siblings: undefined,
     eachSiblings: undefined,
     mixedAt: undefined,
@@ -159,7 +164,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
-            ...(mixed ? { each } : { value: shown, each: [shown] }),
+            ...(mixed ? { each } : { value: shown, each: [shown], eachSiblings: ctx.eachSiblings && [ctx.siblings], ...sharedEditability(ctx) }),
             pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),
