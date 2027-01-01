@@ -61,6 +61,36 @@ export interface LayerNotices {
   reread(): string[];
 }
 
+/** Build counterfactuals together for aliases of the same cache, through each layer's own view. */
+function noticeViews(
+  live: readonly LayerCache[], announcedRecords: readonly Map<string, unknown>[], layer: number,
+  named: ReadonlyMap<string, RecordChange>, shared: boolean,
+): { before: NamedRecords[]; after: NamedRecords[] } {
+  const identity = shared ? live[layer]?.notices : undefined;
+  const before: NamedRecords[] = [];
+  const after: NamedRecords[] = [];
+  for (const [index, cache] of live.entries()) {
+    if (index !== layer && (identity === undefined || cache.notices !== identity)) {
+      before.push(cache);
+      after.push(cache);
+      continue;
+    }
+    const own = announcedRecords[index]!;
+    const previous = new Map<string, unknown>();
+    const next = new Map<string, unknown>();
+    for (const [name, change] of named) {
+      const value = index === layer ? change.value : cache.get(name);
+      previous.set(name, own.get(name));
+      next.set(name, value);
+      if (value === undefined) own.delete(name);
+      else own.set(name, value);
+    }
+    before.push(withRecords(cache, previous));
+    after.push(withRecords(cache, next));
+  }
+  return { before, after };
+}
+
 export function createLayerNotices<R extends LayersReading>({ paths, records, current, read, refold }: LayersReader<R>): LayerNotices {
   /** Each layer's records as its notices have told of them: behind the cache from a write until its notice comes. */
   const announcedRecords = records().map((layer) => new Map(layer.entries()));
@@ -100,29 +130,7 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
   const hear = (changes: readonly RecordChange[], layer: number, isReplaced: boolean): Map<string, RecordChange['origin']> => {
     const now = current();
     const named = new Map(changes.map((change) => [change.name, change]));
-    const live = records();
-    const identity = isReplaced ? undefined : live[layer]?.notices;
-    const before: NamedRecords[] = [];
-    const after: NamedRecords[] = [];
-    for (const [index, cache] of live.entries()) {
-      if (index !== layer && (identity === undefined || cache.notices !== identity)) {
-        before.push(cache);
-        after.push(cache);
-        continue;
-      }
-      const own = announcedRecords[index]!;
-      const previous = new Map<string, unknown>();
-      const next = new Map<string, unknown>();
-      for (const [name, change] of named) {
-        const value = index === layer ? change.value : cache.get(name);
-        previous.set(name, own.get(name));
-        next.set(name, value);
-        if (value === undefined) own.delete(name);
-        else own.set(name, value);
-      }
-      before.push(withRecords(cache, previous));
-      after.push(withRecords(cache, next));
-    }
+    const { before, after } = noticeViews(records(), announcedRecords, layer, named, !isReplaced);
     const beforeRead = read(before, announced);
     const afterRead = read(after, now);
     announced = read(announcedRecords, now);
