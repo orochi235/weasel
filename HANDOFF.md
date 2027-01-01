@@ -14,10 +14,14 @@ had moved 13 live areas' ledgers onto ids no area has (`svg.properties` to `svg.
 local `main` (`722253c8`, unpushed), and the ledgers are back, checked against their copies from before. The state from before the repair is in
 `~/.local/state/weasel-skulkr/lost-links/scour-before-repair/` (1.2 GB): delete it once the queues have run a day without trouble.
 
-**Waiting on Mike**, on the rulings form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd; its `answers` collection holds what he picks):
-- q113, `ui.components.ToolbarDock` D67: what a torn-off toolbar shows when brought back over a dock. Pick b (it stays under the pointer).
-- q90, `routing.interactions` D54: where a drag ends when the page never saw the release. Triage's pick is a (where it was last seen held).
-- Rule each `fix` with his choice as the direction (the `skulkr-rule` skill), then take its id out of `OPEN` in the form's page. q01, q10, q35, and q37 stay there, as skulkr's handoff says.
+**His last two answers are recorded** (2026-12-31, from the rulings form, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd):
+- `ui.components.ToolbarDock` D67 (q113, b) is `fixed`: `089a6d912c` already keeps a lifted bar under the pointer.
+- `routing.interactions.carry-control-drags` D31 (q90, a; the form calls it `routing.interactions` D54) is `fix`, over its dismissal of 2026-12-25: a missed release commits where the
+  pointer was last held. The ruling's direction lists the code, docs, and tests to change. It waits in the fix queue, which is paused.
+- q01, q10, q35, and q37 stay on the form, as scour's handoff says.
+
+**A checkout older than `d016529f5c` (2026-12-31) has `.skulkr`, not `.scour`,** and there `scour question ls` lists 1,700 defects as waiting and `scour triage ls` 970 areas. Nothing
+refilled: bring the branch up to `main`.
 
 **To watch in the next fix runs:**
 - Fix run 2615 took 25 `text.layout` defects in one batch and returned 13 as `question` with "pending" for a reason, though 12 had directions. They were ruled `fix`
