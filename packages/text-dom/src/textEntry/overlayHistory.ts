@@ -5,17 +5,11 @@
  * nothing typed before it could be undone.
  */
 import { deepEqual } from '@weasel-js/registry';
-import type { StyledRun, TextStyle } from '@weasel-js/text';
-import type { TextEditSelection } from '../textEditTypes';
+import type { TextEditContent, TextEditSelection } from '../textEditTypes';
 
 /** What one step puts back: the runs less the caret holder, the selection, the node style the edit holds, and whether
  *  the overlay held a caret holder, which a step alone never makes and putting the step back restores. */
-export interface OverlayState {
-  runs: StyledRun[];
-  selection: TextEditSelection;
-  style: TextStyle | null;
-  holder?: boolean;
-}
+export type OverlayState = TextEditContent;
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret
  *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands (the
@@ -144,7 +138,8 @@ export function overlayHistory(host: {
   };
 }
 
-function sameContent(a: OverlayState, b: OverlayState): boolean {
+/** Whether `a` and `b` hold the same runs and node style, wherever their selections are. */
+export function sameContent(a: OverlayState, b: OverlayState): boolean {
   return deepEqual([a.runs, a.style], [b.runs, b.style], { undefinedAsAbsent: true });
 }
 

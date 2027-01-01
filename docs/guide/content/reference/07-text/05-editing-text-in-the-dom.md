@@ -42,11 +42,12 @@ through the latest render, so the callbacks need not be stable.
 | `setStyle(id, style)` | none | Writes the node style an edit rewrote, called before `setText`. |
 | `onChange(id, edit)` | none | Takes the whole `TextEditCommit` in one call, for one write and one undo step. When given, none of the three setters is called. |
 | `onInput(id, draft)` | none | Each edit and restyle of the overlay, as the `TextEditDraft` a commit would write now. Not called when the draft equals the last one sent. |
+| `onContent(id, read)` | none | Called when an edit's overlay is shown and after each change to what it holds, a styling or an undo in it included. `read()` answers the whole of it as a `TextEditContent`, `{ runs, selection, style, holder? }`; not calling it costs nothing. |
 | `isPlain(id)` | none | Whether the node's text is a plain string: its edit declines styling, pastes text alone, and commits `text` with no runs. |
 | `isEditorChrome(el)` | none | Whether `el` is the editor's own controls; focus or a press there does not end the edit. |
 | `escape` | `'cancel'` | What Escape does: `'cancel'` drops the edit, `'commit'` keeps it. |
 | `onStart(id)` | none | Called from the call that opens an edit. |
-| `onEnd(id)` | none | Called as an edit closes, however it closes; a commit is written first. Not called when the hook unmounts with an edit open. |
+| `onEnd(id, how)` | none | Called as an edit closes, however it closes, with `how` a `TextEditEnd`, `'commit'` or `'cancel'`; a commit is written first. Not called when the hook unmounts with an edit open. |
 | `fontHold` | `TEXT_EDIT_FONT_HOLD`, 100 ms | How long an opening edit stays invisible waiting for its faces. `0` never waits. |
 
 `TextEditCommit` and `TextEditDraft` are one shape: `{ text, runs?, style? }`. **Runs are in play** when the node
@@ -61,6 +62,7 @@ and `style` only with `setStyle`. A word made bold with `setText` alone sends no
 | `startEdit(id, opts?)` | Open `id`. `opts.caret` is a character offset (clamped to the text), `'end'`, or `'all'` (the default). |
 | `commitEdit()` | End the edit and write it. |
 | `cancelEdit()` | End the edit and write nothing. |
+| `writeContent(content)` | Make the open edit hold `content`, a `TextEditContent` such as `onContent` read, as one step of the overlay's undo. Answers whether an overlay was there to take it. |
 | `isEditing(id)` | `editingId === id`. |
 | `selection` | `TextEditSelection`, `{ start, end, backward? }` half-open over the text with `start <= end`, or `null` when nothing is edited. A caret is `{ start: n, end: n }`. |
 | `rangeStyle` | `RangeStyle` shared by the selected runs, `MIXED` where they differ; at a caret, the styling the next character takes. `null` exactly when `selection` is. |

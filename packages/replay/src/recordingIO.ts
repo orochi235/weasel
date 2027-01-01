@@ -14,7 +14,7 @@ import {
 } from './recording';
 
 const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
-  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES, ...CLIPBOARD_TYPES, ...PINCH_TYPES,
+  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES, ...CLIPBOARD_TYPES, ...PINCH_TYPES, 'text',
 ]);
 
 const TARGETS: ReadonlySet<unknown> = new Set<RecordedEvent['target']>(['canvas', 'document', 'other']);
@@ -58,6 +58,9 @@ function eventFault(e: unknown): string | null {
     const fault = pasteFault((e as { items?: unknown }).items);
     if (fault) return fault;
     if (ev.type === 'drop' && !(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
+  } else if (ev.type === 'text') {
+    const fault = textFault(e as { node?: unknown; content?: unknown; end?: unknown });
+    if (fault) return fault;
   } else if (ev.type === 'keydown' || ev.type === 'keyup') {
     if (!text(ev.key)) return 'has no key';
   } else if (!(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
@@ -85,6 +88,27 @@ function pasteFault(items: unknown): string | null {
     if (kind === 'file' ? !text(name) || !isBase64(data as string) : kind !== 'string') return 'has a clipboard item that is neither text nor a file';
   }
   return null;
+}
+
+/** What keeps `e` from being text a replay can write, or null for nothing: the id of the node it was typed in, with
+ *  either what the edit held or how it ended. The styling of its runs is the editor's, which reads it as a document's. */
+function textFault({ node, content, end }: { node?: unknown; content?: unknown; end?: unknown }): string | null {
+  if (!text(node)) return 'has no text node';
+  if (content === undefined) return end === 'commit' || end === 'cancel' ? null : 'has no text content or end';
+  if (end !== undefined) return 'has both text content and an end';
+  if (!isObject(content)) return 'has text content that is not an object';
+  const { runs, selection, style, holder } = content as { runs?: unknown; selection?: unknown; style?: unknown; holder?: unknown };
+  if (!Array.isArray(runs) || !runs.every((r) => isObject(r) && text((r as { text?: unknown }).text))) return 'has text runs without text';
+  if (!isTextRange(selection)) return 'has an invalid text selection';
+  if (style !== undefined && !isObject(style)) return 'has a text style that is not an object';
+  return holder === undefined || typeof holder === 'boolean' ? null : 'has a holder that is not true or false';
+}
+
+function isTextRange(v: unknown): boolean {
+  if (!isObject(v)) return false;
+  const { start, end, backward } = v as { start?: unknown; end?: unknown; backward?: unknown };
+  return Number.isInteger(start) && Number.isInteger(end) && (start as number) >= 0 && (end as number) >= (start as number)
+    && (backward === undefined || typeof backward === 'boolean');
 }
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;

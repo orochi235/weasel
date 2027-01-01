@@ -13,6 +13,8 @@ export type {
   TextEditScreenPose,
   TextEditClipRect,
   TextEditCommit,
+  TextEditContent,
+  TextEditEnd,
   TextEditDraft,
   TextEditSelection,
   StartEditOptions,

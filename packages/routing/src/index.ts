@@ -308,3 +308,7 @@ export type { MenuAccess } from './menus/compoundRows';
 
 export { takeSurfaceKeys } from './interactions/dispatcher/dispatchCore';
 export { beginSurfaceReplay } from './interactions/dispatcher/surface/surfaceReplay';
+export { observeSurfaceText, registerSurfaceTextEditor, surfaceTextEditor } from './interactions/dispatcher/surface/surfaceText';
+export type {
+  OpenSurfaceText, SurfaceTextContent, SurfaceTextEditor, SurfaceTextEditorHandle, SurfaceTextEnd, SurfaceTextEntry,
+} from './interactions/dispatcher/surface/surfaceText';
