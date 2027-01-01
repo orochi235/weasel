@@ -21,7 +21,7 @@ describe('inertOutside', () => {
   });
 
   it('updates overlay stacking when a sibling moves across the modal', async () => {
-    const root = document.createElement('div');
+    const root = document.body.appendChild(document.createElement('div'));
     const keep = root.appendChild(document.createElement('div'));
     const overlay = document.createElement('div');
     overlay.setAttribute('data-weasel-overlay', '');
@@ -33,6 +33,7 @@ describe('inertOutside', () => {
       await waitFor(() => expect(overlay).not.toHaveAttribute('inert'));
     } finally {
       release();
+      root.remove();
     }
   });
 
@@ -51,7 +52,7 @@ describe('inertOutside', () => {
   });
 
   it('leaves live an overlay already after the kept one, as one opened in the same render', () => {
-    const root = document.createElement('div');
+    const root = document.body.appendChild(document.createElement('div'));
     const [lower, upper] = [0, 1].map(() => {
       const el = document.createElement('div');
       el.setAttribute('data-weasel-overlay', '');
@@ -64,6 +65,7 @@ describe('inertOutside', () => {
     expect(lower.hasAttribute('inert')).toBe(true);
     releaseUpper();
     releaseLower();
+    root.remove();
   });
 
   it('frees an element moved out of the root while it holds', async () => {
