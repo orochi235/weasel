@@ -7,7 +7,8 @@ import {
   Text,
   type QueuedToast,
 } from 'react-aria-components';
-import { useAssignedPortalContainer, useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
+import { ReactAriaPortalProvider, useAssignedPortalContainer, useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
+import { useToastModalHost } from '../../overlays/toastModalHost';
 import { useAppearance } from '../appearance';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { defaultToastQueue, racQueueOf, holdRegion, type ToastContent, type ToastQueue } from './queue';
@@ -77,7 +78,8 @@ function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queu
  * the other overlays do, so it draws in that root's theme, and sits fixed in a
  * corner of the viewport. Where the browser has the popover API it is shown in
  * the top layer, so an ancestor with a `transform`, `filter`, or `will-change`
- * cannot become its containing block and pull it off that corner.
+ * cannot become its containing block and pull it off that corner. An active modal that would make the toast inert
+ * hosts the region while it is open.
  * Given a container, by `portalContainer` or an `OverlayPortalProvider`, the
  * stack renders inside it, absolutely positioned in the container's corner, so
  * the container must be a containing block.
@@ -86,9 +88,10 @@ export function ToastRegion(props: ToastRegionProps) {
   const { queue = defaultToastQueue, placement = 'bottom-right', refusals = true, className, portalContainer } = props;
   const assigned = useAssignedPortalContainer(portalContainer);
   const { anchor, body, container, provide, ready } = useOverlayPortal(portalContainer);
+  const modalHost = useToastModalHost(assigned === undefined ? container ?? body : undefined);
   const settings = useKitSettings();
   const portalDocument = ready
-    ? container?.ownerDocument ?? (assigned === null ? body?.ownerDocument : globalThis.document)
+    ? modalHost?.ownerDocument ?? container?.ownerDocument ?? (assigned === null ? body?.ownerDocument : globalThis.document)
     : undefined;
   const regionState = useRef({ settings, portalDocument });
   useLayoutEffect(() => { regionState.current = { settings, portalDocument }; });
@@ -123,7 +126,7 @@ export function ToastRegion(props: ToastRegionProps) {
   return (
     <>
       {anchor}
-      {ready && provide(region)}
+      {ready && (modalHost ? <ReactAriaPortalProvider container={modalHost}>{region}</ReactAriaPortalProvider> : provide(region))}
     </>
   );
 }

@@ -1,6 +1,8 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { useState } from 'react';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
 import { ToastRegion, type ToastRegionProps, createToastQueue } from '@weasel-js/ui/components/Toast';
@@ -148,5 +150,78 @@ test('with no container, a transformed themed root in a scrolled page leaves the
     expect(view.clientHeight - toast.bottom).toBeCloseTo(16, 0);
   } finally {
     window.scrollTo(0, 0);
+  }
+});
+
+
+test('a viewport toast that arrives during a native modal takes focus and clicks inside it', async () => {
+  const queue = createToastQueue();
+  const retry = vi.fn();
+  renderWithIcons(<><dialog data-testid="native"><button type="button">Close modal</button></dialog><ToastRegion queue={queue} /></>);
+  const dialog = screen.getByTestId('native') as HTMLDialogElement;
+  act(() => dialog.showModal());
+  act(() => queue.add('danger', 'Export failed', { ttlMs: null, action: { label: 'Retry', onPress: retry } }));
+  await expect.poll(() => dialog.contains(screen.getByText('Export failed'))).toBe(true);
+  const button = screen.getByRole('button', { name: 'Retry' });
+  button.focus();
+  expect(button).toHaveFocus();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  expect(retry).toHaveBeenCalledTimes(1);
+  act(() => dialog.close());
+});
+
+test('a visible toast follows stacked native modals in open order and returns when they close', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(
+    <>
+      <dialog data-testid="upper"><button type="button">Upper</button></dialog>
+      <dialog data-testid="lower"><button type="button">Lower</button></dialog>
+      <ToastRegion queue={queue} />
+    </>,
+  );
+  const upper = screen.getByTestId('upper') as HTMLDialogElement;
+  const lower = screen.getByTestId('lower') as HTMLDialogElement;
+  act(() => queue.add('info', 'Still running', { id: 'running', ttlMs: null }));
+  const toast = () => screen.getByText('Still running');
+  const initialHost = toast().closest('[role="region"]')?.parentElement;
+  act(() => lower.showModal());
+  await expect.poll(() => lower.contains(toast())).toBe(true);
+  act(() => upper.showModal());
+  await expect.poll(() => upper.contains(toast())).toBe(true);
+  act(() => upper.close());
+  await expect.poll(() => lower.contains(toast())).toBe(true);
+  act(() => lower.close());
+  await expect.poll(() => toast().closest('[role="region"]')?.parentElement).toBe(initialHost);
+  await page.getByRole('button', { name: /dismiss/i }).click();
+  expect(screen.queryByText('Still running')).toBeNull();
+});
+
+test.each([false, true])('keeps a toast action usable over a kit dialog, contained: %s', async (contained) => {
+  const queue = createToastQueue();
+  const retry = vi.fn();
+  const host = document.createElement('div');
+  host.dataset.wzlPortalHost = '';
+  host.style.cssText = 'position: relative; width: 320px; height: 280px;';
+  document.body.append(host);
+  try {
+    renderWithIcons(
+      <>
+        <OverlayPortalProvider container={host} contained={contained}>
+          <Dialog open title="Modal">Work in progress</Dialog>
+        </OverlayPortalProvider>
+        <ToastRegion queue={queue} />
+      </>,
+      { container: host },
+    );
+    act(() => queue.add('danger', 'Export failed', { ttlMs: null, action: { label: 'Retry', onPress: retry } }));
+    const button = await screen.findByRole('button', { name: 'Retry' });
+    if (contained) expect(button.closest('[data-contained]')).not.toBeNull();
+    button.focus();
+    expect(button).toHaveFocus();
+    await page.getByRole('button', { name: 'Retry' }).click();
+    expect(retry).toHaveBeenCalledTimes(1);
+  } finally {
+    cleanup();
+    host.remove();
   }
 });

@@ -12942,3 +12942,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D139, D156, D149): A curved
   tab list uses horizontal layout and keyboard navigation for the whole tab set, even when the curve starts inside
   it. Straight tabs follow the page's writing mode for the panel edge, markers, bevel, and keyboard navigation.
+
+## Viewport toasts over modals (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2669, ui.components.tabs-toast-switch D150): An unassigned viewport
+  toast region joins the active native modal or the contained modal that holds its usual host. An explicit portal
+  container or provider takes precedence. The queue retains its toasts and dismiss timers as the region moves.
