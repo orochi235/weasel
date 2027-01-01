@@ -3,8 +3,10 @@
  "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
  "files": [
   "packages/routing/src/interactions/dispatcher/channels/carry.ts",
+  "packages/routing/src/interactions/dispatcher/channels/cmdKeyup.ts",
   "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts",
   "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts",
+  "packages/routing/src/interactions/dispatcher/channels/heldMoves.ts",
   "packages/routing/src/interactions/dispatcher/channels/holdClock.ts",
   "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
   "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts",
@@ -174,6 +176,78 @@
    "at": "2026-12-27T10:38:47.560Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.8309407,
+   "minutes": 4.2828333333333335,
+   "at": "2026-12-30T00:39:43.558Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6606261,
+   "minutes": 3.5303666666666667,
+   "at": "2026-12-30T00:43:20.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5433999,
+   "minutes": 2.61515,
+   "at": "2026-12-30T00:46:09.520Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5341823,
+   "minutes": 2.8924166666666666,
+   "at": "2026-12-30T00:49:11.834Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5736274,
+   "minutes": 2.82095,
+   "at": "2026-12-30T00:52:16.682Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6441308,
+   "minutes": 3.3076333333333334,
+   "at": "2026-12-30T00:55:41.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1378,13 +1452,15 @@
    "sightings": [
     6,
     11,
-    13
+    13,
+    18
    ],
    "sources": {
     "codex": [
      6,
      11,
-     13
+     13,
+     18
     ]
    },
    "carried": {
@@ -2510,6 +2586,503 @@
      14
     ]
    }
+  },
+  {
+   "id": "D96",
+   "claim": "A drop can suppress the browser default even though no binding accepted it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:121 (onDrop)",
+   "severity": "medium",
+   "scenario": "A drop reaches a canvas whose client-to-world conversion returns null at the release point, with no accepted dragover. resolveDrag returns null. The handler prevents the default before checking for null, so an unmappable point consumes the browser default while a mapped point with no matching binding leaves it alone.",
+   "size": "line",
+   "cause": "null route check follows preventDefault",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+   ]
+  },
+  {
+   "id": "D97",
+   "claim": "A held pointer can cross into another view without sending the old view its hover-off",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:260 (reportMove)",
+   "severity": "medium",
+   "scenario": "A hover-only dispatcher routes a split canvas while its pointer dispatcher handles a press. Hover in view A, press there, then move into B, which has no binding for held hover moves. The hover-only listener routes to B, but reportMove calls unheard and skips the crossing check. A's tooltip can remain up until the release or another hover. HoverSpec explicitly allows a leave into another view while a button is held.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "function",
+   "cause": "suppression of hover moves also suppresses view exits",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "An in-flight cursor cannot appear on a press before the first pointer move",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:195 (hoverPainting.changed)",
+   "severity": "low",
+   "scenario": "Start a press-bound ongoing action with an active cursor on a pen's first contact, or click a canvas newly displayed beneath a stationary mouse. The dispatcher reports the new handle, but changed returns because the channel has no hover point. The canvas keeps its idle cursor until a move arrives even for a CSS cursor that needs no position.",
+   "size": "function",
+   "cause": "active CSS cursor publication depends on a hover sample",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "An app shortcut can leave a canvas's cascade keymap open after its next keystroke",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:143 (keeps)",
+   "severity": "medium",
+   "scenario": "A canvas in a child action scope holds the keys and has a tapped cascade keymap. An app-wide keyboard-first dispatcher with yieldKeys binds an ordinary letter absent from the keymap. The keymap prediction answers false because the letter goes on to outside bindings. The app shortcut then prevents the event before the canvas considers it, so the canvas never closes the tapped level on that letter as cascade requires.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "design",
+   "cause": "yield prediction ignores the state change of a cascade",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A painted cursor stays at its previous point when the next move has no canvas-local position",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:164 (hoverPainting.place)",
+   "severity": "low",
+   "scenario": "A canvas uses a painted tool cursor and a clientToLocal mapping that returns null outside the portion of the host it can project. Move from a mappable point to an unmappable point while still over the element. The active painted cursor gets no new position and keeps drawing at the preceding point, even though the same null position would draw nothing through the lazy pointer reader.",
+   "size": "line",
+   "cause": "a failed position conversion retains an old concrete coordinate",
+   "confidence": "sure",
+   "recurs": "D85",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A drop that every action passes can still be marked taken",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:121 (onDrop)",
+   "severity": "medium",
+   "scenario": "On a shared drag target, another DOM listener accepts dragover and the weasel channel has no accepted dragover of its own. A weasel action qualifies when the materialized data arrives but its immediate invoker returns 'pass'. If the dispatch walk exhausts its candidates, onDrop still prevents the default and marks the event taken before dispatch, preventing an outer weasel surface from handling the declined drop.",
+   "size": "function",
+   "cause": "predicted winner is treated as a handled dispatch",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.nested.test.tsx"
+   ]
+  },
+  {
+   "id": "D102",
+   "claim": "Removing a hovered child can leave drop-over state stuck on its former parent",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:104 (onDragLeave)",
+   "severity": "medium",
+   "scenario": "An OS drag enters a canvas host and moves onto a child. The host receives the child's enter and still has positive depth after the transition. A render removes that child while the drag is over it, so a leave from that old target cannot bubble through the host. If the browser then targets the host or another child and the drag subsequently leaves the host, the final leave can leave depth positive. The class and preview stay up even though the drag is outside.",
+   "size": "function",
+   "cause": "drag nesting count assumes every entered target bubbles a matching leave",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Hover stays active on its target when a move stops mapping to a point within the same view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:81 (hover)",
+   "severity": "medium",
+   "scenario": "A move over a valid world point shows UI through a hover binding. The next move is still inside the element and resolves to the same view, but its client-to-world mapper returns null outside the view's interactive region. The move returns without sending hover-off, so the UI stays at the last valid point until the pointer leaves or crosses a view.",
+   "size": "function",
+   "cause": "unmapped moves leave the previous hover outstanding",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "After a click, hover reports the pre-click target as the next move's origin",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:95 (released)",
+   "severity": "low",
+   "scenario": "Hover the background and click without moving. A click binding inserts a shape at the release point. The next hover reports the old background in `from`, although the release point is now over the inserted shape. The same-coordinate shortcut skips the release hit test even though the click action has already run.",
+   "size": "line",
+   "cause": "release cache checks coordinates without accounting for scene changes",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.test.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ]
+  },
+  {
+   "id": "D105",
+   "claim": "A deferred keyboard peer can take a key owned by a focused control",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:114 (take)",
+   "severity": "medium",
+   "scenario": "A capture-mode dispatcher holding the keys has a page-mode peer on the same surface and declines a shortcut. A target keydown listener switches the dialog containing the event target to modal mode before document bubble without canceling the event. The page peer's normal listener rejects the event because its target is now inside a modal outside the surface. The deferred offer skips that check and can still run a binding.",
+   "size": "function",
+   "cause": "peer offers bypass keyboard ownership checks",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "The idle click cursor can advertise a binding that resolved-only presses cannot reach",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:114 (idleCursor)",
+   "severity": "low",
+   "scenario": "A dispatcher uses the documented `presses: 'resolved'` option and has a click binding with a crosshair cursor at a point where no drag or ongoing press binding resolves. Hover shows the crosshair, but pointer input opens no session there and never synthesizes the click needed by the advertised action.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "click prediction omits the press-admission rule",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Clearing one hover channel's cursor override can erase the cursor another channel set",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:55 (cursorOverride)",
+   "severity": "low",
+   "scenario": "Two dispatchers on one surface use the same cursor sink. Both predict and write an override, with the second writing last. Detaching the first dispatcher while the pointer rests clears the sink because the first remembers that it wrote there. The second channel's still-live override disappears until its next refresh.",
+   "size": "design",
+   "cause": "override bookkeeping tracks the sink but has no write ownership",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "A child that claims a context menu event can still get the dispatcher's menu as well",
+   "where": "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:22 (onContextMenu)",
+   "severity": "low",
+   "scenario": "A child of a dispatcher surface handles its native contextmenu event by calling preventDefault and opening a custom menu. The event bubbles to the dispatcher, which only checks the kit's event marker and dispatches a matching contextmenu action too. A single right-click can open two menus.",
+   "size": "line",
+   "cause": "preexisting DOM cancellation is ignored",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "An inner surface's provisional drop match claims the drop, so an outer binding that would accept the actual file never gets it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:115 (onDrop)",
+   "severity": "medium",
+   "scenario": "Drag a file whose MIME the browser withholds over nested surfaces. The inner surface provisionally matches its image-only binding. At drop the browser reveals a PDF, which fails the inner binding and matches the outer PDF binding. The inner surface marks the event taken before checking the materialized items, so the outer surface skips the PDF. Canceling the browser default is still needed to prevent navigation, while the dispatcher claim should let the outer surface try.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.nested.test.tsx"
+   ],
+   "size": "function",
+   "cause": "provisional acceptance claims the final event",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "A later capture listener can take a key while an earlier page peer is still waiting for its deferred turn",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts:50 (offer)",
+   "severity": "medium",
+   "scenario": "Three dispatchers share a canvas. Its first capture listener holds the keys and declines a shortcut. The next peer is in page mode and binds the shortcut, so the offer waits for document bubble. A third peer has its own capture listener and an `over` binding for that shortcut. With the pointer over the canvas, its listener still dispatches during window capture and prevents the event before the page peer can hear it. The page peer's wait is supposed to hold back peers after it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.test.ts"
+   ],
+   "size": "design",
+   "cause": "a pending peer offer does not gate independent listeners",
+   "confidence": "sure",
+   "recurs": "D64",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Closing the previous hover view can send the next hover to the wrong route",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:45 (settle)",
+   "severity": "low",
+   "scenario": "The pointer last hovered a child view, that view closes, and the next move routes to a different live view. Restoring the closed route calls dispatcher cleanup synchronously. If a cancellation callback routes input to another view, the failed restore returns before the finally block, so factsAt and dispatch use the callback's route instead of the live view under the pointer.",
+   "size": "function",
+   "cause": "failed restore bypasses route cleanup",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "A pointer leaving the canvas can leave a hover-off behind it unreported",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:281 (leave)",
+   "severity": "low",
+   "scenario": "A mouse last hovered view A. A second pointer still over view B holds a button, and B has no held-move binding. The mouse leaves while the second pointer remains. The fallback changes lastPointer and routes to B, but reportMove calls only reports.unheard(), leaving A's hover-off pending until a later heard move, release or surface exit.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "function",
+   "cause": "pointer fallback gates view-crossing settlement on move interest",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Canceling a held pointer on blur can leave it as the current hover",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:331 (blurred)",
+   "severity": "low",
+   "scenario": "Move a touch contact on the canvas, then switch windows during the press. The blur listener cancels the session, but pointer only calls hover.canceled for the pointercancel reason. blurred only changes modifiers. The canceled contact stays in over, so its position can keep the painted cursor alive or be restored as the current hover when a later pointer leaves.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "blur-driven cancellation leaves hover contact bookkeeping intact",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "A long-press can fire in a view selected by its state subscriber",
+   "where": "packages/routing/src/interactions/dispatcher/channels/holdClock.ts:36 (setTimer)",
+   "severity": "low",
+   "scenario": "Arm a touch hold in view A with a LongPressStore. A store subscriber reacts to the pending press clearing by synchronously dispatching an input on the same surface at view B, for example a contextmenu event. The timer restores A before invoking the recognizer, but the recognizer publishes the cleared store state before dispatching the long-press. The subscriber leaves the core routed to B, so B receives the long-press with A's press coordinates.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/gestures/src/recognizer/longPressHold.ts"
+   ],
+   "size": "design",
+   "cause": "the view is restored before a synchronous notification that can change it",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "A captured drag keeps reporting the outer surface's held hovers while the pointer is over a nested surface",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:298 (hoverCursorInput.moved)",
+   "severity": "medium",
+   "scenario": "Start a drag on a parent dispatcher that also binds a held hover, then drag over a child dispatcher inside the parent's bounds. Capture retargets the moves to the parent. The hover channel checks only the parent's box and keeps reporting held hovers there. The default hover channel treats a nested dispatcher as having left the parent, and the release path already applies that rule using the physical hit. The drag should retain capture while the parent hover leaves.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+    "packages/routing/src/interactions/dispatcher/pointerHit.ts"
+   ],
+   "size": "function",
+   "cause": "captured hover moves use box containment instead of the physical hit",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A carry canceled from within its destination action's start can leave that ongoing action in flight",
+   "where": "packages/routing/src/interactions/dispatcher/channels/carry.ts:45 (receive)",
+   "severity": "medium",
+   "scenario": "A source retains its startCarry handle. A destination's ongoing action calls carry.cancel() from start and returns a handle with onEnd. Cancellation synchronously reenters receive('leave'), removes the pin and dispatches before startGesture has installed the ongoing handle. The outer dispatch then installs the handle. The source has already ended and sends no further input, so the destination never gets its cancellation.",
+   "size": "function",
+   "cause": "terminal carry input can overtake handle installation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "A capture-phase keyboard holder forwards a key to window-bubble peers too early, before the event reaches their phase",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:113 (take)",
+   "severity": "medium",
+   "scenario": "Two dispatchers share a surface. Its keyboard: 'first' holder declines a letter, and a peer using keyboard: true binds that letter. The focused widget has a handler that prevents the letter's default. The holder offers the event on window capture and the peer runs immediately, before the widget gets its turn. With its declared window-bubble timing, the peer should have seen the already-prevented event and skipped the action.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+   ],
+   "size": "design",
+   "cause": "peer forwarding preserves only document-bubble timing",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -3021,7 +3594,7 @@
    }
   ]
  },
- "reviewAt": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+ "reviewAt": "013260ca2a5d528d22cd3283067604e0efc74971",
  "drifts": [
   {
    "after": 0,
@@ -3043,6 +3616,13 @@
    "kept": 0.937,
    "gained": 2,
    "lost": 2
+  },
+  {
+   "after": 14,
+   "from": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "to": "013260ca2a5d528d22cd3283067604e0efc74971",
+   "kept": 0.957,
+   "gained": 2
   }
  ],
  "lines": 1025,
@@ -3052,6 +3632,13 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "changed": true
+  },
+  {
+   "run": 2398,
+   "after": 14,
+   "from": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+   "to": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
    "changed": true
   }
  ],
@@ -3064,6 +3651,33 @@
    "from": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
    "to": "17680a465421069f957a5bd749a6cff835ca4507",
    "changed": true
+  },
+  {
+   "id": "D82",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "to": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "changed": false
+  },
+  {
+   "id": "D83",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "to": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "changed": false
+  },
+  {
+   "id": "D84",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "to": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "changed": false
   }
  ],
  "firstArea": "routing.interactions.dispatcher.channels_1"

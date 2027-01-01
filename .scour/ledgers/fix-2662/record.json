@@ -1,0 +1,485 @@
+{
+ "run": 2662,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels.hover-keyboard",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96c2be1334540e3d3b56c10f4a5c2325d96aabc1",
+     "defects": [
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts",
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+        "packages/routing/src/interactions/dispatcher/pointerHit.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.nested.test.tsx"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.nested.test.tsx"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/gestures/src/recognizer/longPressHold.ts"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/carry.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Shared cursor ownership (scour) | fixed 781357aebb. The sink retains one entry per active owner and scans the remaining entries when the newest owner withdraws.",
+       "sha": "781357aebb"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Click cursor on a resolved-only surface (scour) | fixed c90b5ee2e1",
+       "sha": "c90b5ee2e1"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Painted cursor at an unmappable point (scour) | fixed ae778aa891",
+       "sha": "ae778aa891"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Active cursor before the first move (scour) | fixed fd498459fe",
+       "sha": "fd498459fe"
+      },
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] Captured hover over a nested surface (scour) | fixed 075c71288b. Captured moves inside the canvas box hit-test when a held hover is heard or an exit is owed.",
+       "sha": "075c71288b"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] Capture-to-bubble keyboard forwarding (scour) | fixed c2663c144c. Forwarding sorts multiple peers by listener phase and can install a temporary window listener.",
+       "sha": "c2663c144c"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Held hover exit across views (scour) | fixed 24cb872960. An unheard move with a prior hover resolves the current view to compare route identity.",
+       "sha": "24cb872960"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Hover exit when another pointer takes over (scour) | fixed 24cb872960. The fallback move uses the same route comparison.",
+       "sha": "24cb872960"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Route restoration after closed-view cleanup (scour) | fixed f26c369ab3",
+       "sha": "f26c369ab3"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Hover exit when world mapping fails (scour) | fixed 8f5f2c9c77",
+       "sha": "8f5f2c9c77"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Drop preview after child removal (scour) | fixed ad19d1cca7",
+       "sha": "ad19d1cca7"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Provisionally accepted drop blocked from outer surface (scour) | fixed 0f94164125",
+       "sha": "0f94164125"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Browser default suppressed on an unmappable drop (scour) | fixed 0f94164125",
+       "sha": "0f94164125"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Drop claimed after every action passes (scour) | fixed 0f94164125",
+       "sha": "0f94164125"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] Hold subscriber reroutes long-press (scour) | fixed cc900f9b2a",
+       "sha": "cc900f9b2a"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] Touch hover survives blur (scour) | fixed e00d64e1d9",
+       "sha": "e00d64e1d9"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Deferred key bypasses focus ownership (scour) | fixed c2663c144c",
+       "sha": "c2663c144c"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] App shortcut leaves a cascading keymap open (scour) | fixed a579cbf6de. The key offer retains a short-lived callback for each cascading canvas keymap until dispatch settles.",
+       "sha": "a579cbf6de"
+      },
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "[D116] Carry canceled during destination start (scour) | fixed 2a62ca004d. A continuing start retains one temporary record. Only a reentrant terminal input traverses the active starts.",
+       "sha": "2a62ca004d"
+      },
+      {
+       "id": "D108",
+       "verdict": "question",
+       "line": "[D108] Child-owned context menu (scour) | question (native menu and release ordering). The native channel ignores prior cancellation, and a secondary release can open the dispatcher menu before the browser delivers the child's `contextmenu` event. The release and pending-hold paths still need a shared ownership rule.",
+       "sha": null
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2662-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5136,
+       "total": 5136
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.176710581481482,
+     "minutes": 24.72202592592593
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.routes",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96c2be1334540e3d3b56c10f4a5c2325d96aabc1",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/predict.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/routeInput.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/predict.ts",
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/click.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/click.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+        "packages/routing/src/keymaps/keymapStack.ts",
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/pointerRecognizer.ts",
+        "packages/gestures/src/ui/inputEvent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Standalone shortcut reserved for a missing held twin (scour) | fixed 5ac84d1cbc",
+       "sha": "5ac84d1cbc"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Exclusive-claim warning after mode rejection (scour) | fixed ceaaab51fe",
+       "sha": "ceaaab51fe"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Exclusive-claim warning across keymap passes (scour) | fixed ceaaab51fe",
+       "sha": "ceaaab51fe"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Throwing binding parameter callback aborts routing (scour) | fixed 912c7a2b65",
+       "sha": "912c7a2b65"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Fall-through uses dependencies the gate never saw (scour) | fixed e60065231b",
+       "sha": "e60065231b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Carry gates run at the wrong stage (scour) | fixed 46d8942990",
+       "sha": "46d8942990"
+      },
+      {
+       "id": "D35",
+       "verdict": "question",
+       "line": "[D35] Two-finger tap loses its keymap (scour) | question (recognizer-owned settlement). The opening multitouch event still spends the tapped level before the tap. Settlement needs to observe hand completion even when the dispatcher consumes the terminal event before routing.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Single click leaves a tapped keymap open (scour) | question (double-click expiry). The deferred close still has no deadline tied to the recognizer's double-click window and the specific keymap opening.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] Targeted double-click loses its keymap (scour) | question (second-click target). The first-click probe still uses the first press's target. The deferred close needs to let the recognizer resolve the second press against its own target.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Uninstalled keymap remains open (scour) | fixed 561eec0c62. The uninstall and same-ID replacement behavior is recorded in `docs/unruled.md`.",
+       "sha": "561eec0c62"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Click binding swallows a recognized drag (scour) | fixed 739f59be2e. A resolved-only surface probes the open keymap when no eager action or drag resolves. The eager-press rule is recorded in `docs/unruled.md`.",
+       "sha": "739f59be2e"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2662-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5136,
+       "total": 5136
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9165097185185187,
+     "minutes": 10.409274074074075
+    }
+   ]
+  }
+ ],
+ "commit": "96c2be1334540e3d3b56c10f4a5c2325d96aabc1",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T15:18:34.948Z"
+}
