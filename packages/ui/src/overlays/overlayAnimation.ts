@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { after } from '@weasel-js/registry';
 
 /**
  * Entry and exit states for an overlay drawn by ui itself rather than by a React Aria component, with the same
@@ -67,18 +68,53 @@ function useAnimationEnd(
       onEnd();
       return;
     }
-    let canceled = false;
-    void Promise.allSettled(animations.map((a) => a.finished)).then(() => {
-      if (!canceled) flushSync(onEnd);
-    });
-    return () => {
-      canceled = true;
-    };
+    return waitForAnimations(animations, onEnd);
   }, [ref, active, onEnd, prior]);
 }
 
 /** Whether `animation` will finish by itself: running, and not repeating forever, as a spinner's does. */
 const ends = (animation: Animation): boolean =>
-  animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime ?? 0));
+  animation.playState === 'running' && animation.playbackRate !== 0 && Number.isFinite(endTime(animation));
 
 const endingAnimations = (el: HTMLElement | null): WeakSet<Animation> => new WeakSet(animationsOf(el).filter(ends));
+
+const endTime = (animation: Animation): number => Number(animation.effect?.getComputedTiming().endTime ?? 0);
+
+function waitForAnimations(animations: Animation[], onEnd: () => void): () => void {
+  const pending = new Set(animations);
+  let canceled = false;
+  let cancelTimer: (() => void) | undefined;
+  const finish = () => {
+    if (canceled) return;
+    canceled = true;
+    cancelTimer?.();
+    flushSync(onEnd);
+  };
+  const schedule = () => {
+    let remaining = 0;
+    for (const animation of pending) {
+      if (!ends(animation)) {
+        pending.delete(animation);
+        continue;
+      }
+      const rate = animation.playbackRate ?? 1;
+      const current = Number(animation.currentTime ?? (rate < 0 ? endTime(animation) : 0));
+      remaining = Math.max(remaining, (rate < 0 ? current : endTime(animation) - current) / Math.abs(rate));
+    }
+    if (pending.size === 0) finish();
+    else cancelTimer = after(Math.max(16, remaining), schedule);
+  };
+  for (const animation of animations) {
+    const settled = () => {
+      pending.delete(animation);
+      if (pending.size === 0) finish();
+    };
+    void animation.finished.then(settled, settled);
+  }
+  schedule();
+  return () => {
+    canceled = true;
+    cancelTimer?.();
+    pending.clear();
+  };
+}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { useEnterAnimation, useExitAnimation } from './overlayAnimation';
 
@@ -30,6 +30,7 @@ afterEach(() => {
   cleanup();
   delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function Exiting({ open }: { open: boolean }) {
@@ -118,4 +119,16 @@ it('does not wait for a highlight already running before placement', () => {
   const view = render(<Entering ready={false} />);
   view.rerender(<Entering ready />);
   expect(view.getByTestId('overlay')).not.toHaveAttribute('data-entering');
+});
+
+it('releases an exit animation paused after closing starts', () => {
+  vi.useFakeTimers();
+  const exit = new FakeTransition(200);
+  animate((el) => el.hasAttribute('data-exiting') ? [exit] : []);
+  const view = render(<Exiting open />);
+  view.rerender(<Exiting open={false} />);
+  expect(view.getByTestId('overlay')).toHaveAttribute('data-exiting');
+  exit.playState = 'paused';
+  act(() => vi.advanceTimersByTime(200));
+  expect(view.getByTestId('overlay')).not.toHaveAttribute('data-exiting');
 });
