@@ -106,7 +106,7 @@ function fromControl(e: MouseEvent, wrapper: Element): boolean {
 export function foldTitle(title: ReactNode, fold: Fold): ReactNode {
   if (!fold.titleFolds) return title;
   const onClick = (e: ReactMouseEvent<HTMLSpanElement>): void => {
-    if (!fromControl(e.nativeEvent, e.currentTarget)) fold.toggle();
+    if (e.currentTarget.contains(e.target as Node) && !fromControl(e.nativeEvent, e.currentTarget)) fold.toggle();
   };
   return createElement('span', fold.quiet ? { className: s.foldTitle, onClick } : undefined, title);
 }

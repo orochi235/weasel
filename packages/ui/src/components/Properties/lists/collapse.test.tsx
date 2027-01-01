@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -66,4 +67,11 @@ it('keeps custom title content mounted while folding and unfolding', () => {
   expect(screen.getByRole('textbox', { name: 'Name' })).toBe(field);
   fireEvent.click(screen.getByRole('button'));
   expect(field).toHaveValue('New name');
+});
+
+it('leaves the section open on clicks in a portal owned by its title', () => {
+  render(<Subpanel title={<span>Look {createPortal(<span>Popover</span>, document.body)}</span>}
+    collapsible twisty="folded"><p>rows</p></Subpanel>);
+  fireEvent.click(screen.getByText('Popover'));
+  expect(screen.getByText('rows')).toBeVisible();
 });
