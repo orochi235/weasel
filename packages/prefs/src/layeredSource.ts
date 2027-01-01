@@ -55,14 +55,15 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
   const { layers, writes: chosen } = storeLayersOf(given);
   // A store with no layer to write to when it opened writes to the first given storage, from then on.
   let writes = chosen;
+  let storedWrites = chosen;
   const nowhere = new Set([...leaves].filter(([, leaf]) => !layers.some(({ name }) => mayHold(leaf, name))).map(([path]) => path));
   for (const path of nowhere) {
     console.warn(`[prefs] "${path}" may be held only in layers the store does not have (${leaves.get(path)!.layers!.join(', ')}), so it reads as its schema starts it`);
   }
   const isPlain = layers.length === 1 && !layers[0]!.readOnly && nowhere.size === 0;
   const stored = [...layers];
-  const join = (each: readonly StoreLayer[]) => (isPlain ? undefined : joinLayers(each, () => writes, (layer, record) => mayHold(leaves.get(record), layer)));
-  const [joined, joinedStored] = [join(layers), join(stored)];
+  const join = (each: readonly StoreLayer[], target: () => number) => (isPlain ? undefined : joinLayers(each, target, (layer, record) => mayHold(leaves.get(record), layer)));
+  const [joined, joinedStored] = [join(layers, () => writes), join(stored, () => storedWrites)];
   let isHeld = false;
   const replacing = createEmitter<[index: number]>();
   /** The last notice of each layer's cache that was heard, by its number. */
@@ -73,8 +74,11 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
   };
   const put = (index: number, layer: StoreLayer, writesTo: number): void => {
     stored[index] = layer;
-    writes = writesTo;
-    if (!isHeld) read(index, layer);
+    storedWrites = writesTo;
+    if (!isHeld) {
+      writes = writesTo;
+      read(index, layer);
+    }
   };
   return {
     layers,
@@ -109,9 +113,9 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
     isAwaited: () => (layers.length === 1 && !layers[0]!.cache.notices ? undefined
       : layers.some(({ cache: { notices } }, index) => notices !== undefined && notices.raised > Math.max(notices.told, heard[index] ?? 0))),
     replace: (index, { cache, readOnly, isEmpty, source, stop }) => {
-      const [was, wroteTo] = [stored[index]!, writes];
+      const [was, wroteTo] = [stored[index]!, storedWrites];
       const next = { ...was, cache, readOnly, isEmpty, source, stop };
-      put(index, next, writes < 0 && canWriteTo(next) ? index : writes);
+      put(index, next, storedWrites < 0 && canWriteTo(next) ? index : storedWrites);
       return () => put(index, was, wroteTo);
     },
     hold: () => {
@@ -121,6 +125,7 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
     release: () => {
       if (!isHeld) return;
       isHeld = false;
+      writes = storedWrites;
       stored.forEach((layer, index) => read(index, layer));
     },
     isHeld: () => isHeld,

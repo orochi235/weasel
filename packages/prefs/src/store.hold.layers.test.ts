@@ -150,3 +150,12 @@ describe('holding values in a store of several layers', () => {
     expect([store.get('n'), store.get('m')]).toEqual([0, 0]);
   });
 });
+
+it('keeps the default write destination held until release', () => {
+  const store = openPrefsSync(SCHEMA, { layers: [{ name: 'project', values: {} }, { name: 'user', values: {} }] });
+  const release = store.hold({ n: 50 });
+  store.setLayer('project', { storage: testStorage().storage });
+  expect(store.writes).toBeUndefined();
+  release();
+  expect(store.writes).toBe('project');
+});
