@@ -5,10 +5,10 @@
 import { isPrefScope, type PrefLeaf, type PrefSelection } from '@weasel-js/prefs-schema';
 import { mapScopeValues, PREF_NO_MEMBER, prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
-import type { LayerCache } from './layers';
+import { mayHold, type LayerCache, type StoreLayer } from './layers';
 import type { LayerSnapshots } from './layeredSource';
 import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
-import { canPinEmpty, emptyMemberOf, leafRecordOf } from './leafRecord';
+import { emptyMemberOf, leafRecordOf } from './leafRecord';
 import type { PrefsMigration } from './migrated';
 import { ownHeldOf, type OwnHeld, ownWrites, type OwnWritesSource } from './ownWrites';
 import { readValue } from './readAt';
@@ -148,13 +148,11 @@ export function storeResets({ source, cache, current, version, migrations, write
     },
     setAuto: (path, leaf, next) => {
       const now = current();
-      if (now.auto.has(path) === next) return;
-      if (!next) {
-        const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : held);
-      }
-      else if (prefStartsAuto(leaf)) cache.delete(path);
-      else cache.set(path, autoRecord(version));
+      const unread = cache.unread?.() === true;
+      if (!unread && now.auto.has(path) === next) return;
+      const record = next ? (prefStartsAuto(leaf) ? undefined : autoRecord(version)) : writes.pinRecord(leaf, now.held.get(path));
+      if (unread) editAuto(source, cache, migrations, path, leaf, next, record, prefStartsAuto(leaf));
+      else cache.set(path, record);
     },
   };
 }
@@ -171,18 +169,28 @@ function snapshotWith(source: SnapshotSource, now: Snapshot, path: string, leaf:
   return { ...now, held, selectorsHeld: held, unset, auto, selection: resolveSelection(source, held), underAt: new Map() };
 }
 
+/** Replay an explicit Auto request over the migrated record the first read finds. */
+function editAuto(source: SnapshotSource, cache: LayerCache, migrations: readonly PrefsMigration[], path: string, leaf: PrefLeaf, next: boolean, record: unknown, startsAuto: boolean): void {
+  const edited = recordWrite(path, cache.get(path), 'auto', migrations, (was) => {
+    const { is } = leafRecordOf(source, leaf, was);
+    return next || is === 'auto' || (is === 'unset' && startsAuto) ? { record } : undefined;
+  });
+  cache.edit(path, edited.record, edited.edit);
+}
+
 /** What the edits of one layer among several are made over. */
 export interface LayerEditsSource extends OwnWritesSource {
   /** The layer's place in the store, 0 the nearest. */
   index: number;
+  layersNow: () => readonly StoreLayer[];
   snapshots: LayerSnapshots;
   layered: LayerQueries;
 }
 
 /** The edits of one layer among several. A reset gives nothing back for what it takes away, so what lies behind is read. */
-export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSource): LeafEdits {
+export function layerEdits({ index, layersNow, snapshots, layered, ...own }: LayerEditsSource): LeafEdits {
   const { source, cache, current, version, migrations } = own;
-  const { set, pin } = ownWrites(own);
+  const { set, pinRecord } = ownWrites(own);
 
   /** What a reset reaching `reach` leaves of `held`, which the layer holds for a leaf; nothing for `undefined`, where it
    *  reaches none of it. */
@@ -216,9 +224,12 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
     set,
     setAuto: (path, leaf, next) => {
       const now = snapshots.from(index);
-      if (now.auto.has(path) === next) return;
-      if (next) cache.set(path, autoRecord(version));
-      else pin(path, leaf, now.held.get(path));
+      const unread = cache.unread?.() === true;
+      const behindUnread = layersNow().some(({ name, cache: behind }, at) => at > index && mayHold(leaf, name) && behind.unread?.() === true);
+      if (!unread && !behindUnread && now.auto.has(path) === next) return;
+      const record = next ? autoRecord(version) : pinRecord(leaf, now.held.get(path));
+      if (unread) editAuto(source, cache, migrations, path, leaf, next, record, true);
+      else cache.set(path, record);
     },
     resets: recordAfter,
     areAtReset: (at, cascade) => {

@@ -80,6 +80,8 @@ export interface RecordCache {
 
 /** The parts of a cache only its opener uses. */
 export interface OwnedRecordCache extends RecordCache {
+  /** Whether the first read has yet to land, independently of write permissions. */
+  unread?(): boolean;
   /** Changes whenever a record held here does, by any writer or `seed`, and before any listener hears of it. No two
    *  caches holding records share one, so what was read from a cache is current while this is the same. */
   readonly revision: number;
@@ -230,6 +232,7 @@ function buildCache(
 
   const cache: OwnedRecordCache = {
     prefix,
+    unread: firstRead.unread,
     get revision() {
       return values.revision;
     },

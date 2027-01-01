@@ -77,7 +77,7 @@ export interface OwnWritesSource {
 export function ownWrites({ source, cache, current, version, migrations }: OwnWritesSource): {
   set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
   /** Pins the leaf at `held`, what it reads as while auto. */
-  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+  pinRecord: (leaf: PrefLeaf, held: unknown) => unknown;
 } {
   const { chainOf } = source;
   /** The record of `stored`: none for `PREF_NO_MEMBER`. */
@@ -171,11 +171,10 @@ export function ownWrites({ source, cache, current, version, migrations }: OwnWr
       const { record, edit } = recordWrite(path, cache.get(path), editKey('set', under, now, reach), migrations, (was) => edited(leaf, was, next, under, now, reach));
       cache.edit(path, record, edit);
     },
-    pin: (path, leaf, held) => {
+    pinRecord: (leaf, held) => {
       const whole = pinnedOf(source, leaf, held);
-      if (whole !== PREF_NO_MEMBER) store(path, whole);
-      else if (canPinEmpty(leaf)) storeEmpty(path, leaf);
-      else store(path, encodeInfinity(leaf, prefStoredDefault(leaf)));
+      if (whole !== PREF_NO_MEMBER) return recordOf(whole);
+      return canPinEmpty(leaf) ? emptyRecord(version) : recordOf(encodeInfinity(leaf, prefStoredDefault(leaf)));
     },
   };
 }

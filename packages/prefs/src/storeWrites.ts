@@ -74,7 +74,7 @@ export interface PrefWritesSource {
 /** The `set` of a store with one layer. */
 export function prefWrites({ source, cache, version, migrations, selection }: PrefWritesSource): {
   set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
-  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+  pinRecord: (leaf: PrefLeaf, held: unknown) => unknown;
   /** The record of `stored`, already as a record holds it: none, `undefined`, for nothing. */
   recordOf: (stored: unknown) => unknown;
   /** The leaf's split default as a record holds it, where it has one it can hold. */
@@ -154,9 +154,9 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     recordOf,
     unsetScope,
     unsharedOf,
-    pin: (path, leaf, held) => {
-      if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
-      else cache.set(path, recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member))));
+    pinRecord: (leaf, held) => {
+      if (held === undefined && canPinEmpty(leaf)) return emptyRecord(version);
+      return recordOf(mapScopeValues(held, (member) => encodeMember(leaf, member === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : member)));
     },
   };
 }
