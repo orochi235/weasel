@@ -11,7 +11,7 @@ import { showPreview } from './showPreview';
 import { inView, isEligible } from '../dispatcher/routes/ranking';
 import { originOf, withImmediateOrigin, pressScopeOf, type PressScope } from './pressScope';
 import { pointOf, viewOf } from './runParams';
-import { runsInvoker, withInvocationSnapshot } from './tuning';
+import { runsInvoker, uiStartInput, withInvocationSnapshot } from './tuning';
 
 /** The id {@link holdPreview} gives the hold of action `id`. Its params are the action's, which the schema does
  *  not name under this id, so it is a dynamic one. */
@@ -75,6 +75,8 @@ function holding(
 function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx, opts: BindingOptions | undefined): OngoingHandle {
   const scope = pressScopeOf(ctx) ?? from?.scopeFor() ?? { depsOf: () => ctx.deps, ruleCtx: () => undefined };
   let uiParams = ctx.params;
+  const given = uiParams && uiStartInput(uiParams);
+  let initial = true;
   const input = {
     ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}),
     mods: ctx.modifiers,
@@ -82,7 +84,9 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
     ...(ctx.gatePoint !== undefined ? { world: ctx.gatePoint } : {}),
   };
   const withRun = <T>(live: Action, invoke: (deps: ActionDeps, params: Record<string, unknown>) => T) =>
-    withInvocationSnapshot(live, uiParams ?? { ...input, ...resolveParams(opts?.params) }, (params) => {
+    withInvocationSnapshot(live, given && !initial && uiParams === given
+      ? { ...resolveParams(opts?.params), ...given }
+      : uiParams ?? { ...input, ...resolveParams(opts?.params) }, (params) => {
       const view = viewOf(params);
       const rule = inView(scope.ruleCtx(), view);
       if (rule !== undefined && !isEligible(live, rule)) return undefined;
@@ -91,8 +95,10 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       return undefined;
     });
   const preview = (live: Action | undefined) =>
-    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params))) ?? (() => {});
+    (live?.preview && withRun(live, (deps, params) => showPreview(live, (show) => show(deps, params)))) ?? (() => {});
   let hide = preview(action);
+  initial = false;
+  if (given) uiParams = given;
   const current = () => from ? from.resolve() : action;
   return {
     onMove: (move) => {

@@ -139,3 +139,33 @@ describe('ActionsRegistry.begin after the first handle’s commit changes what i
     expect(b.dispatcher.getActiveAction().kind).toBe('b');
   });
 });
+
+it('shares one tuning read between admission and an imperative invocation', () => {
+  const node = new ActionsNode(null, true, () => createDepRegistry());
+  node.registry.setDispatcher(createDispatcher());
+  const id = dynamicActionId('test.snapshot');
+  let value = 0;
+  const tune = () => ({ value: ++value });
+  const seen: unknown[] = [];
+  const enabled: Action['enabled'] = (_deps, _point, _carried, params) => {
+    seen.push(params?.value);
+    return true;
+  };
+  node.registry.register({
+    id, label: 'Snapshot', enabled,
+    preview: (_deps, params) => { seen.push(params?.value); },
+    invoker: { timing: 'immediate', run: (_deps, params) => { seen.push(params?.value); } },
+  });
+  node.registry.tune(id, { params: tune });
+  expect(node.registry.trigger(id)).toBe(true);
+  node.registry.preview(id)();
+  node.registry.register({
+    id, label: 'Snapshot', enabled,
+    invoker: { timing: 'ongoing', start: (ctx) => {
+      seen.push(ctx.params?.value);
+      return { onMove() {} };
+    } },
+  });
+  expect(node.registry.begin(id)).not.toBeNull();
+  expect(seen).toEqual([1, 1, 2, 2, 3, 3]);
+});

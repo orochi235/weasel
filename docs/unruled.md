@@ -11635,6 +11635,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2660): only key and key-held specs can declare keyboard reach
   with `over` or `inFields` (D75).
 
+- 2027-01-01 (the ruling's direction, scour fix 2660): imperative action gates and invocation share one tuning
+  snapshot. A UI hold reads the tuning afresh on update and commit (D69).
+
 - 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
   as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
   An enclosing surface can take over after the halt expires (D87).

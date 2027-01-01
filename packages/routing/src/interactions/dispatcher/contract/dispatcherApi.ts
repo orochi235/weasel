@@ -124,6 +124,8 @@ export interface UiOngoingControl<P = Record<string, unknown>> {
 export interface UiOngoingStart {
   action: Action;
   deps: ActionDeps;
+  /** Params resolved by this admission for the start alone. */
+  startParams?: Record<string, unknown> | undefined;
 }
 
 /**
@@ -354,6 +356,6 @@ export interface Dispatcher {
     deps: ActionDeps,
     params?: Record<string, unknown>,
     action?: Action,
-    admit?: () => UiOngoingStart | null,
+    admit?: (committed: boolean) => UiOngoingStart | null,
   ): UiOngoingControl | null;
 }

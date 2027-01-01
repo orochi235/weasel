@@ -136,6 +136,33 @@ export function withInvocationSnapshot<T>(
   return withResolvedParams(action, invokedParams(action, given), invoke);
 }
 
+/** Imperative calls preserve absent params when there are no tuning layers to apply. */
+export function withRunSnapshot<T>(
+  action: Action, given: Record<string, unknown> | undefined,
+  invoke: (params: Record<string, unknown> | undefined) => T,
+): T {
+  const layers = invocationTunings(action);
+  return layers.some((t) => t.params)
+    ? withResolvedParams(action, tunedParams(layers, given), invoke)
+    : invoke(given);
+}
+
+const uiStarts = new WeakMap<Record<string, unknown>, Record<string, unknown>>();
+
+/** The original UI input to keep after start; the resolved values belong only to startup. */
+export const uiStartInput = (params: Record<string, unknown>): Record<string, unknown> | undefined => uiStarts.get(params);
+
+export function withUiStartSnapshot<T>(
+  action: Action, snapshot: Record<string, unknown>, given: Record<string, unknown> | undefined, start: () => T,
+): T {
+  uiStarts.set(snapshot, given ?? {});
+  try {
+    return withResolvedParams(action, snapshot, start);
+  } finally {
+    uiStarts.delete(snapshot);
+  }
+}
+
 /** Pass a bag already resolved for this invocation through the action's tuning wrappers unchanged. */
 export function withResolvedParams<T>(action: Action, params: Record<string, unknown>, invoke: (params: Record<string, unknown>) => T): T {
   const previous = RESOLVED.get(params);
