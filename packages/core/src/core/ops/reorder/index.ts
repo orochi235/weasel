@@ -83,6 +83,7 @@ function createPartitionedReorderOp(args: ReorderArgs): Op {
 
   return {
     name: 'reorder',
+    elideNoop: true,
     args: argsForSerial,
     label,
     apply(adapter) {
@@ -179,6 +180,7 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
 
   return {
     name: 'moveToIndex',
+    elideNoop: true,
     args: argsForSerial,
     label: label ?? 'Move to index',
     apply(adapter) {

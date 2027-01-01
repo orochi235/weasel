@@ -61,6 +61,7 @@ export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
   let wrote: ChildOrder[] | null = args.wrote ?? null;
   return {
     name: 'setChildOrder',
+    elideNoop: true,
     args: argsForSerial,
     label,
     apply(adapter) {
