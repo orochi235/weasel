@@ -100,7 +100,8 @@ export function snipPathAt(
     const lo = below.length > 0 ? below[below.length - 1] : stops[stops.length - 1] - n;
     const hi = above.length > 0 ? above[0] : stops[0] + n;
     removed = stretch(segs, lo, hi);
-    if (hi < lo + n) keep.push({ segs: stretch(segs, hi, lo + n), closed: false });
+    const nextStart = above.length > 0 && below.length === 0 ? stops[stops.length - 1] : lo + n;
+    if (stops[0] !== stops[stops.length - 1] && nextStart > hi) keep.push({ segs: stretch(segs, hi, nextStart), closed: false });
   } else {
     const lo = below.length > 0 ? below[below.length - 1] : 0;
     const hi = above.length > 0 ? above[0] : n;

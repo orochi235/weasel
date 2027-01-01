@@ -113,3 +113,10 @@ it('keeps a crossing just before the seam distinct from the seam itself', () => 
   expect(coords(result.removed)[0]).toBeCloseTo(0.05);
   expect(coords(result.removed)[2]).toBe(0);
 });
+
+it('removes a closed contour whole at a single nonbinary stop', () => {
+  const path = pathFromD('M0 0 H100 V100 H0 Z');
+  const result = snipPathAt(path, [pathFromD('M10 -5 V5')], { x: 5, y: 0 })!;
+  expect(cmds(result.path)).toEqual([]);
+  expect(coords(result.removed)).toEqual([10, 0, 100, 0, 100, 100, 0, 100, 0, 0, 10, 0]);
+});
