@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type PrefEnum, type PrefGroup, type PrefLeaf, PREF_ELSE } from '@weasel-js/prefs-schema';
+import { type PrefEnum, type PrefGroup, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { prefScopeCounts } from './index';
 import { usePrefsState } from './react';
 import type { PrefsScopeOptions } from './react';

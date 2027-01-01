@@ -23,7 +23,7 @@ const make = (gap: object, stored?: unknown, extra: object = {}, layered = false
     const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial });
     const store = createPrefsStore(schema, layered ? { layers: [
       { name: 'user', cache },
-      { name: 'defaults', cache: createRecordCache({ storage: createMemoryAdapter() }), readOnly: true },
+      { name: 'defaults', cache: createRecordCache({ storage: createMemoryAdapter(), prefix: '' }), readOnly: true },
     ] } : cache);
     return { cache, store };
   };

@@ -1,5 +1,5 @@
 ---
-"@weasel-js/prefs": patch
+"@weasel-js/prefs": major
 ---
 
 Preference layer types require either storage options or fixed-value options.
