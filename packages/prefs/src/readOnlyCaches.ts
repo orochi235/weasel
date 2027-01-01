@@ -51,9 +51,9 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
   };
   upToDate();
   untold.clear();
-  const stop = raw.subscribe(([first]) => {
+  const stop = raw.subscribe(([first], writer) => {
     upToDate();
-    const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin: first!.origin }));
+    const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin: first?.origin ?? writer }));
     untold.clear();
     changed.emit(changes);
   });
