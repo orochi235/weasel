@@ -1,0 +1,558 @@
+{
+ "run": 2663,
+ "areas": [
+  {
+   "area": "quantity.catalog",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/calendarDays.ts",
+        "packages/quantity/src/kinds/instantCalendar.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/calendarDays.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantCalendar.ts",
+        "packages/quantity/src/kinds/calendarDays.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/duration.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/duration.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantParse.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantParse.ts",
+        "packages/quantity/src/kinds/instantZone.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/bands.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/fieldLocale.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kind.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/time.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantShape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Required range tags · scour | fixed 3a85bd0773. Resource cost: One extra catalog lookup per formatted unit.",
+       "sha": "3a85bd0773"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Shared units across display kinds · scour | fixed 3a85bd0773. Resource cost: One extra catalog lookup per formatted unit.",
+       "sha": "3a85bd0773"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Shared-unit spacing · scour | fixed 3a85bd0773. Resource cost: One extra catalog lookup per formatted unit.",
+       "sha": "3a85bd0773"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Last representable calendar day · scour | fixed c5f5d929ed.",
+       "sha": "c5f5d929ed"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Historical Japanese eras · scour | fixed d4a843c94a. Reproduced on Node 24. Resource cost: The first lookup for an unsampled era searches historical gaps and retains one sample per discovered era per display shape.",
+       "sha": "d4a843c94a"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Two-digit Japanese era years · scour | fixed 415cf822a1.",
+       "sha": "415cf822a1"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Gregorian era without a year · scour | fixed f4b23d866e.",
+       "sha": "f4b23d866e"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Omitted minute in a shortened hour · scour | fixed c4d0c348b8. Resource cost: Parsing can probe up to 59 more minutes per hour when minute zero fails.",
+       "sha": "c4d0c348b8"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Omitted minute with a flexible day period · scour | fixed c4d0c348b8. Tested round-tripping the local ICU output, which labels 12:30 as `12 noon`. Resource cost: Parsing can probe up to 59 more minutes per hour when minute zero fails.",
+       "sha": "c4d0c348b8"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Built-in duration spellings shadowed by aliases · scour | fixed 5f507771d9.",
+       "sha": "5f507771d9"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Typed durations miss live aliases · scour | fixed 5f507771d9.",
+       "sha": "5f507771d9"
+      },
+      {
+       "id": "D71",
+       "verdict": "not a defect",
+       "line": "[D71] Swedish hour-24 round trips · scour | not a defect (no longer applies). The current parser reads both `24:00` and `24:30` on the displayed date.",
+       "sha": null
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Submillisecond ISO input · scour | fixed b6cb529093.",
+       "sha": "b6cb529093"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Decimal band seams cross at the locked limit · scour | fixed 0506d8b3e0.",
+       "sha": "0506d8b3e0"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Unit forms advertise shadowed aliases · scour | fixed e84296a758. Resource cost: Forms with aliases use a weak-cache lookup and refresh after catalog changes.",
+       "sha": "e84296a758"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Speech failure rejects a readable locale · scour | fixed 6ab6186afc.",
+       "sha": "6ab6186afc"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Bidi marks split scientific exponents · scour | fixed 25ab22c147.",
+       "sha": "25ab22c147"
+      },
+      {
+       "id": "D79",
+       "verdict": "not a defect",
+       "line": "[D79] Origin-relative instant waits land too early · scour | not a defect (no longer applies). The current wait includes value-relative rounding slack and reaches changed text in both directions with both second and millisecond tags.",
+       "sha": null
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Localized instant fractions lose excess digits · scour | fixed fb279ead37. Excess nonzero digits are rejected, and trailing zeros are accepted.",
+       "sha": "fb279ead37"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2663-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5692,
+       "total": 5692
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.05448460625,
+     "minutes": 21.973658333333333
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.targets",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/align/action.tsx",
+        "packages/editing/src/actions/flip/action.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/align/action.tsx",
+        "packages/editing/src/actions/flip/action.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/selectionSubtree.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/moveNodes.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/spatialReference.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Pointer alignment on a parallax plane · scour | fixed 033c51075f. The camera-world reference rule is recorded in `docs/unruled.md`.",
+       "sha": "033c51075f"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Key alignment across parallax planes · scour | fixed 033c51075f.",
+       "sha": "033c51075f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Transforms skip a node’s fallback pose · scour | fixed 541fb05a7b.",
+       "sha": "541fb05a7b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Align drops a source outside a selected group · scour | fixed a3b14794c9.",
+       "sha": "a3b14794c9"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Align moves an endpoint that positions the key label · scour | fixed 3c5c6d003f.",
+       "sha": "3c5c6d003f"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2663-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5692,
+       "total": 5692
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5406538437499999,
+     "minutes": 5.782541666666666
+    }
+   ]
+  },
+  {
+   "area": "kernel3d.snap",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts",
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lod.ts",
+        "packages/kernel3d/src/snap/boxIndex.ts",
+        "packages/kernel3d/src/world.ts",
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/sources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Shift constrains around the first box corner · scour | fixed f946e8c08a. The drag-anchor rule is recorded in `docs/unruled.md`.",
+       "sha": "f946e8c08a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] A depth-rejected snap hides a valid target · scour | fixed 8b59138649. Resource cost: Depth checks can rerun resolution when a winning candidate exceeds reach.",
+       "sha": "8b59138649"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] The far limit rejects a required target · scour | fixed 8b59138649.",
+       "sha": "8b59138649"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] A clipped probe can hold a level snap · scour | fixed 8b59138649. Resource cost: Winning ordinary candidates now check both anchor and probe depth.",
+       "sha": "8b59138649"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A view snaps to unpainted layers · scour | fixed 33a5ef2f0e. The visibility rule is recorded in `docs/unruled.md`. Resource cost: A live layer gate is read once per layer per snap query.",
+       "sha": "33a5ef2f0e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Group exclusions survive a scene change · scour | fixed 143dc01d07. Resource cost: Scene edits can refresh the folded-node list. Unchanged exclusion arrays are reused.",
+       "sha": "143dc01d07"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Coincident box edges crowd out another snap axis · scour | fixed ffdb313a22.",
+       "sha": "ffdb313a22"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2663-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5692,
+       "total": 5692
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.75691538125,
+     "minutes": 8.095558333333333
+    }
+   ]
+  },
+  {
+   "area": "animator.colors",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/createHostedAnimator.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Replacement animations survive disposal · scour | fixed fcfa79fc85. The cleanup rule is recorded in `docs/unruled.md`.",
+       "sha": "fcfa79fc85"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2663-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5692,
+       "total": 5692
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.10813076875,
+     "minutes": 1.1565083333333332
+    }
+   ]
+  }
+ ],
+ "commit": "7fb636d99207870cb01d06b123a3a7c7ce94a357",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T16:04:26.084Z"
+}
