@@ -1,7 +1,8 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { borderBoxOf, useNearViewport, watchResize } from '@weasel-js/react';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { deepEqual } from '@weasel-js/registry';
+import { ConfigWritesContext, createConfigWrites } from '../../csf/configWrites';
 import { withStoryGlobals } from '../../shell/globals';
 import { openingState } from '../../story/openingState';
 import type { IndexStoryProps, LoadedStory, StoryContext } from '../../story/types';
@@ -104,7 +105,9 @@ function IndexSpecimen(props: SpecimenProps) {
 /** Holds the specimen's config and state, which outlast its render while it is away from the viewport. */
 function ReachedSpecimen({ story, over, near }: SpecimenProps) {
   const env = useEnv();
-  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
+  const [{ config, taken }, setHeld] = useState(() => ({ config: mergeConfig(story.config.defaults(), over), taken: 0 }));
+  const [writes] = useState(createConfigWrites);
+  useLayoutEffect(() => writes.take(taken), [writes, taken]);
   const [state, setState] = useState<unknown>(() => openingState(story, config));
   const globals = withStoryGlobals(env.globals, story.globals);
   // As a story alone retries on every input, a specimen that threw renders again once any of these changes.
@@ -112,15 +115,26 @@ function ReachedSpecimen({ story, over, near }: SpecimenProps) {
   if (input.config !== config || input.state !== state || !deepEqual(input.globals, globals)) {
     setInput({ config, state, globals, revision: input.revision + 1 });
   }
-  const ctx: StoryContext = {
-    config,
-    setConfig: (path, value) => setConfig((prev: unknown) => withConfigValueAt(prev, path, value)),
-    state,
-    setState: (next) =>
-      setState((prev: unknown) => (typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next)),
-    globals,
-    title: story.title,
-    name: story.name,
-  };
-  return near ? <StoryHost story={story} ctx={ctx} decorators={env.decorators} resetKey={input.revision} onError={env.onError} /> : null;
+  const { decorators, onError } = env;
+  // Held while its inputs stand, so a write that changes nothing does not render the story again.
+  const specimen = useMemo(() => {
+    const ctx: StoryContext = {
+      config,
+      setConfig: writes.counted((path, value) =>
+        setHeld((prev) => ({ config: withConfigValueAt(prev.config, path, value), taken: prev.taken + 1 })),
+      ),
+      state,
+      setState: (next) =>
+        setState((prev: unknown) => (typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next)),
+      globals: input.globals,
+      title: story.title,
+      name: story.name,
+    };
+    return (
+      <ConfigWritesContext.Provider value={writes}>
+        <StoryHost story={story} ctx={ctx} decorators={decorators} resetKey={input.revision} onError={onError} />
+      </ConfigWritesContext.Provider>
+    );
+  }, [story, config, state, input.globals, input.revision, writes, decorators, onError]);
+  return near ? specimen : null;
 }

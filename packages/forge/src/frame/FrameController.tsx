@@ -92,6 +92,9 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
       case 'inputs':
         session.update(msg);
         break;
+      case 'writes':
+        session.takeWrites(msg.taken);
+        break;
       case 'a11y.run':
         void audit(msg.id);
         break;

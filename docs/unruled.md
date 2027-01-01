@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## A CSF story's own writes, counted (2026-12-31)
+
+- 2026-12-31 (my call): the count of a story's writes reaches forge's `useArgs` through a React context each host provides, not a field of
+  the public `StoryContext`, and a count that moves while the config stands does not render the story again.
+- 2026-12-31 (my call): a value kept in the frame after a write to an arg that a lens's comparison sets gives way to the comparison's, since
+  that write never lands.
+
 ## Tools held on modifier keys (2026-12-31)
 
 - 2026-12-31 (my call): the dev-time conflict check does not report two tools held at once on different modifier keys, though both now

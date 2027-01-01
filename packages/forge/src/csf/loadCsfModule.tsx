@@ -8,7 +8,6 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
-  useRef,
   useState,
 } from 'react';
 import { DEFAULT_LAYOUT, type StoryGlobals, type StoryLayout, type StoryViewport } from '../protocol/messages';
@@ -19,14 +18,16 @@ import {
   type ArgsScope,
   ArgsContext,
   appliedLocal,
-  coverOf,
   createLocalsHolder,
+  type KeyWrite,
   type LocalArgs,
   type LocalsHolder,
+  settledLocal,
   StoryRoleContext,
 } from './argsContext';
 import { type ArgType, argChoices, argsToSchema, type ControlMatchers } from './argsToSchema';
 import { isPlainObject } from '@weasel-js/core';
+import { type ConfigWrites, ConfigWritesContext } from './configWrites';
 import { createGlobalAnswers } from './globalAnswers';
 import { choiceLabel, restoreArg } from './choiceArgs';
 import { getOwn, setOwn } from '@weasel-js/registry';
@@ -130,7 +131,8 @@ function Call({ fn }: { fn: () => ReactNode }): ReactNode {
 interface StoryLocals {
   story: string;
   local: LocalArgs;
-  pending: Map<string, string[]>;
+  pending: Map<string, KeyWrite>;
+  writes: ConfigWrites;
   reportArgsUse: ArgsScope['reportArgsUse'];
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
@@ -154,9 +156,9 @@ function Scoped({
 }): ReactNode {
   const outer = useContext(LocalArgsContext);
   const [local, setLocal] = useState<LocalArgs>({});
-  const [pending] = useState(() => new Map<string, string[]>());
+  const [pending] = useState(() => new Map<string, KeyWrite>());
   const owns = outer?.story !== id;
-  const previous = useRef(config);
+  const writes = useContext(ConfigWritesContext);
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
@@ -164,7 +166,7 @@ function Scoped({
   const reportArgsUse = useCallback(() => {
     if (reports) holder.reportArgsUse(trialId, render);
   }, [reports, holder, trialId, render]);
-  const shared = owns ? { story: id, local, pending, reportArgsUse, setLocal } : outer;
+  const shared = owns ? { story: id, local, pending, writes, reportArgsUse, setLocal } : outer;
   useLayoutEffect(() => {
     if (reports) holder.report(trialId, render, local);
   }, [reports, trialId, render, local, holder]);
@@ -173,32 +175,14 @@ function Scoped({
   const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
-    for (const [key, writes] of pending) {
-      const current = coverOf(getOwn(config, key));
-      const at = writes.lastIndexOf(current);
-      if (at === writes.length - 1 || (at < 0 && current !== coverOf(getOwn(previous.current, key)))) {
-        pending.delete(key);
-      }
-      else if (at >= 0) pending.set(key, writes.slice(at + 1));
-    }
-    previous.current = config;
-    prune((prev) => {
-      let changed = false;
-      const next: LocalArgs = {};
-      for (const [key, held] of Object.entries(prev)) {
-        const current = coverOf(getOwn(config, key));
-        const { overlay } = held;
-        const reset = overlay?.resetTo === current && !pending.has(key);
-        const at = reset ? -1 : overlay?.covers.lastIndexOf(current) ?? -1;
-        if (at === 0) setOwn(next, key, held);
-        else {
-          changed = true;
-          if (overlay && at > 0) setOwn(next, key, { overlay: { ...overlay, covers: overlay.covers.slice(at) } });
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [config, owns, pending, prune]);
+    const settle = () => {
+      const taken = writes.taken();
+      for (const [key, { at }] of pending) if (at <= taken) pending.delete(key);
+      prune((prev) => settledLocal(prev, config, taken));
+    };
+    settle();
+    return writes.subscribe(settle);
+  }, [config, owns, pending, prune, writes]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },
@@ -278,7 +262,7 @@ function loadCsfStory(
       id,
       config: ctx.config as Args,
       holder,
-      build: ({ local, pending, reportArgsUse, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+      build: ({ local, pending, writes, reportArgsUse, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
         const context = csfContext(ctx.config, ctx.globals, local);
         const scope: ArgsScope = {
           args: context.args,
@@ -286,6 +270,7 @@ function loadCsfStory(
           defaults,
           original: args,
           pending,
+          writes,
           reportArgsUse,
           encode: (key, value) => choiceLabel(getOwn(choices, key), value),
           setConfig: ctx.setConfig,

@@ -1084,16 +1084,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   by config and auto paths together. Closes when a resolver that throws while pinned never runs for a pinned leaf in
   an isolated story, and two auto leaves that read each other resolve as they do in the workshop document.
 
-- **(P2) [agent] [scour] A CSF story's `useArgs` guesses which of its writes the trial has taken from the config's
-  value (scour forge.csf_2 D20, D22).** So a repeated value drops a later frame-local arg, and a batch that ends where
-  it began leaves one covering a panel edit. No fix inside forge's csf answers both: a value cannot say how many
-  writes it includes. Number a story's `setConfig` calls and give `StoryContext` the count its `config` already
-  includes, a write the trial drops included. `StoryTrial` and `StoryCell` count what they take; for an isolated story
-  `frameLink` counts the messages it receives and sends the count with the config, or alone when the config did not
-  change. `Scoped` retires `pending` and an overlay's covers by the count, in place of the `lastIndexOf` matching.
-  Closes when tests on a workshop host and a port host, writes both batched and answered one at a time, show that 2,
-  1, 2 then a function keeps the function, and that 2, 1 then a function gives way to a panel edit to 2.
-
 - **(P3) [agent] [scour] The CSS Vars panel keeps old values when a theme rewrites its adopted stylesheet in place
   (scour forge.frame.host D46).** A constructed sheet fires no event, and `watchCssVars`
   (`packages/forge/src/frame/cssVarsWatch.ts`) hears only mutations, stylesheet loads, and resizes. Have
