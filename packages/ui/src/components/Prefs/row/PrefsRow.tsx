@@ -14,8 +14,8 @@ import type { BarCell, BarLeafNode } from '../../PrefsBar/barNodes';
 import { drawn } from '../../MotifFrame/root';
 import type { ControlForm } from '../../ActionButton/controlForm';
 import { aliasDisabledAt } from '../schemaReads/aliasDisabledAt';
-import { prefDrawsActionRow } from '../leafKinds/registeredActions';
-import { aliasOfNothing, prefDrawsNoControl, PrefWords } from '../leafKinds/PrefWords';
+import { leafRowHolds, leafRowStyle } from './leafRowChrome';
+import { aliasOfNothing, PrefWords } from '../leafKinds/PrefWords';
 import { fieldWidthOf, rowWidthOf } from '../leafDrawing/compound';
 import type { EntryAt } from '../entries/entry';
 import { leafAtValues } from '../leafDrawing/leafAtValues';
@@ -32,7 +32,7 @@ import type { PrefFieldChoice } from '../schemaReads/schema';
 import { dropValuePath, type PrefDrop } from '../drag/drop';
 import { HiddenBadge, marksHidden } from '../schemaReads/hidden';
 import { withRowControl } from '../leafDrawing/surfaceControls';
-import { autoTracked, rowReset } from './reset';
+import { offersReset, autoTracked, rowReset } from './reset';
 import { selectionAttrs } from '../schemaReads/selection';
 import { SplitBody, SplitHead, SplitMarks, SplitToggle, splitRowState } from '../split/SplitRow';
 import type { SplitCtx } from '../split/splitRows';
@@ -153,6 +153,7 @@ export function prefRenderContext(
   const mixed = ctx.mixed?.has(from) ?? false;
   const { onAutoChange } = ctx;
   const inside = at === undefined ? undefined : ctx.targets;
+  const off = ctx.disabled?.has(own) ?? false;
   const entryAt = inside?.entryAt ?? ctx.entryAt;
   const toggles = autoTracked(ctx, path);
   const value = mixed ? undefined : prefValueOrDefault(pref, stored);
@@ -170,6 +171,7 @@ export function prefRenderContext(
     setValue: (v) => ctx.onChange(path, v),
     update: (fn) => ctx.source.update(path, fn),
     ...(reset ? { reset } : {}),
+    offersReset: offersReset(ctx),
     mixedAt: (at, below = false) => pathIsMixed(ctx.mixed, from + at.slice(path.length), below),
     setValueAt: ctx.onChange,
     auto: ctx.auto?.has(from) ?? false,
@@ -177,9 +179,9 @@ export function prefRenderContext(
       if (toggles) onAutoChange?.(path, next);
     },
     ...(ctx.fields ? { fields: ctx.fields } : {}),
-    disabled: ctx.disabled?.has(own) ?? false,
+    disabled: off || inside?.disabledAt(path) === true,
     // The row answers by the form's own schema, at its own path; what is inside an alias's by its target's.
-    disabledAt: inside ? aliasDisabledAt(inside, ctx.disabled?.has(own) ?? false, path) : (at) => ctx.disabled?.has(at) ?? false,
+    disabledAt: inside ? aliasDisabledAt(inside, off, path) : (at) => ctx.disabled?.has(at) ?? false,
     ...(ctx.active?.has(own) ? { active: true } : {}),
     ...(ctx.active ? { activeAt: (at: string) => ctx.active!.has(at) } : {}),
     ...(ctx.hidden ? { hidden: ctx.hidden.has(own), hiddenAt: inside?.hiddenAt ?? ((at: string) => ctx.hidden!.has(at)) } : {}),
@@ -206,7 +208,8 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
 
   const marked = marksHidden(ctx.hidden, own);
   const custom = leafRendererOf(ctx.renderers, renderCtx, pref.kind);
-  if (prefDrawsNoControl(pref) && !custom) {
+  const chrome = leafRowStyle(pref, custom !== undefined);
+  if (chrome === 'words') {
     return (
       <div className={s.rowSlot} data-wide="" {...selectionAttrs(own, ctx, true)}>
         {marked && <HiddenBadge lead />}
@@ -232,7 +235,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
 
   // `block` leaves own their chrome (embedded editors with their own
   // header), and an action's button reads its own label — no label/tooltip row.
-  if (pref.block || (!custom && prefDrawsActionRow(pref))) {
+  if (chrome === 'bare') {
     const error = ctx.errors?.get(path);
     return (
       <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...placeAttrs(note)}>
@@ -252,7 +255,7 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
     );
   }
   const inheritHint = inherited ? ctx.inheritHint?.(path) : undefined;
-  const drawsFields = custom === undefined && (pref.kind === 'object' || pref.kind === 'union');
+  const drawsFields = !leafRowHolds(pref, custom !== undefined);
 
   const className = [s.row, stacked && s.rowStacked, note && n.row].filter(Boolean).join(' ');
   const row = (

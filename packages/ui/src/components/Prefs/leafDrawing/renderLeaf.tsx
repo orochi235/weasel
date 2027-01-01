@@ -3,7 +3,7 @@
  * that are its own: how an object leaf lays out its fields, and how a one-control field is sized.
  */
 import type { ReactNode } from 'react';
-import { prefLeafLacks, prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
+import { prefListHeld, type PrefList, prefLeafLacks, prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
 import { renderBarLeaf, withBarLabel } from '../../Bar/fields/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../../ActionButton/controlForm';
 import type { PropertyControlProps } from '../../Properties/PropertyField';
@@ -36,6 +36,10 @@ export interface LeafParts {
   nested?: boolean;
 }
 
+function sharedEditability(ctx: LeafContext): Pick<LeafContext, 'eachEditable'> {
+  return { eachEditable: ctx.eachEditable && [ctx.eachEditable.some(Boolean)] };
+}
+
 /** What a leaf drawn inside this one's value is told: an entry of a list or a map, holding one value of its own,
  *  under the conditions over that entry. A list's entry drafts the list with it replaced; a map's drafts through
  *  `draft`, which its editor builds from its rows, and has no drafts without one. */
@@ -57,6 +61,7 @@ export function entryContext(
     mixed: false,
     unset: value === undefined,
     each: [value],
+    ...sharedEditability(ctx),
     siblings: undefined,
     eachSiblings: undefined,
     mixedAt: undefined,
@@ -111,12 +116,13 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   }
   if (pref.kind === 'object') return parts.object(ctx);
   if (mixed && (pref.kind === 'list' || pref.kind === 'map')) {
-    return <PrefMixed onReplace={ctx.disabled || isReadout(pref) ? undefined : () => setValue(pref.kind === 'list' ? [] : {})} />;
+    return <PrefMixed onReplace={ctx.disabled || isReadout(pref) ? undefined : () => setValue(pref.kind === 'list' ? prefListHeld(pref as PrefList, []) : {})} />;
   }
   if (pref.kind === 'list') {
     return (
       <ListLeaf
         ctx={ctx}
+        surface={parts.surface}
         drawsStrings={parts.renderers?.string !== undefined || namesAnEntry(parts.renderers, ctx.path)}
         renderItem={(item) => renderNestedLeaf(item, parts)}
       />
@@ -159,7 +165,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
-            ...(mixed ? { each } : { value: shown, each: [shown] }),
+            ...(mixed ? { each } : { value: shown, each: [shown], eachSiblings: ctx.eachSiblings && [ctx.siblings], ...sharedEditability(ctx) }),
             pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),

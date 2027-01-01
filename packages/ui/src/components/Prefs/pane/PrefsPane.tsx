@@ -299,7 +299,7 @@ function PanePanel({ ctx, group, path, depth }: {
       attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
     >
       {!named && marked && <HiddenBadge lead />}
-      {!named && head.control}
+      {!named && head.control && <div className={s.tabReset}>{head.control}</div>}
       <div className={s.rows}>{paneChildren(ctx, head.entries, path, depth + 1)}</div>
     </MotifFrame>
   );

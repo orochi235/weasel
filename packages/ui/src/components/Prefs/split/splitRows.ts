@@ -117,7 +117,9 @@ export function useSplitRows(
   }, []);
   return useMemo(() => {
     if (scopes === undefined) return undefined;
-    const selectorAt = (path: string, aliased: boolean): PrefLeaf | undefined => prefLeafAt(aliased ? (over ?? schema) : schema, path);
+    const selectorAt = (path: string, aliased: boolean): PrefLeaf | undefined =>
+      prefLeafAt(aliased ? (over ?? schema) : schema, path) ??
+      (over === undefined ? undefined : prefLeafAt(aliased ? schema : over, path));
     const bodyId = (path: string): string => `${formId}split-${path}`;
     return { scopes, onChangeAt, chainOf, othersLabel, current, ...(selector === undefined ? {} : { on: { selector, option: option!, canEditAt } }), selectorAt, opened, setOpen, bodyId };
   }, [scopes, onChangeAt, chainOf, othersLabel, current, selector, option, canEditAt, schema, over, opened, setOpen, formId]);

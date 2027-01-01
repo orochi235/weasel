@@ -70,8 +70,8 @@ describe('a form bound to one layer', () => {
       project: { hidden: 3, same: 4 }, user: { mine: 4, hidden: 4, same: 4 }, shipped: { mine: 2, behind: 2 },
     });
     const { row } = bind(store);
-    expect(row('mine')).toEqual({ own: true, afterReset: { value: 2, from: 'Shipped' } });
-    expect(row('behind')).toEqual({ own: false, from: 'Shipped' });
+    expect(row('mine')).toEqual({ own: true, afterReset: { value: 2, from: { layer: 'shipped', label: 'Shipped' } } });
+    expect(row('behind')).toEqual({ own: false, from: { layer: 'shipped', label: 'Shipped' } });
     expect(row('hidden')).toEqual({ own: true, afterReset: { value: 0 }, over: { layer: 'project', label: 'Project', value: 3 } });
     expect(row('same')).toEqual({ own: true, afterReset: { value: 0 } });
     expect(row('none')).toEqual({ own: false });
@@ -87,11 +87,11 @@ describe('a form bound to one layer', () => {
     const { store } = make(group({ n: number(), m: number() }), { project: { n: 3 }, user: { n: 4, m: 5 }, shipped: { m: 2 } });
     act(() => store.lock('n', { layer: 'project' }));
     const { form, row, rerender } = bind(store);
-    expect([form().values.n, row()]).toEqual([3, { own: false, from: 'Project', held: { why: 'locked', by: 'project', label: 'Project', nearer: true } }]);
+    expect([form().values.n, row()]).toEqual([3, { own: false, from: { layer: 'project', label: 'Project' }, held: { why: 'locked', by: 'project', label: 'Project', nearer: true } }]);
     act(() => { store.unlock('n', { layer: 'project' }); store.lock('m', { layer: 'user' }); });
     expect([form().values.n, row()!.held]).toEqual([4, undefined]);
     rerender({ layer: 'project' });
-    expect([form().values.m, row('m')]).toEqual([5, { own: false, from: 'User', held: { why: 'locked', by: 'user', label: 'User' } }]);
+    expect([form().values.m, row('m')]).toEqual([5, { own: false, from: { layer: 'user', label: 'User' }, held: { why: 'locked', by: 'user', label: 'User' } }]);
     rerender({ layer: 'shipped' });
     expect([form().values, row()]).toEqual([{ n: 0, m: 5 }, { own: false, over: { layer: 'project', label: 'Project', value: 3 }, held: { why: 'readOnly' } }]);
     act(() => form().onReset(''));
@@ -108,11 +108,11 @@ describe('a form bound to one layer', () => {
     const { form, row, scopeRow } = bind(store, { layer: 'user', scope: { selector: 'where', option: 'ui' } });
     expect(form().scope!.label(scopeRow()!.from)).toBe('All');
     expect(scopeRow()).toEqual({ own: false, from: PREF_ELSE, differ: [] });
-    expect([form().values.n, row()]).toEqual([2, { own: false, from: 'Shipped', over: { layer: 'project', label: 'Project', value: 9 } }]);
+    expect([form().values.n, row()]).toEqual([2, { own: false, from: { layer: 'shipped', label: 'Shipped' }, over: { layer: 'project', label: 'Project', value: 9 } }]);
     act(() => form().onChange('n', 4));
     expect(store.scope('n', { layer: 'user' })).toEqual(where({ ui: 4 }, 2));
     expect(scopeRow()).toEqual({ own: true, from: 'ui', afterReset: { value: 2, from: PREF_ELSE, proposed: false }, differ: [] });
-    expect(row()).toMatchObject({ own: true, afterReset: { value: 2, from: 'Shipped' } });
+    expect(row()).toMatchObject({ own: true, afterReset: { value: 2, from: { layer: 'shipped', label: 'Shipped' } } });
     act(() => form().onReset('n'));
     expect([store.isSet('n', { layer: 'user' }), store.get('n', at('ui'))]).toEqual([false, 9]);
   });
@@ -120,14 +120,14 @@ describe('a form bound to one layer', () => {
   it('is not own at an option the layer itself supplies from a parent, and names the layer', () => {
     const { store } = make(group({ n: scoped('where') }), { user: { n: where({ a: 1 }) } });
     const { row, scopeRow } = bind(store, { scope: { selector: 'where', option: 'a/b' } });
-    expect([row(), scopeRow()]).toEqual([{ own: false, from: 'User' }, { own: false, from: 'a', differ: [] }]);
+    expect([row(), scopeRow()]).toEqual([{ own: false, from: { layer: 'user', label: 'User' } }, { own: false, from: 'a', differ: [] }]);
   });
 
   it('is own where the layer holds a value for another option of an inner selector alone', () => {
     const { store } = make(group({ mode: MODE, n: scoped('where', 'mode') }), { user: { n: where({ ui: mode({ light: 8 }) }) }, shipped: { n: 2 } });
     const { form, row, scopeRow } = bind(store, { scope: { selector: 'where', option: 'ui' } });
     expect([form().values.n, scopeRow()]).toEqual([2, { own: true, from: PREF_ELSE, afterReset: { value: 2, from: PREF_ELSE, proposed: false }, differ: [] }]);
-    expect(row()).toEqual({ own: true, afterReset: { value: 2, from: 'Shipped' } });
+    expect(row()).toEqual({ own: true, afterReset: { value: 2, from: { layer: 'shipped', label: 'Shipped' } } });
     act(() => form().onReset('n'));
     expect([store.isSet('n', { layer: 'user' }), scopeRow()!.own]).toEqual([false, false]);
   });
@@ -150,9 +150,9 @@ describe('a form bound to one layer', () => {
       const { row, scopeRow, form } = bind(make(schema, held).store, { scope: { selector: 'where', option: 'weasel' } });
       return [scopeRow()!.held?.why, form().values.n, row()!.own, row()!.from];
     };
-    expect(rowIn({ user, shipped: { n: 9 } })).toEqual(['selector', 9, true, 'Shipped']);
+    expect(rowIn({ user, shipped: { n: 9 } })).toEqual(['selector', 9, true, { layer: 'shipped', label: 'Shipped' }]);
     expect(rowIn({ user })).toEqual(['selector', n.default, true, undefined]);
-    expect(rowIn({ user: { n: mode({ dark: 4 }, where({ weasel: 5 })) }, shipped: { n: 9 } })).toEqual(['selector', 4, true, 'User']);
+    expect(rowIn({ user: { n: mode({ dark: 4 }, where({ weasel: 5 })) }, shipped: { n: 9 } })).toEqual(['selector', 4, true, { layer: 'user', label: 'User' }]);
   });
 
   it.each([['holds no value for it', {}], ['holds one', { n: 3 }]])('answers of a split row by another function once a nearer layer locks it, which %s', (_, project) => {
@@ -262,7 +262,7 @@ describe("a layer's own auto mark on a split leaf", () => {
     const { store } = marked({ n: where({ ui: 3 }, 2) });
     const { form, row, scopeRow } = bind(store, { scope: { selector: 'where' } });
     expect([form().values.n, form().isAtReset('n'), row(), scopeRow()!.afterReset]).toEqual([
-      7, false, { own: true, afterReset: { value: 2, from: 'Shipped' } }, { value: 2, from: PREF_ELSE, proposed: false },
+      7, false, { own: true, afterReset: { value: 2, from: { layer: 'shipped', label: 'Shipped' } } }, { value: 2, from: PREF_ELSE, proposed: false },
     ]);
     act(() => form().onReset('n'));
     expect([form().values.n, form().auto.has('n'), form().isAtReset('n'), store.isSet('n', { layer: 'user' }), store.get('n', at('ui'))]).toEqual([2, false, true, false, 3]);
@@ -300,7 +300,7 @@ describe('which layer a form is on', () => {
     const { store } = make(N, { user: { n: 4 }, shipped: { n: 2 } });
     const { form, row } = bind(store);
     act(() => store.setLayer('user', undefined));
-    expect([form().layer!.name, form().values.n, row()]).toEqual(['user', 2, { own: false, from: 'Shipped', held: { why: 'empty' } }]);
+    expect([form().layer!.name, form().values.n, row()]).toEqual(['user', 2, { own: false, from: { layer: 'shipped', label: 'Shipped' }, held: { why: 'empty' } }]);
   });
 
   it('hears storage that is read late', async () => {

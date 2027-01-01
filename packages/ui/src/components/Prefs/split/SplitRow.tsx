@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { isPrefScope, prefScopeOptionValue, type PrefLeaf, type PrefScope } from '@weasel-js/prefs';
 import { Badge } from '../../Badge';
 import { Disclosure } from '../../Disclosure';
+import { leafRowHolds } from '../row/leafRowChrome';
 import { PropertyRow } from '../../Properties/row/PropertyRow';
 import { fieldWidthOf, type RowWidth } from '../leafDrawing/compound';
 import type { LeafContext } from '../row/PrefsRow';
@@ -133,6 +134,7 @@ export function SplitBody({ ctx, state, split, parts }: {
         className={stacked ? `${s.row} ${s.rowStacked}` : s.row}
         group={parts.isGroup(of)}
         disabled={of.disabled}
+        holds={leafRowHolds(pref, parts.custom)}
       >
         <span className={parts.width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl} data-field={fieldWidthOf(pref, parts.custom)}>{control}</span>
       </PropertyRow>

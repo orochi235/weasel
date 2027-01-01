@@ -10,6 +10,7 @@ import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schemaReads/sch
 import { PropertyList } from '../Properties/lists/PropertyList';
 import { PropertyRow } from '../Properties/row/PropertyRow';
 import { shows } from '../Field/fieldSemantics';
+import { leafRowHolds, leafRowStyle } from '../Prefs/row/leafRowChrome';
 import { leafRendererOf } from '../PrefsSource/rendererOf';
 import type { LeafCell } from '../PanelCells/cells';
 import type { LeafContext, LeafRenderer } from '../PanelCells/renderContext';
@@ -177,9 +178,10 @@ function leafRow(node: BarLeafNode, draw: Draw): ReactNode {
   const control = leafCell(node, 'row', draw).render();
   if (!shows(control)) return null;
   const { leaf, path } = node;
-  if (leaf.block) return <div key={path}>{control}</div>;
+  const custom = leafRendererOf(draw.renderers, { path: node.at ?? path, rowPath: node.at === undefined ? undefined : path }, leaf.kind) !== undefined;
+  if (leafRowStyle(leaf, custom) !== 'labeled') return <div key={path}>{control}</div>;
   return (
-    <PropertyRow key={path} label={barLeafName(leaf)} description={leaf.description} group disabled={draw.disabled.has(path)} disabledReason={leaf.disabledReason}>
+    <PropertyRow key={path} label={barLeafName(leaf)} description={leaf.description} group holds={leafRowHolds(leaf, custom)} disabled={draw.disabled.has(path)} disabledReason={leaf.disabledReason}>
       {control}
     </PropertyRow>
   );

@@ -107,3 +107,14 @@ test('a consumer height on the modal still decides the pane', () => {
     sheet.remove();
   }
 });
+
+test.each([
+  { inline: true, extra: true },
+  { inline: true, extra: false },
+  { inline: false, extra: true },
+  { inline: false, extra: false },
+])('uses the formatted title for the dialog name ($inline, $extra)', async ({ inline, extra }) => {
+  renderWithIcons(<PrefsDialog open inline={inline} schema={SCHEMA} onChange={() => {}}
+    title={<strong>Export settings</strong>} headerExtra={extra ? <button type="button">Show hidden</button> : undefined} />);
+  expect(await screen.findByRole('dialog', { name: 'Export settings' })).toBeInTheDocument();
+});

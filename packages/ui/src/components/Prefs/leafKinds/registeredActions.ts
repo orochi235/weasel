@@ -53,6 +53,7 @@ export function actionsLeafActions(
         description: '',
         default: undefined,
         action: item.key,
+        disabledReason: leaf.disabledReason,
         ...(icon === undefined ? {} : { icon }),
       };
     });

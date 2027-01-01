@@ -27,6 +27,7 @@ export function useRowError(error: ReactNode): RowErrorParts {
 export interface BareRowProps {
   /** What is wrong with the control's value; nothing drawn, and the control not invalid, while it is empty. */
   error: ReactNode;
+  inline?: boolean;
   children: ReactNode;
 }
 
@@ -34,7 +35,7 @@ export interface BareRowProps {
  * A control drawn with no `<PropertyRow>` around it, as a grid cell's is, with the error a row would draw under it. The error adds to
  * the field around it: the control keeps that field's name, id and description, and is described by the error too.
  */
-export function BareRow({ error, children }: BareRowProps): ReactElement {
+export function BareRow({ error, inline, children }: BareRowProps): ReactElement {
   const { invalid, describedBy, message } = useRowError(error);
   const outer = useFieldSemantics();
   const scope = useMemo(
@@ -44,7 +45,7 @@ export function BareRow({ error, children }: BareRowProps): ReactElement {
   return (
     <>
       <FieldScope value={scope}>{children}</FieldScope>
-      {message && <div>{message}</div>}
+      {inline ? message : message && <div>{message}</div>}
     </>
   );
 }

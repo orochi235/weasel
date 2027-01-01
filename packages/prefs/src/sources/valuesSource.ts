@@ -1,5 +1,6 @@
+import { prefIsEncoded } from '@weasel-js/prefs-schema/internal';
 import { getOwn } from '@weasel-js/registry';
-import { AUTO, prefCanAuto, prefStoredReset, type LeafReading } from '../autoReset';
+import { AUTO, prefCanAuto, prefStoredIsAtReset, prefStoredReset, type LeafReading } from '../autoReset';
 import { type PrefGroup, type PrefSection, nestPrefValues, prefLeafAt, prefValueAt, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { sameLeafValue } from '../sameLeafValue';
 import { sourceResetPlan, sourceRootAt, writeResetPlan } from './policy';
@@ -61,7 +62,13 @@ export function createValuesSource(
   const source: PrefsSource = {
     schema,
     ...(over ? { over } : {}),
-    ...(isAtReset ? { isAtReset } : {}),
+    isAtReset: isAtReset ? (path) => isAtReset(path) : (path, asked) => {
+      const leaf = asked ?? leafAt(path);
+      if (!leaf) return true;
+      if (mixed?.has(path)) return false;
+      const values = get();
+      return prefStoredIsAtReset(leaf, prefValueAt(values, path), prefIsEncoded(leaf) ? parentOf(values, path) : undefined, autoAt(path, leaf));
+    },
     valueAt: (path, asked): LeafReading => {
       const leaf = leafRead(path, asked);
       const stored = prefValueAt(get(), path);
@@ -134,7 +141,9 @@ export function createRecordSource(
       const leaf = getOwn(leaves, path);
       if (!leaf) return true;
       const reading = source.valueAt(path);
-      return !reading.mixed && sameLeafValue(leaf, reading.value, prefStoredReset(leaf));
+      return !reading.mixed && (prefIsEncoded(leaf)
+        ? prefStoredIsAtReset(leaf, reading.value, recordParent(values, path))
+        : sameLeafValue(leaf, reading.value, prefStoredReset(leaf)));
     },
     autoAt: () => undefined,
     stateAt,

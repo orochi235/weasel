@@ -12575,3 +12575,29 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Pointer targets for narrow bands
 
 - 2026-12-31 (the fixer's call): Seams and range ends reach into each neighboring band by a quarter of its width, up to their usual hit slop. The center of a narrow band remains reachable.
+## Writes from read-only preference forms
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A read-only preferences form refuses edits at the form
+  boundary. A local action may still run to copy or export values, but its context cannot write preferences.
+
+## Pending local preference actions
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A local action can specify an identity to distinguish it
+  from other actions at the same path. With no explicit identity on either action, a matching callback or name
+  continues to identify the action across renders.
+
+## Standalone preference control writes
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A standalone preference control writes its own value
+  through its value callback. Actions can read the supplied values and write another setting only through the
+  explicit path callback.
+
+## Preference layer origins
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): A layer's name identifies it in preference origins and
+  reset previews. Display labels can be shared by distinct layers.
+
+## Commit policy for text list entries
+
+- 2026-12-31 (the ruling's direction, scour fix 2636): Plain text list entries follow their surface's text
+  commit policy and delay. Token controls continue to commit whole tokens.

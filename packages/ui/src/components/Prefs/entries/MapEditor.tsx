@@ -59,19 +59,20 @@ export function MapEditor({ pref, value, onChange, onDraft, renderValue, entryDi
           onChange(mapRecordOf(edited.rows));
         }}
         newEntry={() => ({ key: '', value: item.default, held: true })}
-        renderEntry={(row, set, name, i) => {
+        renderEntry={(row, _set, name, _i, edit) => {
           const shown = prefValueOrDefault(item, row.value);
+          const valueEdit = (next: unknown) => (rows: readonly MapRow[], at: number): MapRow => ({ ...rows[at]!, value: next });
           // A draft is the record a commit of the value would write, from the same rows.
           const draft = onDraft && !row.held
-            ? (next: unknown) => onDraft(mapRecordOf(now.rows.map((r, at) => (at === i ? { ...r, value: next } : r))))
+            ? (next: unknown) => edit(valueEdit(next), (rows) => onDraft(mapRecordOf(rows)))
             : undefined;
           return (
             <div className={s.entry}>
               <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={row.key}
                 disabled={disabled === true || entryDisabled?.(row.key, shown) === true} readOnly={readOnly}
-                onChange={(next) => set(retypedRow(now.rows, i, next))} />
+                onChange={(next) => edit((rows, at) => retypedRow(rows, at, next))} />
               <div className={s.value}>
-                {renderValue(shown, (next) => set({ ...row, value: next }), row.key === '' ? name : `${label} ${row.key}`, row.key, draft)}
+                {renderValue(shown, (next) => edit(valueEdit(next)), row.key === '' ? name : `${label} ${row.key}`, row.key, draft)}
               </div>
             </div>
           );

@@ -89,8 +89,8 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
     },
     ...(live.isAtReset
       ? {
-          isAtReset: (p: string) =>
-            p === path ? readingIsAtReset(pref, valueAt(p)) : live.isAtReset?.(p) === true,
+          isAtReset: (p: string, leaf?: PrefLeaf) =>
+            p === path ? readingIsAtReset(pref, valueAt(p)) : live.isAtReset?.(p, leaf) === true,
         }
       : {}),
     reset: (paths) => {
