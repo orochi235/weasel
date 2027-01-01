@@ -235,6 +235,24 @@ describe('constrainPathsEdit', () => {
     expect(anchor.inHandle!.y).toBeLessThan(o);
   });
 
+  it.each([false, true])('holds a handle dragged by two stored steps (vertical join: %s)', (vertical) => {
+    const o = 1_000_000;
+    const at = (along: number, across: number): [number, number] =>
+      vertical ? [o + across, along] : [along, o + across];
+    const path = new PathBuilder().setOrigin(0, 0).moveTo(...at(-50, 0))
+      .curveTo(...at(-40, 0), ...at(-10, 0), ...at(0, 0))
+      .curveTo(...at(10, 0), ...at(40, 0), ...at(50, 0)).build() as PolygonPath;
+    const [x, y] = at(10, 0.125);
+    const edit = editAnchorSetTracked(path, (set) => moveHandleTo(set, 1, 'out', x, y, true))!;
+    const result = constrainPathsEdit([
+      { before: path, after: edit.path, constraints: [{ kind: 'tangent', anchor: 1 }], origins: edit.origins },
+    ]);
+    expect(result.converged).toBe(true);
+    const anchor = pathAnchorPoints(result.items[0].path)[1];
+    expect(anchor.outHandle).toEqual({ x, y });
+    expect(vertical ? anchor.inHandle!.x : anchor.inHandle!.y).toBeCloseTo(o - 0.125, 3);
+  });
+
   it('leaves a path the edit left alone where it is while the dragged anchor alone can keep the link', () => {
     const sq = square();
     const other = poly([0, 0], [-50, 0], [-50, -50]);

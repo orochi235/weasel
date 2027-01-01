@@ -42,6 +42,9 @@ export function sameHandleOffset(p: ConstraintPoint, r: ConstraintPoint, side: H
   return [0, 1].every((k) => {
     const [a, b, c, d] = [along(p, k), along(h, k), along(r, k), along(g, k)];
     const [o, q] = [along(from, k), along(oldFrom, k)];
+    if (a === c && o === q) {
+      return Math.abs(b - d) <= Number.EPSILON * Math.max(Math.abs(b), Math.abs(d), Math.abs(o));
+    }
     return Math.abs((b - a) - (d - c)) <= halfUlp(a - o) + halfUlp(b - o) + halfUlp(c - q) + halfUlp(d - q) + 1e-12;
   });
 }
