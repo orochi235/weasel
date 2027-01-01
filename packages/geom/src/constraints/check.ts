@@ -7,7 +7,7 @@ import { constraintApplies, pack, type ConstraintPoint } from './points';
 import { nearestWithinRounding } from './onPathRounding';
 import { meetings, type NamedAnchor } from './meetings';
 import { projectPoint, scaleAlong, type ConstraintProjections } from './projection';
-import { frameAt, hasAngleScale, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
+import { frameAt, isDegenerateAngle, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
 import { fixedReferenceSlot, referenceSlots } from './referenceSlots';
 import { addStoredDerivative, lengthRounding, movedTogether, storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
@@ -62,7 +62,7 @@ export function collapsedBy(
       const map = projections?.[i]?.[0];
       const incoming = handleLength(a, a.inHandle, map);
       const outgoing = handleLength(a, a.outHandle, map);
-      if (hasAngleScale(Math.sqrt(incoming * outgoing)) &&
+      if (!isDegenerateAngle(Math.sqrt(incoming * outgoing)) &&
         (shrank(incoming, handleLength(b, b.inHandle, map)) || shrank(outgoing, handleLength(b, b.outHandle, map)))) out.push(i);
       return;
     }
@@ -79,7 +79,7 @@ export function collapsedBy(
     const slots = segmentSlots(c);
     if (c.kind === 'parallel' || c.kind === 'perpendicular') {
       const [a, b] = slots;
-      if (!hasAngleScale(Math.sqrt(extent(from, a.segment, a.slot) * extent(from, b.segment, b.slot)))) return;
+      if (isDegenerateAngle(Math.sqrt(extent(from, a.segment, a.slot) * extent(from, b.segment, b.slot)))) return;
     }
     const collapsed = slots.some(({ segment, slot }) =>
       !meet(named(segment[0], i, slot), named(segment[1], i, slot + 1)) && shrank(extent(from, segment, slot), extent(to, segment, slot)));
