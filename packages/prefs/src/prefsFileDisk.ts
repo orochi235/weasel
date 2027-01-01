@@ -5,7 +5,7 @@ import {
   accessSync, chmodSync, closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync,
   statSync, writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { ABANDONED_MS, ownSuffix } from './prefsFileLock';
 import { type FileText, parseFileText } from './prefsFileText';
 
@@ -34,7 +34,15 @@ export function linkedFrom(path: string): string[] {
     } catch {
       return paths;
     }
-    paths.push(resolve(realpathSync(dirname(at)), to));
+    const parent = realpathSync(dirname(at));
+    let target = isAbsolute(to) ? to : parent + sep + to;
+    const traversal = /(?:^|[\\/])\.\.(?=[\\/]|$)/;
+    for (let match = traversal.exec(target); match; match = traversal.exec(target)) {
+      const prefix = target.slice(0, match.index) || sep;
+      const physical = ifThere(() => realpathSync.native(prefix)) ?? prefix;
+      target = dirname(physical) + target.slice(match.index + match[0].length);
+    }
+    paths.push(resolve(target));
   }
   throw new Error(`[prefs] ${path} is a link that leads nowhere`);
 }
