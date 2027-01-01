@@ -1,6 +1,7 @@
 import { useCommittedElement, useLatest } from '@weasel-js/react';
 import { type RefObject, useContext, useEffect } from 'react';
 import { LabContext } from '../../lab/LabContext';
+import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { Remeasurable } from '../lens/useLensRemeasure';
 import { watchBeneath } from '../watchBeneath';
 import { watchMoves } from '../watchMoves';
@@ -36,6 +37,7 @@ export function useRoutedRemeasure(
 ): void {
   const resampleLatest = useLatest(resample);
   const trials = useContext(LabContext)?.trials;
+  const regions = useContext(LensRegionsContext);
   const on = visible && routed !== null;
   const el = useCommittedElement(host);
   useEffect(() => {
@@ -45,8 +47,8 @@ export function useRoutedRemeasure(
       moved();
       resampleLatest.current();
     };
-    return watchBeneath(el, { moved, changed });
-  }, [on, el, routed, resampleLatest]);
+    return watchBeneath(el, { moved, changed }, regions);
+  }, [on, el, routed, resampleLatest, regions]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a change of trials can move what lies under the lens, and the effect's job is to re-run on it
   useEffect(() => {
     if (!on) return;
