@@ -1,5 +1,5 @@
 import { isContainingBlock } from '@weasel-js/react';
-import { createPart } from '@weasel-js/registry';
+import { createHolds, createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
 import { blockForChildOf, blockFrame, containingBlock, isScaled, rectInClientUnits, rectInLocalUnits, zoomOf, type BlockFrame } from './blockFrame';
@@ -143,35 +143,24 @@ export function overlayFrameFor(container: Element | null | undefined): HTMLElem
   return FRAMES(container);
 }
 
-const HOLDS = new WeakMap<HTMLElement, number>();
-const BOUNDARY_HOLDS = new WeakMap<HTMLElement, number>();
+const HOLDS = createHolds<HTMLElement>((child) => () => child.remove());
 
 /**
  * Puts `frame`, from {@link overlayFrameFor} of `container`, in `container` for an overlay shown in it, and returns
  * the release. The last release takes the frame out, so no frame outlives the overlays placed in it.
  */
 export function holdOverlayFrame(container: Element, frame: HTMLElement, boundary?: Element): () => void {
-  const releaseFrame = frame === container ? undefined : holdChild(container, frame, HOLDS);
-  const releaseBoundary = boundary ? holdChild(frame, boundaryInFrame(boundary, frame), BOUNDARY_HOLDS) : undefined;
+  const releaseFrame = frame === container ? undefined : holdChild(container, frame);
+  const releaseBoundary = boundary ? holdChild(frame, boundaryInFrame(boundary, frame)) : undefined;
   return () => {
     releaseBoundary?.();
     releaseFrame?.();
   };
 }
 
-function holdChild(parent: Element, child: HTMLElement, holds: WeakMap<HTMLElement, number>): () => void {
-  holds.set(child, (holds.get(child) ?? 0) + 1);
+function holdChild(parent: Element, child: HTMLElement): () => void {
   if (child.parentElement !== parent) parent.appendChild(child);
-  let held = true;
-  return () => {
-    if (!held) return;
-    held = false;
-    const left = holds.get(child)! - 1;
-    if (left === 0) {
-      holds.delete(child);
-      child.remove();
-    } else holds.set(child, left);
-  };
+  return HOLDS.hold(child);
 }
 
 /**
