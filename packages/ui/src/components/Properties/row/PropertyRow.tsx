@@ -188,10 +188,11 @@ export function PropertyRow(props: PropertyRowProps) {
   );
   const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{secondary}</em> : null;
   const control = <InsideRow scope={scope}>{hold(children)}</InsideRow>;
+  const paired = resolved === 'inline' && variant !== 'color' && props.pairReadout;
   const body = (
     <FieldScope value={field}>
       {head}
-      {tail && props.pairReadout ? <span className={s.readoutPair}>{control}{tail}</span> : <>{control}{tail}</>}
+      {paired ? <span className={s.readoutPair}>{control}{tail}</span> : <>{control}{tail}</>}
       {message}
     </FieldScope>
   );

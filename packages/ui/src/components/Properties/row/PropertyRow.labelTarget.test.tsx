@@ -66,3 +66,10 @@ it.each(['block', 'inline'] as const)('reserves the primary id in a %s row with 
   expect(screen.getByTestId('readout').id).not.toBe('width');
   expect(rowLabel().control).toBe(screen.getByTestId('primary'));
 });
+
+it('keeps the primary control mounted when a paired readout appears', () => {
+  const { rerender } = render(<PropertyRow label="Width" layout="inline" pairReadout><Input /></PropertyRow>);
+  const primary = screen.getByRole('textbox');
+  rerender(<PropertyRow label="Width" layout="inline" pairReadout readout="50%"><Input /></PropertyRow>);
+  expect(screen.getByRole('textbox')).toBe(primary);
+});
