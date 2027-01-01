@@ -161,15 +161,22 @@ export function buildAffordanceAt(
  * {@link CommonAffordanceScratch} are lifted onto the hit because the actions
  * that consume them read them there; the whole scratch rides along as `payload`.
  */
+function commonScratchFields(value: unknown): Pick<AffordanceHit, 'targetIds' | 'anchor' | 'fixedPoint'> {
+  if (value === null || typeof value !== 'object') return {};
+  const scratch = value as CommonAffordanceScratch;
+  return {
+    ...(scratch.targetId !== undefined ? { targetIds: [scratch.targetId] } : {}),
+    ...(scratch.anchor !== undefined ? { anchor: scratch.anchor } : {}),
+    ...(scratch.fixedPoint !== undefined ? { fixedPoint: scratch.fixedPoint } : {}),
+  };
+}
+
 function toAffordanceHit(hit: AffordanceRegionHit): AffordanceHit {
-  const scratch = (hit.binding.initialScratch ?? {}) as CommonAffordanceScratch;
   return {
     kind: hit.region.hitKind ?? `${hit.affordanceId}:${hit.regionId}`,
     owner: hit.affordanceId,
     ...affordanceClaim(hit.region),
-    ...(scratch.targetId !== undefined ? { targetIds: [scratch.targetId] } : {}),
-    ...(scratch.anchor !== undefined ? { anchor: scratch.anchor } : {}),
-    ...(scratch.fixedPoint !== undefined ? { fixedPoint: scratch.fixedPoint } : {}),
+    ...commonScratchFields(hit.binding.initialScratch),
     ...(hit.cursor !== undefined ? { cursor: hit.cursor } : {}),
     ...(hit.binding.initialScratch !== undefined ? { payload: hit.binding.initialScratch } : {}),
   } as AffordanceHit;
@@ -216,6 +223,7 @@ export function layerAffordance(layerId: string, claim: LayerHit): AffordanceHit
     kind: claim.kind ?? `layer:${layerId}`,
     owner: layerId,
     ...affordanceClaim(claim),
+    ...commonScratchFields(claim.initialScratch),
     ...(claim.floats ? { floats: true } : {}),
     ...(claim.cursor !== undefined ? { cursor: claim.cursor } : {}),
     ...(claim.initialScratch !== undefined ? { payload: claim.initialScratch } : {}),
