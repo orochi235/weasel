@@ -114,21 +114,25 @@ type Fn = (...args: unknown[]) => unknown;
 /** `keys` equal by value, any two functions in the same place counting as equal when their own fields are: thunked
  *  params and target predicates are new on every render, and the registered binding calls the latest through
  *  {@link live}. */
-function sameKeys(a: unknown, b: unknown, comparing = new Map<object, Set<unknown>>()): boolean {
-  if (typeof a === 'function' && typeof b === 'function') return sameKeys({ ...a }, { ...b }, comparing);
+function sameKeys(a: unknown, b: unknown, comparing = new Map<object, object>(), reverse = new Map<object, object>()): boolean {
+  if (typeof a === 'function' && typeof b === 'function') return sameKeys({ ...a }, { ...b }, comparing, reverse);
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return Object.is(a, b);
-  // A pair already being compared further up a cyclic value counts as equal here; the outer comparison decides.
-  const against = comparing.get(a) ?? new Set<unknown>();
-  if (against.has(b)) return true;
-  against.add(b);
-  comparing.set(a, against);
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameKeys(v, b[i], comparing));
+  if (comparing.has(a)) return comparing.get(a) === b;
+  if (reverse.has(b)) return false;
+  comparing.set(a, b);
+  reverse.set(b, a);
+  try {
+    if (Array.isArray(a) || Array.isArray(b)) {
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameKeys(v, b[i], comparing, reverse));
+    }
+    if (!isPlainObject(a) || !isPlainObject(b)) return Object.is(a, b);
+    const names = Object.keys(a);
+    return names.length === Object.keys(b).length
+      && names.every((k) => Object.hasOwn(b, k) && sameKeys(getOwn(a, k), getOwn(b, k), comparing, reverse));
+  } finally {
+    comparing.delete(a);
+    reverse.delete(b);
   }
-  if (!isPlainObject(a) || !isPlainObject(b)) return Object.is(a, b);
-  const names = Object.keys(a);
-  return names.length === Object.keys(b).length
-    && names.every((k) => Object.hasOwn(b, k) && sameKeys(getOwn(a, k), getOwn(b, k), comparing));
 }
 
 /** `value` with each function in it replaced by one calling the function at the same place in `at()`, its own
