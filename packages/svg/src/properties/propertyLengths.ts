@@ -1,7 +1,7 @@
 /** The length and number readers {@link PROPERTIES} reads presentation properties through. */
 
 import { clamp01 } from '@weasel-js/geom';
-import { emsPer, fixedPx, fontSizeKeyword, fontSizeOf, lengthScale } from './fontSize';
+import { emsPer, fontSizeKeyword, fontSizeOf, lengthScale } from './fontSize';
 import { isLengthUnit } from './lengthUnits';
 
 export type Warn = (message: string) => void;

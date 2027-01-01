@@ -28,6 +28,7 @@ const BARE_URL = /^[ \t\r\n\f]*((?:[^\s"'()\\\x00-\x1f\x7f]|\\(?:[\da-f]{1,6}(?:
  */
 export function parseUrlRef(s: string): { id: string | null; rest: string } | null {
   const v = s.trim();
+  if (!v.includes('(')) return null;
   const first = tokenAt(v, 0);
   if (!first) return null;
   let url: string;

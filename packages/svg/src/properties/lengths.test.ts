@@ -356,6 +356,11 @@ describe('contextual font and stroke lengths', () => {
     expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 48 });
   });
 
+  it('settles root-relative page dimensions without recalculating the root style', () => {
+    const { nodes } = parseSvg(`<svg ${NS} font-size="24" width="10rem" height="50"><rect width="50%" height="1"/></svg>`);
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 120 });
+  });
+
   it('resolves inherited stroke percentages in each drawing viewport', () => {
     const { nodes, warnings } = parseSvg(
       `<svg ${NS} viewBox="0 0 400 400"><g stroke="black" stroke-width="2%" stroke-dasharray="2% 1%" stroke-dashoffset="1%"><path d="M0 0h100"/><svg width="100" height="100"><path d="M0 0h50"/></svg></g></svg>`,

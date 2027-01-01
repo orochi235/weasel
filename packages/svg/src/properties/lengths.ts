@@ -122,8 +122,9 @@ function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): 
   const raw = css || root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
   // The root's sides size the viewport, so a viewport unit there has nothing to be of.
-  if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;
-  const n = lengthOf(raw, root, name, name === 'width' ? 'x' : 'y', () => {}, fontSize);
+  const unit = LENGTH.exec(raw)?.[2].toLowerCase() ?? '';
+  if (isViewportUnit(unit)) return NaN;
+  const n = lengthOf(raw, root, name, name === 'width' ? 'x' : 'y', () => {}, fontSize, undefined, fixedPx('rem', fontSize));
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 
@@ -250,7 +251,7 @@ export function resolveLengthIn(
 
 function lengthOf(
   raw: string, el: Element, name: string, axis: LengthAxis, onWarn: (m: string) => void, fontSize?: number,
-  viewOf: () => Viewport | undefined = () => viewportOf(el),
+  viewOf: () => Viewport | undefined = () => viewportOf(el), rootSize?: number,
 ): number {
   const m = LENGTH.exec(raw);
   const tag = tagOf(el);
@@ -262,14 +263,13 @@ function lengthOf(
   const n = Number(m[1]);
   if (unit === '') return n;
   if (unit !== '%') {
+    const ems = emsPer(unit);
+    if (ems !== undefined) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
     const scale = lengthScale(
-      unit, emsPer(unit) === undefined ? 0 : fontSize ?? fontSizeOf(styleAt(el)),
-      unit === 'rem' ? rootFontSizeOf(el.ownerDocument) : undefined,
+      unit, 0, unit === 'rem' ? rootSize ?? rootFontSizeOf(el.ownerDocument) : undefined,
       isViewportUnit(unit) ? mediaOf(el.ownerDocument) : undefined,
     );
     if (scale !== undefined) return n * scale;
-  }
-  if (unit !== '%') {
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;
   }

@@ -68,6 +68,9 @@ const isMathValue = (v: string): boolean =>
 
 const plainUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean => !isMathValue(v) && !hasSubstitution(v) && unreadBy(read)(v);
 
+const syntaxUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean =>
+  !hasSubstitution(v) && unreadBy(read)(v);
+
 const invalidOf = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): { invalid?: (v: string) => boolean } => {
   if (invalid === 'unread') return { invalid: unreadBy(read) };
   if (invalid === 'plain') return { invalid: plainUnread(read) };
@@ -103,7 +106,7 @@ export const READ_PROPERTIES = {
   'font-size': inherited(readFontSize, 'plain'),
   'font-family': inherited((v) => (v.length > 0 ? v : undefined)),
   'font-weight': inherited(readFontWeight, 'plain'),
-  'font-style': inherited(readFontStyle, 'plain'),
+  'font-style': inherited(readFontStyle, syntaxUnread(readFontStyle)),
   'text-anchor': inherited(keyword('start', 'middle', 'end'), 'unread'),
   'dominant-baseline': inherited(readDominantBaseline, 'unread'),
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
@@ -122,7 +125,7 @@ export const READ_PROPERTIES = {
   'display': own(keyword('none', 'inline'), badDisplay),
   'visibility': inherited(keyword('visible', 'hidden', 'collapse'), 'unread'),
   'white-space': inherited(readWhiteSpace, 'unread'),
-  'tab-size': inherited(readTabSize, 'plain'),
+  'tab-size': inherited(readTabSize, syntaxUnread(readTabSize)),
 } as const satisfies Record<string, PropertyDef<unknown>>;
 
 const named = <K extends string, I extends boolean>(names: readonly K[], inherits: I) =>
