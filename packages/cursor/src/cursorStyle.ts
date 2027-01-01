@@ -27,22 +27,20 @@ interface ProbeDocument {
 const probeOf = createPart((doc: ProbeDocument): Style =>
   doc.createElementNS('http://www.w3.org/1999/xhtml', 'div').style);
 
-const platformStyles = new WeakMap<Style, boolean>();
+/** Per probe, whether a style is one of the platform's own, which the probe can answer for, rather than an adapter's. */
+const platformTestOf = createPart((probe: Style) => createPart((style: Style): boolean => {
+  const priority = probe.getPropertyPriority;
+  try {
+    return priority !== undefined && typeof priority.call(style, 'cursor') === 'string';
+  } catch {
+    return false;
+  }
+}));
 
 function askedOf(style: Style, doc: ProbeDocument | null | undefined): Style {
   if (!doc) return style;
   const probe = probeOf(doc);
-  let platform = platformStyles.get(style);
-  if (platform === undefined) {
-    const priority = probe.getPropertyPriority;
-    try {
-      platform = priority !== undefined && typeof priority.call(style, 'cursor') === 'string';
-    } catch {
-      platform = false;
-    }
-    platformStyles.set(style, platform);
-  }
-  return platform ? probe : style;
+  return platformTestOf(probe)(style) ? probe : style;
 }
 
 export function answererOf(style: Style, target: TargetWithDocument | null | undefined): Style {
