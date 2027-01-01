@@ -10,7 +10,7 @@ import { capturedMoveOf, releasedOver } from '../surface/pointerHit';
 import type { Dispatcher, ResolveOnlyResult } from '../contract/dispatcherApi';
 import { immediateRunParams } from '../surface/inputFacts';
 import type { InputEvent } from '../routes/matcher';
-import { pressOpens } from '../records/pressOpens';
+import { pressOpens, resolvePress } from '../records/pressOpens';
 import { underPointer, type UnderPointer } from '../surface/underPointer';
 import { anyBinding } from '../routes/walk';
 import { hoverReports, type Hover } from './hoverFacts';
@@ -96,6 +96,7 @@ function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']):
 function idleCursor(
   core: Pick<DispatchCore, 'routeAt' | 'toWorld' | 'target' | 'dispatcherNow' | 'ctxNow'>,
   h: Hover,
+  presses: 'all' | 'resolved',
   whereAt?: (h: Hover) => UnderPointer | undefined,
 ): CursorSpec | null {
   // Only idle: mid-gesture the cursor is the in-flight action's, so a pinned
@@ -114,8 +115,10 @@ function idleCursor(
   if (where.affordance?.cursor) return where.affordance.cursor;
   const click: InputEvent = { ...press, kind: 'click', pressX: w.x, pressY: w.y };
   const cursorOf = (r: ResolveOnlyResult | null) => (r ? actionCursor(r.action, r.params) : undefined);
-  const dragCursor = cursorOf(pressOpens(d, press, ctx) ?? d.resolveOnly(press, ctx));
+  const resolved = resolvePress(d, press, ctx);
+  const dragCursor = cursorOf(resolved);
   if (dragCursor !== undefined) return dragCursor;
+  if (presses === 'resolved' && !resolved) return null;
   const hit = d.resolveOnly(click, ctx);
   if (!hit) return null;
   const params = immediateRunParams(click, hit.params, { ...hit, viewId: ctx.viewId, apple: ctx.apple });
@@ -125,6 +128,7 @@ function idleCursor(
 export interface HoverCursorSources {
   through?: boolean;
   enabled?: boolean;
+  presses?: () => 'all' | 'resolved';
   paintedCursor: () => PaintedCursorState | undefined;
   /** Pointers down on the canvas with any button, `heldPointers`' count. */
   pointersHeld: () => number;
@@ -180,7 +184,7 @@ function hoverPainting(
     if (!canvas || !at) return;
     const on = flyingOn(core, src.dispatchers);
     if (pointersHeld() > 0 || on) showFlying(on ?? dispatcherNow());
-    else if (src.enabled !== false) override.apply(idleCursor(core, at, reuseHit ? whereAt : undefined));
+    else if (src.enabled !== false) override.apply(idleCursor(core, at, src.presses?.() ?? 'all', reuseHit ? whereAt : undefined));
     else override.clear();
     place(at);
   };

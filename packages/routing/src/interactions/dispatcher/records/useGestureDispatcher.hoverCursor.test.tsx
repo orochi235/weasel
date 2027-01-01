@@ -9,9 +9,10 @@ import { ActiveToolContextProvider } from '../../actions/activeToolContext';
 import { useGestureDispatcher } from '../useGestureDispatcher';
 import { createDispatchTrace, type DispatchTrace } from './dispatchTrace';
 
-function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarget, trace, hoverOnly }: {
+function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarget, trace, hoverOnly, presses }: {
   actionDef: Action;
   hoverOnly?: boolean;
+  presses?: 'all' | 'resolved';
   trace?: DispatchTrace;
   enabled?: boolean;
   keyboard?: boolean;
@@ -27,6 +28,7 @@ function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarg
     actions: registry!,
     entriesById: new Map(),
     enabled,
+    ...(presses ? { presses } : {}),
     ...(keyboard !== undefined ? { keyboard } : {}),
     affordanceAt,
     classifyTarget,
@@ -257,6 +259,13 @@ describe('hover-cursor pump', () => {
     act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10, altKey: true }); });
     expect(canvas.style.cursor).toBe('copy');
     act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10 }); });
+    expect(canvas.style.cursor).toBe('');
+  });
+
+  it('does not show the click cursor when a resolved-only surface cannot take the press', () => {
+    const { container } = render(<Harness><Probe actionDef={altClickAction} presses="resolved" /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10, altKey: true }); });
     expect(canvas.style.cursor).toBe('');
   });
 

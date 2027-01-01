@@ -139,6 +139,7 @@ function bindInput(
   const hover = hoverCursorInput(core, {
     through,
     enabled: channels.hover !== false,
+    ...(channels.pointer ? { presses: src.presses } : {}),
     paintedCursor: src.paintedCursor, pointersHeld: () => held?.count() ?? 0, dispatchers: src.dispatchers, cursorSink: src.cursorSink,
   });
   cursor = hover;

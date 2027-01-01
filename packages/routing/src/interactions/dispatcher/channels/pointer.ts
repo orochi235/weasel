@@ -14,7 +14,7 @@ import { heldWithin, openPointerSession, type PointerSession, type PointerSessio
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../surface/gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../surface/longPressState';
-import { pressOpens } from '../records/pressOpens';
+import { resolvePress } from '../records/pressOpens';
 import { underPointer } from '../surface/underPointer';
 import { holdClock } from './holdClock';
 import { heldMoves } from './heldMoves';
@@ -135,13 +135,6 @@ export function holdPublisher(core: PointerDispatchCore, longPress: PointerInput
 /** Whether the routed view's dispatcher has a gesture of this pointer's in flight. */
 const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
   core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
-
-/** Whether a binding would open a gesture on `press`: a drag, or an ongoing action the press itself starts. */
-function resolves(core: PointerDispatchCore, press: PressSample, button: PointerButton): boolean {
-  const ev = pointerDownEvent(press);
-  const d = core.dispatcherNow();
-  return d.resolveOnly(ev, core.ctxNow()) !== null || (button === 'primary' && pressOpens(d, ev, core.ctxNow()) !== null);
-}
 
 /** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `hold`, its thresholds
  *  read from the kit settings at each use. */
@@ -328,7 +321,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       routeDown(e.pointerId, e.clientX, e.clientY);
       const press = pressSampleOf(core, e, button);
       // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
-      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !resolves(core, press, button))) {
+      if (!press || ((button !== 'primary' || opts.presses() === 'resolved') && !resolvePress(core.dispatcherNow(), pointerDownEvent(press), core.ctxNow()))) {
         routeRelease(e.pointerId);
         return;
       }

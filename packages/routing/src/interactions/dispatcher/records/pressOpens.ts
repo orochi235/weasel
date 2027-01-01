@@ -9,3 +9,11 @@ export function pressOpens(
   const found = d.resolveOnly({ ...press, stage: 'press' }, ctx);
   return found?.action.invoker?.timing === 'ongoing' ? found : null;
 }
+
+/** The first action a press can open, as the eager action or after the drag threshold. */
+export function resolvePress(
+  d: Pick<Dispatcher, 'resolveOnly'>, press: InputEvent & { kind: 'pointerdown' }, ctx: DispatcherContext,
+): ResolveOnlyResult | null {
+  const primary = press.pointerButton === undefined || press.pointerButton === 'primary';
+  return (primary ? pressOpens(d, press, ctx) : null) ?? d.resolveOnly(press, ctx);
+}
