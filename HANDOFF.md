@@ -18,19 +18,12 @@ not told it to. The todo pass pushes, on his word to it ("Batches from here", be
 raised to 3.3.0. A checkout that takes it in needs `npm install --ignore-scripts`; without the flag, and with `alpo bump`, npm's `prepare` builds every package on
 this machine.
 
-**In flight, 2027-01-01: `batch/2027-01-01a`**, checked out in this worktree, holds `todo/prefs-declared-kinds` (23ccadd7ab). Mike, word for word, 2026-12-31, late evening:
-"resume. can we merge this yet?" Its logs are in `~/.local/state/weasel-batch-0101a/`; `sha` there names the commit being tested and `run.sh` runs the batch on it.
-- **Its first run was green at ad6292e5ec and could not land:** scour 2643 had put code on `main` meanwhile. Scour 2642 has landed since; both are merged in.
-- **Each scour round so far brought test fixtures the branch's stricter `PrefLeaf` refuses** (2636, and 2642 twice), which only the typechecks see. Fixed in the batch. After every merge of
-  `main`, run `node scripts/fleet-test.mjs <sha> --tests typecheck typecheck:packages` before a whole run, and read every `error TS` line, not the first.
-- **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once**, 13 paints for 12, in the second run; it passed in the first and alone here. 2643 changed `useCanvasPaint`,
-  by reading only to wrap the same single draw. `repaint20b.log` counts 20 runs of it on the fleet ("repaint: N passed M failed"). Any failure there: find the cause first, and
-  if it is 2643's, it is on `main` already.
-- **The typechecks are green and the paint test passed 20 of 20, with 2643 in it, so that failure was load.** The third run was started 2027-01-01, detached, on the commit in `sha`, into
-  `batch.log`. Green (`batch-exit: 0`), fast-forward `main` if it has nothing new outside `.scour/ledgers/`. Then tell the two sessions ("Make every custom preference kind a declared
-  one", and the todo pass, which pushes the tested sha), and delete the batch's branch and `todo/prefs-declared-kinds` once its session is done with the worktree.
-- **If scour lands first again,** ask Mike before pausing its fix queue for the run; he was told that is the next step. Merging scour's `land/*` branch in ahead of its landing also worked.
-- Breaking, and told to Mike without an answer: the calls in `docs/unruled.md` about `PrefLeaf`, among them that a wrong `auto` value is no longer a type error.
+**Batch 2027-01-01a landed at 9f3d2b1026**, its run green on that commit: `todo/prefs-declared-kinds`. What it taught:
+- **Merging `main` in while scour lands UI work brings test fixtures the stricter `PrefLeaf` refuses,** which only the typechecks see. After such a merge run
+  `node scripts/fleet-test.mjs <sha> --tests typecheck typecheck:packages` before a whole run, and read every `error TS` line, not the first.
+- **Scour can land during a run and void it.** Merging its `land/*` branch into the batch ahead of its landing worked. Ask Mike before pausing its fix queue.
+- **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once under load** (13 paints for 12), then passed 20 of 20 alone on the fleet.
+- Told to Mike, unanswered: the `PrefLeaf` calls in `docs/unruled.md`, among them that a wrong `auto` value is no longer a type error.
 
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
