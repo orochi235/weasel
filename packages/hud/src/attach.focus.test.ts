@@ -501,3 +501,12 @@ it('does not give focus to a widget while its layer is excluded', () => {
   expect(hud.moveFocus('next')).toBeNull();
   expect(hud.focused).toBeNull();
 });
+
+it('does not let a disposed widget claim the press above a live widget', () => {
+  const a = box('live', 0);
+  const b = box('disposed', 0, [], { disposed: true });
+  hud.add(a.w);
+  hud.add(b.w);
+  press(el, 5, 5);
+  expect(hud.focused).toBe(a.w);
+});

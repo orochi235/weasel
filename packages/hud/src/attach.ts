@@ -123,7 +123,7 @@ function hitsAt(hud: Hud, sx: number, sy: number): HudHits | null {
   const claimants: Partial<Record<ClaimableGesture, Widget>> = {};
   for (let i = list.length - 1; i >= 0; i--) {
     const w = list[i];
-    if (w.hidden) continue;
+    if (w.hidden || w.disposed === true) continue;
     if (w.passes?.(sx, sy)) break;
     // Decoration is skipped rather than downgraded: a hit at all would let
     // `hud.press` consume the press, and the walk has to keep descending to
