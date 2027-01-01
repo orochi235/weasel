@@ -323,7 +323,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     if (last && [...holdings].every(([path, held]) => held === last.holdings.get(path))) return last;
     return { holdings, snapshot: snapshotOf(source, leavesFrom(holdings, 0)) };
   };
-  const records = (): readonly StoreCache[] => layersNow().map((layer) => layer.cache);
+  const records = (): readonly LayerCache[] => layersNow().map((layer) => layer.cache);
   let reading: Reading | undefined;
   let revision = -1;
   const current = (): Reading => {

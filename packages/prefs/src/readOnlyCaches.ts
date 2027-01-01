@@ -68,6 +68,7 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
   const notices = {
     get raised() { return offset + (raw.notices?.raised ?? 0) + Number(switching); },
     get told() { return offset + (raw.notices?.told ?? 0); },
+    get relays() { return raw.notices; },
   };
   return {
     ...held,

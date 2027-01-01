@@ -1,3 +1,4 @@
+import { emptyValueGroups } from './valuesTree';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { storeHolds } from './hold';
 import type { PrefsMigration } from './migrated';
@@ -302,7 +303,7 @@ export function createPrefsStore<S extends PrefGroup>(
   const admitted = admittedSelectors(schema);
   const parents = lineageSource(leaves, admitted, lineage);
   const source: SnapshotSource = {
-    leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
+    leaves, emptyGroups: emptyValueGroups(schema), cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
     groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, lineageRevision: parents.revisionOf, validators, blends,
   };
   const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;
@@ -335,7 +336,7 @@ export function createPrefsStore<S extends PrefGroup>(
   const editsOf = (cache: LayerCache, index: number): LeafEdits => (several ? layerEdits({ source, cache, current, version, migrations, index, layersNow, snapshots: several, layered }) : editsOfOne(cache));
   const edits = caches.map(editsOf);
   const written = layerWrites({ source, layered, opened, layersNow, edits, caches, batch: telling.batch, warnIfClosed, isClosed: () => closed });
-  const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
+  const locks = storeLocks({ leaves, layersNow, version, migrations, warnIfClosed });
   const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
   const holds = storeHolds({ source, opened, snapshots, write: written.hold, batch: telling.batch, tell: telling.tellReplaced, isClosed: () => closed });
   const lifetime = storeLifetime(sources, () => {

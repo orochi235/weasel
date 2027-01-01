@@ -237,8 +237,9 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     const keymaps = src.context().keymaps;
     return keymaps ? keymaps.batch(fn) : fn();
   };
+  const localFor = (view: DispatcherViewTarget) => view.clientToLocal ?? toCanvasLocal;
   const contextAt = (view: () => DispatcherViewTarget): DispatcherContext =>
-    contextForView(src.context, view, canvas, view().clientToLocal ?? src.clientToLocal());
+    contextForView(src.context, view, canvas, localFor(view()));
   const ctxNow = (): DispatcherContext => {
     const route = target();
     return contextAt(() => targetForDispatcher(route.dispatcher, route.id));
@@ -256,14 +257,11 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       return fn ? fn(cx, cy) : { x: cx, y: cy };
     },
     toCanvasLocal,
-    toViewLocal: (cx, cy) => {
-      const fn = target().clientToLocal;
-      return fn ? fn(cx, cy) : toCanvasLocal(cx, cy);
-    },
+    toViewLocal: (cx, cy) => localFor(target())(cx, cy),
     dispatch: (ev, on, reach, refused) => batch(() => {
       if (src.disposed()) return 'unhandled';
       const d = on ?? dispatcherNow();
-      if (src.uses(d) === false) return 'unhandled';
+      if (src.uses(d) === false || src.disposed()) return 'unhandled';
       const id = routes.routedView();
       const context = on ? contextAt(() => targetForDispatcher(on, id)) : ctxNow();
       return d.handleInput(ev, { ...context, ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
@@ -285,32 +283,30 @@ function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activa
   const { canvas } = src;
   const keys = src.keys !== false;
   const recipient = src.takeKeys ?? (() => { src.actions().activate({ keys: true }); });
+  const award = (event: Event): void => {
+    const take = (canvas ? KEY_TAKERS.get(canvas)?.[0]?.take : undefined) ?? (keys ? recipient : undefined);
+    if (take) {
+      if (KEYED.get(event) !== take) {
+        KEYED.set(event, take);
+        CLAIMED.set(event, canvas);
+        take();
+      }
+    } else if (!CLAIMED.has(event) || CLAIMED.get(event) !== canvas) {
+      CLAIMED.set(event, canvas);
+      src.actions().activate({ keys: false });
+    }
+  };
   return {
     activate: (event) => {
-      // The wheel listens in the capture phase, so an outer surface can hear an event before
-      // the one it landed in: decide by where it landed, not by who heard it first.
-      if (event !== undefined) {
-        const landed = activatingSurface(event);
-        if (landed !== null && landed !== canvas) return;
-        // Two dispatchers can share one surface: a trial's camera listens on the pane its instrument
-        // dispatches on. The first to activate keeps the event, and an instrument attaches first;
-        // one with its keyboard off leaves the keys to the next.
-        if (KEYED.has(event) || (!keys && CLAIMED.has(event))) return;
-        CLAIMED.set(event, canvas);
-        if (keys) KEYED.set(event, recipient);
+      if (event === undefined) {
+        src.actions().activate({ keys });
+        return;
       }
-      src.actions().activate({ keys });
+      const landed = activatingSurface(event);
+      if ((landed === null || landed === canvas) && !KEYED.has(event)) award(event);
     },
     activateHandled: (event) => {
-      if (canvas === null) return;
-      const takeKeys = KEY_TAKERS.get(canvas)?.[0]?.take;
-      if (takeKeys && KEYED.get(event) !== takeKeys) {
-        KEYED.set(event, takeKeys);
-        takeKeys();
-      } else if (!takeKeys && CLAIMED.get(event) !== canvas) {
-        src.actions().activate({ keys: false });
-      }
-      CLAIMED.set(event, canvas);
+      if (canvas !== null) award(event);
     },
   };
 }

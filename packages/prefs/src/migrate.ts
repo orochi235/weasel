@@ -1,6 +1,5 @@
 import type { OwnedRecordCache } from '@weasel-js/storage';
-import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { foundLateLocks, settleLateLocks } from './lateLocks';
+import { VERSION_RECORD } from '@weasel-js/prefs-schema';
 import { findRecords, isVersion, migrateFound, type PrefsMigration } from './migrated';
 
 export type { PrefsMigration };
@@ -95,8 +94,6 @@ export function watchPrefsVersion(
   void cache.whenRead({ isIdle: true }).then(() => {
     if (stopped || !cache.writable) return;
     migrate();
-    // Sent at once: a list without the stored ones may be on its way.
-    if (settleLateLocks(cache, target)) void cache.flush();
   });
   const canAccept = (changes: [string, unknown][]): boolean => {
     const version = changes.find(([name, value]) => name === VERSION_RECORD && value !== undefined)?.[1];
@@ -116,12 +113,7 @@ export function watchPrefsVersion(
     onStop?.();
     return false;
   };
-  const stopOverruled = cache.onOverruled((changes) => {
-    if (!canAccept(changes)) return;
-    for (const [name, value] of changes) {
-      if (name === LOCKS_RECORD && value !== undefined) foundLateLocks(cache, value, migrations);
-    }
-  });
+  const stopOverruled = cache.onOverruled((changes) => void canAccept(changes));
   const stopChanges = cache.subscribe((changes) => {
     const remote = changes.filter((change) => change.origin === 'remote');
     if (remote.length > 0 && cache.writable && canAccept(remote.map(({ name, value }) => [name, value]))) migrate();

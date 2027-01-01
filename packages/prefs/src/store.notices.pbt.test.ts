@@ -86,7 +86,7 @@ it('each write to a layer is told in its own notice, with its origin, of every l
         let told = { ...look(now(), known) };
         /** Each leaf as it read when a notice naming it last went out, which may be after the change it was raised for. */
         let heard = { ...told };
-        /** The leaves not told of since a notice of a lock, which names a leaf only where its value changed. */
+        /** The leaves not told of since a notice of a lock, which can change which holdings the leaf reads. */
         const lockedSince = new Set<string>();
         const locked = ops.some((each) => [each.write, ...each.fromCache, ...each.fromStore].some(({ name }) => name === LOCKS_RECORD));
         const part = locked ? 'value' : 'everywhere';
@@ -113,7 +113,11 @@ it('each write to a layer is told in its own notice, with its origin, of every l
           const paths = changes.map(({ path }) => path);
           const say = JSON.stringify({ notice, records, paths });
           for (const path of PATHS) {
-            const part = name === LOCKS_RECORD ? 'value' : 'everywhere';
+            const lockAt = (record: unknown): number => withRecord(record).reduce((index, each, i) => {
+              const locks = each[LOCKS_RECORD];
+              return Array.isArray(locks) && locks.includes(path) ? i : index;
+            }, 0);
+            const part = name !== LOCKS_RECORD || lockAt(was) !== lockAt(value) ? 'everywhere' : 'value';
             const isChanged = !deepEqual(before[path]![part], after[path]![part]);
             if (isChanged) expect(paths, `${path} ${say}`).toContain(path);
             const isSplit = path === 'n' && splitByMode && (name === 'mode' || paths.includes('mode'));
@@ -167,5 +171,4 @@ it('each write to a layer is told in its own notice, with its origin, of every l
     },
   ), runs(1000));
   for (const label of ['alone', 'with another still to come', 'told of nothing', 'told late']) t.atLeast(label, 10);
-  t.atLeast('put right', 3);
 }, timeoutFor(1000, 20));

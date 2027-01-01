@@ -5,6 +5,7 @@
  */
 import type { StyledRun } from '@weasel-js/text';
 import { readList } from './glyphShifts';
+import { LAID_ATTR } from '../text/laidLines';
 import { glyphCount } from './textWhitespace';
 import { tailOf } from './nestedTspans';
 import { type LineTracker, type ListedX, writtenByWeasel } from '../text/tspanLines';
@@ -57,7 +58,9 @@ export function planLines(
   /** Whether a line has opened that holds no text yet. */
   let opened = false;
   /** Where the current line's first glyph is drawn. */
-  let start = 0;
+  let start = lists.x[0] ?? 0;
+  let boxStart = start;
+  const laid = text.hasAttribute(LAID_ATTR);
   for (const { tspan, run } of pieces) {
     const glyphs = Array.from(run.text);
     if (glyphs.length === 0) {
@@ -72,11 +75,12 @@ export function planLines(
       return x === undefined ? undefined : x + (own.dx[i] ?? lists.dx[at + i] ?? 0);
     };
     const listed = (i: number): ListedX | undefined => {
-      if (i < own.x.length || at + i >= lists.x.length) return undefined;
-      return Math.abs(drawnAt(i)! - start) < 1e-6 ? 'start' : 'elsewhere';
+      const drawn = drawnAt(i);
+      if (drawn === undefined) return undefined;
+      return Math.abs(drawn - start) < 1e-6 ? 'start' : 'elsewhere';
     };
     const step = (i: number): number | null => (i === 0 && tspan
-      ? tracker.startsLine(tspan, afterText, { y: lists.y[at], dy: lists.dy[at], x: listed(0) })
+      ? tracker.startsLine(tspan, afterText, { y: lists.y[at], dy: lists.dy[at], x: listed(0), ownX: own.x.length > 0 })
       : tracker.stepsTo(
         i < own.y.length ? own.y[i] : lists.y[at + i], own.dy[i] ?? lists.dy[at + i] ?? 0, listed(i) === 'start', afterText,
       ));
@@ -98,7 +102,13 @@ export function planLines(
         lines = down;
         if (afterText) opened = true;
       }
-      if (down !== null || !afterText) start = drawnAt(i) ?? start;
+      const drawn = drawnAt(i);
+      const absolute = own.x[i] ?? lists.x[at + i];
+      if (opened && i === from && !laid && absolute !== undefined && Math.abs(absolute - boxStart) >= 1e-6) {
+        onWarn(`<${tspan ? 'tspan' : 'text'}> opens a line at x=${absolute}; the line starts at the box edge instead`);
+      }
+      if (!afterText) boxStart = drawn ?? boxStart;
+      if (down !== null || !afterText) start = drawn ?? start;
       tracker.land();
       rises.push(tracker.rise);
       afterText = true;

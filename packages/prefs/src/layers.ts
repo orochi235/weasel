@@ -111,6 +111,8 @@ export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writabl
 
 /** One layer's cache, which a store writes to as well. */
 export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete' | 'edit' | 'subscribe' | 'notices' | 'unread'> {
+  /** `relays` is the notices of the cache this one is a view of, which those of every view of it come from. */
+  readonly notices?: NonNullable<OwnedRecordCache['notices']> & { readonly relays?: object };
   detached(): LayerCache;
 }
 

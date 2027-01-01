@@ -2,8 +2,9 @@
 
 import { LOCKS_RECORD, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { EDIT_FILE_LOCKS, type FileLockEdits } from './lockChanges';
-import { settleLateLocks, storeLateLocks } from './lateLocks';
+import { storeLateLocks } from './lateLocks';
 import { isLockedBy, leavesUnder, locksIn, mayHold, type StoreLayer } from './layers';
+import type { PrefsMigration } from './migrated';
 import { stampRecord } from './stamp';
 
 /** What a store's locks are made over. */
@@ -12,6 +13,7 @@ export interface StoreLocksSource {
   layersNow: () => readonly StoreLayer[];
   /** The schema version the paths a lock names are in, stamped on the record. */
   version: number;
+  migrations: readonly PrefsMigration[];
   warnIfClosed: (path: string | undefined) => void;
 }
 
@@ -24,7 +26,7 @@ export interface StoreLocks {
 const listOf = (paths: string | readonly string[]): readonly string[] => (typeof paths === 'string' ? [paths] : paths);
 const warn = (text: string): void => console.warn(`[prefs] ${text}`);
 
-export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLocksSource): StoreLocks {
+export function storeLocks({ leaves, layersNow, version, migrations, warnIfClosed }: StoreLocksSource): StoreLocks {
   /** The layer called `name`, where it can lock. */
   const lockerCalled = (name: string, does: string): StoreLayer | undefined => {
     const layers = layersNow();
@@ -37,8 +39,6 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
       warn(`"${name}" ${refusal}; ignoring the ${does}`);
       return undefined;
     }
-    // Read a moment ago: a subscriber told of that may be what asks.
-    if (layer!.cache.writable) settleLateLocks(layer!.cache, version);
     return layer;
   };
   const mayLockPath = (name: string, path: string): boolean => {
@@ -52,7 +52,7 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
     return true;
   };
   const store = ({ cache }: StoreLayer, locks: readonly string[], unlocked: readonly string[] = []): void => {
-    if (!cache.writable) storeLateLocks(cache, locks, unlocked, version);
+    if (!cache.writable) storeLateLocks(cache, locks, unlocked, version, migrations);
     else if (locks.length === 0) cache.delete(LOCKS_RECORD);
     else cache.set(LOCKS_RECORD, stampRecord(locks, version));
   };

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createDispatchCore, holdSurface, type DispatchCoreSources } from '../dispatchCore';
 import { createDispatcher } from '../dispatcher';
 import { makeCtx, makeRegistry, ongoingAction } from '../testing/dispatcherStubs';
+import { trackDispatchers } from '../surface/trackDispatchers';
 import type { InputEvent } from './matcher';
 import type { ViewIdResolver } from '../contract/gestureDispatcherOptions';
 
@@ -151,7 +152,7 @@ describe('view replacement during input', () => {
 });
 
 
-it('gives keys to the first keyboard-enabled dispatcher after a peer handles a wheel', () => {
+it.each(['wheel', 'contextmenu'])('gives keys to the first keyboard-enabled dispatcher on an unhandled %s', (type) => {
   const canvas = document.createElement('canvas');
   const first = vi.fn();
   const second = vi.fn();
@@ -163,13 +164,78 @@ it('gives keys to the first keyboard-enabled dispatcher after a peer handles a w
     takeKeys: second,
   } as unknown as DispatchCoreSources);
   try {
-    const wheel = new WheelEvent('wheel');
-    core.activate(wheel);
-    core.activateHandled(wheel);
-    expect(second).toHaveBeenCalledOnce();
+    const event = new MouseEvent(type);
+    core.activate(event);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
+    core.activateHandled(event);
     expect(first).toHaveBeenCalledOnce();
   } finally {
     removeSecond();
     removeFirst();
   }
+});
+
+it('does not dispatch or resubscribe when reconciliation disposes the surface', () => {
+  const previous = createDispatcher();
+  const next = createDispatcher();
+  const handled = vi.spyOn(next, 'handleInput');
+  const subscribed = vi.spyOn(next, 'subscribe');
+  let disposed = false;
+  let live = [previous, next];
+  const tracked = trackDispatchers({
+    dispatchers: () => live,
+    dispatchersChanged: () => () => {},
+    requestRedraw: () => {},
+  }, () => {}, () => disposed);
+  const context = makeCtx({ actions: makeRegistry([
+    ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, vi.fn(() => ({
+      onEnd: () => { disposed = true; tracked.stop(); },
+    }))),
+  ]) });
+  const core = createDispatchCore({
+    canvas: null,
+    root: () => ({ id: null, dispatcher: next }),
+    views: () => undefined,
+    context: () => context,
+    clientToLocal: () => undefined,
+    uses: tracked.uses,
+    disposed: () => disposed,
+  } as unknown as DispatchCoreSources);
+  const down = {
+    kind: 'keyHeld', phase: 'down', key: 'h', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  } satisfies InputEvent;
+  expect(core.dispatch(down, previous)).toBe('handled');
+  live = [next];
+  expect(core.dispatch(down)).toBe('unhandled');
+  expect(handled).not.toHaveBeenCalled();
+  expect(subscribed).toHaveBeenCalledOnce();
+});
+
+it('measures drag and wheel points in the same pixels on a scaled surface', () => {
+  const canvas = document.createElement('canvas');
+  Object.defineProperties(canvas, { offsetWidth: { value: 100 }, offsetHeight: { value: 100 } });
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200));
+  const dispatcher = createDispatcher();
+  const move = vi.fn();
+  const context = makeCtx({ actions: makeRegistry([
+    ongoingAction('drag', { kind: 'drag' }, vi.fn(() => ({ onMove: move }))),
+  ]) });
+  const core = createDispatchCore({
+    canvas,
+    root: () => ({ id: null, dispatcher }),
+    views: () => undefined,
+    context: () => context,
+    clientToLocal: () => undefined,
+    uses: () => true,
+    disposed: () => false,
+  } as unknown as DispatchCoreSources);
+  const down = {
+    kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0,
+    altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  } satisfies InputEvent;
+  core.dispatch(down);
+  core.dispatch({ ...down, kind: 'pointermove', x: 20, clientX: 40 });
+  expect(core.toViewLocal(40, 0)).toEqual({ x: 20, y: 0 });
+  expect(move).toHaveBeenCalledWith(expect.objectContaining({ drag: expect.objectContaining({ screenDelta: { x: 20, y: 0 } }) }));
 });

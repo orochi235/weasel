@@ -69,12 +69,18 @@ export function useTextEdit(
 
   const isEditing = useCallback((id: string) => editingId === id, [editingId]);
 
+  const openOverlay = useCallback(() => (
+    publishingRef.current === liveSessionRef.current ? overlayRef.current : null
+  ), [liveSessionRef]);
+
   const sendDraft = useCallback((overlay: HTMLElement) => {
+    if (overlay !== openOverlay()) return;
     const id = editingIdRef.current;
     if (id !== null && contentRef.current) optsRef.current.onContent?.(id, contentRef.current.content.read);
+    if (overlay !== openOverlay()) return;
     const draft = id !== null && draftRef.current?.changed(overlay, nodeStyleRef.current, saversFor(optsRef.current, id));
     if (id !== null && draft) optsRef.current.onInput?.(id, draft);
-  }, [editingIdRef, optsRef, nodeStyleRef]);
+  }, [editingIdRef, optsRef, nodeStyleRef, openOverlay]);
 
   const writeContent = useCallback((next: TextEditContent): boolean => {
     const open = contentRef.current;
@@ -84,7 +90,7 @@ export function useTextEdit(
   }, [liveSessionRef]);
 
   const { applyStyleToSelection, toggleStyle, focusRef } = useSelectionStyling({
-    overlayRef, editingIdRef, optsRef, draftRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
+    openOverlay, editingIdRef, optsRef, draftRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
     pendingAt, armPending, selectionRef, publishRange,
   });
 

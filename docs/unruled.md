@@ -12760,3 +12760,19 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Empty notices from read-only preference layers
 
 - 2027-01-01 (scour fix 2649): A migrated view can discover changes from a silent seed when the underlying cache sends an empty notice. The view reports those changes as remote when the notice has no record origin.
+
+## Styling between text edit sessions (2027-01-01)
+
+- 2027-01-01 (the fixer's call, scour fix 2651): selection styling commands have no effect until the current edit has
+  a mounted overlay, including when the same node is reopened in one event (`text-dom.harness` D53).
+
+## Preference group patches (2027-01-01)
+
+- 2027-01-01 (the fixer's call, scour fix 2651): group setters merge only fields of object prefs. A union value
+  must include its discriminator, and other kinds accept their whole values (`prefs.hooks-notices` D7 and D12).
+
+## SVG text line openings (2027-01-01)
+
+- 2027-01-01 (the ruling's direction, scour fix 2651): an absolute x with an upward baseline shift stays on
+  its line even when a tspan supplies the x. The tspan's explicit line count still controls recorded line
+  breaks (`svg.textRead` D67).

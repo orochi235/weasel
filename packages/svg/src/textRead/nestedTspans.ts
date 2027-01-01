@@ -28,6 +28,7 @@ export interface TspanStretch {
   /** The element read as text, where the stretch is part of one, and whether that part is hidden. */
   readonly flat?: Element;
   readonly hidden?: boolean;
+  readonly preserve?: boolean;
 }
 
 /** Whether `el` holds no element a text lays out, only text. */
@@ -141,7 +142,7 @@ export function tspanStretches(
     // A line count goes on the first text under the tspan stating it, however deep that sits.
     let stated = statesLines(el) ? el : outer;
     let first = true;
-    const push = (part: Pick<TspanStretch, 'text' | 'flat' | 'hidden'>): void => {
+    const push = (part: Pick<TspanStretch, 'text' | 'flat' | 'hidden' | 'preserve'>): void => {
       const n = glyphCount(part.text);
       out.push({ at: viewOf(el, sliced(lists, at, n), part.text, stated), chain, ...part });
       at += n;

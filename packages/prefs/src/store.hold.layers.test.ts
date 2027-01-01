@@ -184,3 +184,15 @@ it('holds a locked leaf in the layer that locks it even when the write layer is 
   release();
   expect(store.isSet('n', { layer: 'project' })).toBe(false);
 });
+
+it('holds dependent values under the selector that the store can read', () => {
+  const store = openPrefsSync(group({
+    mode: { ...MODE, layers: ['project'] },
+    gap: number({ scopes: [{ selector: 'mode' }] }),
+  }), { layers: [{ name: 'user', storage: testStorage().storage }] });
+  const before = store.get('mode');
+  const release = store.hold({ mode: before === 'dark' ? 'light' : 'dark', gap: 10 });
+  expect(store.get('mode')).toBe(before);
+  expect(store.get('gap')).toBe(10);
+  release();
+});

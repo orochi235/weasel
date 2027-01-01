@@ -187,3 +187,83 @@ describe('usePrefGroup', () => {
     expect(store.get('grp.zoom')).toBe(2);
   });
 });
+
+it('reads stable empty values for nested and action-only groups', () => {
+  const store = openPrefsSync({
+    name: 'Test',
+    children: {
+      help: { name: 'Help', children: {
+        empty: { name: 'Empty', children: {} },
+        run: { name: 'Run', children: { action: { kind: 'action', name: 'Run', description: '', default: undefined, action: 'test.run' } } },
+      } },
+    },
+  } satisfies PrefGroup, { storage: createMemoryAdapter(), prefix: '' });
+  const { result, rerender } = renderHook(() => usePrefGroup(store, 'help'));
+  const values = result.current[0];
+  expect(values).toEqual({ empty: {}, run: {} });
+  rerender();
+  expect(result.current[0]).toBe(values);
+});
+
+it.each([[false, false], [true, false], [false, true]])('applies a group patch under the effective selector (selector first: %s, locked: %s)', (first, locked) => {
+  const schema = {
+    name: 'Test',
+    children: { group: { name: 'Group', children: {
+      mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark', options: [
+        { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' },
+      ] },
+      gap: { kind: 'number', name: 'Gap', description: '', default: 4, scopes: [{ selector: 'group.mode' }] },
+    } } },
+  } satisfies PrefGroup;
+  const store = openPrefsSync(schema, locked ? {
+    layers: [
+      { name: 'user', storage: createMemoryAdapter() },
+      { name: 'project', values: { 'group.mode': 'dark' }, locks: ['group.mode'], canLock: true },
+    ],
+    writes: 'user',
+  } : { storage: createMemoryAdapter(), prefix: '' });
+  const { result } = renderHook(() => usePrefGroup(store, 'group'));
+  const changes = vi.fn();
+  store.subscribe(changes);
+  act(() => result.current[1](first ? { mode: 'light', gap: 10 } : { gap: 10, mode: 'light' }));
+  expect(result.current[0]).toEqual({ mode: locked ? 'dark' : 'light', gap: 10 });
+  expect(changes).toHaveBeenCalledOnce();
+});
+
+it('lifts scalar-backed objects and replaces map and union fields in a group patch', () => {
+  const num = { kind: 'number', name: 'Number', description: '', default: 1 } as const;
+  const store = openPrefsSync({
+    name: 'Test',
+    children: { group: { name: 'Group', children: {
+      stroke: {
+        kind: 'object', name: 'Stroke', description: '', default: { paint: '#000' },
+        fromScalar: (paint: unknown) => typeof paint === 'string' ? { paint } : {},
+        children: {
+          paint: { kind: 'string', name: 'Paint', description: '', default: '#000' },
+          width: num,
+        },
+      },
+      box: {
+        kind: 'object', name: 'Box', description: '', default: {},
+        children: {
+          sizes: { kind: 'map', name: 'Sizes', description: '', default: {}, item: num },
+          shape: {
+            kind: 'union', name: 'Shape', description: '', tag: 'type' as const, default: { type: 'circle' },
+            variants: { circle: { kind: 'object', name: 'Circle', description: '', default: {}, children: { radius: num } },
+              square: { kind: 'object', name: 'Square', description: '', default: {}, children: { side: num } } },
+          },
+        },
+      },
+    } } },
+  } satisfies PrefGroup, { storage: createMemoryAdapter(), prefix: '' });
+  store.set('group.stroke', '#0f0');
+  store.set('group.box', { sizes: { a: 1, b: 2 }, shape: { type: 'circle', radius: 2 } });
+  const { result } = renderHook(() => usePrefGroup(store, 'group'));
+  if (false) {
+    // @ts-expect-error A union replacement needs its discriminator.
+    result.current[1]({ box: { shape: { radius: 4 } } });
+  }
+  act(() => result.current[1]({ stroke: { width: 2 }, box: { sizes: { a: 1 }, shape: { type: 'square', side: 3 } } }));
+  expect(store.get('group.stroke')).toEqual({ paint: '#0f0', width: 2 });
+  expect(store.get('group.box')).toEqual({ sizes: { a: 1 }, shape: { type: 'square', side: 3 } });
+});

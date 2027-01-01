@@ -63,7 +63,7 @@ describe('a subscriber ends on what the store reads, where each of two changes h
       store.set('m', 2, { layer: 'a' });
       store.reset('n', { layer: 'a' });
     }, () => {}, () => {}, () => cover(store)], ['m 1', 'n 3', 'm 2', 'n 1']],
-    ['the layer last to be heard of being only read, over the same storage', (store) => [() => uncover(store), () => cover(store)], ['n 3', 'm 1', 'n 1'], true],
+    ['the layer last to be heard of being only read, over the same storage', (store) => [() => uncover(store), () => cover(store)], ['m 1', 'n 3', 'n 1'], true],
     ['the subscriber that writes throwing', (store) => [() => uncover(store), () => {
       cover(store);
       throw new Error('app');

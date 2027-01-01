@@ -269,7 +269,8 @@ export interface UseGestureDispatcherOptions {
   /**
    * Called whenever one of this hook's dispatchers notifies its subscribers:
    * once for each input event, cancel, or UI-driven step that found or left a
-   * gesture in flight. Lets the host canvas schedule a redraw, so
+   * gesture in flight. Nested steps and synchronous handle changes are reported
+   * together when the outermost step finishes. Lets the host canvas schedule a redraw, so
    * dispatcher-only overlays (marquee, lasso, preview-ghost) follow the
    * gesture and clear when it ends, however it ends. `<SceneCanvas>` wires
    * this to the canvas's `requestRedraw`.

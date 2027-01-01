@@ -1,16 +1,21 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import {
-  prefLeaves, PREF_ELSE, prefValueAt,
+  prefHoldsValue, prefLeaves, PREF_ELSE, prefValueAt,
   type PrefChainOf, type PrefGroup, type PrefGroupAt, type PrefGroupPath, type PrefPath, type PrefScope, type PrefSelection,
   type PrefValueAt, type PrefValuesOf,
 } from '@weasel-js/prefs-schema';
 import { useLatest } from '@weasel-js/react';
-import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { isPlainObject } from '@weasel-js/registry';
+import { mergePrefPatch, type PrefGroupPatch } from './groupPatch';
+import { applyPreferencePatch } from './patchWrites';
+import { admittedSelectors, prefReadSelectors } from './splitCheck';
 import { createFormReader, type FormReader, type FormShown } from './formReader';
 import type { PrefsFormLayer } from './formLayer';
 import { schemaLeaves } from './formPlace';
 import { optionsNamed, type PrefsFormScope, type PrefsScopeOptions, scopeLabel, withoutHidden } from './formScope';
 import type { PrefsStore } from './store';
+
+export type { PrefGroupPatch, PrefLeafPatch, PrefPatchFields } from './groupPatch';
 
 /** One leaf of `store`, as React state. */
 export function usePref<S extends PrefGroup, P extends PrefPath<S>>(
@@ -43,43 +48,37 @@ export function usePref<S extends PrefGroup, P extends PrefPath<S>>(
 export function usePrefGroup<S extends PrefGroup, P extends PrefGroupPath<S>>(
   store: PrefsStore<S>,
   path: P,
-): [PrefValuesOf<PrefGroupAt<S, P>>, (patch: PrefGroupPatch<PrefValuesOf<PrefGroupAt<S, P>>>) => void] {
+): [PrefValuesOf<PrefGroupAt<S, P>>, (patch: PrefGroupPatch<PrefGroupAt<S, P>>) => void] {
   const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store]);
   const getSnapshot = () => prefValueAt(store.values(), path) as PrefValuesOf<PrefGroupAt<S, P>>;
   const value = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const leaves = useMemo(() => prefLeaves(store.schema), [store]);
+  const source = useMemo(() => {
+    const leaves = new Map([...prefLeaves(store.schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
+    return { leaves, selectors: prefReadSelectors(leaves), admitted: admittedSelectors(store.schema) };
+  }, [store]);
   const set = useCallback(
-    (patch: PrefGroupPatch<PrefValuesOf<PrefGroupAt<S, P>>>) => {
-      const write = (at: string, part: object): void => {
+    (patch: PrefGroupPatch<PrefGroupAt<S, P>>) => {
+      const values = new Map<string, unknown>();
+      const collect = (at: string, part: object): void => {
         for (const [key, next] of Object.entries(part)) {
           const leafPath = `${at}.${key}`;
-          const leaf = leaves.get(leafPath);
-          if (leaf) store.set(leafPath as PrefPath<S>, (leaf.kind === 'object' ? merged(store.get(leafPath as PrefPath<S>), next) : next) as never);
-          else if (isPlainObject(next)) write(leafPath, next);
+          if (source.leaves.has(leafPath)) values.set(leafPath, next);
+          else if (isPlainObject(next)) collect(leafPath, next);
           else console.warn(`[prefs] no leaf or group at "${leafPath}"; ignoring it`);
         }
       };
-      write(path, patch);
+      collect(path, patch);
+      store.batch(() => applyPreferencePatch(source, values, (leafPath) => store.get(leafPath as PrefPath<S>), (leafPath, next, at) => {
+        const pref = source.leaves.get(leafPath)!;
+        const key = leafPath as PrefPath<S>;
+        const value = pref.kind === 'object' ? mergePrefPatch(pref, store.get(key, { at }), next) : next;
+        store.set(key, value as never, { at });
+      }));
     },
-    [store, path, leaves],
+    [store, path, source],
   );
   return [value, set];
 }
-
-/** `next` laid over `held` where both are plain objects, field by field, so a patch to an object leaf keeps the
- *  fields it leaves out; else `next`. */
-function merged(held: unknown, next: unknown): unknown {
-  if (!isPlainObject(held) || !isPlainObject(next)) return next;
-  const out: Record<string, unknown> = { ...held };
-  for (const [key, value] of Object.entries(next)) setOwn(out, key, merged(getOwn(held, key), value));
-  return out;
-}
-
-/** What a group's setter takes: any of its leaves, any part of a nested group, and any part of an object leaf,
- *  merged into its value. */
-export type PrefGroupPatch<V> = {
-  [K in keyof V]?: V[K] extends Record<string, unknown> ? PrefGroupPatch<V[K]> | V[K] : V[K];
-};
 
 /** Everything a `PrefsForm` or `PrefsDialog` takes from a store, under the props' own names. Bound to a scope or a layer,
  *  what it reads and writes is theirs alone: see `usePrefsState`. */

@@ -149,3 +149,38 @@ describe('locks made in a layer not read yet', () => {
     expect(heard.flat().map(({ path, value }) => [path, value])).toEqual([['m', 2]]);
   });
 });
+
+it('migrates stored locks with their values and marks before applying a late edit', async () => {
+  const project = testStorage({ old: 2, mark: autoRecord(0), [LOCKS_RECORD]: ['old'] });
+  const { storage, land } = lateStorage(project.storage);
+  const store = openPrefsSync(SCHEMA, {
+    layers: [{ name: 'user', storage: testStorage().storage }, { name: 'project', storage, canLock: true }], writes: 'user',
+    migrations: [(records, auto, _empty, locks) => {
+      if (records.get('old') === 2 && auto?.has('mark') && locks?.delete('old')) locks.add('n');
+    }],
+  });
+  store.lock('m', { layer: 'project' });
+  land();
+  await store.whenRead();
+  expect(await store.flush()).toBe(true);
+  expect(store.layers()[1]!.locks).toEqual(['n', 'm']);
+});
+
+it('preserves stored locks when migration fails during a late edit', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const original = stampRecord(['old'], 0);
+  const project = testStorage({ [LOCKS_RECORD]: original });
+  const { storage, land } = lateStorage(project.storage);
+  const store = openPrefsSync(SCHEMA, {
+    layers: [{ name: 'user', storage: testStorage().storage }, { name: 'project', storage, canLock: true }], writes: 'user',
+    migrations: [(_records, _auto, _empty, locks) => {
+      if (locks?.has('old')) throw new Error('cannot migrate old locks');
+    }],
+  });
+  store.lock('m', { layer: 'project' });
+  land();
+  await store.whenRead();
+  await store.flush();
+  expect(project.backing.get(LOCKS_RECORD)).toEqual(original);
+  expect(project.backing.has(VERSION_RECORD)).toBe(false);
+});

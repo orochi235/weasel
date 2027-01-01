@@ -3,12 +3,13 @@
 import type { Matrix, SvgNode, SvgTextNode } from '../types';
 import { resolveScreenLength } from '@weasel-js/core';
 import {
-  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
+  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle, runFontSize, type ResolvedTextStyle,
 } from '@weasel-js/text';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { nested } from '../read/nestingLimit';
 import { shownText } from './nestedTspans';
+import { keptText, type KeptText } from './textWhitespace';
 import { ownOf } from '../cascade/own';
 import { anchorOffset } from '../text/textAnchor';
 import { placeRead } from '../read/placeRead';
@@ -54,12 +55,12 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
 
 /** The widest line of `runs` at an estimated advance per glyph and its letter spacing, each run at its own size and
  *  spacing over the node's. */
-function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; letterSpacing: number }): number {
+function estimatedWidth(runs: readonly StyledRun[], node: ResolvedTextStyle): number {
   let widest = 0;
   let line = 0;
   const split = splitAtBreaks(runs.map((run) => run.text));
   runs.forEach((run, k) => {
-    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : node.fontSize * (run.fontScale ?? 1);
+    const size = runFontSize(run, node);
     const spacing = run.letterSpacing != null ? resolveScreenLength(run.letterSpacing, 1) : node.letterSpacing;
     split[k]!.lines.forEach((part, i) => {
       if (i > 0) {
@@ -73,12 +74,12 @@ function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; le
 }
 
 /** The first absolute `font-size`, above zero, set by a descendant of `el` that holds text SVG lays out. */
-function firstRunSize(el: Element): number | undefined {
+function firstRunSize(el: Element, kept: KeptText): number | undefined {
   return nested(undefined, () => {
     for (const e of Array.from(el.children)) {
-      if (shownText(e) === '') continue;
+      if (shownText(e, undefined, kept) === '') continue;
       const own = ownValue(e, 'font-size')?.fontSize;
-      const size = own != null && own > 0 ? own : firstRunSize(e);
+      const size = own != null && own > 0 ? own : firstRunSize(e, kept);
       if (size !== undefined) return size;
     }
     return undefined;
@@ -113,7 +114,7 @@ export function parseTextElement(
     const n = parseFloat(raw);
     return Number.isFinite(n) ? n : fallback;
   };
-  const { gradients, settle } = heldTextTable(table);
+  const { gradients, settle } = heldTextTable(table, onWarn);
   const localTransform = transformOf(el, onWarn);
   // The box is built in the element's own coordinates and then taken through
   // the whole transform at once, by `placeNode`.
@@ -121,9 +122,10 @@ export function parseTextElement(
   const ax = readFirstLength(el, 'x', 0, onWarn, fontSizeOf(leafStyle));
   const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
+  const kept = keptText(el, onWarn);
   const textStyle = readTextStyle(leafStyle, onWarn);
   // A zero size is no em for the runs' scales and shifts to be in, so the node takes a run's size, its runs a scale of 0.
-  if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el) ?? DEFAULT_FONT_SIZE;
+  if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el, kept) ?? DEFAULT_FONT_SIZE;
   // weasel states the default family on every text it writes, so stating it says nothing of its own.
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
@@ -155,7 +157,7 @@ export function parseTextElement(
   if (fontSizeOf(leafStyle) === 0 && textShift?.px == null && shiftBasis === undefined) delete inheritedShift.baselineShift;
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
-  const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
+  const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, kept, onWarn);
   const plain = runs.map((r) => r.text).join('');
   // If serialized by us, `y` is already the top edge. Otherwise SVG's
   // default is `y` = baseline of the first line — shift up by one
