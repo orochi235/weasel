@@ -233,10 +233,11 @@ function PrefsFormBody(props: PrefsFormProps) {
   useEffect(() => warnUnmatchedRenderers(props.renderers, schema, props.over), [props.renderers, schema, props.over]);
   // Conditions read the whole of what was given: a leaf the scope leaves out still answers.
   const lookedIn = props.over ?? schema;
-  const targets = useMemo(
-    () => createAliasTargets(over, (entry) => prefJudge(lookedIn, prefReader(lookedIn, judged), entry), { showHidden, markHidden }),
-    [over, lookedIn, judged, showHidden, markHidden],
-  );
+  const targetDisabled = lookedIn === schema ? props.disabledPaths : undefined;
+  const targets = useMemo(() => {
+    const target = createAliasTargets(over, (entry) => prefJudge(lookedIn, prefReader(lookedIn, judged), entry), { showHidden, markHidden });
+    return targetDisabled?.size ? { ...target, disabledAt: (path: string) => targetDisabled.has(path) || target.disabledAt(path) } : target;
+  }, [over, lookedIn, judged, showHidden, markHidden, targetDisabled]);
   const keepEmpty = props.showEmpty === true;
   // Apart from the conditions, which a new `values` object asks again: what they hand back is this tree itself
   // while they drop nothing, and a drop in flight restarts whenever the tree it is drawn in is a new one.

@@ -153,6 +153,7 @@ export function prefRenderContext(
   const mixed = ctx.mixed?.has(from) ?? false;
   const { onAutoChange } = ctx;
   const inside = at === undefined ? undefined : ctx.targets;
+  const off = ctx.disabled?.has(own) ?? false;
   const entryAt = inside?.entryAt ?? ctx.entryAt;
   const toggles = autoTracked(ctx, path);
   const value = mixed ? undefined : prefValueOrDefault(pref, stored);
@@ -177,9 +178,9 @@ export function prefRenderContext(
       if (toggles) onAutoChange?.(path, next);
     },
     ...(ctx.fields ? { fields: ctx.fields } : {}),
-    disabled: ctx.disabled?.has(own) ?? false,
+    disabled: off || inside?.disabledAt(path) === true,
     // The row answers by the form's own schema, at its own path; what is inside an alias's by its target's.
-    disabledAt: inside ? aliasDisabledAt(inside, ctx.disabled?.has(own) ?? false, path) : (at) => ctx.disabled?.has(at) ?? false,
+    disabledAt: inside ? aliasDisabledAt(inside, off, path) : (at) => ctx.disabled?.has(at) ?? false,
     ...(ctx.active?.has(own) ? { active: true } : {}),
     ...(ctx.active ? { activeAt: (at: string) => ctx.active!.has(at) } : {}),
     ...(ctx.hidden ? { hidden: ctx.hidden.has(own), hiddenAt: inside?.hiddenAt ?? ((at: string) => ctx.hidden!.has(at)) } : {}),
