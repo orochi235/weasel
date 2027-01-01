@@ -66,14 +66,19 @@ function storyFilesIn(root: string, stories: readonly string[]): string[] {
   return [...new Set(files)];
 }
 
+type StoryEvent = 'add' | 'change' | 'unlink';
+
+function affectsWrappers({ reads, unresolved, bases }: WrapperResolution, file: string, event: StoryEvent): boolean {
+  return reads.has(file) || (event === 'add' && (unresolved || bases.has(importBase(file))));
+}
+
 /**
  * The story files whose wrappers `event` on `file` can change: each that read it, and on an add, each with an import
  * that resolved to nothing or that the added file can take over (`helper.ts` beside `helper/index.ts`).
  */
 function storiesThrough(wrappersOf: ReadonlyMap<string, WrapperResolution>, file: string, event: 'add' | 'change' | 'unlink'): string[] {
-  const base = importBase(file);
   return [...wrappersOf]
-    .filter(([story, { reads, unresolved, bases }]) => story !== file && (reads.has(file) || (event === 'add' && (unresolved || bases.has(base)))))
+    .filter(([story, resolution]) => story !== file && affectsWrappers(resolution, file, event))
     .map(([story]) => story);
 }
 
@@ -86,6 +91,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   /** Per story file, the latest decision of its wrappers started, numbered across files, which alone may commit. */
   const decisions = new Map<string, number>();
   let decided = 0;
+  const pending = new Set<Map<string, Set<StoryEvent>>>();
   let settledAll: Promise<void> | null = null;
 
   const matches = (file: string): boolean => isStoryFile(root(), file, stories);
@@ -131,31 +137,50 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
    * re-reads a file whose answer changed. Without it a meta imported from a project helper reads as no meta at all.
    */
   const settle = async (targets: readonly string[], resolveImport: ResolveImport): Promise<void> => {
-    const decide = createWrapperResolver((file) => readFileSync(file, 'utf8'));
+    const resolver = () => createWrapperResolver((file) => readFileSync(file, 'utf8'));
+    let decide = resolver();
     const current = files();
-    for (const file of targets) {
-      if (!current.has(file)) continue;
-      const decision = ++decided;
-      decisions.set(file, decision);
-      let next: WrapperResolution;
-      try {
-        const code = readFileSync(file, 'utf8');
-        next = await decide(file, foreignCallees(code, file), resolveImport, code);
-      } catch {
-        // `read` has already logged a file that fails to parse.
-        continue;
+    const events = new Map<string, Set<StoryEvent>>();
+    pending.add(events);
+    try {
+      for (const file of targets) {
+        if (byFile !== current || !current.has(file)) continue;
+        const decision = ++decided;
+        decisions.set(file, decision);
+        const currentDecision = () => byFile === current && current.has(file) && decisions.get(file) === decision;
+        while (currentDecision()) {
+          let next: WrapperResolution;
+          try {
+            const code = readFileSync(file, 'utf8');
+            next = await decide(file, foreignCallees(code, file), resolveImport, code);
+          } catch {
+            // `read` has already logged a file that fails to parse.
+            break;
+          }
+          if (!currentDecision()) break;
+          if ([...events].some(([path, kinds]) => [...kinds].some((kind) => affectsWrappers(next, path, kind)))) {
+            events.clear();
+            decide = resolver();
+            continue;
+          }
+          const before = wrappersOf.get(file);
+          wrappersOf.set(file, next);
+          onRead?.(next.reads, next.bases);
+          if (!sameResolution(before, next)) readInto(current, file);
+          break;
+        }
       }
-      // An unlink, a reset, or a later decision, while the answer was being decided has the final word.
-      if (byFile !== current || !current.has(file) || decisions.get(file) !== decision) continue;
-      const before = wrappersOf.get(file);
-      wrappersOf.set(file, next);
-      onRead?.(next.reads, next.bases);
-      if (sameResolution(before, next)) continue;
-      readInto(current, file);
+    } finally {
+      pending.delete(events);
     }
   };
 
   const update: StoryIndex['update'] = async (file, event, resolveImport) => {
+    for (const events of pending) {
+      const kinds = events.get(file) ?? new Set<StoryEvent>();
+      kinds.add(event);
+      events.set(file, kinds);
+    }
     const current = files();
     const own = event === 'add' ? matches(file) : current.has(file);
     const through = storiesThrough(wrappersOf, file, event);
