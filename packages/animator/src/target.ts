@@ -319,11 +319,12 @@ export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
     get active() { return s.live > 0 || s.handoff !== null; },
     stop(o) {
       if (!s.owner && !s.handoff) return;
-      s.discard = o?.commit === false;
+      const discard = s.discard;
+      s.discard = discard || o?.commit === false;
       try {
         s.handoff?.stop();
         s.owner?.stop(s as unknown as TargetState);
-      } finally { s.discard = false; }
+      } finally { s.discard = discard; }
     },
   };
   states.set(target, s as unknown as TargetState);
