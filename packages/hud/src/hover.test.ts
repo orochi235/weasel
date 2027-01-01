@@ -35,6 +35,18 @@ describe('createHover', () => {
     expect(log).toEqual(['a hovermove', 'a hoverleave']);
   });
 
+  it('delivers only the newest move to the same widget after a reentrant leave', () => {
+    const points: number[] = [];
+    const hover = createHover(() => {}, live);
+    const b: Widget = {
+      ...widget('b', []),
+      onPointer: (e) => { if (e.type === 'hovermove') points.push(e.x); },
+    };
+    hover.move(widget('a', [], () => { hover.move(b, 2, 0, MOVE); }), 0, 0, MOVE);
+    hover.move(b, 1, 0, MOVE);
+    expect(points).toEqual([2]);
+  });
+
   it.each(['disposed', 'hidden'] as const)('tells nothing to a widget the leave before it left %s, and hovers it once it is back', (gone) => {
     const log: string[] = [];
     const hover = createHover(() => {}, live);
