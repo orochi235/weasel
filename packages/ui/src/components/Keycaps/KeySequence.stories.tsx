@@ -200,12 +200,12 @@ export const Gallery: Story = {
 };
 
 function KeySequenceGallery({ platform, legend, font }: { platform: Platform; legend: LegendStyle; font?: string }): ReactElement {
-  const cases: Array<{ label: string; keys: KeyLegend[] }> = [
-    { label: 'Cmd+K', keys: [{ label: '⌘' }, { label: 'K' }] },
-    { label: 'Cmd+Shift+P', keys: [{ label: '⌘' }, { label: '⇧' }, { label: 'P' }] },
-    { label: 'Cmd+(opt)Shift+P', keys: [{ label: '⌘' }, { label: '⇧', optional: true }, { label: 'P' }] },
-    { label: 'Cmd+Enter', keys: [{ label: '⌘' }, { label: '↵' }] },
-    { label: 'Esc', keys: [{ label: '⎋' }] },
+  const cases: KeyLegend[][] = [
+    [{ label: '⌘' }, { label: 'K' }],
+    [{ label: '⌘' }, { label: '⇧' }, { label: 'P' }],
+    [{ label: '⌘' }, { label: '⇧', optional: true }, { label: 'P' }],
+    [{ label: '⌘' }, { label: '↵' }],
+    [{ label: '⎋' }],
   ];
   return (
     <table className={s.gallery}>
@@ -217,11 +217,12 @@ function KeySequenceGallery({ platform, legend, font }: { platform: Platform; le
         </tr>
       </thead>
       <tbody>
-        {cases.map((c) => {
-          const keys = relabelKeys(c.keys, platform, legend);
+        {cases.map((input) => {
+          const keys = relabelKeys(input, platform, legend);
+          const label = relabelKeys(input, platform, 'text')?.map((key) => key.optional ? `(${key.label})` : key.label).join('+');
           return (
-            <tr key={c.label}>
-              <td>{c.label}</td>
+            <tr key={label}>
+              <td>{label}</td>
               <td><KeySequence keys={keys} variant="inverse" font={font} /></td>
               <td className={s.colored}><KeySequence keys={keys} font={font} /></td>
             </tr>
