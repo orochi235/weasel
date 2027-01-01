@@ -1,6 +1,6 @@
 import { isPlainObject } from '@weasel-js/registry';
 import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
-import { prefIsClearable, prefOverridesLookup, prefStoredDefault, repairScope } from '@weasel-js/prefs-schema/internal';
+import { prefIsClearable, prefIsEncoded, prefOverridesLookup, prefStoredDefault, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
 import { holdersOf, knownSelectorsOf, type SelectorSource } from './selectors';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -29,7 +29,7 @@ export const isEmptyMember = (leaf: PrefLeaf, member: unknown): boolean =>
 
 /** Whether `null` in a scope of the leaf's is no value: not to a paint, nor to an `encoding` that may write it. */
 const nullIsEmpty = (leaf: PrefLeaf): boolean =>
-  (prefIsClearable(leaf) || leaf.default === undefined) && prefValueAbsent(leaf, null);
+  !prefIsEncoded(leaf) && (prefIsClearable(leaf) || leaf.default === undefined) && prefValueAbsent(leaf, null);
 
 /** How an option held empty is stored, since JSON drops a member that is `undefined`: `null`, or a mark where that is a
  *  value. `undefined` for a leaf that may not hold one. */

@@ -669,7 +669,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
   default (the fixer's call). A kind that counts `null` as a value, a paint, stores one as `{ $empty: true }` instead
   (scour fix 2059, `prefs.store` D116). `null` in an option of an unclearable pref whose default
-  is `undefined` now reads as empty, whatever its kind or `encoding`.
+  is `undefined` reads as empty when its kind treats null as absent and it has no encoding. Encoded leaves
+  preserve stored null and use `{ $empty: true }` for empty members (scour fix 2649).
 - 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
   does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
   reads as nothing stored (`prefs.store` D112).
