@@ -115,7 +115,7 @@ export function storeResets({ source, cache, current, version, migrations, write
   /** What a reset leaves the leaf at `path` holding, read from what it leaves stored. */
   const readAfter = (path: string, leaf: PrefLeaf, { of }: ResetReach): AfterReset | undefined => {
     const left = storedAfter(leaf, cache.get(path), of(leaf));
-    return !left || left.unset || left.held === undefined ? left : { unset: false, held: readStored(source, leaf, left.held) };
+    return !left || left.unset || left.held === undefined ? left : { unset: false, held: readStored(source, leaf, left.held, undefined, true) };
   };
 
   return {

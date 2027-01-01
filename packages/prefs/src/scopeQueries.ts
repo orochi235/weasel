@@ -6,7 +6,7 @@ import { isPrefScope, PREF_ELSE, prefOverrideOptions, prefScopeValue, type PrefL
 import { declaredSelectorsOf, PREF_NO_MEMBER, prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { sameHeld } from './sameLeafValue';
-import { givenMemberOf, isBelow, proposedMemberOf, sameScope } from './scopeReset';
+import { givenMemberOf, isBelow, nestedProposalOf, sameScope } from './scopeReset';
 import { readSelectorsOf } from './selectors';
 import { pinnedUnsetHeld, resolveSelection, selectionAt, type Snapshot, type SnapshotSource } from './snapshot';
 
@@ -47,8 +47,7 @@ export const scopeGivenBy = (source: SnapshotSource, leaf: PrefLeaf): unknown =>
 const schemaMember = (given: unknown, by: string, option: string, lists: ReturnType<typeof repairedOverridesOf>): unknown => {
   const member = givenMemberOf(given, by, option, lists);
   if (member !== PREF_NO_MEMBER) return member;
-  const proposal = proposedMemberOf(given, by, option, lists);
-  return isPrefScope(proposal) ? proposal : PREF_NO_MEMBER;
+  return nestedProposalOf(by, option, lists);
 };
 
 const matchesProposal = (leaf: PrefLeaf, held: unknown, given: unknown, lists: ReturnType<typeof repairedOverridesOf>): boolean =>

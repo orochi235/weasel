@@ -26,11 +26,11 @@ type LoadingContext = { environment: AppliesTo };
 type LoadingHandler = (...args: never[]) => unknown;
 
 function forClient<Configured extends Hook<LoadingHandler>>(
-  hook: Configured | undefined, clientFor: (actual: AppliesTo) => AppliesTo,
+  hook: Configured | undefined, clientFor: (actual: AppliesTo) => AppliesTo, optionsAt: 1 | 2,
 ): Configured | undefined {
   if (!hook) return undefined;
   const handler = typeof hook === 'function' ? hook : hook.handler;
-  const wrapped = async function (this: LoadingContext, ...args: never[]) {
+  const wrapped = async function (this: LoadingContext, ...args: unknown[]) {
     const client = clientFor(this.environment);
     const context = new Proxy(this, {
       get(target, key) {
@@ -39,6 +39,8 @@ function forClient<Configured extends Hook<LoadingHandler>>(
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
+    const options = args.at(optionsAt);
+    if (options && typeof options === 'object') args.splice(optionsAt, 1, { ...options, ssr: false });
     try {
       return await (Reflect.apply(handler, context, args) as unknown);
     } catch (error) {
@@ -54,9 +56,9 @@ function forClient<Configured extends Hook<LoadingHandler>>(
 function inClient(plugin: Plugin, clientFor: (actual: AppliesTo) => AppliesTo): Plugin {
   return {
     ...plugin,
-    resolveId: forClient(plugin.resolveId, clientFor),
-    load: forClient(plugin.load, clientFor),
-    transform: forClient(plugin.transform, clientFor),
+    resolveId: forClient(plugin.resolveId, clientFor, 2),
+    load: forClient(plugin.load, clientFor, 1),
+    transform: forClient(plugin.transform, clientFor, 2),
   };
 }
 

@@ -22,7 +22,7 @@ const t = tally();
 const sameAt = (a: PrefSelection, b: PrefSelection): boolean => Object.keys(a).every((by) => a[by] === b[by]);
 
 /** Every option's reading, each checked against the reference. */
-function readAll(w: World, store: PrefsStore<PrefGroup>, given: unknown, held: unknown): Reading[] {
+function readAll(w: World, store: PrefsStore<PrefGroup>, held: unknown): Reading[] {
   const grid = allOf(w).reduce<PrefSelection[]>(
     (all, s) => all.flatMap((at) => [...s.ids, PREF_ELSE, ...(s.by === 'where' ? ['stray'] : [])].map((id) => ({ ...at, [s.by]: id }))), [{}],
   );
@@ -58,7 +58,7 @@ function run(w: World, ops: readonly Op[]): void {
     return store.scope('n') ?? store.get('n');
   };
   let held = heldNow();
-  let before = readAll(w, store, given, held);
+  let before = readAll(w, store, held);
   let written: PrefSelection = {};
   for (const each of ops) {
     const op = each.do === 'reset' && each.again ? { ...each, at: written } : each;
@@ -66,7 +66,7 @@ function run(w: World, ops: readonly Op[]): void {
     told = 0;
     if (op.do === 'select') {
       store.set(op.by, op.option);
-      before = readAll(w, store, given, held);
+      before = readAll(w, store, held);
       continue;
     }
     // What `at` settles on: a selector it leaves out, or an enum it names no option of, is at its own.
@@ -101,7 +101,7 @@ function run(w: World, ops: readonly Op[]): void {
     expect(told).toBeLessThanOrEqual(1);
 
     held = heldNow();
-    const after = readAll(w, store, given, held);
+    const after = readAll(w, store, held);
     const is = store.origin('n', { at: op.at });
     // A write at an option a closed list leaves out is made at the one it follows, and reaches what follows that.
     const listed = (by: string): string => {
@@ -212,4 +212,31 @@ it('restores a nested default under a missing outer option without changing what
   store.reset('max', read);
   expect(store.get('max', read)).toBe(7);
   expect(store.get('max', { at: { 'look.mode': 'dark', where: 'roomy' } })).toBe(2);
+});
+
+it('restores the nested value of a copied proposal', () => {
+  const dark = { $by: 'where', $in: { compact: 7 }, $else: 2 };
+  const scopes = [{ selector: 'look.mode', overrides: { dark } }, { selector: 'where' }];
+  const { store } = make(gates({ look: LOOK, max: numberOf({ scopes }) }));
+  const read = { at: { 'look.mode': 'dark', where: 'compact' } };
+  store.set('max', 9, read);
+  expect(store.get('max', read)).toBe(9);
+  store.reset('max', read);
+  expect(store.get('max', read)).toBe(7);
+});
+
+it('keeps an unlisted saved scope option available for a later schema', () => {
+  const scopes = [{ selector: 'look.mode' }, { selector: 'size' }];
+  const schema = (options: string[]) => gates({
+    look: LOOK,
+    size: { kind: 'enum', name: 'Size', description: '', default: 'current', options: options.map((value) => ({ value, label: value })) },
+    max: numberOf({ scopes }),
+  });
+  const stored = { $by: 'look.mode', $in: { dark: { $by: 'size', $in: { old: 9, current: 5 } } }, $else: 2 };
+  const { store, cache } = make(schema(['current']), [['max', stored]]);
+  const current = { at: { 'look.mode': 'dark', size: 'current' } };
+  store.reset('max', current);
+  expect(store.get('max', current)).toBe(2);
+  const reopened = make(schema(['current', 'old']), [['max', cache.get('max')]]).store;
+  expect(reopened.get('max', { at: { 'look.mode': 'dark', size: 'old' } })).toBe(9);
 });

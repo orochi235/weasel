@@ -76,12 +76,11 @@ export function givenMemberOf(given: unknown, by: string, option: string, overri
   return ownMemberOf(given, by, option);
 }
 
-/** A member from the default scope, then from a closed list's proposal. */
-export function proposedMemberOf(given: unknown, by: string, option: string, overridesOf: PrefOverridesLookup): unknown {
-  const own = givenMemberOf(given, by, option, overridesOf);
-  if (own !== PREF_NO_MEMBER) return own;
+/** A nested proposal supplied by a closed list. */
+export function nestedProposalOf(by: string, option: string, overridesOf: PrefOverridesLookup): unknown {
   const list = overridesOf(by);
-  return proposes(list) && Object.hasOwn(list, option) ? getOwn(list, option) : PREF_NO_MEMBER;
+  const proposed = proposes(list) ? getOwn(list, option) : undefined;
+  return isPrefScope(proposed) ? proposed : PREF_NO_MEMBER;
 }
 
 /** The options of `by` that `given` holds something for, as {@link givenMemberOf} has it. */
@@ -222,11 +221,12 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
       const was = ownMemberOf(scope, by, option);
       const nextPath = [...path, { by, option, below, descendantsOnly }];
       const given = givenMemberOf(from, by, option, overridesOf);
-      const proposed = !layer && given === PREF_NO_MEMBER ? proposedMemberOf(from, by, option, overridesOf) : PREF_NO_MEMBER;
-      const proposal = isPrefScope(proposed) ? proposed : PREF_NO_MEMBER;
-      const partial = unmet(nextPath).some(isApart);
+      const proposal = !layer && given === PREF_NO_MEMBER ? nestedProposalOf(by, option, overridesOf) : PREF_NO_MEMBER;
+      const missing = !layer && !belowOnly && was === PREF_NO_MEMBER && option !== PREF_ELSE;
+      const partial = (proposal !== PREF_NO_MEMBER || (missing && given !== PREF_NO_MEMBER))
+        && selectors.some((selector) => isApart(selector) && !nextPath.some((step) => step.by === selector));
       const resetTo = partial && given === PREF_NO_MEMBER ? proposal : given;
-      const base = !layer && was === PREF_NO_MEMBER && option !== PREF_ELSE && partial && resetTo !== PREF_NO_MEMBER
+      const base = missing && partial && resetTo !== PREF_NO_MEMBER
         ? prefScopeSupplier(scope, option, overridesOf, chainOf).value
         : was;
       const restored = walk(base, resetTo, nextPath);
@@ -246,6 +246,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
         }
       }
     }
+    if (out === scope && path.some((step) => step.descendantsOnly)) return out;
     if (!isLeftEmpty(out, from, path, target)) return out;
     const left = heldApart(scope, from, path);
     return same(left, scope) ? scope : left;
@@ -266,7 +267,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     if (layer) return path.length > 0 && !hasStoredMember(scope);
     if (isBelowOne(path)) return isHollow(scope);
     if (from !== PREF_NO_MEMBER) return false;
-    const isEmpty = !hasStoredMember(scope);
+    const isEmpty = Object.keys(scope.$in).length === 0 && !Object.hasOwn(scope, PREF_ELSE);
     return isEmpty && isOwn(path.at(-1)) && target === PREF_ELSE && [...path, { by: scope.$by }].some(({ by }) => named.has(by))
       && !unmet(path).some((by) => by !== scope.$by && isApart(by));
   };

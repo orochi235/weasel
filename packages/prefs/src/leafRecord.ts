@@ -43,9 +43,10 @@ export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Reado
 
 /** `scope` as the leaf reads it, its values as they are: `undefined` for one split by a selector `source` lacks, or by
  *  one twice, and without a member of an option or a group its selector lacks or its closed list leaves out. */
-export function readableScope(source: SelectorSource, leaf: PrefLeaf, scope: unknown): unknown {
+export function readableScope(source: SelectorSource, leaf: PrefLeaf, scope: unknown, followSaved = false): unknown {
   const overrides = prefOverridesLookup(leaf);
   const read = repairScope(scope, knownSelectorsOf(source), (path) => holdersOf(source, path), (member) => member, overrides);
+  if (!followSaved) return read;
   const follow = (stored: unknown, value: unknown, root = false): unknown => {
     if (!isPrefScope(stored) || !isPrefScope(value)) return value;
     const entries: [string, unknown][] = [];
@@ -74,6 +75,6 @@ export function leafRecordOf(source: SelectorSource, leaf: PrefLeaf, record: unk
   if (isEmptyRecord(record)) return { is: canPinEmpty(leaf) ? 'empty' : 'unset' };
   const value = recordValue(record);
   if (!isPrefScope(value)) return { is: 'value', value };
-  const read = readableScope(source, leaf, value);
+  const read = readableScope(source, leaf, value, true);
   return read === undefined ? { is: 'unset' } : { is: 'value', value: read };
 }
