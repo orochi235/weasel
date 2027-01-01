@@ -72,6 +72,7 @@ export class WgpuProgram implements GpuProgram {
    *  longer matter looks again. */
   private interruption = deferred();
   private reportedPipeline = false;
+  private reportedPipelineMemory = false;
   private compiled = false;
   private readonly compilation: Promise<void>;
   private failure: ShaderCompileError | null = null;
@@ -181,18 +182,26 @@ export class WgpuProgram implements GpuProgram {
   /** Stop drawing with the pipeline in `slot` once the GPU's refusal of it
    *  arrives, reporting the program's first refusal. The program's other
    *  pipelines, made for other geometry or state, still draw. */
-  refusePipeline(slot: PipelineSlot, message: string): void {
+  refusePipeline(slot: PipelineSlot, message: string, retry: boolean): boolean {
     slot.pipeline = null;
     if (this.trial) {
       this.failure ??= new ShaderCompileError('link', message);
-      return;
+      return true;
     }
-    if (this.reportedPipeline) return;
-    this.reportedPipeline = true;
-    // A module that failed to compile is refused a pipeline too, and has its own report.
-    void this.compilation.then(() => {
-      if (!this.refused) console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
-    });
+    if (retry) {
+      if (this.reportedPipelineMemory) return false;
+      this.reportedPipelineMemory = true;
+      console.error(`weasel: the GPU ran out of memory creating a WGSL pipeline; a later draw can retry: ${message}`);
+      return true;
+    }
+    if (!this.reportedPipeline) {
+      this.reportedPipeline = true;
+      // A module that failed to compile is refused a pipeline too, and has its own report.
+      void this.compilation.then(() => {
+        if (!this.refused) console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
+      });
+    }
+    return true;
   }
 
   /** The member `name` names: a kit name's member of the prelude's group-0 block, else the program's own

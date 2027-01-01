@@ -154,7 +154,7 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     error.mockRestore();
   });
 
-  it.each(['out-of-memory', 'internal'] as const)('stops drawing with it after a %s error too, which a validation scope misses', async (filter) => {
+  it.each(['out-of-memory', 'internal'] as const)('handles a pipeline %s error outside the validation scope', async (filter) => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
@@ -167,10 +167,18 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     fake.failPipelines = filter;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     drawOnce(gpu, program, geometry);
+    const first = fake.passCalls.find(([method]) => method === 'setPipeline')?.[1];
     await new Promise((r) => setTimeout(r, 0));
     fake.passCalls.length = 0;
-    drawOnce(gpu, program, geometry);
-    expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
+    fake.failPipelines = false;
+    expect(drawOnce(gpu, program, geometry)).toBe(filter === 'out-of-memory');
+    const replacement = fake.passCalls.find(([method]) => method === 'setPipeline')?.[1];
+    if (filter === 'out-of-memory') {
+      expect(replacement).toBeDefined();
+      expect(replacement).not.toBe(first);
+    } else {
+      expect(replacement).toBeUndefined();
+    }
     error.mockRestore();
   });
 
