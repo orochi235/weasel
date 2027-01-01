@@ -1,6 +1,7 @@
 import { isContainingBlock } from '@weasel-js/react';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
+import { measureBlock } from './measureBlock';
 
 /**
  * Where an absolutely or fixed positioned element's own px land on screen.
@@ -19,6 +20,10 @@ export interface BlockFrame {
   readonly scaleY: number;
   readonly skewX?: number;
   readonly skewY?: number;
+  readonly projectX?: number;
+  readonly projectY?: number;
+  /** The overlay’s zoom relative to its block. */
+  readonly localScale?: number;
   /** The block's border and scroll offset, in its own px: what lies between its corner and where `top: 0` sits. */
   readonly insetLeft: number;
   readonly insetTop: number;
@@ -49,11 +54,33 @@ export const realRect = (el: Element): DOMRect => Element.prototype.getBoundingC
  * between `block` and `zoomed`, a positioned element in it, zooms `zoomed`'s offsets too, and is taken in.
  */
 export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
-  const root = block === block.ownerDocument.documentElement;
-  const own = root || !isHtmlElement(block) ? UNSCALED : drawnFrame(block);
-  const between = zoomed ? cssZoomOf(zoomed) / (root ? 1 : cssZoomOf(block)) : 1;
+  return readFrame(block, zoomed, true);
+}
+
+/** The style estimate is enough to choose a positioning mode before measuring the positioned box. */
+export function estimatedBlockFrame(block: Element): BlockFrame {
+  return readFrame(block, undefined, false);
+}
+
+function readFrame(block: Element, zoomed: Element | undefined, measure: boolean): BlockFrame {
+  const view = block.ownerDocument.defaultView;
+  const style = view?.getComputedStyle(block);
+  const child = zoomed && view?.getComputedStyle(zoomed);
+  const position = child?.position === 'fixed' ? 'fixed' : 'absolute';
+  const holds = isContainingBlock(block, position, style);
+  const viewport = block === block.ownerDocument.documentElement && !holds;
+  const between = zoomed ? cssZoomOf(zoomed) / (viewport ? 1 : cssZoomOf(block)) : 1;
+  const parent = zoomed?.parentNode ?? block;
+  if (measure && block.isConnected && (holds || (viewport && between !== 1)) && parent) {
+    const insetLeft = viewport ? 0 : (block.clientLeft - block.scrollLeft) / between;
+    const insetTop = viewport ? 0 : (block.clientTop - block.scrollTop) / between;
+    const measured = measureBlock(parent, position, child?.getPropertyValue('zoom') ?? '', insetLeft, insetTop, zoomed?.getAttribute('slot') ?? undefined);
+    if (measured) return between === 1 ? measured : { ...measured, localScale: between };
+  }
+  const own = viewport || !isHtmlElement(block) ? UNSCALED : drawnFrame(block);
   return between === 1 ? own : {
     ...own,
+    localScale: between,
     scaleX: own.scaleX * between,
     scaleY: own.scaleY * between,
     skewX: (own.skewX ?? 0) * between,
@@ -92,7 +119,8 @@ function drawnTransform(block: Element): DOMMatrix | undefined {
   let matrix = new view.DOMMatrix();
   for (let at: Element | null = block; at; at = drawnParentOf(at)) {
     const style = view.getComputedStyle(at);
-    if (style.display === 'contents') continue;
+    if (style.display === 'contents'
+      || (style.display === 'inline' && isHtmlElement(at) && !/^(img|video|audio|iframe|canvas|object|embed|input|textarea|select)$/.test(at.localName))) continue;
     const local = style.transform && style.transform !== 'none' ? new view.DOMMatrix(style.transform) : new view.DOMMatrix();
     const scale = style.getPropertyValue('scale');
     if (scale && scale !== 'none') {
@@ -117,7 +145,14 @@ function drawnTransform(block: Element): DOMMatrix | undefined {
 /** The `zoom` the browser reports `el` drawn at, its own and its ancestors' together, or 1 where it reports none. */
 function cssZoomOf(el: Element): number {
   const reported = 'currentCSSZoom' in el ? el.currentCSSZoom : undefined;
-  return typeof reported === 'number' && reported > 0 ? reported : 1;
+  if (typeof reported === 'number' && reported > 0) return reported;
+  let zoom = 1;
+  for (let at: Element | null = el; at; at = drawnParentOf(at)) {
+    const value = at.ownerDocument.defaultView?.getComputedStyle(at).getPropertyValue('zoom') ?? '';
+    const factor = Number.parseFloat(value) / (value.endsWith('%') ? 100 : 1);
+    if (factor > 0) zoom *= factor;
+  }
+  return zoom;
 }
 
 /**
@@ -145,13 +180,17 @@ export function zoomOf(el: Element): number {
 }
 
 export const isScaled = (frame: BlockFrame): boolean =>
-  frame.scaleX !== 1 || frame.scaleY !== 1 || !!frame.skewX || !!frame.skewY;
+  frame.scaleX !== 1 || frame.scaleY !== 1 || !!frame.skewX || !!frame.skewY || !!frame.projectX || !!frame.projectY;
 
 function inverseOffset(x: number, y: number, frame: BlockFrame): { x: number; y: number } {
-  const skewX = frame.skewX ?? 0;
-  const skewY = frame.skewY ?? 0;
-  const determinant = frame.scaleX * frame.scaleY - skewX * skewY;
-  return { x: (frame.scaleY * x - skewX * y) / determinant, y: (frame.scaleX * y - skewY * x) / determinant };
+  const p = frame.projectX ?? 0;
+  const q = frame.projectY ?? 0;
+  const a = frame.scaleX - x * p;
+  const b = (frame.skewX ?? 0) - x * q;
+  const c = (frame.skewY ?? 0) - y * p;
+  const d = frame.scaleY - y * q;
+  const determinant = a * d - b * c;
+  return { x: (d * x - b * y) / determinant, y: (a * y - c * x) / determinant };
 }
 
 /** A client point as the `left` and `top` that put a positioned child of the frame's block on it. */
@@ -160,8 +199,21 @@ export function clientToBlock(point: { x: number; y: number }, frame: BlockFrame
   return { x: own.x - frame.insetLeft, y: own.y - frame.insetTop };
 }
 
+export function pointInClientUnits(x: number, y: number, frame: BlockFrame): { x: number; y: number } {
+  const divisor = 1 + (frame.projectX ?? 0) * x + (frame.projectY ?? 0) * y;
+  return {
+    x: frame.left + (frame.scaleX * x + (frame.skewX ?? 0) * y) / divisor,
+    y: frame.top + ((frame.skewY ?? 0) * x + frame.scaleY * y) / divisor,
+  };
+}
+
+export function pointInLocalUnits(x: number, y: number, frame: BlockFrame): { x: number; y: number } {
+  return inverseOffset(x - frame.left, y - frame.top, frame);
+}
+
 /** The client bounds of a block-local rectangle, including the visual offset from its mapped origin. */
 export function rectInClientUnits(rect: DOMRectReadOnly, frame: BlockFrame): DOMRect {
+  if (frame.projectX || frame.projectY) return mappedBounds(rect, (x, y) => pointInClientUnits(x, y, frame));
   const skewX = frame.skewX ?? 0;
   const skewY = frame.skewY ?? 0;
   const acrossX = frame.scaleX * rect.width;
@@ -178,6 +230,13 @@ export function rectInClientUnits(rect: DOMRectReadOnly, frame: BlockFrame): DOM
 
 /** The bounds of a client rect mapped into block px, relative to the supplied origin. */
 export function rectInLocalUnits(rect: DOMRectReadOnly, x: number, y: number, frame: BlockFrame): DOMRect {
+  if (frame.projectX || frame.projectY) {
+    const origin = pointInLocalUnits(x, y, frame);
+    const bounds = mappedBounds(rect, (cx, cy) => pointInLocalUnits(cx, cy, frame));
+    bounds.x -= origin.x;
+    bounds.y -= origin.y;
+    return bounds;
+  }
   const origin = inverseOffset(rect.left - x, rect.top - y, frame);
   const across = inverseOffset(rect.width, 0, frame);
   const down = inverseOffset(0, rect.height, frame);
@@ -187,6 +246,16 @@ export function rectInLocalUnits(rect: DOMRectReadOnly, x: number, y: number, fr
     Math.abs(across.x) + Math.abs(down.x),
     Math.abs(across.y) + Math.abs(down.y),
   );
+}
+
+function mappedBounds(rect: DOMRectReadOnly, map: (x: number, y: number) => { x: number; y: number }): DOMRect {
+  const a = map(rect.left, rect.top);
+  const b = map(rect.right, rect.top);
+  const c = map(rect.right, rect.bottom);
+  const d = map(rect.left, rect.bottom);
+  const x = Math.min(a.x, b.x, c.x, d.x);
+  const y = Math.min(a.y, b.y, c.y, d.y);
+  return new DOMRect(x, y, Math.max(a.x, b.x, c.x, d.x) - x, Math.max(a.y, b.y, c.y, d.y) - y);
 }
 
 /** A client rect in block px, anchored at the client's visual border-box minimum for React Aria. */
