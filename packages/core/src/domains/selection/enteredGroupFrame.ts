@@ -37,15 +37,16 @@ export function createEnteredGroupFrameLayer(opts: {
     },
     draw: (data, view) => {
       const id = opts.entered.get();
-      const b = id === null ? null : opts.boundsOf(id);
-      if (b === null) return [];
+      if (id === null) return [];
+      const b = opts.boundsOf(id);
       const paint = { kind: 'solid', color: chromeColorFrom(data, CHROME_COLORS.enteredGroup) } as const;
       const scale = [view.scale.x, 0, 0, view.scale.y, 0, 0] as const;
-      const outlines: DrawCommand[] = (opts.outlinesOf?.(id!) ?? []).map((p) => ({
+      const outlines: DrawCommand[] = (opts.outlinesOf?.(id) ?? []).map((p) => ({
         kind: 'path',
         path: transformPath(translatePath(p, -view.x, -view.y), scale),
         stroke: { paint, width: FRAME_WIDTH },
       }));
+      if (b === null) return outlines;
       return [...outlines, {
         kind: 'path',
         path: { kind: 'rect', ...viewRectToScreen(view, b) },
