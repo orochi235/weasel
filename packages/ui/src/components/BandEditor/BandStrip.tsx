@@ -77,21 +77,25 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
     const isSelected = selectedIndex === i;
     const pinned = i === 0 || i === bands.length - 1;
     return (
-      <button
-        type="button"
-        className={[s.band, isSelected && s.selected, bands[i]!.locked && s.locked, pinned && s.pinned].filter(Boolean).join(' ')}
-        aria-label={bandName(shown, i, from, to, display, locale, props.bandLabel?.(shown[i]!, i))}
-        aria-pressed={isSelected}
-        data-band-index={i}
-        tabIndex={hold.tabIndex(0)}
-        {...hold.button(false)}
-        onPointerDown={selects ? props.onBandPointerDown(i) : undefined}
-        onFocus={selects ? props.onBandFocus(i) : undefined}
-        onClick={selects ? props.onBandClick(i) : undefined}
-        onContextMenu={hold.gate(props.onBandContextMenu(i))}
-      >
-        <span className={s.bandContent}>{props.renderBand?.(shown[i]!, i)}</span>
-      </button>
+      <div data-band-slot={i} onFocus={selects ? props.onBandFocus(i) : undefined}>
+        <button
+          type="button"
+          className={[s.band, isSelected && s.selected, bands[i]!.locked && s.locked, pinned && s.pinned].filter(Boolean).join(' ')}
+          aria-label={bandName(shown, i, from, to, display, locale, props.bandLabel?.(shown[i]!, i))}
+          aria-pressed={isSelected}
+          data-band-index={i}
+          tabIndex={hold.tabIndex(0)}
+          {...hold.button(false)}
+          onPointerDown={selects ? props.onBandPointerDown(i) : undefined}
+          onClick={selects ? props.onBandClick(i) : undefined}
+          onContextMenu={hold.gate(props.onBandContextMenu(i))}
+        />
+        {props.renderBand && (
+          <div className={s.bandContent} data-slider-region-content="" inert={hold.refuses || undefined}>
+            {props.renderBand(shown[i]!, i)}
+          </div>
+        )}
+      </div>
     );
   };
 

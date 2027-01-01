@@ -148,16 +148,25 @@
   );
 }
 
-/* Clipped along the track only: the line is one em tall, and `hidden` cuts descenders to it. A clipped flex item
-   is no scroll container, so its min-width stays its text's until set: without it no ellipsis shows. */
 .bandContent {
-  min-width: 0;
-  margin-inline: min(var(--wzl-space-2), 25%);
+  position: absolute;
+  inset: 0 min(var(--wzl-space-2), 25%);
+  align-content: center;
+  color: var(--wzl-fg);
+  font-weight: var(--wzl-font-weight-medium);
+  font-size: var(--wzl-font-size-sm);
+  line-height: var(--wzl-leading-tight);
+  text-align: center;
   overflow-x: clip;
-  overflow-y: visible;
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
+  z-index: 3;
+}
+
+.bandContent :is(button, input, select, textarea, label, a[href], summary, audio[controls], video[controls],
+  [tabindex], [contenteditable], [role]):not([inert] *) {
+  pointer-events: auto;
 }
 
 /* Where a dragged band or seam started, held until the drag ends. */

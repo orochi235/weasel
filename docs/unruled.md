@@ -12538,3 +12538,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Band editor selection after structural edits
 
 - 2026-12-31 (the fixer's call): A split or merge remaps band focus and reports a new selection once the caller draws the accepted value.
+
+## Controls in band content
+
+- 2026-12-31 (the fixer's call): Controls in a band's content take their own presses. Focusing one selects its band, and plain content leaves the band's gestures available.

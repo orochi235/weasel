@@ -68,8 +68,8 @@ export function useBandFocus<T>(
   const handingOff = useRef(false);
   const focused = (): number | null => {
     const root = rootRef.current;
-    const slot = root && ownClosest(root, activeNear(root), '[data-band-index]', EDITOR);
-    return slot ? Number(slot.getAttribute('data-band-index')) : null;
+    const slot = root && ownClosest(root, activeNear(root), '[data-band-slot]', EDITOR);
+    return slot ? Number(slot.getAttribute('data-band-slot')) : null;
   };
   useLayoutEffect(() => {
     const edit = pending.current;
