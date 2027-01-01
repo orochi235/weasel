@@ -20,8 +20,8 @@ interface EdgeSlot {
   value: number;
   /** False until an animation commits. */
   painted: boolean;
-  /** Whether an animation moved it when {@link TrimOverrideRegistry.version} last looked. */
-  moving: boolean;
+  /** The value last sampled for the version while the slot was moving. */
+  sampled: number | undefined;
   released: boolean;
   /** Committed bare, with nothing moving it: subscribers hear of it once the commit has shown it. */
   bare: boolean;
@@ -104,7 +104,7 @@ export class TrimOverrideRegistry {
     let node = this.slots.get(id);
     const held = node?.[edge];
     if (held) return held.target;
-    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, moving: false, released: false, bare: false };
+    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, sampled: undefined, released: false, bare: false };
     const live = (): void => {
       if (state.released) throw new Error(`trim overrides: ${id}'s ${edge} target was released`);
     };
@@ -179,8 +179,10 @@ export class TrimOverrideRegistry {
     for (const node of this.slots.values()) {
       for (const edge of EDGES) {
         const slot = node[edge];
-        if (!slot || slot.target.active === slot.moving) continue;
-        slot.moving = slot.target.active;
+        if (!slot) continue;
+        const value = slot.target.active ? slot.target.read() : undefined;
+        if (Object.is(value, slot.sampled)) continue;
+        slot.sampled = value;
         this._version++;
       }
     }

@@ -28,8 +28,8 @@ interface ColorSlot {
   readonly length: number;
   /** False until an animation commits, and again once what it painted is dropped. */
   painted: boolean;
-  /** Whether an animation moved it when {@link ColorOverrideRegistry.version} last looked. */
-  moving: boolean;
+  /** The row last sampled for the version while it was moving. */
+  sampled: number[] | undefined;
 }
 
 /** Every slot of one length: a table whose rows are that many numbers, and who holds each row. */
@@ -152,7 +152,7 @@ export class ColorOverrideRegistry {
     let node = this.slots.get(id);
     const at = this.tableOf(length);
     const row = at.table.add(new Float64Array(length));
-    const slot: ColorSlot = { table: at.table, row, length, painted: false, moving: false };
+    const slot: ColorSlot = { table: at.table, row, length, painted: false, sampled: undefined };
     at.rows[row] = slot;
     if (!node) {
       node = {};
@@ -261,10 +261,7 @@ export class ColorOverrideRegistry {
     for (const at of this.tables.values()) {
       for (const slot of at.rows) {
         if (!slot) continue;
-        const moving = slot.table.target(slot.row).active;
-        if (moving === slot.moving) continue;
-        slot.moving = moving;
-        this._version++;
+        if (sampleColor(slot)) this._version++;
       }
     }
     return this._version;
@@ -279,6 +276,28 @@ export class ColorOverrideRegistry {
 /** An empty {@link ColorOverrideRegistry}. */
 export function createColorOverrideRegistry(): ColorOverrideRegistry {
   return new ColorOverrideRegistry();
+}
+
+function sampleColor(slot: ColorSlot): boolean {
+  if (!slot.table.target(slot.row).active) {
+    if (!slot.sampled) return false;
+    slot.sampled = undefined;
+    return true;
+  }
+  if (!slot.sampled) {
+    slot.sampled = shownOf(slot);
+    return true;
+  }
+  const { shown } = slot.table;
+  const start = slot.row * slot.length;
+  let changed = false;
+  for (let i = 0; i < slot.length; i++) {
+    const value = shown[start + i]!;
+    if (Object.is(slot.sampled[i], value)) continue;
+    changed = true;
+    slot.sampled[i] = value;
+  }
+  return changed;
 }
 
 /** Whether `slot` paints: an animation committed it, or one moves it now, as a hold or a coast

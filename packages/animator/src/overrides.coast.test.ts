@@ -119,3 +119,31 @@ describe('a hold on an override target, before any frame', () => {
     expect(registry.resolve('a')?.start).toBeCloseTo(0.3, 9);
   });
 });
+
+it('versions changes to a moving trim or color when holds change between frames', () => {
+  const { animator } = setup();
+  const trim = animator.trimOverrides;
+  const color = animator.colorOverrides;
+  const end = trim.target('changed', 'end');
+  const fill = color.target('changed', 'fill', 4);
+  let value = 0.2;
+  const firstTrim = animator.hold({ target: end, value: () => value });
+  const firstColor = animator.hold({ target: fill, value: () => [value, 0, 0, 1] });
+  const beforeTrim = trim.version();
+  const beforeColor = color.version();
+  const extraTrim = animator.hold({ target: end, value: 0.8 });
+  const extraColor = animator.hold({ target: fill, value: [0.8, 0, 0, 1] });
+  expect(trim.version()).toBeGreaterThan(beforeTrim);
+  expect(color.version()).toBeGreaterThan(beforeColor);
+
+  for (const change of [
+    () => { value = 0.4; firstTrim.touch(); firstColor.touch(); },
+    () => { extraTrim.release({ commit: false }); extraColor.release({ commit: false }); },
+  ]) {
+    const beforeTrim = trim.version();
+    const beforeColor = color.version();
+    change();
+    expect(trim.version()).toBeGreaterThan(beforeTrim);
+    expect(color.version()).toBeGreaterThan(beforeColor);
+  }
+});
