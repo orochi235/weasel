@@ -108,12 +108,17 @@ function startGesture(
   if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
   if (spent()) return 'fired';
   let begun: ReturnType<typeof startHandle>;
+  const continuing = inputContinues(event);
+  const starting = continuing ? { id: gestureId, binding: match.binding, ended: false, previous: run.starting } : undefined;
+  if (starting) run.starting = starting;
   try {
     begun = startHandle(run, event, match, action, record, pressCtx);
   } catch (err) {
     // As an immediate action's throw: the press is spent, and nothing is left in flight.
     logThrow(action, 'start', err);
     return 'fired';
+  } finally {
+    if (starting) run.starting = starting.previous;
   }
   const { handle, ...held } = begun;
   // `start` tore the dispatcher down, or a dispatch from inside it opened another gesture in this slot, which keeps it.
@@ -122,14 +127,14 @@ function startGesture(
   // selection kind, etc.). The widely-used early-return-empty pattern
   // depends on the dispatcher falling through to the next match —
   // otherwise the binding silently swallows the gesture.
-  if (isEmptyOngoingHandle(handle)) return spent() ? 'fired' : 'empty-handle';
-  if (spent()) {
+  if (isEmptyOngoingHandle(handle)) return starting?.ended || spent() ? 'fired' : 'empty-handle';
+  if (starting?.ended || spent()) {
     // Nothing would end what it returned.
     runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
     return 'fired';
   }
   // A one-shot input has no later input to end what it started: it starts and commits at once.
-  if (!inputContinues(event)) {
+  if (!continuing) {
     runOnEnd(gestureId, handle, endCtxFor(run, event, gestureId, record.facts), 'commit');
     return 'fired';
   }

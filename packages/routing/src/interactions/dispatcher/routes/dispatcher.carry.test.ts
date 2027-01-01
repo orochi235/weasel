@@ -38,6 +38,19 @@ describe('dispatcher — carry', () => {
     expect(d.inFlight().size).toBe(0);
   });
 
+  it.each(['enter', 'move'] as const)('cancels a carry that leaves from inside its %s start', (stage) => {
+    const d = createDispatcher();
+    const onEnd = vi.fn();
+    const start = vi.fn(() => {
+      d.handleInput(carry('leave'), ctx);
+      return { onEnd };
+    });
+    const ctx = makeCtx({ actions: makeRegistry([ongoingAction('place', { kind: 'carry', target: 'empty' }, start)]) });
+    expect(d.handleInput(carry(stage, 0, { bodyTarget: 'empty' }), ctx)).toBe('handled');
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    expect(d.inFlight().size).toBe(0);
+  });
+
   it('cancels the ongoing action when the carry leaves', () => {
     const handle = { onEnd: vi.fn() };
     const ctx = makeCtx({

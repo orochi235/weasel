@@ -89,7 +89,7 @@ export function createDispatcher(opts?: {
 
   const run: GestureRun = {
     inFlight, viewId: () => routed?.viewId, apple: () => routed?.apple ?? false, toLocal: () => routed?.toLocal,
-    scope: () => (routed ? scopeOf(routed) : undefined), endings: 0,
+    scope: () => (routed ? scopeOf(routed) : undefined), endings: 0, starting: undefined,
   };
   const invoking = (event: InputEvent, under?: KeymapRouted, taken?: PassedOn): Attempt =>
     (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, under, taken);

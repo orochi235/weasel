@@ -1,4 +1,5 @@
 /** Running a gesture's ongoing handle once it is in flight: feeding it the events that continue it, and ending it. */
+import type { GestureBinding } from '../../actions/binding';
 import type { ActionDeps, InvocationCtx, OngoingHandle } from '../../actions/invoker';
 import type { PressScope } from '../../actions/pressScope';
 import type { DispatcherContext, KeyReach } from '../contract/dispatcherApi';
@@ -9,6 +10,13 @@ import type { GestureSlot, InFlightGestures } from './inFlightGestures';
 import { buildInvocationCtx, dragScreenDelta, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent } from '../routes/matcher';
 import { liveForKeys } from '../routes/ranking';
+
+interface StartingGesture {
+  id: string;
+  binding: GestureBinding;
+  ended: boolean;
+  previous: StartingGesture | undefined;
+}
 
 /** What one dispatcher's gestures run against. */
 export interface GestureRun {
@@ -24,6 +32,7 @@ export interface GestureRun {
   toLocal(): DispatcherContext['toLocal'];
   /** Advances each time every gesture is ended at once, so a `start` that tore the dispatcher down is seen. */
   endings: number;
+  starting: StartingGesture | undefined;
 }
 
 type Reason = 'commit' | 'cancel';
@@ -184,14 +193,33 @@ export function settledInFlight(run: GestureRun, event: InputEvent, reach?: KeyR
   }
 }
 
+function endStarting(run: GestureRun, event: InputEvent, reach: KeyReach | undefined): boolean {
+  if (!run.starting) return false;
+  const hand = event.kind === 'multitouch' && event.end !== undefined;
+  const terminal = hand || event.kind === 'pointerup' || event.kind === 'pointercancel'
+    || (event.kind === 'carry' && (event.stage === 'drop' || event.stage === 'leave'))
+    || (event.kind === 'keyHeld' && event.phase === 'up');
+  if (!terminal) return false;
+  const id = gestureIdFor(event);
+  let ended = false;
+  for (let start: StartingGesture | undefined = run.starting; start; start = start.previous) {
+    if (hand ? !isMultiTouchGestureId(start.id) : start.id !== id) continue;
+    if (event.kind === 'keyHeld' && !liveForKeys(start.binding, reach)) continue;
+    start.ended = ended = true;
+  }
+  return ended;
+}
+
 /**
  * Feed `event` to the gesture it continues, but for a pointer's moves and release (`pumpDrag`). `undefined` when it
  * continues none and may start one. What it comes to is {@link settledInFlight}'s answer, which prediction shares.
  */
 export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
   if (event.kind === 'wheel') return claimWheel(run, event);
+  const startingEnded = endStarting(run, event, reach);
   const settled = settledInFlight(run, event, reach);
   if (settled === 'handled') pumpSettled(run, event);
+  if (startingEnded) return 'handled';
   const ending = settled === undefined ? endingBeforeRanking(run.inFlight, event) : undefined;
   if (ending) endMultiTouch(run, event, 'cancel', ending);
   return settled;
