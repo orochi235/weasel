@@ -3,7 +3,7 @@ import type { View } from 'core/viewport/view';
 import { createNodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { NodeShapeEntry } from '../shapeTrait/nodeShapeTypes';
 import type { Ladder } from './ladder';
-import { createLodState } from './lodState';
+import { createLodState, readingLodState } from './lodState';
 import { createLodWalk, type LadderNode } from './lodWalk';
 
 const view = (scale: number): View => ({ x: 0, y: 0, scale: { x: scale, y: scale } });
@@ -48,6 +48,25 @@ describe('createLodWalk', () => {
     const lod = [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 10 }] as const;
     const walk = createLodWalk<LadderNode, unknown>({ dpr: 1 });
     expect(walk.pick({ id: 'n', lod: [...lod] }, {}, view(0))?.rung ?? 'full').toBe('full');
+  });
+
+  it('fades to the finest rung at infinite size and replays the recorded picture', () => {
+    const state = createLodState();
+    const node: LadderNode = { id: 'n', lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 10 }] };
+    const frame = (size: number, now: number, record = state) => {
+      const walk = createLodWalk<LadderNode, unknown>({
+        dpr: 1, state: record, sizeOf: () => size, options: { fadeMs: 100 }, clock: { now, reducedMotion: () => false },
+      });
+      const pick = walk.pick(node, {}, view(1));
+      walk.end();
+      return pick;
+    };
+    expect(frame(5, 0)?.rung).toBe('box');
+    expect(frame(Infinity, 10, readingLodState(state))?.rung).toBe('box');
+    expect(frame(Infinity, 10)).toMatchObject({ rung: 'full', fade: { from: { rung: 'box' }, t: 0 } });
+    const midway = frame(Infinity, 60);
+    expect(midway?.fade?.t).toBe(0.5);
+    expect(frame(Infinity, 90, readingLodState(state))).toEqual(midway);
   });
 
   it("skips a painter's box rung's children as the built-in box does, even one that says to walk them", () => {

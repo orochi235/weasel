@@ -231,14 +231,14 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
         : group ? collapsed : null;
       // One rung that is the painter's own paint over walked children draws as no ladder would.
       if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full' && !r.picks[0]!.skip)) return null;
+      const before = rec?.prev(node.id);
+      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
       const finest = r.picks[r.picks.length - 1]!;
       // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.
-      if (world === Infinity && finest.rung === 'full' && !finest.skip) return null;
+      if (before === undefined && world === Infinity && finest.rung === 'full' && !finest.skip) return null;
       if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
       else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-      const before = rec?.prev(node.id);
-      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
