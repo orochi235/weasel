@@ -2,7 +2,7 @@
  * Project an action's keyboard bindings into the shape a shortcut chip
  * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/gestures`).
  */
-import { foldKey, isLayoutKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
+import { foldKey, isLayoutKey, matchKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
@@ -77,13 +77,12 @@ function keycaps(spec: KeySpec): Keycap[] {
     ascii ||= /^[\x00-\x7f]$/.test(key);
     placed ||= nonAscii;
   }
-  const listed = new Set(caps.keys());
   for (const code of [spec.code ?? []].flat()) {
     if (placed && isLayoutKey(code)) continue;
     const key = usKeyNameOf(code);
     const identity = logicalKeycap(key);
     if (code.startsWith('Numpad')) {
-      if (!listed.has(identity)) add(`Numpad ${code.slice('Numpad'.length)}`, `code:${code}`);
+      if (!matchKey(key, spec.key)) add(`Numpad ${code.slice('Numpad'.length)}`, `code:${code}`);
     } else {
       add(key, identity);
     }
@@ -118,12 +117,17 @@ export function bindingShortcuts(
   params?: Readonly<Record<string, unknown>>,
   kind?: 'key' | 'keyHeld',
 ): readonly ActionShortcut[] {
+  const variants = action.variants;
+  const variant = params && (variants?.find((v) => v.params === params)
+    ?? variants?.find((v) => sameParams(v.params, params)));
   const specs: GestureSpec[] = [];
   for (const { spec, opts } of bindings) {
     if (kind && spec.kind !== kind) continue;
     // Its params are asked only of a binding with a chip to show: a pointer binding's may need a pointer.
     if (keySpecShortcuts(spec).length === 0) continue;
-    if (params && !paramsMatch(boundParams(action, opts), params)) continue;
+    if (variant) {
+      if (boundVariant(action, opts) !== variant) continue;
+    } else if (params && !paramsMatch(boundParams(action, opts), params)) continue;
     specs.push(spec);
   }
   return distinctShortcuts(specs);
@@ -169,9 +173,24 @@ export function boundVariant(action: Action, opts?: BindingOptions<object>): Act
 /** Whether `bound` (a binding's `opts.params`) carries every value in `wanted`, a group (a plain object) by its
  *  leaves, as tunings lay params over each other. */
 export function paramsMatch(bound: unknown, wanted: Readonly<Record<string, unknown>>): boolean {
+  return carriesParams(bound, wanted);
+}
+
+function carriesParams(
+  bound: unknown,
+  wanted: Readonly<Record<string, unknown>>,
+  open?: Map<object, Set<object>>,
+): boolean {
+  if (bound === wanted) return true;
   if (typeof bound !== 'object' || bound === null) return false;
+  const pending = open?.get(bound);
+  if (pending?.has(wanted)) return true;
+  if (pending) pending.add(wanted);
+  else open?.set(bound, new Set([wanted]));
   return Object.entries(wanted).every(([k, v]) => {
     const has = getOwn(bound as Record<string, unknown>, k);
-    return isPlainObject(v) && has !== v ? paramsMatch(has, v) : sameParams(has, v);
+    if (!isPlainObject(v) || has === v) return sameParams(has, v);
+    open ??= new Map([[bound, new Set([wanted])]]);
+    return carriesParams(has, v, open);
   });
 }

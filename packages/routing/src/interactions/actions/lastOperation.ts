@@ -234,7 +234,7 @@ export class LastOperationKeeper implements LastOperationStore {
   wrap(action: Action, host: LastOperationHost): Action {
     const { params: form, invoker } = action;
     if (!form || !invoker) return action;
-    const schemaOf = typeof form === 'function' ? form : () => form;
+    const schemaOf = typeof form === 'function' ? (params: Readonly<Record<string, unknown>>) => form.call(action, params) : () => form;
     if (invoker.timing === 'ongoing') {
       return { ...action, invoker: runsInvoker(this.ongoing(action, schemaOf, invoker, host), invoker) };
     }

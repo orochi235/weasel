@@ -98,7 +98,7 @@ export function overrideActionBindings(action: Action, overrides: ResolvedBindin
   bindings.forEach((b, i) => {
     const id = idOf(b, i);
     const next = id === undefined ? b : overridden(b, id, overrides);
-    if (next) kept.push({ spec: next.spec, opts: id === undefined ? next.opts : { ...next.opts, id } });
+    if (next) kept.push(id === undefined ? next : { ...next, opts: { ...next.opts, id } } as BoundGesture);
   });
   return { ...action, defaultBinding: kept };
 }

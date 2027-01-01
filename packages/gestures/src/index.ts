@@ -192,6 +192,7 @@ export { isMissedRelease, reportsButtons } from './ui/missedRelease';
 export { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from './ui/nativeMenus';
 export type { ClientPoint, NativeMenus } from './ui/nativeMenus';
 export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, keyOwner, menuOwnsKeys, textOwnsChord } from './ui/keyOwner';
+export type { KeyOwnershipPress } from './ui/keyOwner';
 
 export { eventTaken, takeEvent } from './ui/eventTaken';
 

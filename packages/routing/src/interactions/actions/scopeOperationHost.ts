@@ -16,7 +16,7 @@ import { bindKeeps, keepParams, tunedParams, withResolvedParams, type ActionTuni
 
 /** The deps an action is invoked with: its declared `requires`, as the dispatcher builds them. */
 export function depsFor(a: Action, r: DepRegistry | null): ActionDeps {
-  return r ? createActionDeps(a, r) : {};
+  return createActionDeps(a, r);
 }
 
 /** What a scope answers the last operation from: the deps and the descriptor for an id where its reads start, and

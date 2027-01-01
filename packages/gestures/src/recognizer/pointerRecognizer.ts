@@ -8,18 +8,20 @@
  */
 import type { EventModifiers, InputEvent, PointerButton } from '../ui/inputEvent';
 import { pastDragThreshold } from '../ui/dragThreshold';
-import { composeClick, type ClickMemory, type ClickObserver, type ReleaseOutcome } from './click';
+import type { ClickMemory, ClickObserver, ReleaseOutcome } from './click';
 import { canLongPress, createLongPressHold, type HeldPress, type RecognizerClock } from './longPressHold';
 import {
-  createMultiTouchEpisode, multiTouchGeometry, type EpisodeFinger, type MultiTouchEpisode, type MultiTouchGeometry, type Point,
+  createMultiTouchEpisode, multiTouchGeometry, type EpisodeFinger, type MultiTouchGeometry, type Point,
 } from './multiTouch';
 import { longPressEvents, type PressFacts } from './pressFacts';
 import {
-  modifiersOf, pointerDownEvent, pointerMoveEvent, pointerUpEvent, pressFactsOf,
+  pointerDownEvent, pointerMoveEvent, pressFactsOf,
   type PointerSample, type PressSample,
 } from './samples';
 import { DRAG_THRESHOLD_PX } from '../ui/dragThreshold';
 import { DOUBLE_CLICK_MAX_MS, DOUBLE_CLICK_MAX_PX, LONG_PRESS_MS, TAP_THRESHOLD_PX } from './thresholds';
+
+import { multiTouchEvent, pointerEndings } from './pointerEndings';
 
 /** Where recognized events go. */
 export interface RecognizerSink {
@@ -40,7 +42,7 @@ export interface RecognizerObserver extends ClickObserver {
 }
 
 /** What {@link createPointerRecognizer} needs from its host. */
-export interface PointerRecognizerOptions {
+export interface PointerRecognizerOptions<Place = unknown> {
   sink: RecognizerSink;
   clock: RecognizerClock;
   /**
@@ -64,7 +66,11 @@ export interface PointerRecognizerOptions {
   tapPx?: () => number | undefined;
   /** Travel in CSS px that makes a press a drag, read at each move. Default `DRAG_THRESHOLD_PX`. */
   dragPx?: () => number | undefined;
-  clicks?: ClickMemory;
+  clicks?: ClickMemory<Place>;
+  /** The host's route identity for a click, read before callbacks run. */
+  clickPlace?: () => Place;
+  /** Whether two click places refer to the same route. Defaults to identity. */
+  sameClickPlace?: (a: Place, b: Place) => boolean;
   observer?: RecognizerObserver;
   /**
    * Whether fingers held together make a multitouch gesture. Default true. False for a surface with none, such as a
@@ -83,6 +89,8 @@ export interface PointerRecognizer {
   release(sample: PointerSample): ReleaseOutcome;
   /** A held pointer ended without a release. */
   cancel(pointerId: number): void;
+  /** Cancel the entire hand without opening a gesture for the remaining fingers. A host may route each pointer's end. */
+  cancelAll(route?: (pointerId: number, at: Point, end: () => void) => void): void;
   /**
    * Whether a touch or pen that armed a long-press is still held. One still
    * pending fires here, ahead of its timer: a platform that reports the hold
@@ -97,7 +105,7 @@ export interface PointerRecognizer {
   reset(): void;
 }
 
-interface Held {
+export interface Held {
   pos: Point;
   /** Where the pointer last mapped to the world. */
   last: { clientX: number; clientY: number; world: Point };
@@ -126,14 +134,6 @@ interface Held {
 function spendPresses(held: ReadonlyMap<number, Held>, clicks: ClickMemory): void {
   for (const p of held.values()) p.buffered = null;
   clicks.last = null;
-}
-
-function multiTouchEvent(
-  fingers: number,
-  mods: EventModifiers,
-  more: MultiTouchGeometry | { end: 'commit' | 'cancel' },
-): InputEvent {
-  return { kind: 'multitouch', fingers, ...modifiersOf(mods), ...more };
 }
 
 /** The held fingers. A pen or mouse held beside one is no second finger: a palm resting while drawing starts no pinch. */
@@ -197,7 +197,7 @@ function takeHolds(
 }
 
 /** Each threshold as its option says at the moment of reading, else its constant. */
-function thresholdsOf(opts: PointerRecognizerOptions) {
+function thresholdsOf<Place>(opts: PointerRecognizerOptions<Place>) {
   return {
     longPressMs: (): number => opts.longPressMs?.() ?? LONG_PRESS_MS,
     tapPx: (): number => opts.tapPx?.() ?? TAP_THRESHOLD_PX,
@@ -218,26 +218,22 @@ function sampleTime(clock: RecognizerClock): (s: PointerSample) => number {
   };
 }
 
-/** A finger of `before` held ones lifting: it ends their multitouch gesture, and a hand of two that tapped taps. */
-function liftFinger(before: number, s: PointerSample, sink: RecognizerSink, touches: MultiTouchEpisode, at: number): void {
-  if (before >= 2) sink.dispatch(multiTouchEvent(before, s, { end: 'commit' }));
-  touches.lifted(s.pointerId, { x: s.clientX, y: s.clientY });
-  if (before !== 2) return;
-  const fingers = touches.finish(at);
-  if (fingers !== null) sink.dispatch({ kind: 'multitouchtap', fingers, ...modifiersOf(s) });
-}
-
-/** Build a recognizer holding no pointers. It touches no DOM: time and timers come from `opts.clock`. */
-export function createPointerRecognizer(opts: PointerRecognizerOptions): PointerRecognizer {
-  const { sink, clock, observer = {}, toSurface = (p) => p, multitouch = true } = opts;
-  const world = (s: PointerSample): Point | null => (opts.toWorld ? opts.toWorld(s.clientX, s.clientY) : { x: s.clientX, y: s.clientY });
+function pointerMapping(toWorld: PointerRecognizerOptions['toWorld']) {
+  const world = (s: PointerSample): Point | null => (toWorld ? toWorld(s.clientX, s.clientY) : { x: s.clientX, y: s.clientY });
   /** `s` where it maps, or where `rec` last did; null for an unheld pointer that maps to nothing. */
   const endingAt = (s: PointerSample, rec: Held | undefined): { s: PointerSample; world: Point } | null => {
     const w = world(s);
     if (w) return { s, world: w };
     return rec ? { s: { ...s, clientX: rec.last.clientX, clientY: rec.last.clientY }, world: rec.last.world } : null;
   };
-  const clicks = opts.clicks ?? { last: null };
+  return { world, endingAt };
+}
+
+/** Build a recognizer holding no pointers. It touches no DOM: time and timers come from `opts.clock`. */
+export function createPointerRecognizer<Place = unknown>(opts: PointerRecognizerOptions<Place>): PointerRecognizer {
+  const { sink, clock, observer = {}, toSurface = (p) => p, multitouch = true } = opts;
+  const { world, endingAt } = pointerMapping(opts.toWorld);
+  const clicks: ClickMemory<Place> = opts.clicks ?? { last: null };
   const held = new Map<number, Held>();
   const { longPressMs, tapPx, dragPx, doubleClick } = thresholdsOf(opts);
   const touches = createMultiTouchEpisode(tapPx);
@@ -336,48 +332,10 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       sink.dispatch(pointerMoveEvent(s, at));
     },
 
-    release(s) {
-      const rec = held.get(s.pointerId);
-      // A pointer never pressed here takes no part in what the held ones are doing.
-      if (rec) {
-        const before = rec.touch ? fingers().size : 0;
-        hold.cancel(s.pointerId);
-        held.delete(s.pointerId);
-        if (rec.touch) liftFinger(before, s, sink, touches, happenedAt(s));
-        // The fingers still down go on as a gesture of their own, as one landing starts a new one.
-        if (before > 2) openHand(before - 1, s);
-        else if (before === 2) openingOwed = false;
-      }
-      const lifted = endingAt(s, rec);
-      if (lifted) sink.dispatch(pointerUpEvent(lifted.s, lifted.world));
-      // A press still buffered and not crossed never traveled the drag threshold, and nothing
-      // else spent it. Without this, a tool binding `click` but not `drag`
-      // would click on the release of a drag clear across the canvas.
-      if (!rec?.buffered || rec.crossed) return {};
-      if (rec.button === 'secondary') sink.dispatch(longPressEvents(rec.down).contextmenu);
-      if (rec.button !== 'primary') return {};
-      const at = endingAt(s, rec)!;
-      const up = {
-        target: s.target, clientX: at.s.clientX, clientY: at.s.clientY, world: { x: at.world.x, y: at.world.y }, ...modifiersOf(s),
-      };
-      return composeClick(rec.down, up, rec.pointerType, clicks, () => happenedAt(s), (ev) => sink.dispatch(ev), observer, doubleClick());
-    },
-
-    cancel(pointerId) {
-      const rec = held.get(pointerId);
-      if (!rec) return;
-      const before = rec.touch ? fingers().size : 0;
-      held.delete(pointerId);
-      hold.cancel(pointerId);
-      if (rec.button === 'primary') clicks.last = null;
-      // A cancel carries no modifiers of its own, so these are the press's.
-      if (before >= 2) sink.dispatch(multiTouchEvent(before, rec.down, { end: 'cancel' }));
-      if (before > 2) openHand(before - 1, rec.down);
-      else if (before === 2) openingOwed = false;
-      if (rec.touch) touches.abandon();
-      sink.dispatch({ kind: 'pointercancel', pointerId, ...modifiersOf(rec.down) });
-    },
-
+    ...pointerEndings({
+      opts, held, hold, fingers, touches, endingAt, happenedAt, clicks, observer, doubleClick, openHand,
+      closeHand: () => { openingOwed = false; },
+    }),
     takeHold: (pointerId) => takeHolds(held, hold, (id, rec) => { fireLongPress(held, id, rec, sink, observer, clicks); }, pointerId),
 
     heldCount: () => held.size,

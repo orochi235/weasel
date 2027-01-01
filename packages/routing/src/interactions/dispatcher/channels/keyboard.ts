@@ -1,7 +1,7 @@
 import { cmdWithholdsKeyup } from './cmdKeyup';
 import type { PointerReach } from '../surface/pointerPresence';
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { keyOwner } from '@weasel-js/gestures';
+import { keyOwner, pressedElementOf } from '@weasel-js/gestures';
 import { isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../contract/dispatcherApi';
@@ -23,7 +23,7 @@ const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey 
 /** How `e` went down, for the pointer's arrival to press it again the same way. */
 function downOf(e: KeyboardEvent, apple: boolean): DownKey {
   const down: DownKey = { key: e.key, ...codeOf(e), withCmd: e.metaKey && cmdWithholdsKeyup(apple, e.key) };
-  if (isEditableTarget(e.target)) down.field = true;
+  if (isEditableTarget(pressedElementOf(e))) down.field = true;
   else if (typedWithAltGraph(e)) down.altGr = true;
   return down;
 }
@@ -54,12 +54,12 @@ function keyView(core: DispatchCore, atLastPoint: <T>(run: () => T) => T) {
     /** Run `run` in the view under the pointer, whichever bindings it asks. */
     run<T>(run: () => T): T {
       if (!core.pointerOver() || pointer === null) return atLastPoint(run);
-      const routed = core.routedView();
+      const routed = core.saveRoute();
       core.routeAt(pointer.pointerId, pointer.clientX, pointer.clientY);
       try {
         return run();
       } finally {
-        core.setRoutedView(routed);
+        core.restoreRoute(routed, true);
       }
     },
   };
@@ -132,7 +132,7 @@ export function keyboardInput(
   const keeps = (e: KeyboardEvent): boolean => {
     if (!core.holdsKeys()) return false;
     const over = core.pointerOver();
-    const field = isEditableTarget(e.target);
+    const field = isEditableTarget(pressedElementOf(e));
     return view.run(() => {
       if (quietRepeat(e, { held: true, over, field })) return true;
       if (field || !core.keymaps()?.innermost()) return false;
@@ -143,7 +143,7 @@ export function keyboardInput(
   };
 
   const considerHere = (e: KeyboardEvent, surfaceReach: KeyReach): void => {
-    const reach = { ...surfaceReach, field: isEditableTarget(e.target) };
+    const reach = { ...surfaceReach, field: isEditableTarget(pressedElementOf(e)) };
     const physical = physicalKey(e);
     const holding = heldKeys.get(physical);
     if (holding !== undefined && !stillHeld(holding)) heldKeys.delete(physical);

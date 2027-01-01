@@ -39,6 +39,11 @@ describe('actionSettingsParams', () => {
     const settings = { schema: { name: 'Style', fields: [] } as never, read: () => ({ values: {} }) };
     const base = { sizes: { a: 1, b: 2 }, look: { cap: 'round', fill: { type: 'linear', angle: 90 } } };
     expect(actionSettingsParams(settings, 'sizes', { a: 1 }, base)).toEqual({ ...base, sizes: { a: 1 } });
+    const copy = { ...settings, params: () => ({ sizes: { a: 1 } }) };
+    expect(actionSettingsParams(copy, 'other', { a: 1 }, base)).toEqual({ ...base, sizes: { a: 1 } });
+    const transform = { ...settings, params: () => ({ look: { fill: { type: 'radial' } } }) };
+    expect(actionSettingsParams(transform, 'look.fill', { type: 'circle' }, base))
+      .toEqual({ ...base, look: { cap: 'round', fill: { type: 'radial' } } });
     expect(actionSettingsParams(settings, 'look.fill', { type: 'radial' }, base))
       .toEqual({ ...base, look: { cap: 'round', fill: { type: 'radial' } } });
   });

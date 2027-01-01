@@ -6,7 +6,7 @@
  */
 import type { GestureSpec } from '@weasel-js/gestures';
 import type { Action } from './action';
-import type { BoundGesture } from './binding';
+import type { BoundGesture, BoundSpec } from './binding';
 import { resolveParams, type BindingOptions, type Invoker } from './invoker';
 import { rebindRoles, type RoleRebinds } from './modifierRoles';
 import { formWith } from './tunedForm';
@@ -20,7 +20,7 @@ export type ActionParams<P = Record<string, unknown>> = Partial<P> | (() => Part
  *  options it passes — the {@link BoundGesture} shape, its params typed. */
 export type TunedBinding<P = Record<string, unknown>> =
   | GestureSpec
-  | { spec: GestureSpec; opts?: Omit<BindingOptions, 'params'> & { params?: ActionParams<P> } };
+  | BoundSpec<Omit<BindingOptions, 'params'> & { params?: ActionParams<P> }>;
 
 /** What a host changes about one action. */
 export interface ActionTuning<P = Record<string, unknown>> {
@@ -112,14 +112,16 @@ export function actionTunings(action: Action): readonly ActionTuning[] {
 }
 
 function invocationTunings(action: Action): readonly ActionTuning[] {
-  const applied = actionTunings(action);
-  if (applied.length) return applied;
+  let layers: ActionTuning[] | undefined;
   for (let invoker = action.invoker; invoker;) {
     const wrapped = WRAPS.get(invoker);
-    if (wrapped?.params) return asTunings(wrapped.params);
+    if (wrapped?.params) {
+      const own = asTunings(wrapped.params);
+      layers = layers ? [...own, ...layers] : own;
+    }
     invoker = wrapped?.inner;
   }
-  return applied;
+  return layers ?? actionTunings(action);
 }
 
 /** The params an action receives, with invocation values over its applied tunings. */
@@ -132,6 +134,33 @@ export function withInvocationSnapshot<T>(
   action: Action, given: Record<string, unknown>, invoke: (params: Record<string, unknown>) => T,
 ): T {
   return withResolvedParams(action, invokedParams(action, given), invoke);
+}
+
+/** Imperative calls preserve absent params when there are no tuning layers to apply. */
+export function withRunSnapshot<T>(
+  action: Action, given: Record<string, unknown> | undefined,
+  invoke: (params: Record<string, unknown> | undefined) => T,
+): T {
+  const layers = invocationTunings(action);
+  return layers.some((t) => t.params)
+    ? withResolvedParams(action, tunedParams(layers, given), invoke)
+    : invoke(given);
+}
+
+const uiStarts = new WeakMap<Record<string, unknown>, Record<string, unknown>>();
+
+/** The original UI input to keep after start; the resolved values belong only to startup. */
+export const uiStartInput = (params: Record<string, unknown>): Record<string, unknown> | undefined => uiStarts.get(params);
+
+export function withUiStartSnapshot<T>(
+  action: Action, snapshot: Record<string, unknown>, given: Record<string, unknown> | undefined, start: () => T,
+): T {
+  uiStarts.set(snapshot, given ?? {});
+  try {
+    return withResolvedParams(action, snapshot, start);
+  } finally {
+    uiStarts.delete(snapshot);
+  }
 }
 
 /** Pass a bag already resolved for this invocation through the action's tuning wrappers unchanged. */
@@ -212,13 +241,24 @@ export function tunedParams(
 }
 
 /** `over` laid on `under`, merging the groups both hold rather than replacing one with the other. */
-function laidOver(under: Record<string, unknown>, over: Record<string, unknown> | undefined): Record<string, unknown> {
-  if (!over) return { ...under };
+type ParamGroup = Record<string, unknown>;
+type MergedGroups = Map<ParamGroup, Map<ParamGroup, ParamGroup>>;
+
+function laidOver(under: ParamGroup, over: ParamGroup | undefined, merged?: MergedGroups): ParamGroup {
+  if (over === under || !over) return { ...under };
+  const byOverlay = merged?.get(under);
+  const prior = byOverlay?.get(over);
+  if (prior) return prior;
   const out = { ...under };
+  if (byOverlay) byOverlay.set(over, out);
+  else merged?.set(under, new Map([[over, out]]));
   for (const key of Object.keys(over)) {
     const was = getOwn(under, key);
     const now = getOwn(over, key);
-    setOwn(out, key, isPlainObject(was) && isPlainObject(now) ? laidOver(was, now) : now);
+    if (isPlainObject(was) && isPlainObject(now) && was !== now) {
+      merged ??= new Map([[under, new Map([[over, out]])]]);
+      setOwn(out, key, laidOver(was, now, merged));
+    } else setOwn(out, key, now);
   }
   return out;
 }

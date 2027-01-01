@@ -9,7 +9,7 @@ import { validateActionBindings, validateActionId, validateActionDefaultBinding,
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
-import { keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
+import { keepsParams, tuneAction, tunedParams, underFirst, withRunSnapshot, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
@@ -250,8 +250,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     try {
       const action = leaf.resolve(id);
       if (action?.invoker?.timing !== 'ongoing') return null;
-      const { state, deps, dispatcher } = leaf.readRun(action, params);
-      return state.enabled && deps && dispatcher ? { action, deps, dispatcher } : null;
+      return withRunSnapshot(action, params, (resolved) => {
+        const { state, deps, dispatcher } = leaf.readRun(action, resolved);
+        return state.enabled && deps && dispatcher ? { action, deps, dispatcher, startParams: resolved === params ? undefined : resolved } : null;
+      });
     } catch (err) {
       console.error(`weasel ActionsRegistry: action "${id}" threw during admission`, err);
       return null;
@@ -297,8 +299,11 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       try {
         const a = leaf.resolve(id);
         if (a?.invoker?.timing !== 'immediate') return false;
-        const { state, deps } = leaf.readRun(a, params);
-        return state.enabled && deps !== undefined && a.invoker.run(deps, params) !== 'pass';
+        const { invoker } = a;
+        return withRunSnapshot(a, params, (resolved) => {
+          const { state, deps } = leaf.readRun(a, resolved);
+          return state.enabled && deps !== undefined && invoker.run(deps, resolved) !== 'pass';
+        });
       } catch (err) {
         console.error(`weasel ActionsRegistry: action "${id}" threw`, err);
         return false;
@@ -307,10 +312,11 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     preview: <Id extends string>(id: Id, given?: InvokeParams<Id>) => {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
-      return showPreview(leaf.resolve(id), (action) => {
-        const { state, deps } = leaf.readRun(action, params, true);
-        return state.enabled ? deps ?? null : null;
-      }, params);
+      const action = leaf.resolve(id);
+      return showPreview(action, (show, live) => withRunSnapshot(live, params, (resolved) => {
+        const { state, deps } = leaf.readRun(live, resolved, true);
+        return state.enabled && deps ? show(deps, resolved) : undefined;
+      }));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),
@@ -320,7 +326,8 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       if (!first) return null;
       let moved = false;
       // Resolved afresh once the action's prior handle has committed, against what that commit left.
-      const admit = (): UiOngoingStart | null => {
+      const admit = (committed: boolean): UiOngoingStart | null => {
+        if (!committed) return first;
         const now = this.admission(id, given);
         moved = now !== null && now.dispatcher !== first.dispatcher;
         return moved ? null : now;

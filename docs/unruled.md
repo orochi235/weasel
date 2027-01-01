@@ -11624,6 +11624,30 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction, scour fix 2401): a WebKit pinch can suppress page zoom at gesture start.
   The first surface to handle a change owns the gesture, with nested surfaces offered the change in bubble order.
   An expired halted owner yields to a new owner (D73, D77, D66).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): paste and off-surface keys follow the view where the last
+  coordinate sample routed. Nested input is recorded only when this surface takes it. If the recorded view closed
+  or was replaced, resolve the sample's client point again without a pointer pin (D89, D88, D96, D98, D94).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): both clicks in a double click must route to the same view
+  and dispatcher. Reusing a closed view's ID starts a fresh click sequence (D86).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): only key and key-held specs can declare keyboard reach
+  with `over` or `inFields` (D75).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): imperative action gates and invocation share one tuning
+  snapshot. A UI hold reads the tuning afresh on update and commit (D69).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): settings action readers accept patches through nested
+  plain parameter groups. Arrays and class instances are passed whole (D81).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): a descriptor for a union of known action IDs can
+  supply parameters only where all the declared IDs accept them (D73).
+
+- 2027-01-01 (the ruling's direction, scour fix 2660): closing a WebKit pinch's pinned view halts its surface
+  as a blur does. Page zoom and duplicate wheel input remain suppressed while the stream is heard.
+  An enclosing surface can take over after the halt expires (D87).
+
 ## Keymap held bindings that decline at startup
 
 - 2026-12-28 (the ruling's direction, scour fix 2396): a held binding may reserve the key half of a keystroke

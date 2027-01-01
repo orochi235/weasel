@@ -1,3 +1,4 @@
+import { withUiStartSnapshot } from '../../actions/tuning';
 /**
  * Ongoing handles a UI control drives instead of a gesture: a slider scrubbing
  * a value opens one, updates it, and ends it. They sit in flight beside the
@@ -12,7 +13,7 @@ import { isEmptyOngoingHandle, type InFlightGestures } from '../running/inFlight
 import { uiInvocationCtx } from '../running/invocationCtx';
 
 export interface UiOngoing {
-  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: () => UiOngoingStart | null): UiOngoingControl | null;
+  begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action, admit?: (committed: boolean) => UiOngoingStart | null): UiOngoingControl | null;
   /** Forget which action each handle belongs to, once every UI handle has been taken out of flight, and cancel a
    *  handle a `start` running now returns. */
   clear(): void;
@@ -24,14 +25,26 @@ function cancelQuietly(actionId: string, handle: OngoingHandle, deps: ActionDeps
   catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
 }
 
-function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDeps, params?: Record<string, unknown>): OngoingHandle | undefined {
+function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDeps, params?: Record<string, unknown>, snapshot = params): OngoingHandle | undefined {
+  let starting = snapshot;
+  const opts = snapshot === params ? { params } : { params: () => starting ?? params ?? {} };
   try {
     // Even empty context params distinguish UI-driven starts from gesture-driven ones.
-    return invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
+    return invoker.start(uiInvocationCtx(deps, snapshot ?? {}), opts);
   } catch (e) {
     console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
     return undefined;
+  } finally {
+    starting = undefined;
   }
+}
+
+function startAdmitted(
+  actionId: string, admitted: UiOngoingStart, invoker: OngoingInvoker, params: Record<string, unknown> | undefined,
+): OngoingHandle | undefined {
+  const { action, deps, startParams } = admitted;
+  if (startParams === undefined) return startUiHandle(invoker, actionId, deps, params);
+  return withUiStartSnapshot(action, startParams, params, () => startUiHandle(invoker, actionId, deps, params, startParams));
 }
 
 export function createUiOngoing(
@@ -52,15 +65,16 @@ export function createUiOngoing(
   };
 
   /** Give the action to `gestureId`, committing the handle in flight that had it, in that handle's own scope. */
-  function claim(actionId: string, gestureId: string, deps: ActionDeps): void {
+  function claim(actionId: string, gestureId: string, deps: ActionDeps): boolean {
     const prev = byAction.get(actionId);
     byAction.set(actionId, { gestureId, deps });
     // Out of flight before its `onEnd` runs, as a gesture's is.
     const prevHandle = prev && inFlight.take(prev.gestureId);
-    if (!prevHandle) return;
+    if (!prevHandle) return false;
     try { prevHandle.onEnd?.(uiInvocationCtx(prev.deps), 'commit'); }
     catch (e) { console.error(`weasel dispatcher: prior UI handle for "${actionId}" threw on auto-commit`, e); }
     notify();
+    return true;
   }
 
   function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps): UiOngoingControl {
@@ -103,17 +117,18 @@ export function createUiOngoing(
     const asked = given ?? getAction?.(actionId);
     if (asked?.invoker?.timing !== 'ongoing') return null;
     const gestureId = uiGestureId(actionId, ++seq);
-    claim(actionId, gestureId, givenDeps);
+    const committed = claim(actionId, gestureId, givenDeps);
     // The prior handle's end began the action again, or ended every UI handle.
     if (!owns(actionId, gestureId)) return null;
     // Asked only now, so the action and its deps are what the prior handle's commit left.
-    const admitted = admit ? admit() : { action: asked, deps: givenDeps };
+    const admitted: UiOngoingStart | null = admit ? admit(committed) : { action: asked, deps: givenDeps };
     if (admitted?.action.invoker?.timing !== 'ongoing' || !owns(actionId, gestureId)) {
       release(actionId, gestureId);
       return null;
     }
     const { action, deps } = admitted;
-    const handle = startUiHandle(admitted.action.invoker, actionId, deps, params);
+    byAction.set(actionId, { gestureId, deps });
+    const handle = startAdmitted(actionId, admitted, admitted.action.invoker, params);
     if (!handle || isEmptyOngoingHandle(handle)) {
       release(actionId, gestureId);
       return null;

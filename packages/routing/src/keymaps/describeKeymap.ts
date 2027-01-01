@@ -118,7 +118,7 @@ export const runnableBindings = (
   keymap: Pick<KeymapDef, 'id' | 'bindings'>,
   overrides: ResolvedBindingOverrides = NO_OVERRIDES,
 ): GestureBinding[] =>
-  overriddenBindings(keymap.bindings, keymap.id, overrides).flatMap((b) => withoutPlainEscape(b.spec).map((spec) => ({ ...b, spec })));
+  overriddenBindings(keymap.bindings, keymap.id, overrides).flatMap((b) => withoutPlainEscape(b.spec).map((spec) => ({ ...b, spec }) as GestureBinding));
 
 /** The rows a hint lists for an open keymap, under the overrides in force. */
 export function describeKeymap(
