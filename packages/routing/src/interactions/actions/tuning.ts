@@ -234,14 +234,22 @@ function laidOver(
   return out;
 }
 
+function saveKeep(keep: NonNullable<ActionTuning['keep']>, params: Readonly<Record<string, unknown>>, tuning?: ActionTuning): void {
+  try {
+    keep.call(tuning, params);
+  } catch (err) {
+    console.error('weasel last operation: a tuning keeping params threw', err);
+  }
+}
+
 /** Hand `params` to each of `tunings` that keeps its action's params unbound (`keep` with no `bindKeep`), and say
  *  whether any did. */
 export function keepParams(tunings: readonly ActionTuning[], params: Readonly<Record<string, unknown>>): boolean {
   let kept = false;
   for (const t of tunings) {
     if (!t.keep || t.bindKeep) continue;
-    t.keep(params);
     kept = true;
+    saveKeep(t.keep, params, t);
   }
   return kept;
 }
@@ -252,7 +260,7 @@ export function bindKeeps(tunings: readonly ActionTuning[]): ((params: Readonly<
   const binding = tunings.filter((t) => t.bindKeep);
   if (binding.length === 0) return null;
   const keeps = binding.map((t) => t.bindKeep!()).filter((k) => k !== null);
-  return (params) => { for (const k of keeps) k(params); };
+  return (params) => { for (const k of keeps) saveKeep(k, params); };
 }
 
 /** Whether a tuning among `tunings` keeps its action's params, bound to a run or not. */
