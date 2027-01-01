@@ -3,7 +3,6 @@ import { heldPointers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
 import { isTabbable, TABBABLE } from '../../../createDomFocusScope';
-import { activeNear } from '../../../focusNear';
 import { isHtmlElement } from '../../../isHtmlElement';
 import type {} from '../../../kitSettings';
 
@@ -93,7 +92,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     const watch = new MutationObserver((records) => {
       heard(records);
       describe();
-      if (focused && (!row.contains(focused) || activeNear(row) !== focused)) {
+      if (focused && !row.contains(focused)) {
         focused = null;
         setOpen(false);
       }
