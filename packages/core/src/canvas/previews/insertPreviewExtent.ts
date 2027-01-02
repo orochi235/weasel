@@ -11,7 +11,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { finiteOr } from '@weasel-js/registry';
 import { planeMatrix, planeToPlane, rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, schneiderFit, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, rectBetween, schneiderFit, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
 
 /** The fields of an `insertPreview` overlay this needs. `canvas/deps/insert`
@@ -102,7 +102,7 @@ function fitted(e: InsertPreviewExtent, to: Bounds): InsertPreviewExtent {
   const sy = b.height === 0 ? 1 : to.height / b.height;
   const m: Affine = [sx, 0, 0, sy, to.x - b.x * sx, to.y - b.y * sy];
   const bounds = { x: to.x, y: to.y, width: b.width === 0 ? 0 : to.width, height: b.height === 0 ? 0 : to.height };
-  return transformed(e, m, bounds);
+  return transformed(e, m, positiveBox(bounds));
 }
 
 function transformed(e: InsertPreviewExtent, m: Affine, bounds: Bounds): InsertPreviewExtent {
@@ -126,11 +126,15 @@ function transformed(e: InsertPreviewExtent, m: Affine, bounds: Bounds): InsertP
   }
 }
 
+function positiveBox({ x, y, width, height }: Bounds): Bounds {
+  return rectBetween(x, y, x + width, y + height);
+}
+
 function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
   const b = ov.bounds;
   // `extras` is opaque: one missing reads as no geometry, which each shape falls back from.
   const extras: object = typeof ov.extras === 'object' && ov.extras !== null ? ov.extras : {};
-  const box = { x: b.x, y: b.y, width: b.width, height: b.height };
+  const box = positiveBox(b);
 
   switch (ov.shape) {
     case 'line': {
