@@ -9,9 +9,9 @@ import './inlineDirection.module.css';
 
 const FLOW = 'data-weasel-inline-flow';
 
-/** Whether a direction change can start the signal's transition: jsdom parses the logical colors but runs no transitions. */
+/** Whether a direction change can start the signal's transition: jsdom has the logical colors and `TransitionEvent` but no animations. */
 function runsFlowSignal(win: (Window & typeof globalThis) | null): boolean {
-  return win?.TransitionEvent !== undefined && win.CSS?.supports('border-inline-start-color', 'red');
+  return win?.Element.prototype.getAnimations !== undefined && win.CSS?.supports('border-inline-start-color', 'red');
 }
 
 /**
