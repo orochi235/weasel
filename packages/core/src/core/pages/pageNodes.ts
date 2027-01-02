@@ -134,8 +134,12 @@ export function pageIdsOf<TData, TLayer extends string, TPose>(
 function pageFromNode(scene: AnyScene, id: NodeId): Page {
   const node = scene.get(id)!;
   const { width, height } = node.pose as RectPose;
-  const { id: _id, ...info } = node.page!;
-  return { id: pageIdOfNode(id, node.page), width, height, ...info };
+  const { name, meta } = node.page!;
+  return {
+    id: pageIdOfNode(id, node.page), width, height,
+    ...(name === undefined ? {} : { name }),
+    ...(meta === undefined ? {} : { meta }),
+  };
 }
 
 /** The scene's pages and their layout, read off the nodes, or `null` when it has no page run. */
