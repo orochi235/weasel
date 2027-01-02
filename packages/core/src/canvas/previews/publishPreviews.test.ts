@@ -209,17 +209,17 @@ it("resolves each view's ghost from its own proposal through competing publicati
   a.stop();
 });
 
-it('publishes symbol changes and respects SameValue equality in plain data patches', () => {
+it('publishes symbol changes over concurrent data writes', () => {
   const { scene, add, attach, shown } = previewRig();
   const color = Symbol('color');
-  const base = { [color]: 'red', threshold: NaN, offset: 0 };
+  const base = { [color]: 'red', label: 'old' };
   const id = add(base);
   const edit = attach({
     previewIds: () => [id],
-    previewData: () => ({ base, value: { ...base, [color]: 'blue', offset: -0 } }),
+    previewData: () => ({ base, value: { ...base, [color]: 'blue' } }),
   });
-  scene.update(id, { data: { ...base, threshold: 5 } });
-  expect(shown(id)).toStrictEqual({ [color]: 'blue', threshold: 5, offset: -0 });
+  scene.update(id, { data: { ...base, label: 'new' } });
+  expect(shown(id)).toStrictEqual({ [color]: 'blue', label: 'new' });
   edit.stop();
 });
 

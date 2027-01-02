@@ -24,9 +24,21 @@ function patchOf({ base, value }: PreviewData): Patch {
   return { fields, value };
 }
 
+function sameFields(a: Fields, b: Fields): boolean {
+  for (const key of Reflect.ownKeys(a)) {
+    if (enumerable(a, key) && (!enumerable(b, key) || !Object.is(getOwn(a, key), getOwn(b, key)))) return false;
+  }
+  for (const key of Reflect.ownKeys(b)) {
+    if (enumerable(b, key) && !enumerable(a, key)) return false;
+  }
+  return true;
+}
+
 function samePatch(a: Patch, b: Patch): boolean {
   if (!a.fields || !b.fields) return a.fields === b.fields && Object.is(a.value, b.value);
   if (a.fields.size !== b.fields.size) return false;
+  // A plain proposal replaces a nonplain input, so keep its carried fields fresh too.
+  if (a.value !== b.value && !sameFields(a.value as Fields, b.value as Fields)) return false;
   for (const [key, value] of a.fields) {
     if (!b.fields.has(key) || !Object.is(b.fields.get(key), value)) return false;
   }
