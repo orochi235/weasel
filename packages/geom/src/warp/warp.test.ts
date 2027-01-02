@@ -223,3 +223,11 @@ it('ignores an undrawn move on the perspective horizon', () => {
   close(pathWarpMap(warp, withMove)(point), pathWarpMap(warp, drawn)(point));
   expect(Number.isFinite(pathWarpMap(warp, withMove)({ x: -100, y: 0 }).x)).toBe(true);
 });
+
+it('keeps independent samples when a warp reuses its result', () => {
+  const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
+  const scratch = { x: 0, y: 0 };
+  const map = ({ x, y }: Point) => Object.assign(scratch, { x: x + 10, y });
+  const anchors = pathToAnchors(warpPath(path, map)).anchors[0];
+  expect(anchors.map(({ x }) => x)).toEqual([10, 110]);
+});

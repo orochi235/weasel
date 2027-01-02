@@ -63,7 +63,10 @@ function warpSubpath(sub: PenAnchor[], closed: boolean, map: (p: Point) => Point
     const b = sub[(i + 1) % n];
     const at = segmentCurve(a, b);
     const count = sampleCount(a, b, tol);
-    const pts = sampleWarped((t) => map(at(t)), count, tol);
+    const pts = sampleWarped((t) => {
+      const { x, y } = map(at(t));
+      return { x, y };
+    }, count, tol);
     const start = pts[0];
     const end = pts[pts.length - 1];
     const tStart = unit(sub2(map(at(TANGENT_STEP)), start));
