@@ -4,46 +4,6 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: package families (2027-01-01, msb account)
-
-Branch `package-families`, worktree `.worktrees/package-families`, stacked on `prefs-boundary` (unmerged; it
-merges with this branch). Ledger: kouhai t-1762 #nest-package-families.
-
-Mike, 2027-01-01, in order: "i also want to talk about possibly extracting the prefs engine into a completely separate repo"; "i mainly just want
-it separate to reduce test load and complexity. honestly maintaining the boundary internally is just as good"; "what if we treated @weasel-js/prefs
-as its own virtual repo and nested all of the prefs-* subpackages inside?"; "i like that pattern in a bunch of different places, if it works".
-Asked whether to do all three steps below, for prefs and then `diagram`: "yes".
-
-**Decided, and not in the code:**
-- No separate repo, and no splitting the store from `storage`, `paint` and `quantity`: that was only to make a move possible. npm names stay.
-- A family is a directory under `packages/` with no `package.json` of its own, its packages inside under their full names
-  (`packages/prefs/prefs`, `packages/prefs/prefs-kernel`), so a package's directory name is still its name.
-- After prefs, `diagram`. `ui` and `text` are possible later, for tidiness only; `paint` and `icons` are too small.
-- No package build cache: in 10 of the last 12 batches with timings the tests finished after the postbuild, so it would save no waiting.
-- Nesting does not cut tests, which follow imports. Mike has been told.
-
-**Built, all three steps:** `packages/prefs/` and `packages/diagram/` hold their packages, every script that lists packages asks
-`scripts/lib/package-dirs.mjs`, and `FAMILIES` (`scripts/lib/package-tiers.mjs`) replaces `BRINGS`. `CLAUDE.md` says what a family is.
-Seen: scour's 475 areas keep their ids and files; the changelog dates are unchanged; `check:listener-sets`, `check:frame-loops` and
-`check:timers` each fail on a violation planted in a nested package. Fleet logs are in `~/.local/state/weasel-families/`.
-
-**Where its checks stand:** the `gate` project (typecheck, lint, every check) passed, the browser tests of both families passed, and
-`check:unnameable -- --build` built `prefs-editor` in place. The last test job's one real failure, `typedoc/categoryOf.test.mjs`, is fixed. It and the
-four other files that failed under load then passed alone on teitou (job d78778ba, 44 of 44). **The branch is ready**, and was sent to the landing session in
-`.worktrees/hand-scour`. Run the gate as `vitest run --project=gate`, not
-`npm run checks:gate` in a bare `onto do`, which read a node's own old blits and failed both typechecks.
-
-The sweep for code assuming packages sit one level deep also found `gen-icons`, `kitActionParams.test`, `load-record`, `test-costs`, `ab.mjs`, and
-`bench-move-drop`, all fixed; the two benchmarks were not run. `measure/stryker` takes `MEASURE_PKG` as a path under `packages/`, so a nested package
-is `prefs/prefs-kernel`. `astv`'s `weasel-dist.sh` was fixed and committed on its `main`, unpushed.
-
-**As it merges, in the batch's worktree:**
-- Run `python3 ~/.local/state/weasel-families/record.py` and commit: it points `.scour/defects/` and `.scour/partition.json` at the new paths. Not
-  before, since landing fixes append to those files. Scour finds a moved file through git's renames by itself (`src/successors.mjs` there).
-- Look for files left at the old paths (`git ls-files packages/prefs packages/diagram | grep -E '^packages/(prefs|diagram)/src'`): a fix that
-  landed meanwhile can add one.
-- Run `npm install` in the main checkout after `main` moves. Worktrees borrow its install either way.
-
 ## Landing other sessions' branches (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` and `grep -cE '^- \*\*' docs/TODO.md`.
