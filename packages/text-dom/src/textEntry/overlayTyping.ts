@@ -113,9 +113,9 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   const notify = (): void => {
     const s = settle;
     settle = null;
-    s?.();
     if (carrying) host.history.after();
-    else host.onEdited();
+    s?.();
+    if (!carrying) host.onEdited();
   };
   const edited = (e?: Event): void => {
     // Before the split, which reads whether the text ends in a holder.

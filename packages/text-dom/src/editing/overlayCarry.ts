@@ -58,7 +58,7 @@ export function useEditCarry(host: EditCarryHost) {
    *  than `container`, carry it. */
   const stashCarry = useCallback((
     id: string, session: number, container: HTMLElement, overlay: HTMLElement, draft: EditDraft,
-    history: OverlayHistory, scroll: ScrollState, finishComposition: () => void,
+    history: OverlayHistory, scroll: () => ScrollState, finishComposition: () => void,
   ) => {
     if (liveSessionRef.current !== session || optsRef.current.container === container) return;
     finishComposition();
@@ -69,7 +69,7 @@ export function useEditCarry(host: EditCarryHost) {
     const at = pendingAtRef.current;
     carryRef.current = {
       id, session, content, draft, hadFocus, selection, held: nodeStyleRef.current, steps: history.steps(),
-      armed: at === null ? null : { patch: pendingRef.current, at }, scroll,
+      armed: at === null ? null : { patch: pendingRef.current, at }, scroll: scroll(),
     };
   }, [liveSessionRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef]);
 
