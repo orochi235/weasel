@@ -35,6 +35,23 @@ describe('sceneContentBounds', () => {
     expect(sceneContentBounds(scene, boxOf(scene))).toEqual(box(0, 0, 30, 15));
   });
 
+  it('measures a selection with deeply nested groups', () => {
+    const scene = make();
+    const root = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {} });
+    const group = scene.get(root)!;
+    const depth = 20_000;
+    const ids = Array.from({ length: depth }, (_, i) => `nested-${i}` as NodeId);
+    const next = new Map(ids.map((id, i) => [id, ids.slice(i + 1, i + 2)]));
+    next.set(root, ids.slice(0, 1));
+    const nested: typeof scene = {
+      ...scene,
+      get: (id) => id === root ? group : { ...group, id },
+      childrenOf: (id) => id === null ? [root] : next.get(id) ?? [],
+    };
+    const bounds = box(0, 0, 10, 10);
+    expect(sceneContentBounds(nested, () => bounds, undefined, { of: [root] })).toEqual(bounds);
+  });
+
   it('reaches every copy a group draws, and the copies of a group inside it', () => {
     const scene = make();
     const outer = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, copiesFromPose: () => [translate(100, 0)] });
