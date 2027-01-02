@@ -1,3 +1,4 @@
+import { freshIds } from '../scene/hierarchy/freshIds';
 /**
  * Pages as scene nodes: a page run, the root that lays the document's pages
  * out, and one page node under it per page, framing what is on that page.
@@ -302,13 +303,9 @@ function defaultRunLayer(scene: AnyScene, contentLayers: readonly string[]): str
 export interface InitialPages<TLayer extends string> extends PagesDoc, Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> {}
 
 function mintOutside(scene: AnyScene, reserved: Set<string>): NodeId {
-  for (let tries = reserved.size; tries >= 0; tries--) {
-    const id = scene.mintId();
-    if (reserved.has(id)) continue;
-    reserved.add(id);
-    return id;
-  }
-  throw new Error('scene: generateId keeps giving reserved page or node ids');
+  const id = freshIds(() => scene.mintId(), (id) => reserved.has(id))();
+  reserved.add(id);
+  return id;
 }
 
 function assignPageIds(scene: AnyScene, pages: readonly Page[], initialIds: Iterable<string> = []) {

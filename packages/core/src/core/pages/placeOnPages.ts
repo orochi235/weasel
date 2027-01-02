@@ -7,6 +7,7 @@ import { dependencyIdsOf } from '../scene/derived/dependents';
 import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
+import { assignConstructionIds } from '../scene/hierarchy/treeEdits';
 import { treePreorder } from '../scene/hierarchy/treeOrder';
 import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {
@@ -171,7 +172,7 @@ export function addOnPages<TData, TLayer extends string, TPose>(
   specs: readonly AddNodeSpec<TData, TLayer, TPose>[],
   options: PlaceOnPagesOptions = {},
 ): NodeId[] {
-  const added = specs.map((spec) => scene.add(spec));
+  const added = assignConstructionIds(specs, () => scene.mintId()).map((spec) => scene.add(spec));
   placeOnPages(scene, added.filter((id) => isRoot(scene, id)), options);
   return added;
 }

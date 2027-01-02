@@ -1,3 +1,4 @@
+import { freshIds } from './freshIds';
 /**
  * The scene's edits to its tree: adding and removing nodes, reparenting, and
  * reordering siblings. Each checks its arguments, then records one kit op.
@@ -51,49 +52,19 @@ function staysPut(siblings: readonly NodeId[], id: NodeId, index: number | undef
 }
 
 
-/** `mint`, passing over any id `taken` already holds: a document and history reloaded into a new session keep the ids
- *  the last session minted, and a generator restarted with the session can mint them again. */
-export function freshIds(mint: () => NodeId, taken: (id: NodeId) => boolean): () => NodeId {
-  return () => {
-    // Only a stuck generator repeats itself; one that keeps giving new ids passes the finite taken set.
-    const seen = new Set<NodeId>();
-    for (let repeats = 0; repeats < 1000;) {
-      const id = mint();
-      if (!taken(id)) return id;
-      if (seen.has(id)) repeats++;
-      else seen.add(id);
-    }
-    throw new Error('scene: generateId keeps giving ids the scene already holds');
-  };
-}
-
 export function assignConstructionIds<TData, TLayer extends string, TPose>(
   specs: readonly AddNodeSpec<TData, TLayer, TPose>[],
   generate: () => NodeId,
 ): ConstructionSpec<TData, TLayer, TPose>[] {
-  const minted = new Set<NodeId>();
-  const mint = mintingAround(specs, freshIds(generate, (id) => minted.has(id)));
+  const reserved = new Set<NodeId>();
+  for (const spec of specs) if (spec.id !== undefined) reserved.add(spec.id);
+  const mint = freshIds(generate, (id) => reserved.has(id));
   return specs.map((spec) => {
     if (spec.id !== undefined) return spec as ConstructionSpec<TData, TLayer, TPose>;
     const id = mint();
-    minted.add(id);
+    reserved.add(id);
     return { ...spec, id };
   });
-}
-
-/** `generate`, passing over the ids `specs` state: a list built at once holds every id it names, so an id-less node
- *  early in it must not take one a node later in it states. Each stated id can turn away at most one minted id from a
- *  generator that keeps giving new ones, so that many tries settle it. */
-function mintingAround(specs: readonly { id?: NodeId | undefined }[], generate: () => NodeId): () => NodeId {
-  const stated = new Set<NodeId>();
-  for (const spec of specs) if (spec.id !== undefined) stated.add(spec.id);
-  if (stated.size === 0) return generate;
-  return () => {
-    let id = generate();
-    for (let tries = stated.size; tries > 0 && stated.has(id); tries--) id = generate();
-    if (stated.has(id)) throw new Error(`Scene: generateId keeps giving "${id}", an id a node in the same list states`);
-    return id;
-  };
 }
 
 /** What `kit:remove` carries for the nodes `ids`, read before any of them
