@@ -57,6 +57,10 @@ describe('browserReservedChord', () => {
     expect(browserReservedChord({ kind: 'key', key, mods: { mod: true } })?.key).toBe(us);
   });
 
+  it.each(['σ', 'ς', 'Σ'])('finds the close-tab chord for Ctrl+%s', (key) => {
+    expect(browserReservedChord({ kind: 'key', key, mods: { mod: true } }, false)?.key).toBe('w');
+  });
+
   it('names reload for Mod+к', () => {
     expect(browserReservedChord({ kind: 'key', key: 'к', mods: { mod: true } })?.use).toMatch(/reload/);
   });
