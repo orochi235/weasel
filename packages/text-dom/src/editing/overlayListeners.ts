@@ -121,10 +121,10 @@ function listenOutside(overlay: HTMLElement, type: string, outside: (node: Node)
   const back = (e: Event): void => judge(e, true);
   const at: EventTarget[] = [doc, ...roots];
   for (const t of at) t.addEventListener(type, inward, true);
-  doc.addEventListener(type, back);
+  for (const t of [doc, ...hosts]) t.addEventListener(type, back);
   return () => {
     for (const t of at) t.removeEventListener(type, inward, true);
-    doc.removeEventListener(type, back);
+    for (const t of [doc, ...hosts]) t.removeEventListener(type, back);
   };
 }
 
