@@ -1,0 +1,549 @@
+{
+ "run": 2704,
+ "areas": [
+  {
+   "area": "ui.components.NumberField.components",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx",
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts",
+        "packages/ui/src/components/NumberField/useRequiredValue.ts",
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts",
+        "packages/ui/src/components/NumberField/UnitField.tsx",
+        "packages/ui/src/components/NumberField/useSettleOnSubmit.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts",
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useSettleOnSubmit.ts",
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts",
+        "packages/ui/src/components/NumberField/UnitField.tsx",
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts",
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useStepRepeat.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useStepRepeat.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.module.css"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.stories.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Explicit reset default (scour) | fixed dd6d04ac1f",
+       "sha": "dd6d04ac1f"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Missing stepper label reference (scour) | not a defect (no longer applies). Both fields already track whether the referenced caption exists and fall back to `aria-label`.",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Empty `aria-label` hides the wrapping label (scour) | fixed 574d6191b5",
+       "sha": "574d6191b5"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Named form validation (scour) | fixed 97693730a0",
+       "sha": "97693730a0"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Display parser fallback documentation (scour) | fixed 79722868bf",
+       "sha": "79722868bf"
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Required blank draft blocks a restorable value (scour) | not a defect (no longer applies). An existing submit test confirms that a blank draft restores and submits 20.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] Provisional IME text passes required validation (scour) | not a defect (no longer applies). Validation already reads the pre-composition draft.",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Spinbutton announces the old value (scour) | fixed 0d64947b6b",
+       "sha": "0d64947b6b"
+      },
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "[D43] Typed offset uses the live preview as its base (scour) | not a defect (no longer applies). FormData already applies the offset to the edit baseline in the reported scenario.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "not a defect",
+       "line": "[D57] FormData loses the value restored by blur (scour) | not a defect (no longer applies). The hidden input already serializes the edit baseline for a blank draft without `onClear`.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Validation after a refused commit (scour) | fixed 99285eac5e. The existing recheck blocked submission, and the updated listener lets sibling fields settle.",
+       "sha": "99285eac5e"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Form reset leaves active drafts (scour) | fixed 44701ffc53, 85fd03814c",
+       "sha": "44701ffc53"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Wheel steps use stale handlers during layout (scour) | fixed c087bedb60",
+       "sha": "c087bedb60"
+      },
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "[D58] IME candidates reach `onInput` (scour) | not a defect (no longer applies). Preview waits until composition ends, as covered by the existing composition tests.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Page wheel deltas use the opener dimensions (scour) | fixed 9f0c8cf0fc",
+       "sha": "9f0c8cf0fc"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Noncancelable wheel events step the field (scour) | fixed 2220ea519e",
+       "sha": "2220ea519e"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Repeat continues in a disabled fieldset (scour) | fixed ca1f65dd90",
+       "sha": "ca1f65dd90"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Touch scrolling steps on contact (scour) | fixed 641e92efd5. A tap steps on release, and a hold starts stepping after the repeat delay.",
+       "sha": "641e92efd5"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Held ghost fields show editable hover styling (scour) | fixed 057cfbbf9a",
+       "sha": "057cfbbf9a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Layout stories overflow narrow previews (scour) | fixed cad29648dd",
+       "sha": "cad29648dd"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2704-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2956408124999998,
+     "minutes": 25.873864583333333,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "geom.warp",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/warp/pathWarp.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/warpPath.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/warpPath.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarpMesh.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarpMesh.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/arapPiece.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/fitRun.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Horizon check uses the wrong corner geometry (scour) | fixed a17fd41ecc. Saved corner-preserving warps whose bare anchors cross the horizon may read as stale.",
+       "sha": "a17fd41ecc"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Move-only subpath disables perspective (scour) | fixed a17fd41ecc",
+       "sha": "a17fd41ecc"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Reused callback point collapses warped geometry (scour) | fixed f5beb8ac6f. Resource cost: warp refitting and grid construction allocate independent points for retained samples.",
+       "sha": "f5beb8ac6f"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Inverse lookup stalls at a stationary point (scour) | fixed 34a4d72e10, f0352a02f4. Resource cost: a stalled lookup evaluates additional probe points within a fixed limit.",
+       "sha": "34a4d72e10"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Refit benchmark reuses interpolation ordinates (scour) | fixed 80fc95385a, 9890eca063",
+       "sha": "80fc95385a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Wide outline erases a small curved hole (scour) | fixed 4d8f2d4ae6, cde504e58a. Resource cost: mesh construction scans the outline commands and may retain more samples on curved contours.",
+       "sha": "4d8f2d4ae6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Large outlines exceed the argument limit (scour) | fixed 17b4155ee4. A throwaway probe confirmed the V8 argument limit.",
+       "sha": "17b4155ee4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Singular ARAP initialization loses pin targets (scour) | fixed cb84e6ca2c, 93e476f457. Resource cost: singular pieces now run the constrained solver on each drag frame, with work growing with piece size.",
+       "sha": "cb84e6ca2c"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Straight refits erase reversed travel (scour) | fixed c4d88f17b5. Resource cost: refitting checks sample order and allocates split runs where a reversal exceeds tolerance.",
+       "sha": "c4d88f17b5"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2704-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.583038365625,
+     "minutes": 11.643239062500001,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "kernel3d.orbit",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/createCameraDep.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/createCameraDep.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/tools.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] A delayed camera write supersedes a newer one (scour) | fixed b4db575178, 25f3c7a925. Reconciliation uses a unique object match or the oldest matching value.",
+       "sha": "b4db575178"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Pending camera writes grow without bound (scour) | fixed 58887f3b8f, 31e409c210. Setters can acknowledge or refuse a camera, and the pending list is bounded.",
+       "sha": "58887f3b8f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Pitch limits queue redundant camera writes (scour) | fixed 8091e112be",
+       "sha": "8091e112be"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2704-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.194346121875,
+     "minutes": 3.8810796875,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T01:01:15.804Z",
+ "landing": "main merged 34a02863c4 by hand",
+ "landRefused": {
+  "at": "2027-01-02T04:51:12.786Z",
+  "failures": [
+   "packages/prefs-editor/src/PrefSchemaEditor/structure/PrefSchemaEditor.test.tsx"
+  ]
+ },
+ "finished": "2027-01-02T04:51:17.356Z",
+ "landedAt": "2027-01-02T07:19:34.000Z"
+}

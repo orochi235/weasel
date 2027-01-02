@@ -1,0 +1,555 @@
+{
+ "run": 2703,
+ "areas": [
+  {
+   "area": "diagram.sequence.tools",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts",
+        "packages/diagram/src/sequence/spans.ts",
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/spans.ts",
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/select.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/types.ts",
+        "packages/diagram/src/sequence/edit.ts",
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/types.ts",
+        "packages/diagram/src/sequence/edit.ts",
+        "packages/diagram/src/sequence/slotAnchor.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rebuild.ts",
+        "packages/diagram/src/sequence/types.ts",
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/textEdit.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/spans.ts",
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts",
+        "packages/diagram/src/sequence/textEdit.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts",
+        "packages/diagram/src/sequence/spans.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/select.ts",
+        "packages/diagram/src/sequence/parts.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/editing/src/actions/edit/group.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/commit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Self-call receiver activation (scour) | fixed `a831db0527`",
+       "sha": "0a8946e8ee"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Fragment clips a message endpoint (scour) | fixed `d594eda264`",
+       "sha": "22c867ddec"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Fragment clips a nested activation (scour) | fixed `d594eda264`",
+       "sha": "22c867ddec"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Destruction cross straddles the fragment border (scour) | fixed `d594eda264`",
+       "sha": "22c867ddec"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Deactivation extends below the cross (scour) | fixed `3860684b04` | Layout and mark validation each scan steps once more and hold a map of destroyed lifelines.",
+       "sha": "8622adec2f"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Repeated destruction moves the cross (scour) | fixed `3860684b04` | Shares the lifeline-end scan and map.",
+       "sha": "8622adec2f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A later deactivation extends a destroyed lifeline’s bar (scour) | fixed `3860684b04` | Shares the lifeline-end scan and map.",
+       "sha": "8622adec2f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Delete stays enabled with a locked sibling (scour) | fixed `ae6446721f`",
+       "sha": "fdff90c051"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] A mark-only section loses its drag anchor (scour) | fixed `0f15c4716b` | Migration scans each sequence’s section tree on first read. The cache is released with the source data.",
+       "sha": "c76d627b75"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] A drag anchor follows a moved message into another section (scour) | fixed `0f15c4716b` | Shares the section migration and cache.",
+       "sha": "c76d627b75"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Removing a section retargets an open label edit (scour) | fixed `0f15c4716b` | Shares the section migration and cache.",
+       "sha": "c76d627b75"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A number badge is shorter than its text (scour) | fixed `478c283050`",
+       "sha": "087b7afd02"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Activation fills cover destruction crosses (scour) | fixed `de4120b659` | Spec generation adds one lifeline pass and resolves the style of each destroyed participant.",
+       "sha": "511c480676"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A blank message has no text edit target (scour) | fixed `f587745986` | Each empty label adds one text node for the lifetime of its owning part.",
+       "sha": "8fa5887d39"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A number badge covers the sender head (scour) | fixed `bafc67a34f`",
+       "sha": "f26a2cf2a1"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Duplicate participant or box IDs escape validation (scour) | fixed `2a4e8eb4c0` | Spec generation scans participant and box IDs with a temporary set for each scan.",
+       "sha": "3823103207"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Deleting a standalone pasted part deletes its original (scour) | fixed `a09b942a14` | Ownership lookup follows scene ancestors.",
+       "sha": "bf553c290e"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Grouping breaks sequence ownership (scour) | fixed `a09b942a14` | Part lookup and lock checks visit grouped descendants. Grouped previews convert poses through their parent frames.",
+       "sha": "bf553c290e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Inline text edits bypass sequence locks (scour) | fixed `88ccc56ee9`",
+       "sha": "ff47d08a7e"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2703-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 106,
+      "testFiles": {
+       "failed": 1,
+       "passed": 4518,
+       "total": 4519
+      },
+      "failedFiles": [
+       "packages/devtools/src/views/FrameView.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.4411124437500007,
+     "minutes": 28.99596927083333,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "diagram.containers",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerTitle.ts",
+        "packages/diagram/src/containers/containerLayout.ts",
+        "packages/diagram/src/containers/laneStack.ts",
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Scrolling moves a region title out of its header (scour) | fixed `3cfb80d8a6` | View walks carry both parent frames and check each child’s scroll preference.",
+       "sha": "4f51fca23f"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2703-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 106,
+      "testFiles": {
+       "failed": 1,
+       "passed": 4518,
+       "total": 4519
+      },
+      "failedFiles": [
+       "packages/devtools/src/views/FrameView.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.18111118125000003,
+     "minutes": 1.5261036458333332,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.keys-sweep",
+   "ledgerCommit": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/pointerSession.ts",
+        "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/pointerSession.test.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/swallowClick.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/swallowClick.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/sweep/sweep.test.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/sweep/sweep.test.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/keyHelpers.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/browserReservedKeys.test.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/escapeTakers.test.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/sweep/sweep.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A throwing cancel lets Escape reach the dialog (scour) | fixed `1d8853230c`",
+       "sha": "86c62e1f77"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] A captured release is attributed to the wrong element (scour) | fixed `58addbb8df` | Recorded the capture ownership rule in `docs/unruled.md`.",
+       "sha": "cb57e47c60"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Withdrawing a carry source loses its release click guard (scour) | fixed `58addbb8df`",
+       "sha": "cb57e47c60"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A cleanup failure hides the drag start error (scour) | fixed `246855a48c`",
+       "sha": "eb056fd907"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A consumed click leaves the guard timer and listeners armed (scour) | fixed `8a998bf3e4`",
+       "sha": "cdc9f83491"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A hidden press leaves the previous click guard armed (scour) | fixed `8a998bf3e4` | Each guard adds a window release listener and tracks matching pointer IDs until it tears down, within 500 ms. Recorded in `docs/unruled.md`.",
+       "sha": "cdc9f83491"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Sweep bindings admit hover (scour) | fixed `8d22e3737f` | Recorded the held-press requirement in `docs/unruled.md`.",
+       "sha": "31bb3ed9e7"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A sweep commits after release travel throws (scour) | fixed `1a5a1eaa3e` | Recorded the cancellation rule in `docs/unruled.md`.",
+       "sha": "b8a8ed9ae3"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] KeyBinding omits the modifier-key exception (scour) | fixed `c2407940aa`",
+       "sha": "bf88f10eb1"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Greek sigma bindings miss the close-tab conflict (scour) | fixed `0ff704f24b`",
+       "sha": "74b9826131"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Meta release lets held Escape repeats through (scour) | fixed `0376aca61f` | Recorded the Escape repeat rule in `docs/unruled.md`.",
+       "sha": "9c2f5527f5"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Sweep misses items forwarded through a closed root (scour) | fixed `de209e14a0` | Item lookup resolves enclosing shadow roots, with work proportional to nesting depth.",
+       "sha": "479c2459f1"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2703-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 106,
+      "testFiles": {
+       "failed": 1,
+       "passed": 4518,
+       "total": 4519
+      },
+      "failedFiles": [
+       "packages/devtools/src/views/FrameView.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.1733341750000004,
+     "minutes": 18.313243749999998,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "1dbc4211c3d8b848e65e9e5a84818284d034d734",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T00:57:46.847Z",
+ "finished": "2027-01-02T02:54:57.106Z",
+ "landing": "main merged cdaa7132dd by hand",
+ "landedAt": "2027-01-02T07:19:34.000Z"
+}

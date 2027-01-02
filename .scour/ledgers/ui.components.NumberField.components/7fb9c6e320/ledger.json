@@ -65,6 +65,90 @@
    "at": "2026-12-24T00:46:54.583Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.40005809999999997,
+   "minutes": 1.9257333333333335,
+   "at": "2026-12-27T19:12:59.348Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3986037,
+   "minutes": 1.89285,
+   "at": "2026-12-27T19:14:59.515Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4124044,
+   "minutes": 2.10055,
+   "at": "2026-12-27T19:17:10.609Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.41718330000000003,
+   "minutes": 2.0626333333333333,
+   "at": "2026-12-27T19:19:17.162Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.44306310000000004,
+   "minutes": 2.2829499999999996,
+   "at": "2026-12-27T19:21:42.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.397968,
+   "minutes": 1.9855833333333335,
+   "at": "2026-12-27T19:23:46.250Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4286936,
+   "minutes": 2.2136833333333334,
+   "at": "2026-12-27T19:26:06.984Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -964,6 +1048,522 @@
      5
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "A controlled NumberField ignores its explicit form reset default",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:95 (NumberField)",
+   "severity": "medium",
+   "scenario": "A form renders a controlled field initially at 7 with `defaultValue={5}` and a state-setting `onChange`. After changing to 9 and resetting the form, React Aria receives 7 as its reset default. The explicit default of 5 should take precedence over the initial controlled value.",
+   "size": "line",
+   "cause": "baseline selection discards defaultValue in controlled mode",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "UnitField can change the value on a touch scroll that starts on a stepper",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:62 (Stepper)",
+   "severity": "medium",
+   "scenario": "In a scrollable properties panel, put a finger down on the increment button and swipe to scroll. The pointer down immediately invokes `hold.start`, which increments before the browser recognizes the pan and sends cancellation. Cancellation stops repetition but leaves the increment committed. A scroll should leave the value alone.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "design",
+   "cause": "touch activation commits on initial contact before the gesture resolves",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A required UnitField can block submission even though blur preserves a value",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:218 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "In a form, start with a required width of 20, leave `onClear` unset, and delete the text. Trigger submission with a shortcut calling `requestSubmit()` while focus stays in the field. Native required validation blocks submission before the settle listener can run. Blur would restore 20, so a submit that settles as blur does should be able to send 20.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/useRequiredValue.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "required validation checks the raw blank editor even when settling would keep a value",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Wheel events that cannot be canceled can scroll and step a UnitField together",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:325 (useWheelSteps)",
+   "severity": "medium",
+   "scenario": "Focus a field in a scrolling panel and use a wheel sequence whose later events are noncancelable. At 48 pixels of accumulated vertical travel, the handler attempts to prevent scrolling and steps anyway. The browser can scroll on the same event. Events the page takes should neither step nor contribute to the next step.",
+   "size": "line",
+   "cause": "step accumulation does not check whether scrolling was prevented",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "UnitField exposes a different offset value in FormData than it commits",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:283 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Start at 20 with `onInput` and `onChange` both updating the controlled value and idle settling off. Type 30, then replace that draft with `+=5` before committing it. Reading FormData now gives 35 because the pending calculation adds 5 to the preview prop. Settling gives 25 because it applies the offset to the edit's starting value of 20. Both paths should use the same base.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "function",
+   "cause": "pending offset uses the preview prop while settle uses the edit baseline",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "NumberField drops the name React Aria needs for form validation errors",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:108 (NumberField)",
+   "severity": "medium",
+   "scenario": "Render `<NumberField name=\"width\" label=\"Width\" />` in a React Aria Form that reports a server validation error for `width`. The hidden input can submit `width`, but the React Aria NumberField receives no name for looking up that error, so the focusable field never gets the named validation error.",
+   "size": "design",
+   "cause": "the submission replacement strips the field name from the validation participant",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "UnitField documents an exclusive unit parser but still accepts display syntax",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:115 (reader)",
+   "severity": "medium",
+   "scenario": "Render a field with `display={fraction()}` and `accepts={{ mm: 0.1, cm: 1 }}`. Enter `1/2`. The unit parser rejects the fraction, and the fallback display parser commits 0.5, although the public `display` prop says `accepts` does the reading instead. The contract should describe the fallback if both syntaxes are intended.",
+   "size": "function",
+   "cause": "public parser contract omits the display fallback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A label reference that points at a missing element strips the field name from both sets of steppers",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:105 (NumberField)",
+   "severity": "low",
+   "scenario": "A caller supplies `aria-label=\"Width\"` along with `aria-labelledby=\"width-caption\"`, with the caption conditionally rendered. While the caption is absent, the input falls back to Width. The steppers instead include a reference to themselves alongside the missing ID, so their reference list still resolves and yields only Increase or Decrease. UnitField makes the same decision when it passes the unverified ID list to steppedField.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "label precedence based on string presence",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An unfinished IME draft can let a required UnitField submit empty",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:218 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Start with an empty required named field (the documented NaN value), begin an IME composition that provisionally reads as 12, and invoke requestSubmit from a form shortcut while focus stays in the field. The text input is nonempty and typing.pending sees 12, so validation passes. The submit listener then settles the pre-composition draft, which was empty, and the form handler receives an empty value. Conversely, provisional unreadable text can block the same shortcut when the pre-composition draft was valid.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx",
+    "packages/ui/src/components/NumberField/useSettleOnSubmit.ts"
+   ],
+   "size": "function",
+   "cause": "required check reads provisional composition text",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A required UnitField can submit empty after the caller rejects a draft",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:220 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "A required field starts empty and its controlled onChange keeps it empty when the entered number is unavailable. Type a readable number, then call requestSubmit while focused, as in the shortcut submit example. Native validation passes on the draft. Settlement clears the draft and synchronously renders the caller's empty value before the submit handler, but the handler runs and receives an empty entry. Submitting after blur with the same caller decision would fail required validation.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useSettleOnSubmit.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "required validation precedes controlled settlement",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Page-mode wheel direction is computed from the opener window's dimensions when the field is in a popout",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:314 (useWheelSteps)",
+   "severity": "low",
+   "scenario": "Mount the field in a same-origin popout using the pattern in packages/ui/src/popout.test.tsx. For a page-mode diagonal wheel event with equal raw deltas, a wide opener and tall popout make the opener-scaled horizontal distance larger. The field leaves the gesture to scroll horizontally even though the popout-scaled gesture is more vertical and should step.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "wheel normalization uses ambient window",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "NumberField's layout stories overflow narrow preview panes",
+   "where": "packages/ui/src/components/NumberField/NumberField.stories.module.css:5 (.stackWide and .column)",
+   "severity": "low",
+   "scenario": "Open FitWidth or LabelBeside in a preview narrower than 480px or 320px respectively. The fixed-width wrapper extends past the available space, taking fields and the tail text with it, when the demo could fit within the preview.",
+   "size": "line",
+   "cause": "fixed widths without a container-relative maximum",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Form reset leaves an uncommitted UnitField edit active",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:220 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Put a named UnitField with value 20 in a form, turn off idle settling, type 30, and call form.reset() while focus stays in the input. The React draft and typing session survive reset, and the hidden value still represents 30. A later blur commits the edit that the reset should have discarded.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/UnitField.tsx",
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "function",
+   "cause": "form submission integration has no reset handling for the draft",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "NumberField's steppers lose a wrapping label's name when aria-label is an empty string",
+   "where": "packages/ui/src/components/NumberField/NumberField.tsx:106 (NumberField)",
+   "severity": "low",
+   "scenario": "A documented wrapping label, `<label>Width <NumberField aria-label=\"\" defaultValue={1} /></label>`, still names the input Width. The wrapper reads Width through `useNativeLabel`, then the nullish fallback keeps the empty string, so its steppers are named Increase and Decrease without Width.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ],
+   "size": "line",
+   "cause": "empty label treated as an explicit name after native lookup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "UnitField can step through a stale handler after an updated value commits",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:228 (UnitFieldBody)",
+   "severity": "low",
+   "scenario": "A host updates a focused field from 5 to 10 in response to an external model change, then dispatches a wheel step in its layout effect to forward input to that field. The native wheel listener consults callbacks from the previous passive-effect cycle and increments from 5 to 6. The field has already committed 10 and should step from it to 11.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "line",
+   "cause": "native event callbacks published after layout",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A held UnitField stepper keeps editing after its form fieldset is disabled",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:24 (Steppers)",
+   "severity": "medium",
+   "scenario": "Hold the increment stepper inside a native fieldset, then have the parent disable that fieldset while saving. The browser disables the button, but the component's repeat flags and its spin and spent callbacks still see an enabled field, so increments continue until release even though the whole fieldset is disabled.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useStepRepeat.ts"
+   ],
+   "size": "function",
+   "cause": "repeat checks React props but misses inherited native disability",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Ghost numeric fields advertise editing on hover when held",
+   "where": "packages/ui/src/components/NumberField/NumberField.module.css:97 (ghost hover rule)",
+   "severity": "low",
+   "scenario": "Hover a disabled or read-only NumberField or UnitField configured as a ghost readout. It still picks up the editable readout's hover background even though the field refuses edits. Held controls are supposed to suppress hover treatments that offer editing.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.module.css"
+   ],
+   "size": "line",
+   "cause": "hover selector misses disabled and read-only state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "UnitField exposes the committed value to assistive technology while showing a different draft",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:253 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "With `value={20}` and `settleWhenIdle={false}`, type `30` → the spinbutton visibly shows 30 and its form value is 30, but its accessible value and value text still say 20. A screen reader querying the spinbutton should hear the valid number currently shown.",
+   "size": "function",
+   "cause": "accessible value derived only from committed props",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "FormData reports empty for a UnitField draft that will revert to a number",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:283 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "Edit the named width from 20 to an empty draft, without an `onClear` callback, and collect `new FormData(form)` for an autosave → the hidden input yields an empty string. Blurring or settling the same draft restores 20, so the form snapshot disagrees with the value the edit settles to.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts"
+   ],
+   "size": "function",
+   "cause": "form preview treats every empty draft as a clear",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "UnitField publishes provisional IME input through onInput",
+   "where": "packages/ui/src/components/NumberField/UnitField.tsx:260 (UnitFieldBody)",
+   "severity": "medium",
+   "scenario": "A property editor uses `onInput` to preview a value and an IME supplies a numeric candidate while composing → the change handler passes it to `typing.type`, which runs the draft's live preview even though composition suppresses idle settlement and stepping. The editor changes before the user accepts the candidate. Composition should update the visible draft without publishing the candidate until it is accepted.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "function",
+   "cause": "composition guard skips the idle timer but leaves live preview enabled",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Releasing the primary mouse button can leave a UnitField stepper repeating",
+   "where": "packages/ui/src/components/NumberField/Steppers.tsx:68 (Stepper)",
+   "severity": "low",
+   "scenario": "While holding the increment button with the left mouse button, press the right button and release the left while the mouse remains stationary over the stepper → Pointer Events emit no pointerup until the last mouse button is released. The repeat continues while only the right button is held, until a move, leave, blur, or final release. The repeat should stop when the button that started it is released.",
+   "fix": [
+    "packages/gestures/src/ui/pointerEnd.ts",
+    "packages/gestures/src/ui/releaseListeners.ts"
+   ],
+   "size": "function",
+   "cause": "pointer termination tracks the pointerup event instead of the initiating button release",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1165,15 +1765,41 @@
   "after": 17,
   "lines": 891
  },
- "reviewAt": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+ "reviewAt": "752542cd4e7a33fd969252d6e43c6a7c3a37fd4e",
  "drifts": [
   {
    "after": 0,
    "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
    "to": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
    "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "to": "752542cd4e7a33fd969252d6e43c6a7c3a37fd4e",
+   "kept": 1
   }
  ],
  "lines": 809,
+ "spotFixes": [
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+   "to": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "changed": true
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "to": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "changed": false
+  }
+ ],
  "firstArea": "ui.components.NumberField_1"
 }

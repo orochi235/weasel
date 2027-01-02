@@ -98,6 +98,42 @@
    "at": "2026-12-22T21:11:20.593Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5124096,
+   "minutes": 2.711133333333333,
+   "at": "2026-12-27T08:49:30.280Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5226379999999999,
+   "minutes": 2.287433333333333,
+   "at": "2026-12-27T08:51:51.338Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4648652,
+   "minutes": 2.1658166666666667,
+   "at": "2026-12-27T08:54:07.588Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -195,7 +231,8 @@
    "severity": "medium",
    "scenario": "Build a closed even-odd bow tie and subdivide each of its four straight sides into 300 equal line segments. The renderer fills the two lobes by parity. The crossing rules out the simple-ring path and the edge count exceeds the resolver's work cap. The fallback passes the self-crossing contour straight to nesting, and the two lobes' signed areas cancel, so regionsOf skips the ring and the warp translates by its first pin instead of deforming the filled lobes.",
    "fix": [
-    "packages/geom/src/tessellate/crossings.ts"
+    "packages/geom/src/tessellate/crossings.ts",
+    "packages/geom/src/warp/pinWarpMesh.ts"
    ],
    "size": "design",
    "cause": "unresolved crossing contours are treated as simple rings",
@@ -203,12 +240,18 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      3,
-     7
+     7,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -280,7 +323,10 @@
     4,
     5,
     6,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -288,7 +334,10 @@
      4,
      5,
      6,
-     7
+     7,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -503,14 +552,24 @@
    "firstOccasion": 6,
    "sightings": [
     6,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      6,
-     7
+     7,
+     8,
+     9,
+     10
     ]
-   }
+   },
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts",
+    "packages/geom/src/warp/cloughTocher.ts"
+   ]
   },
   {
    "id": "D20",
@@ -537,21 +596,24 @@
    "id": "D21",
    "claim": "The injectivity check misses a connected mesh that overlaps itself",
    "where": "packages/geom/src/warp/injective.ts:200 (turnedOver)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Triangulate the ring between two concentric regular octagons by splitting each of the eight sectors into two triangles. Pin its vertices and double every vertex's polar angle while keeping its radius. Each sector now covers 90 degrees and every triangle still has its original winding, but opposite sectors land on top of each other. The check reports no fold, so the solve exposes neither the overlap nor the impossibility of an injective result with those pins.",
    "fix": [
-    "packages/geom/src/warp/arap.ts"
+    "packages/geom/src/warp/arap.ts",
+    "packages/geom/src/warp/injective.ts"
    ],
    "size": "design",
    "cause": "local orientation used as a global injectivity test",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    8
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     8
     ]
    }
   },
@@ -573,9 +635,206 @@
      7
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A move-only subpath can turn off perspective for the whole shape",
+   "where": "packages/geom/src/warp/pathWarp.ts:115 (shortOfHorizon)",
+   "severity": "medium",
+   "scenario": "Warp a diagonal from (0, 0) to (100, 100) into the trapezoid [(0, 0), (100, 0), (100, 50), (0, 100)] using a 100×100 source box and perspective mode. Append an unused move to (−200, 0). That move draws nothing and leaves the drawn bounds alone, but the horizon test checks its coordinate and switches the visible diagonal to the bilinear map. The diagonal now bends even though its entire drawn span is on the near side.",
+   "fix": [
+    "packages/geom/src/warp/warpPath.ts"
+   ],
+   "size": "function",
+   "cause": "treating a pen move as a drawn point in the horizon test",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A large contour can erase a small curved hole from the pin mesh",
+   "where": "packages/geom/src/warp/pinWarpMesh.ts:211 (pinWarpMesh)",
+   "severity": "medium",
+   "scenario": "In an even-odd 2000×100 rectangle, draw a lens-shaped closed hole with endpoints (990, 50) and (1010, 50), and cubic handles 1.5 units above and below the shared chord. The renderer's 0.5-unit flattening resolves the two sides. Pin warping flattens both to the same chord at tolerance 2, discards the zero-area ring, and places a pin at (1000, 50) inside a triangle instead of on the hole's nearest boundary.",
+   "size": "function",
+   "cause": "one whole-path flatness tolerance for all contours",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Inversion can stop at an ordinary stationary point of a one-to-one map",
+   "where": "packages/geom/src/warp/pinWarp.ts:173 (unwarpPoint)",
+   "severity": "low",
+   "scenario": "Invert the smooth map `({ x, y }) => ({ x: 20 + (x - 10) ** 3 / 100, y })` at (10, 0), using the default guess. The exact preimage is (0, 0). Both x probes around the guess round to 20, so the Jacobian has no x direction and the line search cannot shrink the x miss. The function returns (10, 0), which maps to (20, 0).",
+   "size": "function",
+   "cause": "derivative-only search with no recovery from a stationary guess",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "The per-frame refit benchmark excludes rebuilding the interpolation ordinates",
+   "where": "packages/geom/src/warp/warp.bench.ts:71 (refitCase)",
+   "severity": "low",
+   "scenario": "Run the documented benchmark on any hard case. The initial anchor count and warmups build the map's lazy triangle ordinates, and the timed refits all reuse that same map. A real drag's new map starts with empty ordinates after each solve. The reported refit time excludes that per-frame work, and the separately timed ARAP solve excludes it too.",
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts"
+   ],
+   "size": "function",
+   "cause": "sharing a frame-local map across timed frames",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A warp callback that returns a reused scratch point collapses an entire segment",
+   "where": "packages/geom/src/warp/warpPath.ts:66 (warpSubpath)",
+   "severity": "medium",
+   "scenario": "Warp a straight path from (0,0) to (100,0) with a callback that writes (x+10,y) into one reusable Point and returns it. The callback satisfies the public map signature and returns the correct coordinate on each call. Sampling retains that same object for every sample and the two tangent calls overwrite it again. Deduplication sees one coordinate and emits a collapsed segment instead of a translated line.",
+   "size": "line",
+   "cause": "retained aliases to callback-owned sample points",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A perspective map cleared against the rounded geometry can hit a pole when the bare anchors are warped",
+   "where": "packages/geom/src/warp/pathWarp.ts:112 (shortOfHorizon)",
+   "severity": "medium",
+   "scenario": "Use a box from (0,0) to (100,100) and a perspective quad with top corners (0,0), (100,0) and bottom corners (75,100), (25,100). The horizon is y = -100. Give the source a rounded convex tip whose bare apex is at y = -100 and whose remaining outline has y > -100. The horizon check only sees the resolved cut, so it selects the projective map. Passing the map to the default, corner-preserving warpPath, as also done by the legacy held-warp reader, samples the original apex at the pole and can write nonfinite path coordinates. The map must be checked against the geometry the caller will actually sample.",
+   "fix": [
+    "packages/path-tools/src/warp/pathWarp.ts"
+   ],
+   "size": "design",
+   "cause": "horizon check and refit use different outlines",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Refitting a segment as straight can erase travel through a collinear reversal",
+   "where": "packages/geom/src/warp/warpPath.ts:78 (warpSubpath)",
+   "severity": "low",
+   "scenario": "Pass an identity map over an open cubic from (0,0) to (100,0) with controls (130,0) and (-30,0). The curve reverses around its midpoint while remaining inside its endpoint chord, and starts and ends traveling forward. The refit accepts the chord because every sample lies on it and both end tangents agree. The result has length 100 and no reverse travel, changing dash placement and distance-based traversal even under the identity map.",
+   "fix": [
+    "packages/geom/src/paths/fitRun.ts"
+   ],
+   "size": "function",
+   "cause": "straightness test ignores sample order",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The ARAP solver can lose exact pin targets when the similarity system is singular",
+   "where": "packages/geom/src/warp/arap.ts:164 (createArapSolver)",
+   "severity": "medium",
+   "scenario": "A caller triangulates two pieces that meet at a single shared vertex and pins a non-shared vertex in each piece. Each lobe can independently rotate and scale about its own pin, with two degrees of freedom left after making their shared vertex agree. If factorization rejects that singular similarity system, createArapSolver uses one rigid fit for the whole piece. Drag the pins farther apart and that fit necessarily misses both targets even though the rigid edge system can solve with both constraints held.",
+   "fix": [
+    "packages/geom/src/warp/arapPiece.ts"
+   ],
+   "size": "design",
+   "cause": "singular initializer disables the constrained rigid solve",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Pin mesh construction can throw on a large single outline",
+   "where": "packages/geom/src/warp/pinWarpMesh.ts:233 (pinWarpMesh)",
+   "severity": "low",
+   "scenario": "Import a traced SVG with a single filled, non-self-crossing outline containing 100,000 distinct line vertices. The mesh retains at least those vertices in coords, which holds two numbers per point. Spreading that array into push makes one call with at least 200,000 arguments and exceeds the argument limit in V8, so a pin warp throws after triangulation.",
+   "fix": [
+    "packages/geom/src/warp/pinWarpMesh.ts"
+   ],
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "reviewAt": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+ "reviewAt": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
  "fixMoves": [
   {
    "run": 683,
@@ -589,6 +848,13 @@
    "after": 4,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
+  },
+  {
+   "run": 1128,
+   "after": 7,
+   "from": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "changed": true
   }
  ],
@@ -615,6 +881,24 @@
    "after": 7,
    "from": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
    "to": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "changed": false
   }
  ]

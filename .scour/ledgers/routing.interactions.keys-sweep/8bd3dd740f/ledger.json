@@ -1,0 +1,1621 @@
+{
+ "area": "routing.interactions.keys-sweep",
+ "commit": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+ "files": [
+  "packages/routing/src/interactions/keyHelpers.ts",
+  "packages/routing/src/interactions/layoutKeys.ts",
+  "packages/routing/src/interactions/pointerSession/escapeTakers.ts",
+  "packages/routing/src/interactions/pointerSession/index.ts",
+  "packages/routing/src/interactions/pointerSession/pointerSession.ts",
+  "packages/routing/src/interactions/pointerSession/swallowClick.ts",
+  "packages/routing/src/interactions/scratchKey.ts",
+  "packages/routing/src/interactions/sweep/index.ts",
+  "packages/routing/src/interactions/sweep/sweep.ts",
+  "packages/routing/src/interactions/thresholdDrag/index.ts",
+  "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.41975340000000005,
+   "minutes": 2.28175,
+   "at": "2026-12-27T08:25:28.454Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.43510819999999995,
+   "minutes": 2.372416666666667,
+   "at": "2026-12-27T08:27:53.596Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4488712,
+   "minutes": 2.4781333333333335,
+   "at": "2026-12-27T08:30:31.443Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3946083,
+   "minutes": 2.1823333333333332,
+   "at": "2026-12-27T08:32:48.045Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4011981,
+   "minutes": 2.3735833333333334,
+   "at": "2026-12-27T08:35:20.258Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A missed release past the threshold but before activation is reported as a click under `missedRelease: 'click'`",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:91 (startThresholdDrag, `missedRelease`)",
+   "severity": "low",
+   "scenario": "with `missedRelease: 'click'`, press, leave the window fast enough that no move inside it crossed the threshold, release outside, and come back: the first move seen has `buttons: 0` and lies far past the threshold. The session asks `missedRelease()` before `onMove` runs, so `activated` is still `false` and the answer is `'end'`. `onEnd` then skips `maybeActivate` (it only runs for `pointerup`) and calls `onClick` for a press that traveled hundreds of pixels. The option's own doc says only a release *below* the threshold is a click.",
+   "fix": [
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+   ],
+   "size": "line",
+   "cause": "threshold not checked for the missed-release move",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`undoKeyStep` hands the page the undo of a text field inside a closed shadow root",
+   "where": "packages/routing/src/interactions/keyHelpers.ts:75 (undoKeyStep)",
+   "severity": "low",
+   "scenario": "a page-level keydown handler calls `undoKeyStep(e)` while focus is in an `<input>` inside a closed shadow root. `e.target` names the host, and `isEditableTarget` can only look past a host through `target.shadowRoot`, which is `null` for a closed root, so the field is not seen as editable and Cmd+Z is returned as `'undo'`: the page undoes its own history instead of the field's text. `e.composedPath()[0]` is the focused element in that case only from inside, so the fix is to test the deepest target the event exposes, or `document.activeElement`'s chain.",
+   "fix": [
+    "packages/routing/src/interactions/keyHelpers.ts",
+    "packages/gestures/src/ui/keyOwner.ts"
+   ],
+   "size": "function",
+   "cause": "retargeted event target, closed shadow root",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "onEnd is documented to fire before teardown completes but fires after it",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:62 (PointerSessionCallbacks.onEnd), :152 (end)",
+   "severity": "low",
+   "scenario": "a caller reads `session.active`, relies on capture still being held, or calls `heldWithin` from inside `onEnd`, as the doc (\"Fires once, before teardown completes\") promises → `end` runs `teardown()` first, so `active` is already false, capture is released and the session is out of `OPEN`. The doc should say \"after teardown\", or the order should match it.",
+   "size": "line",
+   "cause": "doc contradicts the call order",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D5",
+    "sightings": [
+     2,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A sweep surface whose items sit in its own shadow root never reaches an item",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:82 (itemAt)",
+   "severity": "low",
+   "scenario": "the surface is a custom element that renders its toggles in its own shadow root. `elementAt(surface, …)` hit-tests in the tree the surface belongs to (the document), not in `surface.shadowRoot`, so it returns the host, which is `surface` itself. The loop `for (; el && el !== surface; …)` exits at once and returns `null`. `enabled` then answers `NotApplicable`, so the sweep never starts. Items in a nested shadow root inside the surface come back retargeted to their host, so `keyOf` sees only the host, and `el.parentElement` stops at shadow-root boundaries either way. The carry and pointer-session code count shadow content as inside its host (`containsComposed`); the sweep does not.",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts",
+    "packages/routing/src/interactions/elementAt.ts"
+   ],
+   "size": "function",
+   "cause": "hit test not descending into the surface's shadow root",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D9",
+    "sightings": [
+     3,
+     5,
+     13,
+     15,
+     16,
+     18,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A sweep never reaches the items between its last move and the release point",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:146 (createSweepAction → start → onEnd)",
+   "severity": "medium",
+   "scenario": "a fast flick across a row of toggles where the `pointerup` arrives at a client point past the last `pointermove` (coalesced moves; pointerup is not guaranteed to share the last move's coordinates) → `onEnd` ignores its `ctx` and calls `run.end('commit')` without `travel(end.world)`, so the items between the last move and the release are never entered. The doc promises \"an item a fast drag crossed between two moves is entered too\". The other drags in this area read the release point: carry `step(e)`s on `onEnd`, handleDrag reports `localOf` of the up event.",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts"
+   ],
+   "size": "line",
+   "cause": "release point not traveled on commit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D12",
+    "sightings": [
+     5,
+     23,
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Sweep can't find items slotted into the surface",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:91 (itemAt)",
+   "severity": "low",
+   "scenario": "(a) the surface is a custom element whose items live in its own shadow root → `elementAt(surface)` hit-tests in the surface's root (the document), gets back the surface itself (retargeted), and the loop `el !== surface` exits at once → null, so nothing sweeps. (b) the surface is inside a shadow root and its items are slotted light-DOM children → `surface.contains(el)` is false → null. In both cases `enabled` answers NotApplicable for every press. The walk up `parentElement` also stops at a shadow-root boundary instead of following the flat tree.",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts",
+    "packages/routing/src/interactions/elementAt.ts"
+   ],
+   "size": "function",
+   "cause": "non-composed contains/parentElement in hit walk",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D14",
+    "sightings": [
+     5,
+     9,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A sweep hit-tests the press point without the finite-number guard its moves have, so a non-finite press point reaches itemAt",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:121 (createSweepAction → pressed / itemAt)",
+   "severity": "low",
+   "scenario": "unruled.md (2026-11-11) rules that a sweep skips a point that is not a finite number, and `travel` does that for moves. `enabled(deps, at)` and `start` pass the press point straight to `itemAt` → `elementFromPoint`, though. A press whose point is `NaN` (a synthesized event with no client coordinates, or a dispatcher mapping that divides by 0) makes `elementFromPoint` throw a TypeError, because its arguments are non-unrestricted doubles. The press point should get the same guard and answer `NotApplicable`. Two paths answer the same question two ways.",
+   "size": "line",
+   "cause": "guard applied to moves only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D19",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A sweep misses an item whose element is reused under a new key",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:132 (createSweepAction → reach)",
+   "severity": "low",
+   "scenario": "`reach` enters a new item only when its element differs from the current one **and** its key differs. In a surface that recycles elements (a virtualized grid scrolled mid-sweep, or a row re-keyed after `enter` changes data), the element under the pointer stays the same while `keyOf` now names a different item, so that item is never entered. The doc says `enter` fires \"whenever the item under the pointer changes\". The key should decide, with the element only breaking ties for keys `keyOf` builds fresh each call.",
+   "size": "line",
+   "cause": "`&&` where key change alone means a new item",
+   "confidence": "sure",
+   "late": [
+    28,
+    29
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D21",
+    "sightings": [
+     9,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "swallowNextClick can miss the click a touch release raises, so that click gets through",
+   "where": "packages/routing/src/interactions/pointerSession/swallowClick.ts:26 (swallowNextClick)",
+   "severity": "low",
+   "scenario": "the helper assumes the click a release raises is dispatched in the same task as the `pointerup`. For a touch tap, Chrome dispatches the click from the gesture-tap event, a separate input event after `pointerup`/`touchend`; the `setTimeout(…, 0)` that removes the listener can run first, so the drag's release click lands on what the press began on. Mouse is unaffected.",
+   "size": "function",
+   "cause": "same-task assumption about touch click dispatch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D24",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Sweeping off an item onto a gap and back onto the same item does not enter it again, contrary to its doc",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:122 (reach)",
+   "severity": "low",
+   "scenario": "the user presses toggle A, drags into the gap beside it, then drags back onto A. `reach` returns early on a null item without resetting `current`, so the return to A matches `current` and `enter` is not called. `SweepRun.enter`'s doc says it is \"called whenever the item under the pointer changes, so an item swept back over is entered again\". Either a gap should clear `current`, or the doc should say that gaps do not count as a change.",
+   "size": "line",
+   "cause": "gap does not clear current item",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D25",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Threshold drag delivers the threshold-crossing move after onStart cancels the handle",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:77 (startThresholdDrag)",
+   "severity": "medium",
+   "scenario": "onStart calls handle.cancel(); sequence observed start, cancel, move, so the move can recreate a cleared preview",
+   "fix": [
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+   ],
+   "size": "line",
+   "cause": "no canceled check after onStart",
+   "confidence": "sure",
+   "late": [
+    28
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D26",
+    "sightings": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "swallowClick's guard lets later capture listeners on its own target still receive the click",
+   "where": "packages/routing/src/interactions/pointerSession/swallowClick.ts:14 (swallowClick)",
+   "severity": "low",
+   "scenario": "Arm guard on a container, add another capture listener on that container; the next click still reaches it and is processed twice",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/swallowClick.ts"
+   ],
+   "size": "line",
+   "cause": "stopPropagation without stopImmediatePropagation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D29",
+    "sightings": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Sweep's sample interpolation can step over an item the segment briefly crosses",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:138 (createSweepAction, travel)",
+   "severity": "medium",
+   "scenario": "Item at x=10–30, y=0–20; sweep (7,16.5)→(13,22.5) samples x=9,11,13 and never enters the item",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts",
+    "packages/routing/src/interactions/sweep/sweep.test.tsx"
+   ],
+   "size": "design",
+   "cause": "point sampling instead of segment intersection",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D30",
+    "sightings": [
+     26,
+     27,
+     29,
+     30,
+     31,
+     33,
+     37,
+     39
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D14",
+   "claim": "A pointer session can stay alive after its origin element moves into another document",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:205 (onLostCapture)",
+   "severity": "low",
+   "scenario": "During a drag, adopt a captured handle into a same-origin iframe and append it before the next pointer event. Losing capture leaves the handle connected to its new document, so the old session ignores the loss. Its listeners remain in the original document, where they cannot see the release in the iframe, and its drag remains active until another recovery event.",
+   "size": "line",
+   "cause": "connectivity checked without checking the owning document",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D35",
+    "sightings": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "One Escape press reaches every session on the same window that has Escape enabled",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:192 (onKey)",
+   "severity": "low",
+   "scenario": "Two independent handles open Escape-enabled sessions for two touch pointers. The first window capture listener consumes Escape to cancel its session. stopPropagation still permits the second listener on the same window to run, so that session cancels too despite the option saying the key goes no further than the session.",
+   "fix": [
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+   ],
+   "size": "function",
+   "cause": "propagation stopped without respecting an already consumed event",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D36",
+    "sightings": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A click guard can swallow an unrelated click when no new press or keydown comes first",
+   "where": "packages/routing/src/interactions/pointerSession/swallowClick.ts:30 (swallowNextClick)",
+   "severity": "medium",
+   "scenario": "A release arms the guard on an editor surface but generates no click. Before the timeout, a screen reader directly activates a button inside that surface. The accessibility activation can dispatch a click with no preceding pointerdown or keydown in the window, so the guard cancels the action as if it belonged to the release.",
+   "fix": [
+    "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts",
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts",
+    "packages/ui/src/components/Along/useRunScroll.ts",
+    "packages/ui/src/useReorderDragList.ts",
+    "packages/ui/src/components/Tree/useTreeDrag.ts",
+    "packages/ui/src/components/ToolPalette/useToolCarry.tsx",
+    "packages/ui/src/components/ToolbarDock/useDockDrag.ts",
+    "packages/ui/src/components/Bar/useBarReorder.ts"
+   ],
+   "size": "design",
+   "cause": "clicks matched by target and time without release identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D37",
+    "sightings": [
+     29,
+     30,
+     31,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A threshold drag that has finished still reports itself as dragging",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:97 (startThresholdDrag)",
+   "severity": "low",
+   "scenario": "Cross the threshold, retain the handle, then release or call cancel. isDragging() keeps returning true because it reports historical activation. A caller using the documented live state to re-enable interaction keeps treating the finished session as a drag.",
+   "size": "function",
+   "cause": "activation flag returned without checking session lifetime",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D38",
+    "sightings": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "When an old session sees a new press, it can release the pointer capture the new session just took",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:187 (onRepress)",
+   "severity": "low",
+   "scenario": "Open a session from a window capture listener on a mouse press. If the previous release was missed, the new session can successfully capture the same pointer on the same origin before the press reaches the document. The old session then sees the press, cancels as superseded and releases capture on that origin, leaving the new session active without the capture it requested.",
+   "size": "function",
+   "cause": "old teardown releases replacement capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D39",
+    "sightings": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A threshold drag whose initialization was rejected can still commit",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:59 (maybeActivate)",
+   "severity": "medium",
+   "scenario": "A drag's onStart builds a preview by reading the dragged item, but that item was removed asynchronously after pointerdown and onStart throws. The first move has already set activated and may already have captured the pointer. Later events still call onMove and onEnd, which can attempt to use or commit preview state that never initialized. A failed start should terminate the session and run cancellation cleanup.",
+   "size": "function",
+   "cause": "activation survives a failed start callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D41",
+    "sightings": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "typedWithAltGraph takes Ctrl+Alt+2 on French AZERTY for AltGr text, so the shortcut is dropped",
+   "where": "packages/routing/src/interactions/keyHelpers.ts:92 (typedWithAltGraph)",
+   "severity": "medium",
+   "scenario": "On the Windows Firefox path where Ctrl+Alt reports AltGraph, a French AZERTY number-row shortcut can report key 'é' and code 'Digit2' for a plain Ctrl+Alt press. The helper compares é against the US-layout digit 2 and classifies the chord as typing. Shortcut capture strips the chord modifiers, and editable-target dispatch treats the press as text.",
+   "size": "function",
+   "cause": "unknown layout keys assumed to produce AltGr text",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D46",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A segmented sweep changes segments under a pointer that is no longer held",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:205 (createSweepDrag)",
+   "severity": "medium",
+   "scenario": "Sweep across a SegmentedBar, release where the document misses pointerup, then return across another segment with no buttons held. The control run receives a commit with reason 'missed' and sweeps all the way to the reentry point, changing segments crossed after the button came up. It should commit only the sweep already made.",
+   "size": "line",
+   "cause": "missed release coordinates are processed as held travel",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D51",
+    "sightings": [
+     32,
+     35,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A sweep can select an ancestor outside a closed-shadow surface",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:93 (itemOf)",
+   "severity": "medium",
+   "scenario": "Put a slot inside the sweep surface in a closed shadow root, and press a slotted child that keyOf does not recognize. containsComposed admits the child via the slot, but flatParentOf then skips the closed slot and walks to the host. If keyOf recognizes the host, the sweep enters it even though the host is outside the surface.",
+   "fix": [
+    "packages/routing/src/interactions/elementAt.ts",
+    "packages/routing/src/interactions/sweep/sweep.ts"
+   ],
+   "size": "function",
+   "cause": "containment and ancestor traversal disagree for closed slots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D52",
+    "sightings": [
+     32,
+     33,
+     35,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A threshold drag can invoke its cancel callback twice when startup fails",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:73 (startThresholdDrag)",
+   "severity": "low",
+   "scenario": "On the threshold-crossing move, onStart cancels the drag because its model is no longer editable, and then throws while unwinding its own setup. The cancel already called onCancel, but the catch sees an inactive session and calls onCancel again. Cleanup should run once.",
+   "size": "function",
+   "cause": "inactive session conflates prior cancel and release-time activation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D53",
+    "sightings": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A sweep keeps entering items after it is canceled synchronously from inside one of its own callbacks",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:204 (createSweepDrag)",
+   "severity": "medium",
+   "scenario": "In a segmented bar, an onChange callback from the first item of a sweep synchronously unmounts the bar or replaces its drag root. SegmentSweeper uses flushSync around run.reach, so teardown can happen while travelFrom calls the first enter, before travel is assigned. The cancel then skips run.end and the interrupted move can continue sampling. Cancellation after travel is assigned can also leave the current sampling loop running after run.end.",
+   "size": "function",
+   "cause": "sweep lifecycle published after callbacks and unchecked during sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D58",
+    "sightings": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An exception thrown while applying the release point skips the sweep's finalization",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:205 (createSweepDrag)",
+   "severity": "medium",
+   "scenario": "Release a segmented sweep over a new segment between pointermove samples. Its enter callback invokes the application's change handler, which throws. The pointer run is already ending and the sweep never invokes its end callback to clear the caller's sweep state. The action form has the same ordering at line 172.",
+   "size": "function",
+   "cause": "finalization follows a fallible callback without finally",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D60",
+    "sightings": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An Escape a drag has handled still reaches other window capture listeners",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:25 (offerEscape)",
+   "severity": "medium",
+   "scenario": "A host adds a window capture Escape handler to dismiss an overlay after a drag session has registered its handler. One Escape cancels the drag, then the later window capture handler dismisses the overlay too. The documented taken press is supposed to stop there.",
+   "size": "line",
+   "cause": "stopPropagation allows remaining listeners on the same target",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/escapeTakers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D62",
+    "sightings": [
+     35,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A missed-release policy that throws strands the pointer session",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:178 (onMove)",
+   "severity": "low",
+   "scenario": "A session's missedRelease callback consults the drag's state and throws after the pointer returns with buttons cleared. The session remains in OPEN and keeps all listeners, so the next no-button move calls the throwing callback again. Recovery should close the session even if selecting its ending fails.",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+   ],
+   "size": "function",
+   "cause": "recovery decision precedes teardown without exception handling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D65",
+    "sightings": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Removing the origin element of a drag that holds no pointer capture leaves the detached drag's session running",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:189 (onMove)",
+   "severity": "medium",
+   "scenario": "A threshold drag uses captureAt \"threshold\", and its row or container disappears before threshold without unmounting the component that owns the drag. No capture was taken, so no lostpointercapture event will report the removal. Subsequent document moves can activate the detached drag and pointerup can commit it. The session should cancel when its origin disappears.",
+   "size": "function",
+   "cause": "origin connectivity checked only on lostpointercapture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D66",
+    "sightings": [
+     37
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Holding Escape can cancel several concurrent drags on one press",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:23 (offerEscape)",
+   "severity": "low",
+   "scenario": "Start two drags with two pointers and hold Escape. The initial keydown cancels the newer drag, then a repeating keydown cancels the older one without a second physical press. The promised one-drag-per-press behavior should leave the older drag running.",
+   "size": "line",
+   "cause": "key auto-repeat treated as another press",
+   "confidence": "sure",
+   "recurs": "D36",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D67",
+    "sightings": [
+     37,
+     39
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A drag cancel that throws leaves the Escape unconsumed, so the same press also closes the enclosing dialog",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:23 (offerEscape)",
+   "severity": "low",
+   "scenario": "A carry inside a dialog has an active target whose leave handler throws, a failure case already exercised by carry.test.ts. Press Escape. The pointer session closes and its cancel callback throws through the taker before the Escape listener stops propagation or prevents default. A dialog or another key listener can then react to the same Escape that already canceled the carry.",
+   "size": "function",
+   "cause": "event consumption runs only after the cancel callback returns",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D71",
+    "sightings": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A dispatcher-driven sweep enters the items across the gap to the pointer's later position after a release it never saw",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:216 (createSweepAction)",
+   "severity": "medium",
+   "scenario": "Start a sweep through createSweepAction, release outside the document, then return with no button held over another item. The dispatcher ends the open gesture at that returning move and the action travels to end.world, entering every sampled item in the gap. The control sweep already commits at the last held point in this sequence, as ruled in docs/unruled.md on December 22.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "design",
+   "cause": "the action's release context loses the missed-release distinction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D72",
+    "sightings": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "matchesKeyBinding never matches a binding on Shift or Control itself, where the gesture matcher does",
+   "where": "packages/routing/src/interactions/keyHelpers.ts:57 (matchesKeyBinding)",
+   "severity": "low",
+   "scenario": "`{ key: 'Shift' }` against the Shift key's own keydown (`key: 'Shift'`, `shiftKey: true`) answers false, because the event's own flag counts as a forbidden modifier. `{ key: 'Control' }` fails the same way, and on a Mac no field of `KeyBinding` can relax Ctrl, so no spelling of it matches. `matchSpec` handles this through `modsForKey` in gestures' `match.ts` (\"A modifier key's own keydown reports its own flag set, so that flag is not counted against the spec\"), so the same key and modifiers fire as a `key` gesture spec and not as a `KeyBinding`. The function's doc says it is shared \"so the rules can't drift\".",
+   "fix": [
+    "packages/routing/src/interactions/keyHelpers.ts",
+    "packages/gestures/src/ui/match.ts"
+   ],
+   "size": "function",
+   "cause": "a modifier key's own flag is not exempted, as `modsForKey` does",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D77",
+    "sightings": [
+     40
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Holding Escape to cancel a drag also closes the dialog the drag is in, by the key's auto-repeat",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:20 (offerEscape)",
+   "severity": "low",
+   "scenario": "A drag is live inside a dialog that closes on an Escape keydown, and the user holds Escape past the repeat delay. The first keydown cancels the drag and is stopped. That was the only taker, so the window listener is removed, and the next keydown of the same press (`repeat: true`) passes to the dialog and closes it. With two drags live, the repeat cancels the second one instead. The doc says \"one press backs out of one drag; a taken press goes no further\", but each auto-repeat is treated as a new press. Repeats of a taken press should be swallowed until its keyup.",
+   "size": "function",
+   "cause": "`event.repeat` is not considered, and the listener goes with the last taker",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D78",
+    "sightings": [
+     40
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A missed release sweeps every item up to where the pointer comes back in createSweepAction, but not in createSweepDrag",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:218 (createSweepAction)",
+   "severity": "low",
+   "scenario": "Sweep a row of toggles, leave the window, release there, and re-enter over the far end of the row. The dispatcher ends the drag at that buttonless move, and the action's `onEnd` calls `driver.end('commit', end.world)`, which hit-tests every 4 px from the last held point and enters (toggles) items the pointer never crossed while held. `createSweepDrag`, documented as \"the same sweep as a control drag\", passes no point when `why === 'missed'` and commits only what was visited. docs/unruled.md rules both ways: 2026-11-24 has dispatcher drags end at that move, while 2026-12-22 has a control sweep commit its last held point, since the move \"does not tell the sweep where that happened\". That later reason holds equally for the action, which has no way to learn that a release was missed.",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/actions/invoker.ts"
+   ],
+   "size": "design",
+   "cause": "the missed-release fact is not carried to an ongoing action's end",
+   "confidence": "likely",
+   "recurs": "D72",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D79",
+    "sightings": [
+     40
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A drag cancel that throws on Escape lets the same press reach the enclosing dialog",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:62 (listen)",
+   "severity": "medium",
+   "scenario": "A pointer session in a dialog is active. Its onCancel throws during Escape, for example because the consumer's rollback fails. The session has already torn down and withdrawn its offer, but the exception skips preventDefault and stopImmediatePropagation. The dialog can close on that press, while the entry still regards later repeats as taken.",
+   "size": "function",
+   "cause": "Escape consumption follows a fallible cancellation callback",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/pointerSession.ts",
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A pointer's release capture can be attributed to the wrong element",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:82 (releasedFromCapture)",
+   "severity": "medium",
+   "scenario": "A widget opens a session and takes capture, then lets go of capture while keeping the session active, as onLostCapture allows for connected origins. The pointer is released over a protruding descendant of a dispatcher surface. The session marks the release as captured from its old origin. The dispatcher's releasedOver then treats the descendant's ordinary uncaptured release as captured and rejects it outside the surface rectangle, even though it landed on the surface's composed path.",
+   "size": "design",
+   "cause": "historical capture flag and event-only capture marker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/pointerSession.test.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A sweep loses items slotted through an outer closed shadow root",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:93 (itemOf)",
+   "severity": "low",
+   "scenario": "A closed shadow root contains a slot in a sweep row. Put that row and slot in an open shadow root of a custom element inside the closed root, with a light-DOM forwarding slot on the custom element. A light-DOM item of the outer host is assigned through the forwarding slot. containsComposed follows both slots because it considers every closed root around the surface. The sweep's own walk handles only the surface's immediate root, so it climbs from the hit light-DOM node to the outer host and never reaches the forwarding slot or its item wrapper, even when keyOf identifies that wrapper.",
+   "size": "function",
+   "cause": "sweep uses a shallower flat-tree walk than its containment check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Releasing Meta while Escape stays down lets Escape's auto-repeats escape the drag",
+   "where": "packages/routing/src/interactions/pointerSession/escapeTakers.ts:74 (listen)",
+   "severity": "medium",
+   "scenario": "Escape cancels a drag in a dialog. Keep Escape down, press and release Meta without blurring the window, and continue holding Escape. Meta up clears held and can detach the listener while Escape remains physically down. A subsequent Escape repeat goes through to the dialog and can close it. The taken press should own its repeats through Escape's release.",
+   "size": "function",
+   "cause": "Meta up is treated as proof of Escape up",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/escapeTakers.test.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A threshold drag can lose the error that caused its start to fail",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:75 (startThresholdDrag)",
+   "severity": "low",
+   "scenario": "A consumer's onStart partially acquires an edit and throws. Its onCancel attempts to undo that partial edit and also throws. On either threshold-crossing move or release, the error from onCancel escapes before the explicit rethrow, hiding the failure that caused cancellation. The contract says the onStart error is rethrown.",
+   "size": "function",
+   "cause": "fallible cleanup precedes the documented rethrow",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The click guard keeps its timer and window listeners after it has consumed the click",
+   "where": "packages/routing/src/interactions/pointerSession/swallowClick.ts:49 (swallowNextClick)",
+   "severity": "low",
+   "scenario": "Finish a normal drag and receive its matching click immediately. swallowClick removes the click listener, but its successful-consumption path never calls lift, so the target is still retained by the timer and the window's pointerdown and keydown handlers until another input or the 500 ms expiry. The guard's documented lifetime ends at the matching click.",
+   "size": "function",
+   "cause": "click consumption performs only part of guard teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A sweep commits when entering an item on release throws",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:171 (sweepDriver)",
+   "severity": "medium",
+   "scenario": "A control sweep crosses the drag threshold on pointerup, and its first enter updates a preview then throws. The driver still calls run.end('commit') in finally and the dispatcher logs the exception afterward. A sweep action whose first enter throws during start instead calls run.end('cancel'). The release path should likewise roll back the incomplete sweep.",
+   "size": "function",
+   "cause": "unconditional commit in release cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.test.tsx"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "The sweep binding option accepts hover even though a hover cannot start a sweep",
+   "where": "packages/routing/src/interactions/sweep/sweep.ts:62 (SweepOptions)",
+   "severity": "low",
+   "scenario": "A caller supplies binding: { kind: 'hover' } to sweep cells as a pen moves over them. This typechecks and createSweepAction installs the binding verbatim, but the dispatcher rejects every hover for an ongoing invoker, so no cell is entered. The sweep options should reject that binding at compile time.",
+   "size": "design",
+   "cause": "sweep inherits the unrestricted action binding type",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.test.tsx"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Greek sigma bindings can miss the browser's close-tab conflict",
+   "where": "packages/routing/src/interactions/layoutKeys.ts:48 (usKeysTyping)",
+   "severity": "medium",
+   "scenario": "Check a Ctrl+σ binding on a non-Apple platform. The runtime matcher folds σ and ς together, so the Greek W key typing ς matches that binding, but the layout lookup for σ returns S alone. The reserved-chord checker misses Ctrl+W, which can close the browser tab before the binding runs.",
+   "size": "function",
+   "cause": "layout lookup uses lowercase spelling instead of the runtime's case folding",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/browserReservedKeys.test.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Removing a carry source can cancel the wait that should swallow its release click",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:213 (openPointerSession)",
+   "severity": "medium",
+   "scenario": "After a ToolPalette tool is dragged far enough to capture, remove that tool before release while keeping the palette mounted. Its withdrawal cancels the carry and starts an uncaptured `swallowRelease` wait. The document receives lostpointercapture from the original carry, and the wait aborts because its origin button is disconnected, even though the wait never took capture. A subsequent release click that lands on another tool or palette control has no guard.",
+   "size": "function",
+   "cause": "an uncaptured session treats another session's lost capture as its own",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A click guard survives the next press when an earlier capture listener consumes that press, so it can swallow the new press's click",
+   "where": "packages/routing/src/interactions/pointerSession/swallowClick.ts:56 (swallowNextClick)",
+   "severity": "low",
+   "scenario": "A window capture listener installed before the guard opens a new press interaction and uses stopImmediatePropagation without preventing the press. After a drag ends without a click, the next ordinary press never reaches the guard's lift listener, so the new click with the same mouse pointer ID can be swallowed inside 500 ms. This sequence includes a real new press and falls outside the ruling for activation without a new press or key.",
+   "size": "design",
+   "cause": "the disarm trigger can be stopped before reaching the guard",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "KeyBinding documents a modifier restriction that its matcher deliberately relaxes",
+   "where": "packages/routing/src/interactions/keyHelpers.ts:17 (KeyBinding)",
+   "severity": "low",
+   "scenario": "A caller reading the documented forbidden-unless-set policy expects a Shift keydown reporting shiftKey true to fail against { key: 'Shift', shift: false }. matchesKeyBinding accepts it because matchKeystrokeModifiers ignores the modifier key's own flag unless required. The shared matcher explicitly intends that behavior, so the documented policy needs the same exception.",
+   "size": "line",
+   "cause": "the modifier policy documentation omits the modifier-key exception",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "routing.interactions",
+ "carried": {
+  "area": "routing.interactions",
+  "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+  "reviewAt": "58bea68fb0c0d04bd80d92db4085acb7a2d54f07",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 0.7244910000000001,
+    "minutes": 2.6179,
+    "at": "2026-11-25T23:19:44.773Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.6302622,
+    "minutes": 2.1455333333333333,
+    "at": "2026-11-25T23:21:53.651Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.891923,
+    "minutes": 2.6523333333333334,
+    "at": "2026-11-25T23:29:46.468Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7813654,
+    "minutes": 3.409283333333333,
+    "at": "2026-11-25T23:33:11.152Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6447958,
+    "minutes": 2.4981166666666663,
+    "at": "2026-11-25T23:35:41.154Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.5986806,
+    "minutes": 2.5475,
+    "at": "2026-11-25T23:38:14.131Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6768942,
+    "minutes": 2.7272666666666665,
+    "at": "2026-11-25T23:40:57.940Z",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7820770000000001,
+    "minutes": 3.0966666666666667,
+    "at": "2026-11-25T23:44:03.846Z",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8568534000000001,
+    "minutes": 3.8864666666666667,
+    "at": "2026-11-25T23:47:57.142Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9047502000000001,
+    "minutes": 4.173733333333334,
+    "at": "2026-11-25T23:52:07.877Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.5603574,
+    "minutes": 2.35035,
+    "at": "2026-11-25T23:54:29.049Z",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.5022458000000001,
+    "minutes": 2.0736499999999998,
+    "at": "2026-11-25T23:56:33.619Z",
+    "findings": 1
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.5981112,
+    "minutes": 2.470683333333333,
+    "at": "2026-11-25T23:59:01.970Z",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.41679040000000006,
+    "minutes": 1.4868999999999999,
+    "at": "2026-11-26T00:00:31.291Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8178498000000001,
+    "minutes": 3.6296166666666667,
+    "at": "2026-11-26T00:04:09.158Z",
+    "findings": 4
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.7243489999999999,
+    "minutes": 2.75155,
+    "at": "2026-11-26T00:06:54.354Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.5253084,
+    "minutes": 2.1434166666666665,
+    "at": "2026-11-26T00:09:03.071Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.42395020000000005,
+    "minutes": 1.4404333333333332,
+    "at": "2026-11-26T00:10:29.609Z",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.4865952,
+    "minutes": 1.7911833333333333,
+    "at": "2026-11-26T00:12:17.170Z",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7174356,
+    "minutes": 3.0484999999999998,
+    "at": "2026-11-26T00:15:20.165Z",
+    "findings": 2
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.5136375999999999,
+    "minutes": 2.0143333333333335,
+    "at": "2026-11-26T00:17:21.108Z",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7474998,
+    "minutes": 3.0434833333333335,
+    "at": "2026-11-26T00:20:23.804Z",
+    "findings": 4
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.4776492,
+    "minutes": 1.9302333333333332,
+    "at": "2026-11-26T00:22:19.709Z",
+    "findings": 3
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.642915,
+    "minutes": 2.4360666666666666,
+    "at": "2026-11-26T00:24:45.952Z",
+    "findings": 3
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.800952,
+    "minutes": 3.3284333333333334,
+    "at": "2026-11-26T00:28:05.743Z",
+    "findings": 4
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.2930196,
+    "minutes": 0.38595,
+    "at": "2026-11-26T23:20:44.391Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.2562926,
+    "minutes": 1.13035,
+    "at": "2026-12-07T15:48:39.994Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "f5edabf4c197303c561114fba87afef86833d4ed",
+    "findings": 1
+   },
+   {
+    "n": 28,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/28-codex.md",
+    "costUsd": 0.2516198,
+    "minutes": 0.4300833333333333,
+    "at": "2026-12-07T15:49:07.738Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "findings": 3
+   },
+   {
+    "n": 29,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/29-codex.md",
+    "costUsd": 0.48361620000000005,
+    "minutes": 4.261416666666666,
+    "at": "2026-12-07T15:54:18.353Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 30,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/30-codex.md",
+    "costUsd": 0.5493418000000001,
+    "minutes": 3.9115,
+    "at": "2026-12-07T15:58:21.939Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.5100414,
+    "minutes": 2.977133333333333,
+    "at": "2026-12-07T17:21:20.766Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 32,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/32-codex.md",
+    "costUsd": 0.3433423,
+    "minutes": 1.7169166666666666,
+    "at": "2026-12-22T14:54:04.465Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 33,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/33-codex.md",
+    "costUsd": 0.4012231,
+    "minutes": 1.7196666666666667,
+    "at": "2026-12-22T14:55:48.884Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 34,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/34-codex.md",
+    "costUsd": 0.39744290000000004,
+    "minutes": 1.4646000000000001,
+    "at": "2026-12-22T14:57:17.476Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 35,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/35-codex.md",
+    "costUsd": 0.3913989,
+    "minutes": 1.7561166666666668,
+    "at": "2026-12-22T14:59:04.136Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 36,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/36-codex.md",
+    "costUsd": 0.42701049999999996,
+    "minutes": 2.0129333333333332,
+    "at": "2026-12-22T15:01:05.978Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 37,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/37-codex.md",
+    "costUsd": 0.4441574,
+    "minutes": 2.043633333333333,
+    "at": "2026-12-22T22:00:45.099Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 38,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/38-codex.md",
+    "costUsd": 0.45701810000000004,
+    "minutes": 2.2659000000000002,
+    "at": "2026-12-22T22:03:06.764Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 39,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/39-codex.md",
+    "costUsd": 0.39170299999999997,
+    "minutes": 1.7885,
+    "at": "2026-12-22T22:04:57.396Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 40,
+    "source": "claude",
+    "model": "claude-opus-5-6",
+    "kind": "review",
+    "file": "reviews/40-claude.md",
+    "costUsd": 3.0055259999999997,
+    "minutes": 3.9388666666666667,
+    "at": "2026-12-25T18:48:30.258Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   }
+  ],
+  "after": 40,
+  "lines": 1164
+ },
+ "reviewAt": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "to": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
+   "kept": 0.945
+  }
+ ],
+ "lines": 976,
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
+   "to": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
+   "changed": false
+  }
+ ],
+ "firstArea": "routing.interactions_2"
+}

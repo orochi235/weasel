@@ -5,6 +5,8 @@
   "packages/diagram/src/sequence/rows.ts",
   "packages/diagram/src/sequence/select.ts",
   "packages/diagram/src/sequence/selected.ts",
+  "packages/diagram/src/sequence/slotAnchor.ts",
+  "packages/diagram/src/sequence/spans.ts",
   "packages/diagram/src/sequence/specs.ts",
   "packages/diagram/src/sequence/textEdit.ts",
   "packages/diagram/src/sequence/toolOptions.ts",
@@ -79,6 +81,66 @@
    "at": "2026-12-24T02:50:13.316Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.43716140000000003,
+   "minutes": 2.1772666666666667,
+   "at": "2026-12-27T19:24:24.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5257435,
+   "minutes": 2.9225166666666667,
+   "at": "2026-12-27T19:27:35.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5015455,
+   "minutes": 2.4046333333333334,
+   "at": "2026-12-27T19:30:03.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4315407,
+   "minutes": 1.9077333333333333,
+   "at": "2026-12-27T19:32:04.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6371802999999999,
+   "minutes": 3.44305,
+   "at": "2026-12-27T19:35:40.802Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -535,6 +597,451 @@
      6
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "A self-call opens its receiver activation at the outgoing leg",
+   "where": "packages/diagram/src/sequence/rows.ts:166 (RowWalk.message)",
+   "severity": "medium",
+   "scenario": "Draw an active participant calling itself with `activate: 'to'`. The horizontal return leg correctly meets the new activation at `loopY`, but the new bar already starts at the outgoing leg's `lineY`. The new bar should start where the call reaches the receiver.",
+   "size": "function",
+   "cause": "both activation ends use the departure y",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A deactivation can extend a bar below the destruction cross",
+   "where": "packages/diagram/src/sequence/rows.ts:185 (RowWalk.message)",
+   "severity": "medium",
+   "scenario": "Put a destroy mark on B, then draw a message to B which opens an activation there, followed immediately by a deactivate mark on B. The cross and both activation marks share the message y. The standalone deactivate closes the bar with the eight-unit minimum, so it sticks out below the cross. The same bar without the deactivate mark is correctly clipped at the cross.",
+   "size": "design",
+   "cause": "the cross cap applies only to bars still open at the end of the walk",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/spans.ts",
+    "packages/diagram/src/sequence/columns.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A message drag loses its slot after an edit to a mark-only section",
+   "where": "packages/diagram/src/sequence/slotAnchor.ts:28 (sectionNow)",
+   "severity": "medium",
+   "scenario": "Begin drawing a message before an activate mark in a fragment section containing only marks. While the drag is pending, insert a different mark into that same section through `insertMark`. The original mark object still occurs exactly once and identifies the section, but the new steps array has a different identity and the search considers only steps with IDs. Releasing the drag drops the edit because the original slot cannot be resolved.",
+   "size": "design",
+   "cause": "section matching ignores surviving mark identities",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/types.ts",
+    "packages/diagram/src/sequence/edit.ts",
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "An end-of-section drag follows a message moved into a newly added section",
+   "where": "packages/diagram/src/sequence/slotAnchor.ts:29 (sectionNow)",
+   "severity": "medium",
+   "scenario": "Start a message drag at the end of an alt branch containing one message. Add an empty branch and move the existing message into it with `moveStep` before release. The original branch still exists but is empty. Because every recognized ID in the new branch came from the pressed branch, the anchor resolves to the end of the new branch and inserts there. The end-of-list anchor should stay with the original branch if identifiable, or cancel if ambiguous.",
+   "size": "design",
+   "cause": "step provenance is used as section identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/types.ts",
+    "packages/diagram/src/sequence/edit.ts",
+    "packages/diagram/src/sequence/slotAnchor.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Removing a branch can retarget an in-progress label edit to another branch",
+   "where": "packages/diagram/src/sequence/specs.ts:207 (fragmentSpecs)",
+   "severity": "medium",
+   "scenario": "Open an inline edit on the first label in a two-branch alt whose branches both have labels. Remove the first branch with `removeSection` and rebuild while the editor is open. The second label takes the same scene ID and `rebuildParts` updates that node in place. The editor commits to that ID and `foldSequenceText` reads the current target, overwriting the second branch's label with the draft for the removed branch.",
+   "fix": [
+    "packages/diagram/src/sequence/rebuild.ts",
+    "packages/diagram/src/sequence/types.ts",
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/textEdit.ts"
+   ],
+   "size": "design",
+   "cause": "editable part identity is based on the branch index",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Activation fills cover the upper arms of a destruction cross",
+   "where": "packages/diagram/src/sequence/specs.ts:104 (participantSpecs)",
+   "severity": "low",
+   "scenario": "Activate B, then destroy B while that activation is still open. The activation ends at the center of the cross, but its solid fill is painted afterward across the upper half of the cross. With the default 10-unit activation width and 12-unit cross, the fill hides most of each upper arm. The destruction symbol should be drawn above the activation ending there.",
+   "size": "function",
+   "cause": "crosses are emitted before activation fills",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Deleting a separately pasted sequence part can delete its original",
+   "where": "packages/diagram/src/sequence/trait.ts:70 (sequencePartOf)",
+   "severity": "high",
+   "scenario": "Select a sequence message through its affordance, copy it with the standard scene clipboard, and paste just that message outside the sequence on the same canvas. The paste remaps the node's parent outside the copied set to a top-level landing and retains the original root in its data. For a parentless pasted node, the trait reader returns that original root, so Delete on the pasted node removes the original message from the sequence and leaves the pasted node behind. The pasted node has no sequence parent and should be deleted as a standalone node.",
+   "fix": [
+    "packages/diagram/src/sequence/select.ts",
+    "packages/diagram/src/sequence/parts.ts"
+   ],
+   "size": "function",
+   "cause": "a detached part's stored root is treated as live ownership",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Delete stays enabled when a locked sibling blocks the sequence edit",
+   "where": "packages/diagram/src/sequence/select.ts:109 (createSequenceDeleteAction)",
+   "severity": "medium",
+   "scenario": "Lock one participant's head and select an unlocked message in the same sequence that has no locked dependents. The inherited Delete gate checks the message's scene removal closure, so it enables Delete. The sequence commit then refuses the edit because a sibling is locked, and the action still clears the selection. Delete's eligibility should account for the sequence-wide lock that its commit enforces.",
+   "size": "function",
+   "cause": "Delete's gate checks physical removal while commit checks the whole sequence",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Inline text editing reports changes to a sequence held by a locked sibling",
+   "where": "packages/diagram/src/sequence/textEdit.ts:27 (useSequenceTextEdit)",
+   "severity": "medium",
+   "scenario": "In an editable DiagramView, lock an unrelated participant's head, then edit an unlocked message label. The generic editor checks the text node's own lock and the end handler calls the report callback directly. A controlled host that applies the report can change the locked sequence, although sequence authoring actions suppress their callbacks under the same lock. Inline editing should honor the same sequence-wide lock.",
+   "fix": [
+    "packages/diagram/src/sequence/commit.ts"
+   ],
+   "size": "function",
+   "cause": "text folding bypasses the sequence edit lock gate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A fragment can cut through a nested activation it encloses",
+   "where": "packages/diagram/src/sequence/rows.ts:221 (RowWalk.mark)",
+   "severity": "low",
+   "scenario": "In one region on a participant with an 80-unit head, open ten activations with marks, add a short over-note to advance the row, and close the activations in that region. The innermost bar reaches 50 units right of the lifeline, while the fragment reaches only 47 units right of it. The mark contributes only the head's width to the fragment, so the bar crosses the border even though it starts and ends inside.",
+   "size": "function",
+   "cause": "fragment reach omits activation geometry",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A later deactivation can draw an activation past a destroyed lifeline",
+   "where": "packages/diagram/src/sequence/rows.ts:224 (RowWalk.mark)",
+   "severity": "medium",
+   "scenario": "Activate B, insert a destroy mark for B and an incoming message, then insert a deactivation for B after an unrelated message. The destroying message records the cross without draining B's activation stack, so the later deactivation closes the bar below the cross. Open bars should stop at destruction regardless of later deactivation marks.",
+   "fix": [
+    "packages/diagram/src/sequence/spans.ts",
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "function",
+   "cause": "destruction leaves activation depth live",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The number badge hides a bidirectional message's sender head",
+   "where": "packages/diagram/src/sequence/specs.ts:165 (messageSpecs)",
+   "severity": "medium",
+   "scenario": "Enable autonumber and use a bidirectional arrow between two participants. The opaque badge is centered on the sender endpoint and painted after the line and its markers, covering the sender arrowhead. A bidirectional cross loses its sender X the same way. The diagram should show both heads requested by `both`.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/spans.ts"
+   ],
+   "size": "function",
+   "cause": "badge and sender head share an anchor",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Duplicate participant and box IDs can escape spec validation",
+   "where": "packages/diagram/src/sequence/specs.ts:255 (sequenceSpecs)",
+   "severity": "low",
+   "scenario": "Pass two participants with ID B and a first step that creates B. The row walk draws one created head and lifeline, so the final scene-ID check succeeds despite two B columns. Likewise two boxes sharing an ID pass if one has no known members and produces no spec. The documented duplicate-ID rejection should apply to the source entities regardless of whether each produces a part.",
+   "size": "function",
+   "cause": "participant and box uniqueness inferred from generated parts",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A destruction as the last step of a fragment straddles its bottom border",
+   "where": "packages/diagram/src/sequence/rows.ts:257 (RowWalk.fragment)",
+   "severity": "low",
+   "scenario": "Put a destroy mark for B as the only step in a fragment, with no later message to B. The fallback cross is centered half a row gap below the slot, which is also where the fragment ends. Half of its X appears outside the fragment. The frame should contain the mark it encloses.",
+   "size": "function",
+   "cause": "fragment bottom ignores destruction ink",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A numbered message's badge can be shorter than its text",
+   "where": "packages/diagram/src/sequence/spans.ts:72 (stepSpans)",
+   "severity": "low",
+   "scenario": "Draw a sequence with autonumber 1 and a 24-unit font. The number is drawn at 22 units, but the square badge is sized only from the width of the single digit plus six. With the default measurement the digit's line height exceeds the diameter, so the text does not fit in the badge and the row reserves too little vertical space for it.",
+   "fix": [
+    "packages/diagram/src/sequence/spans.ts",
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "line",
+   "cause": "badge diameter ignores measured height",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A fragment can leave part of its message line outside its border",
+   "where": "packages/diagram/src/sequence/rows.ts:182 (RowWalk.message)",
+   "severity": "low",
+   "scenario": "Open 12 nested activations on the right-hand participant, whose head is 80 units wide. Put an unnumbered and unlabeled message from the left to that participant inside a loop fragment. The receiver endpoint sits 50 units right of its lifeline while the frame ends 47 units right of it. The line crosses the fragment border. The frame should include both actual message endpoints.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "line",
+   "cause": "fragment reach uses head bounds instead of message endpoints",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A message drawn with the Message tool has no in-place text edit target",
+   "where": "packages/diagram/src/sequence/specs.ts:164 (messageSpecs)",
+   "severity": "medium",
+   "scenario": "Draw a call with the Message tool and then double-click the row to label it. createDrawMessageAction supplies no text, so the row has no text node or SeqTextTarget and the sequence editor cannot open. Clearing the text of an already labeled message has the same effect when the parts rebuild. The authoring canvas should allow creating text on the row in both cases.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/textEdit.ts"
+   ],
+   "size": "design",
+   "cause": "existence of the edit target depends on nonempty display text",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Grouping selected sequence parts makes the group look like their sequence root",
+   "where": "packages/diagram/src/sequence/trait.ts:70 (sequencePartOf)",
+   "severity": "medium",
+   "scenario": "On a SceneCanvas with sequence selection and the standard Group action, select two heads and group them with Cmd+G. Group reparents the selected mark nodes. sequencePartOf then reports the new group as their root, even though it has no sequence trait. Reading or deleting those selected parts stops reaching their sequence data, and the direct-child part lookup also loses them. Grouping must preserve sequence ownership or refuse to reparent individual owned parts.",
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/editing/src/actions/edit/group.ts"
+   ],
+   "size": "design",
+   "cause": "immediate parent is assumed to be the owner after every kind of reparent",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A second destroy moves a lifeline's existing destruction cross",
+   "where": "packages/diagram/src/sequence/rows.ts:187 (RowWalk.message)",
+   "severity": "low",
+   "scenario": "Use the Mark tool to destroy B just before an incoming message and then add another destroy for B before a later incoming message. The second pending destruction overwrites the earlier end and extends B's lifeline across the interval between messages. Authored repeated destruction marks already produce a single cross. The later mark should leave the established end in place or be refused.",
+   "fix": [
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "function",
+   "cause": "rearming a destruction on a lifeline that already ended",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -558,7 +1065,7 @@
  },
  "lines": 1031,
  "firstArea": "diagram.sequence_3",
- "reviewAt": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
+ "reviewAt": "57dc33454f55e77583c2e323a6c61fdda9a19993",
  "fixMoves": [
   {
    "run": 621,
@@ -574,6 +1081,24 @@
    "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
    "to": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
    "kept": 0.96
+  },
+  {
+   "after": 6,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "57dc33454f55e77583c2e323a6c61fdda9a19993",
+   "kept": 0.818,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f9d1f85f600b2d19058ab711591e5fee3a1dbeee",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": true
   }
  ]
 }

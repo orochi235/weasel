@@ -9,9 +9,14 @@
   "packages/diagram/src/containers/containerTitle.ts",
   "packages/diagram/src/containers/index.ts",
   "packages/diagram/src/containers/laneBoundaryLayer.ts",
+  "packages/diagram/src/containers/laneResizeFrame.ts",
   "packages/diagram/src/containers/laneStack.ts",
+  "packages/diagram/src/containers/layoutLocks.ts",
   "packages/diagram/src/containers/layouts.ts",
+  "packages/diagram/src/containers/regionLayoutView.ts",
   "packages/diagram/src/containers/regionSpecs.ts",
+  "packages/diagram/src/containers/regionTitleUpgrade.ts",
+  "packages/diagram/src/containers/sceneVerdicts.ts",
   "packages/diagram/src/containers/titlePose.ts",
   "packages/diagram/src/containers/trait.ts"
  ],
@@ -1886,7 +1891,7 @@
    "changed": true
   }
  ],
- "reviewAt": "c323692bce5d3019c470238f8e5b649b635c00c3",
+ "reviewAt": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
  "fixMoves": [
   {
    "run": 607,
@@ -1900,6 +1905,13 @@
    "after": 29,
    "from": "7809ae3bea58aad305abc5df55b5b8610ac80045",
    "to": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "changed": true
+  },
+  {
+   "run": 2450,
+   "after": 34,
+   "from": "c323692bce5d3019c470238f8e5b649b635c00c3",
+   "to": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
    "changed": true
   }
  ],
