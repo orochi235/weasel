@@ -31,7 +31,7 @@ import {
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depTypes/depSchema';
-import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
+import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, paintedPartsOf, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/shapeTrait/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
 import { gateSnapshot } from '../sceneView/sceneLayerPaint';
 import {
@@ -195,7 +195,9 @@ export function regionPickQuery(
   const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
     if (derived === null) return null;
     const g = poseDescriptorForNode(descriptor, node);
-    const box = derived ? derivedWorldBounds(derived, pose) : regionBoundsOf(node, pose, g);
+    const own = derivedPartsOf(derived) !== undefined && paintedPartsOf(node as never, derived, shapes) === undefined
+      ? findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...sized }) : null;
+    const box = own ? boundsOfPaths([own]) : derived ? derivedWorldBounds(derived, pose) : regionBoundsOf(node, pose, g);
     const overflow = includeOverflow
       ? findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...sized })
       : null;
@@ -222,7 +224,7 @@ export function regionPickQuery(
       const g = poseDescriptorForNode(descriptor, node);
       const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
       if (b === null) return false;
-      const parts = mode === 'centers' ? undefined : derivedPartsOf(derived);
+      const parts = mode === 'centers' ? undefined : paintedPartsOf(node as never, derived, shapes);
       if (parts !== undefined && mode !== 'centers') return regionTakesParts(node, parts, pose, r, mode, scale, inherited);
       const decided = regionTakesByBounds(r, mode, b);
       const shape = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
@@ -276,7 +278,7 @@ export function shapeRegion(
     meets(hit: (path: Path) => boolean, outlineHit: () => boolean): boolean {
       const value = ink();
       if (value === null) return outlineHit();
-      const parts = derivedPartsOf(derived);
+      const parts = paintedPartsOf(target, derived, shapes);
       const body = parts ? null : fill();
       if (parts ? somePartFill(parts, target, pose, inherited, hit) : body !== null && hit(body)) return true;
       const bands = stroke();

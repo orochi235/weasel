@@ -24,7 +24,8 @@ import { positiveBox } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derived/derivedParts';
-import { partsCover, partsStrokeRegions } from '../nodeShapes/derivedPainter';
+import { DERIVED_PAINTER, partsCover, partsStrokeRegions } from '../nodeShapes/derivedPainter';
+import { PATH_PAINTER } from '../nodeShapes/pathPainter';
 import {
   copiedHeadsCover, dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from '../nodeShapes/pickOutline';
@@ -273,6 +274,16 @@ export interface ShapeCoversPointOptions {
   shapes?: NodeShapes;
 }
 
+/** Multipart ink belongs to the built-in painters that draw overrides part by part. */
+export function paintedPartsOf<TData, TPose>(
+  node: Node<TData, string, TPose>, path: Path | null | undefined, shapes?: NodeShapes,
+) {
+  const parts = derivedPartsOf(path);
+  if (parts === undefined) return undefined;
+  const painter: object | undefined = findNodeShape(node, shapes);
+  return painter === DERIVED_PAINTER || painter === PATH_PAINTER ? parts : undefined;
+}
+
 /**
  * Does the shape `node` actually paints cover the world point? Asks the painter's silhouette,
  * the same boundary used for clipping and area-select, rather than the pose rect.
@@ -296,7 +307,7 @@ export function shapeCoversPoint<TData, TPose>(
   const shapes = opts.shapes;
   const sil = findShapeSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
   if (sil === null) return true;
-  const parts = derivedPartsOf(opts.derivedPath);
+  const parts = paintedPartsOf(node, opts.derivedPath, shapes);
   if (parts !== undefined) return partsCover(node, parts, pose, x, y, opts);
   const ink = findShapeInk(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
   const stroke = ink.stroke;
@@ -369,7 +380,7 @@ export function shapeStrokeRegions<TData, TPose>(
 ): readonly Path[] {
   if (node.kind === 'group' || !inkReaches(ink)) return [];
   const { shapes, scale, derivedPath } = opts;
-  const parts = derivedPartsOf(derivedPath);
+  const parts = paintedPartsOf(node, derivedPath, shapes);
   if (parts !== undefined) return partsStrokeRegions(node, parts, pose, scale, opts.inherited);
   const { stroke } = ink;
   if (stroke === undefined) return [];

@@ -7,6 +7,7 @@ import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { describe, it, expect } from 'vitest';
 import { linePath, pathFromD, type Path } from '@weasel-js/geom';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
+import { nodeShapesOf, shapeCoversPoint } from '../shapeTrait/NodeShape';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 
@@ -109,4 +110,29 @@ it.each([false, true])('tests the painted contours of a mixed derived path (part
   expect(hitTestLassoPolygon(scene, openRun, 'intersect')).toContain('edge');
   expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).not.toContain('edge');
   expect(hitTestLassoPolygon(sceneWith('close'), openRun, 'intersect')).toContain('edge');
+});
+
+it.each([undefined, 'box' as NodeId])('picks the winning painter over multipart source ink (clip: %s)', (parent) => {
+  const fill = { paint: { color: '#026' } };
+  const derived = pathFromParts([
+    { path: { kind: 'rect', x: 20, y: 495, width: 20, height: 10 }, fill },
+    { path: { kind: 'rect', x: 100, y: 495, width: 20, height: 10 }, fill },
+  ])!;
+  const silhouette: Path = { kind: 'rect', x: 60, y: 495, width: 10, height: 10 };
+  const scene = edgeScene(() => derived, parent);
+  const registry = nodeShapesOf(scene);
+  registry.register({
+    id: 'test:custom-edge',
+    matches: (node) => node.id === 'edge',
+    paint: () => [{ kind: 'path', path: silhouette, fill }],
+    silhouette: () => silhouette,
+    ink: () => ({ filled: true, outset: 0, inset: 0 }),
+  }, { priority: 'high' });
+  const node = scene.get('edge' as NodeId)!;
+  expect(shapeCoversPoint(node, node.pose, 65, 500, { derivedPath: derived, shapes: registry })).toBe(true);
+  expect(shapeCoversPoint(node, node.pose, 30, 500, { derivedPath: derived, shapes: registry })).toBe(false);
+  expect(hitTestRect(scene, { x: 64, y: 499, width: 2, height: 2 })).toContain('edge');
+  expect(hitTestRect(scene, { x: 29, y: 499, width: 2, height: 2 })).not.toContain('edge');
+  const enclosure = [{ x: 58, y: 492 }, { x: 72, y: 492 }, { x: 72, y: 508 }, { x: 58, y: 508 }];
+  expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).toContain('edge');
 });
