@@ -94,6 +94,9 @@ export interface LodWalkRecord {
 }
 
 /** The record a reading stands in for, kept on the reading. */
+const HELD_VIEW = Symbol('weasel: existing view record');
+type ViewRecords = { [HELD_VIEW]?: ((id: string) => LodState | undefined) | undefined };
+
 const READS = Symbol('weasel: the record a reading of it stands in for');
 
 /** The record that is the view's identity: `state` itself, or the record a reading of it stands in for. A painter's
@@ -106,9 +109,25 @@ export function viewKeyOf(state: LodState): LodState {
  *  as the last walk drew them, and leaves no mark: no rung, fade or generation moves, and nothing is told a fade is owed.
  *  Its {@link viewKeyOf} is `state`'s. */
 export function readingLodState(state: LodState): LodState {
-  const reading: LodState = {
-    ...state,
-    ...(state.within ? { within: (viewId: string) => readingLodState(state.within!(viewId)) } : {}),
+  const heldView = (state as ViewRecords)[HELD_VIEW];
+  const reading: LodState & ViewRecords = {
+    rungOf: state.rungOf,
+    skips: state.skips,
+    collapsedAbove: state.collapsedAbove,
+    size: state.size,
+    skipping: state.skipping,
+    rungs: state.rungs,
+    ...(state.paintedOver ? { paintedOver: state.paintedOver } : {}),
+    ...(state.overPaints ? { overPaints: state.overPaints } : {}),
+    ...(state.generation ? { generation: state.generation } : {}),
+    ...(state.fading ? { fading: state.fading } : {}),
+    ...(state.snapshotPicks ? { snapshotPicks: state.snapshotPicks } : {}),
+    ...(state.within ? {
+      within: (viewId: string) => readingLodState(heldView?.(viewId) ?? createLodState()),
+      keepWithin() {},
+    } : {}),
+    [HELD_VIEW]: heldView,
+    keep() {},
     begin: (key) => {
       const held = state.begin(key);
       return { prev: held.prev, ...(held.fadeOf ? { fadeOf: held.fadeOf } : {}), replay: true, record() {}, end() {} };
@@ -131,7 +150,7 @@ export function createLodState(): LodState {
 }
 
 /** A record whose fades are told to `owed`, which the views within it share. */
-function lodStateWith(owed: Emitter): LodState {
+function lodStateWith(owed: Emitter): LodState & ViewRecords {
   const walks = new Map<string, Map<string, LodPick>>();
   const fades = new Map<string, Map<string, LodFade>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
@@ -188,6 +207,7 @@ function lodStateWith(owed: Emitter): LodState {
       for (const held of [walks, overs, loose, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation = nextLodGeneration();
       for (const s of inner.values()) s.keep(kept);
     },
+    [HELD_VIEW]: (viewId) => inner.get(viewId),
     within(viewId) {
       let s = inner.get(viewId);
       if (s === undefined) inner.set(viewId, s = lodStateWith(owed));
