@@ -1,14 +1,13 @@
 import type { NodeId } from '../types';
 
 interface PageFields {
-  readonly parent?: NodeId | null;
   readonly page?: unknown;
   readonly pageRun?: unknown;
   readonly children?: readonly NodeId[];
 }
 
 interface PageMembershipSource {
-  get(id: NodeId): PageFields | undefined;
+  get(id: NodeId): (PageFields & { readonly parent?: NodeId | null }) | undefined;
   keys(): Iterable<NodeId>;
 }
 

@@ -38,7 +38,7 @@ export interface StaleReplay {
 
 /** Why the resulting page pose would violate the page structure contract. */
 function pagePoseMisfit(
-  node: { readonly id: NodeId; readonly page?: unknown; readonly pageRun?: unknown; readonly pose: unknown }, kind: string, value: unknown,
+  node: { readonly id: NodeId; readonly page?: unknown; readonly pageRun?: unknown; readonly pose: unknown }, kind?: string, value?: unknown,
 ): Misfit | null {
   const page = kind === 'kit:setPage' ? value : node.page;
   const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
@@ -106,13 +106,16 @@ function createNodeReplayChecks<TData, TLayer extends string, TPose>(
       const blocked = cannotReturn(p);
       if (blocked !== null) return blocked;
       for (const returning of p.nodes) {
-        const misfit = pageMisfit(returning.id, returning.parent, returning);
+        const misfit = pagePoseMisfit(returning) ?? pageMisfit(returning.id, returning.parent, returning);
         if (misfit !== null) return misfit;
       }
       return null;
     }
-    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[]; page?: unknown; pageRun?: unknown };
-    if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent) ?? pageMisfit(p.id, p.parent, p);
+    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; pose: unknown; dependedBy?: readonly NodeId[]; page?: unknown; pageRun?: unknown };
+    if (forward) {
+      return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent)
+        ?? pagePoseMisfit(p) ?? pageMisfit(p.id, p.parent, p);
+    }
     const live = nodes.get(p.id);
     if (live === undefined) return unknownNode(p.id);
     if (lineage.differs(on, live)) return anotherNode(p.id);
