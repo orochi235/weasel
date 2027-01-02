@@ -35,14 +35,14 @@ export const tintAction = defineAction({
         if (isGem(data)) gems.set(id, data);
       }
       let steps = 0;
-      const tinted = (data: GemData): GemData => ({ gem: { ...data.gem, color: tintedBy(data.gem.color, steps) } });
+      const tinted = (data: GemData): GemData => ({ ...data, gem: { ...data.gem, color: tintedBy(data.gem.color, steps) } });
       return {
         kind: 'gem.tint',
         onMove: (m) => { steps = Math.round((m.world.x - ctx.world.x) / step); },
         previewIds: () => (steps === 0 ? null : gems.keys()),
         previewData: (id) => {
           const data = gems.get(id);
-          return data ? tinted(data) : null;
+          return data ? { base: data, value: tinted(data) } : undefined;
         },
         onEnd: (_end, reason) => {
           if (reason === 'cancel' || steps === 0) return;
