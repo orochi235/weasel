@@ -57,6 +57,22 @@ describe('useTextEdit — an edit ends only itself', () => {
     expect(result.current.editingId).toBeNull();
   });
 
+  it('keeps the draft when deciding whether to save plain text throws', () => {
+    const h = makeHarness({ a: 'hi' });
+    let refuse = true;
+    h.opts.isPlain = () => {
+      if (refuse) throw new Error('unavailable');
+      return false;
+    };
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    getOverlay(h.container)!.textContent = 'hello';
+    expect(() => act(() => result.current.commitEdit())).toThrow('unavailable');
+    refuse = false;
+    act(() => result.current.commitEdit());
+    expect(h.texts.a).toBe('hello');
+  });
+
   it('opens a canceled and reopened edit from the node\'s text, though its container changed in the same batch', () => {
     const h = makeHarness({ a: 'hi' });
     const next = document.createElement('div');
