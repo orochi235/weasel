@@ -129,11 +129,10 @@ function pageFromNode(scene: AnyScene, id: NodeId, effective?: RectPose): Page {
   const node = scene.get(id)!;
   const { width, height } = effective ?? node.pose as RectPose;
   const { name, meta } = node.page!;
-  return {
-    id: pageIdOfNode(id, node.page), width, height,
-    ...(name === undefined ? {} : { name }),
-    ...(meta === undefined ? {} : { meta }),
-  };
+  const page: { -readonly [K in keyof Page]: Page[K] } = { id: pageIdOfNode(id, node.page), width, height };
+  if (name !== undefined) page.name = name;
+  if (meta !== undefined) page.meta = meta;
+  return page;
 }
 
 /** The scene's pages and their layout, read off the nodes, or `null` when it has no page run. */

@@ -121,7 +121,7 @@ function createAddPayload<TData, TLayer extends string, TPose>(env: TreeEditsEnv
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     const misfit = validatePlacement(ruleReads, id, spec);
     if (isPageStructure(spec)) refusePageMembership('add', nodes, id, spec.parent ?? null, spec);
-    if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
+    else refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
     if (parent !== null) {
       const p = requireNode(parent);

@@ -12,7 +12,7 @@ import type { MutableLayerRecord } from './layerTypes';
 import type { ParallaxOptions, ScalarOrXY } from '../../viewport/parallax';
 
 /** `v` as a plain number or `{ x, y }`, its coordinates read by name: a point class (`DOMPoint`) keeps them on getters a
- *  spread does not copy, and a snapshot accepts only plain objects.  */
+ *  spread does not copy, and a snapshot accepts only plain objects. */
 function plainXY<T extends ScalarOrXY | undefined>(v: T): T {
   return (typeof v === 'object' && v !== null ? { x: v.x, y: v.y } : v) as T;
 }

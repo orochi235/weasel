@@ -1,6 +1,7 @@
 import type { NodeId } from '../types';
 
 interface PageFields {
+  readonly parent?: NodeId | null;
   readonly page?: unknown;
   readonly pageRun?: unknown;
   readonly children?: readonly NodeId[];
@@ -53,6 +54,9 @@ export function pageMembershipFault(
   if (parent !== null && fields.page != null) {
     const container = nodes.get(parent);
     if (container?.pageRun != null && container.children !== undefined) {
+      const current = nodes.get(id);
+      if (current?.parent === parent && current.page != null &&
+          pageIdOfNode(id, current.page) === pageIdOfNode(id, fields.page)) return null;
       return duplicatePage(nodes, container.children, id, fields.page);
     }
   }
