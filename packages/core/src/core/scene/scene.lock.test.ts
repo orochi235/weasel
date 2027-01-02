@@ -206,7 +206,7 @@ describe('Scene — selection', () => {
 
 it('enforces locks inside a subscriber notified while removing a layer', () => {
   const scene = createScene<Data, Layer | 'temporary'>({ systemLayers: [{ id: 'base' }] });
-  const id = scene.add({ layer: 'base', pose: POSE, data: { label: 'Locked' }, locked: true });
+  const id = scene.add({ kind: 'mark', layer: 'base', pose: POSE, data: { label: 'Locked' }, locked: true });
   scene.addLayer({ id: 'temporary', name: 'Temporary' });
   const notify = vi.fn(() => {
     expect(() => scene.setPose(id, MOVED)).toThrow(/locked/);

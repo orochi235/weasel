@@ -26,8 +26,8 @@ it('uses page geometry even when metadata carries a width field', () => {
 it('measures placed pages using their derived dimensions', () => {
   const scene = makeScene();
   const run = createPageRun(scene, []);
-  const source = scene.add({ layer: 'ink', pose, data: null });
-  scene.add({ parent: run, layer: 'ink', pose, data: null, page: {}, dependsOn: [source], derivePose: () => ({ ...pose, width: 200 }) });
+  const source = scene.add({ kind: 'mark', layer: 'ink', pose, data: null });
+  scene.add({ kind: 'mark', parent: run, layer: 'ink', pose, data: null, page: {}, dependsOn: [source], derivePose: () => ({ ...pose, width: 200 }) });
   expect(placedPagesOf(scene)[0].width).toBe(200);
 });
 
@@ -40,7 +40,7 @@ it('retries repeated reserved page IDs when generating the run ID', () => {
 it('reserves explicit IDs before assigning IDs to anonymous imports', () => {
   const ids = ['item-1', 'item-2'].map(asNodeId);
   const scene = createScene<null, string, RectPose>({ systemLayers: [{ id: 'ink' }], generateId: () => ids.shift()! });
-  const spec = { layer: 'ink', pose, data: null };
+  const spec = { kind: 'mark' as const, layer: 'ink', pose, data: null };
   expect(addOnPages(scene, [spec, { ...spec, id: asNodeId('item-1') }])).toEqual(['item-2', 'item-1']);
 });
 
@@ -54,7 +54,7 @@ it('selects pages using the drawn bounds of a rotated box', () => {
 it('carries locked artwork in a world-pose scene', () => {
   const scene = createScene<null, string, RectPose>({ systemLayers: [{ id: 'ink' }], composition: IDENTITY_POSE_COMPOSITION });
   const run = createPageRun(scene, [paper, { ...paper, id: 'b' }]);
-  const mark = scene.add({ parent: asNodeId('b'), layer: 'ink', pose, data: null, locked: true });
+  const mark = scene.add({ kind: 'mark', parent: asNodeId('b'), layer: 'ink', pose, data: null, locked: true });
   scene.setPageRun(run, { gap: 80 });
   expect(scene.get(mark)!.pose.x).toBe(40);
   scene.undo();
@@ -72,7 +72,7 @@ it('refits the run after a raw page resize', () => {
 
 it('recognizes only distinct pages in the one document run', () => {
   const scene = makeScene();
-  const other = scene.add({ id: asNodeId('a'), layer: 'ink', pose, data: null });
+  const other = scene.add({ kind: 'mark', id: asNodeId('a'), layer: 'ink', pose, data: null });
   const run = createPageRun(scene, [paper, { ...paper, id: 'b' }]);
   scene.setPage(other, {});
   expect(pageNodeOf(scene, 'a')).not.toBe(other);
@@ -91,7 +91,7 @@ it('retains a high layer when an ancestor and its descendant land separately', (
   const scene = createScene<null, string, RectPose>({ systemLayers: [{ id: 'ink' }, { id: 'middle' }, { id: 'high' }] });
   createPageRun(scene, [paper, { ...paper, id: 'b' }, { ...paper, id: 'c' }], { layer: 'ink' });
   scene.setLayer(asNodeId('b'), 'middle');
-  const spec = { pose, data: null, layer: 'ink' };
+  const spec = { kind: 'mark' as const, pose, data: null, layer: 'ink' };
   const b = scene.add({ ...spec, parent: asNodeId('b'), layer: 'middle' });
   const c = scene.add({ ...spec, parent: asNodeId('c') });
   const root = scene.add({ ...spec, kind: 'group' });
@@ -108,7 +108,7 @@ it('retains a high layer when an ancestor and its descendant land separately', (
 it('keeps followers in place when the edit moves none of their sources', () => {
   const scene = makeScene();
   createPageRun(scene, [paper, { ...paper, id: 'b' }]);
-  const spec = { pose, layer: 'ink', data: null };
+  const spec = { kind: 'mark' as const, pose, layer: 'ink', data: null };
   const a = scene.add({ ...spec, parent: asNodeId('a') });
   const b = scene.add({ ...spec, parent: asNodeId('b') });
   const f = scene.add({ ...spec, parent: asNodeId('a'), dependsOn: [a] });
@@ -122,7 +122,7 @@ it('keeps followers in place when the edit moves none of their sources', () => {
 it('keeps a derivation offset separate from an authored world pose', () => {
   const scene = createScene<null, string, RectPose>({ systemLayers: [{ id: 'ink' }], composition: IDENTITY_POSE_COMPOSITION });
   const run = createPageRun(scene, [paper, { ...paper, id: 'b' }]);
-  const spec = { pose: { ...pose, x: 160 }, layer: 'ink', parent: asNodeId('b'), data: null };
+  const spec = { kind: 'mark' as const, pose: { ...pose, x: 160 }, layer: 'ink', parent: asNodeId('b'), data: null };
   const src = scene.add(spec);
   const follower = scene.add({ ...spec, dependsOn: [src], derivePose: (node) => ({ ...node.pose, x: node.pose.x + 5 }) });
   const relative = scene.add({
@@ -137,7 +137,7 @@ it('keeps a derivation offset separate from an authored world pose', () => {
 it('rebases a derived follower’scene fallback into its page frame', () => {
   const scene = makeScene();
   createPageRun(scene, [paper], { origin: { x: 100, y: 0 } });
-  const spec = { pose: { ...pose, x: 60 }, layer: 'ink', data: null };
+  const spec = { kind: 'mark' as const, pose: { ...pose, x: 60 }, layer: 'ink', data: null };
   const src = scene.add({ ...spec, parent: asNodeId('a') });
   const follower = scene.add({ ...spec, pose: { ...pose, x: 160 }, dependsOn: [src], derivePose: (_node, [dep]) => dep!.pose });
   placeOnPages(scene, [follower]);
@@ -147,7 +147,7 @@ it('rebases a derived follower’scene fallback into its page frame', () => {
 it('holds the run’scene artwork in place when its corner shifts', () => {
   const scene = makeScene();
   const run = createPageRun(scene, [paper, { ...paper, id: 'b' }], { gap: -150 });
-  const spec = { pose, layer: 'ink', data: null };
+  const spec = { kind: 'mark' as const, pose, layer: 'ink', data: null };
   const first = scene.add({ ...spec, parent: asNodeId('a') });
   const second = scene.add({ ...spec, parent: asNodeId('b') });
   const connector = scene.add({
@@ -194,7 +194,7 @@ it('swaps page IDs during spec reconciliation', () => {
 
 it('retries stated IDs during scene construction', () => {
   const ids = ['stated', 'stated', 'minted'].map(asNodeId);
-  const spec = { layer: 'ink', pose, data: null };
+  const spec = { kind: 'mark' as const, layer: 'ink', pose, data: null };
   const scene = createScene({
     systemLayers: [{ id: 'ink' }],
     generateId: () => ids.shift()!,
