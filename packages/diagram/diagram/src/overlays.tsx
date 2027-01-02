@@ -9,7 +9,7 @@ import {
   localToWorld,
   targetTransformOf,
   pointAlongPath,
-  worldPoseOf,
+  worldPoses,
   type Bounds,
   type NodeId,
   type RectPose,
@@ -48,14 +48,15 @@ export function worldRectOf(scene: DiagramScene, id: string): Bounds | null {
   const node = scene.get(id as NodeId);
   if (node === undefined) return null;
   const drawn = drawnBoundsScene(scene);
-  const pose = worldPoseOf(scene, id as NodeId)!;
+  const world = worldPoses(scene);
+  const pose = world(id as NodeId);
   const route = diagramEdgeOf(node) === null ? null : drawn.derivedPathOf?.(id as NodeId, pose) ?? null;
   const mid = route === null ? null : pointAlongPath(route, 0.5);
   if (mid != null) {
     const frame = targetTransformOf(drawn.derivedFrameOf?.(id as NodeId, pose) ?? pose);
     return { ...localToWorld(frame, mid.point.x, mid.point.y), width: 0, height: 0 };
   }
-  return drawnAabbOf(drawn, id as NodeId, pose, { includeStroke: false });
+  return drawnAabbOf(drawn, id as NodeId, pose, { includeStroke: false, worldPoseOf: world });
 }
 
 const CENTER = 'center';
