@@ -109,34 +109,47 @@ export function adapterPickSource<TPose>(
       const nextLocked = new Set<string>();
       const poses = new Map<string, TPose>();
       const seen = new Set<string>();
-      const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, frame: WorldFrame<TPose> | null, lockedAbove: boolean): void => {
-        for (const childId of adapter.getChildren(parentId)) {
-          // A cycle mid-reparent paints each node once, so the walk takes each once.
-          if (seen.has(childId)) continue;
-          const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
-          const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || isVisible(raw.layer));
-          if (raw == null || parts === DRAWS_NOTHING) continue;
-          seen.add(childId);
-          const local = adapter.getPose(childId);
-          const pose = answersWorld ? adapter.getWorldPose!(childId)
-            : compose && frame !== null
-              ? composeInFrame(compose, raw.scrollWithParent === false ? undefined : scrolled, frame.id, frame.world, childId, local)
-              : local;
-          poses.set(childId, pose);
-          const node = candidateOf(candidates, raw, childId, pose);
-          if (parent) next.set(childId, parent);
-          const isLocked = lockedAbove || raw.locked === true
-            || (raw.layer !== undefined && lockedLayers.has(raw.layer) && !isPageStructure(raw));
-          if (isLocked) nextLocked.add(childId);
-          const at = raw.layer === undefined ? undefined : rank.get(raw.layer);
-          (at === undefined ? elsewhere : byLayer[at]).push(node);
-          if ((parts & DRAWS_CHILDREN) === 0) continue;
-          const framed = compose && definesFrame(raw as never);
-          const childFrame = framed ? { id: childId, world: pose } : frame;
-          visit(childId, node, childFrame, isLocked);
+      interface Siblings {
+        children: readonly string[];
+        at: number;
+        parent: PickCandidate<TPose> | null;
+        frame: WorldFrame<TPose> | null;
+        lockedAbove: boolean;
+      }
+      const stack: Siblings[] = [{ children: adapter.getChildren(null), at: 0, parent: null, frame: null, lockedAbove: false }];
+      while (stack.length > 0) {
+        const siblings = stack.at(-1)!;
+        if (siblings.at === siblings.children.length) {
+          stack.pop();
+          continue;
         }
-      };
-      visit(null, null, null, false);
+        const childId = siblings.children[siblings.at++]!;
+        const { parent, frame, lockedAbove } = siblings;
+        // A cycle mid-reparent paints each node once, so the walk takes each once.
+        if (seen.has(childId)) continue;
+        const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
+        const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || isVisible(raw.layer));
+        if (raw == null || parts === DRAWS_NOTHING) continue;
+        seen.add(childId);
+        const local = adapter.getPose(childId);
+        const pose = answersWorld ? adapter.getWorldPose!(childId)
+          : compose && frame !== null
+            ? composeInFrame(compose, raw.scrollWithParent === false ? undefined : scrolled, frame.id, frame.world, childId, local)
+            : local;
+        poses.set(childId, pose);
+        const node = candidateOf(candidates, raw, childId, pose);
+        if (parent) next.set(childId, parent);
+        const isLocked = lockedAbove || raw.locked === true
+          || (raw.layer !== undefined && lockedLayers.has(raw.layer) && !isPageStructure(raw));
+        if (isLocked) nextLocked.add(childId);
+        const at = raw.layer === undefined ? undefined : rank.get(raw.layer);
+        (at === undefined ? elsewhere : byLayer[at]).push(node);
+        if ((parts & DRAWS_CHILDREN) === 0) continue;
+        const framed = compose && definesFrame(raw as never);
+        const childFrame = framed ? { id: childId, world: pose } : frame;
+        const children = adapter.getChildren(childId);
+        if (children.length > 0) stack.push({ children, at: 0, parent: node, frame: childFrame, lockedAbove: isLocked });
+      }
       parents = next;
       locked = nextLocked;
       walkedPoses = poses;

@@ -63,33 +63,32 @@ export interface StandInCopy {
 
 export const NO_CHAIN: readonly ChainEntry[] = [];
 
-/** Put what `draw` pushes into `buckets` under each of `copies` instead, drawn once and shared: what a container's copies
+/** Finish the paint pushed into `buckets` under each of `copies`, drawn once and shared: what a container's copies
  *  hold is the same wherever each puts it. `original` puts it where it was authored first. A copy is a copy of the clipped
  *  content, so its transform encloses the container's own clip and sits inside every clip above it. */
-export function pushCopied(
+export function startCopies(
   buckets: ReadonlyMap<string, DrawCommand[]>,
   { copies, layer, ownClip, original, standIn }: { copies: readonly Affine[]; layer: string; ownClip: ChainEntry | null; original: boolean; standIn?: StandInCopy },
   ancestorClips: readonly ChainEntry[],
   carry: Carriers,
-  draw: () => void,
-): void {
+): () => void {
   const from = [...buckets.values()].map((bucket) => bucket.length);
-  draw();
-  let i = 0;
-  for (const [on, bucket] of buckets) {
-    const drawn = bucket.splice(from[i++]!);
-    const own = layer === on ? standIn : undefined;
-    if (drawn.length === 0 && !own?.under && !own?.over) continue;
-    const content: GroupDrawCommand | null = drawn.length === 0 ? null : { kind: 'group', children: drawn };
-    const clipped = ownClip && content ? wrapInChain(content, [ownClip], on, carry) : content;
-    if (original && clipped) bucket.push(wrapInChain(clipped, ancestorClips, on, carry));
-    const children: DrawCommand[] = [];
-    if (own?.under) children.push(own.under);
-    if (clipped) children.push(clipped);
-    if (own?.over) children.push(own.over);
-    for (const copy of copies) {
-      bucket.push(wrapInChain({ kind: 'group', children, transform: mat3.fromAffine(carry.copy(copy, layer, on)) }, ancestorClips, on, carry));
+  return () => {
+    let i = 0;
+    for (const [on, bucket] of buckets) {
+      const drawn = bucket.splice(from[i++]!);
+      const own = layer === on ? standIn : undefined;
+      if (drawn.length === 0 && !own?.under && !own?.over) continue;
+      const content: GroupDrawCommand | null = drawn.length === 0 ? null : { kind: 'group', children: drawn };
+      const clipped = ownClip && content ? wrapInChain(content, [ownClip], on, carry) : content;
+      if (original && clipped) bucket.push(wrapInChain(clipped, ancestorClips, on, carry));
+      const children: DrawCommand[] = [];
+      if (own?.under) children.push(own.under);
+      if (clipped) children.push(clipped);
+      if (own?.over) children.push(own.over);
+      for (const copy of copies) {
+        bucket.push(wrapInChain({ kind: 'group', children, transform: mat3.fromAffine(carry.copy(copy, layer, on)) }, ancestorClips, on, carry));
+      }
     }
-  }
+  };
 }
-

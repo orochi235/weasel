@@ -261,16 +261,21 @@ class Tree implements ReachTree {
   }
 
   collect(q: ReachQuery, visit: (id: string) => boolean | void): void {
-    const walk = (parent: string | null): boolean => {
-      for (const id of this.childrenMeeting(parent, this.source.childrenOf(parent), q)) {
-        const c = this.boxes.recs.get(id);
-        const { slab } = this.boxes;
-        if (c && boxMeets(c.own, c.tags, slab.data, slab.ownAt(c), slab.dim, q) && visit(id) === false) return false;
-        if (!walk(id)) return false;
+    const children = (parent: string | null) => this.childrenMeeting(parent, this.source.childrenOf(parent), q);
+    const stack = [{ ids: children(null), at: 0 }];
+    while (stack.length > 0) {
+      const entry = stack.at(-1)!;
+      if (entry.at === entry.ids.length) {
+        stack.pop();
+        continue;
       }
-      return true;
-    };
-    walk(null);
+      const id = entry.ids[entry.at++]!;
+      const c = this.boxes.recs.get(id);
+      const { slab } = this.boxes;
+      if (c && boxMeets(c.own, c.tags, slab.data, slab.ownAt(c), slab.dim, q) && visit(id) === false) return;
+      const below = children(id);
+      if (below.length > 0) stack.push({ ids: below, at: 0 });
+    }
   }
 
   stats(): { builds: number; records: number; wide: number } {

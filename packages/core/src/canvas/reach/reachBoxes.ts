@@ -58,17 +58,22 @@ export class ReachBoxes {
 
   /** Box every node under the roots, bottom up. */
   build(): void {
-    const visit = (rec: ReachRec): void => {
+    const open = (rec: ReachRec) => {
       this.readOwn(rec);
-      const kids = this.source.childrenOf(rec.id);
-      for (const k of kids) {
-        const c = this.create(k);
-        c.parent = rec;
-        visit(c);
-      }
-      this.recompute(rec, kids);
+      return { rec, kids: this.source.childrenOf(rec.id), at: 0 };
     };
-    visit(this.root);
+    const stack = [open(this.root)];
+    while (stack.length > 0) {
+      const entry = stack.at(-1)!;
+      if (entry.at === entry.kids.length) {
+        this.recompute(entry.rec, entry.kids);
+        stack.pop();
+      } else {
+        const child = this.create(entry.kids[entry.at++]!);
+        child.parent = entry.rec;
+        stack.push(open(child));
+      }
+    }
   }
 
   /** Recompute every queued record, deepest first, and each ancestor whose child's reach moved. */

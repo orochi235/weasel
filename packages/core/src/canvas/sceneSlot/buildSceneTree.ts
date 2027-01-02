@@ -1,4 +1,4 @@
-import { NO_CHAIN, pushCopied, pushStandInCopies, wrapperFor, type Carriers, type ChainEntry, type StandInCopy } from './sceneTreePaint';
+import { NO_CHAIN, startCopies, pushStandInCopies, wrapperFor, type Carriers, type ChainEntry, type StandInCopy } from './sceneTreePaint';
 import { composeInFrame, type WorldFrame } from 'core/scene/posing/composeFrame';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -14,7 +14,7 @@ import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, 
 import { ownCopiesOf, type CopyBearing } from '../bounds/copiesAbove';
 import type { LodWalk } from '../lod/lodWalk';
 import type { LodPick } from '../lod/lodState';
-import { paintAtRung, pushFading } from '../lod/fade';
+import { paintAtRung, queueFading } from '../lod/fade';
 
 /** The scene-tree reading surface `buildSceneTree` walks. A `SceneCanvasAdapter` is one. */
 export interface HierarchicalAdapter<TNode, TPose> {
@@ -185,6 +185,23 @@ export function buildSceneTree<
   const compose = adapter.composePose?.bind(adapter);
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
 
+  interface Siblings {
+    children: readonly string[];
+    at: number;
+    clips: readonly ChainEntry[];
+    frame: WorldFrame<TPose> | null;
+    copied: boolean;
+    as: number | null | undefined;
+    outgoing: boolean;
+  }
+  const pending: (Siblings | (() => void))[] = [];
+  function queueChildren(
+    children: readonly string[], clips: readonly ChainEntry[], frame: WorldFrame<TPose> | null,
+    copied: boolean, as: number | null | undefined, outgoing: boolean,
+  ): void {
+    if (children.length > 0) pending.push({ children, at: 0, clips, frame, copied, as, outgoing });
+  }
+
   /** The children `node` draws, as authored and under each copy it draws. Its clip and its copies are computed from
    *  `drawn`, as its paint is, and only where there are children to take them: most nodes walked are leaves. */
   function visitBelow(
@@ -212,16 +229,17 @@ export function buildSceneTree<
     const childFrame = compose && definesFrame(node as never) ? { id, world: pose } : parentFrame;
     const copies = standIn?.copies ?? ownCopiesOf(node as CopyBearing<TPose>, drawn);
     if (copies.length === 0) {
-      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied, as, undefined, outgoing);
+      queueChildren(keep && !copied ? keep(id, children) : children, ownClips, childFrame, copied, as, outgoing);
       return;
     }
 
     // Uncut, or under a copy already, the children as authored draw what a copy draws.
     const alike = copied || (keep === null && culled === undefined);
-    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false, as, undefined, outgoing);
-    pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike, standIn }, ancestorClips, carry, () => {
-      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true, as, undefined, outgoing);
+    pending.push(() => {
+      pending.push(startCopies(buckets, { copies, layer: node.layer, ownClip, original: alike, standIn }, ancestorClips, carry));
+      queueChildren(children, NO_CHAIN, childFrame, true, as, outgoing);
     });
+    if (!alike) queueChildren(keep ? keep(id, children) : children, ownClips, childFrame, false, as, outgoing);
   }
 
   function visit(
@@ -258,7 +276,7 @@ export function buildSceneTree<
     const inheritedId = as === null || (adapter.pickIdOf !== undefined && ownId === undefined) ? null : as;
     const pickId = inheritedId === null ? undefined : inheritedId ?? ownId;
     if (pick?.fade !== undefined && (pick.skip || pick.fade.from.skip)) {
-      return pushFading(buckets, pick, pick.fade, pickId,
+      return queueFading(pending, buckets, pick, pick.fade, pickId,
         (old, at, retiring) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? inheritedId : old, at, outgoing || retiring));
     }
     const parts = pick === null ? own : partsAtRung(own, pick);
@@ -277,8 +295,18 @@ export function buildSceneTree<
     // its children or under them, takes only the clips above it.
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, inheritedId, outgoing);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
+    const children = (parts & DRAWS_CHILDREN) !== 0 ? adapter.getChildren(id) : kept;
+    if (bucket && over !== undefined && over.length > 0) {
+      const after = () => {
+        bucket.push(wrap(over));
+        if (!outgoing) lod?.paintedOver?.(id, over, indexed);
+      };
+      pending.push(after);
+    }
+    if ((parts & DRAWS_CHILDREN) !== 0) {
+      visitBelow(id, children, node, pose, drawn, v, ancestorClips, parentFrame, copied, inheritedId, outgoing);
+    }
     if (kept.length > 0) {
       const copyPaint = bucket && standInCopies?.length ? {
         copies: standInCopies,
@@ -290,16 +318,23 @@ export function buildSceneTree<
       pushStandInCopies(bucket, standInCopies, over?.length ? [...self, ...over] : self, pickId, ancestorClips, node.layer, carry);
     }
 
-    if (bucket && over !== undefined && over.length > 0) {
-      bucket.push(wrap(over));
-      if (!outgoing) lod?.paintedOver?.(id, over, indexed);
-    }
   }
 
   const roots = adapter.getChildren(null);
   // With every layer it would paint left to the caller, there is nothing to walk for.
   const paints = leave === undefined || [...buckets.keys()].some((l) => !leave.has(l));
-  if (paints) for (const rootId of keep ? keep(null, roots) : roots) visit(rootId, [], null, false);
+  if (paints) queueChildren(keep ? keep(null, roots) : roots, NO_CHAIN, null, false, undefined, false);
+  while (pending.length > 0) {
+    const step = pending[pending.length - 1]!;
+    if (typeof step === 'function') {
+      pending.pop();
+      step();
+    } else {
+      const id = step.children[step.at++]!;
+      if (step.at === step.children.length) pending.pop();
+      visit(id, step.clips, step.frame, step.copied, step.as, undefined, step.outgoing);
+    }
+  }
   lod?.end();
 
   return layerGroupsOf(layers, forLayer, buckets, planes);
