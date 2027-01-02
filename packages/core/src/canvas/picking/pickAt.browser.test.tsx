@@ -75,6 +75,32 @@ describe('pickAt on a real canvas', () => {
     expect(await node(78, 22)).toBeNull();
     expect(await node(95, 95)).toBeNull();
   });
+
+  it('reads a detached pane in pane-local coordinates', async () => {
+    const { scene, disc } = sceneOf();
+    const api = createRef<SceneCanvasApi>();
+    host = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 200;
+    const inputElement = document.createElement('div');
+    const mount = document.createElement('div');
+    host.append(canvas, inputElement, mount);
+    document.body.append(host);
+    root = createRoot(mount);
+    flushSync(() => root!.render(createElement(SceneCanvas, {
+      scene, width: 100, height: 100, dpr: 1, ref: api, layers: { scene: { drawOne } },
+      paintInto: { canvas, x: 200, y: 20 }, inputElement,
+    })));
+    await settle();
+    const pane = api.current!;
+    const { x, y } = pane.getSurfaceRect();
+    const rect = { x: 260 - x, y: 60 - y, width: 1, height: 1 };
+    const pickId = scenePickIds(scene).pickIdOf(disc);
+    expect(await pane.pickAt(rect.x, rect.y)).toBe(pickId);
+    expect((await pane.readIds(rect))?.data[0]).toBe(pickId);
+    expect(pane.readIdsSync(rect)?.data[0]).toBe(pickId);
+  });
 });
 
 describe("geometry.picking: 'pixels' on a real canvas", () => {
