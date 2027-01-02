@@ -1,0 +1,536 @@
+{
+ "run": 2659,
+ "areas": [
+  {
+   "area": "geom.booleans.crossings",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "385e15c790646ba170b8d693b24ab9d150649523",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutCrossings.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutCrossings.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutPolyline.ts",
+        "packages/geom/src/booleans/splitBySegment.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/splitBySegment.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutPolyline.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/snipTracked.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts",
+        "packages/geom/src/booleans/snipTracked.ts",
+        "packages/geom/src/booleans/cutRegions.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/snipAtCrossings.ts",
+        "packages/geom/src/booleans/snipTracked.ts",
+        "packages/geom/src/booleans/splitBySegment.ts",
+        "packages/geom/src/booleans/cutRegions.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/pathPasses.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/pathPasses.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/pathPasses.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/meshJunctions.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/meshJunctions.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/ops.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/curvePieces.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/pathBooleans.bench.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Scissors shared run beyond the cutter (scour) fixed `3f85c640a8`.",
+       "sha": "2daf96a5a3"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Stationary Bézier at a cutter bend (scour) fixed `2c2ea15cf7`.",
+       "sha": "97da260f1d"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Collapsed Bézier at a touch (scour) fixed `2c2ea15cf7`.",
+       "sha": "97da260f1d"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Closed knife chord at a shared corner (scour) fixed `28be5ef89e`.",
+       "sha": "0323c16aa3"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Knife loop disconnects its remainder (scour) fixed `c2c499db85`. Interior loops now check boundary contacts and assemble the resulting regions.",
+       "sha": "879d32d98c"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Knife loop groups missed islands with the remainder (scour) fixed `c2c499db85`. Interior loops now check boundary contacts and assemble the resulting regions.",
+       "sha": "879d32d98c"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Extra anchor on an untouched closed subpath (scour) fixed `67b5b6832b`.",
+       "sha": "2e32d3c2d9"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Untouched stroke dots disappear (scour) fixed `67b5b6832b`.",
+       "sha": "2e32d3c2d9"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Crossing endpoints round differently (scour) fixed `6b509b142f`. Pending runs and their crossing endpoints are held through a shared rounding pass.",
+       "sha": "b7f38cbf41"
+      },
+      {
+       "id": "D66",
+       "verdict": "not a defect",
+       "line": "[D66] Knife drops overlapping even-odd strips (scour) not a defect (no longer applies). The frozen tree returns all four pieces in the reported case.",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Small cubic loop retains its self-intersection (scour) fixed `f4650f99ff`. The local 256-circle knife benchmark went from 47.6 ms to 17.7 ms per cut.",
+       "sha": "c247ba130d"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Two visits to one cubic contact (scour) fixed `ca49042452`. Classification sorts contacts and holds up to two curve slices per contact during comparison.",
+       "sha": "f0f8f0a7d5"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Sharp-corner touch classified as a crossing (scour) fixed `ca49042452`. Classification sorts contacts and holds up to two curve slices per contact during comparison.",
+       "sha": "f0f8f0a7d5"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Bézier turnaround classified as a crossing (scour) fixed `ca49042452`. Classification sorts contacts and holds up to two curve slices per contact during comparison.",
+       "sha": "f0f8f0a7d5"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Unused vertices affect mesh welding (scour) fixed `4d537f9053`.",
+       "sha": "961a67e291"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Long mesh edges weld across a gap (scour) fixed `d8676c8e5f`. Mesh and ring junction tests calculate a local rounding bound per candidate near a slanted edge.",
+       "sha": "c8c1afd4ab"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Large selections exceed the argument limit (scour) fixed `1d46d6baf4`.",
+       "sha": "a54ddd43c5"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Merge fallback asks for keys twice (scour) fixed `88c41d2633`. Merge caches one key per visible input until the call returns.",
+       "sha": "1b17f4cae2"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Benchmark aborts when a baseline lacks face adjacency (scour) fixed `61f0f859f8`.",
+       "sha": "2f1af26b48"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2659-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 948,
+       "total": 948
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.800318503125,
+     "minutes": 31.13917916666667,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "geom.constraints",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "385e15c790646ba170b8d693b24ab9d150649523",
+     "defects": [
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/residuals.ts",
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts",
+        "packages/geom/src/constraints/check.ts",
+        "packages/geom/src/constraints/pathsCheck.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/rounding.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/system.ts",
+        "packages/geom/src/constraints/sparse.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Already-degenerate angle blamed for collapse (scour) fixed `87a456b96a`.",
+       "sha": "e6676d283e"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Rebase rejects an unchanged on-path constraint (scour) fixed `69abf0e7ac`. A miss at the ordinary nearest point triggers a search over the cubic intervals induced by rounding.",
+       "sha": "dcdcda6efc"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] On-path search misses its rounding allowance (scour) fixed `69abf0e7ac`. A miss at the ordinary nearest point triggers a search over the cubic intervals induced by rounding.",
+       "sha": "dcdcda6efc"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Repeated path slots lose fixed references (scour) fixed `414cdf9a4e`.",
+       "sha": "7da492d788"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Dragged handle loses held priority (scour) fixed `d49c82ffe6`.",
+       "sha": "72ab36c6d0"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Shared junction creates a dense normal matrix (scour) fixed `a3c4f23aa9`. Hub solves allocate one temporary column per active hub and check the step. Locally, a 512-row star went from 146 ms to 0.683 ms, a 512-row chain went from 0.526 ms to 0.570 ms, and a 2,000-endpoint edit converged in 39.7 ms without dense fallback.",
+       "sha": "1d45b3f4d8"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2659-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 948,
+       "total": 948
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.88431110625,
+     "minutes": 9.833424999999998,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.attach-input",
+   "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "385e15c790646ba170b8d693b24ab9d150649523",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/heldPointers.ts",
+        "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts",
+        "packages/gestures/src/ui/heldPointers.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] First adopted press misses held-pointer tracking (scour) fixed `61828b5990`.",
+       "sha": "5017458e4f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] First adopted pointer position is lost for paste (scour) fixed `61828b5990`.",
+       "sha": "5017458e4f"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Safari pinch keeps the old document (scour) fixed `61828b5990`.",
+       "sha": "5017458e4f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] First OS drop leaves page listeners behind (scour) fixed `61828b5990`.",
+       "sha": "5017458e4f"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Page keys wait for a canvas event after adoption (scour) fixed `61828b5990`. `docs/unruled.md` records observer-driven reattachment and the next-event fallback for unobserved adoption.",
+       "sha": "5017458e4f"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] First adopted wheel runs in a passive listener (scour) fixed `61828b5990`.",
+       "sha": "5017458e4f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Captured release misses the outer hover surface (scour) fixed `f80eb77b75`.",
+       "sha": "2e1f436735"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2659-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 948,
+       "total": 948
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.031696290625,
+     "minutes": 11.472329166666666,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "385e15c790646ba170b8d693b24ab9d150649523",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T14:09:31.994Z",
+ "landing": "main merged 75ef5a98f3 by hand",
+ "finished": "2027-01-01T15:37:50.739Z",
+ "landedAt": "2027-01-02T06:40:59.000Z"
+}
