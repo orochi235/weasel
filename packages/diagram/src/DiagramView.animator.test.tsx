@@ -22,7 +22,7 @@ vi.mock('../../core/src/canvas/surface/Canvas', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../core/src/canvas/surface/Canvas')>();
   const react = await import('react');
   const Canvas = react.forwardRef(function CanvasSpy(props: CanvasProps<unknown>, ref: ForwardedRef<CanvasExtensionApi>) {
-    captured.layers = props.layers;
+    captured.layers = { scene: props.sceneLayers };
     return react.createElement(actual.Canvas, { ...props, ref });
   });
   return { ...actual, Canvas };

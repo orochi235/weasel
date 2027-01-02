@@ -36,7 +36,7 @@ const isMetadataBearingSvg = (text: string): boolean =>
   && sniffSvgText(text)
   && extractWeaselClipboardFromSvg(text) !== null;
 
-/** Whether this arrival's canvas can paste a weasel copy; with no ctx, as `couldClaim` asks, it could. */
+/** Whether this arrival's canvas can paste a weasel copy; without a context, conservatively allow a match. */
 const canPaste = (ctx: IngestCtx | undefined): boolean => ctx === undefined || !!ctx.clipboard?.adapter.commitPaste;
 
 /** The first of `items` holding a usable weasel copy, its payload text and parsed nodes; null when none does. */

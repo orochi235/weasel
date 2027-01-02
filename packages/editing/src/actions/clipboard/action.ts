@@ -126,5 +126,5 @@ export const clipboardPasteCopiedAction = defineAction({
     timing: 'immediate',
     run: (deps, params) => ingestFromEvent(deps, params, { handlers: PASTE_EVENT_HANDLERS }),
   },
-  enabled: (_deps, _at, carried) => claimable(carried, PASTE_EVENT_HANDLERS),
+  enabled: (deps, at, carried) => claimable(carried, PASTE_EVENT_HANDLERS, deps, at),
 });

@@ -9021,7 +9021,10 @@ Calls the lanes made without a ruling:
   adapter without `commitPaste`), a `text/plain` SVG carrying the copy in its `<metadata>` lands through `kit:svg` as a
   picture, while the raw weasel JSON flavors (the custom MIME, and `text/plain` JSON) are still claimed and declined
   inert, so they never land as a text node. A content handler's predicate `match` is handed the arrival's ctx to decide
-  this, and none when `couldClaim` asks.
+  this.
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D10): Preflight for a
+  materialized drop or paste uses the same arrival context as landing when the action has the required deps.
+  Pending items use their MIME and the handler's declared types.
 - 2026-12-23 (the fixer's call): `SelectionApi.get()` and `adapterMethods.getSelection()` answer the store's own array
   typed `readonly NodeId[]`, and every selection getter and setter in core's adapter contracts reads and takes
   `readonly` arrays, rather than `get()` handing out a copy per read: stores keep their array's identity on purpose for
@@ -13130,3 +13133,39 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction): Mapping a rectangle between planes returns numeric coordinates and dimensions.
   Caller metadata keeps its type. The mapping can change every rectangle coordinate, including literal origins and sizes.
+## File picker opening failures
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D13): A browser error
+  opening the file picker rejects the promise. Canceling the picker resolves with an empty file list.
+
+## Painted cursors on hidden layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.layers D22): When layer visibility or
+  order omits the painted cursor layer, the active cursor shows its CSS fallback.
+
+## Transparent mode tints
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D19): A mode that declares
+  a tint takes precedence over the fallback, including when its tint is transparent.
+
+## Path-edit chrome visibility
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D26): The single
+  `path-edit.anchors` visibility rule governs both drawing and grabbing anchor chrome.
+
+## Built canvas scene layers
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.layers D18): The low-level canvas
+  receives built scene passes through `sceneLayers`. Every custom key in `CanvasLayers` takes an
+  individual custom layer entry.
+
+## Selection handle mode in view rules
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.domains.chromeCaps D25): `multiActive`
+  follows the handles the view draws. Selection rules still see the full selection.
+
+## Freehand pencil geometry
+
+- 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.previews D9): The pencil preview
+  and gesture bounds use the fitted path the insert will store. Fit the stroke in its drawing plane
+  before carrying it to the destination plane.

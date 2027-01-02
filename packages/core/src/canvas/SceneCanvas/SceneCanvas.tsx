@@ -51,7 +51,7 @@ import { useMagnificationCheck } from './useMagnificationCheck';
 import { CHILD_DEP_RANK, PresetComponents } from './PresetComponents';
 import { useSceneViewSampling, useSurfaceViewInputs } from './useSurfaceViewInputs';
 import type { CanvasExtensionApi, SceneCanvasApi } from '../extension/canvasExtension';
-import { ViewRegistryProvider } from '../subviews/viewRegistry';
+import { useOptionalViewRegistry, ViewRegistryProvider } from '../subviews/viewRegistry';
 export { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 export { rotateAboutAabbCenter } from '../shapeTrait/poseRotation';
 
@@ -126,7 +126,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot, workerLodRef, selection, canvasApiRef);
   const redrawOn = useSceneRedrawSources({ props, scene, heldModifiers, departures: layered.departures });
 
+  const viewRegistry = useOptionalViewRegistry();
   const chrome = useSceneCanvasChrome({
+    getMultiActive: () => viewRegistry?.surface()?.chromeState().multiActive ?? false,
     source: {
       getMode: getActiveMode, getFocused: props.getFocused, getModifiers: heldModifiers.get,
       resizable: selectToolOpts?.resize?.resizable,
@@ -136,6 +138,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     rules: { enabled, selectable, chromeVisibility: props.chromeVisibility },
     hover: {
       canvasApiRef, nodeAtPointRef: getNodeAtPointRef, scene, subscribeView: viewState.subscribeView,
+      picker: picking.getNodeAtPoint, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
       ...(props.onHover ? { onChange: props.onHover } : {}),
     },
     selection: selection.current as readonly NodeId[], viewRef, dispatcher,
@@ -148,7 +151,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
     ingest, resolveAll, viewAnimation, camera, writable: viewState.writable, presentationOwner: viewRef, addView, viewAt, aimOf, setAim, setPathEdit,
   });
-  const sampling = useSceneViewSampling(layered.layers.scene, scene, canvasApiRef, props);
+  const sampling = useSceneViewSampling(layered.sceneLayers, scene, canvasApiRef, props);
   const viewInputs = useSurfaceViewInputs({ picking, scene: scene as Scene<unknown, string, unknown>, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
     descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, sampling,
   });
@@ -157,7 +160,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     <CanvasKitProviders viewInputs={viewInputs}>
       <Canvas<TPose>
         ref={handleRef} adapter={adapter} selection={selection} poseDescriptor={descriptor}
-        tools={tools.painted} layers={layered.layers}
+        tools={tools.painted} layers={layered.layers} sceneLayers={layered.sceneLayers}
         // The chrome's bounds are the picker's: a node on a parallax plane is
         // boxed where the plane draws it, and a `geometry.boundsOf` reaches both.
         boundsOf={boundsOf} boundsOfPose={picking.boundsOfPose}

@@ -17,7 +17,8 @@ import type { ViewRuleInputs } from '../subviews/viewInputs';
  * view lands; `ruleInputs` is the chrome-caps context the view answers for.
  */
 export function useViewDispatcher(
-  selectionNow: () => SelectionApi, camera: () => View, scene?: Scene<unknown, string, unknown>,
+  selectionNow: () => SelectionApi, camera: () => View, getMultiActive: () => boolean,
+  scene?: Scene<unknown, string, unknown>,
 ) {
   const owner = useMemo(() => ({ scene, dispatcher: createDispatcher() }), [scene]);
   const { dispatcher } = owner;
@@ -40,9 +41,10 @@ export function useViewDispatcher(
 
   const ruleInputs = useCallback((): ViewRuleInputs => ({
     selection: selectionNow().get(),
+    multiActive: getMultiActive(),
     view: camera(),
     action: dispatcher.getActiveAction(),
-  }), [camera, selectionNow, dispatcher]);
+  }), [camera, selectionNow, dispatcher, getMultiActive]);
 
   return { dispatcher, own, ruleInputs };
 }

@@ -85,7 +85,7 @@ export interface ContentHandlerEntry {
    *  with `replace`. Unregistering goes by the disposer `registerContentHandler` returns. */
   id: string;
   /** MIME glob(s) (`'image/*'`, `'text/csv'`), without parameters, or an item predicate, handed the
-   *  arrival's ctx when one is landing and none when {@link couldClaim} asks whether it could. A drop
+   *  arrival's ctx when one is available to land or preflight the item. A drop
    *  or paste keeps string flavors of any exact MIME named here or in
    *  `types` while the handler is registered, so a handler can claim a drag
    *  from the app's own UI by a type of its own. */
@@ -129,7 +129,7 @@ function assertBareMimes(entry: ContentHandlerEntry): void {
   if (carrying === undefined) return;
   throw new Error(
     `weasel ingest: content handler "${entry.id}" names "${carrying}", whose parameters no item can be matched on: `
-    + 'items are matched by MIME essence. Name the bare type, and check parameters in a predicate `match`.',
+    + 'MIME parameters are stripped on arrival. Name the bare type, and distinguish variants by their contents or by a distinct MIME type.',
   );
 }
 
@@ -154,34 +154,33 @@ export function admitHandlerMimes(entries: readonly ContentHandlerEntry[]): () =
  *  under an `id` a live handler holds throws, unless `options.replace` takes its place, as on hot
  *  reload; the displaced entry's disposers then do nothing. Throws for an entry whose `match` or
  *  `types` names a MIME with parameters (`'text/csv;charset=utf-8'`): items are matched on the bare
- *  type, so check parameters in a predicate `match`. */
+ *  type. Distinguish variants by their contents or by a distinct MIME type. */
 export function registerContentHandler(entry: ContentHandlerEntry, options: { replace?: boolean } = {}): () => void {
   assertBareMimes(entry);
   const live = HANDLERS.get(entry.id);
   const displaces = live !== undefined && live !== entry;
   if (displaces && !options.replace) throw new ExtensionConflictError('content handler', entry.id);
-  const release = HANDLERS.batch(() => {
-    // A displaced registration is retired whole, its admissions with it; its disposer then does nothing.
+  return HANDLERS.batch(() => {
     if (displaces) for (const retire of [...(BY_ID.get(entry.id) ?? [])]) retire();
-    return HANDLERS.push(entry.id, entry);
+    const admits = namedMimes(entry).map(admitIngestMime);
+    const release = HANDLERS.push(entry.id, entry);
+    let removed = false;
+    const remove = (): void => {
+      if (removed) return;
+      removed = true;
+      REGISTERED.delete(remove);
+      const held = BY_ID.get(entry.id);
+      held?.delete(remove);
+      if (held?.size === 0) BY_ID.delete(entry.id);
+      for (const unadmit of admits) unadmit();
+      release();
+    };
+    REGISTERED.add(remove);
+    const held = BY_ID.get(entry.id) ?? new Set<() => void>();
+    BY_ID.set(entry.id, held);
+    held.add(remove);
+    return remove;
   });
-  const admits = namedMimes(entry).map(admitIngestMime);
-  let removed = false;
-  const remove = (): void => {
-    if (removed) return;
-    removed = true;
-    REGISTERED.delete(remove);
-    const held = BY_ID.get(entry.id);
-    held?.delete(remove);
-    if (held?.size === 0) BY_ID.delete(entry.id);
-    release();
-    for (const r of admits) r();
-  };
-  REGISTERED.add(remove);
-  const held = BY_ID.get(entry.id) ?? new Set<() => void>();
-  BY_ID.set(entry.id, held);
-  held.add(remove);
-  return remove;
 }
 
 function byPriority(handlers: readonly ContentHandlerEntry[]): ContentHandlerEntry[] {
@@ -229,7 +228,7 @@ function entryMatches(entry: ContentHandlerEntry, item: IngestItem, ctx?: Ingest
 
 /**
  * Whether some handler could claim one of `items`: the registry's, or
- * `handlers`. An item with contents is put to each handler's `match`. One
+ * `handlers`. An item with contents is put to each handler's `match` with the arrival context when available. One
  * with a MIME alone, from a drag still in flight, is answered from the globs
  * and a predicate's declared `types`; while any handler is there, it is never
  * refused when its MIME is `UNKNOWN_MIME`, or while a predicate handler
@@ -238,9 +237,10 @@ function entryMatches(entry: ContentHandlerEntry, item: IngestItem, ctx?: Ingest
 export function couldClaim(
   items: readonly CarriedItem[],
   handlers: readonly ContentHandlerEntry[] = registered(),
+  ctx?: IngestCtx,
 ): boolean {
   return items.some((item) => {
-    if (item.kind !== undefined) return handlers.some((h) => entryMatches(h, item));
+    if (item.kind !== undefined) return handlers.some((h) => entryMatches(h, item, ctx));
     if (item.mime === UNKNOWN_MIME) return handlers.length > 0;
     return handlers.some((h) => {
       const globs = typeof h.match === 'function' ? h.types : [h.match].flat();

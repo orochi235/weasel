@@ -25,6 +25,6 @@ const STROKES: Readonly<Record<string, RoleStroke>> = {
 export function overlayRoleStroke(role: string, source: unknown): (CommandStroke & { paint: CommandPaint }) | undefined {
   const entry = getOwn(STROKES, role);
   if (!entry) return undefined;
-  const { color, ...stroke } = entry;
-  return { ...stroke, paint: { color: chromeColorFrom(source, color) } };
+  const { color, dash, ...stroke } = entry;
+  return { ...stroke, ...(dash ? { dash: [...dash] } : {}), paint: { color: chromeColorFrom(source, color) } };
 }

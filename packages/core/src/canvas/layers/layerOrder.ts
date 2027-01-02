@@ -39,6 +39,7 @@ export function composeOrderedLayers(
 
   for (const [key, value] of Object.entries(layersMap)) {
     if (STANDARD_SLOT_SET.has(key)) {
+      if (key === 'scene' && value != null) throw new Error('layers: pass built scene layers in sceneLayers.');
       validateFixedLayer(key as (typeof STANDARD_SLOTS)[number], value);
       continue;
     }
@@ -91,9 +92,9 @@ export function composeOrderedLayers(
     if (slot === 'scene' && sceneLayers) {
       emitBefore('scene');
       for (const sl of sceneLayers) {
-        emitBefore(sl.key);
+        if (sl.key !== slot) emitBefore(sl.key);
         out.push(sl.layer);
-        emitAfter(sl.key);
+        if (sl.key !== slot) emitAfter(sl.key);
       }
       emitAfter('scene');
       continue;

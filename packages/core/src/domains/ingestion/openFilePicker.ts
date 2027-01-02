@@ -12,7 +12,8 @@ const PICKER_SETTLE_MS = 500;
 /**
  * Show the browser's file picker and resolve with what the user chose —
  * empty when they cancel. Must be called from a user gesture (a click
- * handler): browsers block programmatic `input.click()` otherwise. Pairs
+ * handler). When the browser rejects the opening, the promise rejects with
+ * that error. Pairs
  * with `CanvasExtensionApi.ingest`:
  *
  * ```ts
@@ -21,7 +22,7 @@ const PICKER_SETTLE_MS = 500;
  * ```
  */
 export function openFilePicker(opts: OpenFilePickerOptions = {}): Promise<File[]> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.hidden = true;
@@ -31,22 +32,33 @@ export function openFilePicker(opts: OpenFilePickerOptions = {}): Promise<File[]
     const page = input.ownerDocument.defaultView;
     let settle: ReturnType<typeof setTimeout> | undefined;
     const chosen = () => Array.from(input.files ?? []);
-    const finish = (files: File[]) => {
-      if (!input.isConnected) return;
+    let settled = false;
+    const finish = (complete: () => void) => {
+      if (settled) return;
+      settled = true;
       page?.removeEventListener('focus', onFocus);
       clearTimeout(settle);
       input.remove();
-      resolve(files);
+      input.removeEventListener('change', onChange);
+      input.removeEventListener('cancel', onCancel);
+      complete();
     };
     // Where the input fires no `cancel`, the page taking focus back is the only
     // sign the picker closed; `change` can trail it, so wait briefly first.
     const onFocus = () => {
       clearTimeout(settle);
-      settle = setTimeout(() => finish(chosen()), PICKER_SETTLE_MS);
+      settle = setTimeout(onChange, PICKER_SETTLE_MS);
     };
-    input.addEventListener('change', () => finish(chosen()), { once: true });
-    input.addEventListener('cancel', () => finish([]), { once: true });
+    const onChange = () => finish(() => resolve(chosen()));
+    const onCancel = () => finish(() => resolve([]));
+    input.addEventListener('change', onChange);
+    input.addEventListener('cancel', onCancel);
     page?.addEventListener('focus', onFocus);
-    input.click();
+    try {
+      if (typeof input.showPicker === 'function') input.showPicker();
+      else input.click();
+    } catch (error) {
+      finish(() => reject(error));
+    }
   });
 }

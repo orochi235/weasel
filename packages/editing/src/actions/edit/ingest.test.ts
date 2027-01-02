@@ -24,6 +24,19 @@ function runIngestAction(d: unknown, params?: Record<string, unknown>) {
 beforeEach(() => _resetContentHandlersForTests());
 
 describe('ingestAction', () => {
+  it('checks materialized items with the same arrival context as landing', async () => {
+    const d = deps();
+    const world = { x: 10, y: 20 };
+    const handle = vi.fn();
+    registerContentHandler({
+      id: 'contextual', types: ['image/*'], handle,
+      match: (item, ctx) => ctx?.scene === d.scene && ctx?.point?.x === world.x && ctx.items?.includes(item) === true,
+    });
+    expect(ingestAction.enabled?.(d as never, world, { items: [png] })).toBe(true);
+    runIngestAction(d, { items: [png], world });
+    await vi.waitFor(() => expect(handle).toHaveBeenCalledOnce());
+  });
+
   it('routes params.items through the handler registry with a point', async () => {
     const handle = vi.fn();
     registerContentHandler({ id: 't', match: 'image/*', handle });

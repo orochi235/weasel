@@ -15,7 +15,7 @@ export { pressTarget } from '../canvas/hitTargets/pressTarget';
 export type { PressTargetTree } from '../canvas/hitTargets/pressTarget';
 export { rangeAmong } from '../canvas/hitTargets/selectRange';
 export type { RangeBetween, SelectRangeDep } from '../canvas/hitTargets/selectRange';
-export { insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn } from '../canvas/previews/insertPreviewExtent';
+export { insertExtentInPlane, insertPreviewExtent, insertPreviewPath, isInsertPreviewDrawn } from '../canvas/previews/insertPreviewExtent';
 export type { InsertPreviewExtent, InsertPreviewGeometry, InsertPreviewLike, InsertPreviewOverlay } from '../canvas/previews/insertPreviewExtent';
 export type { AreaSelectAdapter, ClipboardSnapshot, ContainerRefusal, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, PoseAnimationHistory, SnapTarget } from '../core/adapters/types';
 export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';

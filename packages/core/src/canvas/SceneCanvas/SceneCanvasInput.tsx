@@ -101,7 +101,7 @@ export interface SceneCanvasInputProps {
     /** What says where the selection chrome is grabbed. */
     selectionChrome?: SelectionChrome;
     /** The built scene slot, whose layers the `colorAt` dep samples by default. */
-    layers: { scene?: SceneSlotLayers | null };
+    sceneLayers: SceneSlotLayers | undefined;
   };
   canvas: {
     elementRef: MutableRefObject<HTMLElement | null>;
@@ -158,7 +158,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     snap: { sources: [...(props.snap?.sources ?? []), ...p.snapSources], registry: snapRegistry, store: p.snapStore, lod: picking.lodNow },
   });
   useSceneColorAt({
-    sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
+    sampleLayers: props.sampleLayers, sceneSlot: overlay.sceneLayers, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
     viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders, flattenTolerance: props.flattenTolerance,
     imageMinification: props.imageMinification, layerGroups: props.layerGroups,
   });

@@ -24,6 +24,11 @@ function Registers() {
   return null;
 }
 
+const dragOf = (...types: string[]) => ({
+  items: types.map((type) => ({ kind: 'string', type })),
+  types,
+}) as unknown as DataTransfer;
+
 beforeEach(() => _resetContentHandlersForTests());
 afterEach(() => vi.restoreAllMocks());
 
@@ -43,6 +48,34 @@ describe('registerContentHandler', () => {
     expect(contentHandlerRegistry.get('app:csv')).toBe(csvHandler);
     offFirst();
     expect(contentHandlerRegistry.has('app:csv')).toBe(false);
+  });
+
+  it('retires a handler replaced from its registration notice', () => {
+    const first = { id: 'reentrant', match: 'application/x-original', handle: () => {} };
+    const second = { ...first, match: 'application/x-replacement' };
+    let disposeSecond: (() => void) | undefined;
+    const unsubscribe = contentHandlerRegistry.subscribe(() => {
+      if (contentHandlerRegistry.get(first.id) === first) {
+        disposeSecond = registerContentHandler(second, { replace: true });
+      }
+    });
+    const disposeFirst = registerContentHandler(first);
+    unsubscribe();
+    expect(disposeSecond).toBeDefined();
+    disposeSecond?.();
+    expect(contentHandlerRegistry.has(first.id)).toBe(false);
+    expect(itemTypesFromDataTransfer(dragOf(first.match, second.match))).toEqual([]);
+    disposeFirst();
+  });
+
+  it('publishes removal after releasing the last MIME admission', () => {
+    const mime = 'application/x-removal';
+    const dispose = registerContentHandler({ id: 'removal', match: mime, handle: () => {} });
+    const seen = vi.fn(() => itemTypesFromDataTransfer(dragOf(mime)));
+    const unsubscribe = contentHandlerRegistry.subscribe(seen);
+    dispose();
+    unsubscribe();
+    expect(seen).toHaveReturnedWith([]);
   });
 
   it('returns a disposer that removes the entry; double-call is safe', () => {
@@ -198,11 +231,6 @@ describe('runIngest', () => {
 });
 
 describe('a registered handler\'s own MIME', () => {
-  const dragOf = (...types: string[]) => ({
-    items: types.map((type) => ({ kind: 'string', type })),
-    types,
-  }) as unknown as DataTransfer;
-
   it('is kept on a drop while the handler is registered', () => {
     const off = registerContentHandler({
       id: 'app:stencil', match: (it) => it.mime === 'application/x-app-stencil', types: ['application/x-app-stencil'], handle: () => {},
@@ -240,7 +268,7 @@ describe('a registered handler\'s own MIME', () => {
 describe('a handler naming a MIME with parameters', () => {
   it('is refused at registration, since items are matched on the bare type', () => {
     const entry = { id: 'app:csv', match: 'text/csv;charset=utf-8', handle: () => {} };
-    expect(() => registerContentHandler(entry)).toThrow(/predicate `match`/);
+    expect(() => registerContentHandler(entry)).toThrow(/MIME parameters are stripped on arrival/);
     expect(() => admitHandlerMimes([{ ...entry, match: () => true, types: ['text/csv; header=present'] }])).toThrow(/parameters/);
     expect(getContentHandlers()).toEqual([]);
   });

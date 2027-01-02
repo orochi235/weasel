@@ -211,7 +211,9 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef, canSetAim);
 
-  const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera, inputs?.scene);
+  const helpersRef = useRef<CanvasViewHelpers<unknown>>(null!);
+  const getMultiActive = useCallback(() => helpersRef.current?.getChromeState().multiActive ?? false, []);
+  const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera, getMultiActive, inputs?.scene);
   const inputsRef = useLatest(inputs);
   const { boundsOf, boundsOfPose } = useCameraBounds(inputs, camera);
 
@@ -230,11 +232,17 @@ export function CanvasView(props: CanvasViewProps): null {
     chromeColor,
     getIsVisible: () => inputsRef.current?.chromeCaps?.isVisible(ruleInputs()) ?? ALWAYS_VISIBLE,
   });
-  const helpersRef = useLatest(helpers);
+  const stackNow = useCallback(() => paintedStack(id), [paintedStack, id]);
+  const paintsChrome = useCallback<NonNullable<CanvasViewHelpers<unknown>['paintsChrome']>>(
+    (slot, stack) => registry?.surface()?.paintsChrome?.(slot, stack ?? stackNow()) ?? true,
+    [registry, stackNow],
+  );
+  useInsertionEffect(() => {
+    helpersRef.current = { ...helpers, paintsChrome, getSceneLayerRanks: layerGate.layerRanks };
+  });
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
-  const stackNow = useCallback(() => paintedStack(id), [paintedStack, id]);
   const { affordanceAt, classifyTarget, nodeAtPoint } = useViewPicking({
     id, registry, inputs, camera, rectNow, paintedStack: stackNow, layerGate, selectionNow, helpersRef, depRegistryRef,
   });

@@ -21,6 +21,10 @@ import type { RenderLayer } from 'core/layers/render';
 
 export type { AnchorState };
 
+export function chromeSlotForAffordance(id: string): ChromeLayerSlot {
+  return id === PATH_ANCHOR_CHROME_ID ? 'pathEditingOverlay' : 'selectionOverlay';
+}
+
 /** What decides the kit's chrome affordances — their sizes and which ones
  *  exist. Shared by the hit-test and the slops overlay, which draws them. */
 export interface ChromeAffordanceOptions {
@@ -140,7 +144,7 @@ export function buildAffordanceAt(
       getChromeState(),
       getView(),
       visible,
-      (id) => id === PATH_ANCHOR_CHROME_ID ? anchors : selection,
+      (id) => chromeSlotForAffordance(id) === 'pathEditingOverlay' ? anchors : selection,
     );
     return hit ? toAffordanceHit(hit) : null;
   };

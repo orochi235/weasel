@@ -8,6 +8,7 @@
  */
 import { meanScale, type Affine, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
@@ -15,17 +16,19 @@ import type { Node, Scene } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
-import type { SceneSlotConfig, WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
+import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
 import { composedCopies, contentUnderCopies, type CopyLevel } from '../bounds/copiesAbove';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
-import { chromeStateFrom, slotViewFacts, viewKeyAt } from '../nodeDraw/drawEnvelope';
+import { chromeStateFrom, slotViewFacts, viewIdFrom, viewKeyAt } from '../nodeDraw/drawEnvelope';
 import { createLodWalk, type LadderNode, type LodWalk } from '../lod/lodWalk';
-import type { LodPick, LodState, LodWalkRecord } from '../lod/lodState';
+import type { LodPick, LodPicksByView, LodState, LodWalkRecord } from '../lod/lodState';
 import { nodeShapesOf, type NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
 import { clipCarrier, copyCarrier } from '../picking/planeClips';
+import { ghostPathReader } from './ghostPaths';
+import type { CanvasViewHelpers } from '../viewWiring/useViewHelpers';
 import { sceneLayerKey } from '../sceneView/sceneLayerPaint';
 import { paintCtxFor } from '../sceneSlot/sceneSlotWalk';
 import { wrapNodeOutput } from '../sceneSlot/wrapNodeOutput';
@@ -64,6 +67,7 @@ export interface GhostCtx<TNode, TPose> {
   readonly shown: (node: TNode) => PaintSource;
   /** The containers above a ghost's root as they are shown, innermost first, which its `'inherit'` paint is read from. */
   readonly containersOf: (root: TNode) => Iterable<PaintSource>;
+  readonly derivedIn?: (roots: readonly GhostNode<TNode, TPose>[]) => (node: TNode, pose: TPose) => Path | null;
 }
 
 /** The {@link GhostCtx} of a layer drawing `slot`'s ghosts over `scene` with the draw envelope `data`. */
@@ -72,6 +76,8 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
   slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>,
   { data, view, dpr }: { data: unknown; view: View; dpr: number },
   containersOf: GhostCtx<Node<TData, TLayer, TPose>, TPose>['containersOf'],
+  departed?: LodPicksByView,
+  allRoots?: () => readonly GhostNode<Node<TData, TLayer, TPose>, TPose>[],
 ): GhostCtx<Node<TData, TLayer, TPose>, TPose> {
   const gate = chromeStateFrom(data);
   const shapes = nodeShapesOf(scene);
@@ -79,17 +85,31 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
   const facts = slotViewFacts(slot.lodState, data);
   const state = facts.lodState;
   const ctxIn = paintCtxFor(shapes);
+  let layers: GhostCtx<Node<TData, TLayer, TPose>, TPose>['layers'] = scene.layers;
+  if (gate !== null) {
+    const visible = scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) }));
+    const getRanks = (data as Partial<CanvasViewHelpers<unknown>> | null | undefined)?.getSceneLayerRanks;
+    const ranks = getRanks?.();
+    const rankOf = ranks ? (id: string) => ranks.get(id) : getRanks ? undefined : gate.layerRank;
+    if (rankOf) {
+      const ranked = visible.map((layer) => ({ layer, rank: rankOf(layer.id) ?? Infinity }));
+      ranked.sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank);
+      layers = ranked.map(({ layer }) => layer);
+    } else layers = visible;
+  }
+  let readPath: ReturnType<typeof ghostPathReader<TData, TLayer, TPose>> | undefined;
   return {
     // With no gate the scene's own list says what is drawn.
-    layers: gate === null ? scene.layers : scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) })),
+    layers,
     shapes, view, dpr,
     paintCtx: (v, at, rung) => {
       const ctx = ctxIn(v, at, rung);
       const viewKey = viewKeyAt(facts, rung);
       return viewKey ? { ...ctx, viewKey } : ctx;
     },
-    lod: createLodWalk({ shapes, dpr, options: slot.lod, selected: facts.selected, state: state && lastRungs(state, scene.layers) }),
+    lod: createLodWalk({ shapes, dpr, options: slot.lod, selected: facts.selected, state: state && lastRungs(state, scene.layers, departed && ((id) => departed(viewIdFrom(data), id))) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
+    derivedIn: (roots) => readPath ??= ghostPathReader(scene, slot, allRoots?.() ?? roots),
     containersOf,
   };
 }
@@ -98,17 +118,17 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
  *  first asked, since few ghosts have a container above them that draws copies. */
 export function slotDrawnPoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-  slot: Pick<SceneSlotConfig<Node<TData, TLayer, TPose>, TPose>, 'drawnPose'>,
+  slot: Pick<WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>, 'drawnPose' | 'toPose' | 'sourceToPose'>,
 ): (node: Node<TData, TLayer, TPose>) => TPose {
   let painted: ReturnType<typeof scenePaintedPoseOf<TData, TLayer, TPose>> | undefined;
   return (node) => {
-    const pose = (painted ??= scenePaintedPoseOf(scene))(node);
+    const pose = (painted ??= scenePaintedPoseOf(scene, slot.sourceToPose ?? slot.toPose))(node);
     return slot.drawnPose ? slot.drawnPose(node, pose) : pose;
   };
 }
 
 /** `state` as a walk may read it: what the view last drew each node as, in whichever of its walks. Nothing is recorded. */
-function lastRungs(state: LodState, layers: readonly { id: string }[]): LodState {
+function lastRungs(state: LodState, layers: readonly { id: string }[], departed?: (id: string) => LodPick | undefined): LodState {
   let walks: LodWalkRecord[] | undefined;
   const prev = (id: string): LodPick | undefined => {
     // A record that is begun and never ended leaves the state as it was.
@@ -117,7 +137,7 @@ function lastRungs(state: LodState, layers: readonly { id: string }[]): LodState
       const pick = walk.prev(id);
       if (pick !== undefined) return pick;
     }
-    return undefined;
+    return departed?.(id);
   };
   return { ...state, begin: () => ({ prev, record: () => {}, end: () => {} }) };
 }
@@ -178,21 +198,31 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
     yield* ctx.containersOf(at);
   }
 
+  let derived: ReturnType<NonNullable<typeof ctx.derivedIn>> | undefined;
+  const pathAt = (node: TNode, pose: TPose): Path | null | undefined => {
+    const ghost = anyPath ? byId.get(node.id) : undefined;
+    if (ghost?.path) return carryBoxPath(ghost.path, ghost.pathPose, pose);
+    if (ctx.derivedIn && derivesPath(node as Parameters<typeof derivesPath>[0])) {
+      return (derived ??= ctx.derivedIn(roots))(node, pose);
+    }
+    return undefined;
+  };
+
   const drawOne = (node: TNode, pose: TPose, view: View, rung?: string): DrawCommand[] => {
-    const ghost = anyFaded || anyPath ? byId.get(node.id) : undefined;
+    const ghost = anyFaded ? byId.get(node.id) : undefined;
     const paintCtx = ctx.paintCtx(view, ctx.dpr, rung);
-    const own = ghost?.path ? { ...paintCtx, derivedPath: carryBoxPath(ghost.path, ghost.pathPose, pose) } : paintCtx;
+    const path = pathAt(node, pose);
+    const own = path === undefined ? paintCtx : { ...paintCtx, derivedPath: path };
     const cmds = slot.drawOne(node, pose, view, inheritsPaint(node) ? { ...own, inherited: inheritedPaintOf(node, above(node)) } : own);
     return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (ghost?.alpha ?? 1));
   };
 
-  const pathAt = (node: TNode, pose: TPose): Path | undefined => {
-    const ghost = anyPath ? byId.get(node.id) : undefined;
-    return ghost?.path && carryBoxPath(ghost.path, ghost.pathPose, pose);
-  };
   const clipOf = slot.clipOf;
   const drawn = buildSceneTree(adapter, drawOne, ctx.view, {
-    derivedPathOf: (node, pose) => pathAt(node, pose) ?? slot.derivedPathOf?.(node, pose),
+    derivedPathOf: (node, pose) => {
+      const path = pathAt(node, pose);
+      return path === undefined ? slot.derivedPathOf?.(node, pose) : path;
+    },
     clipOf: clipOf && ((node, pose, scale) => clipOf(node, pose, scale, pathAt(node, pose))),
     flagsOf: slot.flagsOf?.(),
     drawnPose: slot.drawnPose,

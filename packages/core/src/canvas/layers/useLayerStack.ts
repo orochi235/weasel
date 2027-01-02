@@ -13,6 +13,7 @@ import type { ViewRegistry } from '../subviews/viewRegistry';
  *  among them (`stack`). Overlays only paint, so hit-testing reads `slots`. */
 export function useSlotLayers(
   layersMap: CanvasProps<unknown>['layers'],
+  sceneLayers: CanvasProps<unknown>['sceneLayers'],
   tools: CanvasProps<unknown>['tools'],
   backgroundFill: Paint | undefined,
   decorationLayer: RenderLayer<unknown> | undefined,
@@ -30,16 +31,18 @@ export function useSlotLayers(
       const entry = layersMap[slot];
       if (isCustomEntry(entry)) standardLayers[slot] = entry.layer;
     }
+    const { decorationLayer: _entry, ...otherLayers } = layersMap;
+    const composedMap = decorationLayer ? { ...otherLayers, decorationLayer: { layer: decorationLayer } } : layersMap;
     const out: RenderLayer<unknown>[] = composeOrderedLayers(
-      decorationLayer ? { ...layersMap, decorationLayer: { layer: decorationLayer } } : layersMap,
-      standardLayers, layersMap.scene?.layers, backgroundLayer,
+      composedMap,
+      standardLayers, sceneLayers?.layers, backgroundLayer,
     );
     const slots = [...out];
     if (tools) {
       placeToolOverlays(out, standardLayers.selectionOverlay, tools.getActiveOverlays);
     }
     return { stack: out, slots };
-  }, [layersMap, tools, backgroundLayer, decorationLayer]);
+  }, [layersMap, sceneLayers, tools, backgroundLayer, decorationLayer]);
 }
 
 /** What the canvas paints on top of its slot layers. */

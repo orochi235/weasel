@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { NodeId } from '../../core/scene/types';
+import { over } from '../../input/pointerArbiter';
 
 /** Options for `useHoverTracking`. */
 export interface UseHoverTrackingArgs {
@@ -32,12 +33,13 @@ export interface HoverTracking {
 export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
   const { nodeAtClientPoint, enabled = true } = args;
   const hoverRef = useRef<NodeId | null>(null);
-  const position = useRef<{ x: number; y: number } | null>(null);
+  const positions = useRef(new Map<number, { x: number; y: number }>());
+  const activePointer = useRef<number | undefined>(undefined);
   const nodeAtRef = useLatest(nodeAtClientPoint);
   const onChangeRef = useLatest(args.onChange);
   const picking = useRef(false);
   const currentTarget = useCallback(() => {
-    const at = position.current;
+    const at = activePointer.current === undefined ? undefined : positions.current.get(activePointer.current);
     if (!at) return null;
     // Picking itself can read the chrome rules, which read hover.
     if (picking.current) return hoverRef.current;
@@ -58,44 +60,63 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
     onChangeRef.current?.(id);
   }, [onChangeRef]);
 
-  const sync = useCallback(() => {
+  const clear = useCallback(() => {
     detachRef.current?.();
     detachRef.current = null;
-    position.current = null;
+    positions.current.clear();
+    activePointer.current = undefined;
     hover(null);
+  }, [hover]);
+
+  const sync = useCallback(() => {
+    clear();
     const el = elementRef.current;
     if (!el || !enabledRef.current) return;
-    const onMove = (e: PointerEvent) => {
-      position.current = { x: e.clientX, y: e.clientY };
+    const onLeave = (e: PointerEvent) => {
+      positions.current.delete(e.pointerId);
+      if (activePointer.current !== e.pointerId) return;
+      activePointer.current = positions.current.keys().next().value;
       hover(currentTarget());
     };
-    const onLeave = () => {
-      position.current = null;
-      hover(null);
+    const onMove = (e: PointerEvent) => {
+      const target = e.target;
+      if (target instanceof Element && target.hasPointerCapture?.(e.pointerId)) {
+        // Where the engine can't hit-test, the captured move counts as over the element.
+        if (!over(el, e.clientX, e.clientY, () => true)) {
+          onLeave(e);
+          return;
+        }
+      }
+      positions.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      activePointer.current = e.pointerId;
+      hover(currentTarget());
     };
+    el.addEventListener('pointerenter', onMove);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
+    // This tracks every hovering pointer, independent of press ownership.
+    // eslint-disable-next-line no-restricted-syntax
+    el.addEventListener('pointercancel', onLeave);
     detachRef.current = () => {
+      el.removeEventListener('pointerenter', onMove);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('pointercancel', onLeave);
     };
-  }, [currentTarget, hover]);
+  }, [clear, currentTarget, hover]);
 
   useEffect(() => {
     enabledRef.current = enabled;
     sync();
-    return () => {
-      detachRef.current?.();
-      detachRef.current = null;
-      position.current = null;
-      hover(null);
-    };
-  }, [enabled, sync, hover]);
+    return clear;
+  }, [enabled, sync, clear]);
 
+  const repick = useCallback(() => {
+    if (activePointer.current !== undefined) hover(currentTarget());
+  }, [currentTarget, hover]);
   const { subscribeChanges } = args;
-  useEffect(() => subscribeChanges?.(() => {
-    if (position.current) hover(currentTarget());
-  }), [subscribeChanges, currentTarget, hover]);
+  useEffect(() => subscribeChanges?.(repick), [subscribeChanges, repick]);
+  useEffect(() => { repick(); }, [nodeAtClientPoint, repick]);
 
   const canvasRef = useCallback((element: HTMLElement | null) => {
     if (elementRef.current === element) return;

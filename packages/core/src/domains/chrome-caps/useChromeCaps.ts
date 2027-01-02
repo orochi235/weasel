@@ -24,6 +24,7 @@ import type { VisibilityRules } from './types';
  */
 export interface ViewRuleInputs {
   selection: readonly NodeId[];
+  multiActive: boolean;
   view: View;
   /** What that view's dispatcher currently has in flight. */
   action: { kind: string | null; id: string | null };
@@ -53,7 +54,7 @@ export function surfaceRuleCtx(surface: SurfaceRuleInputs, view: ViewRuleInputs)
   return buildRuleCtx({
     focused: surface.focused,
     selection: view.selection,
-    multiActive: view.selection.length > 1,
+    multiActive: view.multiActive,
     modifiers: surface.modifiers ?? NO_MODIFIERS,
     action: view.action,
     hover: surface.hover,

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { composeOrderedLayers, placeToolOverlays } from './layerOrder';
 import type { RenderLayer } from '../../core/layers/render';
-import type { LayerSlotValue } from './layerSlots';
+import type { CanvasLayers, SceneSlotLayers } from './layerSlots';
 import type { OverlayPosition } from '@weasel-js/routing';
 
 function L(id: string): RenderLayer<unknown> {
@@ -11,6 +11,14 @@ function L(id: string): RenderLayer<unknown> {
 describe('composeOrderedLayers', () => {
   it('reserves generated scene anchor keys even before that scene layer exists', () => {
     expect(() => composeOrderedLayers({ 'scene:main': { layer: L('custom') } }, {})).toThrow(/"scene:main".*reserved/);
+  });
+
+  it('reserves split scene values for the dedicated scene input', () => {
+    const split: SceneSlotLayers = { layers: [{ key: 'scene', layer: L('base') }] };
+    // @ts-expect-error Only custom layer entries are allowed at custom keys.
+    const invalid: CanvasLayers = { custom: split };
+    expect(() => composeOrderedLayers(invalid, {})).toThrow(/custom layer entry/);
+    expect(() => composeOrderedLayers({ scene: split }, {})).toThrow(/sceneLayers/);
   });
 
   it('throws on a custom with both after and before', () => {
@@ -62,6 +70,15 @@ describe('composeOrderedLayers', () => {
     expect(out.map(l => l.id)).toEqual([
       'grid', 'scene:zones', 'scene:structures', 'scene:plantings', 'sel',
     ]);
+  });
+
+  it('anchors after the whole scene when its base uses the slot key', () => {
+    const out = composeOrderedLayers(
+      { over: { layer: L('over'), after: 'scene' } },
+      {},
+      [{ key: 'scene', layer: L('base') }, { key: 'scene:ink', layer: L('ink') }],
+    );
+    expect(out.map((layer) => layer.id)).toEqual(['base', 'ink', 'over']);
   });
 
   it('split scene: a custom can anchor between two scene layers', () => {
@@ -297,15 +314,9 @@ describe('composeOrderedLayers', () => {
     expect(out.map(l => l.id)).toEqual(['grid', 'cellHighlight', 'scene', 'sel']);
   });
 
-  it('skips entries that are not custom layer entries (null, standard slot configs)', () => {
-    // The Canvas's layersMap may include null entries and slot configs.
-    // composeOrderedLayers should ignore anything that isn't `{ layer, ... }`.
+  it('skips a null custom entry next to one with an anchor', () => {
     const out = composeOrderedLayers(
-      {
-        scene: { drawOne: () => [] } as unknown as LayerSlotValue<any, any>,
-        nothing: null as unknown as LayerSlotValue<any, any>,
-        real: { layer: L('real'), after: 'scene' },
-      } as any,
+      { nothing: null, real: { layer: L('real'), after: 'scene' } },
       { scene: L('scene') },
     );
     expect(out.map(l => l.id)).toEqual(['scene', 'real']);

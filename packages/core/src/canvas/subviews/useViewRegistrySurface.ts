@@ -4,10 +4,8 @@ import { viewScreenToWorld } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { CanvasHelpers } from '../viewWiring/useViewHelpers';
-import type { ChromeLayerSlot, SurfaceHandle, ViewRegistry } from './viewRegistry';
+import type { SurfaceHandle, ViewRegistry } from './viewRegistry';
 import type { HitTestExtrasIn } from '../layers/useExtraLayers';
-import { isCustomEntry } from '../layers/layerSlots';
-import type { CanvasProps } from '../surface/canvasProps';
 
 /** What the canvas reads at draw and hit time that changes outside a render. */
 export interface SurfaceFrame {
@@ -23,7 +21,7 @@ export interface SurfaceServices {
   hitTestExtrasIn: HitTestExtrasIn;
   pressIn: SurfaceHandle['pressIn'];
   painted: SurfaceHandle['painted'];
-  layerSlots: CanvasProps<unknown>['layers'];
+  paintsChrome: NonNullable<SurfaceHandle['paintsChrome']>;
   extrasRef: { readonly current: ReadonlySet<RenderLayer<unknown>> };
   clientToWorld: SurfaceHandle['clientToWorld'];
   setView: NonNullable<SurfaceHandle['setView']>;
@@ -43,9 +41,8 @@ export function useViewRegistrySurface(
 ): void {
   const surfaceLayersRef = useLatest<readonly RenderLayer<unknown>[]>(layers);
   const { viewRef, dimsRef, helpersRef } = frame;
-  const slotsRef = useLatest(services.layerSlots);
   const {
-    requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, clientToWorld, setView, canSetView,
+    requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, paintsChrome, extrasRef, clientToWorld, setView, canSetView,
   } = services;
   useEffect(() => {
     if (!viewRegistry) return;
@@ -69,10 +66,7 @@ export function useViewRegistrySurface(
       requestRedraw,
       chromeState: () => helpersRef.current!.getChromeState(),
       helpers: () => helpersRef.current,
-      paintsChrome: (slot: ChromeLayerSlot, stack) => {
-        const carrier = slot === 'selectionOverlay' ? slotsRef.current.selectionOverlay : slotsRef.current.pathEditingOverlay;
-        return !isCustomEntry(carrier) || (stack ?? painted()).includes(carrier.layer);
-      },
+      paintsChrome,
       pressIn,
       pressAt,
       clientToWorld,
@@ -90,5 +84,5 @@ export function useViewRegistrySurface(
         return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, extras) !== null;
       },
     }, subscribeFrame);
-  }, [viewRegistry, requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, dimsRef, surfaceLayersRef, slotsRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
+  }, [viewRegistry, requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, dimsRef, surfaceLayersRef, paintsChrome, viewRef, helpersRef, clientToWorld, setView, canSetView]);
 }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boundsOfPath, linePath, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type Node, type RectPose } from 'core/scene/types';
@@ -7,7 +8,7 @@ import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { registerNodeShape, type NodeShapeEntry } from '../shapeTrait/NodeShape';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { ghostCommands, sceneGhostCtx, type GhostNode } from './ghostTree';
-import { createLodState } from '../lod/lodState';
+import { createLodState, type LodPicksByView } from '../lod/lodState';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 
 type N = Node<null, 'back' | 'front', RectPose>;
@@ -33,7 +34,7 @@ function scenario() {
   const ghost = (width: number): GhostNode<N, RectPose> => ({
     node: scene.get(g)!, pose: box(width), children: [{ node: scene.get(k)!, pose: box(5), children: [] }],
   });
-  const drawAll = (roots: GhostNode<N, RectPose>[]) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data: undefined, view: VIEW, dpr: 1 }, () => []));
+  const drawAll = (roots: GhostNode<N, RectPose>[], data?: unknown, departed?: LodPicksByView) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data, view: VIEW, dpr: 1 }, () => [], departed));
   return { g, k, lodState, ghost, drawAll, draw: (width: number) => drawAll([ghost(width)]) };
 }
 
@@ -46,8 +47,56 @@ describe('ghostCommands', () => {
     expect(paintsIn(out)).toEqual([`${g}:full`, `${k}:only`]);
   });
 
+  it('stacks ghosts in the drawing view’s layer order', () => {
+    const { g, k, ghost, drawAll } = scenario();
+    const { children: [mark], ...group } = ghost(100);
+    const data = { getChromeState: () => ({ layerRank: (id: string) => id === 'front' ? 0 : 1 }) };
+    expect(paintsIn(drawAll([mark!, { ...group, children: [] }], data))).toEqual([`${k}:only`, `${g}:full`]);
+  });
+
+  it.each(['both', 'one', 'removed'])('resolves a connector with %s endpoints in the ghost', (which) => {
+    const scene = createScene<null, 'back', RectPose>({ systemLayers: [{ id: 'back' }] });
+    const a = scene.add({ kind: 'mark', layer: 'back', pose: box(10), data: null });
+    const b = scene.add({ kind: 'mark', layer: 'back', pose: { ...box(10), x: 20 }, data: null });
+    const edge = scene.add({
+      kind: 'mark', layer: 'back', parent: null, pose: box(10), data: null, dependsOn: [a, b],
+      derivePath: (_node, deps) => {
+        const [first, second] = deps;
+        return first && second ? linePath(first.pose, second.pose) : null;
+      },
+    } as Omit<Node<null, 'back', RectPose>, 'id'>);
+    let path: Path | null | undefined;
+    const slot = wireSceneSlotToScene({ drawOne(node, _pose, _view, ctx) {
+      if (node.id === edge) path = ctx?.derivedPath;
+      return [];
+    } }, scene);
+    const roots = [{ node: scene.get(a)!, pose: { ...box(10), x: -10 }, children: [] }];
+    if (which !== 'one') roots.push({ node: scene.get(b)!, pose: { ...box(10), x: 60 }, children: [] });
+    roots.push({ node: scene.get(edge)!, pose: box(10), children: [] });
+    if (which === 'removed') { scene.remove(edge); scene.remove(a); scene.remove(b); }
+    ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data: null, view: VIEW, dpr: 1 }, () => []));
+    expect(path && boundsOfPath(path)).toMatchObject({ x: -10, width: which === 'one' ? 30 : 70 });
+  });
+
   it('gives nothing it draws a pick id', () => {
     expect(groupsIn(scenario().draw(100)).some((c) => c.pickId !== undefined)).toBe(false);
+  });
+
+  it('uses the departure snapshot after the view’s walk forgets a group', () => {
+    const { g, lodState, drawAll, ghost } = scenario();
+    const view = lodState.within!('detail');
+    for (const state of [lodState, view]) {
+      const walk = state.begin('scene:back');
+      walk.record(g, { rung: 'box', skip: true });
+      walk.end();
+    }
+    const snapshot = lodState.snapshotPicks!([g]);
+    for (const state of [lodState, view]) {
+      state.begin('scene:back').end();
+      expect(state.rungOf(g)).toBeUndefined();
+    }
+    expect(paintsIn(drawAll([ghost(20.5)], undefined, snapshot))).toEqual([`${g}:box`]);
+    expect(paintsIn(drawAll([ghost(20.5)], { viewId: 'detail' }, snapshot))).toEqual([`${g}:box`]);
   });
 
   it('keeps the rung the view last drew a node at, and records none', () => {

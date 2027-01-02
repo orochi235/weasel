@@ -50,7 +50,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  supplies it; left out, both are resolved off the adapter. */
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null | undefined;
   /** The clip the scene shows at the node's painted pose and layer scale. */
-  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
+  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path | null) => Path | null;
   /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
@@ -127,6 +127,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
  *  boxes taken at a coarser zoom answer, as for a tile bake. */
 export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends SceneSlotConfig<TNode, TPose> {
   drawnPoseKey?: object;
+  /** The slot's pose converter before the scene supplies shown poses. */
+  sourceToPose?: (node: TNode) => TPose;
   subtreeCull?: (rect: Rect, opts?: { coarser?: boolean }) => SubtreeCullFor | undefined;
   /** What this view drew each node as last frame, which its picking reads too. Absent, each frame
    *  picks rungs afresh, with no hysteresis. */

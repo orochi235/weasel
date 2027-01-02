@@ -22,7 +22,7 @@ function setup() {
   const selection = { get: () => [] } as unknown as SelectionApi;
   const { result } = renderHook(() => useCanvasModes(machine, scene, selection, {} as PathEditHost));
   const trigger = result.current.ambient.flatMap((c) => c.actions ?? []).find((a) => a.id === 'mode.path-edit.trigger')!;
-  const claims = (id: string) => trigger.enabled!({ hitAt: () => ({ id }) } as never, { x: 5, y: 5 }) === true;
+  const claims = (id: string) => trigger.enabled!({ hitAt: () => ({ id, bodyKind: 'path' }) } as never, { x: 5, y: 5 }) === true;
   return { machine, claims };
 }
 

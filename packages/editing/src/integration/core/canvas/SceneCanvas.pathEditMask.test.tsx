@@ -49,11 +49,11 @@ const square = (): Path =>
 
 // jsdom's canvas rect is all zeros and the view is identity, so client coords are world coords.
 function setup(props: Record<string, unknown> = {}) {
-  const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
+  const scene = createScene<D, 'main' | 'other', P>({ systemLayers: [{ id: 'main' }, { id: 'other' }] });
   const at: Record<string, [number, number]> = { a: [100, 100], b: [200, 100], c: [100, 200] };
   for (const id of [A, B, C]) {
     const [x, y] = at[id];
-    scene.add({ id, kind: 'mark', layer: 'main', pose: { x, y, width: 40, height: 40 }, data: { path: square(), fill: { paint: { color: '#000' } } } });
+    scene.add({ id, kind: 'mark', layer: id === C ? 'other' : 'main', pose: { x, y, width: 40, height: 40 }, data: { path: square(), fill: { paint: { color: '#000' } } } });
   }
   scene.setSelection([A]);
   const grabbed = {} as {
@@ -80,11 +80,12 @@ function setup(props: Record<string, unknown> = {}) {
   const layer = (id: string): RenderLayer<unknown> =>
     grabbed.views.surface()!.layers().find((l) => l.id === id)!;
   const isVisible = () => grabbed.inputs.chromeCaps!.isVisible({
-    selection: scene.getSelection() as readonly NodeId[], view: VIEW, action: { kind: null, id: null },
+    selection: scene.getSelection() as readonly NodeId[], multiActive: grabbed.views.surface()!.chromeState().multiActive, view: VIEW, action: { kind: null, id: null },
   });
   const pointer = (type: string, x: number, y: number, init: PointerEventInit = {}) =>
     canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, button: 0, ...init }));
   return {
+    views: grabbed.views,
     /** Path edit's entry, as `@weasel-js/path-tools`' `enterPathEdit` makes it on the selected path. */
     enter: () => act(() => { (grabbed.deps.get('editAnchors') as { setEditingId(id: string): void }).setEditingId(A); }),
     select: (ids: NodeId[]) => act(() => { scene.setSelection(ids); }),
@@ -264,5 +265,46 @@ describe('a path whose node is removed mid-edit', () => {
     t.select([B]);
     t.shiftClick(100, 220);
     expect(t.selection()).toEqual([C]);
+  });
+});
+
+describe('chrome visibility in declared views', () => {
+  const bounds = { x: 0, y: 0, width: 400, height: 400 };
+
+  it('reads the handle mode of each view with the same selection', () => {
+    const t = setup({
+      views: [
+        { id: 'all', bounds, defaultView: VIEW },
+        { id: 'one', bounds, defaultView: VIEW, layerVisibility: { 'scene:other': false } },
+      ],
+    });
+    t.select([A, C]);
+    expect(t.views.get('all')?.target.getRuleCtx?.()).toMatchObject({ selection: [A, C], multiActive: true });
+    expect(t.views.get('one')?.target.getRuleCtx?.()).toMatchObject({ selection: [A, C], multiActive: false });
+  });
+
+  it.each([
+    { layerVisibility: { 'path-editing-overlay': false } },
+    { layerOrder: ['scene:main', 'slops-debug'] },
+  ])('hides anchor slops and hits together when a view omits its anchor layer', (gate) => {
+    const t = setup({
+      debug: { slops: true },
+      views: [
+        { id: 'shown', bounds, defaultView: VIEW, layerVisibility: { 'selection-overlay': false } },
+        {
+          id: 'hidden', bounds, defaultView: VIEW, ...gate,
+          layerVisibility: { 'selection-overlay': false, ...gate.layerVisibility },
+        },
+      ],
+    });
+    t.enter();
+    const shown = t.views.get('shown')!;
+    const hidden = t.views.get('hidden')!;
+    const data = t.views.surface()!.helpers!();
+    const point = { x: 100, y: 100 };
+    expect(shown.target.affordanceAt?.(point)?.owner).toBe('path-edit.anchors');
+    expect(hidden.target.affordanceAt?.(point)?.owner).not.toBe('path-edit.anchors');
+    expect(JSON.stringify(shown.layer.draw(data, VIEW, DIMS))).toContain('rgba(255, 80, 140, 0.18)');
+    expect(JSON.stringify(hidden.layer.draw(data, VIEW, DIMS))).not.toContain('rgba(255, 80, 140, 0.18)');
   });
 });
