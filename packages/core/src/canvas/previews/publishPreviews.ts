@@ -52,7 +52,7 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
     keepTracked(handles.values());
     for (const handle of handles.values()) {
       const adds = handle.previewAdds?.();
-      if (adds) proposed.push(...adds);
+      if (adds) for (const add of adds) proposed.push(add);
       if (handle.previewHidesSource === false) {
         trackPreviewData(scene, handle);
         continue;
