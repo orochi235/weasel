@@ -1,0 +1,527 @@
+{
+ "run": 2691,
+ "areas": [
+  {
+   "area": "core.domains.chromeCaps",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4ac816c115b1c3e20d170bed959cbe1fbc2051d4",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/chrome-caps/useHoverTracking.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/chrome-caps/useHoverTracking.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/chrome-caps/useHoverTracking.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/chrome-caps/useHoverTracking.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/contentHandlers.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/ingestion/contentHandlers.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/contentHandlers.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/pathEffects/effectSources.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/openEdit.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/pathEffects/effectSources.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/openFilePicker.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/openFilePicker.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+        "packages/core/src/canvas/affordanceAt.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useViewDispatcher.ts",
+        "packages/core/src/canvas/CanvasView.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/edit/ingest.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/modes/modeLayers.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/modes/modeTriggers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Captured hover outside the canvas (scour) | fixed da89a528ac. Captured moves query browser hit testing.",
+       "sha": "da89a528ac"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] A second pointer clears stationary hover (scour) | fixed da89a528ac. Hover retains one position per pointer over the canvas.",
+       "sha": "da89a528ac"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Hover starts empty on pointer entry (scour) | fixed da89a528ac.",
+       "sha": "da89a528ac"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Hover callbacks lag behind picker changes (scour) | fixed f6b31556ff.",
+       "sha": "f6b31556ff"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] MIME diagnostic recommends checking stripped parameters (scour) | fixed 2c430e0a0a.",
+       "sha": "2c430e0a0a"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] A subscriber can strand a replaced handler (scour) | fixed f9d8c304ce.",
+       "sha": "f9d8c304ce"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Removal notifies before MIME release (scour) | fixed f9d8c304ce.",
+       "sha": "f9d8c304ce"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] An incomplete effect counts as showing a source (scour) | fixed 8bf3e88afe. Visibility checks resolve matching effects through the scene’s derivation memo.",
+       "sha": "8bf3e88afe"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Clipped text keeps its edit open (scour) | fixed 8bf3e88afe. Edit lifetime reads saved geometry so an empty draft can stay open.",
+       "sha": "8bf3e88afe"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Get-only adapters lose scene painters (scour) | fixed 25c9f3c3c3.",
+       "sha": "25c9f3c3c3"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] A detached file input leaves the picker pending (scour) | fixed 55f44da895.",
+       "sha": "55f44da895"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] A blocked file picker leaves its promise pending (scour) | fixed 55f44da895. Opening errors reject, and cancellation resolves with an empty list. Recorded in `docs/unruled.md`.",
+       "sha": "55f44da895"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] The advertised path-edit overlay rule has no effect (scour) | fixed ff616f08e9. Drawing and hit testing share `path-edit.anchors`. Recorded in `docs/unruled.md`.",
+       "sha": "ff616f08e9"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Subview rules report the wrong handle mode (scour) | fixed defe84f14e. Rule evaluation reads the view’s visible selection. Recorded in `docs/unruled.md`.",
+       "sha": "defe84f14e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Preflight rejects context-dependent handlers (scour) | fixed cafffee15a. Materialized preflight collects ready items and builds an ingest context. Recorded in `docs/unruled.md`.",
+       "sha": "cafffee15a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Transparent tint spellings disagree (scour) | fixed d7c8dc0222. An explicit tint takes precedence over the fallback. Recorded in `docs/unruled.md`.",
+       "sha": "d7c8dc0222"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Direct triggers bypass mode target kinds (scour) | fixed 8151f75ebf.",
+       "sha": "8151f75ebf"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2691-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 97,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3552,
+       "total": 3552
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.1384856612903227,
+     "minutes": 22.201223118279568,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.layers",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4ac816c115b1c3e20d170bed959cbe1fbc2051d4",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layers/layerOrder.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layers/layerOrder.ts",
+        "packages/core/src/canvas/layers/useLayerStack.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/Canvas.tsx",
+        "packages/core/src/canvas/layers/useLayerStack.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/Canvas.tsx",
+        "packages/core/src/canvas/surface/useCanvasElements.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/canvasProps.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layers/overlayRoleStrokes.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layers/usePaintedCursor.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+        "packages/core/src/canvas/subviews/useViewRegistrySurface.ts",
+        "packages/core/src/canvas/hitTargets/affordanceAt.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] An after-scene layer splits the scene group (scour) | fixed e0431b9ff2.",
+       "sha": "e0431b9ff2"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Mode decorations paint below unanchored custom layers (scour) | fixed fecc83482f.",
+       "sha": "fecc83482f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A hidden painted cursor suppresses the native cursor (scour) | fixed de7fbffe19. Hidden cursor layers use the CSS fallback. Recorded in `docs/unruled.md`.",
+       "sha": "de7fbffe19"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] A worker surface swap loses the active cursor (scour) | fixed de7fbffe19.",
+       "sha": "de7fbffe19"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Custom layer keys admit split scene values (scour) | fixed 78ce270e7d. Built scene passes move to `sceneLayers`. Recorded in `docs/unruled.md`.",
+       "sha": "78ce270e7d"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Editing a dash pattern changes future strokes (scour) | fixed 932fd7bce3. Each dashed stroke copies its two-element default pattern.",
+       "sha": "932fd7bce3"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A standalone painted cursor layer misses redraws (scour) | fixed 89b6a6c689.",
+       "sha": "89b6a6c689"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Slops show grab regions for hidden chrome (scour) | fixed 366ed29d56. The debug overlay checks both chrome slots against the painted stack.",
+       "sha": "366ed29d56"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2691-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 97,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3552,
+       "total": 3552
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.006346193548387,
+     "minutes": 10.44763440860215,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.previews",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4ac816c115b1c3e20d170bed959cbe1fbc2051d4",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/insert.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/insert.ts",
+        "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+        "packages/core/src/animation/departures.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/derivedPath.ts",
+        "packages/core/src/canvas/sceneSlotWiring.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Ghosts ignore the view’s layer order (scour) | fixed 54285bcd8e. Ghost frames read layer ranks and sort when the view reorders the scene.",
+       "sha": "54285bcd8e"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Ghost copies ignore the slot’s pose conversion (scour) | fixed 5b8545ea6a.",
+       "sha": "5b8545ea6a"
+      },
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] Fitted polygons and stars disappear on release (scour) | not a defect (no longer applies). Commit `5912476fe3` added the fitted-path case to the insert code.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Pencil bounds measure samples instead of the curve (scour) | fixed c2d6b055e3. Live fitting work grows with the sample trail. Recorded in `docs/unruled.md`.",
+       "sha": "c2d6b055e3"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Departing groups lose their last level of detail (scour) | fixed b8d3532a06. Active departures retain their subtree’s last picks per view.",
+       "sha": "b8d3532a06"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Ghost connectors read endpoints from the scene (scour) | fixed 47f9d42ceb. Ghost frames with derived paths index ghost nodes and use a separate derivation memo.",
+       "sha": "47f9d42ceb"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2691-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 97,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3552,
+       "total": 3552
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7547596451612903,
+     "minutes": 7.835725806451612,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "4ac816c115b1c3e20d170bed959cbe1fbc2051d4",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T22:46:14.056Z",
+ "landing": "main merged e0a80126b0 by hand",
+ "landRefused": {
+  "at": "2027-01-01T23:58:28.714Z",
+  "failures": [
+   "scripts/ci-checks.gate.ts"
+  ]
+ },
+ "finished": "2027-01-01T23:58:29.752Z",
+ "landedAt": "2027-01-02T02:33:14.000Z"
+}

@@ -2,32 +2,22 @@
  "area": "react.testing",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/react/src/adoptCss.ts",
-  "packages/react/src/assignRef.ts",
-  "packages/react/src/claimAttribute.ts",
-  "packages/react/src/colorScheme.ts",
-  "packages/react/src/containingBlock.ts",
-  "packages/react/src/copyText.ts",
-  "packages/react/src/cssPx.ts",
-  "packages/react/src/elementRoots.ts",
-  "packages/react/src/index.ts",
-  "packages/react/src/inertOutside.ts",
-  "packages/react/src/kitSettings.ts",
-  "packages/react/src/media.ts",
-  "packages/react/src/pageStorage.ts",
-  "packages/react/src/pbt.fixture.ts",
-  "packages/react/src/reducedMotion.ts",
-  "packages/react/src/scheduledFrame.ts",
-  "packages/react/src/slowRecheck.ts",
-  "packages/react/src/test-seams.ts",
   "packages/react/src/testing/abandonRender.tsx",
   "packages/react/src/testing/baselineOf.ts",
   "packages/react/src/testing/domResidue.ts",
   "packages/react/src/testing/frameClock.ts",
   "packages/react/src/testing/giveKeys.ts",
   "packages/react/src/testing/hideable.tsx",
+  "packages/react/src/testing/leak/clocks.ts",
+  "packages/react/src/testing/leak/listeners.ts",
+  "packages/react/src/testing/leak/media.ts",
+  "packages/react/src/testing/leak/observers.ts",
+  "packages/react/src/testing/leak/records.ts",
   "packages/react/src/testing/leakProbe.ts",
-  "packages/react/src/testing/mediaList.ts"
+  "packages/react/src/testing/mediaList.ts",
+  "packages/react/src/testing/onAbort.ts",
+  "packages/react/src/testing/renderSettled.tsx",
+  "packages/react/src/testing/stubMatchMedia.ts"
  ],
  "occasions": [
   {
@@ -180,6 +170,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "react.dom-sync",
+    "id": "D1"
    }
   },
   {
@@ -1707,6 +1701,620 @@
      11
     ]
    }
+  },
+  {
+   "id": "D67",
+   "claim": "Replaying held animation frames ignores a cancellation made by an earlier replayed frame",
+   "where": "packages/react/src/testing/renderSettled.tsx:67 (holdFrames)",
+   "severity": "medium",
+   "scenario": "Two callbacks become due during actSettled and the first cancels the second when replayed. The release function has already filtered the whole batch and restored native cancellation, so the canceled callback still runs and can touch a component the first callback just tore down.",
+   "size": "function",
+   "cause": "cancellation state is discarded before replay",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Media query subscriptions that share one callback interfere with each other",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:17 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Subscribe the same callback to a light and a dark MediaQueryList, then unsubscribe only from the light list. The next setter call never calls the still-subscribed dark listener because both registrations occupied the same Set entry.",
+   "size": "function",
+   "cause": "listener identity is shared across media query lists",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A frame requested before actSettled can still run during the async act",
+   "where": "packages/react/src/testing/renderSettled.tsx:43 (holdFrames)",
+   "severity": "medium",
+   "scenario": "A mounted transport has already requested a native animation frame when the test enters actSettled for an asynchronous update. If the frame comes due before the update completes, its callback runs immediately. Only requests made after holdFrames patches the globals are wrapped, so the transport can advance during a block that promises to hold every due frame.",
+   "size": "design",
+   "cause": "patch intercepts new requests only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The matchMedia test stub calls change listeners without passing them an event",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:22 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Code registers a matchMedia change listener that reads event.matches. The browser passes a MediaQueryListEvent, but calling the setter in a test invokes the callback with no argument, causing a TypeError for code that works in the browser.",
+   "size": "function",
+   "cause": "change dispatch omits the event argument",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A throwing held frame prevents later held frames from running",
+   "where": "packages/react/src/testing/renderSettled.tsx:67 (holdFrames)",
+   "severity": "low",
+   "scenario": "Two components schedule frames during renderSettled and the first callback throws. In a browser the second callback still runs. Here forEach exits on the throw and the second callback has already been consumed from the native queue, so it is lost.",
+   "size": "function",
+   "cause": "shared callback dispatch aborts at the first exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D32",
+    "sightings": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The matchMedia test stub keeps firing a listener registered with once",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:25 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Register a one-shot change listener on a stubbed color-scheme query via matchMedia, using { once: true }, then switch dark and back to light. The listener runs twice and remains in the exposed subscription set. A browser removes it at the first delivery.",
+   "size": "function",
+   "cause": "listener registration ignores event options",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A canceled frame can still run after the settling helper returns",
+   "where": "packages/react/src/testing/renderSettled.tsx:53 (holdFrames)",
+   "severity": "low",
+   "scenario": "Use the timer-backed requestAnimationFrame stub from renderSettled.test.tsx, schedule a frame during actSettled, and cancel it immediately. If its timer callback arrives after release, the wrapper invokes it without consulting the recorded cancellation. The original cancelAnimationFrame cannot cancel the stub's timeout.",
+   "size": "line",
+   "cause": "cancellation check applies only to the drained queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D45",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Media stubs emit change even when a query's match is unchanged",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:44 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Register a change callback on the reduced-motion list from stubReducedMotion(false), then set false again. The listener runs even though the browser would have no change to report, so a test can pass on a notification production never receives.",
+   "size": "function",
+   "cause": "dispatch does not compare previous and next match results",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D53",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A held frame can hang actSettled when the test awaits it",
+   "where": "packages/react/src/testing/renderSettled.tsx:27 (actSettled)",
+   "severity": "medium",
+   "scenario": "A test passes an async callback that awaits a promise resolved by requestAnimationFrame to step a frame before asserting. The wrapper queues the resolver until release, but release waits for act and act waits for the promise. The test times out instead of stepping the frame.",
+   "size": "design",
+   "cause": "release depends on completion of code whose frames are held",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D57",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A reentrant media change can swallow the notification for a second list",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:79 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Two lists for the same reduced-motion query start false. In the first list's true listener, a test immediately restores false. The second list's active entry still says false during the nested call, and the outer iteration then reads the restored false too. The second subscriber sees neither event even though both lists' matches changed.",
+   "size": "function",
+   "cause": "dispatch interleaved with evaluation of one media update",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D58",
+    "sightings": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Held-frame wrappers can retain every callback and cancellation from a settled render",
+   "where": "packages/react/src/testing/renderSettled.tsx:48 (holdFrames)",
+   "severity": "medium",
+   "scenario": "A mounted useVisibleRaf loop schedules a frame while renderSettled holds frames. Its scheduler retains the overridden cancel function in cancelRef, including after the frame has run. Restoring the globals leaves the captured wrapper and its closed-over queues live. The due array can keep callbacks for other loops from the same render reachable even after those loops unmount.",
+   "size": "function",
+   "cause": "release restores globals without clearing the retained batch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D59",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "An error in a released frame can replace the test's original failure",
+   "where": "packages/react/src/testing/renderSettled.tsx:33 (actSettled)",
+   "severity": "low",
+   "scenario": "An async test schedules a frame that throws, waits long enough for its callback to enter the held queue, then fails an assertion. The finally block releases the frame and throws its error, replacing the rejected assertion with the frame error. Vitest loses the original failure and its location.",
+   "size": "function",
+   "cause": "throwing cleanup overrides the original rejection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D64",
+    "sightings": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A reentrant media setter can fire the same change twice",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:81 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Two lists match the same breakpoint. The first list's change listener reapplies the new test viewport through the setter. The inner pass updates and dispatches the second list. The outer pass still holds that list's pre-change answer in its copied entries and dispatches the second list again. Each list should report the transition once.",
+   "size": "function",
+   "cause": "stale answers captured before synchronous callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D65",
+    "sightings": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Media lists returned by the stub omit the legacy listener API",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:24 (mediaList)",
+   "severity": "medium",
+   "scenario": "A compatibility test uses the stub and registers an ordinary MediaQueryList listener with addListener. This method is still on the browser's declared MediaQueryList and is supported by helpers such as watchDevicePixelRatio. The stub throws when the test calls it and likewise lacks removeListener.",
+   "size": "function",
+   "cause": "incomplete MediaQueryList interface",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D66",
+    "sightings": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Settled act stops holding frames if the outer call finishes before an overlapping call",
+   "where": "packages/react/src/testing/renderSettled.tsx:45 (holdFrames)",
+   "severity": "low",
+   "scenario": "A test starts two async actSettled calls while waiting on independent deferred work. The second receives a no-op release. Once the first completes, frame requests during the still-running second call bypass the hold and can keep queuing React updates during its async act. The hold should cover the full in-flight interval or the helper should reject unsupported overlapping calls.",
+   "size": "design",
+   "cause": "single global hold with no overlapping ownership",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D74",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A saved frame wrapper bypasses later actSettled holds",
+   "where": "packages/react/src/testing/renderSettled.tsx:70 (wrapFrames)",
+   "severity": "medium",
+   "scenario": "A test saves requestAnimationFrame while the first actSettled is running and gives that function to a recurring useVisibleRaf loop as its requestFrame. During a later actSettled the saved function goes straight to the original clock because its phase is released. The later act cannot hold those frames and can hang on the same continuously updating loop that actSettled is meant to settle.",
+   "size": "function",
+   "cause": "saved wrappers bypass subsequent holds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D76",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Restoring a frame stub installed inside actSettled reinstalls its expired wrapper",
+   "where": "packages/react/src/testing/renderSettled.tsx:100 (wrapFrames)",
+   "severity": "low",
+   "scenario": "With native frame functions installed, use the supported pattern of calling `vi.stubGlobal('requestAnimationFrame', stub)` inside `actSettled`, then call `vi.unstubAllGlobals()` in cleanup. Vitest saved the wrapper as the original, and release leaves the stub in place, so cleanup restores the expired wrapper and changes the global clock identity for subsequent tests.",
+   "size": "design",
+   "cause": "temporary wrapper becomes the stub's restore value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D85",
+    "sightings": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Media query stubs miss equivalent queries written without a space after the colon",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:62 (stubColorScheme and stubReducedMotion)",
+   "severity": "low",
+   "scenario": "Start the stub in dark mode or with reduced motion enabled, then call `matchMedia('(prefers-color-scheme:dark)')` or `matchMedia('(prefers-reduced-motion:reduce)')`. Both valid CSS queries answer false, and changes to the mocked preference never produce their expected events.",
+   "size": "function",
+   "cause": "literal whitespace-sensitive substring matching",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D86",
+    "sightings": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Canceling a frame after actSettled restores the globals can retain its callback",
+   "where": "packages/react/src/testing/renderSettled.tsx:82 (wrapFrames)",
+   "severity": "low",
+   "scenario": "Capture the wrapped request function as a frame clock during `actSettled` and leave a frame due for a later browser frame. After the helper returns, cancel that frame through the restored global `cancelAnimationFrame`. The host cancels delivery, but only the wrapper's canceller or the delivery callback deletes the pending entry. Keeping the captured clock alive also keeps the canceled callback and its captures alive.",
+   "size": "function",
+   "cause": "native cancellation after release bypasses wrapper bookkeeping",
+   "confidence": "sure",
+   "recurs": "D59",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D91",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Canceling a held animation frame through a previously saved canceller still runs it",
+   "where": "packages/react/src/testing/renderSettled.tsx:79 (wrapFrames)",
+   "severity": "low",
+   "scenario": "A component or test utility saves the native canceller during setup, then requests a frame through the global during an actSettled-driven commit. After the wrapper receives the native callback during the hold, a later task in the same act cancels the handle through the saved function. The native callback already ran, so cancellation cannot reach the held callback, which still runs on release.",
+   "size": "design",
+   "cause": "holding a callback after its native handle has been consumed",
+   "confidence": "sure",
+   "recurs": "D45",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D96",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Nested renderSettled can yield before the requested component mounts",
+   "where": "packages/react/src/testing/renderSettled.tsx:12 (renderSettled)",
+   "severity": "low",
+   "scenario": "Inside an actSettled callback, await renderSettled(<Widget />) and immediately query the returned container for the widget. The nested React acts share the outer queue, whose render work is flushed when the outer callback finishes. The supposedly settled result can therefore have an empty container, and awaiting a signal from the widget's mount inside the outer callback can deadlock.",
+   "size": "design",
+   "cause": "nested async act shares the outer queue",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D97",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The settling helper splits loops that share the same native frame clock",
+   "where": "packages/react/src/testing/renderSettled.tsx:77 (wrapFrames)",
+   "severity": "low",
+   "scenario": "A paint loop is already scheduled on the native clock when actSettled starts. An update loop requests during the callback, which keeps waiting across the next animation frame. The paint callback runs first and cannot drain the pending update because the update is associated with wrappedRequest. Paint shows the old state even though both callbacks received the same native frame timestamp. A useElapsedRaf loop also sees a temporary wrapper as a clock replacement and can rebase away an ordinary frame interval.",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "design",
+   "cause": "temporary wrapper changes the scheduler's clock identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D98",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Media query change events run in subscription order instead of query creation order",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:35 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Create two lists for the same query, subscribe to the second list first, and have each listener record its list's name. Toggle the shared answer. The stub dispatches the second list first because it entered active first, while browsers report matching changes in matchMedia creation order. Removing and re-adding a list's last listener can likewise change the stub's order without changing query creation order.",
+   "size": "function",
+   "cause": "active-list insertion order tracks listener registration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D99",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The media stub can send an old transition to a newly subscribed list listener",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:42 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Subscribe to two lists whose answers both change. In the first list's handler remove the second list's only listener and add a replacement to that same list. The replacement subscribes with the new answer already current, but it receives the queued transition anyway because both subscriptions use the same list identity.",
+   "size": "function",
+   "cause": "queued reports check list identity without checking subscription lifetime",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D102",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Frame settling misses loops that captured the native clock before the helper ran",
+   "where": "packages/react/src/testing/renderSettled.tsx:74 (wrapFrames)",
+   "severity": "low",
+   "scenario": "Mount a continuous useVisibleRaf loop with its supported requestFrame option set to a native RAF function captured before renderSettled, or call actSettled around updates to that loop. The callback keeps requesting directly through the captured clock. The global wrapper holds none of those frames, so the helper can still hang when each render takes a frame or longer.",
+   "size": "design",
+   "cause": "holding applies only to requests through the patched global",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D103",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "The reduced-motion stub never matches the no-preference query",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:75 (stubReducedMotion)",
+   "severity": "low",
+   "scenario": "Install `stubReducedMotion(false)` and subscribe to `matchMedia('(prefers-reduced-motion: no-preference)')`. Its initial answer is false and it never reports a change when motion reduction is enabled or disabled. The browser's complementary query starts true and changes in both directions.",
+   "size": "function",
+   "cause": "matcher only handles the reduce value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D105",
+    "sightings": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Media preference stubs ignore query negation",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:66 (asksFor)",
+   "severity": "low",
+   "scenario": "With `stubColorScheme('dark')`, query `not all and (prefers-color-scheme: dark)`. The stub returns true, then false on switching to light, reversing the expected results. The same substring matcher also treats an AND with an unsatisfied viewport constraint as a match.",
+   "size": "design",
+   "cause": "substring match in place of query evaluation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D106",
+    "sightings": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "The media stub dispatches a plain event for changes even where the native event class is available",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:46 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "In a browser test, register a normal typed media-query change listener that guards a shared callback with `event instanceof MediaQueryListEvent`. Changing the stub's answer reaches the listener with a plain `Event` and the guard drops it, while a native media query change passes the guard.",
+   "size": "line",
+   "cause": "event properties are assigned without using the native event constructor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D112",
+    "sightings": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A later media list misses a change when an earlier listener subscribes it",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:36 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Create lists A and B for the same query, in that order. Subscribe A only, with a callback that subscribes B. When the query flips, a browser dispatches A first and then reaches the already-created B, whose newly added listener hears the change. The stub builds its dispatch queue from the lists subscribed before any callback and seeds B with the new answer, so B misses the event.",
+   "size": "design",
+   "cause": "dispatch candidates are frozen from active subscriptions before delivery",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.hooks",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D116",
+    "sightings": [
+     22
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1729,13 +2337,20 @@
   "lines": 1900
  },
  "firstArea": "react_1",
- "reviewAt": "62927c601c9372539c6408f14051059ed950646e",
+ "reviewAt": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
  "fixMoves": [
   {
    "run": 767,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "changed": true
+  },
+  {
+   "run": 2142,
+   "after": 11,
+   "from": "62927c601c9372539c6408f14051059ed950646e",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
    "changed": true
   }
  ],
@@ -1818,6 +2433,96 @@
    "after": 6,
    "from": "844321834557b122d2e564173206bcaa16409a21",
    "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D41",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D41",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "changed": false
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
    "changed": false
   }
  ]
