@@ -3,6 +3,8 @@
  * so where a page is drawn, clipped and picked is its pose's `x`, `y`, `width` and `height` alone. The scene
  * refuses a write that would turn page structure, and a load drops what a save turned, saying so.
  */
+import { isPlainObject } from '@weasel-js/registry';
+import type { RectPose } from '../types';
 import { isPageStructure } from '../nodeState/nodeGates';
 
 /** What in `pose` turns it, as a phrase ("a rotation"), or `null` for an upright one: a nonzero `rotation`, or a
@@ -38,11 +40,25 @@ export function refusePageRunOrigin(method: string, info: unknown): void {
   }
 }
 
-/** `pose` with its `rotation` and `transform` dropped, or `pose` itself when it is upright. */
+/** Drop the turn while retaining the box, including coordinates on class getters. */
 export function uprightPose<TPose>(pose: TPose): TPose {
   if (tiltOf(pose) === null) return pose;
-  const { rotation: _rotation, transform: _transform, ...rest } = pose as TPose & { rotation?: unknown; transform?: unknown };
-  return rest as TPose;
+  const source = pose as TPose & RectPose;
+  if (isPlainObject(source)) {
+    const { rotation: _rotation, transform: _transform, ...rest } = source;
+    return rest as TPose;
+  }
+  const { rotation: _rotation, transform: _transform, ...fields } = Object.getOwnPropertyDescriptors(source);
+  const { x, y, width, height } = source;
+  return Object.create(Object.getPrototypeOf(source), {
+    ...fields,
+    x: { value: x, enumerable: true, writable: true, configurable: true },
+    y: { value: y, enumerable: true, writable: true, configurable: true },
+    width: { value: width, enumerable: true, writable: true, configurable: true },
+    height: { value: height, enumerable: true, writable: true, configurable: true },
+    rotation: { value: undefined },
+    transform: { value: undefined },
+  }) as TPose;
 }
 
 /** A page run is discovered among the roots. */
