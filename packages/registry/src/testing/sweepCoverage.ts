@@ -85,7 +85,7 @@ function probe({ name, rule, sample, run, unset }: Probe): string[] {
     if (warns(swept)) warned++;
     if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
-      if (lostTo(swept, base) || (unset !== undefined && lostTo(swept, unset))) faults.push(`${at} is lost without a word.`);
+      if (lostTo(swept, base) || (rule === 'read' && unset !== undefined && lostTo(swept, unset))) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
       if (outputs(swept) || changesWarnings(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
@@ -110,9 +110,13 @@ function probe({ name, rule, sample, run, unset }: Probe): string[] {
   if (rule === 'kept' && written === 0 && sample.changes.length > 0) faults.push(`${name} is declared kept, and no value changed the output.`);
   if (rule === 'warned' && warned === 0 && sample.changes.length > 0) faults.push(`${name} is declared warned, and no value warned.`);
   if (typeof rule === 'object' && said === 0 && sample.changes.length > 0) faults.push(`${name} is declared lost, and every value tried is excused.`);
+  const unsetReference = unset ?? base;
   for (const value of sample.same ?? []) {
     const swept = run({ set: value });
-    if (outputs(swept) || changesWarnings(swept)) faults.push(`${name} = ${show(value)} means unset, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
+    const changed = !sameOut(swept, unsetReference);
+    if (changed || !deepEqual(swept.warnings, unsetReference.warnings)) {
+      faults.push(`${name} = ${show(value)} means unset, and changed the ${changed ? 'output' : 'warnings'}.`);
+    }
   }
   return faults;
 }
@@ -205,7 +209,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),
-      unset: rule === 'read' ? readWithout(pairs, key, o.read) : undefined,
+      unset: rule === 'read' || sample.same?.length ? readWithout(pairs, key, o.read) : undefined,
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));

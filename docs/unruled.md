@@ -540,7 +540,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1996): `sweepVocabulary` holds a `'read'` key its `base` or `given`
   already sets to two files, the one with that value and the one without the key. A value that comes out as either does,
   with no warning of its own, is lost; a file that cannot be read without the key counts as different. A `same` value
-  is still compared with the base. `sweepCoverage` is unchanged, since its base is a `T` whose required fields cannot be
+  is compared with the file without the key when it can be read, and with the base otherwise. `sweepCoverage` is unchanged, since its base is a `T` whose required fields cannot be
   unset. The Lottie samples that meant what leaving the key out does were corrected: a trim's `m` of 1, an `ind` and a
   precomposition's `id` nothing names, and a null layer, which draws nothing, as one of no type does (`registry` D71).
 - 2026-12-26 (the ruling's direction, scour fix 1996): a `lost` rule takes a second predicate, `carries`, for a value the

@@ -248,3 +248,17 @@ it('sweeps bigint and cyclic samples', () => {
     write: () => ({ out: null, warnings: [] }),
   })[0]).toBe('value = 2n is lost without a word.');
 });
+
+it('compares unset-equivalent samples with the file without the key', () => {
+  const sweep = (same: string) => sweepVocabulary({
+    vocabulary: vocabulary({ stroke: 'read' }),
+    samples: { stroke: { changes: ['red'], same: [same] } },
+    base: { stroke: 'black' },
+    read: ({ stroke, ...rest }) => ({
+      out: stroke || 'default',
+      warnings: Object.keys(rest).map((key) => `Unknown: ${key}.`),
+    }),
+  });
+  expect(sweep('')).toEqual([]);
+  expect(sweep('black')).toEqual(['stroke = "black" means unset, and changed the output.']);
+});
