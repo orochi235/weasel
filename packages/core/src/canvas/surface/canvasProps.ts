@@ -39,7 +39,7 @@ export interface CanvasRetainOptions {
 }
 
 /**
- * Props for `<Canvas>`. Canvas is scene-agnostic: it owns the GL surface, view state, hover
+ * Props for `<Canvas>` apart from its placement and coordinate overrides. Canvas is scene-agnostic: it owns the GL surface, view state, hover
  * delivery, and slot composition, and not gesture dispatch, selection state, picking logic,
  * kind registries, or scene-aware overlays.
  */
@@ -281,6 +281,7 @@ export interface CanvasPropsBase<TPose = unknown> extends SurfaceSizeProps {
   layerGroups?: readonly LayerGroup[];
 }
 
+/** A canvas's coordinate overrides: both directions, or neither. */
 export type CanvasCoordinateMapping = { clientToWorld?: undefined; worldToClient?: undefined } | {
   /**
    * Custom pointer-to-world coordinate transform, overriding the default canvas-rect
@@ -294,11 +295,13 @@ export type CanvasCoordinateMapping = { clientToWorld?: undefined; worldToClient
   worldToClient: (canvas: HTMLElement, wx: number, wy: number) => [number, number] | null;
 };
 
+/** A canvas that renders its own element, and so takes neither a target canvas nor an input element. */
 export interface CanvasAttached {
   paintInto?: undefined;
   inputElement?: undefined;
 }
 
+/** Where a canvas painted on the page draws: an element of its own, or a rect of a caller's canvas. */
 export type CanvasPagePlacement = (CanvasAttached | {
   /**
    * Paint into a caller-owned canvas at a rect on it, instead of an element
@@ -332,7 +335,8 @@ export type CanvasPagePlacement = (CanvasAttached | {
   backend?: CanvasBackend;
 };
 
-interface CanvasWorkerPlacement extends CanvasAttached {
+/** A canvas that paints some of its layers from a render worker, always on an element of its own. */
+export interface CanvasWorkerPlacement extends CanvasAttached {
   backend?: undefined;
   /** Paint the layers `paints` names from a render worker, the rest on the page, each run of
    *  them its own canvas stacked under this one. `<SceneCanvas worker>` sets it. */
