@@ -4,13 +4,17 @@
  "files": [
   "packages/forge/src/vite/servePages.ts",
   "packages/forge/src/vite/shellTitle.ts",
+  "packages/forge/src/vite/specReader.ts",
   "packages/forge/src/vite/storyGlob.ts",
   "packages/forge/src/vite/storyIndex.ts",
+  "packages/forge/src/vite/storySpec.ts",
   "packages/forge/src/vite/storybookShims.ts",
   "packages/forge/src/vite/titleReport.ts",
   "packages/forge/src/vite/topLevel.ts",
   "packages/forge/src/vite/trace.ts",
+  "packages/forge/src/vite/tsProjects.ts",
   "packages/forge/src/vite/typeDefs.ts",
+  "packages/forge/src/vite/typedoc/collect.ts",
   "packages/forge/src/vite/typedoc/index.ts"
  ],
  "occasions": [
@@ -69,6 +73,66 @@
    "at": "2026-12-05T21:08:59.409Z",
    "matcher": "gpt-6.2-sol",
    "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5480537,
+   "minutes": 3.6935833333333337,
+   "at": "2026-12-27T19:53:50.617Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6180573,
+   "minutes": 3.7790999999999997,
+   "at": "2026-12-27T19:57:44.593Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.46533769999999997,
+   "minutes": 2.5444166666666668,
+   "at": "2026-12-27T20:00:41.966Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5891532,
+   "minutes": 3.6144333333333334,
+   "at": "2026-12-27T20:04:31.652Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4828462,
+   "minutes": 2.6845333333333334,
+   "at": "2026-12-27T20:07:15.273Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -86,7 +150,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -94,7 +159,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    },
    "size": "design"
@@ -1068,6 +1134,717 @@
      22
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "A helper edit can be lost while its first story resolution is pending",
+   "where": "packages/forge/src/vite/storyIndex.ts:160 (update)",
+   "severity": "medium",
+   "scenario": "Add a story importing a native story factory from a helper. After the first resolver reads the helper but before it commits, change that helper and deliver its watcher event. The new story has no committed wrapper resolution yet, so the event finds no dependent story. The pending result can then install the old factory metadata and leave it in the index until another edit.",
+   "size": "design",
+   "cause": "dependency invalidation only consults committed resolutions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Destructuring defaults hide native story metadata from the index",
+   "where": "packages/forge/src/vite/topLevel.ts:70 (takenOut)",
+   "severity": "medium",
+   "scenario": "A native story module writes `export const { Primary = story({ name: 'Primary example', isolate: 'own document', render: () => null }) } = { Primary: undefined };`. The reader skips the default and leaves the export as an opaque candidate. Its index entry uses the export name and omits the isolation reason, although the loaded story has both.",
+   "size": "function",
+   "cause": "assignment patterns never read their default expression",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Object.assign loses assignments already made to its story target",
+   "where": "packages/forge/src/vite/specReader.ts:78 (valueFields)",
+   "severity": "medium",
+   "scenario": "Declare `const base = story({ render: () => null }); base.isolate = 'needs its own document'; export const Primary = Object.assign(base, { name: 'Primary' });`. The export is the same isolated object at runtime. The index reads all the arguments as data and drops the earlier assignment to the target, so the shell misses its isolation.",
+   "size": "function",
+   "cause": "the mutable target is read as a source literal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Spread copies drop story properties added before the copy",
+   "where": "packages/forge/src/vite/specReader.ts:106 (literalFields)",
+   "severity": "medium",
+   "scenario": "Declare `const base = story({ render: () => null }); base.isolate = 'needs its own document'; export const Primary = { ...base, name: 'Primary' };`. The spread copies the story brand and the enumerable isolation reason at runtime. Reading the spread in data mode ignores the prior property assignment, so the index omits isolation.",
+   "size": "design",
+   "cause": "data mode drops source mutations even when they precede the copy",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "CSF isolation survives in the index when a story replaces the forge parameters with a Map",
+   "where": "packages/forge/src/vite/storySpec.ts:31 (forgeIsolateOf)",
+   "severity": "low",
+   "scenario": "A CSF meta declares `parameters: { forge: { isolate: 'own document' } }` and a story supplies `parameters: { forge: new Map([['timeline', timeline]]) }`. CSF parameter values accept unknown values. The runtime replaces the meta object with the Map and reads no isolation reason. The index treats the constructor expression as unreadable and falls back to the meta reason, so the shell isolates the story anyway.",
+   "size": "function",
+   "cause": "a statically non-plain value is treated as a missing override",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A new ambient declaration stays out of an already running prop reader",
+   "where": "packages/forge/src/vite/tsProjects.ts:98 (configFor)",
+   "severity": "medium",
+   "scenario": "With a regular tsconfig including `src`, start Forge, add `src/globals.d.ts` declaring `type Theme = 'light' | 'dark'`, and edit an existing story component to use Theme without an import. No config timestamp changes, and the known story uses the config's original list of declaration files. The live API reader cannot resolve Theme until the config is reread.",
+   "size": "design",
+   "cause": "project file membership is refreshed only on a config edit or a previously unseen referenced-project miss",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/propTypes.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "New files assigned to the fallback project stay there after creation",
+   "where": "packages/forge/src/vite/tsProjects.ts:100 (configFor)",
+   "severity": "medium",
+   "scenario": "Ask for a story's config while the file is temporarily absent during an editor replacement, with a solution tsconfig referencing the app project. The miss is cached. Restore the story at the same path without touching either tsconfig. The story continues to use the fallback project until another path happens to trigger a reglob or a config changes.",
+   "size": "function",
+   "cause": "negative membership cache ignores changes to the file set",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Nested TypeScript project references never contribute their settings",
+   "where": "packages/forge/src/vite/tsProjects.ts:74 (read)",
+   "severity": "medium",
+   "scenario": "A solution tsconfig references a workspace solution config, which in turn references its app config with a paths mapping. Read a story included by the app config. Only the workspace solution enters the list of candidates, so the story uses the root fallback and its aliased imports can fail to resolve in the live API reader.",
+   "size": "function",
+   "cause": "project discovery follows only the first reference level",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Definitions used only by later ref overloads are missing",
+   "where": "packages/forge/src/vite/typeDefs.ts:98 (referencesIn)",
+   "severity": "medium",
+   "scenario": "A ref handle has overloads `open(path: string): void` and `open(options: OpenOptions): void`, and no other displayed signature uses OpenOptions. The ref reader passes the arrow signatures joined by newlines to definition discovery. Wrapping that text in one synthetic type alias visits only the first signature as a type. The second overload has no OpenOptions definition or popup link.",
+   "fix": [
+    "packages/forge/src/vite/apiRef.ts"
+   ],
+   "size": "function",
+   "cause": "a list of signatures is passed through a single-type parser",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An enum member alone cannot link to its enum definition",
+   "where": "packages/forge/src/vite/typeDefs.ts:46 (addTypeDefs)",
+   "severity": "medium",
+   "scenario": "A component's only use of a local Size enum is a prop typed `Size.Small`. Discovery resolves the symbol for Small, whose enum-member declaration produces no definition. The linker can fall back to Size only if a different displayed type first causes Size to be collected.",
+   "size": "function",
+   "cause": "definition discovery and link resolution disagree about qualified enum members",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Namespace-member default exports hide Forge's wrappers",
+   "where": "packages/forge/src/vite/trace.ts:83 (declaring)",
+   "severity": "medium",
+   "scenario": "A helper uses `import * as forge from '@weasel-js/forge'; export default forge.meta;`. A story imports that default and calls it for its meta. The runtime brand is native, but the trace treats the helper's synthetic default local as its own declaration and never reaches Forge's meta. The index can fall back to CSF rules and omit the configured title and native metadata.",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "function",
+   "cause": "wrapper identity follows bare aliases but misses a namespace member in a default export expression",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A relative glob with an escaped directory name is watched under the wrong path",
+   "where": "packages/forge/src/vite/storyGlob.ts:27 (globBase)",
+   "severity": "low",
+   "scenario": "Configure an external glob such as `../shared\\\\[ui\\\\]/**/*.stories.tsx` for the literal directory shared[ui]. The initial filesystem glob can find its stories. Watch setup resolves the escaped base as a filesystem path with literal backslashes on POSIX, leaving the real external directory unwatched for newly added stories.",
+   "size": "function",
+   "cause": "glob quoting survives in the filesystem watch root",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Retitling files can leave the collision the warning says it fixes",
+   "where": "packages/forge/src/vite/titleReport.ts:27 (sharedText)",
+   "severity": "low",
+   "scenario": "One file exports Primary and primary, and another file with the same title exports Primary. There are three declarations of the same ID. Retitling the files apart, one of the fixes in the warning, still leaves the first file's two exports sharing an ID and one story hidden.",
+   "size": "function",
+   "cause": "the proposed fix ignores within-file collisions in mixed groups",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Generic TypeDoc aliases lose the docs for props picked from their argument",
+   "where": "packages/forge/src/vite/typedoc/collect.ts:83 (collect)",
+   "severity": "medium",
+   "scenario": "Define a documented `interface Base { label: string }`, `type LabelOnly<T> = Pick<T, 'label'>`, and a component taking `LabelOnly<Base>`. The collector follows the alias body without binding T to Base. Picking from the type parameter returns no documented props, so the live label row cannot receive its TypeDoc documentation or links.",
+   "size": "design",
+   "cause": "alias traversal drops reference type arguments",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A class component loses props documentation when its base defaults one parameter to another",
+   "where": "packages/forge/src/vite/typedoc/collect.ts:23 (propsTypeOf)",
+   "severity": "low",
+   "scenario": "Define `class Base<T, P = T> extends React.Component<P> {}` and `class Button extends Base<ButtonProps> {}`. The reader binds P to the unresolved parameter T. When it reaches React.Component, it substitutes P once and returns T instead of ButtonProps, so the component's prop docs are absent.",
+   "size": "function",
+   "cause": "base-class defaults are stored without substituting earlier parameters",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "TypeDoc overload text can undo the live reader's generic substitutions",
+   "where": "packages/forge/src/vite/typedoc/index.ts:211 (withTypedoc)",
+   "severity": "medium",
+   "scenario": "A forwardRef component exposes `Handle<number>`, with `set(value: T): void` and `set(values: T[]): void` overloads declared on Handle. The live reader resolves the second argument type to number[]. Fresh TypeDoc enrichment replaces that overload with the generic declaration text T[], leaving a T the component's consumers cannot supply or resolve.",
+   "size": "design",
+   "cause": "uninstantiated TypeDoc signatures replace instantiated checker signatures",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An unreadable factory branch can bypass isolation agreement",
+   "where": "packages/forge/src/vite/specReader.ts:134 (agreed)",
+   "severity": "medium",
+   "scenario": "A native factory takes a branded story as an argument and returns either that argument or `story({ isolate: 'own document', render: () => null })`. Export a call passing a story with no isolation. The argument branch is considered a story candidate, but its unreadable fields are discarded. The index accepts the literal reason from the other branch and isolates the export even when it returns the argument. The documented rule requires one literal reason across all possible returned stories.",
+   "size": "function",
+   "cause": "unreadable candidate returns are discarded before comparing their isolation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "TypeDoc loses Pick and Omit documentation over intersection keys",
+   "where": "packages/forge/src/vite/typedoc/collect.ts:151 (namesOf)",
+   "severity": "low",
+   "scenario": "A component uses `Pick<Props, keyof (LabelKeys & SizeKeys)>`, where LabelKeys and SizeKeys are local interfaces describing supported prop names. The checker correctly keeps the keys from both interfaces. TypeDoc enrichment treats the intersection's keys as unknown, skips all the picked props, and cannot enrich their live documentation.",
+   "size": "function",
+   "cause": "keyof handling does not combine intersection keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A native meta loses its assigned tags and isolation",
+   "where": "packages/forge/src/vite/specReader.ts:50 (fieldsOf)",
+   "severity": "medium",
+   "scenario": "Declare `const settings = meta({ title: 'Button' }); settings.tags = ['gallery']; settings.isolate = 'needs its own frame'; export default settings;`. The exported meta has both fields and the native loader uses its isolation reason. The index passes the meta as data and skips its assignments, so the story list omits both the gallery tag and the isolation reason.",
+   "size": "function",
+   "cause": "exported meta treated as copied data",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An earlier batch can resolve later stories against an outdated helper",
+   "where": "packages/forge/src/vite/storyIndex.ts:133 (settle)",
+   "severity": "medium",
+   "scenario": "Two stories use one helper. Edit the helper twice while the first update is settling the stories. The later update can re-index both stories, then the earlier batch can reach its second story for the first time and take a new per-story decision number while reusing the earlier helper parse from createWrapperResolver. That second story can commit the old metadata even though the first story keeps the new metadata. The latest-started decision guard accepts this result because that individual decision started last.",
+   "size": "design",
+   "cause": "batch parse cache outlives dependency edits",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The story name is lost when a literal fallback can never be selected",
+   "where": "packages/forge/src/vite/specReader.ts:88 (valueFields)",
+   "severity": "low",
+   "scenario": "A CSF file declares `const primary = { name: 'Keyboard navigation', render: () => null };` and exports `const Demo = primary || { name: 'Fallback', render: () => null };`. The first object always wins. The index compares both names and discards them, while the loader uses 'Keyboard navigation'.",
+   "size": "function",
+   "cause": "short-circuit operands treated as equally reachable",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "TypeDoc looks for a handle's members on its payload type",
+   "where": "packages/forge/src/vite/typedoc/collect.ts:138 (handleOf)",
+   "severity": "medium",
+   "scenario": "Use `type Handle<T> = { reset(): void; get(): T };` and `React.Ref<Handle<Payload>>`, with Payload a documented project interface. TypeDoc reaches Handle and then recursively accepts Payload as the handle before falling back to the alias. Forge loses TypeDoc's reset/get docs and can attach Payload's comments to same-named live handle members.",
+   "size": "function",
+   "cause": "generic alias arguments preferred to the alias's own shape",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A longer foreign TypeDoc source suffix can hide the matching package's docs",
+   "where": "packages/forge/src/vite/typedoc/index.ts:107 (exportIn)",
+   "severity": "medium",
+   "scenario": "TypeDoc documents @app/ui's Button as `src/Button.tsx` and @app/kit's Button as `ui/src/Button.tsx`, both relative to their package directories. Looking up `/repo/ui/src/Button.tsx` in package @app/ui gives @app/kit the longer suffix. The single-candidate check treats the extra path segment as crossing the package boundary and accepts the foreign page and comments.",
+   "size": "function",
+   "cause": "cross-package candidates ranked before validating source paths",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A restart can change which story a duplicate URL opens",
+   "where": "packages/forge/src/vite/storyIndex.ts:172 (update)",
+   "severity": "low",
+   "scenario": "Begin with `Z.stories.tsx` exporting Primary under title 'Button'. Add `A.stories.tsx` with the same title and export name. Neither is the title's primary file. The watcher appends A after Z, so the duplicate URL still opens Z. Restart with the same files and the glob scan sorts A before Z, so that URL now opens A.",
+   "size": "function",
+   "cause": "file precedence differs between initial scan and live updates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "CSF function annotations supplied by defineProperty do not reach the index",
+   "where": "packages/forge/src/vite/specReader.ts:75 (valueFields)",
+   "severity": "low",
+   "scenario": "A CSF 2 function story is exported through `Object.defineProperty(render, 'storyName', { value: 'With toolbar', enumerable: true })`. The runtime copies the new enumerable annotation, while static indexing reads only the original function and uses the export-derived label. The mutation should be read for a literal descriptor.",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "size": "function",
+   "cause": "descriptor-writing call classified as a metadata-free pass-through",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A mapped type indexed to one variant reads the outer map's docs",
+   "where": "packages/forge/src/vite/typedoc/collect.ts:171 (indexedParts)",
+   "severity": "medium",
+   "scenario": "A component takes `Identity['dialog']` where `type Identity = {[K in keyof Models]: Models[K]}` and `Models.dialog` is a documented props interface. The collector hands the entire mapped type back to collectMapped, which collects the members of Models instead of the members of the dialog props. The TypeDoc overlay loses the prop comments and can attach outer comments to any coincidentally matching row names.",
+   "size": "function",
+   "cause": "indexed access discards the key for mapped objects",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "keyof of a union alias drops all TypeDoc annotations for a Pick",
+   "where": "packages/forge/src/vite/typedoc/collect.ts:110 (keysOf)",
+   "severity": "low",
+   "scenario": "A component takes `Pick<Base, keyof (A | B)>` with both A and B declaring a common key that Base documents. TypeScript exposes the common key, but namesOf cannot read a union, so collect skips the whole Pick. The live row appears without the TypeDoc overlay for the common key.",
+   "size": "function",
+   "cause": "keyof traversal lacks union and intersection handling",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Wrapper exports destructured from a namespace import lose their Forge identity",
+   "where": "packages/forge/src/vite/trace.ts:83 (createTracer)",
+   "severity": "medium",
+   "scenario": "A helper imports `* as forge` from `@weasel-js/forge` and exports `const { meta, story } = forge`. A story file imports those functions by name. Tracing resolves them to the helper's own locals because it only consults aliases and direct imports, even though moduleInfo records the namespace picks. Forge fails to classify the file as native and can index ordinary object or function exports that its native loader never loads.",
+   "size": "function",
+   "cause": "declaration tracing ignores namespace member bindings",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A var alias is indexed using an initializer that ran after the copy",
+   "where": "packages/forge/src/vite/topLevel.ts:27 (bindingsOf)",
+   "severity": "low",
+   "scenario": "In a CSF module use `var spec = { name: 'First' }; var spec = { name: 'Second' }; var copy = spec; var spec = { name: 'Third' }; export { copy as Primary };` in JavaScript. The loader sees Second on Primary, but the binding map follows copy through the last initializer for spec and indexes Third.",
+   "size": "design",
+   "cause": "alias lookup ignores initializer evaluation time",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Namespace re-exports hide forge wrappers from the tracer",
+   "where": "packages/forge/src/vite/trace.ts:83 (declaring)",
+   "severity": "medium",
+   "scenario": "A barrel does `export * as forge from '@weasel-js/forge'`. A project helper imports `{ forge }` from that barrel and exports `const define = forge.meta`. A story that imports define and calls it for its default export executes forge's meta at runtime, but the tracer treats define as a local declaration because it follows bare aliases and named imports without following this namespace member pick. The index misses the title and can classify the native file as CSF.",
+   "size": "function",
+   "cause": "declaration tracing ignores picks through re-exported namespaces",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Frozen CSF parameters silently drop a literal isolation reason",
+   "where": "packages/forge/src/vite/storySpec.ts:30 (forgeIsolateOf)",
+   "severity": "medium",
+   "scenario": "A CSF story sets `parameters: { forge: Object.freeze({ isolate: 'Global styles' }) }`. The loader reads the reason from the frozen plain object. The index's nested object lookup rejects the freeze call and leaves the story unisolated in the shell.",
+   "size": "function",
+   "cause": "nested parameter reading does not follow identity-preserving object calls",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A conditional with a literal test can make a valid isolated story disappear from the index",
+   "where": "packages/forge/src/vite/specReader.ts:84 (valueFields)",
+   "severity": "low",
+   "scenario": "Set `const useSandbox = true` and export `story(useSandbox ? { render, isolate: 'Needs a separate document' } : { render })`. Runtime always selects the first object. The reader combines both branches even with a literal test, marks isolate computed and rejects the story file.",
+   "size": "function",
+   "cause": "conditional reader ignores a statically known test",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1356,7 +2133,8 @@
     "at": "2026-11-26T10:55:12.666Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2516
  },
  "lines": 1033,
  "firstArea": "forge.vite.part2_2",
@@ -1380,5 +2158,23 @@
    "changed": true
   }
  ],
- "reviewAt": "f2a51e56010aae56429a64d3ca136643fadfcec0"
+ "reviewAt": "776bb731756a112a48dc69455a01fea74c137b36",
+ "fixMoves": [
+  {
+   "run": 677,
+   "after": 5,
+   "from": "f2a51e56010aae56429a64d3ca136643fadfcec0",
+   "to": "082915869c48077acfd8f6fc59c238be8f0f3124",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "082915869c48077acfd8f6fc59c238be8f0f3124",
+   "to": "776bb731756a112a48dc69455a01fea74c137b36",
+   "kept": 0.813,
+   "gained": 4
+  }
+ ]
 }
