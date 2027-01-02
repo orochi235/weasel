@@ -1323,6 +1323,7 @@
     "PressScope": "type",
     "PressTargetTree": "type",
     "PressureToWidthOptions": "type",
+    "PreviewData": "type",
     "PreviewNode": "type",
     "PreviewParamsOf": "type",
     "PreviewPathsDep": "type",
