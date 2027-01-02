@@ -10,12 +10,14 @@
   "packages/ui/src/components/Along/runSlots.ts",
   "packages/ui/src/components/Along/runText.module.css",
   "packages/ui/src/components/Along/runText.ts",
+  "packages/ui/src/components/Along/runTextLines.ts",
+  "packages/ui/src/components/Along/runTextMask.ts",
+  "packages/ui/src/components/Along/runTextSelection.ts",
   "packages/ui/src/components/Along/useBoxShape.ts",
   "packages/ui/src/components/Along/useItemLengths.ts",
   "packages/ui/src/components/Along/useRowRun.ts",
   "packages/ui/src/components/Along/useRunRow.tsx",
-  "packages/ui/src/components/Along/useRunScroll.ts",
-  "packages/ui/src/components/Along/watchRunStyle.ts"
+  "packages/ui/src/components/Along/useRunScroll.ts"
  ],
  "occasions": [
   {
@@ -139,6 +141,66 @@
    "at": "2026-12-22T20:46:29.359Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5430933,
+   "minutes": 3.1288333333333336,
+   "at": "2026-12-27T17:40:43.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5936856,
+   "minutes": 3.3459,
+   "at": "2026-12-27T17:44:11.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 20
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4659576000000001,
+   "minutes": 3.0445,
+   "at": "2026-12-27T17:47:23.952Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5179792000000001,
+   "minutes": 2.844866666666667,
+   "at": "2026-12-27T17:50:18.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.44995620000000003,
+   "minutes": 2.5686500000000003,
+   "at": "2026-12-27T17:52:59.505Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
   }
  ],
  "defects": [
@@ -1609,6 +1671,837 @@
      11
     ]
    }
+  },
+  {
+   "id": "D66",
+   "claim": "A curved label keeps an obsolete shadow after its state changes",
+   "where": "packages/ui/src/components/Along/runTextMask.ts:73 (maskShadow)",
+   "severity": "medium",
+   "scenario": "Curve a button label with a stylesheet shadow, then change its class to a state with a different shadow or none. The next draw sees its own inline mask and returns before reading the new cascade. The copy and any children receiving the saved shadow keep the initial value.",
+   "size": "function",
+   "cause": "the installed mask is mistaken for proof the underlying style stayed the same",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/runText.ts",
+    "packages/ui/src/components/Along/runText.module.css"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "A positioned label inside a clipping ancestor bypasses truncation",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:79 (clipOf)",
+   "severity": "medium",
+   "scenario": "Put a position-relative span containing a long label inside an unpositioned, fixed-width overflow-hidden wrapper in an Along item. The span is the copy's offset parent, so the wrapper's upward offset-parent walk cannot reach it. The layout pass gives the copy the full text and skips the wrapper's truncation.",
+   "size": "function",
+   "cause": "clipping coordinates require the clip box to descend from the copy's offset parent",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Unequal glyph widths produce wrong ellipsis cuts",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:133 (graphemesOf)",
+   "severity": "medium",
+   "scenario": "Truncate a proportional-font label with a narrow i next to a wide W. The estimated half-width of the i is half their center separation, which is a quarter of the sum of the two advances. If the edge falls between the true and estimated bounds, the copy can drop an i that fits or keep a W that does not. A single grapheme is treated as zero-width regardless of its measured box.",
+   "size": "function",
+   "cause": "neighboring center distance substitutes for glyph extent",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Clipping the inline start leaves the clipped prefix in the curved copy",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:150 (truncated)",
+   "severity": "medium",
+   "scenario": "Scroll an LTR clipping wrapper horizontally so the first letters are left of the visible window and the last letters fit. The copy keeps the full text and reconstructs its center from both ends of the original text. When the curve carries the prefix away from the clipping edge, characters outside the visible source substring can reappear.",
+   "size": "function",
+   "cause": "reconstruction checks both edges but retains a prefix using only the inline end",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Tightly spaced wrapped lines are drawn as one line",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:39 (linesIn)",
+   "severity": "low",
+   "scenario": "Give a two-line 16px label a fixed width and 8px line-height. The centers of the two rows differ by 8px, which does not exceed the threshold. The copy draws a single string using the combined rectangle instead of two curved baselines.",
+   "size": "function",
+   "cause": "a fixed fraction of font size stands in for line separation",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Disjoint text selections color the unselected characters between them",
+   "where": "packages/ui/src/components/Along/runTextSelection.ts:20 (selectedIn)",
+   "severity": "low",
+   "scenario": "In Firefox create separate selection ranges for the first and last words of the same text node, with an author selection color. The minimum start and maximum end are passed as one interval, so the middle word takes the selection color too.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.ts"
+   ],
+   "size": "design",
+   "cause": "selection ranges collapsed to an envelope",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Curved text draws across pen lifts",
+   "where": "packages/ui/src/components/Along/runText.ts:349 (lay)",
+   "severity": "medium",
+   "scenario": "Lay a labeled Along item near the end of the first stroke of a shape made from two disconnected SVG subpaths. If the copy's sampled span crosses the pen lift, the generated text path has a line across the empty space. That false segment contributes to the SVG midpoint, moving text toward or into the gap. The baseline projection can also choose its foot on that false segment.",
+   "size": "design",
+   "cause": "samples and baseline projections treat disconnected stations as adjacent",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/runBend.ts"
+   ]
+  },
+  {
+   "id": "D73",
+   "claim": "Tab rules join disconnected strokes of sliced shapes",
+   "where": "packages/ui/src/components/Along/runBend.ts:37 (runStretchD)",
+   "severity": "medium",
+   "scenario": "Pass an Along tab list a trackSlice of a multi-stroke path retaining a pen lift between two collinear strokes. The resulting shape still has lifts, but lacks the raw path field. The rule samples straight across the jump and draws a bridge between the strokes.",
+   "size": "function",
+   "cause": "pen lifts are read from the raw path instead of the track shape",
+   "confidence": "sure",
+   "recurs": "D64",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Closed rows disagree with the available-space calculation",
+   "where": "packages/ui/src/components/Along/useRunRow.tsx:89 (useRunRow)",
+   "severity": "medium",
+   "scenario": "Put 104px of items on a 100px ring with gap 10 and the default overflow behavior. runRoom gives 90px of room, but the scroll switch uses the open-run slack and considers 104px to fit. Placement then extends past the seam tangent, putting the ends over each other without a way to scroll.",
+   "size": "design",
+   "cause": "scroll eligibility and extent ignore closed-run seam space",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/useRunScroll.ts"
+   ]
+  },
+  {
+   "id": "D75",
+   "claim": "A non-scrolling nested row blocks its outer row's drag",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:202 (scrollDrag)",
+   "severity": "medium",
+   "scenario": "Embed a short Along segmented control that fits inside an item of a scrolling Along bar. Starting a drag on a segment cannot scroll the inner row, but the outer row declines because the segment's nearest run row has the unconditional row marker. A wheel over that same segment can still scroll the outer row.",
+   "size": "function",
+   "cause": "any nested run marker is treated as a scroll owner",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Finishing a scroll drag can swallow another finger's tap",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:236 (scrollDrag)",
+   "severity": "medium",
+   "scenario": "With one finger scrolling an Along row, press an unrelated button using a second finger. Release the drag, then release the second finger before the drag's click arrives or when the drag produces no click. The document-wide next-click listener can swallow the button's tap because it accepts any pointer.",
+   "size": "line",
+   "cause": "release-click suppression omits the drag pointer ID",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Removing an inline text shadow resurrects the previous shadow",
+   "where": "packages/ui/src/components/Along/runTextMask.ts:77 (maskShadow)",
+   "severity": "medium",
+   "scenario": "Render a curved label with an inline textShadow, then rerender it with that style property omitted and no stylesheet shadow. React clears the inline property. The next draw reads none and calls unshadow, which writes back the original inline value. A subsequent draw can mask that resurrected value again, and teardown can leave it inline.",
+   "size": "function",
+   "cause": "consumer removal is treated as a request to restore an older value",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A stylesheet-only text alignment change leaves the curved label in its old position",
+   "where": "packages/ui/src/components/Along/runText.ts:311 (sheetFor)",
+   "severity": "medium",
+   "scenario": "Switch a fixed-size label from left to right alignment through a media query or stylesheet edit while its box and font stay the same. The source text moves inside the box. No DOM mutation or resize is reported on the watched elements and text-align is absent from the transition probe, so the masked label's visible copy stays at its old position.",
+   "size": "line",
+   "cause": "style probe omits alignment",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Iframe labels skip overflow and ellipsis measurement",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:78 (clipOf)",
+   "severity": "medium",
+   "scenario": "Render an Along button with an ellipsized label into a same-origin iframe using a React portal. The overflow box is an HTMLElement from the iframe's window. The outer window's instanceof test fails, leaving the curved copy with full text despite the clip. The frame mapping and copy stylesheet already handle this document arrangement.",
+   "size": "line",
+   "cause": "overflow detection uses the ambient window's element constructor",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A bent label can shift along a curve whose curvature changes across it",
+   "where": "packages/ui/src/components/Along/runText.ts:344 (lay)",
+   "severity": "medium",
+   "scenario": "Place a label above an elliptical run where the ellipse tightens to one side of the label. The sampled window reaches the same run distance before and after the intended baseline center. The shifted path changes length more on the tighter side, so SVG's 50% start offset puts the label center somewhere other than the projected baseline center.",
+   "size": "function",
+   "cause": "equal run distances are assumed to produce equal offset-path lengths",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Border-only thickness changes leave the tab rule at its old offset",
+   "where": "packages/ui/src/components/Along/runSlots.ts:146 (useRunSlotHost)",
+   "severity": "medium",
+   "scenario": "Change the block border width on an Along tab with a fixed content box through a stylesheet state change, preserving its width. The thickness measurement uses offsetHeight but the thickness observer defaults to content-box. The width observer can notice the border-box resize, but its measured width is unchanged and it bails. Without a host commit the rule and active marker use the old thickness.",
+   "size": "line",
+   "cause": "height is measured at the border box and observed at the content box",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Replacing the frame ref leaves text mapped through the old frame",
+   "where": "packages/ui/src/components/Along/runText.ts:67 (useRunText)",
+   "severity": "medium",
+   "scenario": "Rerender a caller of useRunText with a different frame ref object, for example when switching to a transformed SVG band. The draw callback was created on the first render and retains the first frame ref or the initial undefined value. It continues mapping text coordinates through the old frame or through the root.",
+   "size": "function",
+   "cause": "a persistent callback captures the initial frame ref",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A slot host keeps publishing departed slots after its root is removed",
+   "where": "packages/ui/src/components/Along/runSlots.ts:183 (seenUnder)",
+   "severity": "low",
+   "scenario": "Keep the host hook and channel mounted while conditionally removing its row DOM. The host still reports its old keys and thickness and still publishes the old places. The layout effect returns the prior observation when the root is null, and publication clears only on channel replacement or hook unmount.",
+   "size": "function",
+   "cause": "an absent root preserves the preceding observation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "The inside marker is computed from an undrawn part of the track for fully hidden items.",
+   "where": "packages/ui/src/components/Along/runSlots.ts:166 (useRunSlotHost)",
+   "severity": "low",
+   "scenario": "Scroll a tab fully beyond the end of an arc where the continuation crosses a point that turns text upright. Its placement is held at the endpoint, but insideOf evaluates the continuation at the unwrapped center and can mark the opposite side. The published side should describe the held placement.",
+   "fix": [
+    "packages/ui/src/components/Along/runBend.ts"
+   ],
+   "size": "function",
+   "cause": "hold placement and bend sample use different stations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Labels can stay straight after an ancestor's opening animation finishes.",
+   "where": "packages/ui/src/components/Along/runText.ts:82 (useRunText)",
+   "severity": "medium",
+   "scenario": "Mount a row with an explicit shape inside a panel initially transformed with scale(0). The singular screen matrix prevents the initial copies. After initial measurements have settled, animate the ancestor to scale(1). The transform changes neither the observed layout dimensions nor attributes in the row, and the style probes do not exist yet. The labels can remain straight until an unrelated redraw.",
+   "size": "function",
+   "cause": "redraw observers depend on existing copies or subtree mutations",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "The run bend detector reports a curve across a pen lift between separate strokes.",
+   "where": "packages/ui/src/components/Along/runBend.ts:15 (bendAt)",
+   "severity": "medium",
+   "scenario": "Lay tabs along a path made of two straight horizontal strokes at different heights, such as M0 0 H50 M100 40 H150. A sample straddling the lift compares its midpoint to a chord spanning the gap and reports a bend. The tab rule briefly switches sides beside the lift even though both strokes are straight.",
+   "size": "function",
+   "cause": "curvature samples span disjoint strokes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A direction resolved from dir=auto goes stale when the text changes.",
+   "where": "packages/ui/src/components/Along/useRowRun.ts:39 (dirChangesIn)",
+   "severity": "low",
+   "scenario": "Give an ancestor dir=\"auto\" and let an independently rendered sibling change its first strong text from English to Arabic. The browser changes the inherited computed direction without a dir or style attribute mutation or a commit of the row itself. The row retains its previous reading order.",
+   "size": "function",
+   "cause": "automatic direction can change through text mutations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Dragging across a self-crossing path can jump to a different lap of the path.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:306 (positionAt)",
+   "severity": "medium",
+   "scenario": "Scroll an overflowing row laid on an open figure-eight path. Drag along one arm through the crossing, moving the pointer a few pixels toward the other arm. The bounded nearest foot can jump to the distant station on that arm and the drag converts the whole station difference into scroll travel. The read should stay near the previous station through the crossing.",
+   "size": "design",
+   "cause": "interior projection ignores the previous station",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Truncation can ignore an outer clipping box.",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:84 (clipOf)",
+   "severity": "medium",
+   "scenario": "Put a 100px overflow-hidden label inside a 60px clipping wrapper in a curved item. The first clipping box ends the search, so the drawn line is fitted for 100px even though the original is visible through only 60px. The copy can be centered on the wrong text or get clipped after bending.",
+   "size": "function",
+   "cause": "nearest clipping box treated as the entire visible interval",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "CSS letter spacing is dropped when reserving space for the ellipsis.",
+   "where": "packages/ui/src/components/Along/runText.ts:196 (shownLines)",
+   "severity": "low",
+   "scenario": "Use a narrow ellipsized badge with positive letter spacing. The grapheme positions include letter spacing and the SVG ellipsis inherits it, but the ellipsis allowance measures bare canvas text. Near a truncation threshold the copy can reserve too little room and keep too much text.",
+   "size": "function",
+   "cause": "ellipsis measured with different text metrics",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "An explicit inline text fill defeats the fallback mask, leaving the straight label visible.",
+   "where": "packages/ui/src/components/Along/runText.module.css:31 (fallback fill mask)",
+   "severity": "medium",
+   "scenario": "On a browser without Custom Highlight, give a bent label an inline WebkitTextFillColor distinct from its color. Inline fill beats the fallback attribute selector so the straight ink remains, and sourceFill returns currentColor for the copy even though the source uses the explicit fill.",
+   "fix": [
+    "packages/ui/src/components/Along/runTextMask.ts"
+   ],
+   "size": "design",
+   "cause": "fallback neither saves nor overrides inline fill",
+   "confidence": "sure",
+   "recurs": "D65",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Vertical labels are laid out as horizontal lines.",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:39 (linesIn)",
+   "severity": "medium",
+   "scenario": "Place a Japanese label with writing-mode:vertical-rl and a fixed height that wraps it into multiple columns. The splitter treats differences in y within one column as line breaks instead of detecting columns on x. Those fragments then get baseline and path placement computed along the horizontal axis.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.ts"
+   ],
+   "size": "design",
+   "cause": "hard-coded horizontal inline and block axes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A nested text mask overrides inherited selection colors.",
+   "where": "packages/ui/src/components/Along/runText.module.css:16 (child selection rule)",
+   "severity": "medium",
+   "scenario": "Set an inherited red text selection color on an ancestor of a curved label such as `Save <strong>as</strong>`. The outer element's own text bends and its marker gives the strong element an explicit currentColor selection fill. When selectionFill removes the strong element's marker it still reads the outer marker's child rule, so the nested copy loses the red selection color.",
+   "fix": [
+    "packages/ui/src/components/Along/runTextSelection.ts"
+   ],
+   "size": "function",
+   "cause": "descendant reset replaces the author highlight inheritance",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A CSS direction change can leave a row laid out in its old order.",
+   "where": "packages/ui/src/components/Along/useRowRun.ts:20 (useInlineDirection)",
+   "severity": "low",
+   "scenario": "Set a curved tab list's CSS direction through a media query, then resize the viewport across the breakpoint with the tab list's own frame size fixed. Direction changes in computed style without a React commit or attribute mutation, so the run keeps its old reading order.",
+   "size": "function",
+   "cause": "direction invalidation listens to DOM attributes and commits only",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Mixed-direction labels truncate the wrong graphemes",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:150 (truncated)",
+   "severity": "medium",
+   "scenario": "A right-to-left toolbar contains an ellipsized Latin name such as “Illustrator” inside a label that inherits RTL. The Latin graphemes lie left-to-right, so clipping at the left keeps their visual right side. The loop tests the leftmost logical grapheme first and stops as soon as that one fails, discarding visible graphemes that follow it.",
+   "size": "function",
+   "cause": "logical prefix assumed to be the visual prefix",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A focused item can disappear when the track shrinks",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:102 (useRunScroll)",
+   "severity": "medium",
+   "scenario": "Focus the last tab on a curved tab row while the row fits, then shrink the track by resizing the container. The tab can become fully clipped at the end while still focused. The range effect only clamps the old offset, and the focus handler does not run again because the same tab retains focus.",
+   "size": "function",
+   "cause": "reveal only responds to focus changes or explicit calls",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "The tab rule cuts across authored corners",
+   "where": "packages/ui/src/components/Along/runBend.ts:69 (sampleStretch)",
+   "severity": "low",
+   "scenario": "A tab rule follows a polygonal path with a sharp vertex between two of the roughly 4 px samples. The polyline draws a diagonal across the vertex instead of visiting it. If the two arms of an acute vertex occupy that sample interval, the diagonal can omit the tip entirely. TrackShape exposes corner stations for samplers to visit.",
+   "size": "function",
+   "cause": "uniform sampling skips corner stations",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "An explicitly unshadowed child can inherit its parent's shadow in the curved copy",
+   "where": "packages/ui/src/components/Along/runTextMask.ts:76 (maskShadow)",
+   "severity": "medium",
+   "scenario": "A shadowed label has its own text and a nested span that sets text-shadow to none. The child source computes none, so it gets no shadow variable of its own. Its copy span inherits the outer label's shadow variable, which the mask stylesheet applies to it. The child text acquires a shadow despite the explicit reset.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.module.css"
+   ],
+   "size": "function",
+   "cause": "shadow inheritance crosses an explicit reset",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Ordinary overflow clipping drops text that fits in the padding",
+   "where": "packages/ui/src/components/Along/runTextLines.ts:83 (clipOf)",
+   "severity": "medium",
+   "scenario": "A nowrap label with overflow hidden and no ellipsis has 20 px of right padding. Its text extends 10 px beyond the content box, so the straight text is still visible within the padding box. The copy clips to the content edge and drops visible characters.",
+   "size": "function",
+   "cause": "clipping uses the ellipsis boundary for all overflow",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "Ellipsis is applied separately to each text node sharing a line",
+   "where": "packages/ui/src/components/Along/runText.ts:192 (shownLines)",
+   "severity": "medium",
+   "scenario": "A fixed-width nowrap label with overflow hidden and text-overflow ellipsis contains `Read <strong>more about this</strong><em> today</em>`. The browser budgets one ellipsis for the line. The run clones each text node independently, so an overflowing suffix can draw its own ellipsis even when the preceding node already used the line's ellipsis or when the suffix starts outside the clip.",
+   "fix": [
+    "packages/ui/src/components/Along/runTextLines.ts"
+   ],
+   "size": "design",
+   "cause": "per-node truncation of a shared line",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A drag resumes with a jump if its frame was flat at press time",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:253 (createTravelReader)",
+   "severity": "low",
+   "scenario": "A transformed row's frame is singular at press time and becomes invertible as an animation continues. If the pointer is stationary at a point that maps to 60 px along the recovered run, its first mapped move reports 60 px of travel against the fabricated zero baseline and can scroll immediately. A recovered mapping needs a real pointer baseline.",
+   "size": "function",
+   "cause": "failed press projection is treated as position zero",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "The fallback mask drops an explicit text fill",
+   "where": "packages/ui/src/components/Along/runTextMask.ts:100 (sourceFill)",
+   "severity": "low",
+   "scenario": "In a browser without custom highlights, a curved label has black color and blue -webkit-text-fill-color. The fill mask branch always gives its copy currentColor, so the displayed label is black instead of blue.",
+   "size": "function",
+   "cause": "fallback reads the fill only after masking it",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1633,7 +2526,7 @@
  },
  "lines": 1361,
  "firstArea": "ui.components.Along_2",
- "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+ "reviewAt": "677325f772da6e1bccd9ad308d2b9e3bae0a64b3",
  "fixMoves": [
   {
    "run": 417,
@@ -1647,6 +2540,13 @@
    "after": 11,
    "from": "2833ac1ce9c310d110d96146814f878762031446",
    "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "changed": true
+  },
+  {
+   "run": 1721,
+   "after": 11,
+   "from": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "to": "677325f772da6e1bccd9ad308d2b9e3bae0a64b3",
    "changed": true
   }
  ],

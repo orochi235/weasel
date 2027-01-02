@@ -1,0 +1,558 @@
+{
+ "run": 2715,
+ "areas": [
+  {
+   "area": "ui.components.Along.textRuns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6c3a411eb76c4621628efa2bbf88445b361493a1",
+     "defects": [
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextMask.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts",
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/runTextMask.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextMask.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Multiple ellipses on one row (scour) | fixed 7ffdee3f81, ae9836fc8b. Clipped inline fragments now share one row budget. Grouping work grows with the number of clipped fragments and rows.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Ellipsis budget omits letter spacing (scour) | fixed 7ffdee3f81, 88ed4a9508, ae9836fc8b. Candidate ellipsis owners require an SVG text measurement.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Estimated glyph widths cut at the wrong edge (scour) | fixed 7ffdee3f81. Verified the single-glyph case with a temporary reproduction.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Clipped leading glyphs reappear (scour) | fixed 7ffdee3f81, c55cd9f88f. Scrolling schedules one redraw per frame.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Mixed-direction labels retain the wrong glyphs (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Stylesheet alignment changes leave stale label positions (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Curved labels drift from the baseline center (scour) | fixed 7ffdee3f81, 88ed4a9508. Path length is accumulated per sample, and short offset paths can require additional samples.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Tightly spaced wrapped rows merge (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Vertical labels bend horizontally (scour) | fixed 7ffdee3f81. The ruling for vertical and sideways labels is recorded in `docs/unruled.md`.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Inline fill defeats the fallback mask (scour) | fixed 7ffdee3f81. Refreshing a masked property can resolve styles before and after the mask is reapplied.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Curved copies retain outdated shadows (scour) | fixed 7ffdee3f81, 24d1769b55. Shadow refreshes carry the same style-resolution cost as fill refreshes.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Unshadowed children pick up a shadow (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Removing an inline shadow resurrects it (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] The fallback copy loses explicit fill (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Replacing the frame ref leaves stale coordinates (scour) | fixed 7ffdee3f81.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] An opening animation can leave labels straight (scour) | fixed 7ffdee3f81. A visible document retries the frame inverse once per animation frame while the row remains flattened.",
+       "sha": "7ffdee3f81"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2715-ui.components.Along.textRuns-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1357,
+       "total": 1357
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2309525,
+     "minutes": 16.275166666666667
+    },
+    {
+     "n": 2,
+     "on": "b5aaa2a834b6371d4036abc748a8142f5a1c9e29",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextLines.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Closed-row seam space (scour) | fixed 7ffdee3f81. End alignment covered by 6217fef733.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Focused item disappears after resize (scour) | fixed 7ffdee3f81. The reveal rule is recorded in `docs/unruled.md`.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Nested row blocks outer scrolling (scour) | fixed 7ffdee3f81",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Scroll release swallows another finger’s tap (scour) | fixed 7ffdee3f81",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Drag jumps when a flat frame recovers (scour) | fixed 7ffdee3f81",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Drag jumps branches at a crossing (scour) | fixed 7ffdee3f81. Resource cost grows with pointer travel.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Bend detection crosses a pen lift (scour) | fixed 7ffdee3f81. Sampling work grows with the run’s break count.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Sliced rules bridge disconnected strokes (scour) | fixed 7ffdee3f81. Sampling work grows with the run’s break count.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Tab rules cut across corners (scour) | fixed 7ffdee3f81. Sampling work grows with the run’s break count.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Text baseline projection crosses pen lifts (scour) | fixed 7ffdee3f81. Sampling work grows with the run’s break count.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Hidden slot reports the wrong inside edge (scour) | fixed 7ffdee3f81",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Iframe labels skip clipping (scour) | fixed 7ffdee3f81. Clipping measurement work grows with ancestor depth.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Positioned labels bypass ancestor clipping (scour) | fixed 7ffdee3f81. Clipping measurement work grows with ancestor depth.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Ordinary overflow clips at the content edge (scour) | fixed 7ffdee3f81. Clipping measurement work grows with ancestor depth.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Outer overflow boxes are ignored (scour) | fixed 7ffdee3f81. Clipping measurement work grows with ancestor depth.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Disjoint selections color the gap (scour) | fixed 7ffdee3f81",
+       "sha": "7ffdee3f81"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2715-ui.components.Along.textRuns-b2",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1357,
+       "total": 1357
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.6324391,
+     "minutes": 23.75625
+    },
+    {
+     "n": 3,
+     "on": "7d65f05767cef932603f44ab15c231fd1b6a99ab",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRowRun.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRowRun.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runSlots.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runTextSelection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Stale direction after a media query change (scour) — fixed `47b49a0b44`. The signal adds one generated box per mounted direction reader and a brief transition when direction flips.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Stale `dir=auto` after a sibling text edit (scour) — fixed `47b49a0b44`. Uses the same signal and resource cost as D94.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Detached slot host keeps publishing places (scour) — fixed `44c0fe7176`.",
+       "sha": "7ffdee3f81"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Nested masks lose inherited selection colors (scour) — fixed `d8d4e3740f`. Selection color reads walk masked ancestors and recompute highlight styles. Each source stores two CSS properties.",
+       "sha": "7ffdee3f81"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2715-ui.components.Along.textRuns-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1357,
+       "total": 1357
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 3.5977675000000002,
+     "minutes": 13.0555
+    }
+   ]
+  }
+ ],
+ "commit": "6c3a411eb76c4621628efa2bbf88445b361493a1",
+ "on": "main",
+ "started": "2027-01-02T02:58:14.558Z",
+ "queuedAt": "2027-01-02T07:51:55.235Z",
+ "finished": "2027-01-02T07:51:55.930Z"
+}
