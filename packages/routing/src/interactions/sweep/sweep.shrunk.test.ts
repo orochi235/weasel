@@ -84,7 +84,7 @@ it.each([
   expect(end.mock.calls).toEqual([['cancel']]);
 });
 
-it.each([true, false])('finalizes when an enter callback throws on release (control=%s)', (control) => {
+it.each([true, false])('cancels when an enter callback throws on release (control=%s)', (control) => {
   const end = vi.fn();
   const handle = sweepRun(() => ({
     enter({ key }) {
@@ -94,5 +94,5 @@ it.each([true, false])('finalizes when an enter callback throws on release (cont
   }), control);
   handle.move(1);
   expect(() => { handle.release(19); }).toThrow('release failed');
-  expect(end.mock.calls).toEqual([['commit']]);
+  expect(end.mock.calls).toEqual([['cancel']]);
 });
