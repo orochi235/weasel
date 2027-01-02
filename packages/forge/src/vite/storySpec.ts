@@ -1,3 +1,4 @@
+import { isUnbound } from './bindingHistory.ts';
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { regexFilter } from '../story/exportFilter.ts';
@@ -38,7 +39,7 @@ export function forgeIsolateOf(value: t.Node, bindings: Bindings, wrappers: Wrap
   if (!forge) {
     const value = expressionOf(held, bindings);
     const constructor = value?.type === 'NewExpression' && targetOf(value.callee, bindings).name;
-    return isLiteralValue(held, bindings) || (constructor && NON_PLAIN_CONSTRUCTORS.has(constructor)) ? { cleared: true } : {};
+    return isLiteralValue(held, bindings) || (constructor && isUnbound(bindings, constructor) && NON_PLAIN_CONSTRUCTORS.has(constructor)) ? { cleared: true } : {};
   }
   const isolate = prop(forge, 'isolate', bindings, wrappers);
   if (isolate === undefined) return {};

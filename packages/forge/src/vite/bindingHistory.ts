@@ -31,3 +31,13 @@ export function bindingAt(bindings: ReadonlyMap<string, t.Node>, name: string, u
   }
   return UNINITIALIZED;
 }
+
+const importedNames = new WeakMap<ReadonlyMap<string, t.Node>, ReadonlySet<string>>();
+
+export function recordImports(bindings: ReadonlyMap<string, t.Node>, names: ReadonlySet<string>): void {
+  if (names.size > 0) importedNames.set(bindings, names);
+}
+
+export function isUnbound(bindings: ReadonlyMap<string, t.Node>, name: string): boolean {
+  return !bindings.has(name) && !importedNames.get(bindings)?.has(name);
+}

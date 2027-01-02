@@ -1,4 +1,4 @@
-import { bindingAt } from './bindingHistory.ts';
+import { bindingAt, isUnbound } from './bindingHistory.ts';
 import { type ParserPlugin, parse } from '@babel/parser';
 import type * as t from '@babel/types';
 import { patternNames } from './topLevel.ts';
@@ -318,7 +318,7 @@ export function objectOf(
       return node;
     case 'CallExpression': {
       const name = targetOf(node.callee, bindings).name ?? '';
-      const identity = name.startsWith('Object.') && IDENTITY_OBJECT_METHODS.has(name.slice('Object.'.length));
+      const identity = name.startsWith('Object.') && isUnbound(bindings, 'Object') && IDENTITY_OBJECT_METHODS.has(name.slice('Object.'.length));
       return wrappers.has(name) || identity ? objectOf(node.arguments[0], bindings, wrappers, depth + 1) : null;
     }
     case 'Identifier':

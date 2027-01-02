@@ -1,4 +1,4 @@
-import { recordInitializer } from './bindingHistory.ts';
+import { recordImports, recordInitializer } from './bindingHistory.ts';
 import type * as t from '@babel/types';
 import { type Bindings, isTransparent, isUndefined, keyOf, objectOf, prop, targetOf, valueOf, type Wrappers } from './ast.ts';
 
@@ -12,8 +12,14 @@ export const DEFAULT_LOCAL = '*default*';
 export function bindingsOf(program: t.Program, wrappers: Wrappers = new Map()): Bindings {
   const bindings: Bindings = new Map();
   const destructured: t.VariableDeclarator[] = [];
+  const imports = new Set<string>();
   let reassigned: ReadonlySet<string> | undefined;
   for (const stmt of program.body) {
+    if (stmt.type === 'ImportDeclaration' && stmt.importKind !== 'type') {
+      for (const spec of stmt.specifiers) {
+        if (spec.type !== 'ImportSpecifier' || spec.importKind !== 'type') imports.add(spec.local.name);
+      }
+    }
     if (stmt.type === 'ExportDefaultDeclaration') {
       const decl = stmt.declaration;
       if ((decl.type === 'FunctionDeclaration' || decl.type === 'ClassDeclaration') && decl.id) bindings.set(decl.id.name, decl);
@@ -47,6 +53,7 @@ export function bindingsOf(program: t.Program, wrappers: Wrappers = new Map()): 
       if (!bindings.has(decl.id.name)) bindings.set(decl.id.name, decl);
     }
   }
+  recordImports(bindings, imports);
   for (const d of destructured) {
     const taken = [...takenOut(d.id, d.init ?? undefined, bindings, wrappers), ...membersTakenOut(d, bindings)];
     for (const [name, value] of taken) {
