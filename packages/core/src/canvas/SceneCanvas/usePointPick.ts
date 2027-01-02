@@ -85,9 +85,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
       const viewLayers = view?.layerIsPainted ?? layerIsPainted;
       const viewRanks = view?.layerRanks ?? layerRanks;
       const camera = cameraOf(asked);
-      // A view reads what it drew itself: this canvas's own, or one declared on it.
-      const inner = view?.viewId != null && viewRegistry?.get(view.viewId) ? view.viewId : null;
-      const rungs = inner !== null || (own && askedOwnView(view, own, viewRegistry)) ? lod?.(inner) : undefined;
+      const rungs = pickLod(view, own, viewRegistry, lod);
       // No `getPose`: the scene's painted poses are the adapter's world poses
       // (`useScenePickers.index.test.tsx`), and they let the index serve the walk.
       const src = scenePickSource<TData, TLayer, TPose>(scene, {
@@ -124,6 +122,14 @@ function reachableHits<TData, TLayer extends string, TPose>(
     const node = scene.get(asNodeId(id));
     return node !== undefined && passesPickGates(src, node as unknown as PickCandidate<TPose>);
   });
+}
+
+export function pickLod(
+  view: PickView | null | undefined, own: PickView | null,
+  registry: Pick<ViewRegistry, 'get'> | null, lod: UseScenePickersArgs<unknown, string, unknown>['lod'],
+) {
+  const inner = view?.viewId != null && registry?.get(view.viewId) ? view.viewId : null;
+  return inner !== null || (own && askedOwnView(view, own, registry)) ? lod?.(inner) : undefined;
 }
 
 /** Whether a pick asked with `view` is asked for the surface's own camera and gates, which

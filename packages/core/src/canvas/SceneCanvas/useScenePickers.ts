@@ -25,7 +25,7 @@ import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegistry';
 import { useChromeBoxes } from './useChromeBoxes';
 import { gateSnapshot } from '../sceneView/sceneLayerPaint';
-import { cameraOf, usePointPick } from './usePointPick';
+import { cameraOf, pickLod, usePointPick } from './usePointPick';
 
 /**
  * Default grab slop around a shape's outline, in screen pixels.
@@ -190,16 +190,19 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
 
   const between = useCallback((from: string, to: string, viewId?: string | null) => {
     const view = askedBy(viewId);
-    const asking = view ?? getViewRef.current?.() ?? null;
+    const own = getViewRef.current?.() ?? null;
+    const asking = view ?? own;
+    const rungs = pickLod(view, own, viewRegistry, lod);
     const camera = cameraOf(asking);
     const source = scenePickSource<TData, TLayer, TPose>(scene, {
       alphaOf: view?.alphaOf ?? alphaOf,
       layerIsPainted: view?.layerIsPainted ?? layerIsPainted,
       layerRanks: view?.layerRanks ?? layerRanks,
       ...(camera ? { camera } : {}),
+      ...(rungs ? { lod: rungs } : {}),
     });
     return centersAmong(() => source, d, asking ? meanScale(asking.scale) : undefined, isPointerInteractive)(from, to);
-  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy]);
+  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy, viewRegistry, lod]);
   const selectRange = useMemo<SelectRangeDep>(() => ({
     at: (level, viewId) => rangeAmong((from, to) => between(from, to, viewId), adapter, level),
   }), [between, adapter]);
