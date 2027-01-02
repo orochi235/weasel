@@ -169,8 +169,8 @@ function previewOf(p: Press, { pose, edges }: Carried, at: Vec2): RectPose {
 }
 
 /** Where releasing an end drag at `at` would draw its message's line, loop, and crosses. */
-function endPreview(p: Press, at: Vec2, opts: SequenceDrawOptions): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
-  const result = new Map<string, { pose: RectPose; data: DiagramSceneData }>();
+function endPreview(p: Press, at: Vec2, opts: SequenceDrawOptions): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData; base: DiagramSceneData }> {
+  const result = new Map<string, { pose: RectPose; data: DiagramSceneData; base: DiagramSceneData }>();
   if (p.scratch.part !== 'end') return result;
   const message = findStep(p.data.steps, p.scratch.id);
   const geometry = p.root.geometry.messages.find((m) => m.id === p.scratch.id);
@@ -189,6 +189,7 @@ function endPreview(p: Press, at: Vec2, opts: SequenceDrawOptions): ReadonlyMap<
     const prior = original[index]!.box;
     result.set(id, {
       pose: { ...pose, ...part.box, x: pose.x + part.box.x - prior.x, y: pose.y + part.box.y - prior.y },
+      base: data,
       data: { ...data, diagram: { ...data.diagram, mark: { ...data.diagram.mark, d: part.path } } },
     });
   }
@@ -235,7 +236,10 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
             const pose = endpoints?.get(id)?.pose ?? previewOf(p, part, at);
             return part.localize === undefined ? pose : part.localize(pose);
           },
-          previewData: (id) => open ? endpoints?.get(id)?.data : undefined,
+          previewData: (id) => {
+            const shape = open ? endpoints?.get(id) : undefined;
+            return shape && { base: shape.base, value: shape.data };
+          },
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || at === null) return;

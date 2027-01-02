@@ -3,7 +3,7 @@
  * dispatcher itself so `<Canvas>` stays dispatcher-agnostic.
  */
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { OngoingOverlay, ProposedNode } from '@weasel-js/routing';
+import type { OngoingOverlay, PreviewData, ProposedNode } from '@weasel-js/routing';
 
 /**
  * A source of in-flight preview state — an `OngoingHandle` from the
@@ -18,10 +18,8 @@ export interface GesturePreviewSource {
   /** Absent/null falls back to the node's effective pose, which is where a
    *  transform publishing to the scene's overrides puts it. */
   previewPose?(id: string): unknown;
-  /** Companion to `previewPose` for actions that mutate node data (anchor
-   *  edits on `data.path` nodes). Absent or `undefined` falls back to committed
-   *  data; `null` is a value, data the gesture leaves null. */
-  previewData?(id: string): unknown;
+  /** Per-id data and the base it was built from, as on an ongoing handle. */
+  previewData?(id: string): PreviewData | undefined;
   /** The nodes the gesture would add, which no id in the scene names. */
   previewAdds?(): Iterable<ProposedNode> | null;
   /** The nodes the gesture would delete, which the preview leaves out. */

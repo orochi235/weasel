@@ -31,7 +31,7 @@ describe('isEmptyOngoingHandle', () => {
     ['onWheel', { onWheel: () => true }],
     ['cursor', { cursor: () => 'ew-resize' }],
     ['subscribe', { subscribe: () => () => {} }],
-    ['previewData', { previewData: () => null }],
+    ['previewData', { previewData: () => ({ base: undefined, value: null }) }],
     ['previewRemoves', { previewRemoves: () => ['node'] }],
     ['previewOpaqueIds', { previewOpaqueIds: () => null }],
     ['kind', { kind: 'scrub' }],

@@ -60,7 +60,7 @@ describe('resolvePreviews', () => {
     const [entry] = resolvePreviews([{
       previewIds: () => ids,
       previewPose: () => AT(99),
-      previewData: () => ({ label: 'preview' }),
+      previewData: () => ({ base: undefined, value: { label: 'preview' } }),
     }], scene);
     expect(entry).toMatchObject({ pose: AT(99), data: { label: 'preview' } });
   });
@@ -69,7 +69,7 @@ describe('resolvePreviews', () => {
     const { scene, loose } = makeScene();
     const dataOnly: GesturePreviewSource = {
       previewIds: () => [loose],
-      previewData: () => ({ label: 'edited' }),
+      previewData: () => ({ base: undefined, value: { label: 'edited' } }),
     };
     const [entry] = resolvePreviews([dataOnly], scene);
     expect(entry?.data).toEqual({ label: 'edited' });
@@ -189,7 +189,7 @@ describe('resolvePreviews', () => {
   it('asks each source only about the ids it previews', () => {
     const { scene, kid, loose } = makeScene();
     // One handle answers the same pose whatever it is asked: it must not move the node another previews.
-    const constant: GesturePreviewSource = { previewIds: () => [loose], previewPose: () => AT(70), previewData: () => ({ label: 'held' }) };
+    const constant: GesturePreviewSource = { previewIds: () => [loose], previewPose: () => AT(70), previewData: () => ({ base: undefined, value: { label: 'held' } }) };
     const roots = resolvePreviews([constant, source({ [kid]: AT(80) })], scene);
     const byLabel = new Map(flattenPreviews(roots).map((e) => [e.node.data.label, e]));
     expect(byLabel.get('loose')?.pose).toEqual(AT(70));

@@ -53,10 +53,10 @@ describe('editing a measurement', () => {
     const [id] = rig.ids();
     const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 0, y: 0 }, { affordance: onHit({ id: id!, part: 'start' }) });
     g.move({ x: 50, y: 0 });
-    expect(g.handle.previewData?.(id!)).toEqual(rig.scene.get(id as never)!.data);
+    expect(g.handle.previewData?.(id!)?.value).toEqual(rig.scene.get(id as never)!.data);
     expect(g.handle.previewPose?.(id!)).toEqual(rig.pose(id!));
     g.move({ x: 10, y: 5 });
-    expect((g.handle.previewData?.(id!) as { measure: { start: unknown } }).measure.start).toEqual({ x: 10, y: 5 });
+    expect((g.handle.previewData?.(id!)?.value as { measure: { start: unknown } }).measure.start).toEqual({ x: 10, y: 5 });
     g.end({ x: 50, y: 0 });
     expect(rig.ends(id!)).toEqual({ start: { x: 0, y: 0 }, end: { x: 50, y: 0 } });
   });
@@ -164,7 +164,7 @@ describe('editing a measurement', () => {
     g.move({ x: 110, y: 0 }, true);
     rig.scene.update(id as never, { data: { measure: { start: { x: 0, y: 10 }, end: { x: 100, y: 0 } } } });
     g.move({ x: 120, y: 2 }, true);
-    expect((g.handle.previewData?.(id!) as { measure: { end: { y: number } } }).measure.end.y).toBeCloseTo(10, 9);
+    expect((g.handle.previewData?.(id!)?.value as { measure: { end: { y: number } } }).measure.end.y).toBeCloseTo(10, 9);
     g.end({ x: 120, y: 2 }, 'commit', true);
     expect(rig.ends(id!)!.start).toEqual({ x: 0, y: 10 });
     expect(rig.ends(id!)!.end.y).toBeCloseTo(10, 9);

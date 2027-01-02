@@ -133,7 +133,7 @@ describe('useGirthTool', () => {
       peek: (h) => {
         expect(t.widths()).toBeUndefined();
         expect(h.previewIds?.()).toEqual([t.line]);
-        expect((h.previewData?.(t.line) as Data | undefined)?.stroke?.vertexWidths?.[1]).toBe(20);
+        expect((h.previewData?.(t.line)?.value as Data | undefined)?.stroke?.vertexWidths?.[1]).toBe(20);
       },
     });
   });
@@ -164,7 +164,7 @@ describe('useGirthTool', () => {
     t.drag([[100, 2], [100, 60]], {
       alt: true,
       peek: (h) => {
-        const node = { ...t.scene.get(t.line)!, data: h.previewData?.(t.line) as Data };
+        const node = { ...t.scene.get(t.line)!, data: h.previewData?.(t.line)?.value as Data };
         expect(defaultPaintBounds(node, node.pose, VIEW)!.height).toBeGreaterThan(before.height);
       },
     });

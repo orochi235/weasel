@@ -80,9 +80,9 @@ describe('plane', () => {
     });
     const handle = (createWarpDragAction('plane').invoker as OngoingInvoker).start(ctx(scene, from, drag(from)), { params: {} });
     handle.onMove?.(ctx(scene, to, drag(to)));
-    const data = handle.previewData!('a');
+    const data = handle.previewData!('a')?.value;
     handle.onMove?.(ctx(scene, to, drag(to)));
-    expect(handle.previewData!('a')).toBe(data);
+    expect(handle.previewData!('a')?.value).toBe(data);
   });
 
   /** A plane drag of the fresh warp's corner 2 from (100, 100), as a held handle. */

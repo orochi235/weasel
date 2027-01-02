@@ -40,7 +40,7 @@ describe('setStrokeAction', () => {
     const scene = makeScene({ a: { stroke: solidStroke('#000000ff', 2) } });
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { color: '#ff0000' } });
     const h = getInvoker().start(ctx, { params: { color: '#ff0000' } });
-    const preview = h.previewData?.('a' as unknown as NodeId);
+    const preview = h.previewData?.('a' as unknown as NodeId)?.value;
     expect(preview).toMatchObject({ stroke: { paint: { color: '#ff0000' }, width: 2 } });
   });
 
@@ -49,7 +49,7 @@ describe('setStrokeAction', () => {
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { color: '#ff0000' } });
     const h = getInvoker().start(ctx, { params: { color: '#ff0000' } });
     h.onMove?.({ ...ctx, params: { color: '#00ff00' } });
-    expect(h.previewData?.('a' as unknown as NodeId))
+    expect(h.previewData?.('a' as unknown as NodeId)?.value)
       .toMatchObject({ stroke: { paint: { color: '#00ff00' }, width: 2 } });
     expect(scene.update).not.toHaveBeenCalled();
   });
@@ -180,7 +180,7 @@ describe('setStrokeAction — non-solid paints', () => {
     const scene = makeScene({ a: { stroke: solidStroke('#000000ff', 2) } });
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { paint: GRADIENT } });
     const h = getInvoker().start(ctx);
-    expect(h.previewData!('a')).toMatchObject({ stroke: { paint: GRADIENT, width: 2 } });
+    expect(h.previewData!('a')?.value).toMatchObject({ stroke: { paint: GRADIENT, width: 2 } });
     expect(scene.update).not.toHaveBeenCalled();
   });
 
@@ -190,7 +190,7 @@ describe('setStrokeAction — non-solid paints', () => {
     const h = getInvoker().start(ctx);
     const moved = { ...GRADIENT, to: { x: 99, y: 0 } };
     h.onMove!({ ...ctx, params: { paint: moved } });
-    expect(h.previewData!('a')).toMatchObject({ stroke: { paint: moved, width: 2 } });
+    expect(h.previewData!('a')?.value).toMatchObject({ stroke: { paint: moved, width: 2 } });
     h.onEnd!(ctx, 'commit');
     expect(scene.updates[0].data).toMatchObject({ stroke: { paint: moved, width: 2 } });
   });

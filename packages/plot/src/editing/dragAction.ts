@@ -123,6 +123,7 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         // The marks only the proposed spec draws.
         let added: ProposedNode[] = [];
         // The root, shown with the proposal so the summary it paints when dense follows the drag.
+        let bases = new Map<string, unknown>();
         let rootShown: PlotSceneData | null = null;
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
@@ -134,6 +135,9 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
             next = p.propose(p.toPlot(moveCtx.world));
             ({ shown, dropped, added } = redrawnMarks(scene, p.rootId, p.redraw(next)));
             rootShown = p.previewRoot(next);
+            bases = new Map([[p.rootId, scene.get(p.rootId as NodeId)?.data]]);
+            for (const id of shown.keys()) bases.set(id, scene.get(id as NodeId)?.data);
+            for (const id of dropped.keys()) bases.set(id, scene.get(id as NodeId)?.data);
           },
           previewIds: () => {
             const specs = previewing();
@@ -142,8 +146,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
           previewData: (id) => {
             if (previewing() === null) return undefined;
-            if (id === p.rootId) return rootShown ?? undefined;
-            return shown.get(id)?.data ?? dropped.get(id);
+            const value = id === p.rootId ? rootShown ?? undefined : shown.get(id)?.data ?? dropped.get(id);
+            return value === undefined ? undefined : { base: bases.get(id), value };
           },
           previewAdds: () => (previewing() === null ? null : added),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {

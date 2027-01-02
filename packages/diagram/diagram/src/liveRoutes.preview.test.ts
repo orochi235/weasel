@@ -32,11 +32,12 @@ function fixture() {
       return bend === undefined ? null : box(bend.x, bend.y, 4, 4);
     },
   });
+  const base = s.get(edge)!.data;
   let reroute: Edge | null = null;
   const handles = new Set<OngoingHandle>();
   const preview: OngoingHandle = {
     previewIds: () => [edge],
-    previewData: (id) => (id === edge ? reroute : undefined),
+    previewData: (id) => (id === edge ? { base, value: reroute } : undefined),
   };
   const listeners = new Set<() => void>();
   const stop = publishPreviews(s, {

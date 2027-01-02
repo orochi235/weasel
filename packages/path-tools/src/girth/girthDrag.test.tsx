@@ -17,7 +17,7 @@ describe('a Girth drag on a stroke that changes under it', () => {
     const t = setup();
     t.drag([[100, 2], [100, 10]], { peek: (h) => {
       restyle(t, { paint: { color: '#f00' }, width: 6, vertexWidths: [12, NaN] });
-      expect((h.previewData?.(t.line) as { stroke: { width: number } }).stroke.width).toBe(6);
+      expect((h.previewData?.(t.line)?.value as { stroke: { width: number } }).stroke.width).toBe(6);
     } });
     expect(t.data().stroke).toEqual({ paint: { color: '#f00' }, width: 6, vertexWidths: [12, 20] });
 

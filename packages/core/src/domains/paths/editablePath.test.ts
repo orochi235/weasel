@@ -32,20 +32,20 @@ describe('liveEditablePath', () => {
     const moving: GesturePreviewSource = { previewIds: () => ['a'], previewPose: () => rect(200) };
     expect(coords(liveEditablePath('a', node, [moving], null))).toEqual([200, 0, 210, 0, 210, 10]);
 
-    const editing: GesturePreviewSource = { previewIds: () => ['a'], previewData: () => ({ path: tri(5) }) };
+    const editing: GesturePreviewSource = { previewIds: () => ['a'], previewData: () => ({ base: undefined, value: { path: tri(5) } }) };
     expect(coords(liveEditablePath('a', node, [editing], null))).toEqual([100, 0, 110, 0, 105, 10]);
   });
 
   it('takes the first previewed pose and the first previewed data, each on its own, as the drawn preview does', () => {
     const node = { pose: rect(0), data: { path: tri() } };
     const first: GesturePreviewSource = {
-      previewIds: () => ['a'], previewPose: () => rect(200), previewData: () => ({ path: tri(1) }),
+      previewIds: () => ['a'], previewPose: () => rect(200), previewData: () => ({ base: undefined, value: { path: tri(1) } }),
     };
     const second: GesturePreviewSource = {
-      previewIds: () => ['a'], previewPose: () => rect(900), previewData: () => ({ path: tri(2) }),
+      previewIds: () => ['a'], previewPose: () => rect(900), previewData: () => ({ base: undefined, value: { path: tri(2) } }),
     };
     expect(coords(liveEditablePath('a', node, [first, second], null))).toEqual([200, 0, 210, 0, 201, 10]);
-    const dataOnly: GesturePreviewSource = { previewIds: () => ['a'], previewData: () => ({ path: tri(3) }) };
+    const dataOnly: GesturePreviewSource = { previewIds: () => ['a'], previewData: () => ({ base: undefined, value: { path: tri(3) } }) };
     expect(coords(liveEditablePath('a', node, [dataOnly, second], null))).toEqual([900, 0, 910, 0, 903, 10]);
   });
 

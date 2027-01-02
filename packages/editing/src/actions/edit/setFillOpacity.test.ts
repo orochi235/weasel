@@ -38,7 +38,7 @@ describe('setFillOpacityAction', () => {
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { alpha01: 1 } });
     const h = getInvoker().start(ctx, { params: { alpha01: 1 } });
     h.onMove?.({ ...ctx, params: { alpha01: 0.25 } });
-    expect((h.previewData?.('a' as unknown as NodeId) as { fill: Fill }).fill)
+    expect((h.previewData?.('a' as unknown as NodeId)?.value as { fill: Fill }).fill)
       .toEqual({ paint: { color: '#aabbcc', opacity: 0.25 } });
   });
 

@@ -263,7 +263,7 @@ describe('transform by the measurement', () => {
     // An end drag in flight shows the horizontal measurement as a diagonal.
     const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 30, y: 0 }, { affordance: onHit({ id: id!, part: 'end' }) });
     g.move({ x: 30, y: 40 });
-    const data = g.handle.previewData?.(id!);
+    const data = g.handle.previewData?.(id!)?.value;
     const shown = { pose: g.handle.previewPose?.(id!), data: () => data };
     rig.scene.overrides.hold().show([[id as never, shown as never]]);
     expect(rig.enabled(MEASURE_ACTION_IDS.rotateBy).enabled).toBe(true);

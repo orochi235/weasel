@@ -207,9 +207,9 @@ export function measureDragAction(ms: Measurements): Action {
         let at = from;
         let landed = grabbed;
         // An end move the release would refuse previews the measurement as release leaves it.
-        const next = () => (end
-          ? endMovedMeasure(node(), end, landed, frameAt(landed)) ?? { data: node().data, pose: node().pose }
-          : translatedMeasure(node(), at.x - from.x, at.y - from.y, frameAt));
+        const next = (current = node()) => (end
+          ? endMovedMeasure(current, end, landed, frameAt(landed)) ?? current
+          : translatedMeasure(current, at.x - from.x, at.y - from.y, frameAt));
         const follow = (c: InvocationCtx) => {
           at = pointOf(c);
           const held = { x: grabbed.x + at.x - from.x, y: grabbed.y + at.y - from.y };
@@ -236,7 +236,11 @@ export function measureDragAction(ms: Measurements): Action {
           previewIds: shown,
           previewOpaqueIds: shown,
           previewPose: () => next()?.pose ?? null,
-          previewData: () => next()?.data,
+          previewData: () => {
+            const current = node();
+            const shape = next(current);
+            return shape ? { base: current.data, value: shape.data } : undefined;
+          },
         };
       },
     },

@@ -62,7 +62,7 @@ describe('createMoveLabelAction', () => {
     const { handle, ctxAt } = drag(scene, press);
     handle.onMove!(ctxAt(to));
     expect([...handle.previewIds!()!]).toEqual([LABEL]);
-    const previewed = (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label;
+    const previewed = (handle.previewData!(LABEL)?.value as { diagram: { label: DiagramLabel } }).diagram.label;
     const pose = handle.previewPose!(LABEL) as Rect;
     expect(centerOf(pose)).toEqual(labelCenter(pathOf(scene), previewed, size));
     handle.onEnd!(ctxAt(to), 'commit');
@@ -127,7 +127,7 @@ describe('createMoveLabelAction', () => {
     const { handle, ctxAt } = drag(scene, press);
     handle.onMove!(ctxAt(to));
     scene.setPose('b' as never, { x: 300, y: 200, width: 100, height: 40 });
-    const previewed = (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label;
+    const previewed = (handle.previewData!(LABEL)?.value as { diagram: { label: DiagramLabel } }).diagram.label;
     expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false, draggedFrom: LABEL_PLACEMENT });
     expect(centerOf(handle.previewPose!(LABEL) as Rect)).toEqual(labelCenter(pathOf(scene), previewed, size));
     handle.onEnd!(ctxAt(to), 'commit');
@@ -144,7 +144,7 @@ describe('createMoveLabelAction', () => {
       const at = centerOf(handle.previewPose!(LABEL) as Rect);
       expect(at.x).toBeCloseTo(center.x + d.x);
       expect(at.y).toBeCloseTo(center.y + d.y);
-      return (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label.offset!;
+      return (handle.previewData!(LABEL)?.value as { diagram: { label: DiagramLabel } }).diagram.label.offset!;
     };
     const above = followsPointer({ x: 5, y: -20 });
     const below = followsPointer({ x: 5, y: 40 });

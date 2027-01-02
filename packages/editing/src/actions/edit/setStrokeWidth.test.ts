@@ -44,7 +44,7 @@ describe('setStrokeWidthAction', () => {
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { width: 2 } });
     const h = getInvoker().start(ctx, { params: { width: 2 } });
     h.onMove?.({ ...ctx, params: { width: 5 } });
-    expect((h.previewData?.('a' as unknown as NodeId) as { stroke: Stroke }).stroke.width).toBe(5);
+    expect((h.previewData?.('a' as unknown as NodeId)?.value as { stroke: Stroke }).stroke.width).toBe(5);
     h.onEnd?.(ctx, 'commit');
     expect(strokeAfter(scene).width).toBe(5);
   });

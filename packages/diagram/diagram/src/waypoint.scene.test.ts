@@ -129,7 +129,7 @@ describe('waypointFollower', () => {
     const { scene } = twoShapes();
     drag(scene, ['A', 'B'], (handle) => {
       expect([...handle.previewIds!()!]).toContain('ab');
-      expect((handle.previewData!('ab') as { diagram: DiagramEdge }).diagram.waypoints).toEqual([{ x: 210, y: 105 }]);
+      expect((handle.previewData!('ab')?.value as { diagram: DiagramEdge }).diagram.waypoints).toEqual([{ x: 210, y: 105 }]);
     });
     expect(scene.get('A' as never)!.pose).toMatchObject({ x: 10, y: 5 });
     expect(waypoints(scene)).toEqual([{ x: 210, y: 105 }]);

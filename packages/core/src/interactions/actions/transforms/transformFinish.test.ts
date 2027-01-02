@@ -28,7 +28,7 @@ describe('createTransformPreview', () => {
     const frame = new Map<NodeId, unknown>([['kid' as NodeId, held]]);
     const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene(stored), () => frame);
     expect(preview.poses().get('kid' as NodeId)).toBe(held);
-    expect(preview.previewData('kid')).toEqual({ shown: true });
+    expect(preview.previewData('kid')?.value).toEqual({ shown: true });
   });
 
   it('pins a dragged node a follower restores to its stored pose there, as the commit leaves it', () => {
@@ -54,7 +54,7 @@ describe('createTransformPreview', () => {
     const preview = createTransformPreview({ transformFollowers: [first, second] } as never, scene(stored), () => frame);
     expect(preview.poses().get('kid' as NodeId)).toBe(laidOut);
     expect(preview.poses().has('free' as NodeId)).toBe(false);
-    expect(preview.previewData('kid')).toEqual({ later: true });
+    expect(preview.previewData('kid')?.value).toEqual({ later: true });
   });
 
   it('hands a node a follower adds to previewAdds alone, until the frame empties', () => {
@@ -80,11 +80,11 @@ describe('createTransformPreview', () => {
     const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
     const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
     expect(preview.poses().get('kid' as NodeId)).toBe(moved);
-    expect(preview.previewData('kid')).toEqual({ shown: true });
+    expect(preview.previewData('kid')?.value).toEqual({ shown: true });
     frame.clear();
     expect([...preview.poses().keys()]).toEqual([]);
     expect([...preview.previewIds()]).toEqual([]);
-    expect(preview.previewData('kid')).toBeUndefined();
+    expect(preview.previewData('kid')?.value).toBeUndefined();
     expect(preview.previewAdds()).toEqual([]);
   });
 
@@ -92,7 +92,7 @@ describe('createTransformPreview', () => {
     const follower: TransformFollower = { preview: () => [{ id: 'kid', data: null }], finish: (ops) => [...ops] };
     const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
     const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
-    expect(preview.previewData('kid')).toBeNull();
+    expect(preview.previewData('kid')?.value).toBeNull();
     expect(previewDataIn([preview], 'kid')).toBeNull();
   });
 
@@ -169,19 +169,19 @@ describe('createTransformPreview', () => {
     };
     let frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
     const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
-    expect(preview.previewData('kid')).toEqual({ shown: true });
+    expect(preview.previewData('kid')?.value).toEqual({ shown: true });
     fail = true;
     frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 10 }]]);
     let published: ReadonlyMap<NodeId, unknown> | undefined;
     expect(() => preview.publish((poses) => { published = poses; })).toThrow('follower');
     expect(published).toEqual(frame);
     expect([...preview.poses()]).toEqual([['a', { x: 10 }]]);
-    expect(preview.previewData('kid')).toBeUndefined();
+    expect(preview.previewData('kid')?.value).toBeUndefined();
     expect([...preview.previewIds()]).toEqual(['a']);
     expect(calls).toBe(2);
     fail = false;
     frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 11 }]]);
-    expect(preview.previewData('kid')).toEqual({ shown: true });
+    expect(preview.previewData('kid')?.value).toEqual({ shown: true });
   });
 });
 
@@ -204,7 +204,7 @@ it('previews the data a resize will commit with its anchored snapped pose', () =
   const pose = { ...ODD, width: 3.3 };
   const frame = new Map([[BOX, quantizedPreview(scene, BOX, pose, anchor)]]);
   const preview = createTransformPreview(undefined, scene, () => frame, anchor);
-  const data = preview.previewData(BOX);
+  const data = preview.previewData(BOX)?.value;
   scene.applyBatch([createSetPoseOp({ id: BOX, from: scene.get(BOX)!.pose, to: frame.get(BOX)!, anchor })], 'Size', {
     setPose: (id: string, next: RectPose) => scene.setPose(asNodeId(id), next, { anchor }),
   });

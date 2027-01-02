@@ -40,7 +40,7 @@ describe('setFillAction', () => {
     const scene = makeScene({ a: { fill: { paint: solid('#ffffffff') } } });
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { color: '#ff0000' } });
     const h = getInvoker().start(ctx, { params: { color: '#ff0000' } });
-    const preview = h.previewData?.('a' as unknown as NodeId);
+    const preview = h.previewData?.('a' as unknown as NodeId)?.value;
     expect(preview).toMatchObject({ fill: { paint: { color: '#ff0000' } } });
   });
 
@@ -48,7 +48,7 @@ describe('setFillAction', () => {
     const scene = makeScene({ a: { fill: { paint: solid('#ffffffff') } } });
     const ctx = makeCtx({ selectionIds: ['a'], scene });
     const h = getInvoker().start(ctx, { params: () => ({ color: '#ff0000' }) });
-    expect(h.previewData?.('a' as unknown as NodeId)).toMatchObject({ fill: { paint: { color: '#ff0000' } } });
+    expect(h.previewData?.('a' as unknown as NodeId)?.value).toMatchObject({ fill: { paint: { color: '#ff0000' } } });
   });
 
   it('onMove updates the preview color without touching scene', () => {
@@ -56,7 +56,7 @@ describe('setFillAction', () => {
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { color: '#ff0000' } });
     const h = getInvoker().start(ctx, { params: { color: '#ff0000' } });
     h.onMove?.({ ...ctx, params: { color: '#00ff00' } });
-    expect(h.previewData?.('a' as unknown as NodeId)).toMatchObject({ fill: { paint: { color: '#00ff00' } } });
+    expect(h.previewData?.('a' as unknown as NodeId)?.value).toMatchObject({ fill: { paint: { color: '#00ff00' } } });
     expect(scene.update).not.toHaveBeenCalled();
   });
 
@@ -76,7 +76,7 @@ describe('setFillAction', () => {
     const scene = makeScene({ a: { fill: { paint: solid('#11223344') } } });
     const ctx = makeCtx({ selectionIds: ['a'], scene });
     const h = getInvoker().start(ctx, undefined);
-    expect(h.previewData?.('a' as unknown as NodeId))
+    expect(h.previewData?.('a' as unknown as NodeId)?.value)
       .toMatchObject({ fill: { paint: solid(DEFAULT_FILL_COLOR) } });
   });
 
@@ -171,7 +171,7 @@ describe('setFillAction — non-solid paints', () => {
     const scene = makeScene({ a: { fill: { paint: solid('#ffffffff') } } });
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { paint: GRADIENT } });
     const h = getInvoker().start(ctx);
-    expect(h.previewData!('a')).toMatchObject({ fill: { paint: GRADIENT } });
+    expect(h.previewData!('a')?.value).toMatchObject({ fill: { paint: GRADIENT } });
     expect(scene.update).not.toHaveBeenCalled();
   });
 
@@ -181,7 +181,7 @@ describe('setFillAction — non-solid paints', () => {
     const h = getInvoker().start(ctx);
     const moved = { ...GRADIENT, to: { x: 99, y: 0 } };
     h.onMove!({ ...ctx, params: { paint: moved } });
-    expect(h.previewData!('a')).toMatchObject({ fill: { paint: moved } });
+    expect(h.previewData!('a')?.value).toMatchObject({ fill: { paint: moved } });
     h.onEnd!(ctx, 'commit');
     expect(scene.updates[0].data).toMatchObject({ fill: { paint: moved } });
   });

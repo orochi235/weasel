@@ -228,6 +228,12 @@ export interface ActionDeps extends Partial<DepSchema> {
 export type { OngoingOverlay, OverlayRole } from './overlay';
 export type { ProposedNode } from './proposedNode';
 
+/** Node data proposed by a gesture, and the data it used to build the proposal. */
+export interface PreviewData {
+  readonly base: unknown;
+  readonly value: unknown;
+}
+
 /** Handle returned from an `OngoingInvoker.start`. The dispatcher pumps
  *  `onMove` on subsequent input events of the same gesture and calls
  *  `onEnd` exactly once (with `'commit'` on natural completion or `'cancel'`
@@ -341,13 +347,10 @@ export interface OngoingHandle<P = Record<string, unknown>> {
   previewHidesSource?: boolean;
 
   /**
-   * Optional per-id preview *data*, for a gesture that mutates `node.data`
-   * (e.g. anchor-edit on nodes that store the polygon on `data.path`) rather
-   * than, or in addition to, the pose. `undefined` (or an absent method)
-   * is no answer, and falls back to the committed `node.data`; `null` is a
-   * value, data the gesture would leave null.
+   * Per-id data preview. Give the data used to build it as `base`, whether captured at the press or
+   * read live. Its changes are applied to the data currently shown. Return `undefined` for no proposal.
    */
-  previewData?(id: string): unknown;
+  previewData?(id: string): PreviewData | undefined;
 
   /**
    * The nodes this gesture would add, as it would add them: the part of a

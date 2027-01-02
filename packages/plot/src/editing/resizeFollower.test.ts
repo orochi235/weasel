@@ -75,7 +75,7 @@ it.each([
     const drag = invoker.start(ctx(0));
     drag.onMove!(ctx(-20));
     painted = previewOrder(scene, [
-      ...Array.from(drag.previewIds!() ?? [], (id) => ({ id, pose: drag.previewPose!(id), data: drag.previewData!(id) })),
+      ...Array.from(drag.previewIds!() ?? [], (id) => ({ id, pose: drag.previewPose!(id), data: drag.previewData!(id)?.value })),
       ...(drag.previewAdds!() ?? []),
     ]);
     drag.onEnd!(ctx(-20), 'commit');

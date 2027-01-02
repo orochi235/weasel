@@ -33,7 +33,7 @@ function mount() {
       start: (): OngoingHandle => ({
         onMove() {},
         previewIds: () => [id],
-        previewData: () => ({ label: 'live' }),
+        previewData: () => ({ base: { label: 'stored' }, value: { label: 'live' } }),
       }),
     },
   };

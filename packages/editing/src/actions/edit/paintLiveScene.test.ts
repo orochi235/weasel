@@ -40,7 +40,7 @@ describe('a paint gesture whose scene changes under it', () => {
     const { scene, data, start } = rig(family());
     const h = start(setFillAction, ['g', 'c'], { paint: BLUE.paint });
     scene.update(asNodeId('c'), { data: { fill: YELLOW } });
-    expect(h.previewData?.('c')).toEqual({ fill: BLUE });
+    expect(h.previewData?.('c')?.value).toEqual({ fill: BLUE });
     h.commit();
     expect([data('g').fill, data('c').fill]).toEqual([BLUE, BLUE]);
   });
@@ -50,13 +50,13 @@ describe('a paint gesture whose scene changes under it', () => {
     const h = start(setFillAction, ['a'], { paint: BLUE.paint });
     const stroke = solidStroke('#ff0000ff', 1);
     scene.update(asNodeId('a'), { data: { ...data('a'), stroke } });
-    expect(h.previewData?.('a')).toEqual({ fill: BLUE, stroke });
+    expect(h.previewData?.('a')?.value).toEqual({ fill: BLUE, stroke });
   });
 
   it('hands back one preview object until the scene or the paint changes', () => {
     const { start } = rig([['a', { fill: RED }]]);
     const h = start(setFillAction, ['a'], { paint: BLUE.paint });
-    expect(h.previewData?.('a')).toBe(h.previewData?.('a'));
+    expect(h.previewData?.('a')?.value).toBe(h.previewData?.('a')?.value);
   });
 
   it('leaves a node put in a target’s place alone, and writes the other targets', () => {

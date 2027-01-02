@@ -12,10 +12,10 @@
 
 import type { GesturePreviewSource } from '../../../canvas/frame/gestureBounds';
 import { previewRemovedWithParent } from '../../../canvas/previews/previewRemovals';
-import { previewDataAsShown } from '../../../canvas/previews/previewData';
+import { readGhostData } from '../../../canvas/previews/previewData';
 import { nodeAsShown } from '../../../core/scene/nodeState/nodeAsShown';
 import { previewedBy, previewLookupFor } from '../../../canvas/previews/previewLookup';
-import type { ProposedNode } from '@weasel-js/routing';
+import type { PreviewData, ProposedNode } from '@weasel-js/routing';
 import type { Node, NodeId, Scene } from '../../../core/scene/types';
 import { asNodeId } from '../../../core/scene/types';
 import { definesFrame, effectivePose } from '../../../core/scene/posing/effectivePose';
@@ -79,9 +79,15 @@ export function resolveShownPreviews<TData, TLayer extends string, TPose>(
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): PreviewNode<TData, TLayer, TPose>[] {
   return buildPreviews(sources, scene, {
-    data(source, id) {
-      const value = source.previewData?.(id);
-      return value === undefined ? undefined : previewDataAsShown(scene, source, asNodeId(id), value);
+    data(source) {
+      if (!source.previewData) return undefined;
+      const read = readGhostData(scene, source);
+      return (id) => {
+        const proposal = source.previewData?.(id);
+        if (!proposal) return undefined;
+        const value = read(asNodeId(id), proposal);
+        return Object.is(value, proposal.value) ? proposal : { base: proposal.base, value };
+      };
     },
     stored: (node) => nodeAsShown(scene.overrides, node).data,
   }, toPose);
@@ -91,7 +97,7 @@ function buildPreviews<TData, TLayer extends string, TPose>(
   sources: Iterable<GesturePreviewSource>,
   scene: Scene<TData, TLayer, TPose>,
   shownData?: {
-    data(source: GesturePreviewSource, id: string): unknown;
+    data(source: GesturePreviewSource): ((id: string) => PreviewData | undefined) | undefined;
     stored(node: Node<TData, TLayer, TPose>): TData;
   },
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
@@ -114,8 +120,9 @@ function buildPreviews<TData, TLayer extends string, TPose>(
     if (!previewing) continue;
     for (const id of previewing) if (!removed(id)) ids.add(id);
   }
+  const readers = shownData && new Map(list.map((source) => [source, shownData.data(source)]));
   if (ids.size === 0 && adds === null) return [];
-  const previewed = previewLookupFor(owners, shownData?.data);
+  const previewed = previewLookupFor(owners, readers && ((source, id) => readers.get(source)?.(id)));
 
   const opaque = new Set<string>();
   for (const source of list) {
@@ -149,7 +156,7 @@ function buildPreviews<TData, TLayer extends string, TPose>(
     const node = nodeOf(id);
     if (!node || removed(id)) return null;
     const added = adds?.get(id) !== undefined;
-    const data = added ? undefined : previewed.data(id) as TData | undefined;
+    const data = added ? undefined : previewed.data(id);
     const isOpaque = carriedOpaque || opaque.has(id);
     const carries = framed && (definesFrame(node) || riding);
 
@@ -167,7 +174,9 @@ function buildPreviews<TData, TLayer extends string, TPose>(
       pose: composeWorldPose(shown, id, composition.compose),
       localPose: shown.getPose(id),
       dependencyChildren: removedIds.size === 0 ? childrenOf : childrenOf.filter((child) => !removed(child)),
-      data: data !== undefined ? data : shownData && !added ? shownData.stored(node) : node.data,
+      data: data !== undefined
+        ? data.value as TData
+        : shownData && !added ? shownData.stored(node) : node.data,
       opaque: isOpaque,
       added,
       children,

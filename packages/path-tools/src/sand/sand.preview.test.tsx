@@ -77,7 +77,7 @@ describe('a sand frame previews the data its release commits', () => {
       params: { radiusPx: 60, tolerance: 0.5 },
     });
     const shownPose = h.previewPose!(id) as PolygonPath;
-    const shown = h.previewData!(id) as Data;
+    const shown = h.previewData!(id)?.value as Data;
     expect(pathToAnchors(shownPose).anchors[0]!.length).toBeLessThan(N);
     h.onEnd!(at(100, 20 * Math.sin(100 / 40)), 'commit');
     const committed = scene.get(id)!.data;
