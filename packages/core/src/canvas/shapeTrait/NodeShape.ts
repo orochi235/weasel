@@ -14,9 +14,9 @@
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
 import { boundsOfPath, boundsOfPaths, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
-import { deepEqual } from '@weasel-js/registry';
+import { createPart, deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
-import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
+import { createNodeMemoScope, nodeMemo, type NodeMemoScope } from 'core/scene/nodeState/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/derived/booleanOfChildren';
 import { noteOutsideRead } from 'core/scene/derived/outsideReads';
 import type { Node } from 'core/scene/types';
@@ -88,11 +88,18 @@ interface TrimmedPick { sil: Path; outline: TrimmedOutline }
 const STROKE_PICK_SLOT = 'shape:stroke-pick';
 interface StrokePick { sil: Path; stroke: Stroke; scale: DashScale; generation: number; region: Path }
 
-/** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
-const slotFor = (slot: string, shapes: NodeShapes): string => {
-  const serial = effectiveShapes(shapes).serial;
-  return serial === 0 ? slot : `${slot}#${serial}`;
-};
+const shapeMemoScopes = createPart((_shapes: NodeShapes) => new Map<string, NodeMemoScope>());
+
+function shapeMemoSlot(slot: string, registry: NodeShapes): string | NodeMemoScope {
+  if (registry === defaultNodeShapes) return slot;
+  const scopes = shapeMemoScopes(registry);
+  let scope = scopes.get(slot);
+  if (scope === undefined) {
+    scope = createNodeMemoScope();
+    scopes.set(slot, scope);
+  }
+  return scope;
+}
 
 /** The painter that will render `node` — first match in priority order in `shapes` — or
  *  undefined if none accepts it. */
@@ -109,7 +116,7 @@ export function findNodeShape<TData, TPose>(
     ? (rect ? PAINTER_SLOT_DERIVED : PAINTER_SLOT_DERIVED_NONRECT)
     : rect ? PAINTER_SLOT : claimsPathPose(node) ? PAINTER_SLOT_PATH : PAINTER_SLOT_NONRECT;
   // `kind` is what most painters' `matches` read, and an op can change it without replacing `data`.
-  const key = registry.serial === 0 ? slot : `${slot}#${registry.serial}`;
+  const key = shapeMemoSlot(slot, registry);
   return nodeMemo(node as { data?: unknown }, key, custom ? pose : undefined, () =>
     matchNodeShape(node, registry), node.kind);
 }
@@ -153,7 +160,7 @@ export function findShapeSilhouette<TData, TPose>(
   if (entry?.geometryGeneration || entry?.silhouetteKey) {
     const generation = entry.geometryGeneration?.() ?? 0;
     const key = entry.silhouetteKey?.(node, ctx) ?? 0;
-    const held = nodeMemo(node as { data?: unknown }, slotFor(VARYING_SILHOUETTE_SLOT, shapes), pose,
+    const held = nodeMemo(node as { data?: unknown }, shapeMemoSlot(VARYING_SILHOUETTE_SLOT, effectiveShapes(shapes)), pose,
       (): VaryingSilhouette => ({ generation, key, path: build() }), entry);
     if (held.generation !== generation || held.key !== key) {
       held.path = build();
@@ -161,7 +168,7 @@ export function findShapeSilhouette<TData, TPose>(
     }
     return held.path;
   }
-  return nodeMemo(node as { data?: unknown }, slotFor(SILHOUETTE_SLOT, shapes), pose, build, entry);
+  return nodeMemo(node as { data?: unknown }, shapeMemoSlot(SILHOUETTE_SLOT, effectiveShapes(shapes)), pose, build, entry);
 }
 
 /** The silhouette `node`'s painter returns, in the pose's local frame: what its stroke is drawn along. */
@@ -323,7 +330,7 @@ function trimmedOutlineOf<TData, TPose>(
   // see `findShapeSilhouette` for the derived path.
   if (derivedPath != null) return build();
   // `sil` is rebuilt when a varying painter's generation or key moves, so the outline follows it.
-  const held = nodeMemo(node as { data?: unknown }, slotFor(TRIM_PICK_SLOT, shapes), pose,
+  const held = nodeMemo(node as { data?: unknown }, shapeMemoSlot(TRIM_PICK_SLOT, effectiveShapes(shapes)), pose,
     (): TrimmedPick => ({ sil, outline: build() }), strokeTrimKey(trim));
   if (held.sil !== sil) { held.outline = build(); held.sil = sil; }
   return held.outline;
@@ -340,7 +347,7 @@ function strokeRegionIn<TData, TPose>(
   const build = () => dashedRegion(local, pose, stroke, scale);
   if (opts.derivedPath != null) return build();
   const generation = dashRegionGeneration();
-  const held = nodeMemo(node as { data?: unknown }, slotFor(STROKE_PICK_SLOT, shapes), pose,
+  const held = nodeMemo(node as { data?: unknown }, shapeMemoSlot(STROKE_PICK_SLOT, effectiveShapes(shapes)), pose,
     (): StrokePick => ({ sil, stroke, scale, generation, region: build() }), opts.inherited);
   if (held.sil !== sil || held.generation !== generation || !sameDashScale(held.scale, scale)
     || (held.stroke !== stroke && !deepEqual(held.stroke, stroke))) {

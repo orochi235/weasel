@@ -43,8 +43,6 @@ export interface NodeShapes {
   register<TData, TPose>(painter: NodeShapeEntry<TData, TPose>, opts?: RegisterNodeShapeOptions): () => void;
   /** Every painter this registry resolves, its parent's included, in evaluation order. */
   entries(): readonly NodeShapeEntry[];
-  /** Distinguishes this registry's memoized lookups from another's; `0` for the default. */
-  readonly serial: number;
 }
 
 /** One registration. A painter registered twice is two of these, so each disposer takes out its own. */
@@ -66,7 +64,6 @@ const collectedScopes = new FinalizationRegistry<{
 const builtins: Registration[] = [];
 const fallback: Registration[] = [];
 const changes = createEmitter();
-let serials = 0;
 let builtInsRegistered = false;
 
 const generationRefOf = createPart((entry: NodeShapeEntry) => new WeakRef(entry));
@@ -172,7 +169,6 @@ function makeNodeShapes(parent: NodeShapes | null, ownsBuiltIns: boolean): NodeS
   const registry: NodeShapes = {
     [registryBrand]: true,
     parent,
-    serial: serials++,
     register(painter, o = {}) {
       ensureBuiltInShapes();
       const entry = painter as NodeShapeEntry;
