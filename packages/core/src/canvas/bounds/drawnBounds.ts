@@ -4,7 +4,7 @@
  * store geometry (a group's derived pose, booleans, export) keep reading the
  * pose box through `framedBounds`.
  */
-import { inheritedPaintIn } from '../shapeTrait/inheritedPaints';
+import { inkCtx, withInherited } from './boundsInkContext';
 import { framedBounds, poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import {
   inkExtentsBetween,
@@ -19,7 +19,7 @@ import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/nodeFields/dr
 import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeState/nodeGates';
 import { planeToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom';
+import { boundsOfPath, type Path, type Scale2 } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { findNodeShape, type NodeInkCtx, type NodeShapes } from '../shapeTrait/NodeShape';
 import { groupBoxDrawnBounds, paintsGroupBox } from '../nodeShapes/groupBoxPainter';
@@ -235,7 +235,8 @@ function membersExtents(
   member: for (const m of members) {
     const pose = worldPoseOf(m);
     if (pose == null) continue;
-    const box = drawnBoundsOf(scene, m, pose, opts);
+    const box = childrenBoxes === undefined ? drawnBoundsOf(scene, m, pose, opts) : contentBoxAt(scene, m, pose, opts);
+    if (box === null) continue;
     const memberLayer = planeOf ? scene.get(m)?.layer : undefined;
     const map = memberLayer === undefined ? null : planeToPlane(planeOf?.(memberLayer) ?? null, parentPlane);
     let left = x0, top = y0, right = x1, bottom = y1;
@@ -291,8 +292,24 @@ export function ownDrawnBoundsOf(
 function boundsAlone(scene: DrawnBoundsScene, id: NodeId, pose: unknown, clips: boolean, alone: ReaderOptions, paints: PaintsOwn): Bounds | null {
   const node = clips ? scene.get(id) : undefined;
   if (node !== undefined && !paints(node, pose)) return null;
+  return contentBoxAt(scene, id, pose, alone);
+}
+
+function contentBoxAt(
+  scene: DrawnBoundsScene, id: NodeId, pose: unknown, opts: ContentReaderOptions,
+): Bounds | null {
   const path = scene.derivedPathOf?.(id, pose);
-  return path === null ? null : drawnBoundsWithPath(scene, id, pose, alone, path);
+  if (path !== null) return drawnBoundsWithPath(scene, id, pose, opts, path);
+  const node = scene.get(id);
+  if (!node) return null;
+  const frame = framedBounds(pose, descriptorFor(scene, id, opts));
+  const ctx = inkCtx(scaleInPlane(opts, node.layer), frame);
+  const paint = node.kind === 'group' ? groupBoxDrawnBounds(node, pose, ctx)
+    : findShapeDrawnBounds(node, pose, { ...withInherited(scene, node, ctx), derivedPath: null });
+  const label = opts.includeLabels === false ? null : defaultLabelBounds(node, pose, scene.shapes);
+  if (opts.alone) return unionAabb([paint, label]);
+  paintedMemberExtents(scene, node, frame, opts);
+  return unionAabb([paint, label, opts.childrenBoxes?.get(id)]);
 }
 
 /** Whether a node drawn at a pose paints anything itself; see {@link paintsOwn}. */
@@ -300,7 +317,7 @@ export type PaintsOwn = (node: Node<unknown, string, unknown>, pose: unknown) =>
 
 /** The boxes one reader takes of a scene's nodes, upright and in world, strokes included and copies and clips left out. */
 export interface ContentBoxes {
-  /** The box of a node with everything under it, or `null` for one with no pose. */
+  /** The box of a node with everything under it, or `null` if it has no pose or contributes no paint. */
   boxOf(id: NodeId): Bounds | null;
   /** What a container's children cover, with nothing of its own: the union of the boxes of what it paints of them, or
    *  `null` where it paints none. */
@@ -328,7 +345,9 @@ export function contentBoxes(
   let alone: ContentReaderOptions | null = null;
   const boxOf = (id: NodeId): Bounds | null => {
     const pose = poseOf(id);
-    return pose === null || pose === undefined ? null : drawnAabbOf(scene, id, pose, read);
+    if (pose == null) return null;
+    const bounds = contentBoxAt(scene, id, pose, read);
+    return bounds === null ? null : axisAlignedBounds(bounds);
   };
   return {
     boxOf,
@@ -358,28 +377,4 @@ function descriptorFor(scene: DrawnBoundsScene, id: NodeId, opts: DrawnBoundsOpt
   const d = opts.descriptor ?? AUTO_POSE_DESCRIPTOR;
   const node = scene.get(id);
   return node ? poseDescriptorForNode(d, node) : d;
-}
-
-/** Measures screen-pixel widths in the same frame as the paint. */
-function inkCtx(scale: number | Scale2 | undefined, own: Bounds): NodeInkCtx | undefined {
-  const xf = targetTransformOf(own);
-  const zoom = scale ?? 1;
-  if (xf.identity && typeof zoom === 'number') return scale === undefined ? undefined : { scale: zoom };
-  const sx = typeof zoom === 'number' ? zoom : zoom.x;
-  const sy = typeof zoom === 'number' ? zoom : zoom.y;
-  const mean = typeof zoom === 'number' ? zoom : meanScale(zoom);
-  if (xf.identity) return { scale: mean, screen: [sx, 0, 0, sy] };
-  const [a, b, c, d] = xf.toWorld;
-  return { scale: mean, screen: [sx * a, sy * b, sx * c, sy * d] };
-}
-
-function withInherited(
-  scene: DrawnBoundsScene,
-  node: Node<unknown, string, unknown>,
-  ctx: NodeInkCtx | undefined,
-): NodeInkCtx | undefined {
-  const inherited = inheritedPaintIn(scene, node);
-  const shapes = scene.shapes;
-  if (inherited === undefined && shapes === undefined) return ctx;
-  return { ...ctx, ...(inherited === undefined ? {} : { inherited }), ...(shapes === undefined ? {} : { shapes }) };
 }
