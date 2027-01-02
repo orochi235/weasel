@@ -45,6 +45,15 @@ export function patchForToggle(
   return { [toggle]: !on };
 }
 
+function patchForCaretToggle(caret: RangeStyle, armed: RunStylePatch, toggle: StyleToggle, nodeStyle: TextStyle): RunStylePatch {
+  const patch = patchForToggle(armedOver(caret, armed), toggle, nodeStyle);
+  const weight = caret.fontWeight;
+  if (patch.bold === true && typeof weight === 'number' && rangeWeight(caret, nodeStyle).bold === true) {
+    return { bold: caret.bold === true, fontWeight: weight };
+  }
+  return patch;
+}
+
 /** `patch` without its `bold`. */
 function withoutBold(patch: RunStylePatch): RunStylePatch {
   const { bold: _bold, ...rest } = patch;
@@ -209,15 +218,11 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     const runs = domToRuns(overlay);
     const id = editingIdRef.current;
     const nodeStyle = (id !== null ? styleOf(id) : undefined) ?? {};
-    // At a collapsed caret the styling in play is what the caret sits in plus
-    // whatever is already armed, so pressing Cmd+B twice disarms rather than
-    // arming a second time.
-    const collapsed = range.start === range.end;
-    const current = collapsed
-      ? armedOver(styleAtCaret(runs, range.start), pendingAt(range.start))
-      : styleAtRange(runs, range.start, range.end, { style: nodeStyle });
-    const over = collapsed ? undefined : { runs, start: range.start, end: range.end };
-    applyStyleToSelection(patchForToggle(current, toggle, nodeStyle, over));
+    const { start, end } = range;
+    const patch = start === end
+      ? patchForCaretToggle(styleAtCaret(runs, start), pendingAt(start), toggle, nodeStyle)
+      : patchForToggle(styleAtRange(runs, start, end, { style: nodeStyle }), toggle, nodeStyle, { runs, start, end });
+    applyStyleToSelection(patch);
   }, [applyStyleToSelection, editingIdRef, styleOf, pendingAt, selectionRef, openOverlay]);
 
   return { applyStyleToSelection, toggleStyle, focusRef };

@@ -6,6 +6,7 @@ import { domResidue } from '@weasel-js/react/testing/domResidue';
 import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { storiesOf } from './composeStory';
 import { withIcons } from './withIcons';
+import { withStoryHost } from './withStoryHost';
 
 // The teardown harness the `teardown*.test.tsx` files share. Each mounts what it is given, pokes it, unmounts it and
 // flushes, twice: the first pass lets a module install what it keeps for good, and the second must leave no more
@@ -77,18 +78,13 @@ function fileProbe(): () => LeakProbe {
  *  however the mount ends. */
 export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<void> {
   const before = new Set(document.body.children);
-  const host = document.body.appendChild(document.createElement('div'));
-  let view: { unmount(): void } | null = null;
-  try {
-    view = render(<Story />, { container: host, wrapper: withIcons });
+  await withStoryHost(async (host, mounted) => {
+    mounted(render(<Story />, { container: host, wrapper: withIcons }));
     await actSettled(async () => {});
     const portals = [...document.body.children].filter((el) => el !== host && !before.has(el));
-    poke([host.firstElementChild, ...portals].filter((el) => el !== null));
+    poke([...host.children, ...portals]);
     await actSettled(async () => {});
-  } finally {
-    view?.unmount();
-    host.remove();
-  }
+  });
   probe.flush();
   await actSettled(async () => {});
   probe.flush();

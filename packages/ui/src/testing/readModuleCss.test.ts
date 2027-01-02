@@ -97,3 +97,14 @@ describe('readModuleCss', () => {
     expect(() => readModuleCss(entry)).toThrow(/imports itself/);
   });
 });
+
+it('rebases relative assets from a nested import and preserves literal CSS', () => {
+  const root = sheets({
+    'mod/main.css': "@import './first.css';",
+    'mod/first.css': "@import '../shared/icons.css'",
+    'shared/icons.css': '.a { background: url("./icons/check.svg#mark"), url(other.svg), url(#local), url(/static.svg), url(data:test); content: "url(stays.svg)"; }',
+  });
+  expect(readModuleCss(join(root, 'mod/main.css'))).toBe(
+    '.a { background: url("../shared/icons/check.svg#mark"), url(../shared/other.svg), url(#local), url(/static.svg), url(data:test); content: "url(stays.svg)"; }',
+  );
+});

@@ -1,7 +1,7 @@
-import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
+import { boundsOfPath, isPathMove, pathMapFor, PATH_C, PATH_Q, resolveCorners, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
+  alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerPolylines, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
   strokePolylines, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
@@ -29,7 +29,7 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
   if (!widthHasInk(width)) return null;
   const box = new Box();
   const align = stroke.align ?? 'center';
-  const tolerance = flattenFor(path, scale, screen);
+  const tolerance = flattenFor(path, scale, screen, stroke);
   if (align !== 'inner' && stroke.paint != null) {
     const insets = strokeInsets(sized, width);
     const mesh = tessellateStroke(
@@ -70,14 +70,20 @@ const FINEST = 2 ** -24;
  * goes, tens of thousands of pieces each, to place points far finer than its
  * own float32 coordinates are.
  */
-function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined): { flatten: number; pad: number } {
+function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined, stroke: Stroke): { flatten: number; pad: number } {
   // Match the renderer's tolerance at device pixel ratio 1.
   const view = worldFlattenTolerance(undefined, screenMatrix(screen ?? [scale, 0, 0, scale]));
-  const b = boundsOfPath(path);
+  const local = path.kind === 'polygon' && path.origin ? { ...path, origin: { x: 0, y: 0 } } : path;
+  const b = boundsOfPath(local);
   const size = Math.max(Math.abs(b.x), Math.abs(b.y), Math.abs(b.x + b.width), Math.abs(b.y + b.height));
   const finest = size * FINEST;
   if (!Number.isFinite(finest) || finest <= view) return { flatten: view, pad: 0 };
-  return { flatten: finest, pad: finest };
+  const rounded = stroke.cap === 'round' || stroke.join === 'round';
+  return { flatten: finest, pad: rounded || hasCurves(local) ? finest : 0 };
+}
+
+function hasCurves(path: Path): boolean {
+  return path.kind === 'polygon' && resolveCorners(path).commands.some((command) => command === PATH_C || command === PATH_Q);
 }
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
@@ -194,7 +200,7 @@ function variableCapOutset(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefin
   if (!ribbon) return null;
   const { metric } = ribbon;
   const width = resolveScreenLength(sized.width ?? 1, 1);
-  const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen).flatten, metric);
+  const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen, stroke).flatten, metric);
   let reach = 0;
   for (const line of polylines) {
     if (!line.widths) reach = Math.max(reach, width / 2);
@@ -282,8 +288,17 @@ function endMarkerEnvelope(path: Path, stroke: Stroke, scale: number, screen?: S
   const det = Math.abs(a * d - b * c);
   const padX = world + (det > 0 ? px * Math.hypot(c, d) / det : 0);
   const padY = world + (det > 0 ? px * Math.hypot(a, b) / det : 0);
-  const box = boundsOfPath(path);
-  return { x: box.x - padX, y: box.y - padY, width: box.width + padX * 2, height: box.height + padY * 2 };
+  const tolerance = flattenFor(path, scale, screen, stroke).flatten;
+  const runs = markerPolylines(path, stroke, resolveScreenLength(width, metric.scale), tolerance);
+  const envelope = new Box();
+  const pad = hasCurves(path) ? tolerance : 0;
+  for (const { closed, points, origin } of runs) {
+    if (closed || points.length < 4) continue;
+    for (let i = 0; i < points.length; i += 2) {
+      envelope.add(points[i]! + (origin?.x ?? 0), points[i + 1]! + (origin?.y ?? 0), padX + pad, padY + pad);
+    }
+  }
+  return envelope.bounds();
 }
 
 /** The whole ribbon and the envelope of the caps and heads a trim can move along it. */

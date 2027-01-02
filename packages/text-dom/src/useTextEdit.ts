@@ -138,7 +138,7 @@ export function useTextEdit(
     contentRef.current = { session, content };
     if (carried?.armed && isCaretAt(selectionRef.current, carried.armed.at)) armPending(carried.armed.patch, carried.armed.at);
     if (carried) boxes.scroller.seed(carried.scroll);
-    if (asked) boxes.scroller.reveal();
+    if (asked) boxes.scroller.revealExplicit();
 
     // The overlay's own ways out end only the edit it was opened for: a blur can reach it after another has opened.
     const own = (end: () => void) => () => { if (liveSessionRef.current === session) end(); };
@@ -150,7 +150,7 @@ export function useTextEdit(
     optsRef.current.onContent?.(editingId, content.read);
 
     return () => {
-      stashCarry(editingId, session, container, overlay, draft, history, boxes.scroller.state());
+      stashCarry(editingId, session, container, overlay, draft, history, boxes.scroller.state, typing.finishComposition);
       stopFollowing();
       stopListening();
       placeRef.current = () => {};

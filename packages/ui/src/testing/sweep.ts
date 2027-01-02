@@ -38,9 +38,7 @@ export function sweepAcross(path: readonly Element[], init: PointerEventInit = {
       fireAt('pointermove', next, { button: -1, ...init });
       at = next;
     }
-  } catch (error) {
+  } finally {
     fire(document.elementFromPoint(at.x, at.y) ?? document, 'pointerup', at, { ...init, buttons: 0 });
-    throw error;
   }
-  fireAt('pointerup', at, { ...init, buttons: 0 });
 }

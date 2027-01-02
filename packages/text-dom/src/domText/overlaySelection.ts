@@ -2,11 +2,18 @@
 
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { StyledRun } from '@weasel-js/text';
-import { charOffsetToDomPosition, domPositionToCharOffset, writeRuns, type OverlayRunBase } from './domRuns';
+import { domPositionToCharOffset, writeRuns, type OverlayRunBase } from './domRuns';
+import { charRangeToDomPositions } from './domOffsets';
 import { sourceText } from './overlayLines';
 import { endsInHolder } from './overlayHolder';
 import { docOf, focusedIn, selectedIn, selectionIn, withHosts } from '../ownDocument';
 import type { TextEditSelection } from '../textEditTypes';
+
+/** The length of the edit's text, excluding the browser's trailing caret holder. */
+export function editTextLength(overlay: HTMLElement): number {
+  const text = sourceText(overlay);
+  return endsInHolder(overlay, text) ? text.length - 1 : text.length;
+}
 
 /**
  * Character offsets of the current DOM selection within `overlay`, or `null`
@@ -19,8 +26,7 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
   // `Range` boundary points are already in document order; which of them the focus sits on gives the direction.
   const a = domPositionToCharOffset(overlay, range.startContainer, range.startOffset);
   const b = domPositionToCharOffset(overlay, range.endContainer, range.endOffset);
-  const text = sourceText(overlay);
-  const limit = endsInHolder(overlay, text) ? text.length - 1 : text.length;
+  const limit = editTextLength(overlay);
   const start = Math.min(a, b, limit);
   const end = Math.min(Math.max(a, b), limit);
   const backward = start < end && sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset;
@@ -29,10 +35,15 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
 
 /** Put the DOM selection on the characters `[start, end)` of `overlay`, its focus at `start` when `backward`. */
 export function selectOffsets(overlay: HTMLElement, { start, end, backward }: TextEditSelection): void {
-  const a = charOffsetToDomPosition(overlay, start);
-  const b = charOffsetToDomPosition(overlay, end);
+  const limit = editTextLength(overlay);
+  selectShown(overlay, { start: Math.min(start, limit), end: Math.min(end, limit), backward });
+}
+
+/** `selectOffsets` over everything the overlay shows, a caret holder included. */
+export function selectShown(overlay: HTMLElement, { start, end, backward }: TextEditSelection): void {
+  const [a, b] = charRangeToDomPositions(overlay, start, end);
   const sel = selectionIn(overlay);
-  if (!a || !b || !sel) return;
+  if (!sel) return;
   if (backward && start < end) {
     sel.setBaseAndExtent(b.node, b.offset, a.node, a.offset);
     return;
@@ -66,7 +77,8 @@ export function writeRunsPreservingSelection(
   const inTextEntry = active !== overlay && !overlay.contains(active) && isEditableTarget(active);
   writeRuns(runs, overlay, base);
   if (inTextEntry) return;
-  selectOffsets(overlay, range);
+  // Every character shown is the text's own here, and the holder record still describes what was replaced.
+  selectShown(overlay, range);
   // Chromium can focus the overlay as the range is added; a control in a dialog keeps it, as `restoreOverlayFocus` leaves it.
   if (active !== overlay && inDialog(active) && focusedIn(overlay) !== active) {
     (active as HTMLElement).focus({ preventScroll: true });

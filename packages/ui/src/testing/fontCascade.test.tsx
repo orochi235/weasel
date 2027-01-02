@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useReducer } from 'react';
+import { lazy, Suspense, useEffect, useReducer, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { render } from '@testing-library/react';
 import { ListBox, ListBoxItem } from 'react-aria-components';
@@ -212,4 +212,31 @@ describe('caseStrays', () => {
   it("leaves alone a portal into a container outside the page, as React Aria's collections make", async () => {
     await expect(caseStrays(Collection, { kit: noKit, mounted: new Set() })).resolves.toEqual([]);
   });
+});
+
+it('attributes bare portal text to its rendering component, including through a kit portal', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  target.className = 'wrong';
+  const sheet = document.head.appendChild(document.createElement('style'));
+  sheet.textContent = WRONG;
+  const KitCaption = () => 'kit caption';
+  const ConsumerCaption = () => 'consumer caption';
+  const KitPortal = ({ children }: { children: ReactNode }) => createPortal(<><KitCaption />{children}</>, target);
+  const Story = () => <KitPortal><ConsumerCaption /></KitPortal>;
+  const kit: Kit = { types: new Set([KitPortal]), names: new Set() };
+  try {
+    expect(await caseStrays(Story, { kit, mounted: new Set() })).toEqual([expect.stringContaining('"kit caption"')]);
+  } finally {
+    sheet.remove();
+    target.remove();
+  }
+});
+
+it('removes the font probe host when a story cleanup throws', async () => {
+  function BrokenCleanup() {
+    useEffect(() => () => { throw new Error('cleanup failed'); }, []);
+    return null;
+  }
+  await expect(caseStrays(BrokenCleanup, { kit: noKit, mounted: new Set() })).rejects.toThrow('cleanup failed');
+  expect(document.querySelector('[data-font-probe]')).toBeNull();
 });

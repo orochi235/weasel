@@ -215,3 +215,18 @@ describe('storiesOf', () => {
     });
   });
 });
+
+it('starts a sticky story filter at the beginning of every export name', () => {
+  const includeStories = /Example/y;
+  includeStories.lastIndex = 3;
+  expect(storiesOf({ default: { includeStories }, BadExample: {}, Example: {} }).map(([name]) => name)).toEqual(['Example']);
+  expect(includeStories.lastIndex).toBe(3);
+});
+
+it('preserves undefined from a native state initializer', () => {
+  const [[, Story]] = storiesOf({
+    default: { [NATIVE]: 'meta' },
+    Example: { [NATIVE]: 'story', initialState: () => undefined, render: ({ state }: Ctx) => String(state) },
+  });
+  expect(text(Story)).toBe('undefined');
+});

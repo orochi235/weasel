@@ -1,3 +1,5 @@
+import { composedParent } from './composedParent';
+
 const REPLACED = new Set(['img', 'video', 'canvas', 'iframe', 'embed', 'object', 'input', 'textarea', 'select']);
 
 /**
@@ -7,9 +9,11 @@ const REPLACED = new Set(['img', 'video', 'canvas', 'iframe', 'embed', 'object',
  */
 export function shown(el: Element): boolean {
   if (getComputedStyle(el).visibility === 'hidden') return false;
-  for (let at: Element | null = el; at; at = at.parentElement) {
+  for (let at: Element | null = el; at; at = composedParent(at)) {
+    const parent = composedParent(at);
+    if (parent?.localName === 'details' && !parent.hasAttribute('open') && at !== parent.querySelector(':scope > summary')) return false;
     const style = getComputedStyle(at);
-    if (style.display === 'none') return false;
+    if (style.display === 'none' || style.contentVisibility === 'hidden') return false;
     if (style.display === 'contents') continue;
     if (Number(style.opacity) === 0) return false;
     if (style.display === 'inline' && !REPLACED.has(at.localName)) continue;

@@ -3,7 +3,8 @@ import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { storyId, storyName } from './storyIds';
 
 // A story module's stories as components a test can render outside forge: a CSF story on its args, a native one on
-// its config's defaults. What only forge's frame provides (`useArgs`, a timeline's playhead) is not here.
+// its config's defaults. Forge's CSF loader passes decorators a Story that reads context when called.
+// Here Story() must also work when a decorator calls it conditionally.
 
 type Ctx = Record<string, unknown>;
 type CsfRender = (args: Ctx, ctx: Ctx) => ReactNode;
@@ -35,7 +36,7 @@ const NATIVE = Symbol.for('weaselforge.native');
 const isNative = (value: unknown, kind: 'meta' | 'story'): boolean =>
   !!value && typeof value === 'object' && (value as Record<symbol, unknown>)[NATIVE] === kind;
 const matches = (key: string, filter: string[] | RegExp) =>
-  Array.isArray(filter) ? filter.includes(key) : key.match(filter) !== null;
+  Array.isArray(filter) ? filter.includes(key) : new RegExp(filter.source, filter.flags.replaceAll('g', '')).test(key);
 
 /** Storybook's `combineParameters`: plain objects merge deeply, anything else but `undefined` is replaced. */
 function combine(...sources: (Ctx | undefined)[]): Ctx {
@@ -103,7 +104,7 @@ function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: 
   // biome-ignore lint/correctness/noComponentHookFactories: one trial component per story, as forge's loader makes one
   return function Trial() {
     const [config, setWhole] = useState(() => spec.config?.defaults() ?? {});
-    const [state, setState] = useState(() => spec.initialState?.(config) ?? null);
+    const [state, setState] = useState(() => spec.initialState ? spec.initialState(config) : null);
     const setConfig = (path: string, value: unknown) => setWhole((prev) => withValueAt(prev, path === '' ? [] : path.split('.'), value));
     const ctx = { config, setConfig, state, setState, globals: {}, title, name };
     let inner: () => ReactNode = () => createElement(RenderStory, { render: spec.render, ctx });

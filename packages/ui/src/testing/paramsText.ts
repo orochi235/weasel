@@ -18,6 +18,7 @@ export interface RowText {
   /** The row's label text. */
   readonly label: string;
   readonly labelSize: string;
+  readonly labelRuns: readonly TextSize[];
   /** Every other run of text in the row a reader sees, at its computed size. */
   readonly values: readonly TextSize[];
 }
@@ -33,14 +34,19 @@ const READOUT = '[data-row-readout]';
 const sizeOf = (el: Element) => getComputedStyle(el).fontSize;
 
 /** What a text control paints, at the size it paints it: its value, else its placeholder, else nothing. */
-function controlText(control: Element): TextSize | null {
+function controlText(control: Element): TextSize[] {
   if (control instanceof HTMLSelectElement) {
-    return { text: control.selectedOptions[0]?.text || control.getAttribute('aria-label') || 'select', size: sizeOf(control) };
+    if (control.multiple || control.size > 1) {
+      return Array.from(control.options).filter((option) => option.label && !skipped(option))
+        .map((option) => ({ text: option.label, size: sizeOf(option) }));
+    }
+    const text = control.selectedOptions[0]?.label;
+    return text ? [{ text, size: sizeOf(control) }] : [];
   }
   const { value, placeholder } = control as HTMLInputElement | HTMLTextAreaElement;
-  if (value) return { text: value, size: sizeOf(control) };
-  if (placeholder) return { text: placeholder, size: getComputedStyle(control, '::placeholder').fontSize || sizeOf(control) };
-  return null;
+  if (value) return [{ text: value, size: sizeOf(control) }];
+  if (placeholder) return [{ text: placeholder, size: getComputedStyle(control, '::placeholder').fontSize || sizeOf(control) }];
+  return [];
 }
 
 /** `label`'s row: its text runs, the label's own apart from the rest, leaving out what a row nested in it holds. */
@@ -59,11 +65,10 @@ function rowText(label: Element, rowOf: (el: Element) => Element | null): RowTex
   }
   for (const control of row.querySelectorAll(TEXT_CONTROL)) {
     if (skipped(control) || rowOf(control) !== row) continue;
-    const painted = controlText(control);
-    if (painted) values.push(painted);
+    values.push(...controlText(control));
   }
   const text = own.map((run) => run.text).join(' ');
-  return { label: text, labelSize: own[0]?.size ?? sizeOf(label), values };
+  return { label: text, labelSize: own[0]?.size ?? sizeOf(label), labelRuns: own, values };
 }
 
 /**
@@ -85,14 +90,14 @@ export function rowTexts(root: ParentNode): RowText[] {
 /** Each run of text that is not at its row label's size, as `label → text: size (label size)`. */
 export function mismatches(rows: readonly RowText[]): string[] {
   return rows.flatMap((r) =>
-    r.values.filter((v) => v.size !== r.labelSize).map((v) => `${r.label} → ${v.text}: ${v.size} (label ${r.labelSize})`),
+    [...r.labelRuns, ...r.values].filter((v) => v.size !== r.labelSize).map((v) => `${r.label} → ${v.text}: ${v.size} (label ${r.labelSize})`),
   );
 }
 
 /** Each label or value not at `size`. */
 export function notAt(rows: readonly RowText[], size: string): string[] {
   return rows.flatMap((r) => [
-    ...(r.labelSize === size ? [] : [`label ${r.label}: ${r.labelSize}`]),
+    ...r.labelRuns.filter((v) => v.size !== size).map((v) => `label ${v.text}: ${v.size}`),
     ...r.values.filter((v) => v.size !== size).map((v) => `${r.label} → ${v.text}: ${v.size}`),
   ]);
 }

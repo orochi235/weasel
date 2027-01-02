@@ -5,7 +5,7 @@ import { createOverlayEdits } from '../textEntry/overlayEdits';
 import { sourceText } from './overlayBreaks';
 import { seedOverlay } from '../textEntry/overlaySeed';
 import { createHolderRecord } from './overlayHolder';
-import { readSelectionOffsets, selectOffsets } from './overlaySelection';
+import { readSelectionOffsets, selectOffsets, selectShown } from './overlaySelection';
 
 /** An open edit of `text`, whose native inputs are `input`'s to make: jsdom makes none. */
 function open(text: string, armed: RunStylePatch = {}) {
@@ -34,6 +34,8 @@ function open(text: string, armed: RunStylePatch = {}) {
   return {
     overlay, history,
     select: (start: number, end = start) => { selectOffsets(overlay, { start, end }); },
+    /** The user selects what the overlay shows, which can take in the caret holder. */
+    drag: (start: number, end: number) => { selectShown(overlay, { start, end }); },
     send,
     /** The browser makes an input over the selection, leaving `left` with the caret at its end. */
     native(inputType: string, left: string, data: string | null = null) {
@@ -59,7 +61,7 @@ it('keeps a pasted trailing break when only the holder after it is deleted', () 
   e.select(0, 1);
   e.paste('', 'a\n');
   expect([sourceText(e.overlay), e.own()]).toEqual(['a\n\n', 'a\n']);
-  e.select(2, 3);
+  e.drag(2, 3);
   e.native('deleteContentBackward', 'a\n');
   expect(e.own()).toBe('a\n');
 });
@@ -94,7 +96,7 @@ it('draws a CRLF pasted from an overlay\'s own markup as one break', () => {
 
 it('draws a CR and the line feed typed after it in an armed style as one break', () => {
   const e = open('a\rb', { bold: true });
-  e.select(2, 3);
+  e.drag(2, 3);
   e.native('deleteContentBackward', 'a\r');
   runsToDom([{ text: 'a\r' }], e.overlay);
   e.select(2);
@@ -138,7 +140,7 @@ it('selects only authored text when a caret holder follows the final break', () 
   const e = open('a');
   e.select(1);
   e.native('insertLineBreak', 'a\n\n');
-  e.select(0, 3);
+  e.drag(0, 3);
   expect(readSelectionOffsets(e.overlay)).toEqual({ start: 0, end: 2 });
   expect(e.send('insertText', { data: 'b' })).toBe(false);
   expect(e.own()).toBe('b');
@@ -148,7 +150,7 @@ it('types at the end of the text when only the caret holder is selected', () => 
   const e = open('a');
   e.select(1);
   e.native('insertLineBreak', 'a\n\n');
-  e.select(2, 3);
+  e.drag(2, 3);
   expect(readSelectionOffsets(e.overlay)).toEqual({ start: 2, end: 2 });
   expect(e.send('insertText', { data: 'b' })).toBe(false);
   expect(e.own()).toBe('a\nb');

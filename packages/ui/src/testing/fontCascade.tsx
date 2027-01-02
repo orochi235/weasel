@@ -3,8 +3,10 @@ import { render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fontFamilies } from '@weasel-js/font';
 import { actSettled } from '@weasel-js/react/testing/renderSettled';
+import { composedParent } from './composedParent';
 import { shown } from './shown';
 import { withIcons } from './withIcons';
+import { withStoryHost } from './withStoryHost';
 
 // The font-cascade harness: each story renders inside a container set in a face of its own, and every element a kit
 // component made must set its text in that face, or in a role's. The rule it holds components to is "Font families"
@@ -43,7 +45,7 @@ const facesOf = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily);
 
 /** The nearest root at or above `el`: one of {@link ROOTS}, or an element whose own inline style sets a face. */
 function rootOf(el: Element): Element | null {
-  for (let at: Element | null = el; at; at = at.parentElement) {
+  for (let at: Element | null = el; at; at = composedParent(at)) {
     if (at.matches(ROOTS) || ((at as Partial<ElementCSSInlineStyle>).style?.fontFamily ?? '') !== '') return at;
   }
   return null;
@@ -134,8 +136,14 @@ const kitMade = (el: Element, kit: Kit) => ownedByKit(fiberOf(el)?._debugOwner, 
 /** Whether `text` is one a kit component portaled straight into a container: its DOM parent is no element of the
  *  tree, so the portal's place in the tree says who made it. */
 function portaledByKit(text: Text, kit: Kit): boolean {
-  const portal = fiberOf(text)?.return;
-  return portal?.tag === HOST_PORTAL && ownedByKit(portal.return, kit);
+  let maker: Fiber | undefined;
+  for (let at = fiberOf(text)?.return; at; at = at.return) {
+    if (at.tag === HOST_COMPONENT) return false;
+    if (at.tag === HOST_PORTAL) return ownedByKit(maker ?? at.return, kit);
+    const type = at.type as { $$typeof?: symbol } | null;
+    if (typeof type === 'function' || type?.$$typeof === REACT_MEMO || type?.$$typeof === REACT_FORWARD_REF) maker ??= at;
+  }
+  return false;
 }
 
 /** The text nodes in `root`, itself included. */
@@ -156,13 +164,14 @@ export function strays(root: Node, kit: Kit): string[] {
     const face = faces[0] ?? '';
     const home = rootOf(el);
     // The whole stack, not its first face: the probe faces are never installed, so a fallback is what draws.
-    if (!home || faces.join(',') === facesOf(home).join(',') || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
+    if (!home || faces.join(',') === facesOf(home).join(',') || (faces.length === 1 && ROLE_FACES.has(face)) || Object.hasOwn(EXCEPTIONS, face)) return;
     out.push(`${faces.join(', ')}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
   for (const node of textsUnder(root)) {
-    const el = node.parentElement;
+    const el = composedParent(node as Text);
     if (!el || !node.textContent?.trim() || el.closest('style, script, template, noscript')) continue;
-    judge(el, node.textContent.trim(), kitMade(el, kit) || portaledByKit(node, kit));
+    const parent = node.parentElement;
+    judge(el, node.textContent.trim(), (parent !== null && kitMade(parent, kit)) || portaledByKit(node, kit));
   }
   if (root instanceof Element) {
     for (const el of [root, ...root.querySelectorAll(TEXT_CONTROLS)]) if (el.matches(TEXT_CONTROLS)) judge(el, `<${el.localName}>`);
@@ -275,18 +284,13 @@ export async function caseStrays(
   Story: ComponentType,
   { kit, mounted, wrap: Wrap = Bare }: { kit: Kit; mounted: Set<unknown>; wrap?: ComponentType<{ children: ReactNode }> },
 ): Promise<string[]> {
-  const host = document.body.appendChild(document.createElement('div'));
-  host.setAttribute('data-font-probe', '');
-  let view: { unmount(): void } | null = null;
-  try {
-    view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
+  return withStoryHost(async (host, rememberView) => {
+    host.setAttribute('data-font-probe', '');
+    rememberView(render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons }));
     await settle(host);
     mountedTypes(host, mounted);
     return drawnRoots(host).flatMap((node) => strays(node, kit));
-  } finally {
-    view?.unmount();
-    host.remove();
-  }
+  });
 }
 
 /** One test per case, failing on text in a face it should not be in, then one that every component was mounted. */

@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent } from '@testing-library/react';
 import type { EditCallbacks } from '@weasel-js/ui-input';
+import { pointerOf } from './editProtocolPointer';
 import { renderWithIcons } from './withIcons';
 import type { HoldProps } from '../components/Disabled';
 
@@ -87,45 +88,13 @@ function mount<V>(subject: EditSubject<V>, caller: Caller) {
       else expect(log).toHaveLength(1);
     },
     /** The edit so far ended in one commit, with nothing after it, and the last value sent to `onInput` was the same. */
-    expectCommitted() {
+    expectCommitted(from: V = subject.value) {
       expect(log.filter(([kind]) => kind !== 'input')).toHaveLength(1);
       const last = log.at(-1)!;
       expect(last[0]).toBe('change');
-      expect(last[1]).not.toEqual(subject.value);
+      expect(last[1]).not.toEqual(from);
       if (echoes) expect(log.at(-2)).toEqual(['input', last[1]]);
       else expect(log.slice(0, -1)).toEqual(listens && subject.drafts === 'told at commit' ? [['input', last[1]]] : []);
-    },
-  };
-}
-
-function pointerOf<V>({ drag }: EditSubject<V>) {
-  const { target, from, to, past, second, native } = drag!;
-  const pointerId = 1;
-  let pressed: Element | null = null;
-  let down = false;
-  const drive = (at: DragPoint, still: boolean): void => {
-    if (down) native?.input(at);
-    down &&= still;
-  };
-  // A control can stop drawing what was pressed; the pointer's later events are the document's either way.
-  const on = (): Element => (pressed?.isConnected ? pressed : document.body);
-  return {
-    from, to, past,
-    press: (at = from) => { pressed = target(); down = true; fireEvent.pointerDown(pressed, { ...at, pointerId, button: 0, buttons: 1 }); },
-    move: (at: DragPoint, buttons = 1) => { drive(at, buttons !== 0); fireEvent.pointerMove(on(), { ...at, pointerId, buttons }); },
-    release: (at: DragPoint) => {
-      drive(at, false);
-      fireEvent.pointerUp(on(), { ...at, pointerId, button: 0, buttons: 0 });
-      native?.change();
-    },
-    lose: () => { down = false; fireEvent.pointerCancel(on(), { ...to, pointerId }); },
-    escape: () => fireEvent.keyDown(on(), { key: 'Escape' }),
-    blur: () => fireEvent.blur(window),
-    secondFinger: () => {
-      const other = (second ?? target)();
-      fireEvent.pointerDown(other, { ...from, pointerId: 2, button: 0, buttons: 1 });
-      fireEvent.pointerMove(other, { ...past, pointerId: 2, buttons: 1 });
-      fireEvent.pointerUp(other, { ...past, pointerId: 2, button: 0, buttons: 0 });
     },
   };
 }
@@ -137,7 +106,7 @@ function pressKey<V>({ key }: EditSubject<V>): boolean {
   return event.defaultPrevented;
 }
 
-type Setup<V> = () => ReturnType<typeof mount<V>> & { pointer: ReturnType<typeof pointerOf<V>> };
+type Setup<V> = () => ReturnType<typeof mount<V>> & { pointer: ReturnType<typeof pointerOf> };
 
 /** A drag's own endings: where it is released, and what becomes of the value under it. */
 function releaseCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
@@ -201,7 +170,7 @@ function releaseCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
   });
 
   if (elsewhere) it.each(['commit', 'cancel'])("keeps an owner's change to the rest of the value through a %s", (how) => {
-    const { log, write, value, pointer, expectCanceled } = setup();
+    const { write, value, pointer, expectCanceled, expectCommitted } = setup();
     pointer.press();
     pointer.move(pointer.to);
     write(elsewhere);
@@ -210,7 +179,7 @@ function releaseCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
       expectCanceled(elsewhere(subject.value));
     } else {
       pointer.release(pointer.past);
-      expect(log.at(-1)![0]).toBe('change');
+      expectCommitted(elsewhere(subject.value));
       expect(elsewhere(value())).toEqual(value());
     }
     expect(value()).not.toEqual(subject.value);
@@ -231,10 +200,23 @@ function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
 
   it('sends nothing for a press that ends before it moves, however it ends', () => {
     const { log, hold, unmount, pointer } = setup();
-    const holding = subject.holds === false ? [] : [() => hold({ disabled: true }), () => hold({})];
-    for (const end of [() => pointer.release(pointer.from), pointer.escape, pointer.lose, pointer.blur, ...holding]) {
+    const ends: [string, () => void][] = [
+      ['release', () => pointer.release(pointer.from)],
+      ['Escape', pointer.escape],
+      ['pointer cancel', pointer.lose],
+      ['window blur', pointer.blur],
+    ];
+    if (subject.holds !== false) ends.push(
+      ['becoming disabled', () => hold({ disabled: true })],
+      ['press while disabled', () => hold({})],
+      ['becoming read-only', () => hold({ readOnly: true })],
+      ['press while read-only', () => hold({})],
+    );
+    for (const [name, end] of ends) {
       pointer.press();
       end();
+      pointer.afterEnd();
+      expect(log, name).toEqual([]);
     }
     pointer.press();
     unmount();
@@ -346,7 +328,7 @@ function entryCases<V>(subject: EditSubject<V>, setup: () => ReturnType<typeof m
     expect(subject.drawn()).toEqual(start);
   });
 
-  it.each(HOLDS)('cancels on %s, and leaving it then does nothing', (_, end) => {
+  it.each(subject.holds === false ? [] : HOLDS)('cancels on %s, and leaving it then does nothing', (_, end) => {
     const m = setup();
     enter(to);
     end(m);
@@ -374,7 +356,7 @@ export function describeEditProtocol<V>(name: string, subject: EditSubject<V>): 
   const { drag, entry, key } = subject;
   describe.each<Caller>(['a caller that echoes onInput', 'a commit-only caller'])(`${name} edits, for %s`, (caller) => {
     if (drag) describe('dragged', () => {
-      const setup: Setup<V> = () => ({ ...mount(subject, caller), pointer: pointerOf(subject) });
+      const setup: Setup<V> = () => ({ ...mount(subject, caller), pointer: pointerOf(subject.drag!) });
       releaseCases(subject, setup);
       interruptionCases(subject, setup);
     });
@@ -382,12 +364,13 @@ export function describeEditProtocol<V>(name: string, subject: EditSubject<V>): 
     if (entry) describe('entered', () => entryCases(subject, () => mount(subject, caller)));
 
     if (key) it('commits each key step as an edit of its own', () => {
-      const { log, expectCommitted } = mount(subject, caller);
+      const { log, value, expectCommitted } = mount(subject, caller);
       expect(pressKey(subject)).toBe(true);
       expectCommitted();
       log.length = 0;
+      const from = value();
       pressKey(subject);
-      expectCommitted();
+      expectCommitted(from);
     });
   });
 }

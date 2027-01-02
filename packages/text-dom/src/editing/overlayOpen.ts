@@ -2,11 +2,13 @@
  *  with, and its `::selection` colors. */
 import type { ResolvedTextStyle, StyledRun } from '@weasel-js/text';
 import { hasOwnSmallCaps, resolveRunFace, smallCapsText, snapToCodePoints, transformRunTexts } from '@weasel-js/text';
-import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
+import { cssFontFamily, cssOutlineFaceOutcome } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
-import { charOffsetToDomPosition, domToRuns } from '../domText/domRuns';
+import { domToRuns } from '../domText/domRuns';
+import { charRangeToDomPositions } from '../domText/domOffsets';
 import { docOf, selectionIn, shadowOf } from '../ownDocument';
-import { selectOffsets } from '../domText/overlaySelection';
+import { sourceText } from '../domText/overlayLines';
+import { editTextLength, selectOffsets } from '../domText/overlaySelection';
 import type { TextEditSelection } from '../textEditTypes';
 
 /**
@@ -19,7 +21,7 @@ import type { TextEditSelection } from '../textEditTypes';
  */
 export function holdForFaces(
   style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document, text = '',
-): Promise<unknown> | null {
+): Promise<'loaded' | 'fallback'> | 'fallback' | null {
   const faces = new Map<string, { face: ReturnType<typeof resolveRunFace>; samples: string[] }>();
   const source: readonly StyledRun[] = [{ text: runs.length === 0 ? text : '' }, ...runs];
   // Together, so word starts and a final sigma see across runs.
@@ -36,23 +38,29 @@ export function holdForFaces(
     if (entry) entry.samples.push(sample);
     else faces.set(key, { face, samples: [sample] });
   });
-  const pending = [...faces.values()]
-    .map(({ face: f, samples }) =>
-      cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle, doc) ?? cssFaceLoading(doc, f, samples.join('')))
-    .filter((p) => p !== null);
-  return pending.length === 0 ? null : Promise.all(pending);
+  const pending: Promise<'loaded' | 'fallback'>[] = [];
+  let failed = false;
+  for (const { face, samples } of faces.values()) {
+    const outcome = cssOutlineFaceOutcome(face.fontFamily, face.fontWeight, face.fontStyle, doc)
+      ?? cssFaceLoading(doc, face, samples.join(''));
+    if (outcome === 'fallback') failed = true;
+    else if (outcome !== null && outcome !== 'loaded') pending.push(outcome);
+  }
+  if (failed) return 'fallback';
+  return pending.length === 0 ? null : Promise.all(pending)
+    .then((outcomes) => outcomes.includes('fallback') ? 'fallback' : 'loaded');
 }
 
 /** The load of a face `doc`'s CSS defines and has not loaded yet, or `null`. */
-function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, sample: string): Promise<unknown> | null {
+function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, sample: string): Promise<'loaded' | 'fallback'> | 'fallback' | null {
   const fonts = doc.fonts as FontFaceSet | undefined;
   if (!fonts) return null;
   const font = `${face.fontStyle} ${face.fontWeight} 16px ${cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle, doc)}`;
   try {
     if (fonts.check(font, sample)) return null;
-    return fonts.load(font, sample);
+    return fonts.load(font, sample).then(() => 'loaded', () => 'fallback');
   } catch {
-    return null;
+    return 'fallback';
   }
 }
 
@@ -61,20 +69,21 @@ function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, 
  *  pair it falls inside, or the range given. */
 export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection): Range {
   const range = docOf(overlay).createRange();
+  const limit = editTextLength(overlay);
   if (caret === 'all') {
     range.selectNodeContents(overlay);
+    if (limit < sourceText(overlay).length) {
+      const [, last] = charRangeToDomPositions(overlay, 0, limit);
+      range.setEnd(last.node, last.offset);
+    }
     return range;
   }
-  if (typeof caret === 'object') {
-    const a = charOffsetToDomPosition(overlay, caret.start);
-    const b = charOffsetToDomPosition(overlay, caret.end);
-    if (a) range.setStart(a.node, a.offset);
-    if (a && b) range.setEnd(b.node, b.offset);
-    return range;
-  }
-  const at = charOffsetToDomPosition(overlay, caret === 'end' ? Infinity : snapToCodePoints(domToRuns(overlay), caret, caret)[0]);
-  if (at) range.setStart(at.node, at.offset);
-  range.collapse(true);
+  const [start, end] = caret === 'end' ? [limit, limit]
+    : typeof caret === 'object' ? [Math.min(caret.start, limit), Math.min(caret.end, limit)]
+    : snapToCodePoints(domToRuns(overlay), Math.min(caret, limit), Math.min(caret, limit));
+  const [a, b] = charRangeToDomPositions(overlay, start, end);
+  range.setStart(a.node, a.offset);
+  range.setEnd(b.node, b.offset);
   return range;
 }
 

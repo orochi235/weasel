@@ -18,13 +18,15 @@ import { resolveFontVariant } from './resolveFontVariant';
 import { outlineCssSource, outlineStatus, type OutlineFaceInfo } from './outline/registering/outlineRegistry';
 import { onOutlineBytes, onOutlineRemoved } from './outline/registering/outlineDom';
 
+type FaceOutcome = 'loaded' | 'fallback';
+
 interface Loaded {
   /** The registration the face was built from, so a re-registration replaces it. */
   from: OutlineFaceInfo;
   face: FontFace | null;
-  /** Settles once the face has loaded or failed; `settled` says it has. */
-  done: Promise<void>;
-  settled: boolean;
+  done: Promise<FaceOutcome>;
+  outcome: FaceOutcome | null;
+  finish(outcome: FaceOutcome): void;
 }
 
 /** Private CSS family per registered outline variant, keyed `family|weight|style`: each holds that one face, so
@@ -99,6 +101,7 @@ onOutlineRemoved((registration) => {
     const loaded = faces.get(key);
     if (loaded?.from !== registration) continue;
     if (loaded.face) doc.fonts?.delete(loaded.face);
+    loaded.finish('fallback');
     faces.delete(key);
   }
 });
@@ -110,7 +113,7 @@ onOutlineRemoved((registration) => {
  */
 function domFamily(
   family: string, weight: number, style: FontStyle, doc: Document | undefined,
-): { css: string; key: string | null } {
+): { css: string; key: string | null; failed?: boolean } {
   if (!doc || !faceClassFor(doc)) return { css: cssFamilyName(family), key: null };
   const { source, resolved, entry } = resolveFontVariant(family, weight, style);
   const target = resolved.family;
@@ -126,7 +129,7 @@ function domFamily(
         `canvas. Register the file the atlas was baked from: registerFontOutlines("${target}", …).`,
       );
     }
-    return { css: fallback, key: null };
+    return { css: fallback, key: null, failed: status === 'failed' };
   }
   const key = variantId(target, resolved.weight, resolved.style);
   ensureFace(doc, target, resolved.weight, resolved.style);
@@ -174,7 +177,20 @@ export function cssFontFamilyLoading(
 ): Promise<void> | null {
   const { key } = domFamily(family, weight, style, doc);
   const loaded = key === null || !doc ? undefined : facesIn(doc).get(key);
-  return loaded && !loaded.settled ? loaded.done : null;
+  return loaded?.outcome === null ? loaded.done.then(() => undefined) : null;
+}
+
+/**
+ * The registered outline face's load result in `doc`, or its pending load. Returns `null` for a family that
+ * uses the browser's own CSS face. The pending load always fulfills.
+ */
+export function cssOutlineFaceOutcome(
+  family: string, weight = 400, style: FontStyle = 'normal', doc: Document | undefined = ownDocument(),
+): 'loaded' | 'fallback' | Promise<'loaded' | 'fallback'> | null {
+  const { key, failed } = domFamily(family, weight, style, doc);
+  if (failed) return 'fallback';
+  const entry = key === null || !doc ? undefined : facesIn(doc).get(key);
+  return entry ? entry.outcome ?? entry.done : null;
 }
 
 function ensureFace(doc: Document, family: string, weight: number, style: FontStyle, bytes?: ArrayBuffer): void {
@@ -189,24 +205,26 @@ function ensureFace(doc: Document, family: string, weight: number, style: FontSt
   if (have?.from === css.registration) return;
   if (have?.face) doc.fonts.delete(have.face);
 
-  let settle!: () => void;
+  have?.finish('fallback');
+  let settle!: (outcome: FaceOutcome) => void;
   const entry: Loaded = {
-    from: css.registration, face: null, settled: false,
-    done: new Promise<void>((r) => { settle = r; }),
-  };
-  const finish = () => {
-    entry.settled = true;
-    settle();
+    from: css.registration, face: null, outcome: null,
+    done: new Promise<FaceOutcome>((resolve) => { settle = resolve; }),
+    finish(outcome) {
+      if (entry.outcome !== null) return;
+      entry.outcome = outcome;
+      settle(outcome);
+    },
   };
   faces.set(key, entry);
   // `swap`: once the overlay's hold runs out it shows the fallback, never nothing.
   const descriptors: FontFaceDescriptors = { weight: String(weight), style, display: 'swap' };
   const add = (face: FontFace) => {
-    if (faces.get(key) !== entry) return finish();
+    if (faces.get(key) !== entry) return entry.finish('fallback');
     entry.face = face;
     doc.fonts.add(face);
-    face.load().then(finish, () => {
-      finish();
+    face.load().then(() => entry.finish('loaded'), () => {
+      entry.finish('fallback');
       // The fallback in the stack keeps the text visible; say why it differs.
       console.warn(`weasel: could not load "${family}" (${weight}/${style}) for DOM text; ` +
         'the text edit overlay falls back to the browser\'s own face.');
@@ -217,7 +235,7 @@ function ensureFace(doc: Document, family: string, weight: number, style: FontSt
   // Bytes in hand spare the browser fetching the same URL a second time.
   else if (bytes !== undefined) add(new Face(name, bytes, descriptors));
   else if ('url' in css) add(new Face(name, from(css.url), descriptors));
-  else css.bytes().then((buf) => add(new Face(name, buf, descriptors)), finish);
+  else void css.bytes().then((buf) => add(new Face(name, buf, descriptors))).catch(() => entry.finish('fallback'));
 }
 
 /** @internal Test seam — module state. */

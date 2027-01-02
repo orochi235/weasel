@@ -12391,6 +12391,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): Drawn bounds hold the whole reach of start and end markers over any trim position.
   A stable envelope keeps selection chrome from clipping a moving head as its anchor and tangent follow the path
   (core.canvas.nodeShapes.painters D28).
+- 2027-01-01 (scour fix 2717): Closed contours contribute no start or end marker reach, even under a trim.
 
 ## Behavior context ownership
 
@@ -13226,3 +13227,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): a UnitField discards its draft and composition on form reset and
   restores its mount value through onChange or onClear. Held and mixed fields do not report a value change
   (ui.components.NumberField.components D51).
+## Composing text across editor containers
+
+- 2027-01-01 (scour fix 2717): Moving an open text edit to a different container ends its active composition with the text currently in the editor and settles its undo history before the move.

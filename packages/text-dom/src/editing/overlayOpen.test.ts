@@ -49,6 +49,11 @@ describe('openingRange', () => {
 });
 
 describe('holdForFaces', () => {
+  it('reports a rejected CSS font load as fallback', async () => {
+    const doc = { fonts: { check: () => false, load: () => Promise.reject(new Error('missing face')) } } as unknown as Document;
+    await expect(holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc)).resolves.toBe('fallback');
+  });
+
   it('waits on a face the page\'s CSS defines and is still loading', async () => {
     let loaded = (): void => {};
     const fonts = {
@@ -57,10 +62,10 @@ describe('holdForFaces', () => {
     };
     const doc = { fonts } as unknown as Document;
     const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc, '日本語');
-    expect(hold).not.toBeNull();
+    if (!hold || hold === 'fallback') throw new Error('expected a pending font load');
     expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'), '日本語');
     let done = false;
-    void hold!.then(() => { done = true; });
+    void hold.then(() => { done = true; });
     await Promise.resolve();
     expect(done).toBe(false);
     loaded();

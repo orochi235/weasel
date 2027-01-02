@@ -3,10 +3,10 @@ import { act, renderHook } from '@testing-library/react';
 import { getOverlay, makeHarness, makeRichHarness, selectChars } from './testing/textEditHarness';
 
 // A face that never finishes loading, so only the hold decides when the overlay shows.
-const cssFontFamilyLoading = vi.hoisted(() => vi.fn((_family: string, _weight?: number, _style?: string) => new Promise<void>(() => {})));
+const cssOutlineFaceOutcome = vi.hoisted(() => vi.fn((_family: string, _weight?: number, _style?: string) => new Promise<'loaded' | 'fallback'>(() => {})));
 vi.mock('@weasel-js/font', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/font')>()),
-  cssFontFamilyLoading,
+  cssOutlineFaceOutcome,
 }));
 
 const { useTextEdit } = await import('./useTextEdit');
@@ -14,14 +14,14 @@ const { useTextEdit } = await import('./useTextEdit');
 describe('useTextEdit fontHold', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    cssFontFamilyLoading.mockClear();
+    cssOutlineFaceOutcome.mockClear();
   });
 
   it('waits on the face of a run set bold or italic in the node\'s family', () => {
     const h = makeRichHarness({ a: { text: 'abc', runs: [{ text: 'a' }, { text: 'b', bold: true }, { text: 'c', italic: true }] } });
     const { result } = renderHook(() => useTextEdit(h.opts));
     act(() => result.current.startEdit('a'));
-    const variants = cssFontFamilyLoading.mock.calls.map(([, weight, style]) => [weight, style]);
+    const variants = cssOutlineFaceOutcome.mock.calls.map(([, weight, style]) => [weight, style]);
     expect(variants).toContainEqual([700, 'normal']);
     expect(variants).toContainEqual([400, 'italic']);
   });
@@ -66,8 +66,8 @@ describe('useTextEdit fontHold', () => {
     act(() => result.current.startEdit('a'));
     selectChars(getOverlay(h.container)!, 1, 2);
     act(() => result.current.applyStyleToSelection({ fontFamily: 'Carried' }));
-    cssFontFamilyLoading.mockClear();
+    cssOutlineFaceOutcome.mockClear();
     rerender({ container: next });
-    expect(cssFontFamilyLoading.mock.calls.map(([family]) => family)).toContain('Carried');
+    expect(cssOutlineFaceOutcome.mock.calls.map(([family]) => family)).toContain('Carried');
   });
 });

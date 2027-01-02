@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { installLeakProbe } from '@weasel-js/react/testing/leakProbe';
@@ -62,4 +62,24 @@ describe('cycle', () => {
     await cycleOnce(PortaledDialog);
     expect(pressed).toEqual(['close']);
   });
+});
+
+it('pokes sibling story roots', async () => {
+  await cycleOnce(() => (
+    <>
+      <h2>Settings</h2>
+      <button type="button" onClick={() => pressed.push('apply')}>Apply</button>
+    </>
+  ));
+  expect(pressed).toEqual(['apply']);
+});
+
+it('removes the teardown host when a story cleanup throws', async () => {
+  function BrokenCleanup() {
+    useEffect(() => () => { throw new Error('cleanup failed'); }, []);
+    return <div />;
+  }
+  const before = [...document.body.children];
+  await expect(cycleOnce(BrokenCleanup)).rejects.toThrow('cleanup failed');
+  expect([...document.body.children]).toEqual(before);
 });

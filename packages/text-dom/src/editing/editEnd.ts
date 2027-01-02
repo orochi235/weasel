@@ -48,23 +48,23 @@ export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit:
     const open = openEdit(overlayRef.current, draft, nodeStyleRef.current, carried);
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
-    const edit = open.draft.finished(open.overlay, open.held, saversFor(optsRef.current, id));
-    if (edit) {
-      holdNodeStyle(null);
-      const previousWrite = writing.current;
-      writing.current = session;
-      try {
+    const previousWrite = writing.current;
+    writing.current = session;
+    try {
+      const edit = open.draft.finished(open.overlay, open.held, saversFor(optsRef.current, id));
+      if (edit) {
+        holdNodeStyle(null);
         writeEdit(optsRef.current, id, edit);
-      } catch (e) {
-        if (liveSessionRef.current === session) {
-          draftRef.current = draft;
-          putCarry(carried);
-          holdNodeStyle(open.held);
-        }
-        throw e;
-      } finally {
-        writing.current = previousWrite;
       }
+    } catch (error) {
+      if (liveSessionRef.current === session) {
+        draftRef.current = draft;
+        putCarry(carried);
+        holdNodeStyle(open.held);
+      }
+      throw error;
+    } finally {
+      writing.current = previousWrite;
     }
     if (liveSessionRef.current === session) setEditingId(null);
   }, [liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, holdNodeStyle, setEditingId, takeCarry, putCarry]);
