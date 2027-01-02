@@ -13237,3 +13237,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Composing text across editor containers
 
 - 2027-01-01 (scour fix 2717): Moving an open text edit to a different container ends its active composition with the text currently in the editor and settles its undo history before the move.
+
+## Scene slot geometry ownership (2027-01-02)
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): SceneCanvas takes clips, derived paths, shown-node flags,
+  and painters from the scene. Its slot type rejects overrides of those readers so paint, picking, reach, and
+  ghosts keep the same geometry. Bare canvas adapters can still supply their own readers.
