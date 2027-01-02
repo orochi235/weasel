@@ -9,8 +9,8 @@ export interface AnnotationFlag {
 /**
  * Whether `layer` holds non-printing annotations — measurements, notes —
  * rather than content. The one question export, content picking, and layer
- * palettes ask: what it says no to is drawn on the canvas and saved with the
- * scene, and nothing else.
+ * palettes ask: annotation layers are drawn on the canvas, saved with the
+ * scene, and excluded from content exports.
  */
 export function isAnnotationLayer(layer: AnnotationFlag | undefined): boolean {
   return layer?.annotation === true;
