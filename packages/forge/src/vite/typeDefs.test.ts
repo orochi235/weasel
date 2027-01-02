@@ -8,6 +8,15 @@ import type { ReadApi } from './apiTable';
 import { createPropReader, type PropReader } from './propTypes';
 
 const FILES: Record<string, string> = {
+  'OverloadOnly.ts': `
+interface OpenOptions { recursive: boolean }
+enum Scale { Small, Large }
+interface Handle {
+  open(path: string): void;
+  open(options: OpenOptions): void;
+}
+export const OverloadOnly = (_props: { scale: Scale.Small; ref?: { current: Handle | null } }) => null;
+`,
   'Generic.ts': `interface T { enabled: boolean }
 export const Generic = (_props: { onValue?: <T>(value: T) => T; keyed?: { [T in 'a' | 'b']: T } }) => null;
 `,
@@ -41,6 +50,7 @@ interface Plain { plain: T }
 };
 
 const STORIES: Record<string, string> = {
+  overloadOnly: "import { OverloadOnly } from './OverloadOnly'; export default { component: OverloadOnly };",
   generic: `import { Generic } from './Generic';\nexport default { component: Generic };\n`,
   qualified: `import { Qualified } from './Qualified';\nexport default { component: Qualified };\n`,
   refs: `import { Refs } from './Refs';\nexport default { component: Refs };\n`,
@@ -65,6 +75,14 @@ describe('the type definitions an API carries', () => {
     const made = await createPropReader(root, () => stories);
     if (!made) throw new Error('typescript did not load');
     reader = made;
+  });
+
+  it('links a definition used only in a later overload and an enum used only through a member', () => {
+    const table = api('overloadOnly');
+    expect(table?.types?.OpenOptions?.text).toContain('interface OpenOptions');
+    expect(table?.ref?.members.find(({ name }) => name === 'open')?.overloadRefs?.[0]?.[0]?.type).toBe('OpenOptions');
+    expect(table?.types?.Scale?.text).toContain('enum Scale');
+    expect(table?.props.find(({ name }) => name === 'scale')?.typeRefs?.[0]?.type).toBe('Scale');
   });
 
   it('defines no project type for a name the prop type binds as its own type parameter', () => {

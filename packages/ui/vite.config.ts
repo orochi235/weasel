@@ -34,6 +34,7 @@ const entries: Record<string, string> = {
   useScrollSpy: resolve(import.meta.dirname, 'src/useScrollSpy.ts'),
   revealInBox: resolve(import.meta.dirname, 'src/revealInBox.ts'),
   createDomFocusScope: resolve(import.meta.dirname, 'src/createDomFocusScope.ts'),
+  useFieldLocale: resolve(import.meta.dirname, 'src/useFieldLocale.ts'),
   ...componentEntries(import.meta.dirname),
 };
 

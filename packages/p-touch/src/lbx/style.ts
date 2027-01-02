@@ -10,6 +10,7 @@ import { STROKE } from './coverage';
 /** The transform and opacity a command draws under. */
 export interface DrawState {
   transform: GlMat3;
+  paintFrame?: GlMat3;
   alpha: number;
 }
 

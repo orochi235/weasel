@@ -1,3 +1,4 @@
+import { bindingAt } from './bindingHistory.ts';
 import type * as t from '@babel/types';
 import { type Bindings, HANDS_BACK_FIRST, isLiteralValue, uncast } from './ast.ts';
 import { keyName, memberOf } from './freeNames.ts';
@@ -155,7 +156,10 @@ export function reach(node: t.Node | undefined, scope: Scope, depth = 0): Reache
   if (!bare || depth > MAX_DEPTH) return { node: undefined, at: scope };
   switch (bare.type) {
     case 'Identifier': {
-      const bound = scope.bindings.has(bare.name) ? (scope.taken.get(bare.name) ?? scope.bindings.get(bare.name)) : undefined;
+      const file = fileScope(scope);
+      const until = scope.file ? scope.until : Math.min(scope.until ?? Infinity, bare.start ?? Infinity);
+      const history = scope.file && scope.bindings.get(bare.name) === file.bindings.get(bare.name) ? file.bindings : scope.bindings;
+      const bound = scope.bindings.has(bare.name) ? (scope.taken.get(bare.name) ?? bindingAt(history, bare.name, until)) : undefined;
       return bound ? reach(bound, fileScope(scope), depth + 1) : { name: bare.name, node: bare, at: scope };
     }
     case 'AssignmentExpression':

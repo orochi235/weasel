@@ -7,6 +7,7 @@ import {
   PropertyPanel,
   useCollapse,
 } from '@weasel-js/ui/components/Properties';
+import { useFieldLocale } from '@weasel-js/ui/field-locale';
 import { useOverlayPortal } from '@weasel-js/ui/portal-host';
 import { type ReactElement, type ReactNode, useRef, useState } from 'react';
 import type { ResolvedConfig } from '../config/types';
@@ -116,6 +117,7 @@ export function ControlMatrix({
   twisty,
   ...appearance
 }: ControlMatrixProps): ReactElement {
+  const locale = useFieldLocale();
   const hintFor = inheritHint ?? firstColumnHint(columns[0]);
   const [openAt, setOpenAt] = useState<OpenAt | null>(null);
   // Read here rather than in the frame: a folded matrix draws no cell, so it holds no open one either.
@@ -129,7 +131,9 @@ export function ControlMatrix({
   const { anchor, provide, ready } = useOverlayPortal();
 
   const targets = aliasTargetsOf(schema, config, over);
-  const cellAt = (path: string): MatrixTarget | undefined => matrixTargetAt(schema, path, targets);
+  const external = (over ?? schema.over ?? schema.group) !== schema.group;
+  const cellAt = (path: string): MatrixTarget | undefined =>
+    matrixTargetAt(schema, path, targets, external);
 
   // A row is named in `rows`, so a leaf's static `hidden` does not drop it; a `showIf` does.
   const visible = (path: string): boolean => isRowVisible(schema, path, config, true, over);
@@ -144,6 +148,7 @@ export function ControlMatrix({
       : null;
   if (openAt && !live) setOpenAt(null);
   const scope: MatrixRowScope = {
+    locale,
     columns,
     schema,
     over,

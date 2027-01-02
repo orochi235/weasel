@@ -30,8 +30,10 @@ export function centersAmong<TPose>(
   source: () => PickSource<TPose>,
   descriptor: PoseDescriptor<TPose>,
   scale?: number,
+  eligible?: (id: string) => boolean,
 ): (from: string, to: string) => string[] {
   return (from, to) => {
+    if (eligible && (!eligible(from) || !eligible(to))) return [];
     const { boxes, ids } = visibleBoxes(source(), descriptor, scale);
     const a = boxes.get(from);
     const b = boxes.get(to);
@@ -39,6 +41,7 @@ export function centersAmong<TPose>(
     const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y);
     const x1 = Math.max(a.x + a.width, b.x + b.width), y1 = Math.max(a.y + a.height, b.y + b.height);
     return ids.filter((id) => {
+      if (eligible && !eligible(id)) return false;
       const r = boxes.get(id)!;
       const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
       return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1;

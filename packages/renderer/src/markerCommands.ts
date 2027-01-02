@@ -11,7 +11,7 @@ import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import { type Affine, mat3, type Path, type PolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import {
   headDrawnApart, markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
-  type MarkerPlacement, type StrokeSpaces, widthHasInk, withResolvedWidth,
+  type StrokeSpaces, widthHasInk, withResolvedWidth,
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
@@ -107,9 +107,9 @@ export function markerDrawCommands(
 
 /**
  * Every marker head for `path` under `stroke` as the renderer draws it. A draw in a head's own paint is
- * the head's shape at its anchor in a group that places it, so that paint, resolved against the unplaced
- * shape, turns with the head; a draw in the line's paint is the placed shape, its paint left in the
- * line's frame. `stroke` is the one `resolveStrokeLengths` returns beside `spaces`, so a `{ px }` marker
+ * the head's shape at its anchor in a group that places it, so that paint turns with the head.
+ * A draw in the line's paint keeps the enclosing paint frame, including when a group places a
+ * screen-sized outline. `stroke` is the one `resolveStrokeLengths` returns beside `spaces`, so a `{ px }` marker
  * size has been resolved against the transform; `strokeWidth` is its width, one with nothing to draw has no heads
  * either. `paints: 'own'` gives only the heads drawn apart (`headDrawnApart`), those with a fill or an outline in a
  * paint of their own, each whole and in the renderer's order, its draws in the line's paint included: the heads
@@ -133,16 +133,14 @@ export function placedMarkerCommands(
     const [a, b, c, d, tx, ty] = markerPlacementMap(at);
     const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
     for (const { cmd, inLineFrame } of shapeDraws(at.entry, shape, at.size, sized)) {
-      out.push(inLineFrame ? placedDraw(cmd, map, at.space) : { kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
+      if (inLineFrame && !(cmd.stroke && at.space)) {
+        out.push({ ...cmd, path: transformPath(cmd.path, map, { expandCorners: true }) });
+      } else {
+        const group: GroupDrawCommand = { kind: 'group', transform: mat3.fromAffine(map), children: [cmd] };
+        if (inLineFrame) group.keepPaintFrame = true;
+        out.push(group);
+      }
     }
   }
   return out;
-}
-
-/** A draw in the line's paint with its shape placed by `map`. An outline placed out of a screen space
- *  goes out as the screen width it stands for. */
-function placedDraw(cmd: PathDrawCommand, map: Affine, space: MarkerPlacement['space']): PathDrawCommand {
-  const placed = { ...cmd, path: transformPath(cmd.path, map, { expandCorners: true }) };
-  if (!cmd.stroke || !space) return placed;
-  return { ...placed, stroke: { ...cmd.stroke, width: { px: (cmd.stroke.width as number) * space.pxPerUnit } } };
 }

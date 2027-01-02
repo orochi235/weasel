@@ -1,8 +1,8 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
-import { getOwn } from '@weasel-js/registry';
 import type { PrefFieldChoice } from '@weasel-js/ui/components/Prefs';
 import { PropertyHelp } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
+import { schemaEditorAt } from '../config/drawsOwn';
 import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
@@ -48,6 +48,7 @@ export function rowSpecsOf(
 
 /** What every row of one matrix reads: the schema and values, and how inheritance is drawn. */
 export interface MatrixRowScope {
+  locale: string;
   columns: readonly ControlMatrixColumn[];
   schema: ResolvedConfig;
   over: PrefGroup | PrefSection | undefined;
@@ -90,6 +91,7 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
         return (
           <FieldChoicesContext.Provider key={column.key} value={cell ? scope.fieldsOf(cell) : []}>
             <MatrixSlot
+              locale={scope.locale}
               cell={cell}
               shown={scope.visible(path)}
               value={cell && configValueAt(config, cell.at)}
@@ -98,7 +100,10 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
               inherited={inherited}
               hint={inherited ? scope.hintFor(column) : undefined}
               canUnpin={inherit && !first && !inherited}
-              summary={row.summary ?? (cell && getOwn(schema.dialogs, cell.at)?.summary)}
+              summary={
+                row.summary ??
+                (cell && schemaEditorAt(schema.dialogs, cell.at, cell.external)?.summary)
+              }
               siblings={cell && siblingsAt(config, cell.at)}
               custom={cell !== undefined && drawsOwnCell(schema, path, cell)}
               disabled={!isRowEnabled(schema, path, config, over)}

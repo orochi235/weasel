@@ -1,0 +1,533 @@
+{
+ "run": 2688,
+ "areas": [
+  {
+   "area": "labkit.controls.matrix",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8649b85b021ba0ebf55ded49b8a870192446972",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlRow.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlRow.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/ControlRow.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/ControlRow.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/DraftDialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/DraftDialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/DraftDialogRow.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixCell.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixCell.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixCell.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/MatrixEditor.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixEditor.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixEditor.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/matrixTarget.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/inDialog.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/MatrixHeads.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Compound rows drop disabled reasons (scour) — fixed `bf8faeeae2`",
+       "sha": "f3dfc5667d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Block fields suppress validation errors (scour) — fixed `e07da1b5a7`",
+       "sha": "7ce9746e02"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Canceling a curve drag pins Auto (scour) — fixed `2da26ff925`",
+       "sha": "d1c9728ad8"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Matrix enums ignore block layout (scour) — fixed `3924b4a2d1`",
+       "sha": "37e0736e8d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Held dialogs accept draft writes (scour) — fixed `6f27a332e5`",
+       "sha": "69310dc6f4"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Done pins an explicitly Auto draft (scour) — fixed `ac85b79ae8`",
+       "sha": "2324ab5162"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Done writes a stale value before the edited value (scour) — fixed `ac85b79ae8`",
+       "sha": "2324ab5162"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Matrix summaries show encoded storage values (scour) — fixed `f02d23440c`",
+       "sha": "e1926776fa"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Pinning an inherited switch drops focus (scour) — fixed `7e6e515ce3` (each inline switch retains a tooltip trigger)",
+       "sha": "cfd6deca89"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Inline swatches misread CSS colors (scour) — fixed `6735f62cef`",
+       "sha": "fc22f830a9"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Unset leaves the enum popover open (scour) — fixed `670147af07`",
+       "sha": "65e9f980e4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Arrow navigation closes the enum popover (scour) — fixed `670147af07`",
+       "sha": "65e9f980e4"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Alias changes carry drafts to another target (scour) — fixed `bf2ac33228`",
+       "sha": "d9c9b720fa"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] External aliases pick up local editors (scour) — fixed `1c48a34106`",
+       "sha": "c94adf4481"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Number summaries ignore the editor locale (scour) — fixed `77c97ef628`",
+       "sha": "c304d2b984"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Disabled column headers still activate (scour) — fixed `b3611b95d3`",
+       "sha": "290523aeca"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour2688-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 77,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8303,
+       "total": 8303
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.5257822,
+     "minutes": 24.690075
+    }
+   ]
+  },
+  {
+   "area": "audio.graph",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8649b85b021ba0ebf55ded49b8a870192446972",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/types.ts",
+        "packages/audio/src/graph/validate.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/claims.ts",
+        "packages/audio/src/graph/types.ts",
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/wrapper.ts",
+        "packages/audio/src/graph/replace.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/wrapper.ts",
+        "packages/audio/src/effects.ts",
+        "packages/audio/src/graph/claims.ts",
+        "packages/audio/src/graph/run.ts",
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/types.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/edits.ts",
+        "packages/audio/src/graph/validate.ts",
+        "packages/audio/src/graph/processors.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/replace.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/createAudioGraph.ts",
+        "packages/audio/src/graph/edits.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/transport.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/edits.ts",
+        "packages/audio/src/graph/run.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/fader.ts",
+        "packages/audio/src/graph/wrapper.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/sources.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/graph/playhead.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/playhead.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/graph/sources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Hook edits invalidate preflighted batches (scour) — fixed `e1c7bd09b4` (queue behavior recorded in `docs/unruled.md`)",
+       "sha": "11b9ac5b55"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Graph definitions and inserts can share endpoints (scour) — fixed `84596ced45` (ownership rule recorded in `docs/unruled.md`)",
+       "sha": "5b74b5db0d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Reattached delays lose feedback (scour) — fixed `6e3a41ae3c` (attachment lifecycle recorded in `docs/unruled.md`)",
+       "sha": "8f4a976bdd"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Direct compressor writes bypass range checks (scour) — fixed `967936b596`",
+       "sha": "b4f41bc565"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Overlapping replacements dip below unity (scour) — fixed `b9f4fb6b8c` (replacement sorts one gain breakpoint per outstanding fade deadline)",
+       "sha": "e60edfc666"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Dropped ports fade twice (scour) — fixed `d4bca8079e`",
+       "sha": "7692909a1b"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Replacement starts after the graph stops (scour) — fixed `f3598fdd02`",
+       "sha": "93968c5a4a"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A restart inside a stop hook leaves a source stopped (scour) — fixed `f3598fdd02`",
+       "sha": "93968c5a4a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Preflight frees a definition whose hook is active (scour) — fixed `4723878c65`",
+       "sha": "5b0fcbe64b"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A source disconnect strands analyser taps (scour) — fixed `6cece01724`",
+       "sha": "d10ac46e10"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Moving a booked restart earlier skips forward (scour) — fixed `e3e5cef020`",
+       "sha": "34cad1d3e2"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Rebooking changes the instantaneous playback rate (scour) — fixed `e3e5cef020` (rate writes traverse outstanding runs and rebuild bookings whose offsets change)",
+       "sha": "34cad1d3e2"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Stopping before a restart leaves the predecessor playing (scour) — fixed `e3e5cef020`",
+       "sha": "34cad1d3e2"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A scheduled stop prevents offset updates (scour) — fixed `e3e5cef020`",
+       "sha": "34cad1d3e2"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour2688-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 77,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8303,
+       "total": 8303
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.210059425,
+     "minutes": 21.603815624999996
+    }
+   ]
+  },
+  {
+   "area": "renderer.mesh-markers",
+   "ledgerCommit": "3d5bd2e39ae0321934c8853984eb746c0c203a9d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8649b85b021ba0ebf55ded49b8a870192446972",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/markerCommands.test.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Placed marker outlines are snapped twice (scour) — fixed `f1e01dfab6` (screen-sized outlines add a draw group, and retained groups compare a separate paint frame when present)",
+       "sha": "59047297e7"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Curved mesh junctions crack (scour) — fixed `97a471a50a` (bakes index curved edges and allocate shared samples and triangles at partial junctions)",
+       "sha": "1e02bf86b3"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour2688-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 77,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8303,
+       "total": 8303
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.315722775,
+     "minutes": 3.086259375
+    }
+   ]
+  }
+ ],
+ "commit": "e8649b85b021ba0ebf55ded49b8a870192446972",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T22:15:45.508Z"
+}

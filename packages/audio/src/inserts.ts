@@ -17,6 +17,8 @@ import { buildSlot, claimEndpoints, endpointsFree, retireSlot, writeBypass, type
 export interface InsertEffect {
   readonly input: AudioNode;
   readonly output: AudioNode;
+  /** Reconnect resources released by `dispose` when wrapped as a graph node and attached. */
+  attach?(): void;
   /** Called once the effect has left the graph after `remove()` or `clear()`. */
   dispose?(): void;
 }

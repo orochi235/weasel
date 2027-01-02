@@ -93,3 +93,7 @@ describe('globBases', () => {
     expect(globBases(pattern)).toEqual(bases);
   });
 });
+
+it('titles an external story relative to the literal directory named by an escaped glob', () => {
+  expect(autoTitle('/shared[ui]/Button.stories.ts', '/app', ['../shared\\[ui\\]/**/*.stories.ts'])).toBe('Button');
+});

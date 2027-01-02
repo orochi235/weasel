@@ -11,6 +11,7 @@ export interface RetainedKey {
   /** The latest in-place refill of a text among `children` (`latestTextRefillIn`); absent counts as 0. */
   textRefill?: number;
   transform: GlMat3;
+  paintFrame?: GlMat3;
   alpha: number;
   colorMatrix: Float32Array;
   viewMatrix: GlMat3 | undefined;
@@ -36,6 +37,7 @@ export function keepKey(key: RetainedKey): RetainedKey {
   return {
     ...key,
     transform: key.transform.slice(),
+    paintFrame: key.paintFrame?.slice(),
     colorMatrix: key.colorMatrix.slice(),
     viewMatrix: key.viewMatrix?.slice(),
     screenMatrix: key.screenMatrix?.slice(),
@@ -59,6 +61,7 @@ function keepUniforms(uniforms: Record<string, ShaderUniform>): Record<string, S
 export function sameKey(a: RetainedKey, b: RetainedKey): boolean {
   return a.children === b.children && (a.textRefill ?? 0) === (b.textRefill ?? 0) && a.alpha === b.alpha
     && sameFloats(a.transform, b.transform) && sameFloats(a.colorMatrix, b.colorMatrix)
+    && sameMatrix(a.paintFrame, b.paintFrame)
     && sameMatrix(a.viewMatrix, b.viewMatrix) && sameMatrix(a.screenMatrix, b.screenMatrix)
     && sameClips(a.clips, b.clips) && a.isolate === b.isolate && sameEffects(a.effects, b.effects)
     && sameRect(a.window, b.window);
@@ -82,7 +85,7 @@ export function keyShift(a: RetainedKey, b: RetainedKey): readonly [number, numb
     const s = translationBetween(x, y);
     return s !== null && near(s[0], shift[0]) && near(s[1], shift[1]);
   };
-  if (!moved(a.viewMatrix, b.viewMatrix)) return null;
+  if (!moved(a.paintFrame, b.paintFrame) || !moved(a.viewMatrix, b.viewMatrix)) return null;
   for (let i = 0; i < a.clips.length; i++) {
     if (a.clips[i].path !== b.clips[i].path || !moved(a.clips[i].transform, b.clips[i].transform)) return null;
   }

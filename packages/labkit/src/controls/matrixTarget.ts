@@ -13,6 +13,7 @@ export interface MatrixTarget {
   at: string;
   /** The value is the cell's own, so it can inherit. An alias's is another setting's. */
   own: boolean;
+  external: boolean;
 }
 
 /**
@@ -24,16 +25,23 @@ export function matrixTargetAt(
   schema: ResolvedConfig,
   path: string,
   targets: PrefAliasTargets,
+  external: boolean,
 ): MatrixTarget | undefined {
   const node = schemaNodeAt(schema.group, path);
   if (!node || !isPrefLeaf(node)) return undefined;
-  if (node.kind !== 'alias') return { node, leaf: node, at: path, own: true };
+  if (node.kind !== 'alias') return { node, leaf: node, at: path, own: true, external: false };
   const shown = targets.shown(node as PrefAlias);
-  return { node, leaf: shown?.leaf ?? node, at: shown?.path ?? path, own: false };
+  return {
+    node,
+    leaf: shown?.leaf ?? node,
+    at: shown?.path ?? path,
+    own: false,
+    external: shown !== undefined && external,
+  };
 }
 
 /** Whether the setting a cell at `path` shows has an editor of its own, a `.render` or `.dialog`, on the alias or
  *  on the leaf it shows, as `ControlRow` draws it. */
 export const drawsOwnCell = (schema: ResolvedConfig, path: string, cell: MatrixTarget): boolean =>
   drawsOwn(schema, undefined, path, cell.node) ||
-  (!cell.own && drawsOwn(schema, undefined, cell.at, cell.leaf));
+  (!cell.own && drawsOwn(schema, undefined, cell.at, cell.leaf, cell.external));

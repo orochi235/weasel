@@ -1,6 +1,6 @@
-import { toHex8 } from '@weasel-js/paint';
-import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
-import { qty } from '@weasel-js/quantity';
+import { rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
+import { isBuiltinPref, isPrefLinearUnit, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
+import { qty, withUnit } from '@weasel-js/quantity';
 import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
@@ -14,9 +14,10 @@ import {
   useId,
 } from 'react';
 import { AUTO } from '../config/auto';
+import { isEncodedLeaf } from '../config/storedDefault';
 import { useFieldChoices } from './fieldChoices';
 import { fieldValue, isReadoutLeaf } from './fields';
-import { numberText, summarizeLeaf } from './inDialog';
+import { numberText, summarizeLeaf, summarizeValue } from './inDialog';
 
 /** A color leaf whose default is empty: unset is a value of its own, not black. */
 export const clearable = (leaf: PrefLeaf): boolean => leaf.kind === 'color' && leaf.default === '';
@@ -51,11 +52,32 @@ function useCellHold(
 }
 
 /** What a cell shows of a value it opens a popover to edit. */
-function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: unknown): ReactNode {
+function summaryOf(
+  field: PropertyControlProps | null,
+  leaf: PrefLeaf,
+  value: unknown,
+  locale: string,
+): ReactNode {
   if (field?.kind === 'number') {
     if (typeof field.value !== 'number') return '—';
-    const text = typeof value === 'number' ? numberText(leaf as PrefNumber, value) : undefined;
-    return text ?? qty(field.value, field.display ?? defaultDisplay(field)).text;
+    const number = leaf as PrefNumber;
+    const unit = number.unit;
+    if (
+      unit &&
+      !isPrefLinearUnit(unit) &&
+      unit.format &&
+      !isEncodedLeaf(leaf) &&
+      typeof value === 'number'
+    ) {
+      const text = numberText(number, value);
+      if (text !== undefined && number.display === undefined && number.infinity === undefined) {
+        return text;
+      }
+    }
+    const text = qty(field.value, field.display ?? defaultDisplay(field), { locale }).text;
+    return Number.isFinite(field.value) && typeof field.unit === 'string'
+      ? withUnit(text, field.unit)
+      : text;
   }
   if (field?.kind === 'enum') {
     const option = field.options.find((o) => o.value === field.value);
@@ -63,10 +85,12 @@ function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: un
     return typeof option.glyph === 'string' ? option.glyph : option.label;
   }
   if (field?.kind === 'string') return field.value || '—';
+  if (field?.kind === 'boolean') return summarizeValue(field.value);
   return summarizeLeaf(leaf, value);
 }
 
 export function MatrixCell({
+  locale,
   path,
   leaf,
   value,
@@ -80,6 +104,7 @@ export function MatrixCell({
   setConfig: given,
   onOpen,
 }: {
+  locale: string;
   path: string;
   leaf: PrefLeaf;
   value: unknown;
@@ -161,24 +186,10 @@ export function MatrixCell({
       onOpen,
     });
   } else {
-    reading = summary ? summary(shown) : summaryOf(field, leaf, shown);
+    reading = summary ? summary(shown) : summaryOf(field, leaf, shown, locale);
     const valueClass =
       field?.kind === 'number' ? 'lk-control-matrix__value is-number' : 'lk-control-matrix__value';
-    control = (
-      <button
-        type="button"
-        aria-label={label}
-        aria-describedby={valueId}
-        aria-haspopup="dialog"
-        className={valueClass}
-        {...hold}
-        onClick={(e) => {
-          if (!unpinned(e) && !held) onOpen(e.currentTarget);
-        }}
-      >
-        <span id={valueId}>{reading}</span>
-      </button>
-    );
+    control = valueCell({ valueClass, valueId, reading, label, hold, held, unpinned, onOpen });
   }
 
   // A narrow column can cut a number short, so its tooltip reads it whole.
@@ -192,13 +203,65 @@ export function MatrixCell({
     ) : (
       (whole ?? note)
     );
-  if (tip === undefined || tip === '') return control;
+  return withCellTooltip(control, tip, inline && field?.kind === 'boolean');
+}
+
+function withCellTooltip(
+  control: ReactElement<DOMAttributes<HTMLElement>, string>,
+  tip: ReactNode,
+  keepTrigger: boolean,
+): ReactElement {
+  const hasTip = tip !== undefined && tip !== '';
+  if (!hasTip && !keepTrigger) return control;
   return (
-    <TooltipTrigger>
+    <TooltipTrigger isDisabled={!hasTip}>
       <Focusable>{control}</Focusable>
-      <Tooltip>{tip}</Tooltip>
+      {hasTip && <Tooltip>{tip}</Tooltip>}
     </TooltipTrigger>
   );
+}
+
+function valueCell({
+  valueClass,
+  valueId,
+  reading,
+  label,
+  hold,
+  held,
+  unpinned,
+  onOpen,
+}: {
+  valueClass: string;
+  valueId: string;
+  reading: ReactNode;
+  label: string;
+  hold: HoldAttrs;
+  held: boolean;
+  unpinned: (e: MouseEvent) => boolean;
+  onOpen: (el: HTMLElement) => void;
+}): ReactElement<DOMAttributes<HTMLElement>, string> {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby={valueId}
+      aria-haspopup="dialog"
+      className={valueClass}
+      {...hold}
+      onClick={(e) => {
+        if (!unpinned(e) && !held) onOpen(e.currentTarget);
+      }}
+    >
+      <span id={valueId}>{reading}</span>
+    </button>
+  );
+}
+
+function pickerHex(color: string): string | undefined {
+  const hex = tryNormalizeHex(color, 'rgb');
+  if (hex !== null) return hex;
+  const rgba = tryParseColor(color);
+  return rgba === null ? undefined : rgbaToHex(rgba).slice(0, 7);
 }
 
 /** A switch cell, which flips in place. */
@@ -256,14 +319,14 @@ function colorCell({
   onOpen: (el: HTMLElement) => void;
 }): ReactElement<DOMAttributes<HTMLElement>, string> {
   const set = typeof value === 'string' && value !== '';
-  if (inPlace) {
-    const stored = set ? toHex8(value) : '#000000ff';
+  const stored = inPlace ? (set ? pickerHex(value) : '#000000') : undefined;
+  if (stored !== undefined) {
     return (
       <input
         type="color"
         aria-label={label}
         className="lk-control-matrix__swatch"
-        value={stored.slice(0, 7)}
+        value={stored}
         onClick={(e) => {
           unpinned(e);
         }}

@@ -50,6 +50,8 @@ export type PathDrawCommand = {
 export interface GroupDrawCommand {
   kind: 'group';
   transform?: GlMat3;
+  /** Place the geometry while keeping local paints in the enclosing paint frame. Defaults to false. */
+  keepPaintFrame?: boolean;
   alpha?: number;
   /**
    * Optional 4×5 color matrix (row-major, 20 numbers) — `out = M₄ₓ₄ * in + bias`.

@@ -1,0 +1,552 @@
+{
+ "run": 2696,
+ "areas": [
+  {
+   "area": "clock",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/run.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/hold.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/useClockLoop.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/useClockLoop.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/useClockLoop.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/sync.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/sync.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Stale origin on unseekable placement (scour) | fixed 8847621ee1",
+       "sha": "8847621ee1"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Removed pass start reported as reached (scour) | fixed 0e807db3e2. Recorded the pending behavior in `docs/unruled.md`.",
+       "sha": "0e807db3e2"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Hold loses the source loop at a pass boundary (scour) | fixed b8f7d2d620",
+       "sha": "b8f7d2d620"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Exact fit reported as pending (scour) | fixed 207ff1a664",
+       "sha": "207ff1a664"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Rounded pass end falls short after shortening a loop (scour) | fixed 207ff1a664",
+       "sha": "207ff1a664"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Hold misses a seek during placement (scour) | fixed 78cf572274",
+       "sha": "78cf572274"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Hold misses a ramp during its initial pause (scour) | fixed 78cf572274",
+       "sha": "78cf572274"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Hold misses playback resuming during placement (scour) | fixed 78cf572274",
+       "sha": "78cf572274"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Popout frames advance clocks in a hidden opener (scour) | fixed 5fef148f9f, building on 8650c38b69",
+       "sha": "5fef148f9f"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Replacement frame driver shares the old baseline (scour) | fixed 5fef148f9f, building on 53cc42eb2d",
+       "sha": "5fef148f9f"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Clock stalls when its target moves to a visible popout (scour) | fixed 6b635b79fb. Recorded the ref polling rule in `docs/unruled.md`.",
+       "sha": "6b635b79fb"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Reset loses the boundary of a clamped numeric start (scour) | fixed 429bdea26a",
+       "sha": "429bdea26a"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A duration write overrides an active override (scour) | fixed 6c9c93a1b3. Recorded duration precedence in `docs/unruled.md`.",
+       "sha": "6c9c93a1b3"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] `runTo` overshoots a shortened run (scour) | fixed 56be8bc655",
+       "sha": "56be8bc655"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] `runTo` pauses a subscriber’s restart (scour) | fixed 56be8bc655",
+       "sha": "56be8bc655"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2696-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3453,
+       "total": 3453
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5146415,
+     "minutes": 14.227675
+    }
+   ]
+  },
+  {
+   "area": "guides.guides",
+   "ledgerCommit": "407828d186fd5a27bcfa1e5b041eb375ef5eb864",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/derive.ts",
+        "packages/guides/src/guides/alignment/types.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/types.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/spacing.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/sceneBounds.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/alignment/sceneBounds.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/drawnBounds.ts",
+        "packages/guides/src/guides/alignment/sceneBounds.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/ops.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/ops.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/ops.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/guides/sameGuide.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "[D44] Nearby distinct alignment lines merge (scour) | not a defect (no longer applies). The frozen tree already compares alignment lines using coordinate-relative rounding tolerance, and its test covers the reported offsets.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] Gaps 0.0008 units apart count as equal (scour) | not a defect (no longer applies). The frozen tree already reduced the size tolerance to 0.000002, which distinguishes the reported gaps. D50 covers the remaining fixed tolerance at smaller scales.",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Custom poses can omit their descriptor (scour) | fixed d9e77e59d5. Recorded the descriptor requirement in `docs/unruled.md`.",
+       "sha": "d9e77e59d5"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Small-unit layouts lose visible gaps (scour) | fixed e8f9e2c346. Spacing comparisons now calculate a rounding margin for each pair, and deduplication retains distinct small offers. Recorded the tolerance rule in `docs/unruled.md`.",
+       "sha": "e8f9e2c346"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Stacked targets repeatedly scan the same gap (scour) | fixed 6561c19e41",
+       "sha": "6561c19e41"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Both gaps of an overlapped target count as new (scour) | fixed 380c793feb. Matching compares candidate openings against measured references on each moving side.",
+       "sha": "380c793feb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Shifted markers count one opening twice (scour) | fixed 380c793feb. Matching compares candidate openings against measured references on each moving side.",
+       "sha": "380c793feb"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Spacing tie-break documentation names the wrong axis (scour) | fixed 918ddb2d0d",
+       "sha": "918ddb2d0d"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Unstroked derived bounds are documented as pose bounds (scour) | fixed 0d9843253e",
+       "sha": "0d9843253e"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Scalar camera scale overstates transformed stroke bounds (scour) | fixed 8052bbb411",
+       "sha": "8052bbb411"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Group bounds misplace members on other parallax planes (scour) | fixed 4c708ced03. Stroke-inclusive reads with a plane resolver walk painted members to detect mixed planes and keep one reader per distinct scale for the read. Recorded the rule in `docs/unruled.md`.",
+       "sha": "4c708ced03"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] JSON loses infinite guide spans (scour) | fixed 8780986936",
+       "sha": "8780986936"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Restored guide swaps lose their original state (scour) | fixed 8780986936",
+       "sha": "8780986936"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Guide swap inverses disappear from history (scour) | fixed 8780986936",
+       "sha": "8780986936"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Equality discards symbol-keyed metadata changes (scour) | fixed eb4ed720c1",
+       "sha": "eb4ed720c1"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2696-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3453,
+       "total": 3453
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5146415,
+     "minutes": 14.227675
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/triangleCut.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Triangle cutting can expose stroke seams (scour) | question (conforming clipping remains unimplemented). The rounding path still exists. Browser coverage in `alignedStroke.browser.test.ts` was unrun.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2696-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3453,
+       "total": 3453
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+     "defects": [
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts",
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D75",
+       "verdict": "question",
+       "line": "[D75] Density-selected uploads may use the wrong copy extent (scour) | question (browser readback remains unverified). The size helper still returns density-corrected dimensions. The WebGPU copy extent and WebGL storage size need measurement in `textureUpload.browser.test.ts`, which was unrun.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2696-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3453,
+       "total": 3453
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  }
+ ],
+ "commit": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T23:53:32.598Z"
+}

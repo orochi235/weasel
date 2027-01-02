@@ -2062,10 +2062,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   point 0.125 toward it), and the second snap takes the guide. An axis that comes in reach this way can also carry a
   box off the equal gap its other axis snapped to, so that axis moves too. Otherwise an axis a snap took stays
   (property tested); whether a snap should be a fixed point everywhere, reach measured from the landing, is undecided.
-- Open, 2026-11-11 (guides second property pass): the alignment and spacing tolerances are world lengths, not
-  relative ones: lines within 0.001 merge, and gaps or overlaps under 1e-6 count as none. A scene snaps alike moved
-  anywhere and scaled by 1/4 to 8 (property tested), but drawn at a millionth of its size its lines merge and its
-  gaps vanish. Whether they should scale with the boxes, or the view, is undecided.
+- 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D50): Alignment and spacing compare geometry
+  within rounding noise relative to the coordinates involved. A fixed world distance would erase visible gaps in
+  small-unit layouts.
 
 - 2026-12-25 (the fixer's call): a level 3D drag, by `translate` and a snap session alike, is cast from where the
   middle of the node's world box draws once moved along `up` to the node's height, so it is measured at the node's own
@@ -13048,3 +13047,71 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
   motion of its override targets even if another animator is moving them. Override subscribers
   hear the cleanup once before the owner silently clears any overrides they wrote in reply.
+
+## Edits from audio graph batch hooks
+
+- 2027-01-01 (the fixer's call): structural edits, parameter writes, and nested batches requested by a hook
+  during `apply` run in request order after the batch's patches. Transport calls take effect immediately.
+  Disposing the graph ends the batch and drops its queued edits. Refusing hook edits was the alternative.
+
+## Reusing released audio graph definitions
+
+- 2027-01-01 (the fixer's call): a graph can take a released definition again. A definition may supply an
+  `attach` hook to restore resources that its `dispose` released, paired with one disposal per attachment.
+  Making a released definition single-use was the alternative.
+
+## Audio graph endpoint ownership
+
+- 2027-01-01 (the fixer's call): an input or output node belongs to one graph definition or insert slot
+  at a time, including during its fade. Reusing a node in several ports of the same definition is allowed.
+  Sharing one node between routes was the alternative.
+
+## Paint frames on placed marker outlines
+
+- 2027-01-01 (the fixer's call): a draw group can keep the enclosing local paint frame while placing
+  its children. Screen-sized marker outlines that use the line's paint carry their original numeric
+  widths through that group, using the placement resolved for the marker. Resolving their widths again
+  as independent screen lengths was the alternative.
+## Duration writes under clock overrides
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, clock D54): A duration write stays underneath an active
+  duration override until the override is lifted. A write that ends the override was the alternative.
+
+## Recorded starts of removed clock passes
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, clock D63): A recorded pass start remains pending when a
+  shorter loop ends at the same elapsed time on the preceding pass's end. It is reached when the pass returns.
+
+## Clock targets that move while their documents are hidden
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, clock D59): A suspended clock loop checks unresolved target
+  visibility on its existing 250 ms timer while a targeted clock needs frames. A ref-only change reports no DOM event.
+
+## Custom poses in alignment guides
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D59): Bounds and paths may use the default
+  descriptor. Other poses must supply their descriptor so the alignment calculation can read their bounds.
+
+## Alignment bounds for groups across parallax planes
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D47): A mixed-plane group contributes the union
+  of its painted members in the camera's world, with each stroke measured on its own plane. A common plane keeps the
+  group's existing bounds calculation.
+## Audit scour fix 2695 (2027-01-01): Forge API overloads
+
+- 2027-01-01 (the ruling's direction, scour fix 2695): the live TypeScript reader owns every displayed
+  ref signature and its type links, including overloads. TypeDoc supplies documentation and links to
+  its pages. Using TypeDoc's declaration signatures instead would discard the component's concrete
+  type arguments or restore overloads combined by the live reader (`forge.vite.stories` D58).
+
+## Audit scour fix 2695 (2027-01-01): Forge loupe generated paint
+
+- 2027-01-01 (the ruling's direction, scour fix 2695): Contrast composites a generated box's
+  solid paint. Token reports undetermined when the topmost paint is generated because it cannot
+  resolve a pseudo-element's declaration. Generated text and image content are undetermined
+  (`forge.shell.loupe.lenses` D57).
+
+## Tile damage on scene layers
+
+- 2027-01-01 (the ruling’s direction, scour fix 2699): A scene layer’s custom damage feed adds
+  to its scene-owned damage. The host drains each feed once and keeps each feed’s reach.
