@@ -18,6 +18,9 @@ export interface ElementSizeOptions {
    *  resize it causes outside it only next frame, and reports the loop as an error. By default the size
    *  arrives a frame later. */
   beforePaint?: boolean;
+  /** Change when the caller commits new layout constraints. A previous measurement is withheld until the
+   *  element has been measured with the new layout. Use a stable value while the constraints are unchanged. */
+  layoutKey?: object;
 }
 
 const INLINE_SIZE = { width: 0, height: 0 };
@@ -103,10 +106,13 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
  *  removes the element, heard through DOM mutations. A ref reassigned with no DOM mutation waits for the caller's
  *  next commit. Non-replaced inline elements measure zero; use an inline-block or block to measure a text run. */
 export function useElementSize(containerRef: RefObject<HTMLElement | null>, options?: ElementSizeOptions): ElementSize {
-  const beforePaint = options?.beforePaint ?? false;
+  const { beforePaint = false, layoutKey } = options ?? {};
   const last = useRef(UNMEASURED);
   // A new store starts from the size last rendered, so changing an option does not render 0 × 0 meanwhile.
-  const store = useMemo(() => elementSizeStore(containerRef, beforePaint, last.current), [containerRef, beforePaint]);
+  const store = useMemo(
+    () => elementSizeStore(containerRef, beforePaint, layoutKey === undefined ? last.current : UNMEASURED),
+    [containerRef, beforePaint, layoutKey],
+  );
   const size = useSyncExternalStore(store.subscribe, store.get, store.get);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // A ref says nothing when it changes, so every commit asks, and so does every DOM mutation that may have moved it.

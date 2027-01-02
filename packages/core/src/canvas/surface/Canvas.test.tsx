@@ -27,6 +27,25 @@ describe('<Canvas>', () => {
     expect([canvas.width, canvas.height]).toEqual([400, 200]);
   });
 
+  it('reports only committed dimensions when the filling axis changes', () => {
+    const layout = vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLCanvasElement) {
+      const width = Number.parseFloat(this.style.getPropertyValue('--wzl-surface-width')) || 300;
+      const height = Number.parseFloat(this.style.getPropertyValue('--wzl-surface-height')) || 200;
+      return new DOMRect(0, 0, width, height);
+    });
+    const onResize = vi.fn();
+    try {
+      const { rerender } = render(<Canvas width={100} layers={{}} onResize={onResize} />);
+      rerender(<Canvas height={50} layers={{}} onResize={onResize} />);
+      rerender(<Canvas width={100} layers={{}} onResize={onResize} />);
+      expect(onResize.mock.calls.map(([size]) => size)).toEqual([
+        { width: 100, height: 200 }, { width: 300, height: 50 }, { width: 100, height: 200 },
+      ]);
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
   it('forwards a ref exposing CanvasExtensionApi', () => {
     const ref = createRef<CanvasExtensionApi>();
     render(<Canvas ref={ref} width={50} height={50} layers={{}} />);

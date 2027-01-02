@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { CanvasSize } from 'core/viewport/clampView';
 import { useElementSize } from '@weasel-js/routing/react';
@@ -18,7 +18,6 @@ export interface SurfaceSizeProps {
 }
 
 const NO_ELEMENT: RefObject<HTMLElement | null> = { current: null };
-const FILL = { beforePaint: true };
 
 /**
  * The CSS-pixel size a canvas host paints at: its `width` and `height`, with
@@ -27,7 +26,11 @@ const FILL = { beforePaint: true };
 export function useSurfaceSize(props: SurfaceSizeProps, element: RefObject<HTMLElement | null>): CanvasSize {
   const fills = props.width === undefined || props.height === undefined;
   // The canvas element is all a filling host lays out, so it can take its size inside the resize callback.
-  const measured = useElementSize(fills ? element : NO_ELEMENT, FILL);
+  const layout = useMemo(() => ({
+    beforePaint: true,
+    layoutKey: fills ? { width: props.width, height: props.height } : undefined,
+  }), [fills, props.width, props.height]);
+  const measured = useElementSize(fills ? element : NO_ELEMENT, layout);
   const width = props.width ?? measured.width;
   const height = props.height ?? measured.height;
 
