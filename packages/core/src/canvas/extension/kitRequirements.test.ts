@@ -137,3 +137,9 @@ describe('checkRequirements', () => {
     expect(checkRequirements({ core: '^9' }, { core: '0.0.0-unknown' })).toEqual([]);
   });
 });
+
+it('distinguishes an unreadable running version from an unreadable range', () => {
+  expect(checkRequirements({ core: '^1.7' }, { core: 'development' })[0]?.reason).toBe('invalid-version');
+  expect(checkRequirements({ core: 'invalid' }, { core: 'development' })[0]?.reason).toBe('invalid-range');
+  expect(checkRequirements({ core: '^1.7' }, { core: '0.0.0-unknown' })).toEqual([]);
+});

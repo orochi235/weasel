@@ -32,7 +32,7 @@ export interface RequirementMismatch {
   range: string;
   /** The running version, or `undefined` when that package reports none. */
   running: string | undefined;
-  reason: 'unsatisfied' | 'invalid-range' | 'unknown-package';
+  reason: 'unsatisfied' | 'invalid-version' | 'invalid-range' | 'unknown-package';
 }
 
 type Triple = readonly [number, number, number];
@@ -139,16 +139,10 @@ function holds(version: Version, c: Comparator): boolean {
   }
 }
 
-/**
- * Whether `version` falls in `range`. `null` when either cannot be read, so a
- * caller can tell a mismatch from a requirement it could not check.
- */
-export function satisfiesRange(version: string, range: string): boolean | null {
-  const parsed = parseVersion(version);
-  if (!parsed) return null;
-  const alternatives = range.split('||').map((alt) => alt.trim());
-  let any = false;
-  for (const alt of alternatives) {
+function parseRange(range: string): Comparator[][] | null {
+  const alternatives: Comparator[][] = [];
+  for (const raw of range.split('||')) {
+    const alt = raw.trim();
     if (alt === '') return null;
     const set: Comparator[] = [];
     for (const token of alt.replace(/(\^|~|>=|<=|>|<|=)\s+/g, '$1').split(/\s+/)) {
@@ -156,9 +150,20 @@ export function satisfiesRange(version: string, range: string): boolean | null {
       if (!cs) return null;
       set.push(...cs);
     }
-    if (set.every((c) => holds(parsed, c))) any = true;
+    alternatives.push(set);
   }
-  return any;
+  return alternatives;
+}
+
+function matches(version: Version, alternatives: Comparator[][]): boolean {
+  return alternatives.some((set) => set.every((c) => holds(version, c)));
+}
+
+/** Whether `version` falls in `range`. `null` when either cannot be read. */
+export function satisfiesRange(version: string, range: string): boolean | null {
+  const parsed = parseVersion(version);
+  const alternatives = parsed && parseRange(range);
+  return parsed && alternatives ? matches(parsed, alternatives) : null;
 }
 
 /**
@@ -179,9 +184,11 @@ export function checkRequirements(
       continue;
     }
     if (have === UNKNOWN_VERSION) continue;
-    const ok = satisfiesRange(have, range);
-    if (ok === null) out.push({ package: pkg, range, running: have, reason: 'invalid-range' });
-    else if (!ok) out.push({ package: pkg, range, running: have, reason: 'unsatisfied' });
+    const alternatives = parseRange(range);
+    const version = alternatives && parseVersion(have);
+    const reason = !alternatives ? 'invalid-range' : !version ? 'invalid-version'
+      : matches(version, alternatives) ? undefined : 'unsatisfied';
+    if (reason) out.push({ package: pkg, range, running: have, reason });
   }
   return out;
 }

@@ -36,6 +36,7 @@ const warnedMessages = new Set<string>();
 function describeMismatch(m: RequirementMismatch): string {
   switch (m.reason) {
     case 'unsatisfied': return `${m.package} ${m.range} (running ${m.running})`;
+    case 'invalid-version': return `${m.package} ${m.range} (unreadable running version "${m.running}")`;
     case 'invalid-range': return `${m.package} "${m.range}", which is not a range this check reads`;
     case 'unknown-package': return `${m.package} ${m.range}, but ${m.package} reports no version`;
   }
