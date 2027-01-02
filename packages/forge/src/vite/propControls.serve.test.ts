@@ -15,13 +15,15 @@ const API: ReadApi = {
   component: { name: 'Chip', file: '/repo/Chip.ts' },
 };
 
-vi.mock('./propTypes.ts', () => ({ createPropReader: async () => ({ read: () => null, api: () => API }) }));
+const filesChanged = vi.hoisted(() => vi.fn());
+vi.mock('./propTypes.ts', () => ({ createPropReader: async () => ({ read: () => null, api: () => API, filesChanged }) }));
 
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 const hook = (h: unknown) => (typeof h === 'function' ? h : (h as { handler: unknown }).handler) as Hook;
 
 const roots: string[] = [];
 beforeEach(() => {
+  filesChanged.mockClear();
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
 });
 afterEach(() => {
@@ -62,6 +64,16 @@ describe('propControls serving', () => {
     writeFileSync(json, '{}');
     vi.advanceTimersByTime(5000);
     expect(reloadModule).not.toHaveBeenCalled();
+  });
+
+  it('tells the reader when a script is added or deleted, and not when another file is', async () => {
+    const { story, watcher } = await serveStory();
+    watcher.emit('add', `${story}.md`);
+    await Promise.resolve();
+    expect(filesChanged).not.toHaveBeenCalled();
+    watcher.emit('add', story);
+    watcher.emit('unlink', story);
+    await vi.waitFor(() => expect(filesChanged).toHaveBeenCalledTimes(2));
   });
 
   it('stops checking for the JSON when the server closes', async () => {
