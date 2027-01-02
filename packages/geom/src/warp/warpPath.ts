@@ -34,7 +34,7 @@ const TANGENT_STEP = 1e-3;
  * `path` carried through `map`, point by point, and refitted as cubics within
  * `tolerance` of the warped curve. Every anchor stays an anchor, at the point
  * it maps to, so the result edits like the original; a segment the map keeps
- * straight stays a straight segment, and one it bends gains anchors only where
+ * straight without reversing stays a straight segment, and one it bends gains anchors only where
  * one cubic cannot follow it. Fill rules carry over.
  */
 export function warpPath(
@@ -78,11 +78,39 @@ function warpSubpath(sub: PenAnchor[], closed: boolean, map: (p: Point) => Point
       if (!closing) { out.push({ x: end.x, y: end.y }); keepCorner(out[out.length - 1], b); }
       continue;
     }
-    fitPointRun(run, tStart, tEnd, tol, out, closing);
+    fitWarpRun(run, tStart, tEnd, tol, out, closing);
     if (!closing) keepCorner(out[out.length - 1], b);
   }
   keepCorner(out[0], sub[0]);
   return out;
+}
+
+function fitWarpRun(run: Point[], first: Point, last: Point, tol: number, out: PenAnchor[], closing: boolean): void {
+  let start = 0;
+  let tStart = first;
+  let turn = -1;
+  let ux = 0, uy = 0;
+  for (let i = 1; i + 1 < run.length; i++) {
+    const a = run[i - 1], b = run[i], c = run[i + 1];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (dx * (c.x - b.x) + dy * (c.y - b.y) < 0) {
+      turn = i;
+      const length = Math.hypot(dx, dy);
+      ux = dx / length;
+      uy = dy / length;
+    }
+    if (turn < 0) continue;
+    const tip = run[turn];
+    const retreat = (tip.x - c.x) * ux + (tip.y - c.y) * uy;
+    if (retreat < 0) turn = -1;
+    else if (retreat > tol) {
+      fitPointRun(run.slice(start, turn + 1), tStart, { x: -ux, y: -uy }, tol, out, false);
+      tStart = unit(sub2(run[turn + 1], tip));
+      start = turn;
+      turn = -1;
+    }
+  }
+  fitPointRun(start === 0 ? run : run.slice(start), tStart, last, tol, out, closing);
 }
 
 /** The segment from `a` to `b` as a function of its curve parameter. */

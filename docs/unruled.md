@@ -13113,3 +13113,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   (geom.warp D23, D28).
 - 2027-01-01 (the ruling's direction): a pin mesh with a singular similarity system starts from a rigid fit
   with exact pins and still runs the constrained rigid solve when its system can be factored (geom.warp D30).
+- 2027-01-01 (the ruling's direction): warp refitting preserves a reversal longer than its tolerance.
+  Simplification still allows a fitted run to double back along its curve (geom.warp D29).
