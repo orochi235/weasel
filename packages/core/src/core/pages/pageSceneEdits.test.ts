@@ -3,6 +3,8 @@ import { createScene } from '../scene/scene';
 import { asNodeId, type RectPose } from '../scene/types';
 import { IDENTITY_POSE_COMPOSITION } from '../scene/posing/composeFrame';
 import { createPageRun, pageNodeOf, placedPagesOf } from './pageNodes';
+import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
+import { composeWorldPose } from '../scene/posing/composePose';
 import { setPages } from './pageEdits';
 import { reconcileSpecs } from '../scene/hierarchy/reconcileSpecs';
 import { addOnPages, placeOnPages } from './placeOnPages';
@@ -123,8 +125,13 @@ it('keeps a derivation offset separate from an authored world pose', () => {
   const spec = { pose: { ...pose, x: 160 }, layer: 'ink', parent: asNodeId('b'), data: null };
   const src = scene.add(spec);
   const follower = scene.add({ ...spec, dependsOn: [src], derivePose: (node) => ({ ...node.pose, x: node.pose.x + 5 }) });
+  const relative = scene.add({
+    ...spec, pose: { ...pose, x: 5 }, dependsOn: [asNodeId('b')],
+    derivePose: (node, [page]) => ({ ...node.pose, x: node.pose.x + page!.pose.x }),
+  });
   scene.setPageRun(run, { gap: 50 });
   expect(scene.get(follower)!.pose.x).toBe(170);
+  expect(scene.get(relative)!.pose.x).toBe(5);
 });
 
 it('rebases a derived follower’scene fallback into its page frame', () => {
@@ -140,11 +147,27 @@ it('rebases a derived follower’scene fallback into its page frame', () => {
 it('holds the run’scene artwork in place when its corner shifts', () => {
   const scene = makeScene();
   const run = createPageRun(scene, [paper, { ...paper, id: 'b' }], { gap: -150 });
-  const connector = scene.add({ pose: { ...pose, x: 120 }, layer: 'ink', data: null, parent: run, locked: true });
+  const spec = { pose, layer: 'ink', data: null };
+  const first = scene.add({ ...spec, parent: asNodeId('a') });
+  const second = scene.add({ ...spec, parent: asNodeId('b') });
+  const connector = scene.add({
+    ...spec, pose: { ...pose, x: 120 }, parent: run, dependsOn: [first, second], locked: true,
+  });
+  const follower = scene.add({
+    ...spec, pose: { ...pose, x: 5 }, parent: run, dependsOn: [first, second],
+    derivePose: (node, [a]) => ({ ...node.pose, x: node.pose.x + a!.pose.x }),
+  });
+  const worldX = (id: typeof run) => (composeWorldPose(
+    scenePoseAdapter(scene), id, scene.composition.compose as (a: unknown, b: unknown) => unknown,
+  ) as RectPose).x;
+  expect(worldX(follower)).toBe(5);
   setPages(scene, { pages: [paper, { ...paper, id: 'b' }, { ...paper, id: 'c' }], layout: { gap: -150 } });
-  expect(scene.get(run)!.pose.x + scene.get(connector)!.pose.x).toBe(70);
+  expect(worldX(connector)).toBe(70);
+  expect(worldX(follower)).toBe(5);
+  expect(scene.get(follower)!.pose.x).toBe(5);
   scene.undo();
   expect(scene.get(connector)!.pose.x).toBe(120);
+  expect(worldX(follower)).toBe(5);
 });
 
 it('swaps page IDs during spec reconciliation', () => {
