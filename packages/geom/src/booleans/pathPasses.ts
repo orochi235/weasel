@@ -94,9 +94,10 @@ export interface Pass {
 }
 
 /** Each time `one` meets `other`, passing through it or only touching. `contacts` are placed on `one` by `a` and on
- *  `other` by `b`. */
+ *  `other` by `b`; a contour met with itself lists each of its contacts both ways round. */
 export function passes(one: Subpath, other: Subpath, contacts: readonly Contact[]): Pass[] {
   const n = one.segs.length;
+  const self = one.segs === other.segs;
   /** The contacts by where they are on `one`, in order along it. */
   const places: Contact[][] = [];
   for (const c of [...contacts].sort((p, q) => p.a - q.a)) {
@@ -104,7 +105,7 @@ export function passes(one: Subpath, other: Subpath, contacts: readonly Contact[
     if (last && c.a - last[0]!.a <= SAME_AT) last.push(c);
     else places.push([c]);
   }
-  const sides = sidesByContact(other, contacts);
+  const sides = sidesByContact(other, contacts, self);
   const branch = (i: number, c: Contact, dir: 1 | -1): Branch | null => {
     const next = i + dir;
     const to = places[next]?.[0]!.a ?? (one.closed ? places[next < 0 ? places.length - 1 : 0]![0]!.a + dir * n : dir > 0 ? n : 0);
@@ -112,9 +113,11 @@ export function passes(one: Subpath, other: Subpath, contacts: readonly Contact[
     if (way <= SAME_AT) return null;
     const sideAt = sides.get(c)!;
     const look = (k: number) => sideAt(pointAt(one, c.a + dir * way * 0.5 ** k));
-    // The two meet nowhere on the way, so where they are together at the middle they are together throughout.
-    if (look(1) === null) return 'along';
-    for (let k = LOOKS; k > 0; k--) {
+    // The two meet nowhere on the way, so where they are together at the middle they are together throughout. A contour
+    // met with itself is the other branch too from the middle on, so there it is looked along only short of that.
+    const farthest = self ? 2 : 1;
+    if (look(farthest) === null) return 'along';
+    for (let k = LOOKS; k >= farthest; k--) {
       const side = look(k);
       if (side !== null) return side;
     }
@@ -147,7 +150,7 @@ function pointAt({ segs, closed }: Subpath, at: number): Point {
   return evalSeg(segs[seg]!, u - seg);
 }
 
-function sidesByContact(other: Subpath, contacts: readonly Contact[]) {
+function sidesByContact(other: Subpath, contacts: readonly Contact[], self: boolean) {
   const sides = new Map<Contact, (p: Point) => -1 | 0 | 1 | null>();
   const alongOther = [...contacts].sort((p, q) => p.b - q.b);
   for (let lo = 0, hi = 0; lo < alongOther.length; lo = hi) {
@@ -162,8 +165,8 @@ function sidesByContact(other: Subpath, contacts: readonly Contact[]) {
       return Math.hypot(pt.x - q.x, pt.y - q.y) <= placeSlack(pt);
     };
     const side = contactSides(other, at,
-      revisits(before) ? (at + before) / 2 : before,
-      revisits(after) ? (at + after) / 2 : after);
+      self || revisits(before) ? (at + before) / 2 : before,
+      self || revisits(after) ? (at + after) / 2 : after);
     for (let i = lo; i < hi; i++) sides.set(alongOther[i], side);
   }
   return sides;

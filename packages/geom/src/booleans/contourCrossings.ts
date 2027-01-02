@@ -21,7 +21,9 @@ export function contoursIntersect(contours: Contour[]): boolean {
   const groups = new Map<string, { a: number; b: number; contacts: Contact[] }>();
   let shared = false;
   for (const [i, a] of entries.entries()) {
-    if (segmentSelfCrossing(a.seg.pts)) return true;
+    const loop = segmentSelfCrossing(a.seg.pts);
+    // One whose ends are one point only closes there.
+    if (loop && (loop.ta > 0 || loop.tb < 1)) return true;
     nearby(a.seg.box, (j) => {
       if (shared || j <= i) return;
       const b = entries[j];

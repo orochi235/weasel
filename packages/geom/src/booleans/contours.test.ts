@@ -22,6 +22,17 @@ describe('contoursIntersect', () => {
     expect(contoursIntersect(parseContours(pathFromD(`${shell} M5 0 L7 2 L3 -2 Z`)))).toBe(true);
   });
 
+  it('finds a curve crossing the line that closes it', () => {
+    for (const s of [0.1, 1, 10]) {
+      expect(contoursIntersect(parseContours(pathFromD(`M0 0 C0 ${s} ${s} ${-2 * s} ${s} 0 Z`)))).toBe(true);
+    }
+  });
+
+  it('finds no crossing in a curve that only closes on itself', () => {
+    expect(contoursIntersect(parseContours(pathFromD('M0 0 C10 10 -10 10 0 0 Z')))).toBe(false);
+    expect(contoursIntersect(parseContours(pathFromD('M0 0 C10 10 -10 10 0 0 L-5 -5 H5 Z')))).toBe(false);
+  });
+
   it('finds two squares that overlap', () => {
     expect(contoursIntersect(parseContours(squares([0, 0, 10], [5, 5, 10])))).toBe(true);
   });
