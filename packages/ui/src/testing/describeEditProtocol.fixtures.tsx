@@ -346,7 +346,7 @@ function entryCases<V>(subject: EditSubject<V>, setup: () => ReturnType<typeof m
     expect(subject.drawn()).toEqual(start);
   });
 
-  it.each(HOLDS)('cancels on %s, and leaving it then does nothing', (_, end) => {
+  it.each(subject.holds === false ? [] : HOLDS)('cancels on %s, and leaving it then does nothing', (_, end) => {
     const m = setup();
     enter(to);
     end(m);
