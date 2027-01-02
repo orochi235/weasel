@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
-import { act, render, fireEvent } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { ResizeHandle } from './ResizeHandle';
@@ -367,15 +367,12 @@ describe('ResizeHandle in a right-to-left row', () => {
     expect(onInput).toHaveBeenLastCalledWith(261);
   });
 
-  it('follows a change of direction after mount', async () => {
+  it('follows a change of direction after mount', () => {
     const { row, handle, onInput } = inRow('ltr', { invert: true });
     fireEvent.keyDown(handle, { key: 'ArrowLeft' });
     expect(onInput).toHaveBeenLastCalledWith(261);
-    // The direction is read again when a `dir` anywhere in the document changes, which a MutationObserver reports.
-    await act(async () => {
-      row.dir = 'rtl';
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    // The very next input goes by the new direction, with no frame or task between them.
+    row.dir = 'rtl';
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(onInput).toHaveBeenLastCalledWith(261);
     dragBy(handle, 40);
