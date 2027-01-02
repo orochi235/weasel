@@ -1,6 +1,5 @@
+import { createPart } from '@weasel-js/registry';
 import type { SeqStep, SequenceData } from './types';
-
-const migrated = new WeakMap<SequenceData, SequenceData>();
 
 function withIds(steps: readonly SeqStep[]): readonly SeqStep[] {
   let next: SeqStep[] | undefined;
@@ -21,11 +20,7 @@ function withIds(steps: readonly SeqStep[]): readonly SeqStep[] {
 }
 
 /** Restore section identity in saved sequences whose sections were named by position. */
-export function withSectionIds(data: SequenceData): SequenceData {
-  const known = migrated.get(data);
-  if (known !== undefined) return known;
+export const withSectionIds = createPart((data: SequenceData): SequenceData => {
   const steps = withIds(data.steps);
-  const result = steps === data.steps ? data : { ...data, steps };
-  migrated.set(data, result);
-  return result;
-}
+  return steps === data.steps ? data : { ...data, steps };
+});
