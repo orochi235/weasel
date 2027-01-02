@@ -23,7 +23,7 @@ describe('storiesOf', () => {
     const seen: unknown[] = [];
     const mod = {
       default: { [NATIVE]: 'meta' },
-      Trial: { [NATIVE]: 'story', config: { defaults: () => ({ rows: [] }) }, render: ({ config }: Ctx) => (seen.push(config), null) },
+      Trial: { [NATIVE]: 'story', config: { nodes: {}, defaults: () => ({ rows: [] }) }, render: ({ config }: Ctx) => (seen.push(config), null) },
     };
     const [[, story]] = storiesOf(mod);
     render(createElement(story));
@@ -37,7 +37,7 @@ describe('storiesOf', () => {
       default: { [NATIVE]: 'meta' },
       Track: {
         [NATIVE]: 'story',
-        config: { defaults: () => ({ direction: 'up', track: { stations: 2 } }) },
+        config: { nodes: {}, defaults: () => ({ direction: 'up', track: { stations: 2 } }) },
         render: ({ config, setConfig }: Ctx) => {
           const c = config as { direction: string; track: { stations: number } };
           const write = setConfig as (path: string, value: unknown) => void;
@@ -63,7 +63,7 @@ describe('storiesOf', () => {
       default: { [NATIVE]: 'meta' },
       Rows: {
         [NATIVE]: 'story',
-        config: { defaults: () => ({ items: ['a', 'b'], size: 1 }) },
+        config: { nodes: {}, defaults: () => ({ items: ['a', 'b'], size: 1 }) },
         render: ({ config, setConfig }: Ctx) =>
           createElement('button', { type: 'button', onClick: () => (setConfig as (path: string, value: unknown) => void)(path, value) }, JSON.stringify(config)),
       },
@@ -214,4 +214,19 @@ describe('storiesOf', () => {
       expect(Object.getOwnPropertyDescriptor(merged, '__proto__')?.value).toEqual({ a: 1, b: 2 });
     });
   });
+});
+
+it('starts a sticky story filter at the beginning of every export name', () => {
+  const includeStories = /Example/y;
+  includeStories.lastIndex = 3;
+  expect(storiesOf({ default: { includeStories }, BadExample: {}, Example: {} }).map(([name]) => name)).toEqual(['Example']);
+  expect(includeStories.lastIndex).toBe(3);
+});
+
+it('preserves undefined from a native state initializer', () => {
+  const [[, Story]] = storiesOf({
+    default: { [NATIVE]: 'meta' },
+    Example: { [NATIVE]: 'story', initialState: () => undefined, render: ({ state }: Ctx) => String(state) },
+  });
+  expect(text(Story)).toBe('undefined');
 });
