@@ -133,7 +133,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const takeClicks = useClickMemory();
   const listenerSetRef = useDispatcherToolSwitch(entriesById, activeTool, allDispatchers, registryRef);
 
-  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
+  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef, listenerSetRef);
   useKeyLease(actions, canvasRef, surfaceSwaps, { enabled, keyboard, claimKeys });
 
   const takePresence = usePointerPresence(takeSurface);
@@ -239,7 +239,9 @@ function usePublishedDeps(
 }
 
 /** Rebind for element or document swaps on host or descendant commits without an extra render on mount. */
-function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, (element?: HTMLElement) => HTMLElement | null] {
+function useElementSwaps(
+  ref: RefObject<HTMLElement | null>, attached: RefObject<ReturnType<typeof attachInput> | null>,
+): readonly [number, (element?: HTMLElement) => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
   const takenRef = useRef<{ element: HTMLElement | null; document: Document | undefined } | null>(null);
   const committingRef = useRef(false);
@@ -248,7 +250,8 @@ function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, 
     const element = ref.current;
     if (!taken || (element === taken.element && element?.ownerDocument === taken.document)) return;
     takenRef.current = { element, document: element?.ownerDocument };
-    setSwaps((n) => n + 1);
+    if (element === taken.element) attached.current?.rehome();
+    else setSwaps((n) => n + 1);
   };
   // A host's callback ref is empty while the layout effects below it run, so its own commit is checked in the passive one.
   useLayoutEffect(() => { committingRef.current = true; });

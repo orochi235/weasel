@@ -20,6 +20,7 @@ import { residualRows } from './residuals';
 import { constraintGroups } from './groups';
 import { buildSystem, coordinatesOf, settle, type Tiers } from './system';
 import { displacedStart, turnedStart } from './unfold';
+import { fixedReferenceSlot } from './referenceSlots';
 import { constraintAnchors, type PathConstraint } from './types';
 
 /** How freely a held anchor moves, against 1 for any other: it gives way only when nothing else can. */
@@ -265,11 +266,14 @@ function solveFrom(
   const { tolerance = 1e-7 } = opts;
   const skip = new Set(opts.skip ?? []);
   const activeIndices = constraints.flatMap((c, i) => (!skip.has(i) && constraintApplies(c, points) ? [i] : []));
-  const pinned = new Set(activeIndices.flatMap((i) => {
+  const pinned = new Map<number, ConstraintPoint>();
+  for (const i of activeIndices) {
     const c = constraints[i];
-    return c.kind === 'fixed' ? [c.anchor] : [];
-  }));
-  const start = pack(points, (i) => (pinned.has(i) && !opts.locked?.has(i) ? opts.reference?.[i] ?? points[i] : moved?.get(i) ?? points[i]));
+    if (c.kind === 'fixed' && !pinned.has(c.anchor)) {
+      pinned.set(c.anchor, opts.reference?.[fixedReferenceSlot(c)] ?? points[c.anchor]);
+    }
+  }
+  const start = pack(points, (i) => (opts.locked?.has(i) ? undefined : pinned.get(i)) ?? moved?.get(i) ?? points[i]);
   for (const [v, value] of offsets ?? []) start[v] = value;
   const worst = new Map<number, number>();
   const stalled = new Set<number>();

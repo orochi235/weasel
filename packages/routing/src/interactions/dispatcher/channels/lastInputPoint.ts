@@ -30,6 +30,7 @@ export function lastInputPoint(core: DispatchCore, listeners: ListenerSet, fallb
 
   return {
     record,
+    clear: () => { point = undefined; },
     run<T>(run: () => T): T {
       if (!point) return run();
       const route = core.saveRoute();

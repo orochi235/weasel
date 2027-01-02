@@ -296,8 +296,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     onHoverUp: (e) => {
       const taken = claims.releasesTaken(e.pointerId);
       if (!canvas || sessions.has(e.pointerId)) return;
-      if (landedNestedIn(canvas, e)) opts.hover.onLeave(e);
-      else if (taken || !releasedOver(canvas, e)) opts.hover.released(e);
+      if (landedNestedIn(canvas, e) || taken || !releasedOver(canvas, e)) opts.hover.released(e);
     },
     onHoverCancel: (e) => {
       claims.releasesTaken(e.pointerId);

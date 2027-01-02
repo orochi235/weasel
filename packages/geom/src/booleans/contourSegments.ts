@@ -107,7 +107,7 @@ export function sideCoeffs(s: Seg, o: Point, d: Point): number[] {
   return s.map((p) => d.x * (p.y - o.y) - d.y * (p.x - o.x));
 }
 
-function bernstein(f: number[], t: number): number {
+export function bernstein(f: number[], t: number): number {
   const u = 1 - t;
   if (f.length === 2) return u * f[0] + t * f[1];
   if (f.length === 3) return u * u * f[0] + 2 * u * t * f[1] + t * t * f[2];

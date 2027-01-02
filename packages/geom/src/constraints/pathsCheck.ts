@@ -9,7 +9,8 @@ import { unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './ch
 import { conflictingConstraints, type ConflictingConstraintsOptions } from './conflicts';
 import { orientedMaps, orientOnPath } from './orient';
 import { nextAnchorsOver, pathAnchorPoints } from './pathConstraints';
-import { constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
+import { setReferenceSlots } from './referenceSlots';
+import { constraintAnchors, constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
 /** Options for {@link unsatisfiedPathConstraints}. */
 export type UnsatisfiedPathConstraintsOptions = Pick<UnsatisfiedConstraintsOptions, 'axisAngle' | 'axisAngles' | 'projections'>;
@@ -77,7 +78,20 @@ function preparePathConstraints(
     points: own.flat(),
     constraints: oriented.map((o) => {
       if (!o) return cannotApply;
-      return aliases.size === 0 ? o.constraint : mapConstraintAnchors(o.constraint, (a) => aliases.get(a) ?? a) ?? cannotApply;
+      const original = constraintAnchors(o.constraint);
+      if (!original.some((a) => aliases.has(a))) return o.constraint;
+      const prepared = mapConstraintAnchors(o.constraint, (a) => aliases.get(a) ?? a);
+      if (!prepared) return cannotApply;
+      const byAnchor = new Map<number, number>();
+      let ambiguous = false;
+      for (const source of original) {
+        const anchor = aliases.get(source) ?? source;
+        const prior = byAnchor.get(anchor);
+        if (prior !== undefined && prior !== source) ambiguous = true;
+        byAnchor.set(anchor, source);
+      }
+      setReferenceSlots(prepared, { byAnchor, ambiguous });
+      return prepared;
     }),
     options: {
       ...opts,

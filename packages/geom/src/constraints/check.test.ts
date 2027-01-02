@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collapsedBy, unsatisfiedConstraints } from './check';
+import { conflictingPathConstraints } from './pathsCheck';
+import { pathFromD } from '../paths/pathFromD';
 import { constraintApplies } from './points';
 import type { ConstraintPoint } from './points';
 import type { ConstraintProjection } from './projection';
@@ -284,4 +286,57 @@ it('carries the signed residual already present in a stored reference', () => {
   expect(unsatisfiedConstraints(moved(0.05), horizontal, options(0))).toEqual([0]);
   expect(unsatisfiedConstraints(moved(0.0625), horizontal, options(0.0625))).toEqual([]);
   expect(unsatisfiedConstraints(moved(-0.0625), horizontal, options(0.0625))).toEqual([0]);
+});
+
+it.each([0, 0.0005, 1])('checks tangent collapse when the other handle has length %s', (length) => {
+  const was = { x: 0, y: 0, inHandle: P(-length, 0), outHandle: P(0, 10) };
+  const now = { ...was, outHandle: P(0, 0) };
+  expect(collapsedBy([was], [now], [{ kind: 'tangent', anchor: 0 }], new Set())).toEqual(length === 0 ? [] : [0]);
+});
+
+it.each(['parallel', 'perpendicular'] as const)('ignores %s collapse when one segment was already collapsed', (kind) => {
+  const was = [P(0, 0), P(0, 0), P(5, 0), P(10, 0)];
+  const now = [P(0, 0), P(0, 0), P(5, 0), P(5, 0)];
+  expect(collapsedBy(was, now, [{ kind, segments: [[0, 1], [2, 3]] }], new Set())).toEqual([]);
+});
+
+it('accepts an on-path parameter within the rounding box even when weighted distance misses it', () => {
+  const points = [P(1_049_999, -0.00255), P(1_050_001, 0.00545), P(1_050_000, 0)];
+  const constraint = { kind: 'onPath', anchor: 2, segment: [0, 1] } as const;
+  expect(unsatisfiedConstraints(points, [constraint], { float32: true })).toEqual([]);
+  expect(unsatisfiedConstraints(points, [constraint])).toEqual([0]);
+});
+
+it('keeps the fixed reference of the slot named by a constraint on a repeated path', () => {
+  const line = pathFromD('M0 0H10');
+  const constraints = [
+    { kind: 'fixed', anchor: 2 },
+    { kind: 'fixed', anchor: 1 },
+    { kind: 'horizontal', segment: [0, 1] },
+  ] as const;
+  expect(conflictingPathConstraints([line, line], constraints, { reference: [P(0, 0), P(10, 0), P(0, 10)] }))
+    .toEqual([0, 1, 2]);
+});
+
+it.each([0, 10])('checks two fixed slot references to the same stored anchor (second y = %s)', (y) => {
+  const line = pathFromD('M0 0H10');
+  const constraints = [{ kind: 'fixed', anchor: 0 }, { kind: 'fixed', anchor: 2 }] as const;
+  expect(conflictingPathConstraints([line, line], constraints, { reference: [P(0, 0), undefined, P(0, y)] }))
+    .toEqual(y === 0 ? [] : [0, 1]);
+});
+
+it('solves a projected on-path constraint when a tangent is already degenerate', () => {
+  const a = { ...P(0, 0), inHandle: P(0, 0), outHandle: P(0, 10) };
+  const constraints = [
+    { kind: 'fixed', anchor: 0 },
+    { kind: 'fixed', anchor: 1 },
+    { kind: 'fixed', anchor: 2 },
+    { kind: 'tangent', anchor: 0 },
+    { kind: 'onPath', anchor: 2, segment: [0, 1] },
+  ] as const;
+  const result = solveConstraints([a, P(10, 0), P(5, 0)], constraints, {
+    projections: [undefined, undefined, undefined, undefined, [undefined, view(0, 1), undefined]],
+  });
+  expect(result.converged).toBe(true);
+  expect(result.points[0].outHandle?.y).toBeCloseTo(0, 6);
 });

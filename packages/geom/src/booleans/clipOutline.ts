@@ -5,12 +5,11 @@ import { pathContainsPoint } from '../pathHitTest';
 import { joinPaths } from '../paths/pathOrigin';
 import { evalSeg, subSeg, type Seg } from './contourSegments';
 import { parseContours, parseSubpaths, type Subpath } from './contours';
+import { writePath } from './cutRegions';
 import { pathIntersect } from './ops';
-import { pieceWriter } from './splitBySegment';
 
 function openInside(path: Path, clip: Path, input: ReturnType<typeof parseSubpaths>): { runs: Subpath[]; whole: boolean } {
-  const writeClip = pieceWriter(clip);
-  const boundary = writeClip(parseContours(clip).map((segs) => ({ segs, closed: true })));
+  const boundary = writePath(parseContours(clip).map((segs) => ({ segs, closed: true })), 'nonzero');
   const stops = new Map<string, number[]>();
   for (const { a, b } of pathCrossings([path, boundary], { self: false })) {
     const source = a.path === 0 ? a : b;
@@ -58,6 +57,6 @@ export function clipPathOutline(path: Path, clip: Path): Path {
   const { runs, whole } = openInside(path, clip, open);
   const hasClosed = subpaths.some((sub) => sub.closed);
   if (whole && !hasClosed) return path;
-  const outline = { ...pieceWriter(path)(runs), openFill: 'none' as const };
+  const outline = { ...writePath(runs, path.fillRule), openFill: 'none' as const };
   return hasClosed ? joinPaths([pathIntersect(path, clip), outline]) : outline;
 }
