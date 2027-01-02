@@ -262,3 +262,16 @@ it('compares unset-equivalent samples with the file without the key', () => {
   expect(sweep('')).toEqual([]);
   expect(sweep('black')).toEqual(['stroke = "black" means unset, and changed the output.']);
 });
+
+it('requires an unknown-key warning to name the whole key', () => {
+  const sweep = (warning: string) => sweepVocabulary({
+    vocabulary: vocabulary({ color: 'read' }),
+    samples: { color: { changes: ['red'] } },
+    stray: { key: 'other', value: '1' },
+    read: ({ color, other }) => ({ out: color, warnings: other ? [warning] : [] }),
+  });
+  for (const warning of ['Ignored another.', 'Unknown: app:other.', 'Unknown: other-key.']) {
+    expect(sweep(warning)).toEqual(['A key the vocabulary does not name is dropped without a word.']);
+  }
+  expect(sweep('Unknown: other.')).toEqual([]);
+});

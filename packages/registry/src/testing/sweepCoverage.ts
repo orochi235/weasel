@@ -40,6 +40,17 @@ function show(value: unknown): string {
   }
 }
 
+/** A vocabulary name can include punctuation joining two name segments. */
+function namesKey(warning: string, key: string): boolean {
+  if (key.length === 0) return false;
+  const before = /[\p{L}\p{N}_][.:\-]?$/u;
+  const after = /^[.:\-]?[\p{L}\p{N}_]/u;
+  for (let at = warning.indexOf(key); at >= 0; at = warning.indexOf(key, at + 1)) {
+    if (!before.test(warning.slice(0, at)) && !after.test(warning.slice(at + key.length))) return true;
+  }
+  return false;
+}
+
 /** The warnings of `now` that `before` did not give, as many times over as `now` gives each more often. */
 function added(now: readonly string[], before: readonly string[]): string[] {
   const left = new Map<string, number>();
@@ -223,7 +234,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     else stray = { key, value };
   } else {
     const probeValues = ['x', '1', 'true'];
-    for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
+    for (const key of ['sweep_stray_key', 'sweepstraykey', 'sweep:stray:key', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
       if (occupied.has(key)) continue;
       const value = probeValues.find((candidate) => reportable(key, candidate));
       if (value === undefined) continue;
@@ -234,7 +245,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
   }
   if (stray !== undefined) {
     const baseWarnings = o.read({ ...o.base }).warnings;
-    if (!added(o.read({ ...o.base, [stray.key]: stray.value }).warnings, baseWarnings).some((w) => w.includes(stray.key))) faults.push('A key the vocabulary does not name is dropped without a word.');
+    if (!added(o.read({ ...o.base, [stray.key]: stray.value }).warnings, baseWarnings).some((w) => namesKey(w, stray.key))) faults.push('A key the vocabulary does not name is dropped without a word.');
   }
   return faults;
 }
