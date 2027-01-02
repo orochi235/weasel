@@ -201,7 +201,14 @@ function planFollowerHomes<TData, TLayer extends string, TPose>(
     while (pending.length > 0) depth.set(pending.pop()!, ++value);
     return depth.get(id)!;
   };
-  return new Map([...homes].sort(([a], [b]) => depthOf(a) - depthOf(b)));
+  const ordered: [NodeId, NodeId][] = [];
+  for (const follower of followers) {
+    const id = follower.id as NodeId;
+    const home = homes.get(id);
+    if (home !== undefined) ordered.push([id, home]);
+  }
+  ordered.sort(([a], [b]) => depthOf(a) - depthOf(b));
+  return new Map(ordered);
 }
 
 /** The nearest node of `landed` that `id` lies under, itself left out, or `null` when it lies under none: for a
