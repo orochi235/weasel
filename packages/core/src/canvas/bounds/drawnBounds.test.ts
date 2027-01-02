@@ -59,6 +59,20 @@ describe('drawnBoundsOf', () => {
     expect(boxOf({ shape: 'rect', stroke: stroke() }, BOX, { includeStroke: false })).toEqual(BOX);
   });
 
+  it.each([false, true])('includes member geometry without strokes (derived: %s)', (derived) => {
+    const group = asNodeId('g');
+    const scene = sceneWith([
+      { id: group, kind: derived ? 'mark' : 'group', data: {}, pose: BOX },
+      { id: 'child', parent: group, data: { shape: 'rect', stroke: stroke() }, pose: { ...BOX, x: 200 } },
+    ]);
+    const reader = {
+      get: scene.get,
+      childrenOf: scene.childrenOf,
+      derivedPathOf: (id: string): Path | undefined => derived && id === group ? { kind: 'rect', ...BOX } : undefined,
+    };
+    expect(drawnBoundsOf(reader, group, BOX, { includeStroke: false })).toEqual({ ...BOX, width: 300 });
+  });
+
   it('keeps a turned node oriented, grown in its own frame', () => {
     const turned = { ...BOX, rotation: Math.PI / 4 };
     expect(boxOf({ shape: 'rect', stroke: stroke() }, turned))

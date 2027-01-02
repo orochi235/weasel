@@ -57,7 +57,7 @@ export interface DrawnBoundsOptions {
   /** A member's world pose, for boxing a container around its members.
    *  Default: its pose as stored, which is world unless containers compose. */
   worldPoseOf?: (id: NodeId) => unknown;
-  /** `false` answers the pose or computed path box without ink. Default `true`. */
+  /** `false` omits stroke extents from the node and its painted members. Default `true`. */
   includeStroke?: boolean;
   /** View scale, which a screen-pixel stroke width is resolved at. Default 1. */
   scale?: number | Scale2;
@@ -100,12 +100,12 @@ export function inkExtentsOf(
   pose: unknown,
   opts: DrawnBoundsOptions = {},
 ): InkExtents {
-  if (opts.includeStroke === false) return NO_INK_EXTENTS;
   const node = scene.get(id);
   if (!node) return NO_INK_EXTENTS;
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
   const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
+  if (opts.includeStroke === false) return reached;
   const ctx = inkCtx(scaleInPlane(opts, node.layer), own);
   const drawn = node.kind === 'group'
     ? groupBoxDrawnBounds(node, pose, ctx)
@@ -150,9 +150,12 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const own = { x, y, width, height };
   const node = scene.get(id);
   const frame = framedBounds(scene.derivedFrameOf?.(id, pose) ?? pose, descriptorFor(scene, id, opts));
-  if (opts.includeStroke === false || !node) return turnedBy(own, frame);
-  const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), frame)), derivedPath: path };
-  const drawn = findShapeDrawnBounds(node, pose, ctx);
+  if (!node) return turnedBy(own, frame);
+  let drawn: Bounds | null = null;
+  if (opts.includeStroke !== false) {
+    const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), frame)), derivedPath: path };
+    drawn = findShapeDrawnBounds(node, pose, ctx);
+  }
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
   const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   return members.length > 0 ? outsetBox(box, membersExtents(scene, id, members, box, opts)) : box;
