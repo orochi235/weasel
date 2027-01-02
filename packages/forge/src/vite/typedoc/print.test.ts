@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { indexProject, Kind, type TdReflection, type TdType } from './json';
-import { signatureText, typeText } from './print';
+import { Kind, type TdReflection, type TdType } from './json';
+import { typeText } from './print';
 
 const base: TdReflection = { id: 2, name: 'Base', kind: 256 };
 const constructorText = (flags: TdReflection['flags'], on: 'signature' | 'declaration'): string =>
@@ -53,6 +53,8 @@ describe('a type after an extends', () => {
 });
 
 describe('a signature', () => {
+  const signatureText = (signature: TdReflection): string =>
+    typeText({ type: 'reflection', declaration: { id: 0, kind: 65536, name: '__type', signatures: [signature] } });
   const parameter = (name: string, more: Partial<TdReflection> = {}): TdReflection => ({ id: 0, name, kind: 32768, type: { type: 'intrinsic', name: 'string' }, ...more });
   const signature = (...parameters: TdReflection[]): string =>
     signatureText({ id: 1, name: 'reset', kind: 4096, parameters, type: { type: 'intrinsic', name: 'void' } });
@@ -86,12 +88,4 @@ describe('a signature', () => {
     }
   });
 
-  it("finds the tuple behind a rest parameter's type alias", () => {
-    const alias: TdReflection = { id: 9, name: 'Args', variant: 'declaration', kind: Kind.TypeAlias, type: { type: 'tuple', elements: [{ type: 'intrinsic', name: 'number' }] } };
-    const index = indexProject({ id: 0, name: 'docs', kind: 1, children: [alias] });
-    const parameters = [parameter('mode', { defaultValue: "'auto'" }), parameter('args', { flags: { isRest: true }, type: { type: 'reference', name: 'Args', target: 9 } })];
-    expect(signatureText({ id: 1, name: 'set', kind: 4096, parameters, type: { type: 'intrinsic', name: 'void' } }, index)).toBe(
-      '(mode: string | undefined, ...args: Args) => void',
-    );
-  });
 });

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './index';
 import { Kind, type TdReflection, type TdType } from './json';
-import { markdownOf, signatureText, typeText } from './print';
+import { markdownOf, typeText } from './print';
 
 const FIXTURE = join(import.meta.dirname, 'fixture.json');
 const project: unknown = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -707,7 +707,7 @@ describe('typeText', () => {
       parameters: [{ id: 3, kind: 32768, name: 'key', type: t }],
       type: t,
     };
-    expect(signatureText(signature)).toBe("<T extends string = 'a'>(key: T) => T");
+    expect(typeText({ type: 'reflection', declaration: { id: 0, kind: 65536, name: '__type', signatures: [signature] } })).toBe("<T extends string = 'a'>(key: T) => T");
   });
 
   it("prints an object type's readonly members as readonly", () => {
