@@ -2,7 +2,7 @@
  * What a frame of isolated groups costs, and the texture bytes it holds at its peak, by how many sizes of buffer the
  * groups need: the byte cap of `EffectTargets`, on WebGL and WebGPU, 2560×1600 device pixels. `frames` times the
  * renderer as it ships, for `tests/perf/ab.mjs`; `policies` times other caps and orders of eviction by turns.
- * Run by `effect-targets-run.mjs`, which copies it to a `*.browser.test.ts`.
+ * Run by `browser-bench-run.mjs effect-targets renderer <test name>`, which copies it to a `*.browser.test.ts`.
  */
 import { afterAll, it } from 'vitest';
 import type { DrawCommand } from './src/DrawCommand';
