@@ -18,6 +18,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/derived/booleanOfChildren';
+import { noteOutsideRead } from 'core/scene/derived/outsideReads';
 import type { Node } from 'core/scene/types';
 import { positiveBox } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -134,8 +135,11 @@ export function findShapeSilhouette<TData, TPose>(
   pose: TPose,
   ctx?: NodeSilhouetteCtx,
 ): Path | null {
+  const shapes = ctx?.shapes ?? defaultNodeShapes;
+  const entry = findNodeShape(node, shapes);
+  if (entry?.geometryGeneration) noteOutsideRead();
   const build = (): Path | null => {
-    const sil = localSilhouette(node, pose, ctx);
+    const sil = entry?.silhouette?.(node, pose, ctx) ?? null;
     return sil && pathThroughPoseFrame(sil.kind === 'rect' ? positiveBox(sil) : sil, pose);
   };
   // `SILHOUETTE_SLOT`'s key is (node, pose, data) and cannot see
@@ -145,8 +149,6 @@ export function findShapeSilhouette<TData, TPose>(
   if (ctx?.derivedPath !== undefined) return build();
   // A painter whose outline moves with something the node does not show — faces landing, the
   // view scale — has its silhouette checked against each as it was built.
-  const shapes = ctx?.shapes ?? defaultNodeShapes;
-  const entry = findNodeShape(node, shapes);
   if (entry?.geometryGeneration || entry?.silhouetteKey) {
     const generation = entry.geometryGeneration?.() ?? 0;
     const key = entry.silhouetteKey?.(node, ctx) ?? 0;

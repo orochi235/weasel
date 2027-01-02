@@ -16,11 +16,13 @@ import {
   type NodeShapeEntry,
 } from './NodeShape';
 import type { Node } from 'core/scene/types';
-import { createNodeShapes } from './nodeShapeRegistry';
+import { createNodeShapes, nodeShapesOf } from './nodeShapeRegistry';
 import { asNodeId } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
+import { booleanOfChildren } from 'core/scene/derived/booleanOfChildren';
+import { derivedDepOf } from 'core/scene/posing/effectivePose';
 import type { PathDrawCommand } from '@weasel-js/renderer';
-import { PATH_M, PATH_L, PATH_Z } from '@weasel-js/geom';
+import { PATH_M, PATH_L, PATH_Z, pathContainsPoint } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 
 interface RectPose { x: number; y: number; width: number; height: number }
@@ -263,4 +265,36 @@ it('selects a different custom painter after a resize crosses a pose threshold',
   expect(findNodeShape(node, shapes)?.id).toBe('kit:shape');
   (node as { pose: RectPose }).pose = { ...POSE, width: 120 };
   expect(findNodeShape(node, shapes)?.id).toBe('wide');
+});
+
+
+it.each(['operand', 'clip'] as const)('refreshes a Boolean %s when its painter’s geometry generation changes', (role) => {
+  const scene = createScene<object, 'base' | 'clip' | 'main', RectPose>({
+    systemLayers: [{ id: 'base' }, { id: 'clip', visible: false }, { id: 'main' }],
+  });
+  const spec = { layer: 'base', pose: { x: 0, y: 0, width: 20, height: 10 }, data: {} } as const;
+  const boolean = scene.add({ ...spec, kind: 'group', dependsOn: 'children', derivePath: booleanOfChildren });
+  const custom = role === 'operand'
+    ? scene.add({ ...spec, kind: 'mark', parent: boolean })
+    : scene.add({ ...spec, kind: 'group', parent: boolean, layer: 'clip', clip: 'outline' });
+  if (role === 'clip') scene.add({ ...spec, kind: 'mark', parent: custom, layer: 'main' });
+  let generation = 0;
+  const drop = nodeShapesOf(scene).register({
+    id: 'test:growing-silhouette',
+    matches: (node) => node.id === custom,
+    paint: () => [],
+    geometryGeneration: () => generation,
+    silhouette: () => ({ kind: 'rect', x: 0, y: 0, width: generation ? 20 : 10, height: 10 }),
+  }, { priority: 'high' });
+  try {
+    const contains = () => {
+      const path = derivedDepOf(scene, boolean)?.path;
+      return path !== undefined && path !== null && pathContainsPoint(path, 15, 5);
+    };
+    expect(contains()).toBe(false);
+    generation++;
+    expect(contains()).toBe(true);
+  } finally {
+    drop();
+  }
 });

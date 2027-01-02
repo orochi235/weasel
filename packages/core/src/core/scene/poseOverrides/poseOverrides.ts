@@ -1,4 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
+import { markOverridePathEdited } from '../derived/depFrame';
 import { markPoseEdited } from '../posing/composeFrame';
 import { dropDerivedOf } from '../nodeState/nodeStore';
 import { createPoseHold, NONE_PROPOSED } from './poseHold';
@@ -143,7 +144,12 @@ export function createSceneOverrides<TPose, TData = unknown>(
       published();
     },
     commit() {
-      for (const id of plies.keys()) invalidate(id);
+      for (const [id, stack] of plies) {
+        const carried = reads.get(id)?.carried;
+        if (carried !== undefined) carried.stale = true;
+        for (const entry of stack) if (entry.path !== undefined) markOverridePathEdited(entry.path);
+        invalidate(id);
+      }
       published();
     },
     subscribe: listeners.subscribe,

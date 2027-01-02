@@ -357,6 +357,29 @@ describe('the view target', () => {
     expect(v.x).toBeCloseTo(40, 10);
   });
 
+  it('rebases by the displayed contribution when the channel clamps an additive move', () => {
+    const clock = makeClock();
+    let v = at(100);
+    const channel: ViewChannel = {
+      get: () => v,
+      set: (next) => {
+        const clamped = { ...next, x: Math.min(105, next.x) };
+        camera.stopIfExternal(clamped);
+        v = clamped;
+      },
+    };
+    const { result } = mountWithAnimator(channel, clock);
+    const { animator, camera } = result.current;
+    act(() => {
+      animator.tween({ target: camera.viewTarget, from: at(120), to: at(100), ms: 200, easing: linear });
+      clock.advance(100);
+    });
+    expect(v.x).toBe(105);
+    act(() => { channel.set({ ...v, y: 20 }); });
+    act(() => { clock.advance(100); });
+    expect(v).toEqual(at(100, 20));
+  });
+
   it('stop() leaves another animation on the view running from where the camera was', () => {
     const clock = makeClock();
     const { channel, current } = makeChannel(HOME);

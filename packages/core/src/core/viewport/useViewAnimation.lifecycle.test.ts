@@ -62,6 +62,50 @@ describe('useViewAnimation lifecycle', () => {
     expect(shared.result.current.isActive()).toBe(false);
   });
 
+  it('stops an additive move on its target when a Strict Mode runner unmounts', () => {
+    const clock = makeClock();
+    const { channel, current } = makeChannel(HOME);
+    const shared = renderHook(() => useAnimator(clock));
+    const runner = renderHook(() => useViewAnimationOn(channel, shared.result.current), { reactStrictMode: true });
+    act(() => {
+      shared.result.current.tween({
+        target: runner.result.current.viewTarget, from: RIGHT, to: HOME,
+        ms: 200, easing: linear, cancelKey: 'shake',
+      });
+      clock.advance(50);
+    });
+    expect(shared.result.current.isActive('shake')).toBe(true);
+    runner.unmount();
+    const at = current();
+    act(() => { clock.advance(100); });
+    expect(current()).toEqual(at);
+    expect(shared.result.current.isActive('shake')).toBe(false);
+  });
+
+  it.each(['stop', 'stopIfExternal', 'unmount'] as const)('tracks a replacement from a cancellation callback during %s', (operation) => {
+    const clock = makeClock();
+    const { channel } = makeChannel(HOME);
+    const shared = renderHook(() => useAnimator(clock));
+    const runner = renderHook(() => useViewAnimationOn(channel, shared.result.current), { reactStrictMode: true });
+    const api = runner.result.current;
+    const replacement = { ...RIGHT, x: 200 };
+    const off = shared.result.current.watch((event) => {
+      if (event.type === 'cancel') api.animate(replacement, { ms: 200 });
+    });
+    act(() => { api.animate(RIGHT, { ms: 200 }); });
+    if (operation === 'unmount') {
+      runner.unmount();
+      expect(shared.result.current.isActive()).toBe(false);
+    } else {
+      act(() => { api[operation](); });
+      expect(api.isAnimating()).toBe(true);
+      expect(api.target()).toEqual(replacement);
+    }
+    off();
+    act(() => { api.stop(); });
+    expect(shared.result.current.isActive()).toBe(false);
+  });
+
   it('stops and reports a move started on an animator it has since been handed a replacement for', () => {
     const clock = makeClock();
     const { channel, current } = makeChannel(HOME);

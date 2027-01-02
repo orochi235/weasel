@@ -175,7 +175,8 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
   /** Optional: a counter that moves whenever this kind's outlines change with no edit to the
    *  node, as a text node's do when a face lands or a layout engine registers. Only ever grows.
    *  The silhouette memo, the snap index and every derivation reading this kind's geometry are
-   *  checked against it. Absent for a kind whose geometry follows from the node alone. */
+   *  checked against it. Derivation checks sum registered outside generations.
+   *  Absent for a kind whose geometry follows from the node alone. */
   geometryGeneration?(): number;
   /** Optional: a value `silhouette` depends on beyond the node, its pose and
    *  `geometryGeneration` — the view scale, for a kind sized in screen pixels. The memoized

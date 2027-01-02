@@ -61,3 +61,16 @@ describe('the wheel actions agree with the reducer', () => {
     );
   });
 });
+
+it.each([
+  { scale: 0.05, deltaY: 100 },
+  { scale: 10, deltaY: -100 },
+])('keeps wheel zoom directional at scale $scale', ({ scale, deltaY }) => {
+  const initial = { ...base, scale: { x: scale, y: scale } };
+  const view = makeView(initial);
+  const invoker = viewportZoomAction.invoker!;
+  if (invoker.timing !== 'immediate') throw new Error('expected an immediate invoker');
+  invoker.run({ view }, { kind: 'wheel', deltaY, clientX: 10, clientY: 20 });
+  expect(viewAfterWheel(initial, { deltaX: 0, deltaY, ctrlKey: true, ...at(10, 20) })).toEqual(initial);
+  expect(view.value).toEqual(initial);
+});

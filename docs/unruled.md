@@ -6795,10 +6795,10 @@ Calls the lanes made without a ruling:
   alternative; it shows nothing of the bounds either.
 ## Audit scour fix seven (2026-11-27): core's viewport
 
-- 2026-11-27 (the fixer's call): a camera runner (`useViewAnimation`, `useViewAnimationOn`) stops its own move when its
-  component unmounts, though the animator it runs on is shared and lives on. An animation another caller started on
-  `viewTarget` goes on. Letting the move finish on the shared animator, writing a channel its starter no longer owns,
-  was the alternative.
+- 2027-01-01 (the ruling's direction): a camera runner (`useViewAnimation`, `useViewAnimationOn`) stops every
+  animation on its view target when it unmounts, including animations started on a shared animator by another
+  caller. The channel belongs to the mounted camera runner.
+
 ## Audit scour (2026-11-26): ui's Timeline
 
 - 2026-12-23 (the fixer's call): a `Timeline` key drag whose owner replaces the key with a copy carries on only while the
@@ -6809,7 +6809,7 @@ Calls the lanes made without a ruling:
 ## Scour round seven (2026-11-27): core's viewport
 
 - 2026-11-27 (the fixer's call): `useDecayLoop`'s `start` throws a `TypeError` for `viewBounds` with a `boundary` but
-  neither a `position` nor an `initialPosition`, with no override. Checking the bounds from the origin, as before, was
+  neither a `position` nor an `initialPosition`, with no override. The options type also requires one of the two. Checking the bounds from the origin, as before, was
   the alternative.
 - 2026-11-27 (the fixer's call): `fitSize` and `fitZoom` throw a `RangeError` for a viewport with no area (zero,
   negative, or non-finite on either side), with no override. `fitViewToBounds` keeps its current view there because it
@@ -8517,7 +8517,8 @@ Calls the lanes made without a ruling:
 - A journal open when a session turns read-only may finish, since its edits are already in the document.
 - A session `useEditingSession` makes from another session, with no `readOnly` option, follows that session's switch
   live, with no host render. `createEditingSession` still takes the source's value only when it opens. A host's own
-  `setReadOnly` on the held session stands until the source turns or the option changes.
+  `setReadOnly` on the held session stands until the source turns or the option changes. Replacing the source takes the new
+  source's current value, even when it agrees with the previous source.
 - The hook turns its session's switch before any layout effect of the commit that changes it, a child's included, and
   tells the session's subscribers in its own layout effect afterward.
 
@@ -13115,3 +13116,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling’s direction, scour fix 2699): A scene layer’s custom damage feed adds
   to its scene-owned damage. The host drains each feed once and keeps each feed’s reach.
+
+## Rectangle coordinates on parallax planes
+
+- 2027-01-01 (the ruling's direction): Mapping a rectangle between planes returns numeric coordinates and dimensions.
+  Caller metadata keeps its type. The mapping can change every rectangle coordinate, including literal origins and sizes.

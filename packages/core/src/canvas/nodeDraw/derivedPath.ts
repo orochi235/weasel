@@ -172,6 +172,7 @@ function slotDepLookup<TData, TLayer extends string, TPose>(
     childrenOf: (id: NodeId) => scene.childrenOf(id),
     scene: shownLookup(scene) as never,
     source: scene,
+    layerVisible: (id) => scene.layers.find((layer) => layer.id === id)?.visible ?? true,
     lookup: (id: NodeId) => {
       const node = scene.get(id);
       return node === undefined ? undefined : new SlotDep(nodeAsShown(scene.overrides, node), ctx);
@@ -193,6 +194,7 @@ interface SlotLookup<TPose> {
   scene: { get(id: NodeId): Node<unknown, string, TPose> | undefined };
   /** The scene read, whose painters outline each dependency. */
   source: object;
+  layerVisible: (id: string) => boolean;
 }
 
 /** A class, not an object literal with a `get path()` — see `SceneDep` in
@@ -213,6 +215,10 @@ class SlotDep<TPose> implements DerivedDep<TPose> {
       this.node as never, this.ctx.lookup, this.ctx.childrenOf, this.ctx.slot, this.ctx.source,
     );
     return path && pathAsPainted(path, this.pose, derivedFramePose(this.pose, this.ctx.local(this.node)));
+  }
+
+  get layerVisible(): boolean {
+    return this.ctx.layerVisible(this.node.layer);
   }
 
   get inherited(): InheritedPaint | undefined {

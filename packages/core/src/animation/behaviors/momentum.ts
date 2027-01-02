@@ -24,7 +24,7 @@ export interface MomentumOptions {
   /** How far back, in ms, the release velocity is averaged. Default 80ms; anything not a positive
    *  finite number is refused. A pointer at rest for longer than this before the release throws nothing. */
   velocitySampleMs?: number;
-  /** Optional clock override for tests. Defaults to `Date.now`. */
+  /** Optional clock override for tests. Defaults to `performance.now`. */
   now?: () => number;
   /**
    * Optional bounds for the object's top-left corner (in world units): the
@@ -88,7 +88,7 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
   if (!(sampleMs > 0 && Number.isFinite(sampleMs))) {
     throw new RangeError(`momentum: velocitySampleMs is a positive number of ms, not ${sampleMs}`);
   }
-  const now = opts.now ?? (() => Date.now());
+  const now = opts.now ?? (() => performance.now());
   const d = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
 
   /** Starts measuring the drag's velocity from where the pointer is now. */

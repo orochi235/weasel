@@ -311,3 +311,20 @@ describe('fitViewToBounds — framed bounds and degenerate viewports', () => {
     expect(warn.mock.calls.filter(([m]) => String(m).includes('fitViewToBounds'))).toHaveLength(1);
   });
 });
+
+it('fits within a subpixel viewport', () => {
+  const view = fitViewToBounds({ x: 0, y: 0, width: 1, height: 1 }, { width: 0.5, height: 0.5 }, CURRENT);
+  expect(view).toEqual({ x: 0, y: 0, scale: { x: 0.5, y: 0.5 } });
+});
+
+it.each([1, -1])('anchors the first drawn edge within the viewport at scale %s', (scale) => {
+  const view = fitViewToBounds(
+    { x: 0, y: 0, width: 20, height: 20 },
+    { width: 12, height: 12 },
+    { ...CURRENT, scale: { x: scale, y: scale } },
+    { padding: 16, minScale: 1, anchor: 'start' },
+  );
+  const edge = scale > 0 ? 0 : 20;
+  expect((edge - view.x) * view.scale.x).toBe(5.5);
+  expect((edge - view.y) * view.scale.y).toBe(5.5);
+});

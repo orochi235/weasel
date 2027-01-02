@@ -264,6 +264,26 @@ describe('useDecayLoop', () => {
     expect(x).toBeCloseTo(-10, 1);
   });
 
+  it.each(['stop', 'bounce', 'spring'] as const)('returns a stationary release outside a %s boundary', (boundary) => {
+    let x = -20;
+    let y = 30;
+    const onEnd = vi.fn();
+    const { result } = renderHook(() => useDecayLoop());
+    act(() => {
+      result.current.start({
+        velocity: { vx: 0, vy: 0 }, minSpeed: 0.0001,
+        viewBounds: { minX: 0, maxY: 10 }, boundary, initialPosition: { x, y },
+        onTick: (dx, dy) => { x += dx; y += dy; },
+        onEnd,
+      });
+    });
+    expect(onEnd).not.toHaveBeenCalled();
+    for (let i = 0; i < 200; i++) act(() => { stepRAF(16); });
+    expect(x).toBeCloseTo(0, 1);
+    expect(y).toBeCloseTo(10, 1);
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith('end');
+  });
+
   it('refuses a friction outside (0, 1) or a minSpeed that is not positive, which never come to rest', () => {
     const onTick = vi.fn();
     const { result } = renderHook(() => useDecayLoop());
@@ -327,9 +347,71 @@ describe('useDecayLoop', () => {
     expect(x).toBeCloseTo(10);
   });
 
+  it('keeps coasting when the live view moves away from the next wall', () => {
+    let x = 94;
+    const { result } = renderHook(() => useDecayLoop());
+    act(() => {
+      result.current.start({
+        velocity: { vx: 1, vy: 0 }, viewBounds: { maxX: 100 }, boundary: 'stop',
+        position: () => ({ x, y: 0 }), onTick: (dx) => { x += dx; },
+      });
+      stepRAF(1);
+      stepRAF(1);
+      x = 50;
+      stepRAF(16);
+    });
+    expect(x).toBeGreaterThan(60);
+  });
+
+  it('re-cues from an outside write on resume without integrating hidden time', () => {
+    let hidden = false;
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    let x = 0;
+    const { result } = renderHook(() => useDecayLoop());
+    act(() => {
+      result.current.start({
+        velocity: { vx: 1, vy: 0 }, viewBounds: { maxX: 100 }, boundary: 'stop',
+        position: () => ({ x, y: 0 }), onTick: (dx) => { x += dx; },
+      });
+      stepRAF(1);
+      stepRAF(1);
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      stepRAF(1000);
+      x = 20;
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      stepRAF(1);
+    });
+    expect(x).toBe(20);
+    act(() => { stepRAF(1); });
+    expect(x).toBeGreaterThan(20);
+    expect(x).toBeLessThan(22);
+  });
+
+  it('keeps the same y travel when the channel repeatedly clamps x', () => {
+    const run = (clampX: boolean) => {
+      let x = 0;
+      let y = 0;
+      const { result, unmount } = renderHook(() => useDecayLoop());
+      act(() => {
+        result.current.start({
+          velocity: { vx: 1, vy: 1 }, viewBounds: { maxX: 100 }, boundary: 'stop',
+          position: () => ({ x, y }),
+          onTick: (dx, dy) => { x = clampX ? Math.min(x + dx, 1) : x + dx; y += dy; },
+        });
+        for (let i = 0; i < 8; i++) stepRAF(2);
+      });
+      unmount();
+      return y;
+    };
+    expect(run(true)).toBeCloseTo(run(false));
+  });
+
   it('refuses viewBounds with a boundary but no position to check them from', () => {
     const onTick = vi.fn();
     const { result } = renderHook(() => useDecayLoop());
+    // @ts-expect-error A bounded coast needs a position source.
     expect(() => result.current.start({
       velocity: { vx: 1, vy: 0 }, viewBounds: { minX: 0 }, boundary: 'stop', onTick,
     })).toThrow(TypeError);

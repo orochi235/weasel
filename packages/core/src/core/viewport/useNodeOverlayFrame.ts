@@ -9,7 +9,7 @@
  * `transform` live in this hook, not in those: a node's stored geometry is
  * in its box by definition.
  */
-import { useCallback, useEffect, useInsertionEffect, useReducer, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useReducer, useRef, useSyncExternalStore, type RefObject } from 'react';
 import {
   transformPoint, invert, poseFrameOf, viewScreenToWorld, viewWorldToScreen, type Affine, type Rect,
 } from '@weasel-js/geom';
@@ -93,37 +93,24 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
   const layerId = nodeId == null ? undefined : scene.nodes.get(asNodeId(nodeId))?.layer;
   const parallax = scene.layers.find((layer) => layer.id === layerId)?.parallax;
 
-  const read = useCallback((): Reading => {
-    const box = worldBoxOf(scene, nodeId, compose);
+  const history = useMemo(() => createProjectionHistory(scene, nodeId), [scene, nodeId]);
+  const read = (): Reading => {
+    const box = history.readBox(compose);
     return { frame: box && nodeFrameOf(box), views: readViews(view, parallax) };
-  }, [scene, nodeId, compose, view, parallax]);
+  };
+  const box = history.readBox(compose);
+  const live = width !== 0 && height !== 0
+    ? { frame: box && nodeFrameOf(box), views: readViews(view, parallax) }
+    : null;
+  const { commit, mapping } = history.forRender(read, live);
 
-  // Keyed by `read`, so a mapping handed out for one node never falls back to another's.
-  const lastInvertible = useRef(new WeakMap<() => Reading, Reading>());
+  const toScreen = (p: OverlayPoint): OverlayPoint => forward(mapping(), p);
+  const toLocal = (p: OverlayPoint): OverlayPoint => backward(mapping(), p);
+  const worldToScreen = (p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p);
+  const screenToWorld = (p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p);
 
-  /** Keeps each half of `live` that inverts, and answers the last of each that did. */
-  const remember = useCallback((live: Reading): Reading => {
-    const last = lastInvertible.current.get(read);
-    const kept = { frame: live.frame ?? last?.frame ?? null, views: live.views ?? last?.views ?? null };
-    lastInvertible.current.set(read, kept);
-    return kept;
-  }, [read]);
-
-  // The commit that handed out toScreen and toLocal published both halves, so neither is null.
-  const mapping = useCallback(() => remember(read()) as Projection, [remember, read]);
-
-  const toScreen = useCallback((p: OverlayPoint): OverlayPoint => forward(mapping(), p), [mapping]);
-  const toLocal = useCallback((p: OverlayPoint): OverlayPoint => backward(mapping(), p), [mapping]);
-
-  const worldToScreen = useCallback((p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p), [mapping]);
-  const screenToWorld = useCallback((p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p), [mapping]);
-
-  const box = worldBoxOf(scene, nodeId, compose);
-  const live = width !== 0 && height !== 0 ? read() : null;
   useFollowCamera(layerId === undefined ? undefined : view, live?.views?.camera);
-  useInsertionEffect(() => {
-    if (live) remember(live);
-  });
+  useInsertionEffect(() => { commit(); });
 
   if (!box || !live?.frame || !live.views) return null;
   return { box: { x: box.x, y: box.y, width: box.width, height: box.height }, toScreen, toLocal, worldToScreen, screenToWorld, width, height };
@@ -204,6 +191,38 @@ interface Projection {
 interface Reading {
   frame: NodeFrame | null;
   views: OverlayViews | null;
+}
+
+function createProjectionHistory<TData, TLayer extends string, TPose extends RectPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  nodeId: string | null | undefined,
+) {
+  let readCommitted: (() => Reading) | null = null;
+  let last: Reading | null = null;
+  return {
+    readBox: (compose: ((parent: TPose, child: TPose) => TPose) | undefined) => worldBoxOf(scene, nodeId, compose),
+    forRender(read: () => Reading, live: Reading | null) {
+      let committed = false;
+      return {
+        mapping(): Projection {
+          const current = committed ? (readCommitted ?? read)() : live ?? read();
+          const projection = withFallback(current, last);
+          if (committed) last = projection;
+          return projection as Projection;
+        },
+        commit(): void {
+          committed = true;
+          readCommitted = read;
+          if (live) last = withFallback(live, last);
+        },
+      };
+    },
+  };
+}
+
+function withFallback(live: Reading, last: Reading | null): Reading {
+  if (live.frame && live.views) return live;
+  return { frame: live.frame ?? last?.frame ?? null, views: live.views ?? last?.views ?? null };
 }
 
 interface OverlayViews { camera: View; plane: View }
