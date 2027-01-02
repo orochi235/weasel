@@ -1,9 +1,10 @@
+import { NO_CHAIN, pushCopied, pushStandInCopies, wrapperFor, type Carriers, type ChainEntry, type StandInCopy } from './sceneTreePaint';
 import { composeInFrame, type WorldFrame } from 'core/scene/posing/composeFrame';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { ownClipOf, type ClipBearing } from '../nodeDraw/ownClip';
-import { mat3, meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { mat3, meanScale, type Path } from '@weasel-js/geom';
 import { definesFrame } from 'core/scene/posing/effectivePose';
 import { deriveParallaxView, planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
@@ -41,87 +42,6 @@ export type SubtreeCull = (parent: string | null, children: readonly string[]) =
 /** A visibility index's answer for one walk: given the view each layer is drawn in and the layers the walk
  *  paints, the filter it prunes children by. See `sceneSubtreeCull`. */
 export type SubtreeCullFor = (viewOf: (layer: string) => View, painting: ReadonlySet<string>) => SubtreeCull;
-
-/** A clip on the chain, or the transform of a copy a container draws (see `NodeBase.copiesFromPose`),
- *  with the layer whose world it is made in. */
-type ChainEntry = { path: Path; layer: string } | { copy: Affine; layer: string };
-
-/** How the chain's entries reach the plane of the node they wrap. */
-interface Carriers { clip: ReturnType<typeof clipCarrier>; copy: ReturnType<typeof copyCarrier> }
-
-/** Wrap `inner` in one nested group per chain entry, so the renderer intersects
- *  the clips and applies each copy's transform to everything inside it.
- *  Outermost group carries the ancestor-most entry. */
-function wrapInChain(
-  inner: GroupDrawCommand,
-  chain: readonly ChainEntry[],
-  toLayer: string,
-  carry: Carriers,
-): DrawCommand {
-  let node = inner;
-  for (let i = chain.length - 1; i >= 0; i--) {
-    const e = chain[i];
-    node = 'copy' in e
-      ? { kind: 'group', children: [node], transform: mat3.fromAffine(carry.copy(e.copy, e.layer, toLayer)) }
-      : { kind: 'group', children: [node], clip: carry.clip(e.path, e.layer, toLayer) };
-  }
-  return node;
-}
-
-/** What wraps a node's paint: a group carrying its `pickId`, inside the chain of clips and copies above it. */
-function wrapperFor(
-  pickId: number | undefined,
-  chain: readonly ChainEntry[],
-  layer: string,
-  carry: Carriers,
-): (cmds: DrawCommand[]) => DrawCommand {
-  return (cmds) => {
-    const inner: GroupDrawCommand = pickId === undefined
-      ? { kind: 'group', children: cmds } : { kind: 'group', pickId, children: cmds };
-    return chain.length > 0 ? wrapInChain(inner, chain, layer, carry) : inner;
-  };
-}
-
-function pushStandInCopies(
-  bucket: DrawCommand[],
-  copies: readonly Affine[],
-  cmds: DrawCommand[],
-  pickId: number | undefined,
-  ancestorClips: readonly ChainEntry[],
-  layer: string,
-  carry: Carriers,
-): void {
-  if (cmds.length === 0) return;
-  for (const copy of copies) bucket.push(wrapperFor(pickId, [...ancestorClips, { copy, layer }], layer, carry)(cmds));
-}
-
-const NO_CHAIN: readonly ChainEntry[] = [];
-
-/** Put what `draw` pushes into `buckets` under each of `copies` instead, drawn once and shared: what a container's copies
- *  hold is the same wherever each puts it. `original` puts it where it was authored first. A copy is a copy of the clipped
- *  content, so its transform encloses the container's own clip and sits inside every clip above it. */
-function pushCopied(
-  buckets: ReadonlyMap<string, DrawCommand[]>,
-  { copies, layer, ownClip, original }: { copies: readonly Affine[]; layer: string; ownClip: ChainEntry | null; original: boolean },
-  ancestorClips: readonly ChainEntry[],
-  carry: Carriers,
-  draw: () => void,
-): void {
-  const from = [...buckets.values()].map((bucket) => bucket.length);
-  draw();
-  let i = 0;
-  for (const [on, bucket] of buckets) {
-    const drawn = bucket.splice(from[i++]!);
-    if (drawn.length === 0) continue;
-    const content: GroupDrawCommand = { kind: 'group', children: drawn };
-    const clipped = ownClip ? wrapInChain(content, [ownClip], on, carry) as GroupDrawCommand : content;
-    if (original) bucket.push(wrapInChain(clipped, ancestorClips, on, carry));
-    const children = [clipped];
-    for (const copy of copies) {
-      bucket.push(wrapInChain({ kind: 'group', children, transform: mat3.fromAffine(carry.copy(copy, layer, on)) }, ancestorClips, on, carry));
-    }
-  }
-}
 
 /** `view` as it reaches a plane `m` maps the camera's world into: the view that puts a point of
  *  the plane's world under the pixel its camera-world point lands on. */
@@ -280,6 +200,7 @@ export function buildSceneTree<
     /** The `pickId` everything below carries in place of its own, null for none: what a rung keeps is part of its node. */
     as: number | null | undefined,
     outgoing: boolean,
+    standIn?: StandInCopy,
   ): void {
     if (children.length === 0) return;
     const scale = meanScale(v.scale);
@@ -289,7 +210,7 @@ export function buildSceneTree<
     const ownClips = ownClip ? [...ancestorClips, ownClip] : ancestorClips;
     // An envelope's children share its own parent's frame.
     const childFrame = compose && definesFrame(node as never) ? { id, world: pose } : parentFrame;
-    const copies = ownCopiesOf(node as CopyBearing<TPose>, drawn);
+    const copies = standIn?.copies ?? ownCopiesOf(node as CopyBearing<TPose>, drawn);
     if (copies.length === 0) {
       for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied, as, undefined, outgoing);
       return;
@@ -298,7 +219,7 @@ export function buildSceneTree<
     // Uncut, or under a copy already, the children as authored draw what a copy draws.
     const alike = copied || (keep === null && culled === undefined);
     if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false, as, undefined, outgoing);
-    pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike }, ancestorClips, carry, () => {
+    pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike, standIn }, ancestorClips, carry, () => {
       for (const cid of children) visit(cid, NO_CHAIN, childFrame, true, as, undefined, outgoing);
     });
   }
@@ -357,12 +278,19 @@ export function buildSceneTree<
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, inheritedId, outgoing);
-    if (bucket && standInCopies) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
-    if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null, outgoing);
+    if (kept.length > 0) {
+      const copyPaint = bucket && standInCopies?.length ? {
+        copies: standInCopies,
+        ...(self.length > 0 ? { under: wrapperFor(pickId, NO_CHAIN, node.layer, carry)(self) } : {}),
+        ...(over?.length ? { over: wrapperFor(pickId, NO_CHAIN, node.layer, carry)(over) } : {}),
+      } : undefined;
+      visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null, outgoing, copyPaint);
+    } else if (bucket && standInCopies?.length) {
+      pushStandInCopies(bucket, standInCopies, over?.length ? [...self, ...over] : self, pickId, ancestorClips, node.layer, carry);
+    }
 
     if (bucket && over !== undefined && over.length > 0) {
-      if (standInCopies) pushStandInCopies(bucket, standInCopies, over, pickId, ancestorClips, node.layer, carry);
       bucket.push(wrap(over));
       if (!outgoing) lod?.paintedOver?.(id, over, indexed);
     }

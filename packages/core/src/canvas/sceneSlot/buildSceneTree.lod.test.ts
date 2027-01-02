@@ -119,7 +119,7 @@ describe('a rung that skips children', () => {
       return rung === 'header' ? [...body, overChildren(drawOne(node, pose, view, 'label'))] : body;
     }, VIEW, { camera: VIEW, lod });
     expect(painted(out)).toEqual([
-      { label: 'g:header', dx: 0 }, { label: 'g:header', dx: 100 }, { label: 'title', dx: 0 }, { label: 'title', dx: 100 },
+      { label: 'g:header', dx: 0 }, { label: 'title', dx: 0 }, { label: 'g:header', dx: 100 }, { label: 'title', dx: 100 },
       { label: 'g:label', dx: 100 }, { label: 'g:label', dx: 0 }, { label: 'moved', dx: 0 },
     ]);
     const named = JSON.stringify(out).match(/"pickId":\d+/g);
@@ -192,4 +192,17 @@ it.each([false, true])('leaves kept proposals and their descendants out of ID pa
   collect(commands);
   expect(ids.length).toBeGreaterThan(0);
   expect(ids.every((id) => id === undefined)).toBe(true);
+});
+
+it('paints a stand-in copy’s badge before the next copy’s body', () => {
+  const nodes: TNode[] = [
+    { id: 'g', layer: 'a', kind: 'group', parent: null, pose: box, copiesFromPose: () => [translate(2, 0), translate(4, 0)] },
+  ];
+  const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), (node, pose, view, rung) =>
+    [...drawOne(node, pose, view, rung), overChildren(drawOne(node, pose, view, 'badge'))],
+  VIEW, { lod: lodFor('g', 'box') });
+  expect(painted(out).filter(({ dx }) => dx !== 0)).toEqual([
+    { label: 'g:box', dx: 2 }, { label: 'g:badge', dx: 2 },
+    { label: 'g:box', dx: 4 }, { label: 'g:badge', dx: 4 },
+  ]);
 });
