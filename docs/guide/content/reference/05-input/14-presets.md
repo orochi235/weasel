@@ -369,7 +369,7 @@ and `presets/` (`index.ts`, `baseline.ts`, `chrome.ts`, `toolDriven.ts`, `view.t
 `packages/editing/src/presets.ts`, `namedPresets.ts`, `index.ts`, and `selection/useSelection.ts`;
 `packages/editing/package.json`; `packages/prefs/prefs-kernel/src/presets.ts`; `packages/path-tools/src/presets.ts` and
 `index.ts`; `packages/text-tools/src/presets.ts`; `packages/guides/src/grid/index.ts` and `spacingHints/index.ts`;
-`packages/diagram/src/index.ts` (2026-12-12).
+`packages/diagram/diagram/src/index.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: what each editing preset's `components` publish
 (`ResizePolicyDeps`, `InsertDeps`, `RegionSelectDeps`, `BooleansDeps`), and how `chromeRules` combine with the

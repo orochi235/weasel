@@ -1,7 +1,7 @@
 {
-  "name": "@weasel-js/diagram-elk",
+  "name": "@weasel-js/diagram-formats",
   "version": "2.1.0",
-  "description": "An ELK layout adapter for @weasel-js/diagram: lays a diagram's graph out once with elkjs, ports, labels and nested groups included, and answers with a diagram layout plan.",
+  "description": "Converts @weasel-js/diagram scenes to and from files: an interchange document every format reads and writes, and its pages as an SVG document, a PNG image or a PDF.",
   "weasel": {
     "tier": "other"
   },
@@ -23,7 +23,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/orochi235/weasel.git",
-    "directory": "packages/diagram-elk"
+    "directory": "packages/diagram/diagram-formats"
   },
   "bugs": {
     "url": "https://github.com/orochi235/weasel/issues"
@@ -38,18 +38,27 @@
   ],
   "scripts": {
     "build": "tsup",
-    "test": "node ../../scripts/package-test.mjs"
+    "test": "node ../../../scripts/package-test.mjs"
+  },
+  "dependencies": {
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/pdf": "2.1.0",
+    "@weasel-js/registry": "2.1.0"
   },
   "peerDependencies": {
     "@weasel-js/core": "2.1.0",
     "@weasel-js/diagram": "2.1.0",
-    "@weasel-js/geom": "2.1.0"
+    "@weasel-js/export": "2.1.0",
+    "@weasel-js/plot": "2.1.0",
+    "@weasel-js/svg": "2.1.0"
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
-  "dependencies": {
-    "elkjs": "^0.12.2"
+  "devDependencies": {
+    "@weasel-js/editing": "2.1.0",
+    "@weasel-js/text-tools": "2.1.0"
   }
 }

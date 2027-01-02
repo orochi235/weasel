@@ -13,7 +13,7 @@ export const LIBRARIES: readonly Library[] = [
   { path: '/packages/ui-canvas/', label: 'ui-canvas' },
   { path: '/packages/labkit/', label: 'labkit', tint: tint('teal') },
   { path: '/packages/forge/', label: 'forge', tint: tint('blue') },
-  { path: '/packages/diagram/', label: 'diagram', tint: tint('teal') },
+  { path: '/packages/diagram/diagram/', label: 'diagram', tint: tint('teal') },
   { path: '/packages/prefs/prefs-editor/', label: 'prefs-editor' },
   { path: '/packages/devtools/', label: 'devtools' },
   { path: '/packages/hud/', label: 'hud' },

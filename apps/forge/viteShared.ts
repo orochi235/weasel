@@ -9,7 +9,7 @@ export const stories = [
   'apps/draw/src/**/*.stories.{ts,tsx}',
   'packages/labkit/src/**/*.stories.{ts,tsx}',
   'packages/forge/src/**/*.stories.{ts,tsx}',
-  'packages/diagram/src/**/*.stories.{ts,tsx}',
+  'packages/diagram/diagram/src/**/*.stories.{ts,tsx}',
   'packages/devtools/src/**/*.stories.{ts,tsx}',
   'packages/hud/src/**/*.stories.{ts,tsx}',
   'packages/measure/src/**/*.stories.{ts,tsx}',

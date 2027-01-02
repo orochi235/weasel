@@ -8,7 +8,7 @@ import { JSDOM } from 'jsdom';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { diagramScene, withDiagramRegistry, type DataEdge, type DataNode } from '@weasel-js/diagram';
 import { DIAGRAM_DRAW_XML, DIAGRAM_JSON, DIAGRAM_MERMAID, documentFromScene, type DiagramDocument } from '@weasel-js/diagram-formats';
-import { readPage } from '../../../packages/diagram-formats/src/drawXml/readPage';
+import { readPage } from '../../../packages/diagram/diagram-formats/src/drawXml/readPage';
 import { group } from './group';
 
 const N = 2500;

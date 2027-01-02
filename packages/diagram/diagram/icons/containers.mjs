@@ -2,7 +2,7 @@
 // three share one frame, so they read as a family beside the shape set's
 // Process and Decision.
 
-import { STROKE } from '../../icons/scripts/lib/base.mjs';
+import { STROKE } from '../../../icons/scripts/lib/base.mjs';
 import { GRID, at, line, rect } from './grid.mjs';
 
 /** The frame: about as wide as the shape set's rectangle, taller to hold a band and two lanes. */

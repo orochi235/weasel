@@ -327,7 +327,7 @@ allocated are dropped, and a raster of the page made later leaves it out too.
 
 `apps/draw/src/exportPage.ts` registers `pdf` beside `svg` in `registerDrawExports`, then writes pages with
 `exportPages(scene, pages, format.id, opts)` from `@weasel-js/export`. `@weasel-js/diagram-formats`'
-`exportPagesPdf(scene, pages, opts)` (`packages/diagram-formats/src/pageSvg.ts`) calls
+`exportPagesPdf(scene, pages, opts)` (`packages/diagram/diagram-formats/src/pageSvg.ts`) calls
 `exportRegionsPdf(scene, regions, { ...opts, background: pageBackground(opts.background) })`, painting the diagram
 theme's page color unless told otherwise.
 
@@ -340,7 +340,7 @@ theme's page color unless told otherwise.
 and `README.md`; `packages/font/src/outline/parsing/OutlineFace.ts` and `fontEmbedding.ts`;
 `packages/renderer/src/effects/compositeOp.ts`; `packages/core/src/canvas/headless/commandRasterizer.ts`;
 `packages/export/src/exportTypes.ts`; and, for the callers, `apps/draw/src/exportPage.ts` and
-`packages/diagram-formats/src/pageSvg.ts` (2026-12-13).
+`packages/diagram/diagram-formats/src/pageSvg.ts` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the subsetter's table handling and checks
 (`checkTrueType`, `subsetTrueType`), the precision rules of the content stream (`affinePlaces`), and the text

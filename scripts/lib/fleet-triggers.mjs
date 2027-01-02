@@ -64,7 +64,7 @@ export const TREE_READERS = [
   'apps/theme-editor/scripts/brand-colors.test.ts',
   'packages/core/src/__tests__/import-shims.parity.test.ts',
   'packages/core/src/index.barrel.test.ts',
-  'packages/diagram-formats/src/diagramTypeNotation.test.ts',
+  'packages/diagram/diagram-formats/src/diagramTypeNotation.test.ts',
   'packages/editing/src/integration/core/canvas/SceneCanvas/kitActionParams.test.tsx',
   'packages/forge/src/vite/watchProbe.serve.test.ts',
   'packages/forge/src/vite/watchProbe.test.ts',
