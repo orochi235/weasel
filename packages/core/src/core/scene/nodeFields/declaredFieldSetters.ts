@@ -1,3 +1,4 @@
+import { refusePageMembership } from '../layers/pageMembership';
 /**
  * What a node declares for its children — the unit scope they are shown in and
  * the clip they are drawn in — and what makes it a page or the page run: the
@@ -10,7 +11,7 @@ import { sameValue } from '../posing/sameValue';
 import type { Node, NodeClip, NodeId, RegisteredOp } from '../types';
 import type { PageInfo, PageRunInfo } from '../../pages/pageNodes';
 import type { NodeLod } from '../nodeState/nodeLod';
-import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from '../layers/uprightPages';
+import { refusePageRunOrigin, refuseTiltedPage } from '../layers/uprightPages';
 
 /** The scene methods that write a node's declared `units`, `clip`, `page`, `pageRun` and `lod`, each one undo step. */
 export interface SceneDeclaredFieldSetters {
@@ -30,6 +31,7 @@ export interface SceneDeclaredFieldSetters {
 /** What `createDeclaredFieldSetters` needs from the scene it is built into. */
 export interface DeclaredFieldSettersEnv<TData, TLayer extends string, TPose> {
   register(kind: string, handler: RegisteredOp<unknown>): void;
+  nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>;
   requireNode(id: NodeId): Node<TData, TLayer, TPose>;
   refuse: LockGuard<TLayer>['refuse'];
   /** Drop what derives from `id`, its own derivations included, after a field of it was written in place. */
@@ -78,10 +80,13 @@ export function createDeclaredFieldSetters<TData, TLayer extends string, TPose>(
     env.refuse(id, verb);
     if (field === 'pageRun') {
       refusePageRunOrigin(label, to);
-      refuseNestedPageRun(label, id, node.parent, to);
     }
     if (sameValue(from, to ?? undefined)) return;
-    if ((field === 'page' || field === 'pageRun') && to != null) refuseTiltedPage(label, id, node.pose, { [field]: to });
+    if ((field === 'page' || field === 'pageRun') && to != null) {
+      const fields = field === 'page' ? { page: to } : { pageRun: to };
+      refuseTiltedPage(label, id, node.pose, fields);
+      refusePageMembership(label, env.nodes, id, node.parent, fields);
+    }
     env.record(KIND[field], { id, from, to: to ?? undefined } satisfies DeclaredPayload, label);
   };
 

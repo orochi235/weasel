@@ -1,3 +1,4 @@
+import { pageMembershipFault } from '../layers/pageMembership';
 /**
  * What a replay does with an op whose node or layer is not where its entry left it.
  *
@@ -55,6 +56,10 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
   const { nodes } = state;
   const checks = createTreeChecks(state, dependents);
   const { heldNode, missingLayer, heldLayer, notUserLayer, misplaced } = checks;
+  const pageMisfit = (id: NodeId, parent: NodeId | null, fields: Parameters<typeof pageMembershipFault>[3]): Misfit | null => {
+    const why = pageMembershipFault(nodes, id, parent, fields);
+    return why === null ? null : { why };
+  };
   const { cannotReturn, cannotTake } = createRemovalChecks(state, lineage, checks);
 
   /** Why an op that edits a node does not fit, or null when it does. */
@@ -74,13 +79,18 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
             : `is no longer under ${parent}`;
           return { why: `node "${id}" ${why}` };
         }
-        return misplaced(id, node.layer, forward ? toParent : fromParent);
+        const destination = forward ? toParent : fromParent;
+        return misplaced(id, node.layer, destination) ?? pageMisfit(id, destination, node);
       }
       case 'kit:setPose':
       case 'kit:setPage':
       case 'kit:setPageRun': {
         const { from, to } = payload as { from: unknown; to: unknown };
-        return tiltsPage(node, kind, forward ? to : from);
+        const value = forward ? to : from;
+        return tiltsPage(node, kind, value) ?? (
+          kind === 'kit:setPage' ? pageMisfit(id, node.parent, { page: value })
+            : kind === 'kit:setPageRun' ? pageMisfit(id, node.parent, { pageRun: value }) : null
+        );
       }
       case 'kit:setLayer': {
         const { from, to } = payload as { from: TLayer; to: TLayer };
@@ -96,10 +106,17 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
   function membershipMisfit({ role, payload, on, taken }: OpMemory, forward: boolean): Misfit | null {
     if (role.does === 'remove') {
       const p = payload as RemoveSnapshot<TData, TLayer, TPose>;
-      return forward ? cannotTake(p, taken) : cannotReturn(p);
+      if (forward) return cannotTake(p, taken);
+      const blocked = cannotReturn(p);
+      if (blocked !== null) return blocked;
+      for (const returning of p.nodes) {
+        const misfit = pageMisfit(returning.id, returning.parent, returning);
+        if (misfit !== null) return misfit;
+      }
+      return null;
     }
-    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
-    if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent);
+    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[]; page?: unknown; pageRun?: unknown };
+    if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent) ?? pageMisfit(p.id, p.parent, p);
     const live = nodes.get(p.id);
     if (live === undefined) return unknownNode(p.id);
     if (lineage.differs(on, live)) return anotherNode(p.id);

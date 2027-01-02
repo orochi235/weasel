@@ -1,3 +1,4 @@
+import { pageIdOfNode } from '../scene/layers/pageMembership';
 import { freshIds } from '../scene/hierarchy/freshIds';
 /**
  * Pages as scene nodes: a page run, the root that lays the document's pages
@@ -76,7 +77,7 @@ function pagesFault(pages: readonly unknown[]): string | null {
 
 /** What finding a node's page reads of a scene. A `Scene` satisfies it. */
 export interface PageTreeReader {
-  get(id: NodeId): { readonly parent?: NodeId | null; readonly page?: unknown } | undefined;
+  get(id: NodeId): { readonly parent?: NodeId | null; readonly page?: unknown; readonly pageRun?: unknown } | undefined;
 }
 const asAny = <TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) =>
   scene as unknown as AnyScene;
@@ -92,17 +93,15 @@ export function isPaged<TData, TLayer extends string, TPose>(scene: Scene<TData,
   return pageRunOf(scene) !== null;
 }
 
-/** The page id (`Page.id`) of page node `node`, holding `info`: the node's own id unless the page's was taken. */
-function pageIdOfNode(node: NodeId | string, info: unknown): string {
-  return (info as PageInfo).id ?? node;
-}
-
 /** The page `id` is on, by its page id (`Page.id`): its nearest ancestor that is a page, or `id` itself when it
  *  is one. `null` off every page. */
 export function pageIdOf(scene: PageTreeReader, id: NodeId): string | null {
-  for (let at: NodeId | null | undefined = id; at != null; at = scene.get(at)?.parent) {
-    const page = scene.get(at)?.page;
-    if (page !== undefined) return pageIdOfNode(at, page);
+  for (let at: NodeId | null | undefined = id; at != null;) {
+    const node = scene.get(at);
+    if (node?.page !== undefined && node.parent != null && scene.get(node.parent)?.pageRun !== undefined) {
+      return pageIdOfNode(at, node.page);
+    }
+    at = node?.parent;
   }
   return null;
 }
@@ -113,8 +112,6 @@ export function pageNodeOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   pageId: string,
 ): NodeId | null {
-  const own = scene.get(pageId as NodeId);
-  if (own?.page !== undefined && pageIdOfNode(pageId, own.page) === pageId) return pageId as NodeId;
   const run = pageRunOf(scene);
   if (run === null) return null;
   return scene.childrenOf(run).find((id) => {

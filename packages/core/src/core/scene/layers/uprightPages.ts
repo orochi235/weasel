@@ -83,7 +83,3 @@ export function sizedPagePose<TPose>(pose: TPose): TPose {
 export function nestedPageRun(parent: string | null | undefined, pageRun: unknown): boolean {
   return parent != null && pageRun != null;
 }
-
-export function refuseNestedPageRun(method: string, id: string, parent: string | null, pageRun: unknown): void {
-  if (nestedPageRun(parent, pageRun)) throw new TypeError(`Scene.${method}: page run "${id}" must be a root`);
-}

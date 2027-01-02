@@ -13242,3 +13242,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2725): Page dimensions must be finite and nonnegative, including
   in standalone layouts and scene writes. Loading sets each invalid saved dimension to zero with a warning
   (core.core.pages D42, D43).
+
+## Page run membership and identity
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): A scene has at most one root page run. Its immediate
+  page children make up the document, with distinct public IDs. Loading drops additional run declarations
+  and replaces conflicting page IDs with their node IDs, with warnings (core.core.pages D41, D56, D57).

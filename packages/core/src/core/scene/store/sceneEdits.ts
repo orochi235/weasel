@@ -121,6 +121,7 @@ export function createSceneEdits<TData, TLayer extends string, TPose>(
   });
 
   const declaredEdits = createDeclaredFieldSetters<TData, TLayer, TPose>({
+    nodes: state.nodes,
     register: env.ops.register,
     requireNode: store.requireNode,
     refuse: locks.refuse,

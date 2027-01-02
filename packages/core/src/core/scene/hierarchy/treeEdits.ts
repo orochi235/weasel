@@ -15,7 +15,7 @@ import { statedFields } from '../nodeFields/statedFields';
 import { slotIndex } from './treeOrder';
 import { parentMisfit, validatePlacement } from './treeRules';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { refuseNestedPageRun } from '../layers/uprightPages';
+import { refusePageMembership } from '../layers/pageMembership';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from '../types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -124,6 +124,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
   function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
     const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
+    refusePageMembership('add', nodes, id, spec.parent ?? null, spec);
     const misfit = validatePlacement(ruleReads, id, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
@@ -199,7 +200,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     move(id, parent, index) {
       const node = requireNode(id);
       refuse(id, 'move');
-      refuseNestedPageRun('move', id, parent, node.pageRun);
+      if (node.parent !== parent) refusePageMembership('move', nodes, id, parent, node);
       if (parent !== null) {
         refuse(parent, 'move nodes into');
         switch (parentMisfit(ruleReads, id, node.layer, parent)) {

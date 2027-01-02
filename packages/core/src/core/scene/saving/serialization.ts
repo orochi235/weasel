@@ -1,3 +1,5 @@
+import type { PageInfo } from '../../pages/pageNodes';
+import { pageIdOfNode } from '../layers/pageMembership';
 /**
  * A scene to and from its JSON snapshot: the walk that writes one, and the
  * two readers that turn one back into layer records and node specs.
@@ -159,6 +161,7 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
   json = upgradedSave(json, registry);
   const warned = new Set<NodeId>();
   const specs = currentSpecs(json, withKitRegistry(registry), opts);
+  repairSavedPageMembership(specs);
   for (const spec of specs) straightenSavedPage(spec, warned);
   if (json.version === 3) return specs;
   const composition = opts.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
@@ -168,6 +171,37 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
   const localized = localizeWorldPoses(specs, composition);
   for (const spec of localized) straightenSavedPage(spec, warned);
   return localized;
+}
+
+function repairSavedPageMembership<TSpec extends { id?: NodeId; parent?: NodeId | null; page?: PageInfo; pageRun?: unknown }>(
+  specs: readonly TSpec[],
+): void {
+  let run: NodeId | undefined;
+  for (const spec of specs) {
+    if (spec.pageRun === undefined) continue;
+    if (run === undefined) run = spec.id!;
+    else {
+      console.warn(`[weasel] Scene: "${spec.id}" has a second page run, which is dropped`);
+      delete spec.pageRun;
+    }
+  }
+  if (run === undefined) return;
+  const pages = specs.filter((spec) => spec.parent === run && spec.page !== undefined);
+  const byNode = new Set(pages.map((spec) => spec.id!));
+  const used = new Set<string>();
+  for (const spec of pages) {
+    const id = spec.id!;
+    const page = spec.page!;
+    const key = pageIdOfNode(id, page);
+    if (key === id) continue;
+    if (used.has(key) || byNode.has(key as NodeId)) {
+      const { id: _id, ...metadata } = page;
+      spec.page = metadata;
+      console.warn(`[weasel] Scene: "${id}" has a duplicate page id "${key}", which is dropped`);
+    } else {
+      used.add(key);
+    }
+  }
 }
 
 function straightenSavedPage<TPose>(
