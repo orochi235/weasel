@@ -28,7 +28,7 @@ import { partsCover, partsStrokeRegions } from '../nodeShapes/derivedPainter';
 import {
   copiedHeadsCover, dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from '../nodeShapes/pickOutline';
-import { derivesPath } from 'core/scene/derived/builtInOutlines';
+import { claimsPathPose, derivesPath } from 'core/scene/derived/builtInOutlines';
 import { NO_OVERFLOW, paintsPose } from '../nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
@@ -75,6 +75,7 @@ export function refreshNodeShapes(): void {
  */
 const PAINTER_SLOT = 'shape:painter';
 const PAINTER_SLOT_NONRECT = 'shape:painter:nonrect';
+const PAINTER_SLOT_PATH = 'shape:painter:path';
 const PAINTER_SLOT_DERIVED = 'shape:painter:derived';
 const PAINTER_SLOT_DERIVED_NONRECT = 'shape:painter:derived:nonrect';
 const SILHOUETTE_SLOT = 'shape:silhouette';
@@ -106,7 +107,7 @@ export function findNodeShape<TData, TPose>(
   const rect = custom || paintsPose(pose);
   const slot = derivesPath(node)
     ? (rect ? PAINTER_SLOT_DERIVED : PAINTER_SLOT_DERIVED_NONRECT)
-    : (rect ? PAINTER_SLOT : PAINTER_SLOT_NONRECT);
+    : rect ? PAINTER_SLOT : claimsPathPose(node) ? PAINTER_SLOT_PATH : PAINTER_SLOT_NONRECT;
   // `kind` is what most painters' `matches` read, and an op can change it without replacing `data`.
   const key = registry.serial === 0 ? slot : `${slot}#${registry.serial}`;
   return nodeMemo(node as { data?: unknown }, key, custom ? pose : undefined, () =>
