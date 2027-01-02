@@ -1,12 +1,12 @@
-import { rampU } from '../cache/GradientRampAtlas';
+import { RAMP_COLOR_GLSL } from '../cache/rampRow';
 import { STRAIGHT_RGB_GLSL } from './straightRgb';
 
 /**
  * GLSL ES 3.0 sources for gradient-fill paths (linear, radial, conic).
  *
  * `u_gradKind` picks the kind (0=linear, 1=radial, 2=conic). `u_ramp` is
- * `GradientRampAtlas`'s texture, which holds every baked ramp in the frame,
- * one per row; `u_rampV` picks this fill's row. `u_worldInv` takes a screen
+ * `GradientRampAtlas`'s texture, which holds every ramp in the frame,
+ * one per row; `u_rampRow` picks this fill's row. `u_worldInv` takes a screen
  * position to the gradient's space measured from its own start point or
  * center, so no stage subtracts one. Output is PREMULTIPLIED alpha.
  */
@@ -35,7 +35,7 @@ void main() {
  */
 export const GRAD_PAINT_GLSL = /* glsl */ `
 uniform sampler2D u_ramp;
-uniform float u_rampV;
+uniform float u_rampRow;
 uniform float u_alpha;
 uniform mat4  u_colorMatrix;
 uniform vec4  u_colorBias;
@@ -45,7 +45,7 @@ uniform vec2  u_gradDir;
 uniform float u_gradLen;
 uniform float u_gradRadius;
 uniform float u_gradAngle;
-${STRAIGHT_RGB_GLSL}
+${STRAIGHT_RGB_GLSL}${RAMP_COLOR_GLSL}
 const float PI = 3.14159265358979323846;
 
 vec4 shadePaint(vec2 world) {
@@ -58,12 +58,10 @@ vec4 shadePaint(vec2 world) {
     float a = atan(world.y, world.x) - u_gradAngle;
     t = fract(a / (2.0 * PI));
   }
-  t = clamp(t, 0.0, 1.0);
-  vec4 rampColor = texture(u_ramp, vec2(${rampU('t')}, u_rampV));
+  vec4 color = rampColor(u_ramp, u_rampRow, t);
   // Fill opacity into the alpha channel before the matrix, which is where the
-  // batch program's vertex alpha sits. The two have to agree, since a linear
-  // gradient goes through that one and a radial through this.
-  vec4 src = vec4(straightRgb(rampColor), rampColor.a * u_opacity);
+  // batch program's vertex alpha sits. The two have to agree.
+  vec4 src = vec4(straightRgb(color), color.a * u_opacity);
   vec4 mapped = clamp(u_colorMatrix * src + u_colorBias, 0.0, 1.0);
   float a = mapped.a * u_alpha;
   return vec4(mapped.rgb * a, a);
@@ -81,7 +79,7 @@ void main() {
 `;
 
 export const GRAD_FILL_UNIFORMS = [
-  'u_proj', 'u_model', 'u_origin', 'u_worldInv', 'u_ramp', 'u_rampV',
+  'u_proj', 'u_model', 'u_origin', 'u_worldInv', 'u_ramp', 'u_rampRow',
   'u_alpha', 'u_opacity', 'u_colorMatrix', 'u_colorBias',
   'u_gradKind', 'u_gradDir', 'u_gradLen', 'u_gradRadius', 'u_gradAngle',
 ] as const;

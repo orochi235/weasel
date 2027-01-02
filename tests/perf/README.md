@@ -1154,7 +1154,7 @@ the entry chunk's hash against the build you mean before believing a grep over i
 | `animator-on-blits.bench.ts` | a frame of N tweens and of N springs, as the animator runs them and as blits would (a voice per animation, and one voice for every node), at 1k and 10k nodes; starting them, at 100, 300 and 1k |
 | `derived-path.bench.ts` | a frame of `resolveDerivedPath` over diagram size, as it runs now (memo hit) and with the resolve-and-value-compare pass a pull-invalidation scheme would need |
 | `trim-tween.bench.ts` | a frame of a trim tween on a 1,000-anchor stroke through the renderer on a recording GL context, clipped from its cached ribbon with its heads moved, and rebuilt trimmed with its heads built fresh; and on a 40-anchor stroke the batch takes, which rebuilds |
-| `gradientRamp.bench.ts` | baking a gradient's 256 texels over stop count, in sRGB and OKLCH, and with easings; 512 draws of ramps already baked, over how many ramps and stops, and with easings |
+| `gradientRamp.bench.ts` | baking a gradient's atlas row over stop count, in sRGB and OKLCH, and with easings; 512 draws of ramps already baked, over how many ramps and stops, and with easings |
 | `meshBake.bench.ts` | baking a one-patch mesh gradient over bake size, in sRGB and OKLCH |
 
 ### Gradient ramps
@@ -1184,6 +1184,50 @@ A gradient had no easings before, so an eased ramp is compared with the same ram
 |---|---:|---:|
 | bake | 0.0688 | 0.0752 |
 | 512 cached draws of 64 ramps | 0.579 | 0.809 |
+
+#### Keeping every stop
+
+Since 2027-01-01 a ramp with no jump is one strip of even texels, as it was, and a ramp with jumps, or stops no even grid
+reaches, is stored as spans the shader searches (`packages/renderer/src/cache/rampRow.ts`). `gradient-fill.browser-bench.ts`
+through `ab.mjs`, before (`c0cc2401f7`) and after (`6bf025e70b`), on msb-uai (Apple M3 Max): 40 layers of 2560×1600 device pixels
+unless the case says otherwise, medians of 5 runs a side, in ms a frame. The runs are in
+`tests/perf/recorded/gradient-ramps-2027-01-01/`.
+
+| case | WebGL before | after | WebGPU before | after |
+|---|---:|---:|---:|---:|
+| solid | 6.000 | 6.075 | 5.000 | 5.000 |
+| linear, 2 stops | 5.975 | 6.000 | 4.950 | 4.975 |
+| linear, 32 stops | 6.025 | 6.025 | 5.025 | 5.025 |
+| linear, 2 stops, OKLCH | 5.975 | 5.975 | 4.975 | 5.025 |
+| radial, 2 stops | 5.950 | 6.075 | 5.350 | 5.475 |
+| conic, 2 stops | 5.925 | 6.150 | 5.350 | 5.475 |
+| linear, 1 hard stop | 6.000 | 8.200 | 4.975 | 7.075 |
+| linear, 8 hard stops | 5.975 | 10.400 | 4.975 | 8.675 |
+| linear, 8 stops, OKLCH, eased, 2 of them stepped | 5.975 | 10.875 | 5.000 | 9.050 |
+| 2,000 small linear gradients, 64 ramps | 2.050 | 2.025 | 1.950 | 2.125 |
+| 200 new ramps a frame, sRGB | 10.050 | 10.125 | 18.950 | 19.025 |
+| 200 new ramps a frame, OKLCH | 19.100 | 19.600 | 22.100 | 22.450 |
+
+A ramp with jumps costs 37–82% more a fragment, because one filtered read cannot hold a jump: the shader searches for the span, then
+reads its color. That is 0.05 to 0.12 ms for each gradient that fills the whole canvas. Radial and conic gradients cost 2–4% more, for
+the branch that tells the two rows apart. WebGPU's small gradients read 9% slower, with the two sides' runs overlapping
+(1.925–2.175 before, 2.025–2.150 after).
+
+On the CPU, `gradientRamp.bench.ts` on the same machine, medians of 3 runs a side. A ramp is baked once, when it is new:
+
+| case | before (ms) | after (ms) |
+|---|---:|---:|
+| bake, 2 stops, sRGB | 0.0083 | 0.0046 |
+| bake, 8 stops, sRGB | 0.0091 | 0.0083 |
+| bake, 32 stops, sRGB | 0.0117 | 0.0228 |
+| bake, 2 stops, OKLCH | 0.0399 | 0.0389 |
+| bake, 8 stops, OKLCH | 0.0584 | 0.0649 |
+| bake, 8 stops, OKLCH, eased | 0.0632 | 0.0798 |
+| bake, 32 stops, OKLCH | 0.0771 | 0.210 |
+| 512 cached draws of 64 ramps, 8 stops, OKLCH | 0.317 | 0.332 |
+
+32 OKLCH stops cost more because each curved span takes 16 steps or more, about twice the texels in all. The atlas is 2 MB, from 1 MB, by its
+size rather than measured: 512 texels a row in place of 256, over 1,024 rows, made with the first gradient drawn.
 
 ### The committed baseline
 

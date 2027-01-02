@@ -46,7 +46,7 @@ export const paintBindContext = createPart((ctx: DrawContext): PaintBindContext 
     resources: ctx.paintResources ?? unownedPaintResources(gpu),
     ramp: (ramp) => {
       const row = ctx.gradRamps.upload(ramp);
-      return { texture: ctx.gradRamps.atlas()!, v: ctx.gradRamps.rowV(row) };
+      return { texture: ctx.gradRamps.atlas()!, row };
     },
     ...paintTextures(gpu),
   };
@@ -196,7 +196,7 @@ export function bindGradient(
   setColorMatrixUniforms(ctx, prog);
 
   prog.setTexture('u_ramp', ctx.gradRamps.atlas());
-  prog.set1f('u_rampV', ctx.gradRamps.rowV(row));
+  prog.set1f('u_rampRow', row);
   setAlphaUniform(ctx, prog, ctx.state.alpha);
   prog.set1f('u_opacity', fill.opacity ?? 1);
 

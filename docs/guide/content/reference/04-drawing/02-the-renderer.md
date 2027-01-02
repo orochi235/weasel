@@ -338,7 +338,7 @@ these are the renderer's own functions.
 | `spaceToDevice(units)` | Paint space to device pixels of the target, for sizing a bake. |
 | `maxTextureSize` | The context's `MAX_TEXTURE_SIZE`. |
 | `resources` | The `PaintResources` lifetime: one renderer on one live context. Key a texture cache on it and free in `resources.onRelease(release)`, which runs on dispose and on context restore. |
-| `ramp(ramp)` | Bakes a `ColorRamp`, which a gradient paint is, into the frame's shared ramp atlas and returns `{ texture, v }`; sample at that `v`. Its `interpolate`, `hue`, and each stop's `ease` are baked in. Throws naming a color it cannot read. |
+| `ramp(ramp)` | Writes a `ColorRamp`, which a gradient paint is, to the frame's shared ramp atlas and returns `{ texture, row }`. Read it with `rampColor(atlas, row, t)` of `RAMP_COLOR_GLSL`, or `rampColor(atlas, atlas_sampler, row, t)` of `RAMP_COLOR_WGSL`; it answers premultiplied color and takes no derivative. Pass `row` as it is, in a uniform or a flat varying. Not every row is a strip of color, so do not sample it yourself. Its `interpolate`, `hue`, and each stop's `ease` are in it. Throws naming a color it cannot read. |
 | `createTexture(width, height, pixels)`, `deleteTexture(texture)` | A premultiplied RGBA8 `PaintTexture`, bilinear and clamped, alive until deleted. |
 
 | Function | Does |
@@ -446,7 +446,7 @@ each buffer's stride, which a ring slot records only once. It throws for a buffe
 `canvasBackendContext.ts`, `canvasProps.ts`, `useCanvasRenderer.ts`) (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the `gpu/types` types the root re-exports
-(`GpuDevice` and the rest), `releaseImageSource`, `buildGradientRamp`, `tileExtent`, `isOwnComposite`,
+(`GpuDevice` and the rest), `releaseImageSource`, `tileExtent`, `isOwnComposite`,
 `leavesUncovered`, and `readsBackdrop`, the image cache functions the root exports (`getImageBitmap` and the
 rest, §4.9), the font functions it re-exports from `@weasel-js/font` (§7.3), and the members of
 `RendererTiles` (§4.12).

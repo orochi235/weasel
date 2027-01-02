@@ -1,11 +1,11 @@
 import {
-  BATCH_ATTRIBUTE_LOCATIONS, BATCH_MATRIX_SLOTS, BATCH_TEXTURE_SLOTS, PAINT_MODE_CONIC, RAMP_SLOT,
+  BATCH_ATTRIBUTE_LOCATIONS, BATCH_MATRIX_SLOTS, BATCH_TEXTURE_SLOTS, PAINT_MODE_CONIC, PAINT_MODE_LINEAR, RAMP_SLOT,
   packSlot, withHull, withMatrix,
 } from '../../../shaders/batchFill';
 import { HULL_PLANES } from '../../../batchHull';
 import { STRAIGHT_RGB_WGSL, uniformsWgsl } from './common';
 import { GLYPH_CELL_WGSL } from './glyphCell';
-import { rampU } from '../../../cache/GradientRampAtlas';
+import { RAMP_COLOR_WGSL } from '../../../cache/rampRow';
 import { GLYPH_COVERAGE_WGSL, GLYPH_POINT_COVERAGE_WGSL } from '@weasel-js/font';
 import { HULL_COVERAGE_WGSL, HULL_MEMBERS } from './hullCoverage';
 import { ID_OUT_WGSL } from './idOut';
@@ -103,6 +103,7 @@ struct VOut {
   @location(6) @interpolate(flat) v_hullStart: i32,
   @location(7) @interpolate(flat) v_hullCount: i32,` : ''}${area ? `
   @location(8) v_cell: vec2f,` : ''}
+  @location(9) @interpolate(flat) v_ramp: vec2f,
 }
 `;
 }
@@ -117,6 +118,7 @@ function vertexWgsl({ hulls, area }: BatchBuild): string {
   o.v_vertexColor = v.a_vertexColor;
   o.v_uv = v.a_uv;
   o.v_post = v.a_post;
+  o.v_ramp = rampPlaceOf(v.a_post);
   let packed = i32(v.a_texSlot + 0.5);
   o.v_texSlot = packed % ${BATCH_TEXTURE_SLOTS};
   o.v_paintMode = f32((packed / ${BATCH_TEXTURE_SLOTS}) % ${PAINT_MODES});
@@ -139,12 +141,16 @@ export function fragmentWgsl({ matrices, hulls, area }: BatchBuild): string {
 @fragment fn fs(in: VOut) -> WeaselOut {
   let ddx = dpdx(in.v_uv);
   let ddy = dpdy(in.v_uv);
-  let isGrad = step(2.5, in.v_paintMode) * step(in.v_paintMode, ${PAINT_MODE_CONIC + 0.5});
+  let isGrad = step(2.5, in.v_paintMode) * step(in.v_paintMode, ${PAINT_MODE_LINEAR + 0.5});
   var texel: vec4f;
   if (isGrad > 0.5) {
-    let t = select(length(in.v_uv), fract(atan2(in.v_uv.y, in.v_uv.x) * ${INV_TAU}), in.v_paintMode > ${PAINT_MODE_CONIC - 0.5});
-    // The ramp atlas has no mipmaps, so level 0 is what an implicit derivative picks.
-    texel = textureSampleLevel(u_samplers_${RAMP_SLOT}, ${samplerOf(RAMP_SLOT)}, vec2f(${rampU('t')}, in.v_post), 0.0);
+    var t = in.v_uv.x;
+    if (in.v_paintMode < ${PAINT_MODE_CONIC - 0.5}) {
+      t = length(in.v_uv);
+    } else if (in.v_paintMode < ${PAINT_MODE_CONIC + 0.5}) {
+      t = fract(atan2(in.v_uv.y, in.v_uv.x) * ${INV_TAU});
+    }
+    texel = rampAt(u_samplers_${RAMP_SLOT}, ${samplerOf(RAMP_SLOT)}, in.v_ramp, t);
   } else {
     texel = sampleSlot(in.v_texSlot, in.v_uv, ddx, ddy);
   }
@@ -182,7 +188,7 @@ export function batchModuleWgsl(build: BatchBuild, vertex: string, extra: readon
   return [
     uniformsWgsl(members), ID_OUT_WGSL, texturesWgsl(), varyingsWgsl(build), vertex, SAMPLE_SLOT_WGSL,
     build.area ? glyphTapWgsl() : '', build.area ? GLYPH_COVERAGE_WGSL : GLYPH_POINT_COVERAGE_WGSL,
-    STRAIGHT_RGB_WGSL, build.hulls ? HULL_COVERAGE_WGSL : '', fragmentWgsl(build),
+    STRAIGHT_RGB_WGSL, RAMP_COLOR_WGSL, build.hulls ? HULL_COVERAGE_WGSL : '', fragmentWgsl(build),
   ].join('');
 }
 

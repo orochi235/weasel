@@ -4,6 +4,7 @@ import {
   createUniformBlock, GRAD_FILL_LOCATIONS, GRAD_FILL_WGSL, identityNdcGroups, KIT_WGSL_PROGRAMS, MapMode, PATH_FILL_LOCATIONS,
   PATH_FILL_WGSL, reflectWgsl, TextureUsage, type KitWgslProgram, type UniformValue,
 } from '@weasel-js/renderer/testing/wgsl';
+import { encodeRampRow, rampPlace, RAMP_ROWS, RAMP_WIDTH } from '../../../cache/rampRow';
 import { HULL_ORIGIN_BIAS, HULL_ORIGIN_SPAN, withHull } from '@weasel-js/renderer/testing/batch';
 
 /** Kit WGSL compiles without `uniform_buffer_standard_layout`. */
@@ -63,7 +64,7 @@ function texture(device: GPUDevice, width: number, height: number, texels: numbe
     size: [width, height], format: 'rgba8unorm',
     usage: TextureUsage.TEXTURE_BINDING | TextureUsage.COPY_DST | usage,
   });
-  device.queue.writeTexture({ texture: t }, new Uint8Array(texels), { bytesPerRow: 4 * width }, [width, height]);
+  if (texels.length > 0) device.queue.writeTexture({ texture: t }, new Uint8Array(texels), { bytesPerRow: 4 * width }, [width, height]);
   return t;
 }
 
@@ -168,22 +169,26 @@ const ID = [0x12 / 255, 0x34 / 255, 0x56 / 255, 1 / 255];
 const ID_MAP = [0, 0, 0, 1];
 
 describe('the kit WGSL programs drawn', () => {
-  it('gradFill reads its linear ramp at each pixel', async () => {
+  it.each([
+    ['a strip', ['#000', '#fff'], [32, 96, 159, 223]],
+    ['spans', ['#000', { offset: 0.5, color: '#fff' }, { offset: 0.5, color: '#f00' }, '#f00'], [64, 191, 'red', 'red']],
+  ] as const)('gradFill reads its linear ramp at each pixel, from %s', async (_, stops, want) => {
+    const row = encodeRampRow({ stops }), { texels } = row;
     const p = pipeline(GRAD_FILL_WGSL, GRAD_FILL_LOCATIONS, 2);
     const ubo = uniformBuffer(device, GRAD_FILL_WGSL, 'Uniforms', {
       u_proj: screenToClip(4, 4), u_model: IDENTITY3, u_origin: [0, 0], u_worldInv: IDENTITY3,
-      u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_alpha: 1, u_opacity: 1, u_rampV: 0.5,
+      u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_alpha: 1, u_opacity: 1, u_rampRow: rampPlace(3, row),
       u_gradKind: 0, u_gradDir: [1, 0], u_gradLen: 4, u_gradRadius: 1, u_gradAngle: 0, u_weaselId: ID, u_weaselIdMap: ID_MAP,
     });
-    const ramp = texture(device, 2, 1, [0, 0, 0, 255, 255, 255, 255, 255]);
+    const ramp = texture(device, RAMP_WIDTH, RAMP_ROWS, []);
+    device.queue.writeTexture({ texture: ramp, origin: [0, 3] }, new Uint8Array(texels), {}, [texels.length / 4, 1]);
     const out = [target(device, 4, 4), target(device, 4, 4)];
     const [c] = await drawAndRead(device, out, {
       pipeline: p, count: 6, vbo: vertexBuffer(device, rect(0, 0, 4, 4)),
       groups: [group(p, 0, [{ buffer: ubo }]), group(p, 1, [ramp.createView(), linear])],
     });
-    // t = (x + 0.5) / 4 over a two-texel ramp: texel coordinate 2t - 0.5.
-    const want = [0, 64, 191, 255];
-    for (let x = 0; x < 4; x++) expect(near(texelAt(c, x, 2), [want[x], want[x], want[x], 255])).toBe(true);
+    // t = (x + 0.5) / 4.
+    for (const [x, v] of want.entries()) expect(near(texelAt(c, x, 2), v === 'red' ? [255, 0, 0, 255] : [v, v, v, 255])).toBe(true);
   });
 
   it('blur spreads a lit texel over the nine-tap kernel', async () => {

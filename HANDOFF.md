@@ -220,7 +220,16 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Batch 2027-01-01c (e52fe7b8fc: a canvas past the GPU's size limit draws at a density that fits) landed and was pushed on 2027-01-01.
 - Batch 2027-01-01d (b2ee9dd951: effect targets not in use are held to 256 MB within a frame) landed and was pushed on 2027-01-01. No batch of this pass is waiting.
 - The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
-- **Next after that:** radial and conic gradients that hold an ellipse (svg.geometry D23, D24, D27), chosen 2027-01-01 and not started; then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
+- **Batch 2027-01-01e is pushed** (50d33134de, 2027-01-01): radial and conic gradients that hold an ellipse. It moves
+  the pixels of 'bounds' gradients on boxes that are not square. GitHub's visual baselines passed on that commit, on both backends. Run `check:property-awaits` before sending a branch with property tests: this one went red on it.
+- **Typecheck a branch with `node scripts/fleet-test.mjs <sha> --tests typecheck`, never `onto do -- npm run typecheck`:** by hand it read teitou's stale `~/src/blits` and reported exports missing that exist
+  (`docs/fleet.md` says why).
+- **Gradient ramps that keep every stop: done, and ready for a batch** (2027-01-01, on `todo/2027-01-01`). Unit, browser, lint, typecheck, checks, and unnameable
+  passed at 6bf025e70b; only docs and recorded runs came after. Gradients with no jump draw as fast as before; those with hard stops, or stops no even grid reaches, take
+  37–82% longer a fragment, argued in `tests/perf/README.md` under "Keeping every stop". The calls made are in `docs/unruled.md` for Mike, one of them a breaking change:
+  a registered paint kind reads its ramp through `rampColor`. Logs: `~/.local/state/weasel-gradient-ramps/strip2/`.
+- This machine was at a load of 360 that evening: even one test file timed out here, so run them on the fleet.
+- **After that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
