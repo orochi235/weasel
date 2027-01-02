@@ -13,7 +13,7 @@ export type { NodeLod, RungId };
 export const BUILT_IN_RUNGS = ['full', 'box', 'none'] as const;
 
 /** One representation in a {@link Ladder}. */
-export interface Rung<TData = unknown, TPose = unknown> {
+interface RungFields<TData, TPose> {
   /** The representation name. Its first declaration defines the paint and child policy at every threshold using it. */
   id: RungId;
   /** Shown while the node measures at least this many device pixels, up to the next rung's. */
@@ -27,16 +27,20 @@ export interface Rung<TData = unknown, TPose = unknown> {
   bounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeInkCtx): Bounds | null;
   /** A bounds box at one scale encloses the paint at every larger scale on the same view axes. */
   boundsShrinkWithZoom?: boolean;
-  /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
-   *  Default `'walk'`. The reserved `box` and `none` always skip, whoever declares them and
-   *  whatever this says: what they draw stands in for the children. */
-  children?: 'walk' | 'skip';
-  /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
+}
+
+/** One representation in a {@link Ladder}. A rung that walks children cannot keep a subset of them. */
+export type Rung<TData = unknown, TPose = unknown> = RungFields<TData, TPose> & (
+  | { children?: 'walk'; keeps?: never }
+  | { children: 'skip'; keeps?: Keeps<TData, TPose> }
+  | { id: 'box'; children?: 'skip'; keeps?: Keeps<TData, TPose>; paint?: never; bounds?: never }
+);
+
+/** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
    *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
    *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
    *  without reading them all, or holds its answer while `reads.childrenVersion` stands. Default none. */
-  keeps?(node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>): readonly string[];
-}
+type Keeps<TData, TPose> = (node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>) => readonly string[];
 
 /** What a rung deciding which children to keep can ask. */
 export interface KeepReads<TData = unknown, TPose = unknown> {
@@ -104,4 +108,17 @@ export function rungIndexAt(
     while (i > 0 && sizePx < from[i]! * down) i--;
   }
   return i;
+}
+
+
+/** Validate combinations that an open rung name cannot distinguish in TypeScript. */
+export function validateLadder(painter: string, ladder: Ladder): void {
+  for (const rung of ladder.rungs) {
+    const reserved = rung.id === 'full' || rung.id === 'box' || rung.id === 'none';
+    const field = reserved && rung.paint !== undefined ? 'paint'
+      : reserved && rung.bounds !== undefined ? 'bounds'
+      : rung.keeps !== undefined && (rung.id === 'none' || (rung.id !== 'box' && rung.children !== 'skip')) ? 'keeps'
+      : undefined;
+    if (field) throw new Error(`Node shape "${painter}" rung "${rung.id}" cannot use "${field}".`);
+  }
 }

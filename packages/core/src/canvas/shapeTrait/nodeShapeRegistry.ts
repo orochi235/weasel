@@ -9,6 +9,7 @@ import { createEmitter, createHolds, createPart, ExtensionConflictError } from '
 import { bumpNodeMemoGeneration, nodeMemoGeneration } from 'core/scene/nodeState/nodeMemo';
 import { documentScene } from 'core/scene/sessions/editingSession';
 import { addOutsideSource } from 'core/scene/derived/outsideReads';
+import { validateLadder } from '../lod/ladder';
 import type { NodeShapeEntry } from './nodeShapeTypes';
 import { DERIVED_PAINTER } from '../nodeShapes/derivedPainter';
 import { IMAGE_PAINTER } from '../nodeShapes/imagePainter';
@@ -167,6 +168,7 @@ function makeNodeShapes(parent: NodeShapes | null, ownsBuiltIns: boolean): NodeS
     register(painter, o = {}) {
       ensureBuiltInShapes();
       const entry = painter as NodeShapeEntry;
+      if (entry.ladder) validateLadder(entry.id, entry.ladder);
       // The default registry holds the built-ins too, so its ids conflict with theirs. Any other registry, a
       // parentless one included, touches only its own tiers: the built-ins are every canvas's.
       const lists = [tiers.high, tiers.normal];
