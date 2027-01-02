@@ -126,6 +126,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
  *  `rect` (screen pixels) by `paintBounds`, for the cull to skip them unwalked. `coarser` lets
  *  boxes taken at a coarser zoom answer, as for a tile bake. */
 export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends SceneSlotConfig<TNode, TPose> {
+  drawnPoseKey?: object;
   subtreeCull?: (rect: Rect, opts?: { coarser?: boolean }) => SubtreeCullFor | undefined;
   /** What this view drew each node as last frame, which its picking reads too. Absent, each frame
    *  picks rungs afresh, with no hysteresis. */
@@ -284,7 +285,7 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
-      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPose, cfg.shapes];
+      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
       layer.deps = () => bakeDeps;
       layer.tiles = {
         ...opts,
