@@ -336,10 +336,12 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the canvas's own camera), or `null` while no such view is mounted. */
   aimOf(id: string | null): ViewAim | null;
-  /** Point view `id` at `aim`. A camera-held view moves its camera to show the aim exactly, per axis, so a
-   *  rect of another shape stretches it; for a uniform zoom-to-fit, use `fitViewToBounds` or `animateView`.
+  /** Point view `id` at `aim`. A writable camera shows the aim per axis, subject to its
+   *  `viewBounds`. For a uniform fit, use `fitViewToBounds` or `animateView`. A controlled camera sends
+   *  the requested view to `onViewChange`, whose owner decides what to show.
    *  An aim-held view reports the aim through `onAimChange`. `false` when there is no such view, the aim is
-   *  not one it can read, or the write goes nowhere: no camera writer, or a controlled view with no handler. */
+   *  not one it can read, or the write goes nowhere: no camera writer, or a controlled view with no handler.
+   *  `true` means the write had a destination. Read `aimOf` for the extent shown. */
   setAim(id: string | null, aim: ViewAim): boolean;
   /**
    * Open `opening`'s path in anchor edit, as a double-click on it would, selecting its `anchors`; `null` closes
