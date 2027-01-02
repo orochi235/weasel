@@ -6,7 +6,7 @@ import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition, domToRuns } from '../domText/domRuns';
 import { docOf, selectionIn, shadowOf } from '../ownDocument';
-import { selectOffsets } from '../domText/overlaySelection';
+import { editTextLength, selectOffsets } from '../domText/overlaySelection';
 import type { TextEditSelection } from '../textEditTypes';
 
 /**
@@ -61,20 +61,15 @@ function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, 
  *  pair it falls inside, or the range given. */
 export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection): Range {
   const range = docOf(overlay).createRange();
-  if (caret === 'all') {
-    range.selectNodeContents(overlay);
-    return range;
-  }
-  if (typeof caret === 'object') {
-    const a = charOffsetToDomPosition(overlay, caret.start);
-    const b = charOffsetToDomPosition(overlay, caret.end);
-    if (a) range.setStart(a.node, a.offset);
-    if (a && b) range.setEnd(b.node, b.offset);
-    return range;
-  }
-  const at = charOffsetToDomPosition(overlay, caret === 'end' ? Infinity : snapToCodePoints(domToRuns(overlay), caret, caret)[0]);
-  if (at) range.setStart(at.node, at.offset);
-  range.collapse(true);
+  const limit = editTextLength(overlay);
+  const [start, end] = caret === 'all' ? [0, limit]
+    : caret === 'end' ? [limit, limit]
+    : typeof caret === 'object' ? [Math.min(caret.start, limit), Math.min(caret.end, limit)]
+    : snapToCodePoints(domToRuns(overlay), Math.min(caret, limit), Math.min(caret, limit));
+  const a = charOffsetToDomPosition(overlay, start);
+  const b = charOffsetToDomPosition(overlay, end);
+  if (a) range.setStart(a.node, a.offset);
+  if (a && b) range.setEnd(b.node, b.offset);
   return range;
 }
 

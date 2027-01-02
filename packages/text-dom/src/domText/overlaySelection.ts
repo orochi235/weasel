@@ -8,6 +8,12 @@ import { endsInHolder } from './overlayHolder';
 import { docOf, focusedIn, selectedIn, selectionIn, withHosts } from '../ownDocument';
 import type { TextEditSelection } from '../textEditTypes';
 
+/** The length of the edit's text, excluding the browser's trailing caret holder. */
+export function editTextLength(overlay: HTMLElement): number {
+  const text = sourceText(overlay);
+  return endsInHolder(overlay, text) ? text.length - 1 : text.length;
+}
+
 /**
  * Character offsets of the current DOM selection within `overlay`, or `null`
  * when there is no selection or it lies outside the overlay.
@@ -19,8 +25,7 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
   // `Range` boundary points are already in document order; which of them the focus sits on gives the direction.
   const a = domPositionToCharOffset(overlay, range.startContainer, range.startOffset);
   const b = domPositionToCharOffset(overlay, range.endContainer, range.endOffset);
-  const text = sourceText(overlay);
-  const limit = endsInHolder(overlay, text) ? text.length - 1 : text.length;
+  const limit = editTextLength(overlay);
   const start = Math.min(a, b, limit);
   const end = Math.min(Math.max(a, b), limit);
   const backward = start < end && sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset;
@@ -29,8 +34,9 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
 
 /** Put the DOM selection on the characters `[start, end)` of `overlay`, its focus at `start` when `backward`. */
 export function selectOffsets(overlay: HTMLElement, { start, end, backward }: TextEditSelection): void {
-  const a = charOffsetToDomPosition(overlay, start);
-  const b = charOffsetToDomPosition(overlay, end);
+  const limit = editTextLength(overlay);
+  const a = charOffsetToDomPosition(overlay, Math.min(start, limit));
+  const b = charOffsetToDomPosition(overlay, Math.min(end, limit));
   const sel = selectionIn(overlay);
   if (!a || !b || !sel) return;
   if (backward && start < end) {
