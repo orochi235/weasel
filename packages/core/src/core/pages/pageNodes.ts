@@ -131,9 +131,9 @@ export function pageIdsOf<TData, TLayer extends string, TPose>(
 }
 
 /** Page node `id` as a {@link Page}: its page id, its info, and the size its pose gives it. */
-function pageFromNode(scene: AnyScene, id: NodeId): Page {
+function pageFromNode(scene: AnyScene, id: NodeId, effective?: RectPose): Page {
   const node = scene.get(id)!;
-  const { width, height } = node.pose as RectPose;
+  const { width, height } = effective ?? node.pose as RectPose;
   const { name, meta } = node.page!;
   return {
     id: pageIdOfNode(id, node.page), width, height,
@@ -168,8 +168,8 @@ export function placedPagesOf<TData, TLayer extends string, TPose>(scene: Scene<
   if (run === null) return [];
   const poses = scenePoseAdapter(s);
   return pageIdsOf(s, run).map((id, index) => {
-    const { x, y } = composeWorldPose(poses, id, s.composition.compose) as RectPose;
-    return { ...pageFromNode(s, id), x, y, index };
+    const world = composeWorldPose(poses, id, s.composition.compose) as RectPose;
+    return { ...pageFromNode(s, id, world), x: world.x, y: world.y, index };
   });
 }
 
