@@ -86,6 +86,34 @@ describe('createSweepAction', () => {
     host.remove();
   });
 
+  it('finds an item forwarded through a closed outer shadow root', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    try {
+      const closed = host.attachShadow({ mode: 'closed' });
+      const innerHost = document.createElement('div');
+      closed.append(innerHost);
+      const forwarding = document.createElement('slot');
+      forwarding.dataset.key = 'forwarded';
+      innerHost.append(forwarding);
+      const open = innerHost.attachShadow({ mode: 'open' });
+      const surface = document.createElement('div');
+      surface.append(document.createElement('slot'));
+      open.append(surface);
+      const item = document.createElement('button');
+      host.append(item);
+      (open as { elementFromPoint?: unknown }).elementFromPoint = () => item;
+      const sweep = createSweepAction({
+        surface: () => surface,
+        keyOf: (el) => (el as HTMLElement).dataset.key,
+        begin: () => ({ enter: () => {} }),
+      });
+      expect(sweep.enabled?.({} as never, { x: 5, y: 5 })).toBe(true);
+    } finally {
+      host.remove();
+    }
+  });
+
   it('reaches the items between the last move and the release point', () => {
     const entered: string[] = [];
     const { at } = setup({ sweep: { begin: () => ({ enter: (i) => entered.push(i.key) }) } });

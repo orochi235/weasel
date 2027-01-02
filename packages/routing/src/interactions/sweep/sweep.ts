@@ -11,7 +11,7 @@ import { ActionDisabledReason, type Action } from '../actions/action';
 import type { WithoutKeyReach } from '../actions/binding';
 import type { BindingOptions, InvocationCtx } from '../actions/invoker';
 import type { ControlDrag } from '../controlDrag/controlDrag';
-import { containsComposed, deepElementAt, flatParentOf } from '../elementAt';
+import { containsComposed, deepElementAt, flatParentSeenFrom } from '../elementAt';
 
 /** One item a sweep reaches: its key, and the element `keyOf` named it from. */
 export interface SweepItem<K> {
@@ -96,13 +96,7 @@ function itemAt<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], x: number,
 /** The item `el` is or is inside, up to `surface`, or `null`. */
 function itemOf<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], from: Element | null): SweepItem<K> | null {
   if (!from || !containsComposed(surface, from)) return null;
-  const root = surface.getRootNode() as Partial<ShadowRoot>;
-  const parent = (el: Element): Element | null => {
-    if (root.mode === 'closed' && el.parentElement === root.host) {
-      return [...root.querySelectorAll!('slot')].find((slot) => slot.assignedNodes().includes(el)) ?? null;
-    }
-    return flatParentOf(el);
-  };
+  const parent = flatParentSeenFrom(surface);
   for (let el: Element | null = from; el && el !== surface; el = parent(el)) {
     const key = keyOf(el);
     if (key !== undefined) return { key, element: el };
