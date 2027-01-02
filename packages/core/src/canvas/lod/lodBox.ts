@@ -38,9 +38,9 @@ export function paintLodBox(
   pose: unknown,
   inherited?: InheritedPaint,
 ): DrawCommand[] {
-  const box = isRectPose(pose) ? pose : isPathLike(pose) ? boundsOfPath(pose) : null;
-  if (box === null) return [];
   return nodeMemo(node, SLOT, pose, (): DrawCommand[] => {
+    const box = lodBoxBounds(pose);
+    if (box === null) return [];
     const fill = commandFill(boxFillOf(node, inherited), box);
     return [{ kind: 'path', path: { kind: 'rect', x: box.x, y: box.y, width: box.width, height: box.height }, ...(fill ? { fill } : {}) }];
   }, inherited);
