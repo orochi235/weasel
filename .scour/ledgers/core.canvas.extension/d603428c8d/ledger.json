@@ -1,0 +1,1168 @@
+{
+ "area": "core.canvas.extension",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/canvas/extension/ambientContributions.tsx",
+  "packages/core/src/canvas/extension/canvasExtension.ts",
+  "packages/core/src/canvas/extension/kitRequirements.ts",
+  "packages/core/src/canvas/extension/surfaceContribution.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3588843,
+   "minutes": 1.43685,
+   "at": "2027-01-02T08:51:59.216Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4139621,
+   "minutes": 2.00815,
+   "at": "2027-01-02T08:54:02.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4270984,
+   "minutes": 1.7301833333333334,
+   "at": "2027-01-02T08:55:48.222Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4114908,
+   "minutes": 1.6265166666666668,
+   "at": "2027-01-02T08:57:28.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.45661250000000003,
+   "minutes": 2.04685,
+   "at": "2027-01-02T08:59:34.279Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The merge of provided entries, minus those that `own` overrides, then `own`, is written out twice instead of once",
+   "where": "packages/core/src/canvas/ambientContributions.tsx:41 (useWithProvidedAmbient), :54 (withOverrides)",
+   "severity": "low",
+   "scenario": "`useWithProvidedAmbient` copies `withOverrides` line for line instead of calling it. A change to how a same-id entry replaces a provided one (for example, deduping within `own`) made in one place leaves nested providers and the canvas's own `ambient` answering it differently.",
+   "fix": [
+    "packages/core/src/canvas/ambientContributions.tsx"
+   ],
+   "size": "line",
+   "cause": "duplicated decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D21",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A numeric component after a wildcard in a contribution requirement (e.g. core: '1.x.7') is silently dropped, so the range passes at 1.8.0 instead of being rejected as unreadable",
+   "where": "packages/core/src/canvas/kitRequirements.ts:68",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D1",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "satisfiesRange rejects an empty range as invalid, where npm reads it as '*'",
+   "where": "packages/core/src/canvas/kitRequirements.ts:139 (satisfiesRange)",
+   "severity": "low",
+   "scenario": "A contribution uses `requires: { core: '' }`, npm's empty range for any version. Negotiation reports invalid-range for a normal version such as 1.8.0, even though the documented range grammar follows npm's everyday subset.",
+   "cause": "empty alternative treated as a syntax error",
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D12",
+     "sightings": [
+      4
+     ],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D17",
+      "sightings": [
+       7,
+       8,
+       10,
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A wildcard lower bound in a version range rejects the first prerelease",
+   "where": "packages/core/src/canvas/kitRequirements.ts:104 (parseComparator)",
+   "severity": "low",
+   "scenario": "A contribution requiring core `>=*` is refused by a build reporting `0.0.0-beta.1`, while `*` accepts it. The wildcard supplies no lower bound.",
+   "size": "line",
+   "cause": "wildcard converted to release floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D28",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A malformed prerelease requirement is accepted as a valid range",
+   "where": "packages/core/src/canvas/kitRequirements.ts:79 (parseComparator)",
+   "severity": "low",
+   "scenario": "A contribution declares `requires: { core: '^1.2.3-rc..1' }`. The parser accepts the empty prerelease identifier and can enable the contribution on 1.2.3. It should report an invalid range.",
+   "size": "function",
+   "cause": "unchecked prerelease identifiers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D33",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Real unknown prereleases bypass version checks",
+   "where": "packages/core/src/canvas/kitRequirements.ts:178 (checkRequirements)",
+   "severity": "low",
+   "scenario": "A contribution requires core ^2.0.0 and the running version is 1.9.0-unknown, a valid prerelease. The suffix predicate skips negotiation entirely, although only the unversioned source sentinel 0.0.0-unknown is documented as exempt.",
+   "size": "line",
+   "cause": "suffix comparison instead of sentinel equality",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D39",
+     "sightings": [
+      8,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Version components with leading zeros are accepted, so invalid requirements pass",
+   "where": "packages/core/src/canvas/kitRequirements.ts:47 (parseVersion, parseComparator)",
+   "severity": "low",
+   "scenario": "A contribution requires `^01.2.3` and runs against `1.2.3`. The parser converts `01` to 1 and admits the contribution. Semver disallows leading zeroes in version components, so checkRequirements should report an invalid range. The same parser pattern accepts an invalid running version such as `01.2.3`.",
+   "size": "line",
+   "cause": "unrestricted numeric component syntax",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D61",
+     "sightings": [
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "checkRequirements blames a valid requirement range when it is the running version that is unreadable",
+   "where": "packages/core/src/canvas/extension/kitRequirements.ts:183 (checkRequirements)",
+   "severity": "low",
+   "scenario": "Call checkRequirements({ core: '^1.7' }, { core: 'development' }). The result says '^1.7' is an invalid range even though the parser rejected 'development' before it read the range. A caller needs the diagnostic to identify the unreadable running version.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+   ],
+   "size": "design",
+   "cause": "version and range parse failures share one result",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A non-enumerable own requirement is skipped by checkRequirements, so it bypasses the version check",
+   "where": "packages/core/src/canvas/extension/kitRequirements.ts:174 (checkRequirements)",
+   "severity": "medium",
+   "scenario": "Pass a requirements object whose own core property is defined with Object.defineProperty({ core: '^2' }, 'core', { enumerable: false }). The object still exposes core: '^2' through its declared type, but a canvas running 1.8.2 accepts the contribution even in strict mode because the check never visits the property.",
+   "size": "line",
+   "cause": "enumeration omits non-enumerable own properties",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The provider's contributions doc tells callers that a fresh array reinstalls existing attachments, which it does not",
+   "where": "packages/core/src/canvas/extension/ambientContributions.tsx:15 (AmbientContributionsProviderProps.contributions)",
+   "severity": "low",
+   "scenario": "Render the provider again with a fresh [entry] holding the same attach callback on the same mounted canvas. The attachment stays in place because useContributionRoles keys it by callback and targets. A host following the prop comment can recreate the array expecting teardown and setup, and neither runs.",
+   "size": "line",
+   "cause": "the prop comment promises reinstall on array identity alone",
+   "confidence": "sure",
+   "reach": "ordinary",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The layer hit-test docs promise registration precedence even when an explicit layer order is given",
+   "where": "packages/core/src/canvas/extension/surfaceContribution.ts:57 (SurfaceContribution.layers)",
+   "severity": "low",
+   "scenario": "Register two overlapping hit-tested layers A then B and supply layerOrder: ['B', 'A']. A paints on top and gets the hit, as useExtraLayers walks the painted stack backward. Both comments promise that B gets first refusal because it registered last. An explicit order can also put a contributed layer below a view or omit the layer altogether.",
+   "size": "line",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "cause": "documentation presents default registration precedence as unconditional"
+  },
+  {
+   "id": "D12",
+   "claim": "addView only replaces a view that was previously added through the handle, not other views with the same id",
+   "where": "packages/core/src/canvas/extension/canvasExtension.ts:325 (SceneCanvasApi.addView)",
+   "severity": "medium",
+   "scenario": "Declare a view named 'detail' in the SceneCanvas views prop, then call addView with 'detail' and a different camera. The existing declaration retains the id and the new view waits for it to be released. The handle's comment promises that the new camera replaces the existing view. useAddedViews only replaces entries in its imperative list.",
+   "size": "line",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "cause": "the documented replacement rule conflates imperative additions with other registry holders"
+  },
+  {
+   "id": "D13",
+   "claim": "viewAt can return a host-drawn view before the host has drawn it",
+   "where": "packages/core/src/canvas/extension/canvasExtension.ts:329 (SceneCanvasApi.viewAt)",
+   "severity": "medium",
+   "scenario": "Add a view with paint: false and let it mount without drawing its handle. A point inside its bounds can return that view even though the canvas paints only the root there. The registry explicitly includes host-drawn views in the lookup without tracking the host's paint. The documented painted-view contract gives callers the wrong expectation when they use viewAt to identify the camera that produced the visible pixels.",
+   "size": "design",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "cause": "host-drawn registration is treated as evidence of painting",
+   "fix": [
+    "packages/core/src/canvas/subviews/viewRegistry.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A comparator operator split from its version can make an invalid requirement pass strict version checking",
+   "where": "packages/core/src/canvas/extension/kitRequirements.ts:154 (satisfiesRange)",
+   "severity": "medium",
+   "scenario": "Against core `1.8.2`, a contribution declares `requires: { core: '> =1.7.0' }`. The check accepts it as `>=1.7.0`, so a strict canvas mounts. A split operator is outside the declared grammar and should produce an invalid-range mismatch.",
+   "size": "function",
+   "cause": "whitespace normalization can join two operator tokens",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Before-paint callbacks also run on paint attempts that land no pixels, contrary to their docs",
+   "where": "packages/core/src/canvas/extension/surfaceContribution.ts:76 (SurfaceContribution.beforePaint), packages/core/src/canvas/extension/canvasExtension.ts:122 (CanvasExtensionApi.subscribeBeforePaint)",
+   "severity": "low",
+   "scenario": "A contribution advances paint state in `beforePaint` while a visible canvas has no renderer. The frame loop emits before-paint before calling the painter, which returns false, so state advances without a paint and with no corresponding notification in the landed phase. The comments describe before-paint in terms of frames that paint and promise the timestamp subscribers to the landed phase get.",
+   "size": "line",
+   "cause": "documentation describes a paint attempt as a landed frame",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "setAim can report success without showing the exact requested extent",
+   "where": "packages/core/src/canvas/extension/canvasExtension.ts:338 (SceneCanvasApi.setAim)",
+   "severity": "low",
+   "scenario": "On a writable root canvas with restrictive `viewBounds`, call `setAim(null, rectAim(null, outsideBounds))`. The registry returns true, but the root camera's normal input writer clamps the computed view. The API comment promises that a camera-held view shows the aim exactly, which is false when bounds constrain the write.",
+   "size": "line",
+   "cause": "the documentation omits camera bounds from the exact-fit guarantee",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A provided contribution's custom action is missing under a tools takeover",
+   "where": "packages/core/src/canvas/extension/ambientContributions.tsx:23 (AmbientContributionsProvider)",
+   "severity": "high",
+   "scenario": "Supply a provider contribution with a custom action and a binding for it, then mount a SceneCanvas with a ToolsApi takeover that holds neither the entry id nor the action. The provider contract says the contribution is installed. The canvas retains the entry in its surface list, but its action is never registered, so the feature cannot invoke it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts",
+    "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts"
+   ],
+   "size": "function",
+   "cause": "action installation iterates the takeover registry and its ambient list while omitting retained surface entries",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The frame hook context docs describe the live camera as the painted camera",
+   "where": "packages/core/src/canvas/extension/surfaceContribution.ts:30 (ContributionFrameCtx.view)",
+   "severity": "medium",
+   "scenario": "At device pixel ratio 1, paint at x = 0 and then pan to x = 0.4 at unit scale with retention enabled. The paint can use the snapped x = 0 while the hook reads x = 0.4 through `getView()`. A hook that uses the documented camera to align an after-paint readback can address a different pixel.",
+   "size": "design",
+   "cause": "the field comment describes the draw view while the hook is supplied the logical view",
+   "confidence": "sure",
+   "reach": "ordinary",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts",
+    "packages/core/src/canvas/frame/useCanvasPaint.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "The pickAt and readIds docs state the wrong coordinate origin for panes that share a canvas",
+   "where": "packages/core/src/canvas/extension/canvasExtension.ts:189 (CanvasExtensionApi.pickAt), packages/core/src/canvas/extension/canvasExtension.ts:202 (CanvasExtensionApi.readIds)",
+   "severity": "medium",
+   "scenario": "A 200-pixel-wide `paintInto` pane starts at x=300 on a shared canvas and paints a pickable node at pane-local (10, 10). Following the documented surface origin and adding `getSurfaceRect().x`, a plugin calls `pickAt(310, 10)` and gets 0. The handle passes those coordinates unchanged to a pane-sized ID frame, so the same pixel is picked with `pickAt(10, 10)`. Area reads, including the synchronous form, have the same origin mismatch.",
+   "size": "line",
+   "cause": "the readback contract describes shared-canvas coordinates for a pane-local buffer",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Build metadata on an incomplete version silently passes the range check",
+   "where": "packages/core/src/canvas/extension/kitRequirements.ts:89 (parseComparator)",
+   "severity": "medium",
+   "scenario": "Against core `1.8.0`, `requires: { core: '1+local' }` passes as the major range `1.x`. The advertised semver grammar only allows a build suffix after a patch component, so this should report an invalid range.",
+   "size": "line",
+   "cause": "the build suffix is allowed even when the patch component is absent",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reusing one callback for both watch and attach discards one of the two contribution roles",
+   "where": "packages/core/src/canvas/extension/surfaceContribution.ts:73 (SurfaceContribution.attach)",
+   "severity": "medium",
+   "scenario": "Give a contribution both `watch: subscribe` and `attach: subscribe`, where a parameterless callback acquires a reference-counted subscription and returns its release. Both fields accept this callback and the contribution promises to install both roles. After the canvas API mounts, the install map writes the attach entry under the same key as watch, leaving only one role acquired. The same collision can occur across two contributions.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+   ],
+   "size": "function",
+   "cause": "watch and attach share an installation map keyed solely by callback identity",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "core.canvas.views",
+  "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+  "reviewAt": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0648875999999998,
+    "minutes": 1.5880166666666666,
+    "at": "2026-11-30T06:51:05.681Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.5707892,
+    "minutes": 1.34755,
+    "at": "2026-11-30T06:52:26.734Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1896074,
+    "minutes": 3.3781166666666667,
+    "at": "2026-11-30T06:55:49.629Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6590212,
+    "minutes": 1.8135666666666665,
+    "at": "2026-11-30T06:57:38.651Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7783536,
+    "minutes": 2.1125499999999997,
+    "at": "2026-11-30T06:59:45.633Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7576959999999999,
+    "minutes": 2.22125,
+    "at": "2026-11-30T07:01:59.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6168049999999999,
+    "minutes": 1.5174833333333333,
+    "at": "2026-11-30T07:03:30.375Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5982886000000001,
+    "minutes": 1.6168500000000001,
+    "at": "2026-11-30T07:05:07.618Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8262571999999999,
+    "minutes": 2.350166666666667,
+    "at": "2026-11-30T07:07:28.827Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.5902188,
+    "minutes": 1.5633833333333333,
+    "at": "2026-11-30T07:09:02.852Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.566868,
+    "minutes": 1.5115333333333334,
+    "at": "2026-11-30T07:10:33.749Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.5156656,
+    "minutes": 1.3271166666666667,
+    "at": "2026-11-30T07:11:53.586Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.7053276,
+    "minutes": 1.8869500000000001,
+    "at": "2026-11-30T07:13:47.014Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.7018772,
+    "minutes": 2.18385,
+    "at": "2026-11-30T07:15:58.238Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.481743,
+    "minutes": 1.2055333333333333,
+    "at": "2026-11-30T07:17:10.804Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.5001777999999999,
+    "minutes": 1.4756,
+    "at": "2026-11-30T07:18:39.557Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.5908274,
+    "minutes": 1.5400833333333335,
+    "at": "2026-11-30T07:20:12.167Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.7145434,
+    "minutes": 1.93095,
+    "at": "2026-11-30T07:22:08.267Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.8294250000000001,
+    "minutes": 2.5176666666666665,
+    "at": "2026-11-30T07:24:39.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7167851999999999,
+    "minutes": 1.7734833333333333,
+    "at": "2026-11-30T07:26:26.246Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.8029492,
+    "minutes": 2.0146333333333333,
+    "at": "2026-11-30T07:28:27.363Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.543892,
+    "minutes": 1.5564333333333333,
+    "at": "2026-11-30T07:30:00.968Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.723998,
+    "minutes": 2.187533333333333,
+    "at": "2026-11-30T07:32:12.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.6024828000000001,
+    "minutes": 1.69305,
+    "at": "2026-11-30T07:33:54.338Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6152314000000001,
+    "minutes": 1.4509666666666667,
+    "at": "2026-11-30T07:35:21.727Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.490332,
+    "minutes": 1.2659333333333334,
+    "at": "2026-11-30T07:36:37.892Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.5474546,
+    "minutes": 1.4956833333333333,
+    "at": "2026-11-30T07:38:07.891Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.5924583999999999,
+    "minutes": 1.7656666666666665,
+    "at": "2026-11-30T07:39:54.048Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 0.6372331999999999,
+    "minutes": 1.5857666666666665,
+    "at": "2026-11-30T07:41:29.426Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7032086000000001,
+    "minutes": 1.7777833333333335,
+    "at": "2026-11-30T07:43:16.320Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 1.0953760000000001,
+    "minutes": 2.54595,
+    "at": "2026-11-30T07:45:49.311Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 0.981328,
+    "minutes": 2.741816666666667,
+    "at": "2026-11-30T07:48:34.029Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 1.0447373999999998,
+    "minutes": 2.7652,
+    "at": "2026-11-30T07:51:20.151Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 0.6587008000000001,
+    "minutes": 1.4891166666666669,
+    "at": "2026-11-30T07:52:49.720Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 0.9491768,
+    "minutes": 2.2595333333333336,
+    "at": "2026-11-30T07:55:05.497Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 0.6925436,
+    "minutes": 1.65375,
+    "at": "2026-11-30T07:56:44.930Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 0.6944192,
+    "minutes": 1.9764833333333331,
+    "at": "2026-11-30T07:58:43.739Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 0.7452882000000001,
+    "minutes": 1.9379166666666665,
+    "at": "2026-11-30T08:00:40.206Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 39,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/39-claude.md",
+    "costUsd": 0.6442582000000001,
+    "minutes": 1.6269,
+    "at": "2026-11-30T08:02:18.058Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 40,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/40-claude.md",
+    "costUsd": 0.8751652000000001,
+    "minutes": 2.7262666666666666,
+    "at": "2026-11-30T08:05:01.894Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 41,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/41-codex.md",
+    "costUsd": 0.23907979999999998,
+    "minutes": 0.12718333333333334,
+    "at": "2026-12-04T04:45:38.802Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 42,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/42-codex.md",
+    "costUsd": 0.1892452,
+    "minutes": 0.23236666666666667,
+    "at": "2026-12-27T22:20:52.578Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 43,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/43-codex.md",
+    "costUsd": 0.8043243999999999,
+    "minutes": 3.5300333333333334,
+    "at": "2026-12-27T22:24:32.807Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 44,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/44-codex.md",
+    "costUsd": 0.6525379,
+    "minutes": 2.7744,
+    "at": "2026-12-27T22:27:28.338Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 45,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/45-codex.md",
+    "costUsd": 0.583821,
+    "minutes": 2.4640833333333334,
+    "at": "2026-12-27T22:30:04.083Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 46,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/46-codex.md",
+    "costUsd": 0.6217108,
+    "minutes": 2.6341666666666663,
+    "at": "2026-12-27T22:32:54.389Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 46,
+  "lines": 2629
+ },
+ "reviewAt": "aafe00737104546aa7219f5891a39c0bc22174d3",
+ "fixMoves": [
+  {
+   "run": 2655,
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "385e15c790646ba170b8d693b24ab9d150649523",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "385e15c790646ba170b8d693b24ab9d150649523",
+   "to": "aafe00737104546aa7219f5891a39c0bc22174d3",
+   "kept": 1
+  }
+ ],
+ "lines": 728
+}

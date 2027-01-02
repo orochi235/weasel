@@ -1,0 +1,525 @@
+{
+ "run": 2734,
+ "areas": [
+  {
+   "area": "core.canvas.extension",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f001f95f1b72d64af03ed7ba0b841c1b395caac3",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/canvasExtension.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/canvasExtension.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/canvasExtension.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/surfaceContribution.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/surfaceContribution.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/ambientContributions.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/subviews/viewRegistry.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/extension/kitRequirements.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts",
+        "packages/core/src/canvas/frame/useCanvasPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Pane-local pick and ID readback, scour — fixed 3b2f731664",
+       "sha": "3b2f731664"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Imperative view replacement, scour — fixed c12c5217fb",
+       "sha": "c12c5217fb"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Bounds and controlled aim writes, scour — fixed 64fb96613e",
+       "sha": "64fb96613e"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Unreadable running version diagnostic, scour — fixed 3206a9287e",
+       "sha": "3206a9287e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Shared contribution callbacks, scour — fixed 21eedfb8a1",
+       "sha": "21eedfb8a1"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Layer hit order, scour — fixed f08efb83fc",
+       "sha": "f08efb83fc"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Before-paint attempts, scour — fixed ffdd5ec878",
+       "sha": "ffdd5ec878"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Provider attachment reuse, scour — fixed c78c6eaf0b",
+       "sha": "c78c6eaf0b"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] View lookup by live bounds, scour — fixed ffafcb3e5c and e4b3a7ed55",
+       "sha": "ffafcb3e5c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Build metadata on partial versions, scour — fixed 02515b06c7",
+       "sha": "02515b06c7"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Live camera in frame hooks, scour — fixed 7579ef2f7d",
+       "sha": "7579ef2f7d"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2734-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 98,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3719,
+       "total": 3719
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.954033815625,
+     "minutes": 13.857845833333332
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.previews",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f001f95f1b72d64af03ed7ba0b841c1b395caac3",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/previewData.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts",
+        "packages/core/src/canvas/viewWiring/useViewDispatcher.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts",
+        "packages/core/src/core/scene/poseOverrides/poseOverrides.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/previewData.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/previews/previewData.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/publishPreviews.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeDraw/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/previews/resolvePreviews.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/previews/ghostTree.ts",
+        "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts",
+        "packages/core/src/interactions/actions/previews/resolvePreviews.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/previews/insertPreviewExtent.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/insertPreviewExtent.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/ghostPaths.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/registry/src/values/setOwn.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/previewLookup.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Mutated proposal objects, scour — fixed d382263832 and b4fc95af8c. Resource cost is an own-field diff at publication and ghost reads, with field comparisons to reuse equivalent replacement values.",
+       "sha": "d382263832"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Retained preview targets, scour — fixed 870d64c2e2. Memo storage is bounded by the current previewed IDs.",
+       "sha": "870d64c2e2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Resumed preview baseline, scour — fixed 870d64c2e2. Resource cost is the own-field diff at publication and ghost reads.",
+       "sha": "870d64c2e2"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Conflicting data proposals across views, scour — fixed 870d64c2e2. Resource cost is the own-field diff at publication and ghost reads.",
+       "sha": "870d64c2e2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Proposed value coinciding with a stored write, scour — fixed 2820d3434c and 8c7be85265. Resource cost is the own-field diff at publication and ghost reads.",
+       "sha": "2820d3434c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Ghost data during publisher teardown, scour — fixed 870d64c2e2. Resource cost is the own-field diff at publication and ghost reads.",
+       "sha": "870d64c2e2"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Unchanged NaN and signed zero edits, scour — fixed 39e088e5a5. Verified with a temporary test.",
+       "sha": "39e088e5a5"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Large preview additions, scour — fixed d750f4ac6d. Verified the argument limit and the replacement loop with a temporary Node check.",
+       "sha": "d750f4ac6d"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Copy preview removals, scour — fixed 72dba20ece and b7efb02f71. Publication indexes proposed parents and walks their ancestry when additions and removals coexist.",
+       "sha": "72dba20ece"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Removed proposed nodes and descendants, scour — fixed 72dba20ece and b7efb02f71. Publication indexes proposed parents and walks their ancestry when additions and removals coexist.",
+       "sha": "72dba20ece"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Dependencies that cross between ghost and scene nodes, scour — fixed 192d2faabd. Ghost entries carry local poses and dependency child lists.",
+       "sha": "192d2faabd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Boolean operands outside the ghost paint walk, scour — fixed 192d2faabd. Departure ghosts collect child IDs, and preview ghosts filter child IDs when there are removals.",
+       "sha": "192d2faabd"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Derived ghost rotation, scour — fixed 192d2faabd. Ghost entries carry local poses and dependency child lists.",
+       "sha": "192d2faabd"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Reflected insert geometry, scour — fixed 15f037e050",
+       "sha": "15f037e050"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Signed insert extents, scour — fixed dd99663157 and 5bcaeae7db",
+       "sha": "dd99663157"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Drawn dependency poses, scour — fixed 192d2faabd. Scenes with drawn quantization evaluate the grid rule once per dependency pose read.",
+       "sha": "192d2faabd"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Symbol-keyed preview edits, scour — fixed 19b0b44808 and 1f8edfb87c. Diffing checks enumerability for each own field, including symbol and nonenumerable keys.",
+       "sha": "19b0b44808"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Mutable preview membership, scour — fixed 306aca527f and 00dc574a80",
+       "sha": "306aca527f"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2734-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 98,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3719,
+       "total": 3719
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.56114624375,
+     "minutes": 22.676475
+    }
+   ]
+  },
+  {
+   "area": "registry.testing",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f001f95f1b72d64af03ed7ba0b841c1b395caac3",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.test.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.test.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Bigint and cyclic sample diagnostics, scour — fixed 7a02e95c59",
+       "sha": "7a02e95c59"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Absent-key reference for unset-equivalent samples, scour — fixed 2a2732dbae",
+       "sha": "2a2732dbae"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Whole-key matching in unknown-key warnings, scour — fixed 8cf6056c36",
+       "sha": "8cf6056c36"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2734-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 98,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3719,
+       "total": 3719
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.260191040625,
+     "minutes": 3.7794124999999994
+    }
+   ]
+  }
+ ],
+ "commit": "f001f95f1b72d64af03ed7ba0b841c1b395caac3",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T09:03:34.980Z",
+ "queuedAt": "2027-01-02T10:14:19.280Z",
+ "finished": "2027-01-02T10:14:23.937Z"
+}
