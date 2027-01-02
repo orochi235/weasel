@@ -77,8 +77,14 @@ export function openEditOverlay(
   const styleEl = installSelectionStyle(container, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
 
+  let released: 'loaded' | 'fallback' | null = null;
   const place = () => {
     placeOverlay(overlay, boxes, frame.pose(), frame.clip(), frame.style(), frame.tracking?.());
+    if (released !== null) {
+      overlay.style.opacity = '';
+      overlay.setAttribute(OVERLAY_FACE_STATUS, released);
+      released = null;
+    }
   };
   try {
     place();
@@ -96,9 +102,8 @@ export function openEditOverlay(
     held = false;
     onLoad.current = null;
     cancelHold();
+    released = status;
     place();
-    overlay.style.opacity = '';
-    overlay.setAttribute(OVERLAY_FACE_STATUS, status);
   };
   const cancelHold = held ? timerScheduler.set(() => release('fallback'), holdFor) : () => {};
   if (hold) {
