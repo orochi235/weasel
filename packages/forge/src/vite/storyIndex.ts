@@ -83,16 +83,92 @@ function storiesThrough(wrappersOf: ReadonlyMap<string, WrapperResolution>, file
     .map(([story]) => story);
 }
 
+type StoryFiles = Map<string, IndexEntry[]>;
+
+/** Orders newly discovered files by the same glob precedence and path order as the initial scan. */
+function orderFiles(files: StoryFiles, root: string, stories: readonly string[]): void {
+  const ranks = new Map(stories.map((pattern, i) => [pattern, i]));
+  const ordered = [...files].map(([path, entries]) => ({
+    path,
+    entries,
+    rank: ranks.get(storyGlobOf(posixRelative(root, path), stories) ?? '') ?? Infinity,
+  }));
+  ordered.sort((a, b) => (a.rank === b.rank ? Number(a.path > b.path) - Number(a.path < b.path) : a.rank - b.rank));
+  files.clear();
+  for (const { path, entries } of ordered) files.set(path, entries);
+}
+
+/** Pending resolutions share a resolver until a relevant watcher event invalidates its parse cache. */
+function createSettler(
+  isCurrent: (files: StoryFiles) => boolean,
+  receive: (files: StoryFiles, file: string, resolution: WrapperResolution) => void,
+) {
+  const decisions = new Map<string, number>();
+  const pending = new Set<Map<string, Set<StoryEvent>>>();
+  let decided = 0;
+
+  /**
+   * Decides, for each of `targets`, which imports reached through another module are forge's `meta`/`story`, and
+   * re-reads a file whose answer changed. Without it a meta imported from a project helper reads as no meta at all.
+   */
+  const settle = async (current: StoryFiles, targets: readonly string[], resolveImport: ResolveImport): Promise<void> => {
+    const resolver = () => createWrapperResolver((file) => readFileSync(file, 'utf8'));
+    let decide = resolver();
+    const events = new Map<string, Set<StoryEvent>>();
+    pending.add(events);
+    try {
+      for (const file of targets) {
+        if (!isCurrent(current) || !current.has(file)) continue;
+        const decision = ++decided;
+        decisions.set(file, decision);
+        const currentDecision = () => isCurrent(current) && current.has(file) && decisions.get(file) === decision;
+        while (currentDecision()) {
+          let next: WrapperResolution;
+          try {
+            const code = readFileSync(file, 'utf8');
+            next = await decide(file, foreignCallees(code, file), resolveImport, code);
+          } catch {
+            // `read` has already logged a file that fails to parse.
+            break;
+          }
+          if (!currentDecision()) break;
+          if ([...events].some(([path, kinds]) => [...kinds].some((kind) => affectsWrappers(next, path, kind)))) {
+            events.clear();
+            decide = resolver();
+            continue;
+          }
+          receive(current, file, next);
+          break;
+        }
+      }
+    } finally {
+      pending.delete(events);
+    }
+  };
+
+  return {
+    settle,
+    changed(file: string, event: StoryEvent) {
+      for (const events of pending) {
+        const kinds = events.get(file) ?? new Set<StoryEvent>();
+        kinds.add(event);
+        events.set(file, kinds);
+      }
+    },
+    forget: (file: string) => decisions.delete(file),
+    reset() {
+      pending.clear();
+      decisions.clear();
+    },
+  };
+}
+
 /** Reads the story files `options.stories` matches into the index, on first use. */
 export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   const { stories, root, logger, logError, onRead } = options;
   let byFile: Map<string, IndexEntry[]> | null = null;
   /** Per story file, which of its foreign callees are forge's `meta`/`story`, and what was read to decide it. */
   const wrappersOf = new Map<string, WrapperResolution>();
-  /** Per story file, the latest decision of its wrappers started, numbered across files, which alone may commit. */
-  const decisions = new Map<string, number>();
-  let decided = 0;
-  const pending = new Set<Map<string, Set<StoryEvent>>>();
   let settledAll: Promise<void> | null = null;
 
   const matches = (file: string): boolean => isStoryFile(root(), file, stories);
@@ -138,55 +214,15 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   };
   const index = () => warnShared(byComponent([...files().values()].flat()), root(), logger());
 
-  /**
-   * Decides, for each of `targets`, which imports reached through another module are forge's `meta`/`story`, and
-   * re-reads a file whose answer changed. Without it a meta imported from a project helper reads as no meta at all.
-   */
-  const settle = async (targets: readonly string[], resolveImport: ResolveImport): Promise<void> => {
-    const resolver = () => createWrapperResolver((file) => readFileSync(file, 'utf8'));
-    let decide = resolver();
-    const current = files();
-    const events = new Map<string, Set<StoryEvent>>();
-    pending.add(events);
-    try {
-      for (const file of targets) {
-        if (byFile !== current || !current.has(file)) continue;
-        const decision = ++decided;
-        decisions.set(file, decision);
-        const currentDecision = () => byFile === current && current.has(file) && decisions.get(file) === decision;
-        while (currentDecision()) {
-          let next: WrapperResolution;
-          try {
-            const code = readFileSync(file, 'utf8');
-            next = await decide(file, foreignCallees(code, file), resolveImport, code);
-          } catch {
-            // `read` has already logged a file that fails to parse.
-            break;
-          }
-          if (!currentDecision()) break;
-          if ([...events].some(([path, kinds]) => [...kinds].some((kind) => affectsWrappers(next, path, kind)))) {
-            events.clear();
-            decide = resolver();
-            continue;
-          }
-          const before = wrappersOf.get(file);
-          wrappersOf.set(file, next);
-          onRead?.(next.reads, next.bases);
-          if (deferred.delete(file) || !sameResolution(before, next)) readInto(current, file);
-          break;
-        }
-      }
-    } finally {
-      pending.delete(events);
-    }
-  };
+  const settler = createSettler((current) => byFile === current, (current, file, next) => {
+    const before = wrappersOf.get(file);
+    wrappersOf.set(file, next);
+    onRead?.(next.reads, next.bases);
+    if (deferred.delete(file) || !sameResolution(before, next)) readInto(current, file);
+  });
 
   const update: StoryIndex['update'] = async (file, event, resolveImport) => {
-    for (const events of pending) {
-      const kinds = events.get(file) ?? new Set<StoryEvent>();
-      kinds.add(event);
-      events.set(file, kinds);
-    }
+    settler.changed(file, event);
     const current = files();
     const own = event === 'add' ? matches(file) : current.has(file);
     const through = storiesThrough(wrappersOf, file, event);
@@ -198,24 +234,14 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     if (own && event === 'unlink') {
       current.delete(file);
       wrappersOf.delete(file);
-      decisions.delete(file);
+      settler.forget(file);
       warnedAt.delete(file);
       deferred.delete(file);
     } else if (own) {
       readInto(current, file);
-      if (event === 'add') {
-        const ranks = new Map(stories.map((pattern, i) => [pattern, i]));
-        const ordered = [...current].map(([path, entries]) => ({
-          path,
-          entries,
-          rank: ranks.get(storyGlobOf(posixRelative(root(), path), stories) ?? '') ?? Infinity,
-        }));
-        ordered.sort((a, b) => (a.rank === b.rank ? Number(a.path > b.path) - Number(a.path < b.path) : a.rank - b.rank));
-        current.clear();
-        for (const { path, entries } of ordered) current.set(path, entries);
-      }
+      if (event === 'add') orderFiles(current, root(), stories);
     }
-    await settle([...(own && event !== 'unlink' ? [file] : []), ...through], resolveImport);
+    await settler.settle(current, [...(own && event !== 'unlink' ? [file] : []), ...through], resolveImport);
     const next = index();
     const indexChanged = JSON.stringify(next) !== before;
     const importablesChanged = importable() !== importableBefore;
@@ -225,12 +251,12 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   return {
     files,
     index,
-    settleAll: (resolveImport) => (settledAll ??= settle([...files().keys()], resolveImport)),
+    settleAll: (resolveImport) => (settledAll ??= settler.settle(files(), [...files().keys()], resolveImport)),
     update,
     reset() {
       byFile = null;
       wrappersOf.clear();
-      decisions.clear();
+      settler.reset();
       warnedAt.clear();
       deferred.clear();
       settledAll = null;
