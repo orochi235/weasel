@@ -318,7 +318,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `colorRampKey(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `straightBlend(space)`, `lendColor(from, to)`, `straightSamples(from, to, space)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `colorRampKey(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `straightBlend(space)`, `lendColor(from, to)`, `straightSamples(from, to, space)`, `rampBreaks(stops)`, `rampSamples`, `rampSpans(ramp, corners?)`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
@@ -355,6 +355,8 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
 - **`rampSamples(at, samples, breaks?, span?)`** reads a ramp at even steps from `span[0]` to `span[1]`, and at each of
   `breaks` from both sides, for a target that blends plainly between the samples. `rampBreaks(stops)` is where a ramp jumps or
   turns: at each stop, and along each `ease`.
+- **`rampSpans(ramp, corners = true)`** is the ramp from 0 to 1 cut wherever it may jump, as spans with `from`, `to`, and `at(f)`.
+  One that is `even` is a plain premultiplied blend of its two ends. The renderer draws gradients from these.
 - **`plainSamples(ramp, blend, span?, steps?)`** is `rampSamples` for such a target, with more samples wherever its blend
   would stray, so it draws the ramp to within about two 8-bit levels. The way between two stops gets a limited number of
   samples, so an `ease` that turns many times, or overshoots far in a polar space, can stray further. One that turns back
