@@ -41,8 +41,10 @@ export interface SweepRun<K> {
   live?(): boolean;
 }
 
-type SweepSpec = DragSpec | PointerDownSpec;
-type SweepBinding = SweepSpec | { spec: SweepSpec; opts?: WithoutKeyReach<BindingOptions<Record<string, unknown>>> };
+/** A gesture that can start a sweep: one that holds the pointer down. */
+export type SweepSpec = DragSpec | PointerDownSpec;
+/** A {@link SweepSpec}, alone or with its binding options. */
+export type SweepBinding = SweepSpec | { spec: SweepSpec; opts?: WithoutKeyReach<BindingOptions<Record<string, unknown>>> };
 
 /** What {@link createSweepAction} needs from the surface it sweeps. */
 export interface SweepOptions<K> {
