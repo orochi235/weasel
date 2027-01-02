@@ -14,9 +14,9 @@
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
 import { boundsOfPath, boundsOfPaths, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
-import { createPart, deepEqual } from '@weasel-js/registry';
+import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
-import { createNodeMemoScope, nodeMemo, type NodeMemoScope } from 'core/scene/nodeState/nodeMemo';
+import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/derived/booleanOfChildren';
 import { noteOutsideRead } from 'core/scene/derived/outsideReads';
 import type { Node } from 'core/scene/types';
@@ -31,6 +31,7 @@ import {
 } from '../nodeShapes/pickOutline';
 import { claimsPathPose, derivesPath } from 'core/scene/derived/builtInOutlines';
 import { NO_OVERFLOW, paintsPose } from '../nodeShapes/poseBox';
+import { shapeMemoSlot } from './shapeMemoSlot';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
   defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, hasOwnShapes, nodeShapesChanged, nodeShapesOf,
@@ -88,19 +89,6 @@ const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
 const STROKE_PICK_SLOT = 'shape:stroke-pick';
 interface StrokePick { sil: Path; stroke: Stroke; scale: DashScale; generation: number; region: Path }
-
-const shapeMemoScopes = createPart((_shapes: NodeShapes) => new Map<string, NodeMemoScope>());
-
-function shapeMemoSlot(slot: string, registry: NodeShapes): string | NodeMemoScope {
-  if (registry === defaultNodeShapes) return slot;
-  const scopes = shapeMemoScopes(registry);
-  let scope = scopes.get(slot);
-  if (scope === undefined) {
-    scope = createNodeMemoScope();
-    scopes.set(slot, scope);
-  }
-  return scope;
-}
 
 /** The painter that will render `node` — first match in priority order in `shapes` — or
  *  undefined if none accepts it. */
