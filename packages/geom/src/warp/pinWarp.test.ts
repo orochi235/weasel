@@ -437,7 +437,10 @@ it('moves away from a stationary inverse guess', () => {
 });
 
 it('keeps the pin targets of a mesh hinged at one vertex', () => {
-  const mesh = { vertices: [0, 0, 10, 0, 0, 10, -10, 0, 0, -10], triangles: [0, 1, 2, 0, 3, 4] };
+  const mesh = {
+    vertices: Float64Array.from([0, 0, 10, 0, 0, 10, -10, 0, 0, -10]),
+    triangles: Uint32Array.from([0, 1, 2, 0, 3, 4]),
+  };
   const result = createArapSolver(mesh, [1, 2]).solve([15, 0, 0, 20]);
   expect(Array.from(result.slice(2, 6))).toEqual([15, 0, 0, 20]);
 });

@@ -80,7 +80,7 @@ function contourFlatness(path: PolygonPath): (command: number) => number {
     for (let i = 0; i < pairs; i++) points.push(`${coords[at + 2 * i]},${coords[at + 2 * i + 1]}`);
     const forward = points.join(';'), reverse = points.reverse().join(';');
     curves.set(command, { contour, key: forward < reverse ? forward : reverse });
-  });
+  }, { x: 0, y: 0 });
   finish();
   const tolerances = new Map<string, number>();
   for (const { contour, key } of curves.values()) {
