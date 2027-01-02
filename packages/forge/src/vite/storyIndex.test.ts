@@ -150,6 +150,27 @@ describe('createStoryIndex', () => {
     expect(index.index().map(({ name }) => name)).toEqual(['After', 'After']);
   });
 
+  it('waits for imported isolation metadata before reporting disagreement', async () => {
+    const { index, errors } = indexIn({
+      'sample.stories.tsx': `
+        import { meta, story } from '@weasel-js/forge';
+        import { make } from './helper';
+        export default meta({ title:'Demo' });
+        export const Primary = Math.random() ? make() : story({isolate:'Own frame'});
+      `,
+      'helper.ts': "import { story } from '@weasel-js/forge'; export const make = () => story({isolate:'Own frame'});",
+      'forge.ts': 'export const meta = () => null, story = () => null;',
+    });
+    index.files();
+    expect(errors).toEqual([]);
+    await index.settleAll(async (spec) => {
+      if (spec === './helper') return join(dir, 'helper.ts');
+      return spec === '@weasel-js/forge' ? join(dir, 'forge.ts') : null;
+    });
+    expect(errors).toEqual([]);
+    expect(index.index()[0]?.isolate).toBe('Own frame');
+  });
+
   it('skips a dangling symlink the story globs match', () => {
     const { index } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });
     symlinkSync(join(dir, 'gone.tsx'), join(dir, 'dangling.stories.tsx'));
