@@ -22,11 +22,18 @@ function clickPointer(e: Event): number | null {
  * it has swallowed one.
  */
 export function swallowClick(target: EventTarget, opts: SwallowClickOptions = {}): () => void {
+  return guardClick(target, opts);
+}
+
+function guardClick(
+  target: EventTarget, opts: SwallowClickOptions, matches?: (pointer: number | null) => boolean,
+): () => void {
   const disarm = (): void => target.removeEventListener('click', swallow, { capture: true });
   function swallow(e: Event): void {
     const from = clickPointer(e);
     if (opts.pointerId !== undefined && from !== null && from !== opts.pointerId) return;
     disarm();
+    if (matches?.(from) === false) return;
     e.stopImmediatePropagation();
     if (!opts.keepDefault) e.preventDefault();
   }
@@ -44,18 +51,28 @@ const RELEASE_CLICK_MS = 500;
  * so a release that raises none never eats one. Given the released pointer's `pointerId`, another finger's click in
  * that time passes.
  */
-export function swallowNextClick(target: EventTarget, opts?: SwallowClickOptions): void {
+export function swallowNextClick(target: EventTarget, opts: SwallowClickOptions = {}): void {
   const view = viewOf(target);
-  const disarm = swallowClick(target, opts);
+  const released = new Set<number>();
+  const onUp = (e: Event): void => {
+    const id = clickPointer(e);
+    if (id !== null && (opts.pointerId === undefined || opts.pointerId === id)) released.add(id);
+  };
+  const disarm = guardClick(target, opts, (id) => {
+    lift();
+    return id === null || !released.has(id);
+  });
   const lift = (): void => {
     disarm();
     clearTimeout(timer);
     view.removeEventListener('pointerdown', lift, { capture: true });
     view.removeEventListener('keydown', lift, { capture: true });
+    view.removeEventListener('pointerup', onUp, { capture: true });
   };
   const timer = setTimeout(lift, RELEASE_CLICK_MS);
   view.addEventListener('pointerdown', lift, { capture: true });
   view.addEventListener('keydown', lift, { capture: true });
+  view.addEventListener('pointerup', onUp, { capture: true });
 }
 
 /** Options for {@link swallowRelease}. */
