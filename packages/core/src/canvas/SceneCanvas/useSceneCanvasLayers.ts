@@ -16,7 +16,7 @@ import { usePathEditOverlayLayer } from 'domains/paths/usePathEdit';
 import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
-import { builtLayersOf, isCustomEntry, STANDARD_SLOTS, validateFixedLayer, type CanvasLayers, type LayersMap } from '../layers/layerSlots';
+import { builtLayersOf, isCustomEntry, STANDARD_SLOTS, validateFixedLayer, type CustomLayerEntry, type CanvasLayers, type LayersMap } from '../layers/layerSlots';
 import { createSlopsDebugLayer } from '../layers/slopsDebugLayer';
 import { useTargetBasePx } from 'core/device/useTargetBasePx';
 import { targetSizesPx } from 'core/device/targets';
@@ -195,10 +195,10 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     previewGhost: { layer: previewLayer, after: 'departureGhost' },
     effectSources: { layer: effectSourcesLayer, after: 'previewGhost' },
     dispatcherOverlay: gestureSlot === null || isCustomEntry(gestureSlot)
-      ? gestureSlot
+      ? withOverlayAnchor(gestureSlot, 'effectSources')
       : { layer: dispatcherOverlay, after: 'effectSources' },
     pathEditingOverlay: overlaySlot === null || isCustomEntry(overlaySlot)
-      ? overlaySlot
+      ? withOverlayAnchor(overlaySlot, 'selectionOverlay')
       : { layer: pathEditingOverlayLayer, after: 'selectionOverlay' },
     ...readoutEntries({
       pathEditing: overlaySlot !== null,
@@ -246,4 +246,8 @@ function checkedLayersOverPresets<L extends Record<string, unknown>>(
   const combined = layersOverPresets(presetLayers, callerLayers);
   for (const key of STANDARD_SLOTS) validateFixedLayer(key, getOwn(combined, key));
   return combined;
+}
+
+function withOverlayAnchor(entry: CustomLayerEntry | null, after: string): CustomLayerEntry | null {
+  return entry && entry.before === undefined && entry.after === undefined ? { ...entry, after } : entry;
 }
