@@ -4,7 +4,8 @@ import type { ResolvedTextStyle, StyledRun } from '@weasel-js/text';
 import { hasOwnSmallCaps, resolveRunFace, smallCapsText, snapToCodePoints, transformRunTexts } from '@weasel-js/text';
 import { cssFontFamily, cssOutlineFaceOutcome } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
-import { charOffsetToDomPosition, domToRuns } from '../domText/domRuns';
+import { domToRuns } from '../domText/domRuns';
+import { charRangeToDomPositions } from '../domText/domOffsets';
 import { docOf, selectionIn, shadowOf } from '../ownDocument';
 import { editTextLength, selectOffsets } from '../domText/overlaySelection';
 import type { TextEditSelection } from '../textEditTypes';
@@ -72,10 +73,9 @@ export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end'
     : caret === 'end' ? [limit, limit]
     : typeof caret === 'object' ? [Math.min(caret.start, limit), Math.min(caret.end, limit)]
     : snapToCodePoints(domToRuns(overlay), Math.min(caret, limit), Math.min(caret, limit));
-  const a = charOffsetToDomPosition(overlay, start);
-  const b = charOffsetToDomPosition(overlay, end);
-  if (a) range.setStart(a.node, a.offset);
-  if (a && b) range.setEnd(b.node, b.offset);
+  const [a, b] = charRangeToDomPositions(overlay, start, end);
+  range.setStart(a.node, a.offset);
+  range.setEnd(b.node, b.offset);
   return range;
 }
 

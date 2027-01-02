@@ -48,11 +48,22 @@ export function charOffsetToDomPosition(
   parent: HTMLElement,
   offset: number,
 ): { node: Node; offset: number } | null {
+  return positionInPieces(parent, offset, overlayPieces(parent));
+}
+
+/** The two endpoints of a character range, both read from one walk of the overlay. */
+export function charRangeToDomPositions(parent: HTMLElement, start: number, end: number) {
+  const pieces = overlayPieces(parent);
+  const a = positionInPieces(parent, start, pieces);
+  return [a, start === end ? a : positionInPieces(parent, end, pieces)] as const;
+}
+
+function positionInPieces(parent: HTMLElement, offset: number, pieces: readonly OverlayPiece[]): { node: Node; offset: number } {
   let remaining = offset > 0 ? offset : 0;
   let end: { node: Node; offset: number } = { node: parent, offset: 0 };
   /** Set while the position sits just past a break, with no text met since. */
   let pending: { node: Node; offset: number } | null = null;
-  for (const piece of overlayPieces(parent)) {
+  for (const piece of pieces) {
     if ('text' in piece) {
       const len = piece.text.data.length;
       if (remaining <= len) return textPosition(piece.text, remaining);

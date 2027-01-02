@@ -2,7 +2,8 @@
 
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { StyledRun } from '@weasel-js/text';
-import { charOffsetToDomPosition, domPositionToCharOffset, writeRuns, type OverlayRunBase } from './domRuns';
+import { domPositionToCharOffset, writeRuns, type OverlayRunBase } from './domRuns';
+import { charRangeToDomPositions } from './domOffsets';
 import { sourceText } from './overlayLines';
 import { endsInHolder } from './overlayHolder';
 import { docOf, focusedIn, selectedIn, selectionIn, withHosts } from '../ownDocument';
@@ -35,10 +36,9 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
 /** Put the DOM selection on the characters `[start, end)` of `overlay`, its focus at `start` when `backward`. */
 export function selectOffsets(overlay: HTMLElement, { start, end, backward }: TextEditSelection): void {
   const limit = editTextLength(overlay);
-  const a = charOffsetToDomPosition(overlay, Math.min(start, limit));
-  const b = charOffsetToDomPosition(overlay, Math.min(end, limit));
+  const [a, b] = charRangeToDomPositions(overlay, Math.min(start, limit), Math.min(end, limit));
   const sel = selectionIn(overlay);
-  if (!a || !b || !sel) return;
+  if (!sel) return;
   if (backward && start < end) {
     sel.setBaseAndExtent(b.node, b.offset, a.node, a.offset);
     return;
