@@ -97,7 +97,8 @@ const follow = () => ({ x: 3, y: 3, width: 10, height: 10 });
 const SAMPLES: Samples<Node> = {
   id: { changes: ids('other') }, layer: { changes: ['top'] }, pose: { changes: [{ x: 5, y: 6, width: 20, height: 20 }, { x: 0, y: 0, width: 30, height: 30, rotation: 1 }] },
   data: { changes: [{ shape: 'rect', fill: RED, label: 'Name' }] }, parent: { changes: ids('g') }, children: { changes: [[], ids('c', 'd')] },
-  dependsOn: { changes: [ids('b'), 'children'], same: [[]] }, pickable: { changes: [false], same: [true] }, hidden: { changes: [true], same: [false] },
+  dependsOn: { changes: [ids('b'), 'children'], same: [[]] }, pickable: { changes: [false], same: [true] },
+  scrollWithParent: { changes: [false], same: [true] }, hidden: { changes: [true], same: [false] },
   locked: { changes: [true], same: [false] }, derivePath: { changes: [TALL] }, derivePose: { changes: [follow] },
   clipFromPose: { changes: [TALL] }, clip: { changes: ['outline'] }, copiesFromPose: { changes: [COPY] },
   consumesChildren: { changes: [true], given: { ...booleanGroupFields<RectPose>(), consumesChildren: undefined, data: { fill: RED, boolean: 'subtract' }, children: ids('c', 'd') } as never },

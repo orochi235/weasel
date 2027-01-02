@@ -1,5 +1,5 @@
 /**
- * A scene node's own fields in the scene vocabulary: `pickable="false"`, its `units` and `lod` as JSON, and the registry
+ * A scene node's own fields in the scene vocabulary: `pickable="false"`, `scroll-with-parent="false"`, its `units` and `lod` as JSON, and the registry
  * keys of its `layout` and of a pose it takes from its children (`derive-pose`), since a function travels only by the name
  * a scene registers it under. A group's box goes here too (`box`), where what it draws does not give it.
  */
@@ -19,6 +19,8 @@ import type { SceneNode } from '../export/sceneSvgWalk';
 export interface SvgDraftFields {
   /** `false` for a node picking passes over. */
   pickable?: false;
+  /** `false` for a node that stays put when its parent's content scrolls. */
+  scrollWithParent?: false;
   /** The units the node's children are read in. */
   units?: UnitScope;
   /** Which representation it draws at each size. */
@@ -43,9 +45,10 @@ const NONE: Readonly<Record<string, string>> = Object.freeze({});
 
 /** The attributes carrying `node`'s own fields, none for a field at its default. */
 export function fieldAttrs(node: SceneNode, registry: Registry): Readonly<Record<string, string>> {
-  if (node.pickable !== false && node.units === undefined && node.lod === undefined && node.layout === undefined && node.derivePose === undefined) return NONE;
+  if (node.pickable !== false && node.scrollWithParent !== false && node.units === undefined && node.lod === undefined && node.layout === undefined && node.derivePose === undefined) return NONE;
   const attrs: Record<string, string> = {};
   if (node.pickable === false) attrs.pickable = 'false';
+  if (node.scrollWithParent === false) attrs['scroll-with-parent'] = 'false';
   if (node.units !== undefined) attrs.units = stringifySnapshot(node.units);
   if (node.lod !== undefined) attrs.lod = stringifySnapshot(node.lod);
   const layout = node.layout && keyOf(registry.layout, node.layout);
@@ -73,7 +76,8 @@ export function fieldsOf(attrs: SceneMetaAttrs | undefined): SvgDraftFields {
   const units = savedField('units', attrs.units);
   const lod = savedField('lod', attrs.lod);
   return {
-    ...(attrs.pickable === 'false' ? { pickable: false as const } : {}), ...(units ? { units } : {}), ...(lod ? { lod } : {}),
+    ...(attrs.pickable === 'false' ? { pickable: false as const } : {}),
+    ...(attrs['scroll-with-parent'] === 'false' ? { scrollWithParent: false as const } : {}), ...(units ? { units } : {}), ...(lod ? { lod } : {}),
     ...(attrs.layout !== undefined ? { layout: attrs.layout } : {}), ...(attrs['derive-pose'] !== undefined ? { derivePose: attrs['derive-pose'] } : {}),
   };
 }
