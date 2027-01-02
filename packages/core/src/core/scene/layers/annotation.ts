@@ -23,8 +23,7 @@ export function annotationLayerIds(layers: readonly AnnotationFlag[] | undefined
   return out;
 }
 
-/** Whether node `id` sits on one of `scene`'s annotation layers. A node in a
- *  container shares the container's layer, so its own tag is the answer. */
+/** Whether the node's own layer is an annotation layer. */
 export function isAnnotationNode(
   scene: {
     readonly layers?: readonly AnnotationFlag[];
