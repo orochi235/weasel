@@ -81,17 +81,21 @@ export function registerLayerOps<TData, TLayer extends string, TPose>(
    *  one layer coalesce, and the entry then reverts the first payload from
    *  wherever the last one put the layer. */
   function placeLayer(layer: TLayer, index: number): void {
-    const order = [...state.layers];
-    const [rec] = order.splice(requireLayerIndex(layer), 1);
-    order.splice(index, 0, rec);
-    const place = new Map(order.map((l, i) => [l.id, i]));
+    const from = requireLayerIndex(layer);
+    const place = (id: TLayer): number => {
+      const at = requireLayerIndex(id);
+      if (at === from) return index;
+      const afterRemoval = at > from ? at - 1 : at;
+      return afterRemoval >= index ? afterRemoval + 1 : afterRemoval;
+    };
     for (const node of state.nodes.values()) {
       const parent = node.parent === null ? undefined : state.nodes.get(node.parent);
-      if (parent && place.get(node.layer)! < place.get(parent.layer)!) {
+      if (parent && place(node.layer) < place(parent.layer)) {
         throw new Error(`Scene: moveLayer("${layer}", ${index}) — a child may not render below its parent's layer`);
       }
     }
-    state.layers.splice(0, state.layers.length, ...order);
+    const [record] = state.layers.splice(from, 1);
+    state.layers.splice(index, 0, record);
     rebuildLayerIndex();
   }
 
