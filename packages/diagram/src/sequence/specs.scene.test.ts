@@ -134,6 +134,20 @@ describe('editing a sequence in a scene', () => {
     expect((scene.get(textId as never)!.data as Painted).text).toBe('Robert');
   });
 
+  it('restores a text part when a sibling locks the sequence', () => {
+    const scene = sceneOf();
+    const textId = 'seq/head:b/text';
+    scene.setLocked('seq/head:a' as never, true);
+    const before = scene.historyIndex();
+    scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: 'Robert' } });
+    const commit = vi.fn();
+    foldSequenceText(scene, textId, true, commit);
+    expect(commit).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+    expect((scene.get(textId as never)!.data as Painted).text).toBe('Bob');
+    expect(scene.canRedo()).toBe(false);
+  });
+
   it('restores a head\'s default text when its label is cleared', () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),

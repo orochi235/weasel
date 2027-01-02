@@ -113,8 +113,8 @@ export interface SequenceEdit {
  * part that the next build would overwrite. `wrote` is what the editor's
  * `onEnd` answers: whether the edit changed the scene. Does nothing when it did
  * not, or for any other node. Text that changes nothing in the data (an
- * emptied head label, which falls back to the participant's id) is undone
- * without a commit, so the part shows what the sequence draws again. Either way
+ * emptied head label, which falls back to the participant's id) or an edit
+ * to a locked sequence is undone without a commit, so the part shows what the sequence draws again. Either way
  * the undone edit leaves nothing to redo.
  */
 export function foldSequenceText(scene: AnyScene, textId: string, wrote: boolean, commit: (edit: SequenceEdit) => void): void {
@@ -126,7 +126,7 @@ export function foldSequenceText(scene: AnyScene, textId: string, wrote: boolean
   if (part === null || held === null || part.target === undefined) return;
   const text = (node!.data as { text?: unknown }).text;
   if (typeof text !== 'string') return;
-  const next = setSequenceText(held.sequence, part.target, text);
+  const next = sequenceLocked(scene, part.root) ? held.sequence : setSequenceText(held.sequence, part.target, text);
   scene.undo();
   scene.history.dropRedo();
   if (next !== held.sequence) commit({ id: part.root, data: next, label: 'Edit text' });
