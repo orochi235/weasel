@@ -3,7 +3,7 @@
  * draws a node in, from the pose shape by default. Caller-supplied `pickEvery` / `boundsOf` overrides via the
  * `geometry` arg take precedence. A select tool reads them through a preset's `build` context.
  */
-import { meanScale } from '@weasel-js/geom';
+import { meanScale, scale as scaleMat } from '@weasel-js/geom';
 import { useCallback, useMemo } from 'react';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import type { SceneCanvasAdapter } from '../sceneAdapter/sceneAdapter';
@@ -202,7 +202,10 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
       ...(camera ? { camera } : {}),
       ...(rungs ? { lod: rungs } : {}),
     });
-    return centersAmong(() => source, d, asking ? meanScale(asking.scale) : undefined, isPointerInteractive)(from, to);
+    return centersAmong(
+      () => source, d, asking ? meanScale(asking.scale) : undefined, isPointerInteractive,
+      asking ? scaleMat(asking.scale.x, asking.scale.y) : undefined,
+    )(from, to);
   }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy, viewRegistry, lod]);
   const selectRange = useMemo<SelectRangeDep>(() => ({
     at: (level, viewId) => rangeAmong((from, to) => between(from, to, viewId), adapter, level),

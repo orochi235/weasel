@@ -8,7 +8,7 @@
  * region also takes a node by the stroke painted along that outline.
  */
 import type { Node, Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPath, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { invert, multiply, scale as scaleMat, transformPoint, boundsOfPath, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { derivedPartsOf } from 'core/scene/derived/derivedParts';
 import { paintedFillPath } from '../nodeShapes/paintedFillPath';
@@ -55,6 +55,8 @@ export interface RegionQueryOptions {
   /** The asking view's scale, for a node that sizes itself in screen pixels
    *  (`{ px }` text). `hitTestRect` and its siblings read it off the camera. */
   scale?: number;
+  /** The linear world-to-screen transform when the view's axes scale differently. */
+  toScreen?: Affine;
 }
 
 
@@ -144,7 +146,10 @@ function walkArea(
   query: RegionQueryOptions,
 ): NodeId[] {
   const src = scenePickSource(scene, { ...opts, index: { descriptor } });
-  const scaled = opts?.camera && query.scale === undefined ? { ...query, scale: meanScale(opts.camera.scale) } : query;
+  const cameraScale = opts?.camera?.scale;
+  const scaled = cameraScale && query.scale === undefined ? {
+    ...query, scale: meanScale(cameraScale), toScreen: query.toScreen ?? scaleMat(cameraScale.x, cameraScale.y),
+  } : query;
   return pickWalk<unknown>(src, regionPickQuery(region, mode, descriptor, scaled)) as NodeId[];
 }
 
@@ -181,6 +186,12 @@ function clippedRegionTest(r: SelectRegion): (clip: Path, paint: Path) => boolea
   };
 }
 
+/** The smallest singular value bounds the world reach of a screen pixel in every direction. */
+function leastStretch([a, b, c, d]: Affine): number {
+  const largest = (Math.hypot(a + d, b - c) + Math.hypot(a - d, b + c)) / 2;
+  return largest === 0 ? 0 : Math.abs(a * d - b * c) / largest;
+}
+
 /** The query a marquee or a lasso over `r` asks of each node. */
 export function regionPickQuery(
   r: SelectRegion,
@@ -188,7 +199,9 @@ export function regionPickQuery(
   descriptor: PoseDescriptor<unknown>,
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
-  const { scale } = query;
+  const { scale, toScreen } = query;
+  const inkScale = toScreen === undefined ? scale ?? 1 : leastStretch(toScreen);
+  const strokeScale = toScreen === undefined ? scale : { toScreen };
   const sized = scale === undefined ? {} : { scale };
   const meetsClipped = clippedRegionTest(r);
   // Null for a node that draws nothing, which has no box to test: `boundsOfPath` would put one at the origin.
@@ -208,16 +221,16 @@ export function regionPickQuery(
     intersectClips: true,
     wholeNode: mode !== 'intersect',
     ofPaint: () => regionPickQuery(r, mode, AUTO_POSE_DESCRIPTOR, query),
-    broad: { box: r.bounds, pxPerWorld: scale ?? 1 },
+    ...(inkScale > 0 ? { broad: { box: r.bounds, pxPerWorld: inkScale } } : {}),
     ...sized,
     clipAdmits: (clip, node, pose, derived, shapes, inherited) => {
       const extent = extentOf(node, pose, derived, shapes, true);
       if (extent === null) return false;
       const g = poseDescriptorForNode(descriptor, node);
       const shape = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
-        poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), extent));
+        poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), extent), toScreen);
       const ink = shape.ink();
-      if (overlapOf(ink ? growRect(extent, inkReachInWorld(ink, pose, scale)) : extent, r.bounds) === null) return false;
+      if (overlapOf(ink ? growRect(extent, inkReachInWorld(ink, pose, inkScale)) : extent, r.bounds) === null) return false;
       return shape.meets((paint) => meetsClipped(clip, paint), () => meetsClipped(clip, shape.outline()));
     },
     hits: (node, pose, derived, inherited, shapes) => {
@@ -225,10 +238,10 @@ export function regionPickQuery(
       const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
       if (b === null) return false;
       const parts = mode === 'centers' ? undefined : paintedPartsOf(node as never, derived, shapes);
-      if (parts !== undefined && mode !== 'centers') return regionTakesParts(node, parts, pose, r, mode, scale, inherited);
+      if (parts !== undefined && mode !== 'centers') return regionTakesParts(node, parts, pose, r, mode, strokeScale, inherited);
       const decided = regionTakesByBounds(r, mode, b);
       const shape = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
-        poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b));
+        poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b), toScreen);
       const byOutline = () => decided ?? regionTakes(r, mode, b, shape.outline, shape.filled);
       if (mode === 'centers') return byOutline();
       if (mode === 'enclosed') {
@@ -236,17 +249,28 @@ export function regionPickQuery(
         return shape.enclosed((paint) => regionTakes(r, mode, boundsOfPath(paint), () => paint), byOutline);
       }
       const ink = shape.ink();
-      if (decided === false && (!ink || regionTakesByBounds(r, mode, growRect(b, inkReachInWorld(ink, pose, scale))) === false)) return false;
+      if (decided === false && (!ink || regionTakesByBounds(r, mode, growRect(b, inkReachInWorld(ink, pose, inkScale))) === false)) return false;
       return shape.meets((paint) => regionMeets(r, paint), byOutline);
     },
-    inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor,
-      scale === undefined ? query : { ...query, scale: scale / meanScale(m.scale) }),
+    inPlane: (m) => {
+      const fromPlane = scaleMat(1 / m.scale.x, 1 / m.scale.y);
+      return regionPickQuery(regionInPlane(r, m), mode, descriptor, {
+        ...query, scale: scale === undefined ? undefined : scale / meanScale(m.scale),
+        toScreen: multiply(toScreen ?? scaleMat(scale ?? 1, scale ?? 1), fromPlane),
+      });
+    },
     // A copy is tested by every walk, so the query carried into one asks no index.
-    // `m` takes world into the copy's source, so a source unit is drawn 1 / m's scale as large.
-    inCopy: (m) => ({
-      ...regionPickQuery(regionInCopy(r, m), mode, descriptor, { ...query, scale: (scale ?? 1) / Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) }),
-      broad: undefined,
-    }),
+    inCopy: (m) => {
+      const fromCopy = invert(m);
+      if (fromCopy === null) return undefined;
+      return {
+        ...regionPickQuery(regionInCopy(r, m), mode, descriptor, {
+          ...query, scale: (scale ?? 1) / Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])),
+          toScreen: multiply(toScreen ?? scaleMat(scale ?? 1, scale ?? 1), fromCopy),
+        }),
+        broad: undefined,
+      };
+    },
   };
 }
 
@@ -254,7 +278,7 @@ export function regionPickQuery(
 export function shapeRegion(
   node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined,
   inherited: InheritedPaint | undefined, shapes: NodeShapes | undefined, scale: number | undefined,
-  fallback: () => Path,
+  fallback: () => Path, toScreen?: Affine,
 ) {
   const target = node as Node<unknown, string, unknown>;
   const options = { derivedPath: derived, inherited, shapes, scale };
@@ -264,7 +288,7 @@ export function shapeRegion(
   const outline = () => asInked(filled, findShapeSilhouette(target, pose, options) ?? derived ?? fallback());
   const stroke = () => {
     const value = ink();
-    return value === null ? [] : shapeStrokeRegions(target, pose, value, options);
+    return value === null ? [] : shapeStrokeRegions(target, pose, value, options, toScreen === undefined ? scale : { toScreen });
   };
   const fill = () => ink()?.filled ? paintedFillPath(outline()) : null;
   return {

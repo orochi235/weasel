@@ -136,3 +136,17 @@ it.each([undefined, 'box' as NodeId])('picks the winning painter over multipart 
   const enclosure = [{ x: 58, y: 492 }, { x: 72, y: 492 }, { x: 72, y: 508 }, { x: 58, y: 508 }];
   expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).toContain('edge');
 });
+
+it.each(['plain', 'parts'])('uses the view axes for pixel strokes in marquee and lasso (%s)', (kind) => {
+  const path = { kind: 'rect' as const, x: 0, y: 0, width: 40, height: 20 };
+  const stroke = { paint: { color: '#026' }, width: { px: 8 } };
+  const scene = kind === 'parts'
+    ? edgeScene(() => pathFromParts([{ path, stroke, fill: null }])!)
+    : createScene<unknown, string, unknown>({ systemLayers: [{ id: 'default' }] });
+  const id = kind === 'parts' ? 'edge' : scene.add({ kind: 'mark', layer: 'default', pose: path, data: { stroke, fill: null } });
+  const opts = { camera: { x: 0, y: 0, scale: { x: 4, y: 1 } } };
+  expect(hitTestRect(scene, { x: 19, y: -3.5, width: 2, height: 0.5 }, opts)).toContain(id);
+  expect(hitTestLassoPolygon(scene, [
+    { x: 19, y: -3.5 }, { x: 21, y: -3.5 }, { x: 20, y: -3 },
+  ], 'intersect', opts)).toContain(id);
+});

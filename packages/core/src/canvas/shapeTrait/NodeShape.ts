@@ -376,19 +376,19 @@ export function inkReachInWorld(ink: NodeInk, pose: unknown, scale = 1): number 
 /** The world regions `node`'s stroke paints, as the canvas draws it: for an area pick, whose region can meet the ink
  *  and miss the outline it is drawn along. Empty for a node with no painted stroke, or whose painter names none. */
 export function shapeStrokeRegions<TData, TPose>(
-  node: Node<TData, string, TPose>, pose: TPose, ink: NodeInk, opts: Omit<ShapeCoversPointOptions, 'tolerance'>,
+  node: Node<TData, string, TPose>, pose: TPose, ink: NodeInk, opts: Omit<ShapeCoversPointOptions, 'tolerance'>, strokeScale: DashScale = opts.scale,
 ): readonly Path[] {
   if (node.kind === 'group' || !inkReaches(ink)) return [];
   const { shapes, scale, derivedPath } = opts;
   const parts = paintedPartsOf(node, derivedPath, shapes);
-  if (parts !== undefined) return partsStrokeRegions(node, parts, pose, scale, opts.inherited);
+  if (parts !== undefined) return partsStrokeRegions(node, parts, pose, strokeScale, opts.inherited);
   const { stroke } = ink;
   if (stroke === undefined) return [];
   const local = localSilhouette(node, pose, { derivedPath, scale, shapes });
   const sil = findShapeSilhouette(node, pose, { derivedPath, scale, shapes });
   if (local === null || sil === null) return [];
-  if (stroke.paint == null) return headRegions(local, pose, stroke, scale);
-  return [strokeRegionIn(node, pose, sil, local, stroke, scale, opts, shapes ?? defaultNodeShapes)];
+  if (stroke.paint == null) return headRegions(local, pose, stroke, strokeScale);
+  return [strokeRegionIn(node, pose, sil, local, stroke, strokeScale, opts, shapes ?? defaultNodeShapes)];
 }
 
 /** The painters `shapes` resolves, in evaluation order: `'high'` painters (nearest registry
