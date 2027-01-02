@@ -221,22 +221,25 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   the pixels of 'bounds' gradients on boxes that are not square. GitHub's visual baselines passed on that commit, on both backends. Run `check:property-awaits` before sending a branch with property tests: this one went red on it.
 - **Typecheck a branch with `node scripts/fleet-test.mjs <sha> --tests typecheck`, never `onto do -- npm run typecheck`:** by hand it read teitou's stale `~/src/blits` and reported exports missing that exist
   (`docs/fleet.md` says why).
-- **In flight: gradient ramps that keep every stop** (2027-01-01, on `todo/2027-01-01`, not sent to a batch). An atlas row holds the ramp's spans
-  (`packages/renderer/src/cache/rampRow.ts`, `packages/paint/src/rampSpans.ts`) and both backends read it through `rampColor`. The calls made are at the top of
-  `docs/unruled.md`, the changesets are written, and the TODO entry is already retired: put it back if `gradientBands.browser.test.ts` cannot pass. The first
-  fleet run failed 434 tests. The errors read were all `packUnorm4x8`, which GLSL ES 3.00 lacks, and one unit test comparing array types; both are
-  fixed, and nothing has passed since. Three jobs rerun it, each logging to a file in `~/.local/state/weasel-gradient-ramps/`: `tests.log`, `types.log`
-  (root typecheck and lint), and `ab.log` (`tests/perf/ab.mjs` over `gradient-fill.browser-bench.ts`); `onto jobs --since 2h | grep weasel-gradient` finds them. Left:
-  - Fix whatever those runs report. WebGPU had not been seen to draw the new rows when this was written.
-  - Read the benchmark. A plain two-stop gradient now takes three texel reads a pixel for one. A slowdown past noise, in the gradients or in the solid and
-    pattern layers that share the program, is removed or argued in the same change. One way out: give a ramp that 256 even texels already draw exactly the old
-    filtered read. Commit the raw runs under `tests/perf/recorded/`, put the table in `tests/perf/README.md`'s "Gradient ramps", and state memory too: the atlas
-    is 2 MB, from 1 MB, made with the first gradient. Run `tests/perf/bench/gradientRamp.bench.ts` on both sides for the CPU cost of a row (base: c0cc2401f7).
-  - `tests/perf/lib/batchFragments.ts` rewrites the batch shader's source by pattern, and some of its patterns already missed the shader before this change
-    (`sampleSlot` gained derivatives); check `fill-rate.spec.ts` still runs.
-  - Then `check:unnameable -- --build packages/paint packages/renderer packages/core`, `check:engine-boundary`, `check:part-caches`, `check:size`, `check:changesets`,
-    and `inventory:core` (its file was edited by hand), and message the sha to the session that assembles batches.
-  - One runner, `tests/perf/scene/browser-bench-run.mjs`, replaced the two per-bench ones.
+- **In flight: gradient ramps that keep every stop** (2027-01-01, on `todo/2027-01-01`, not sent to a batch). Mike's message that restarted it, 2027-01-01
+  about 22:15: "resume". The change passed its tests but drew gradients 25–116% slower (`~/.local/state/weasel-gradient-ramps/ab.log`), so a row is now one of two
+  things, and the comment atop `packages/renderer/src/cache/rampRow.ts` says which: a *strip* of even texels wherever that draws every stop to half a color
+  level, read once, or the *spans* written before. A linear gradient on a strip samples it on the batch's plain path, as before the whole change
+  (`rampVertices`). The numbers to move: each gradient row of `tests/perf/ab.mjs`, back to base.
+  - Logs are in `~/.local/state/weasel-gradient-ramps/strip2/`, one per job, each ending in `JOBEXIT <name> <code>`; `grep -a JOBEXIT *.log` says what has
+    finished. `strip/` beside it holds the first strip version: its tests passed, and linear was still 14% (WebGL) and 28% (WebGPU) slower.
+    When this was written only `checks` and `rowbench` had finished, both well. **Nothing had drawn the second version on a GPU.**
+  - Fix what `unit`, `browser`, `lint`, `types`, and `unnameable` report. If a job died with the session, rerun it: its command is in the log or `onto jobs`.
+  - Read `ab.log`. Linear strips should match base. Radial and conic take one read, behind a branch. Jumps and off-grid stops take two reads and a search;
+    that stays slower, and the README argues it: one read cannot hold a jump. Any other slowdown is removed.
+  - CPU, from `strip2/ramp-row/` (msb-uai, 3 runs a side): a bake is at base or under it for 2 and 8 sRGB stops and 2 OKLCH; 8 OKLCH +11%, eased +26%, 32 sRGB
+    +94% (0.012 to 0.023 ms), 32 OKLCH +173% (0.077 to 0.210 ms), since 32 curved spans take 16 samples each, twice the texels. Once per new ramp; cached draws within 4%.
+  - Then record it: `gradient-ab/` and `ramp-row/` into `tests/perf/recorded/gradient-ramps-2027-01-01/`, a table in `tests/perf/README.md` under "Gradient ramps", and the memory
+    there too: the atlas is 2 MB, from 1 MB, made with the first gradient. That file's table of benches still says a bake is 256 texels.
+  - `docs/unruled.md` needs a line for the strip's tolerance (half a level where two spans meet between texels), and its 128-span line rechecked. The changesets are current.
+  - `fill-rate.spec.ts`: its patterns in `tests/perf/lib/batchFragments.ts` were brought up to date; `fill2.log` is the proof. Its first runs had a blank page because the
+    nodes' linked blits checkout lacks `remapStretches`, which the published 3.3.0 has. The same broke `npm run typecheck` there. Put `npx alpo released --` before either.
+  - Then message the sha to the session that assembles batches. The TODO entry is already retired: put it back if `gradientBands.browser.test.ts` cannot pass.
 - This machine was at a load of 360 that evening: even one test file timed out here, so run them on the fleet.
 - **After that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.

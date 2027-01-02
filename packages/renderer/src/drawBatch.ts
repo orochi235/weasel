@@ -49,9 +49,9 @@ export const WHITE_V = 0.5;
  * A gradient vertex's `a_uv`, each channel affine in the coordinates the
  * geometry arrives in: `u = ux*x + uy*y + u0`, and the same for `v`.
  *
- * A linear gradient's `u` is the ramp position and its `v` is unread; a radial
- * or conic one's two are the gradient-space coordinate. The atlas row rides
- * `a_post`.
+ * A linear gradient's two are where in the ramp atlas it samples, or its ramp
+ * position and nothing read where the row is not a strip; a radial or conic
+ * one's are the gradient-space coordinate. See `rampVertices`.
  */
 export interface GradientUV {
   ux: number; uy: number; u0: number;

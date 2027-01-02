@@ -104,7 +104,7 @@ describe('batch program — the sampler tree', () => {
     // A second copy of the tree in the gradient arm took a software
     // rasterizer longer to build than the rest of the program.
     expect(RAMP_SLOT).toBe(BATCH_TEXTURE_SLOTS - 1);
-    expect(BATCH_FRAG_SRC).toContain(`rampColor(u_samplers[${RAMP_SLOT}], v_post, t)`);
+    expect(BATCH_FRAG_SRC).toContain(`rampAt(u_samplers[${RAMP_SLOT}], v_ramp, t)`);
     expect([...BATCH_FRAG_SRC.matchAll(/textureGrad\(/g)]).toHaveLength(BATCH_TEXTURE_SLOTS);
     expect([...BATCH_FRAG_SRC.matchAll(/sampleSlot\(v_texSlot/g)]).toHaveLength(1);
   });

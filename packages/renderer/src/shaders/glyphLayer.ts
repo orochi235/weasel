@@ -59,7 +59,8 @@ out vec2 v_uv;
 out float v_post;
 flat out int v_texSlot;
 flat out float v_paintMode;
-flat out int v_matrix;${area ? '\nout vec2 v_cell;' : ''}
+flat out int v_matrix;
+flat out vec2 v_ramp;${area ? '\nout vec2 v_cell;' : ''}
 
 // Corner k of rect r, leaned about the baseline and turned about the pen, then
 // moved to the pen and mapped through u_model.
@@ -80,6 +81,7 @@ void main() {
   v_texSlot = packed % ${BATCH_TEXTURE_SLOTS};
   v_paintMode = float(packed / ${BATCH_TEXTURE_SLOTS});
   v_matrix = 0;
+  v_ramp = vec2(0.0);
   v_vertexColor = a_color;
   v_post = flagged >= ${GLYPH_BOLD_FLAG} ? float(${SYNTH_BOLD_AMOUNT}) : 0.0;
   vec4 r = a_rect;

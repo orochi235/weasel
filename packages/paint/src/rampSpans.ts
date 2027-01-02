@@ -15,7 +15,7 @@ export interface RampSpan {
   /** Whether a plain blend of its two end colors, weighed by alpha, is all of it. */
   readonly even: boolean;
   /** Straight RGBA, 0..1, at `f` of the way from `from` to `to`, its two ends as the span itself reaches them. */
-  at(f: number): Rgba;
+  at(f: number): readonly [number, number, number, number];
 }
 
 /** How far inside a piece of a stepped easing its ends are read, as a fraction of it. */
@@ -47,7 +47,11 @@ export function rampSpans(ramp: ColorRamp, corners = true): RampSpan[] {
     // Halved, since two places can be farther apart than a number holds.
     const along = (t: number): number => (t / 2 - a.at / 2) / (b.at / 2 - a.at / 2);
     const places = [along(lo), ...(cuts ?? []).filter((u) => u > along(lo) && u < along(hi)), along(hi)];
-    const color = (u: number): Rgba => blend(u).map(clamp01) as unknown as Rgba;
+    const color = (u: number): Rgba => {
+      const mixed = blend(u);
+      for (let c = 0; c < 4; c++) mixed[c] = clamp01(mixed[c]!);
+      return mixed;
+    };
     for (let k = 1; k < places.length; k++) {
       const [u0, u1] = [places[k - 1]!, places[k]!];
       if (!(u1 > u0)) continue;

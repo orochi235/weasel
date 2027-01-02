@@ -17,11 +17,14 @@
  * before anything selects on the mode — see `GLYPH_COVERAGE_GLSL`.
  * `tests/perf/fill-rate.spec.ts` prices it.
  *
- * **A gradient reads the ramp atlas through `rampColor`, its row in
- * `a_post`.** A linear one's ramp position is affine in position, so `a_uv.x`
- * is that position. A radial or conic one carries the gradient-space
- * coordinate instead, and the fragment takes a `length` or an `atan` of it.
- * All of it sits behind a branch on the flat mode, the reads included, so a
+ * **A linear gradient on a strip row (`cache/rampRow.ts`) is a textured quad
+ * off the ramp atlas**: its ramp position is affine in position, so the plain
+ * path samples it. Any other gradient reads the atlas through `rampAt`, its
+ * row in `a_post`, which the vertex stage takes apart and passes on flat,
+ * being too large a number to interpolate. Its `a_uv` is the ramp position for
+ * a linear one, and for a radial or conic one the gradient-space coordinate,
+ * which the fragment takes a `length` or an `atan` of.
+ * All of that sits behind a branch on the flat mode, the reads included, so a
  * plain vertex's fetch stays one from a varying, which the hardware schedules
  * ahead. The ramp atlas always sits at `RAMP_SLOT`, so that arm needs no
  * second copy of the slot tree, which cost a software rasterizer
@@ -67,7 +70,7 @@ import { STRAIGHT_RGB_GLSL } from './straightRgb';
 import { HULL_COVERAGE_GLSL } from './hullCoverage';
 import { HULL_PLANES } from '../batchHull';
 import { GLYPH_CELL_VERT_GLSL } from './glyphCell';
-import { RAMP_COLOR_GLSL } from '../cache/rampRow';
+import { RAMP_AT_GLSL, RAMP_PLACE_GLSL } from '../cache/rampRow';
 
 /**
  * Texture units the batch program samples, slot 0 being the white texel.
@@ -198,8 +201,9 @@ out float v_post;
 flat out int v_texSlot;
 flat out float v_paintMode;
 flat out int v_matrix;
+flat out vec2 v_ramp;
 flat out int v_hullStart;
-flat out int v_hullCount;${area ? `\nout vec2 v_cell;${GLYPH_CELL_VERT_GLSL}` : ''}
+flat out int v_hullCount;${RAMP_PLACE_GLSL}${area ? `\nout vec2 v_cell;${GLYPH_CELL_VERT_GLSL}` : ''}
 void main() {
   vec3 screen = u_model * vec3(a_position, 1.0);
   vec3 clip = u_proj * vec3(screen.xy, 1.0);
@@ -207,6 +211,7 @@ void main() {
   v_vertexColor = a_vertexColor;
   v_uv = a_uv;
   v_post = a_post;
+  v_ramp = rampPlaceOf(a_post);
   // slot + 16 * mode + 128 * matrix + 1024 * hull, unpacked — see the file
   // header for why they share a float.
   int packed = int(a_texSlot + 0.5);
@@ -256,7 +261,8 @@ in vec2 v_uv;
 in float v_post;
 flat in int v_texSlot;
 flat in float v_paintMode;
-flat in int v_matrix;${area ? '\nin vec2 v_cell;' : ''}
+flat in int v_matrix;
+flat in vec2 v_ramp;${area ? '\nin vec2 v_cell;' : ''}
 uniform sampler2D u_samplers[${BATCH_TEXTURE_SLOTS}];
 uniform vec4 u_color;
 uniform float u_alpha[${matrices}];
@@ -272,7 +278,7 @@ ${sampleTree(0, BATCH_TEXTURE_SLOTS - 1, 'textureGrad(%s, uv, uvDx, uvDy)')}
 }
 ${area ? GLYPH_TAP_GLSL : ''}
 ${area ? GLYPH_COVERAGE_GLSL : GLYPH_POINT_COVERAGE_GLSL}
-${STRAIGHT_RGB_GLSL}${RAMP_COLOR_GLSL}
+${STRAIGHT_RGB_GLSL}${RAMP_AT_GLSL}
 ${hulls ? HULL_COVERAGE_GLSL : ''}
 void main() {
   float isGrad = step(2.5, v_paintMode) * step(v_paintMode, ${PAINT_MODE_LINEAR + 0.5});
@@ -284,7 +290,7 @@ void main() {
     float t = v_paintMode < ${PAINT_MODE_CONIC - 0.5} ? length(v_uv)
       : v_paintMode < ${PAINT_MODE_CONIC + 0.5} ? fract(atan(v_uv.y, v_uv.x) * ${INV_TAU})
       : v_uv.x;
-    texel = rampColor(u_samplers[${RAMP_SLOT}], v_post, t);
+    texel = rampAt(u_samplers[${RAMP_SLOT}], v_ramp, t);
   } else {
     texel = sampleSlot(v_texSlot, v_uv, uvDx, uvDy);
   }

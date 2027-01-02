@@ -1,7 +1,8 @@
 import type { ColorRamp, GradientPaint, Paint, PaintUnits, TexturePaint } from '@weasel-js/paint';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
-import { PAINT_MODE_CONIC, PAINT_MODE_LINEAR, PAINT_MODE_RADIAL } from '../shaders/batchFill';
+import { stripCoords } from '../cache/rampRow';
+import { PAINT_MODE_CONIC, PAINT_MODE_LINEAR, PAINT_MODE_PLAIN, PAINT_MODE_RADIAL } from '../shaders/batchFill';
 import { beforeTransform } from '../gradientShape';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { patternBatchPaint, type PatternBatchPaint } from './patternBatch';
@@ -128,6 +129,19 @@ function conicRampUV(g: GlMat3, angle: number): GradientUV {
     vy: cos * g[4] - sin * g[3],
     v0: cos * dy0 - sin * dx0,
   };
+}
+
+/**
+ * What a gradient's vertices carry once its atlas row is known: that row in `a_post`, but for a linear one on a strip,
+ * whose `a_uv` is where in the atlas it samples, as the plain paint mode does.
+ */
+export function rampVertices(
+  { uv, mode }: Extract<BatchPaint, { kind: 'ramp' }>, row: number,
+): { uv: GradientUV; post: number; mode: number } {
+  const strip = mode === PAINT_MODE_LINEAR ? stripCoords(row) : null;
+  if (!strip) return { uv, post: row, mode };
+  const { scale, offset, v } = strip;
+  return { uv: { ux: uv.ux * scale, uy: uv.uy * scale, u0: uv.u0 * scale + offset, vx: 0, vy: 0, v0: v }, post: 1, mode: PAINT_MODE_PLAIN };
 }
 
 /**

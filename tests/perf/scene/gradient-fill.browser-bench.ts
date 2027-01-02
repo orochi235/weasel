@@ -19,6 +19,9 @@ const WARMUP = 3, SAMPLES = 15, BURST = 4;
 const hex = (n: number) => (n % 256).toString(16).padStart(2, '0');
 const stops = (count: number, seed = 0): GradientPaint['stops'] => Array.from({ length: count }, (_, i) => (
   { offset: i / (count - 1), color: `#${hex(i * 67 + seed * 31 + 40)}${hex(i * 151 + seed * 7 + 90)}${hex(i * 37 + (seed >> 8) + 160)}` }));
+/** `count` jumps, `count + 1` bands of a flat color each. */
+const hard = (count: number): GradientPaint['stops'] => stops(count + 1).flatMap((stop, i) => (
+  [i, i + 1].map((k) => ({ offset: k / (count + 1), color: (stop as { color: string }).color }))));
 const linear = (s: GradientPaint['stops'], rest = {}, w = W) => ({ kind: 'linear-gradient', units: 'local', from: { x: 0, y: 0 }, to: { x: w, y: w / 3 }, stops: s, opacity: 0.5, ...rest }) as Paint;
 const radial = (s: GradientPaint['stops'], rest = {}) => ({ kind: 'radial-gradient', units: 'local', center: { x: W / 2, y: H / 2 }, radius: W / 2, stops: s, opacity: 0.5, ...rest }) as Paint;
 const conic = (s: GradientPaint['stops'], rest = {}) => ({ kind: 'conic-gradient', units: 'local', center: { x: W / 2, y: H / 2 }, angle: 0, stops: s, opacity: 0.5, ...rest }) as Paint;
@@ -58,6 +61,8 @@ it('frames', async () => {
     ['linear, 32 stops', still(layers(linear(stops(32))))],
     ['linear, 2 stops, oklch', still(layers(linear(stops(2), { interpolate: 'oklch' })))],
     ['linear, 8 stops, oklch, eased', still(layers(linear(eased, { interpolate: 'oklch' })))],
+    ['linear, 1 hard stop', still(layers(linear(hard(1))))],
+    ['linear, 8 hard stops', still(layers(linear(hard(8))))],
     ['radial, 2 stops', still(layers(radial(stops(2))))],
     ['conic, 2 stops', still(layers(conic(stops(2))))],
     ['linear, 2 stops, own program', still(layers(linear(stops(2)), OWN, 10))],

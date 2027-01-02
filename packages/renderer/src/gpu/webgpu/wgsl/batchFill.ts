@@ -103,6 +103,7 @@ struct VOut {
   @location(6) @interpolate(flat) v_hullStart: i32,
   @location(7) @interpolate(flat) v_hullCount: i32,` : ''}${area ? `
   @location(8) v_cell: vec2f,` : ''}
+  @location(9) @interpolate(flat) v_ramp: vec2f,
 }
 `;
 }
@@ -117,6 +118,7 @@ function vertexWgsl({ hulls, area }: BatchBuild): string {
   o.v_vertexColor = v.a_vertexColor;
   o.v_uv = v.a_uv;
   o.v_post = v.a_post;
+  o.v_ramp = rampPlaceOf(v.a_post);
   let packed = i32(v.a_texSlot + 0.5);
   o.v_texSlot = packed % ${BATCH_TEXTURE_SLOTS};
   o.v_paintMode = f32((packed / ${BATCH_TEXTURE_SLOTS}) % ${PAINT_MODES});
@@ -148,7 +150,7 @@ export function fragmentWgsl({ matrices, hulls, area }: BatchBuild): string {
     } else if (in.v_paintMode < ${PAINT_MODE_CONIC + 0.5}) {
       t = fract(atan2(in.v_uv.y, in.v_uv.x) * ${INV_TAU});
     }
-    texel = rampColor(u_samplers_${RAMP_SLOT}, in.v_post, t);
+    texel = rampAt(u_samplers_${RAMP_SLOT}, ${samplerOf(RAMP_SLOT)}, in.v_ramp, t);
   } else {
     texel = sampleSlot(in.v_texSlot, in.v_uv, ddx, ddy);
   }

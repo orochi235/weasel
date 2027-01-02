@@ -38,6 +38,7 @@ fn corner(v: VIn, r: vec4f, k: i32) -> vec2f {
   o.v_texSlot = packed % ${BATCH_TEXTURE_SLOTS};
   o.v_paintMode = f32(packed / ${BATCH_TEXTURE_SLOTS});
   o.v_matrix = 0;
+  o.v_ramp = vec2f(0.0);
   o.v_vertexColor = v.a_color;
   o.v_post = select(0.0, f32(${SYNTH_BOLD_AMOUNT}), flagged >= ${GLYPH_BOLD_FLAG});
   var r = v.a_rect;

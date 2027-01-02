@@ -10,7 +10,7 @@ import { flushBatch } from './flushBatch';
 import {
   openRun, runTakes, slotForAtlas, slotForBitmap, slotForRamps, slotForTexture, takeHulls, takeMatrix,
 } from './batchRun';
-import type { BatchPaint } from './gradient';
+import { type BatchPaint, rampVertices } from './gradient';
 import { pushPatternMesh } from './patternBatch';
 import type { Rect } from '@weasel-js/geom';
 import type { GpuTexture } from '../gpu/types';
@@ -227,11 +227,12 @@ export function pushRampRect(
   paint: Extract<BatchPaint, { kind: 'ramp' }>,
 ): void {
   const { slot, tint, row } = stageRamps(ctx, paint.ramp, 4);
+  const { uv, post, mode } = rampVertices(paint, row);
   // White vertices but for the tint, so the ramp texel passes through as its
   // own color, and the alpha channel carries what `u_opacity` used to.
   if (!ctx.drawBatch.pushGradientRect(
     rect.x, rect.y, rect.width, rect.height, ctx.state.transform,
-    paint.uv, row, slot, paint.mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
+    uv, post, slot, mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
   )) retryUncut(ctx, rect, paint, pushRampRect);
 }
 
@@ -239,9 +240,10 @@ function pushRampMesh(
   ctx: DrawContext, mesh: Mesh, paint: Extract<BatchPaint, { kind: 'ramp' }>,
 ): void {
   const { slot, tint, row } = stageRamps(ctx, paint.ramp, mesh.vertices.length >> 1);
+  const { uv, post, mode } = rampVertices(paint, row);
   if (!ctx.drawBatch.pushGradientMesh(
     mesh, ctx.state.transform,
-    paint.uv, row, slot, paint.mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
+    uv, post, slot, mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
   )) retryUncut(ctx, mesh, paint, pushRampMesh);
 }
 

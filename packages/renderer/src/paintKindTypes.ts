@@ -76,9 +76,11 @@ export interface PaintBindContext {
   readonly resources: PaintResources;
   /**
    * Write a ramp to the frame's ramp atlas and return the atlas and the
-   * ramp's own row in it. A row is not a strip of color: a shader reads it
-   * through `rampColor(atlas, row, t)`, which `RAMP_COLOR_GLSL` and
-   * `RAMP_COLOR_WGSL` define and which answers premultiplied color.
+   * ramp's own row in it. A shader reads it
+   * through `rampColor(atlas, row, t)` of `RAMP_COLOR_GLSL`, or
+   * `rampColor(atlas, atlas_sampler, row, t)` of `RAMP_COLOR_WGSL`, which answer
+   * premultiplied color. `row` says how the ramp is laid out as well as where, so
+   * hand it over as it is, in a uniform or a flat varying.
    *
    * A gradient paint is a ramp as it is. Two ramps that blend differently, by
    * `interpolate`, `hue`, or a stop's `ease`, take a row each. Throws naming a

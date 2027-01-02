@@ -32,7 +32,7 @@ function bindContext(deviceScale = 1): {
     spaceToDevice: () => scaling(deviceScale),
     maxTextureSize: 16384,
     resources: { onRelease: (fn) => { releases.push(fn); } },
-    ramp: () => ({ texture: { kind: 'texture' }, v: 0 }),
+    ramp: () => ({ texture: { kind: 'texture' }, row: 0 }),
     ...recordedPaintTextures(rec.gl),
   };
   return {

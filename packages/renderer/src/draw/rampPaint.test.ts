@@ -24,7 +24,7 @@ const SQUARE = stencilledEvenOdd({
   kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]), coords: new Float32Array([0, 0, 10, 0, 10, 10, 0, 10]),
 });
 
-const TEXELS = RAMPS.map((ramp) => new Uint8Array(encodeRampRow(ramp)));
+const TEXELS = RAMPS.map((ramp) => new Uint8Array(encodeRampRow(ramp).texels));
 
 /** The ramps a frame of `commands` bakes, as texels in the order they were written. A frame that throws leaves in
  *  `recorder` what it wrote before it did. */

@@ -338,7 +338,7 @@ these are the renderer's own functions.
 | `spaceToDevice(units)` | Paint space to device pixels of the target, for sizing a bake. |
 | `maxTextureSize` | The context's `MAX_TEXTURE_SIZE`. |
 | `resources` | The `PaintResources` lifetime: one renderer on one live context. Key a texture cache on it and free in `resources.onRelease(release)`, which runs on dispose and on context restore. |
-| `ramp(ramp)` | Writes a `ColorRamp`, which a gradient paint is, to the frame's shared ramp atlas and returns `{ texture, row }`. Read it with `rampColor(atlas, row, t)`, which `RAMP_COLOR_GLSL` and `RAMP_COLOR_WGSL` define for your program; it answers premultiplied color and takes no derivative. A row is not a strip of color, so do not sample it. Its `interpolate`, `hue`, and each stop's `ease` are in it. Throws naming a color it cannot read. |
+| `ramp(ramp)` | Writes a `ColorRamp`, which a gradient paint is, to the frame's shared ramp atlas and returns `{ texture, row }`. Read it with `rampColor(atlas, row, t)` of `RAMP_COLOR_GLSL`, or `rampColor(atlas, atlas_sampler, row, t)` of `RAMP_COLOR_WGSL`; it answers premultiplied color and takes no derivative. Pass `row` as it is, in a uniform or a flat varying. Not every row is a strip of color, so do not sample it yourself. Its `interpolate`, `hue`, and each stop's `ease` are in it. Throws naming a color it cannot read. |
 | `createTexture(width, height, pixels)`, `deleteTexture(texture)` | A premultiplied RGBA8 `PaintTexture`, bilinear and clamped, alive until deleted. |
 
 | Function | Does |

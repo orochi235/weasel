@@ -31,10 +31,11 @@ import {
   MAX_VERTICES_PER_BATCH, SOLID_LARGE_RING_SIZE, SOLID_RING_SIZE,
   SOLID_RING_SLOT_VERTICES, FLOATS_PER_VERTEX, TEX_SLOT_OFFSET,
 } from './drawBatch';
-import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, PAINT_MODE_IMAGE, PAINT_MODE_LINEAR, paintModeOf } from './shaders/batchFill';
+import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, PAINT_MODE_IMAGE, PAINT_MODE_PLAIN, paintModeOf } from './shaders/batchFill';
 import { glProgramHandle, glUniformLocation } from './gpu/webgl/GlProgram';
 import type { ShaderProgram } from './shaders/ShaderProgram';
 import { rendererParts } from './rendererParts';
+import { RAMP_ROWS, RAMP_WIDTH } from './cache/rampRow';
 
 const ARRAY_BUFFER = 0x8892;
 const ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -249,7 +250,7 @@ describe('renderer — consecutive solid-fill batching', () => {
   });
 
   describe('a linear gradient, which the ramp atlas lets join a run', () => {
-    /** Every vertex the first flush wrote, as [ramp position, atlas row v,
+    /** Every vertex the first flush wrote, as [atlas u, atlas v,
      *  packed slot]. Bounded by the call's own length: `bufferSubData` records
      *  the whole staging array, most of which is the part it did not upload. */
     const rampVertices = (): number[][] => {
@@ -259,7 +260,7 @@ describe('renderer — consecutive solid-fill batching', () => {
       const verts = call.args[2] as Float32Array;
       const out: number[][] = [];
       for (let i = 0; i < (call.args[4] as number); i += FLOATS_PER_VERTEX) {
-        out.push([verts[i + 6], verts[i + 8], verts[i + TEX_SLOT_OFFSET]]);
+        out.push([verts[i + 6], verts[i + 7], verts[i + TEX_SLOT_OFFSET]]);
       }
       return out;
     };
@@ -292,13 +293,13 @@ describe('renderer — consecutive solid-fill batching', () => {
       expect(drawPrograms()).toEqual([glProgramHandle(r._batchFill())]);
     });
 
-    it('carries the ramp position on the corners and the row beside it', () => {
+    it('carries the ramp position on the corners as a texture coordinate, and the row beside it', () => {
       r.render([acrossRect(20)]);
       const verts = rampVertices();
       // The gradient spans x 0..10 and the rect sits at x 20..30.
-      expect(verts.map((v) => v[0])).toEqual([2, 3, 3, 2].map((t) => expect.closeTo(t, 5)));
+      expect(verts.map((v) => v[0])).toEqual([2, 3, 3, 2].map((t) => expect.closeTo((t * 255 + 0.5) / RAMP_WIDTH, 5)));
       // One ramp in the atlas, at row 0.
-      expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0]));
+      expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0.5 / RAMP_ROWS]));
       expect(new Set(verts.map((v) => v[2] % BATCH_TEXTURE_SLOTS))).toEqual(new Set([RAMP_SLOT]));
     });
 
@@ -308,7 +309,7 @@ describe('renderer — consecutive solid-fill batching', () => {
       const verts = rampVertices();
       expect(new Set(verts.map((v) => v[2] % BATCH_TEXTURE_SLOTS))).toEqual(new Set([RAMP_SLOT]));
       expect(new Set(verts.map((v) => v[1])).size).toBe(4);
-      expect(verts.every((v) => paintModeOf(v[2]) === PAINT_MODE_LINEAR)).toBe(true);
+      expect(verts.every((v) => paintModeOf(v[2]) === PAINT_MODE_PLAIN)).toBe(true);
     });
 
     it('keeps a single run when adding ramps fits the atlas', () => {
