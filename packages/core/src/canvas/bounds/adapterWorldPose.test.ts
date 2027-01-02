@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { composedReads } from './adapterWorldPose';
 
 it('reads dependencies under the parent that actually lists them', () => {
-  const reads = composedReads({
+  const reads = composedReads<number>({
     getNode: () => ({ parent: null }),
     getPose: (id) => id === 'group' ? 100 : 10,
     getChildren: (id) => id === null ? ['group'] : id === 'group' ? ['child'] : [],
@@ -14,7 +14,7 @@ it('reads dependencies under the parent that actually lists them', () => {
 it.each([false, true])('keeps a fixed child out of the scroll frame (envelope: %s)', (envelope) => {
   const parents = new Map([['group', null], ['envelope', 'group'], ['child', envelope ? 'envelope' : 'group']]);
   const poseOf = (id: string) => id === 'group' ? 100 : 10;
-  const reads = composedReads({
+  const reads = composedReads<number>({
     getNode: (id) => id === 'child' ? { scrollWithParent: false } : id === 'envelope'
       ? { dependsOn: 'children', derivePose: () => 10 } : {},
     getPose: poseOf,
