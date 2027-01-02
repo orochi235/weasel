@@ -198,8 +198,7 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
       layerRanks: view?.layerRanks ?? layerRanks,
       ...(camera ? { camera } : {}),
     });
-    const ids = centersAmong(() => source, d, asking ? meanScale(asking.scale) : undefined)(from, to);
-    return isPointerInteractive ? ids.filter((id) => isPointerInteractive(id) !== false) : ids;
+    return centersAmong(() => source, d, asking ? meanScale(asking.scale) : undefined, isPointerInteractive)(from, to);
   }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy]);
   const selectRange = useMemo<SelectRangeDep>(() => ({
     at: (level, viewId) => rangeAmong((from, to) => between(from, to, viewId), adapter, level),
