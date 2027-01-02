@@ -71,7 +71,7 @@ export function pushFading(
 ): void {
   const gone = to.rung === 'none';
   const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
-  const drawOld = () => underAlpha(buckets, old, () => visit(gone || oldOnTop ? null : pickId, from, true));
+  const drawOld = () => underAlpha(buckets, old, () => visit(gone || oldOnTop ? null : pickId ?? null, from, true));
   const drawNew = () => underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }, false));
   if (oldOnTop) { drawNew(); drawOld(); }
   else { drawOld(); drawNew(); }
