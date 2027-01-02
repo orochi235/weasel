@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { createAudioGraph } from './createAudioGraph';
-import { createPlayhead } from './playhead';
 import { createMixNode } from './processors';
 import { createFileSourceNode, createNoiseNode, createOscillatorNode } from './sources';
 import type { GraphNodeDef } from './types';
@@ -116,12 +115,14 @@ describe('the file source playhead', () => {
       fc.record({ kind: fc.constant('rate' as const), value: fc.double({ min: -4, max: 4, noNaN: true }), ms: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 3000, noNaN: true })) }),
     );
     await fc.assert(fc.property(fc.double({ min: 0.01, max: 50, noNaN: true }), fc.boolean(), fc.double({ min: -2, max: 2, noNaN: true }), fc.array(cmd, { maxLength: 40 }), (duration, loop, initial, cmds) => {
-      const head = createPlayhead(duration, loop, initial);
+      const ctx = createFakeAudioContext();
+      const buffer = { duration } as AudioBuffer;
+      const source = createFileSourceNode(ctx as never, { buffer, loop });
+      source.params.rate(initial, 0);
+      let target = initial;
       const wrap = (p: number): number => (loop ? ((p % duration) + duration) % duration : Math.min(Math.max(p, 0), duration));
       let now = 0;
-      let playing = false;
-      /** The voice before the last, then the last. */
-      let voices: Voice[] = [{ pos: 0, from: 0, until: 0, a: 0, ra: initial, b: 0, rb: initial }];
+      const voices: Voice[] = [];
       let traveled = 0;
       const clamp = (v: Voice, t: number): number => Math.min(Math.max(t, v.from), v.until);
       const posAt = (v: Voice, t: number): number => {
@@ -142,43 +143,57 @@ describe('the file source playhead', () => {
         expect(got).toBeGreaterThanOrEqual(0);
         expect(loop ? got < duration : got <= duration).toBe(true);
       };
-      const last = (): Voice => voices[voices.length - 1];
-      const pending = (): boolean => voices.length > 1 && last().from > now;
-      for (const c of [...cmds, { kind: 'start' as const, lead: 0 }]) {
+      const terminate = (at: number): void => {
+        for (let i = voices.length - 1; i >= 0; i -= 1) {
+          const voice = voices[i];
+          if (voice.from >= at && voice.from > now) voices.splice(i, 1);
+          else voice.until = Math.min(voice.until, at);
+        }
+      };
+      for (const c of [...cmds, { kind: 'stop' as const, lead: 0 }, { kind: 'start' as const, lead: 0 }]) {
         if (c.kind === 'wait') {
           for (const v of voices) v.pos = posAt(v, now + c.s);
           now += c.s;
-          if (!pending()) voices = [last()];
+          ctx.currentTime = now;
         } else if (c.kind === 'rate') {
+          let preceding = 0;
           for (const v of voices) {
-            v.pos = wrap(v.pos);
-            const r = rateAt(v, now);
-            Object.assign(v, { from: clamp(v, now), a: now, ra: r, b: now + c.ms / 1000, rb: c.value });
+            if (v.until > now) {
+              v.pos = v.from > now ? preceding : wrap(v.pos);
+              const r = rateAt(v, now);
+              Object.assign(v, { a: now, ra: r, b: now + c.ms / 1000, rb: c.value });
+            }
+            if (v.until < Infinity) preceding = resume(v, v.until);
           }
-          const got = head.rate(c.value, c.ms, now);
-          if (pending()) {
-            const want = resume(voices[0], last().from);
-            expect(got).not.toBeNull();
-            same(got!, want);
-            last().pos = want;
-            seen.count('rate before a booked start');
-          } else expect(got).toBeNull();
+          source.params.rate(c.value, c.ms);
+          target = c.value;
+          if (voices.some((v) => v.from > now)) seen.count('rate before a booked start');
         } else if (c.kind === 'stop') {
-          if (!playing) continue;
-          head.stop(now + c.lead, now);
-          last().until = Math.max(now + c.lead, now, last().from);
-          playing = false;
-        } else if (!playing) {
+          source.stop!(now + c.lead);
+          terminate(now + c.lead);
+        } else if (voices.at(-1)?.until !== Infinity) {
           const at = now + c.lead;
-          const prev = last();
-          if (prev.until > at) prev.until = Math.max(at, prev.from);
-          const want = resume(prev, at);
-          same(head.start(at, now), want);
-          voices = [...(at > now ? [prev] : []), { pos: want, from: at, until: Infinity, a: now, ra: prev.rb, b: now, rb: prev.rb }];
-          playing = true;
+          const prior = voices.filter((v) => v.from < at || v.from === now).at(-1);
+          const want = prior ? resume(prior, at) : 0;
+          terminate(at);
+          source.start!(at);
+          same(ctx._sources.at(-1)!.offsets[0], want);
+          voices.push({ pos: want, from: at, until: Infinity, a: now, ra: target, b: now, rb: target });
           seen.count(traveled > 0 ? 'resumed moved' : 'resumed');
           if (c.lead > 0) seen.count('booked ahead');
         }
+
+        const audible = ctx._sources.filter((s) => s.onended && (s.stopped.at(-1) ?? Infinity) > now && s.started[0] <= now);
+        const expected = voices.filter((v) => v.from <= now && v.until > now);
+        expect(audible.map((s) => s.started[0])).toEqual(expected.map((v) => v.from));
+        const future = ctx._sources.filter((s) => s.onended && s.started[0] > now);
+        const ordered = future.sort((a, b) => a.started[0] - b.started[0]);
+        const booked = voices.filter((v) => v.from > now);
+        expect(ordered.map((s) => s.started[0])).toEqual(booked.map((v) => v.from));
+        ordered.forEach((s, i) => {
+          expect(s.stopped.at(-1) ?? Infinity).toBe(booked[i].until);
+          same(s.offsets[0], booked[i].pos);
+        });
       }
     }), runs(500));
     seen.atLeast('resumed moved', 10);

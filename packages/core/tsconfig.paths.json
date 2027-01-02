@@ -227,6 +227,7 @@
       "@weasel-js/ui/scroll-spy": ["../ui/src/useScrollSpy.ts"],
       "@weasel-js/ui/reveal-in-box": ["../ui/src/revealInBox.ts"],
       "@weasel-js/ui/focus-scope": ["../ui/src/createDomFocusScope.ts"],
+      "@weasel-js/ui/field-locale": ["../ui/src/useFieldLocale.ts"],
       "@weasel-js/ui/testing/*": ["../ui/src/testing/*"],
       "@weasel-js/ui-canvas": ["../ui-canvas/src/index.ts"],
       "@weasel-js/ui-canvas/components/inspector/*": ["../ui-canvas/src/components/inspector/*/index.ts"],

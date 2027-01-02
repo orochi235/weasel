@@ -335,6 +335,7 @@ await writeFile(
     `import * as roving from '@weasel-js/ui/roving-tab-index';\n` +
     `import * as scrollSpy from '@weasel-js/ui/scroll-spy';\n` +
     `import * as revealInBox from '@weasel-js/ui/reveal-in-box';\n` +
+    `import * as fieldLocale from '@weasel-js/ui/field-locale';\n` +
     `import * as labkit from '@weasel-js/labkit';\n` +
     `import * as labkitPrimitives from '@weasel-js/labkit/primitives';\n` +
     `import * as toastSub from '@weasel-js/ui/components/Toast';\n` +
@@ -355,7 +356,7 @@ await writeFile(
     `void coreFont; void directFont;\n` +
     `const mods = { weasel, geom, booleans, curves, tessellate, warp, warpPins, history, menu, select, svg, theme, ui, hud,\n` +
     `  guides, devtools, measure, prefsEditor, prefsEdit, rig, editor,\n` +
-    `  toolPalette, prefs, callout, icon, appearance, portalHost, paintGradientTrack, kitSettings, floating, roving, scrollSpy, revealInBox,\n` +
+    `  toolPalette, prefs, callout, icon, appearance, portalHost, paintGradientTrack, kitSettings, floating, roving, scrollSpy, revealInBox, fieldLocale,\n` +
     `  toastSub, selectionPanel, uiCanvas };\n` +
     `for (const [n, m] of Object.entries(mods)) {\n` +
     `  if (!m || typeof m !== 'object') throw new Error('empty namespace: ' + n);\n` +

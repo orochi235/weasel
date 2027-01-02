@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import { decodeSnapshot, encodeSnapshot, type Op } from '@weasel-js/core';
 import { sameGuide } from './sameGuide';
 import type { Guide } from './types';
 
@@ -48,7 +48,7 @@ function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op
     sessionOnly: true,
     name: GUIDE_OP_NAMES.add,
     get args() {
-      return { guide, ...(index === undefined ? {} : { index }), ...(applied && held ? { held } : {}) };
+      return encodeSnapshot({ guide, ...(index === undefined ? {} : { index }), ...(applied && held ? { held } : {}) });
     },
     apply: () => {
       held = heldNow();
@@ -87,7 +87,7 @@ function replaceGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op, 
     sessionOnly: true,
     name: GUIDE_OP_NAMES.replace,
     get args() {
-      return { from, to, ...(applied && held ? { held } : {}) };
+      return encodeSnapshot({ from, to, ...(applied && held ? { held } : {}) });
     },
     apply: () => {
       held = store.getGuides().find((g) => g.id === to.id);
@@ -104,39 +104,51 @@ function replaceGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op, 
   return op;
 }
 
-/** `createReplaceGuideOp` between two ids: `from` removed, then `to` added in its place. */
+interface GuideEdit {
+  id: string;
+  guide?: Guide;
+  index?: number;
+}
+
+type GuideEdits = readonly [GuideEdit, GuideEdit];
+
 function swapGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op): Op {
-  let steps: [Op, Op] | null = null;
+  return editPairOp(store, [{ id: from.id }, { id: to.id, guide: to }], undoes, undefined, from);
+}
+
+function editPairOp(store: GuideStore, edits: GuideEdits, undoes?: Op, ran?: GuideEdits, from?: Guide): Op {
+  let prior = ran;
   const op: Op = {
     label: 'Move Guide',
     sessionOnly: true,
     name: GUIDE_OP_NAMES.replace,
-    args: { from, to },
-    apply: () => {
-      const at = store.getGuides().findIndex((g) => g.id === from.id);
-      steps = [createRemoveGuideOp(store, from), createAddGuideOp(store, to, at === -1 ? undefined : at)];
-      return applyAll(steps);
+    get args() {
+      return encodeSnapshot({ edits, ...(prior ? { prior } : {}), ...(from ? { from } : {}) });
     },
-    invert: () => (steps ? inverseOf(steps, op) : undoes ?? replaceGuideOp(store, to, from, op)),
-  };
-  return op;
-}
-
-/** Apply each of `steps`: a no-op when every one is. */
-function applyAll(steps: readonly Op[]): 'noop' | undefined {
-  const results = steps.map((op) => op.apply(null));
-  return results.every((r) => r === 'noop') ? 'noop' : undefined;
-}
-
-/** The op undoing applied `steps`, last first, which is `undoes`'s inverse. */
-function inverseOf(steps: readonly Op[], undoes: Op): Op {
-  const undo = steps.map((s) => s.invert()).reverse();
-  let applied = false;
-  const op: Op = {
-    label: 'Move Guide',
-    sessionOnly: true,
-    apply: () => { applied = true; return applyAll(undo); },
-    invert: () => (applied ? inverseOf(undo, op) : undoes),
+    apply: () => {
+      let changed = false;
+      const apply = ({ id, guide, index }: GuideEdit): GuideEdit => {
+        const list = store.getGuides();
+        const at = list.findIndex((g) => g.id === id);
+        const held = list[at];
+        if (guide ? !held || !sameGuide(held, guide) : held !== undefined) {
+          changed = true;
+          if (guide) store.addGuide(guide, index);
+          else store.removeGuide(id);
+        }
+        return held ? { id, guide: held, index: at } : { id };
+      };
+      const first = apply(edits[0]);
+      const second = apply(from && first.index !== undefined ? { ...edits[1], index: first.index } : edits[1]);
+      prior = [second, first];
+      return changed ? undefined : 'noop';
+    },
+    invert: () => {
+      if (prior) return editPairOp(store, prior, op);
+      if (undoes) return undoes;
+      if (from && edits[1].guide) return swapGuideOp(store, edits[1].guide, from, op);
+      return editPairOp(store, [edits[1], edits[0]], op);
+    },
   };
   return op;
 }
@@ -158,7 +170,7 @@ function removeGuideOp(store: GuideStore, guide: Guide, undoes?: Op, ran?: Appli
     sessionOnly: true,
     name: GUIDE_OP_NAMES.remove,
     get args() {
-      return { guide, ...(applied && held ? { held, at } : {}) };
+      return encodeSnapshot({ guide, ...(applied && held ? { held, at } : {}) });
     },
     apply: () => {
       const list = store.getGuides();
@@ -179,8 +191,20 @@ function removeGuideOp(store: GuideStore, guide: Guide, undoes?: Op, ran?: Appli
 
 const isGuide = (v: unknown): v is Guide => {
   if (typeof v !== 'object' || v === null) return false;
-  const { id, axis, offset } = v as Partial<Guide>;
-  return typeof id === 'string' && (axis === 'x' || axis === 'y') && Number.isFinite(offset);
+  const { id, axis, offset, span } = v as Partial<Guide>;
+  return typeof id === 'string' && (axis === 'x' || axis === 'y') && Number.isFinite(offset) &&
+    (span === undefined || (span !== null && typeof span.min === 'number' && typeof span.max === 'number'));
+};
+
+function isGuideEdit(value: unknown): value is GuideEdit {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, guide, index } = value as Partial<GuideEdit>;
+  return typeof id === 'string' && (guide === undefined || (isGuide(guide) && guide.id === id)) &&
+    (index === undefined || (Number.isInteger(index) && index >= 0));
+}
+
+function isGuideEdits(value: unknown): value is GuideEdits {
+  return Array.isArray(value) && value.length === 2 && value.every(isGuideEdit) && value[0].id !== value[1].id;
 };
 const heldIn = (a: { held?: unknown }): Guide | undefined => (isGuide(a.held) ? a.held : undefined);
 
@@ -190,14 +214,23 @@ const heldIn = (a: { held?: unknown }): Guide | undefined => (isGuide(a.held) ? 
  * serialized with its session-only ops kept, restored beside the guides it was taken with.
  */
 export function rebuildGuideOp(store: GuideStore, name: string, args: unknown): Op | null {
-  if (typeof args !== 'object' || args === null) return null;
-  const a = args as { guide?: unknown; index?: unknown; from?: unknown; to?: unknown; held?: unknown; at?: unknown };
+  const decoded = decodeSnapshot(args);
+  if (typeof decoded !== 'object' || decoded === null) return null;
+  const a = decoded as {
+    guide?: unknown; index?: unknown; from?: unknown; to?: unknown; held?: unknown; at?: unknown;
+    edits?: unknown; prior?: unknown;
+  };
   const ran = (at?: number): Applied => ({ held: heldIn(a), ...(at === undefined ? {} : { at }) });
   switch (name) {
     case GUIDE_OP_NAMES.add:
       if (!isGuide(a.guide)) return null;
       return addGuideOp(store, a.guide, Number.isInteger(a.index) ? a.index as number : undefined, undefined, ran());
     case GUIDE_OP_NAMES.replace:
+      if (a.edits !== undefined) {
+        if (!isGuideEdits(a.edits) || (a.prior !== undefined && !isGuideEdits(a.prior))) return null;
+        if (a.from !== undefined && (!isGuide(a.from) || a.from.id !== a.edits[0].id)) return null;
+        return editPairOp(store, a.edits, undefined, a.prior, a.from);
+      }
       if (!isGuide(a.from) || !isGuide(a.to)) return null;
       return replaceGuideOp(store, a.from, a.to, undefined, a.from.id === a.to.id ? ran() : undefined);
     case GUIDE_OP_NAMES.remove:

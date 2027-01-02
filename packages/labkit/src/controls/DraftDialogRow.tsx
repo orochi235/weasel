@@ -1,4 +1,5 @@
 import { isDev, useLatest } from '@weasel-js/react';
+import { useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { DialogRow, type DialogRowProps } from '@weasel-js/ui/components/Properties';
 import { type ReactNode, useRef, useState } from 'react';
 
@@ -51,7 +52,7 @@ export function DraftDialogRow({
   children,
   ...row
 }: DraftDialogRowProps) {
-  const held = row.disabled === true || readOnly;
+  const held = useControlAccess({ disabled: row.disabled, readOnly }).state !== 'enabled';
   const [draft, setDraft] = useState<Draft>({});
   // Which opening is live, 0 while closed: a body's write lands only in the draft of the opening that drew it.
   const live = useRef(0);
@@ -78,7 +79,7 @@ export function DraftDialogRow({
         setDraft({});
       }}
       onDone={() => {
-        if (!held) done(draft, auto, { setValue, commit, setAuto });
+        if (!now.current.held) done(draft, auto, { setValue, commit, setAuto });
         closed();
       }}
       onCancel={closed}
@@ -105,19 +106,20 @@ export function DraftDialogRow({
   );
 }
 
-/** Writes what an opening drafted. An unpinned leaf's value is written before it is unpinned, and a pinned one's
- *  after, so a value edit does not pin again a leaf the body unpinned. */
+/** Settles the draft's final auto choice. A value write already pins the leaf. */
 function done(
   draft: Draft,
   auto: boolean,
   { setValue, commit, setAuto }: Pick<DraftDialogRowProps, 'setValue' | 'commit' | 'setAuto'>,
 ): void {
-  const chosen = draft.auto;
-  const pin =
-    chosen !== undefined && chosen !== auto && setAuto ? () => setAuto(chosen) : undefined;
-  const held = draft.value;
-  const write = held && (() => setValue(commit ? commit(held.value) : held.value));
-  if (chosen === false) pin?.();
-  write?.();
-  if (chosen === true) pin?.();
+  if (setAuto && draft.auto === true) {
+    if (!auto) {
+      if (draft.value) setValue(commit ? commit(draft.value.value) : draft.value.value);
+      setAuto(true);
+    }
+  } else if (draft.value) {
+    setValue(commit ? commit(draft.value.value) : draft.value.value);
+  } else if (auto && draft.auto === false) {
+    setAuto?.(false);
+  }
 }

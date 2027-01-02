@@ -58,6 +58,7 @@ export function createInsertNode(
     output: effect.output,
     params,
     ...(checkParam ? { checkParam } : {}),
+    ...(effect.attach ? { attach: () => effect.attach!() } : {}),
     ...(effect.dispose ? { dispose: () => effect.dispose!() } : {}),
   };
 }
@@ -109,14 +110,14 @@ export function createReverbNode(ctx: BaseAudioContext, opts: ReverbNodeOptions 
 export function createCompressorNode(ctx: BaseAudioContext, opts: CompressorEffectOptions = {}): GraphNodeDef {
   const fx = createCompressorEffect(ctx, opts);
   const { compressor, makeup } = fx;
-  const write = (p: AudioParam, scale = 1) => (value: number, rampMs: number) =>
-    writeParam(ctx, p, value * scale, rampMs);
+  const write = (name: string, p: AudioParam, scale = 1) => (value: number, rampMs: number) =>
+    writeParam(ctx, p, checkCompressorParam(name, value) * scale, rampMs);
   return createInsertNode(fx, {
-    threshold: write(compressor.threshold),
-    knee: write(compressor.knee),
-    ratio: write(compressor.ratio),
-    attack: write(compressor.attack, 0.001),
-    release: write(compressor.release, 0.001),
-    makeup: write(makeup.gain),
+    threshold: write('threshold', compressor.threshold),
+    knee: write('knee', compressor.knee),
+    ratio: write('ratio', compressor.ratio),
+    attack: write('attack', compressor.attack, 0.001),
+    release: write('release', compressor.release, 0.001),
+    makeup: write('makeup', makeup.gain),
   }, (param, value) => { checkCompressorParam(param, value); });
 }

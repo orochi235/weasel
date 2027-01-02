@@ -4,7 +4,9 @@
  "files": [
   "packages/forge/src/shell/loupe/capturePayload.ts",
   "packages/forge/src/shell/loupe/captureShots.ts",
+  "packages/forge/src/shell/loupe/computedValue.ts",
   "packages/forge/src/shell/loupe/conditions.ts",
+  "packages/forge/src/shell/loupe/declared.ts",
   "packages/forge/src/shell/loupe/frameScroll.ts",
   "packages/forge/src/shell/loupe/liveLenses.ts",
   "packages/forge/src/shell/loupe/liveSource.ts",
@@ -1681,7 +1683,7 @@
  },
  "lines": 896,
  "firstArea": "forge.shell.loupe_2",
- "reviewAt": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+ "reviewAt": "dfbc802226a21225fc452030ca5b9a7391417880",
  "fixMoves": [
   {
    "run": 384,
@@ -1709,6 +1711,13 @@
    "after": 16,
    "from": "bedac55a05fddb17a1fc900fc6735f25531fe09b",
    "to": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "changed": true
+  },
+  {
+   "run": 2671,
+   "after": 18,
+   "from": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "to": "dfbc802226a21225fc452030ca5b9a7391417880",
    "changed": true
   }
  ],

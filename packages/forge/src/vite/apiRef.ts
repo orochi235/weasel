@@ -71,7 +71,8 @@ function targetOf(
   const members = checker.getPropertiesOfType(held).filter((member) => own(member) && reachable(tsm, member)).map((member) => {
     record(member);
     const entry = memberEntry(reading, member);
-    define(member, [entry.signature, ...(entry.overloads ?? [])].join('\n'));
+    define(member, entry.signature);
+    for (const overload of entry.overloads ?? []) define(member, overload);
     return entry;
   });
   return { type: name, members };

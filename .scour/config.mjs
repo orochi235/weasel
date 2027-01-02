@@ -135,20 +135,9 @@ const config = {
     trailer: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
   },
 
-  // Added to scour's own reviewer brief, which every agent gets.
-  rules: {
-    reviewer: [
-      '`CLAUDE.md` has a traps table: read the `docs/traps/*.md` file for your area if it names one. `docs/unruled.md` lists',
-      'calls already made, and a behavior ruled there is not a defect (search it; it is large). These are defects here too:',
-      'a GPU resource leaked, precision lost far from the origin, a prototype-chain lookup on a user-keyed table, and a timer',
-      'with a computed delay that bypasses `after`.',
-    ].join('\n'),
-  },
-
-  // weasel's matcher and fixer briefs name its own rules (docs/unruled.md, changesets, checks:gate) outright; `caller`
-  // is the one part of scour's reviewer brief it rules on differently.
+  // weasel's matcher and fixer briefs name its own rules (docs/unruled.md, changesets, checks:gate) outright; what its
+  // reviewers are told is in SCOUR.md.
   briefs: {
-    caller: 'scripts/audit/briefs/caller.md',
     matcher: 'scripts/audit/briefs/matcher.md',
     fixer: 'scripts/audit/briefs/fixer.md',
   },

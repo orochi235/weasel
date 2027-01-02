@@ -12,7 +12,7 @@
  */
 import {
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -239,10 +239,10 @@ function PageSceneView<TData, TLayer extends string, TPose>(
 
   // Override writes never bump the scene version, so the version subscription
   // above cannot see them.
-  useEffect(() => scene.overrides.subscribe(requestRedraw), [scene, requestRedraw]);
-  useEffect(() => scene.scroll?.subscribe(requestRedraw), [scene, requestRedraw]);
-  useEffect(() => animator?.onTick(requestRedraw), [animator, requestRedraw]);
-  useEffect(() => subscribeToSources(paintOverrideSources(animator))(requestRedraw), [animator, requestRedraw]);
+  useLayoutEffect(() => scene.overrides.subscribe(requestRedraw), [scene, requestRedraw]);
+  useLayoutEffect(() => scene.scroll?.subscribe(requestRedraw), [scene, requestRedraw]);
+  useLayoutEffect(() => animator?.onTick(requestRedraw), [animator, requestRedraw]);
+  useLayoutEffect(() => subscribeToSources(paintOverrideSources(animator))(requestRedraw), [animator, requestRedraw]);
 
   return (
     <SurfaceCanvas

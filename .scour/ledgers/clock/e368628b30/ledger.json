@@ -287,6 +287,66 @@
    "at": "2026-12-25T19:07:44.949Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.444168,
+   "minutes": 2.583483333333333,
+   "at": "2026-12-27T19:41:12.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.4264903,
+   "minutes": 2.645016666666667,
+   "at": "2026-12-27T19:44:05.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4351006,
+   "minutes": 2.7749166666666665,
+   "at": "2026-12-27T19:47:09.583Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.48224829999999996,
+   "minutes": 2.65125,
+   "at": "2026-12-27T19:49:54.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.5169092,
+   "minutes": 3.383916666666667,
+   "at": "2026-12-27T19:53:28.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1317,7 +1377,8 @@
     21,
     22,
     23,
-    24
+    24,
+    29
    ],
    "sources": {
     "claude": [
@@ -1326,6 +1387,9 @@
      22,
      23,
      24
+    ],
+    "codex": [
+     29
     ]
    },
    "fix": [
@@ -1586,6 +1650,362 @@
      24
     ]
    }
+  },
+  {
+   "id": "D54",
+   "claim": "A direct duration write replaces an active duration override",
+   "where": "packages/clock/src/run.ts:89 (setDuration)",
+   "severity": "medium",
+   "scenario": "A clock declared with duration 100 receives override({duration: 200}), then clock.duration = 300. The write immediately changes the effective pass length to 300, although writes are documented to lie under the active override. Declaring the original spec again makes the effective duration jump back to 200, with the override and underlying write both unchanged.",
+   "fix": [
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "design",
+   "cause": "duration writes bypass the active override",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A ramp started by the initial pause notification escapes hold cancellation",
+   "where": "packages/clock/src/hold.ts:219 (holdWhere)",
+   "severity": "low",
+   "scenario": "A hold is initialized while another clock subscriber reacts to its initial pause by starting a rate ramp. That subscriber runs inside the rate setter before holdWhere subscribes, so the hold is returned active with a ramp already running. While the ramp runs, it can move the playhead without a clock subscription event until it settles, although a ramp should release the hold immediately.",
+   "fix": [
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "function",
+   "cause": "hold checks are installed after initial notifications",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Shortening a loop can leave an exact pass end one representable value short",
+   "where": "packages/clock/src/run.ts:66 (passOf)",
+   "severity": "low",
+   "scenario": "Open with duration 100.1 and loop 4, seek to 3 * 100.1 with line 'end', then set loop to 2. The clock starts at the end of pass 2. Subtracting the pass start from its rounded end returns 100.09999999999997. Remapping that offset into pass 1 lands at 200.19999999999996 and ended is false, although the end of that pass is now the end of the run at 200.2. Declaring the shorter loop has the same problem.",
+   "fix": [
+    "packages/clock/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "subtraction drops the exact pass-end information",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The final step of runTo can leave a clock past the end of a run that shortened during playback",
+   "where": "packages/clock/src/sync.ts:116 (runForward)",
+   "severity": "medium",
+   "scenario": "Open a non-seekable clock of duration 1000 and step 100, then call runTo(200). An onFrame listener sets duration to 150 when elapsed first reaches 100, as content-driven durations can change during playback. The final sync stops normally at 150, then settle seeks to the original 200 beyond the new end, before listeners hear the sync. The clock should end at 150.",
+   "fix": [
+    "packages/clock/src/sync.ts"
+   ],
+   "size": "function",
+   "cause": "final placement reuses a target clamped to the old span",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Popout frames advance clocks that should stop when the opener is hidden",
+   "where": "packages/clock/src/useClockLoop.ts:33 (outOfSight)",
+   "severity": "medium",
+   "scenario": "Register a playing clock against an element visible in a popout and have a playing shared clock or a playing registration without a target. Hide the opener. The popout supplies frames and the shared or targetless clock keeps advancing because it always passes outOfSight. The hook specifies that these clocks run only while the opener document is visible.",
+   "fix": [
+    "packages/clock/src/useClockLoop.ts"
+   ],
+   "size": "function",
+   "cause": "the shared and targetless path ignores opener visibility",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A clock can remain stalled after its target moves from a hidden popout to a visible one",
+   "where": "packages/clock/src/useClockLoop.ts:221 (useClockLoop)",
+   "severity": "medium",
+   "scenario": "Play with the opener hidden and a single visible target in popout A. Hide A, then repoint the registered ref to a visible element already mounted in popout B without changing the registry or rerendering the loop owner. No frame ran while A was hidden to mark the clock skipped and start the target timer. The held RAF request and observers know A and the opener only. With no further event in those documents, the clock remains stopped in visible B.",
+   "fix": [
+    "packages/clock/src/useClockLoop.ts"
+   ],
+   "size": "design",
+   "cause": "ref polling only starts from inside a running frame",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Replacing the injected frame clock can charge time from its previous origin",
+   "where": "packages/clock/src/useClockLoop.ts:188 (useClockLoop)",
+   "severity": "low",
+   "scenario": "Drive a playing clock with an injected requestFrame function through timestamp 32, then rerender the hook with a different frame driver whose first timestamp is 10000. useVisibleRaf moves the pending frame to the new driver without a visibility suspension. The clock loop records null for both sources, so the first new frame advances elapsed by 9968 ms at rate 1. It should establish the new driver's baseline.",
+   "fix": [
+    "packages/clock/src/useClockLoop.ts"
+   ],
+   "size": "function",
+   "cause": "source tracking discards injected clock identity",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A hold can miss a foreign seek made during its own seek notification",
+   "where": "packages/clock/src/hold.ts:201 (holdWhere)",
+   "severity": "medium",
+   "scenario": "Hold at 300 in a 200 ms run. Register a clock subscriber that seeks to 50 when the hold first places the playhead at 300, then extend the run via declare to 400. The reentrant seek runs while the hold is busy, and the hold saves 50 as though it placed the playhead there. It remains pending and can move the clock again on a later span change. The foreign seek should release it.",
+   "fix": [
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "function",
+   "cause": "nested notifications suppressed and resulting position treated as self-authored",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Reset can change the displayed time for a numeric start clamped to the declared end",
+   "where": "packages/clock/src/clock.ts:330 (startOver)",
+   "severity": "medium",
+   "scenario": "Open { duration: 1000, start: 5000 }. It stands at elapsed 1000 in pass 0 with phase 1. Set clock.loop = true and reset. Reset still clamps to the declared opening at elapsed 1000, but reads it as pass 1 with phase 0, so shownInPass drops from 1000 to 0. The clamped opening was the end of pass 0, just as for start: 'end'.",
+   "fix": [
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "function",
+   "cause": "opening pass edge inferred from start syntax instead of clamped position",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "positionOn reports a removed pass start as reached",
+   "where": "packages/clock/src/hold.ts:114 (positionOn)",
+   "severity": "medium",
+   "scenario": "Record a paused two-pass clock with duration 100 at elapsed 100 on the start side of the pass line, omitting the loop override because the loop was declared. Reopen with duration 100 and one pass. positionOn reports reached because elapsed equals the new span, but createClock opens on the end of pass 0, showing 100 instead of 0. labkit's reopenTrialClock consequently drops the original position, so it cannot restore the pass start if the loop grows again.",
+   "fix": [
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "function",
+   "cause": "reachability compares elapsed without checking the side of the terminal boundary",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "positionOn can return the old shown origin when placing on a clock that is not seekable",
+   "where": "packages/clock/src/hold.ts:112 (positionOn)",
+   "severity": "low",
+   "scenario": "Record a non-seekable clock at elapsed 500 with duration 1000 and declared origin 0, then place that record on a declaration with duration 1000 and origin 100. The same-duration shortcut returns the original record with shownOrigin 0 and moved false, even though opening it shows origin 100. Elapsed should stay 500 and the returned record should describe the run it opens on.",
+   "size": "line",
+   "cause": "same-duration shortcut ignores origin",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A hold survives when a subscriber resumes playback during the hold's own seek notification",
+   "where": "packages/clock/src/hold.ts:222 (holdWhere)",
+   "severity": "low",
+   "scenario": "On a 1000 ms pass that loops forever, call holdAt(handle, 1500). A subscriber starts playback when it hears the hold seek to the first pass's end. The seek emits synchronously, and the hold subscribes only after that emission. Ordinary playback frames never notify the hold, so pending() keeps reporting 1500 after the caller resumed. The hold should release when the subscriber starts playback.",
+   "size": "function",
+   "cause": "initial seek runs before release monitoring",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A hold target that gives only an origin can lose its source pass at the old run's end",
+   "where": "packages/clock/src/hold.ts:161 (split)",
+   "severity": "low",
+   "scenario": "A legacy record with elapsed 1000, measured 1000, shownOrigin 0, and loop false stands at the end of its sole pass. Hold it on a two-pass clock with duration 1000 and origin 100. The source split uses the receiving loop and reads the line as the start of pass 1. It seeks to 1000 instead of 900, which is where shown time 1000 falls in the source pass after shifting the origin.",
+   "size": "function",
+   "cause": "source placement drops the recorded loop",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A recorded time that exactly fits a shorter pass can be marked pending",
+   "where": "packages/clock/src/hold.ts:174 (elapsedOn)",
+   "severity": "low",
+   "scenario": "Record elapsed 16.7 on a 100 ms clock with origin 1000, then place it on a clock with the same origin and duration 16.7. Adding the origin before subtracting it gives 16.700000000000045. The playhead lands at the new end, but positionOn reports reached false and holdPosition reports a non-null pending time. The unchanged origin should leave 16.7 intact and the position should be reached.",
+   "size": "line",
+   "cause": "origin offsets cancel after rounding the within-pass time",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "runTo pauses a clock that an end subscriber restarted, undoing the requested restart",
+   "where": "packages/clock/src/sync.ts:133 (runForward)",
+   "severity": "medium",
+   "scenario": "Start a 100 ms clock with opening rate 1. Have a subscriber call `restart()` once when the clock ends, then call `runTo(100, { step: 100 })`. The simulated sync publishes the end and the subscriber restarts at elapsed 0 with rate 1. The outer `runTo` then writes rate 0, erasing the restart's play state after listeners have already heard it.",
+   "size": "function",
+   "cause": "final pause written after end notifications",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
   }
  ],
  "lines": 1078,
@@ -1635,9 +2055,63 @@
    "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
    "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
    "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "a7afa4d94b22b062e0b691dc9c295c2d8f9a84ef",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D41",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "filed",
+   "after": 24,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "4820ac0ebbb303e35570055f1f1d470d9378d347",
+   "changed": false
   }
  ],
- "reviewAt": "a7afa4d94b22b062e0b691dc9c295c2d8f9a84ef",
+ "reviewAt": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
  "fixMoves": [
   {
    "run": 763,
@@ -1661,6 +2135,12 @@
    "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
    "to": "a7afa4d94b22b062e0b691dc9c295c2d8f9a84ef",
    "kept": 1
+  },
+  {
+   "after": 24,
+   "from": "4820ac0ebbb303e35570055f1f1d470d9378d347",
+   "to": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "kept": 0.932
   }
  ]
 }

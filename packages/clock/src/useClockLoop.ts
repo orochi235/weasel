@@ -1,5 +1,5 @@
-import { outsideViewport, useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
-import { useEffect, useRef } from 'react';
+import { outsideViewport, type VisibleRaf, useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ClockRegistry, ClockTarget } from './registry';
 import type { ClockHandle } from './types';
 
@@ -26,15 +26,13 @@ const isElement = (target: object | null): target is Element =>
 const unseen = (el: Element, seen: ReadonlyMap<Element, boolean>): boolean =>
   seen.get(el) === false || el.ownerDocument.hidden;
 
-/** Whether `entry`'s clock is out of sight: not the shared clock, every
- *  registration of it names an element, and none can be seen, in view in a
- *  document that is not hidden. A target not yet resolved or not an element
- *  counts as seen. */
+/** Whether the clock has no visible target. Shared, targetless, and unresolved registrations follow the opener. */
 function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
-  if (entry.shared || entry.targets.length === 0) return false;
+  const ownHidden = typeof document !== 'undefined' && document.hidden;
+  if (entry.shared || entry.targets.length === 0) return ownHidden;
   return entry.targets.every((target) => {
     const el = target();
-    return isElement(el) && unseen(el, seen);
+    return isElement(el) ? unseen(el, seen) : ownHidden;
   });
 }
 
@@ -44,7 +42,8 @@ function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean 
 function frameTarget(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>): Element | null {
   const own = typeof document === 'undefined' ? null : document;
   if (own === null || !own.hidden) return null;
-  for (const { targets } of entries) {
+  for (const { shared, targets } of entries) {
+    if (shared) continue;
     for (const target of targets) {
       const el = target();
       if (isElement(el) && el.ownerDocument !== own && !unseen(el, seen)) return el;
@@ -62,6 +61,10 @@ function surfaced(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>
   return entries.some(
     (entry) => !entry.handle.clock.inert && !entry.shared && entry.targets.length > 0 && !outOfSight(entry, seen),
   );
+}
+
+function waitsForTarget(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
+  return !entry.shared && !entry.handle.clock.inert && entry.targets.some((target) => isElement(target())) && outOfSight(entry, seen);
 }
 
 /** The intersection observers watching the targets: one per document, made from that document's own window, so a
@@ -176,25 +179,36 @@ export function useClockLoop(
   const observers = useRef<Observers | null>(null);
   const entries = useRef<readonly Entry[]>([]);
   const watch = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** The document whose window the last frame came from; undefined before the first. */
-  const source = useRef<Document | null | undefined>(undefined);
+  /** The clock the last frame came from; undefined before the first. */
+  const source = useRef<Document | VisibleRafOptions['requestFrame'] | null>(undefined);
 
-  const loop = useVisibleRaf(
+  const armWatch = useCallback(function arm(request: () => void): void {
+    if (watch.current !== null || !entries.current.some((entry) => waitsForTarget(entry, seen.current))) return;
+    watch.current = setTimeout(() => {
+      watch.current = null;
+      syncObserved(entries.current, observers.current, seen.current, named.current);
+      if (surfaced(entries.current, seen.current)) request();
+      else arm(request);
+    }, TARGET_WATCH_MS);
+  }, []);
+
+  const loop: VisibleRaf = useVisibleRaf(
     (timestamp, loop) => {
       syncObserved(entries.current, observers.current, seen.current, named.current);
       // Each window's timestamps count from its own time origin. Where the frames move to another window, this frame
       // may still be the old window's, so every clock is rebased and none synced to it: the next frame, on the new
       // window's clock, only records the time.
-      const from = options?.requestFrame ? null : (frameTarget(entries.current, seen.current)?.ownerDocument ?? null);
-      const moved = source.current !== undefined && from !== source.current;
+      const from = options?.requestFrame ?? frameTarget(entries.current, seen.current)?.ownerDocument ?? null;
+      const previous = source.current;
       source.current = from;
-      if (moved) {
+      if (previous !== undefined && from !== previous) {
         for (const { handle } of entries.current) handle.clock.rebase();
-        loop.request();
-        return;
+        if (typeof previous !== 'function' && typeof from !== 'function') {
+          loop.request();
+          return;
+        }
       }
       let live = false;
-      let skipped = false;
       let failed: { error: unknown } | null = null;
       const listed = entries.current;
       for (const was of listed) {
@@ -204,7 +218,6 @@ export function useClockLoop(
         const { clock } = entry.handle;
         if (outOfSight(entry, seen.current)) {
           clock.rebase();
-          if (!clock.inert) skipped = true;
           continue;
         }
         if (clock.inert) continue;
@@ -218,23 +231,13 @@ export function useClockLoop(
         if (!clock.inert) live = true;
       }
       if (live) loop.request();
-      // A target swapped or cleared while the loop sleeps is reported by nothing, so it is looked for.
-      else if (skipped && watch.current === null) {
-        const check = (): void => {
-          watch.current = null;
-          // Judged by the same refreshed reading a frame is: a target adopted into another window is watched there.
-          syncObserved(entries.current, observers.current, seen.current, named.current);
-          if (surfaced(entries.current, seen.current)) loop.request();
-          else if (entries.current.some((e) => !e.handle.clock.inert && outOfSight(e, seen.current)))
-            watch.current = setTimeout(check, TARGET_WATCH_MS);
-        };
-        watch.current = setTimeout(check, TARGET_WATCH_MS);
-      }
+      else armWatch(loop.request);
       if (failed) throw failed.error;
     },
     {
       ...options,
       target: () => frameTarget(entries.current, seen.current),
+      onSuspend: () => armWatch(loop.request),
       onResume: () => {
         for (const { handle } of entries.current) handle.clock.rebase();
       },
@@ -270,6 +273,10 @@ export function useClockLoop(
 
   useEffect(() => {
     let unwakes: (() => void)[] = [];
+    const request = (): void => {
+      loop.request();
+      if (!loop.isVisible()) armWatch(loop.request);
+    };
     const attach = (): void => {
       for (const off of unwakes) off();
       unwakes = [];
@@ -280,8 +287,8 @@ export function useClockLoop(
         const { clock } = handle;
         // A clock joining the loop, or back from under a registration that shadowed its id, owes no time from before.
         if (!before.has(handle)) clock.rebase();
-        unwakes.push(clock.onWake(() => loop.request()));
-        if (!clock.inert) loop.request();
+        unwakes.push(clock.onWake(request));
+        if (!clock.inert) request();
       }
     };
     attach();
@@ -291,5 +298,5 @@ export function useClockLoop(
       for (const unwake of unwakes) unwake();
       entries.current = [];
     };
-  }, [registry, loop]);
+  }, [registry, loop, armWatch]);
 }

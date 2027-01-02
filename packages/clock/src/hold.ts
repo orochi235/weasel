@@ -1,4 +1,5 @@
-import { passesOf, passPoint, recordedPlace } from './place';
+import { passesOf, passPoint, placeOf, recordedPlace, shiftOrigin } from './place';
+import { type LandingClock, seekLanding } from './seekLanding';
 import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
 
 /** The time `clock` shows within its pass: its origin plus how far it stands into
@@ -57,7 +58,7 @@ export function holdAt(handle: ClockHandle, shown: number | null): PlayheadHold 
 /** A recorded position `holdPosition` holds at. */
 export type HeldPosition = Pick<
   ClockPosition,
-  'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin' | 'pass' | 'shownOrigin'
+  'elapsed' | 'passEnd' | 'duration' | 'measured' | 'origin' | 'loop' | 'pass' | 'shownOrigin'
 >;
 
 /**
@@ -77,8 +78,9 @@ export function holdPosition(handle: ClockHandle, at: HeldPosition): PlayheadHol
       return [elapsed, line];
     },
     (clock) => {
-      const [target, , wanted] = elapsedOn(clock, at, source(clock));
-      return clock.elapsed === target && target === wanted ? null : wanted;
+      const recorded = source(clock);
+      const [target, , wanted] = elapsedOn(clock, at, recorded);
+      return clock.elapsed === target && reaches(clock, recorded, target, wanted) ? null : wanted;
     },
   );
 }
@@ -109,9 +111,13 @@ export function positionOn(spec: ClockSpec, at: ClockPosition): PlacedPosition {
   const { pass: _pass, passEnd: _passEnd, ...rest } = at;
   const counted = { ...rest, measured: Number.isFinite(run.duration) ? run.duration : null, shownOrigin: run.origin };
   const same = source.duration === run.duration;
-  if (spec.seekable === false) return { at: same ? at : counted, reached: at.elapsed <= span, moved: !same };
+  if (spec.seekable === false) {
+    const moved = !same || source.origin !== run.origin;
+    const placed = same ? { ...at, shownOrigin: run.origin } : counted;
+    return { at: moved ? placed : at, reached: at.elapsed <= span, moved };
+  }
   const [target, line, wanted] = elapsedOn(run, at, source);
-  const reached = target === wanted && target >= 0 && target <= span;
+  const reached = reaches(run, source, target, wanted);
   if (same && source.origin === run.origin) return { at, reached, moved: false };
   // An endless run has one pass, and a time past the run is in none of its passes.
   const inPass = Number.isFinite(source.duration) && Number.isFinite(run.duration) && target <= span;
@@ -159,7 +165,7 @@ function sourceOf(start: RunSpan, at: HeldPosition): (clock: RunSpan) => Source 
 
 /** `at` split into its pass and the time into it, counted in `duration`, on `clock`'s run (`recordedPlace`). */
 function split(at: HeldPosition, duration: number, origin: number, clock: RunSpan): Source {
-  return { duration, origin, ...recordedPlace(at, duration, passesOf(clock.loop)) };
+  return { duration, origin, ...recordedPlace(at, duration, passesOf(at.loop ?? clock.loop)) };
 }
 
 /** Where `source` stands on `clock`'s span: the same pass, and the same time shown in it, clamped to the pass; and
@@ -168,13 +174,19 @@ function elapsedOn(clock: RunSpan, at: HeldPosition, source: Source): [elapsed: 
   const line: Line = source.end ? 'end' : 'start';
   if (source.duration === clock.duration && source.origin === clock.origin) return [at.elapsed, line, at.elapsed];
   if (!Number.isFinite(source.duration) || !Number.isFinite(clock.duration)) {
-    const elapsed = at.elapsed + source.origin - clock.origin;
+    const elapsed = shiftOrigin(at.elapsed, source.origin, clock.origin);
     return [elapsed, line, elapsed];
   }
-  const shown = source.origin + source.into - clock.origin;
+  const shown = shiftOrigin(source.into, source.origin, clock.origin);
   const within = Math.min(Math.max(0, shown), clock.duration);
   const { elapsed, end } = passPoint(source.pass, within, clock.duration);
   return [elapsed, end ? 'end' : 'start', within === shown ? elapsed : source.pass * clock.duration + shown];
+}
+
+function reaches(run: RunSpan, source: Source, target: number, wanted: number): boolean {
+  const passes = passesOf(run.loop);
+  return target === wanted && target >= 0 && target <= run.duration * passes &&
+    (!Number.isFinite(source.duration) || !Number.isFinite(run.duration) || source.pass < Math.ceil(passes));
 }
 
 type Line = 'start' | 'end';
@@ -186,13 +198,14 @@ function holdWhere(
 ): PlayheadHold {
   const { clock } = handle;
   let released = false;
-  let busy = false;
+  let placed = false;
   let unsub: (() => void) | null = null;
   let duration = clock.duration;
   let origin = clock.origin;
   let loop = clock.loop;
   let set = clock.elapsed;
   let pass = clock.pass;
+  let phase = clock.phase;
 
   const release = (): void => {
     released = true;
@@ -200,31 +213,42 @@ function holdWhere(
     unsub = null;
   };
 
+  const saveLanding = (): void => {
+    set = clock.elapsed;
+    pass = clock.pass;
+    phase = clock.phase;
+  };
+
   const place = (): void => {
-    busy = true;
-    try {
-      clock.seek(...where(clock));
-    } finally {
-      busy = false;
-    }
+    const [elapsed, line] = where(clock);
     duration = clock.duration;
     origin = clock.origin;
     loop = clock.loop;
-    set = clock.elapsed;
-    pass = clock.pass;
+    placed = true;
+    const internal = clock as Partial<LandingClock>;
+    if (internal[seekLanding]) internal[seekLanding](elapsed, line, saveLanding);
+    else {
+      const passes = passesOf(loop);
+      set = Math.min(Math.max(clock.horizon, elapsed), duration * passes);
+      ({ pass, phase } = placeOf(set, duration, passes, line === 'end'));
+      clock.seek(elapsed, line);
+    }
+    check();
   };
 
-  if (!clock.seekable) {
-    released = true;
-  } else {
+  function check(): void {
+    if (released) return;
+    if (clock.rate !== 0 || clock.ramping) release();
+    else if (clock.duration !== duration || clock.origin !== origin || clock.loop !== loop) place();
+    else if (clock.elapsed !== set || clock.pass !== pass || clock.phase !== phase) release();
+  }
+
+  if (!clock.seekable) released = true;
+  else {
+    unsub = clock.subscribe(check);
     clock.rate = 0;
-    place();
-    unsub = clock.subscribe(() => {
-      if (busy || released) return;
-      if (clock.rate !== 0 || clock.ramping) release();
-      else if (clock.duration !== duration || clock.origin !== origin || clock.loop !== loop) place();
-      else if (clock.elapsed !== set || clock.pass !== pass) release();
-    });
+    check();
+    if (!released && !placed) place();
   }
 
   return {

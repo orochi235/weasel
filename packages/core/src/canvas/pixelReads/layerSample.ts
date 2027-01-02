@@ -7,7 +7,8 @@
 import { mat3, viewToMat3, type GlMat3 } from '@weasel-js/geom';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { cullDrawCommands, type DrawCommand } from '@weasel-js/renderer';
-import { drawOneLayer, type LayerDims, type RenderLayer } from 'core/layers/render';
+import { drawLayers, drawOneLayer, type LayerDims, type LayerGroup, type RenderLayer } from 'core/layers/render';
+import { layerNameClaims } from 'core/layers/layerGroup';
 import type { View } from 'core/viewport/view';
 import type { RasterWindow } from '../headless/renderSceneToPixelsTypes';
 import { createRasterSession, type RasterSession, type RasterSessionOptions } from '../headless/renderSceneToPixels';
@@ -21,6 +22,7 @@ export interface LayerSampleArgs {
   layers: readonly RenderLayer<unknown>[];
   /** What the canvas hands its layers as `data`. */
   data?: unknown;
+  layerGroups?: readonly LayerGroup[] | undefined;
   /** The view the canvas draws them through. */
   view: View;
   /** The canvas's CSS size and its device pixels to the CSS pixel. */
@@ -49,8 +51,15 @@ export interface LayerSamplePlan {
  * number.
  */
 export function planLayerSample(args: LayerSampleArgs): LayerSamplePlan | null {
-  const { layers, data, view, dims } = args;
-  return planCommandSample(() => layers.flatMap((layer) => drawOneLayer(layer, data, view, dims)), args);
+  const { layers, data, view, dims, layerGroups } = args;
+  return planCommandSample(() => {
+    if (!layerGroups?.length) return layers.flatMap((layer) => drawOneLayer(layer, data, view, dims));
+    const groups = layerGroups.flatMap((group) => {
+      const members = group.layers.filter((name) => layers.some((layer) => layerNameClaims(name, layer.id)));
+      return members.length ? [{ ...group, layers: members }] : [];
+    });
+    return drawLayers([...layers], data, {}, undefined, view, dims, undefined, undefined, groups, undefined, false);
+  }, args);
 }
 
 /** {@link planLayerSample} of a frame's commands, in canvas CSS px. `build` is not called for a point off the canvas.

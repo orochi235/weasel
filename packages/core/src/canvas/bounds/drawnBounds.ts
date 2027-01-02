@@ -57,7 +57,7 @@ export interface DrawnBoundsOptions {
   /** A member's world pose, for boxing a container around its members.
    *  Default: its pose as stored, which is world unless containers compose. */
   worldPoseOf?: (id: NodeId) => unknown;
-  /** `false` answers the pose box alone. Default `true`. */
+  /** `false` answers the pose or computed path box without ink. Default `true`. */
   includeStroke?: boolean;
   /** View scale, which a screen-pixel stroke width is resolved at. Default 1. */
   scale?: number | Scale2;
@@ -67,7 +67,7 @@ export interface DrawnBoundsOptions {
  * The box of `id` drawn at `pose`, stroke included, in the frame the pose is
  * drawn in: a turned node's box comes back turned with it. A node with no
  * stroke, a painter that declares no {@link NodeShapeEntry.drawnBounds}, or
- * `includeStroke: false` answers `framedBounds` unchanged. A group's box
+ * `includeStroke: false` answers the framed pose or computed path without ink. A group's box
  * reaches as far as its members' boxes and its own border do; a mark's, as far as its own ink and its
  * children's do. A node showing a derived path is
  * boxed around that path, and its placeholder pose plays no part.

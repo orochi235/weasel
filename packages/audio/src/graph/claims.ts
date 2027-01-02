@@ -1,36 +1,48 @@
+import { endpointOwners } from '../endpointClaims';
 import { cannotAttach, defInUse } from './errors';
 import type { GraphNodeDef } from './types';
 
-/** Every def a graph holds, live or fading out, in any graph on any context. A def is wired into one node of one
- *  graph, and two graphs sharing one would each start, stop and dispose the other's nodes. */
-const claimed = new WeakSet<GraphNodeDef>();
+interface Endpoints {
+  readonly output: AudioNode;
+  readonly inputs: ReadonlyMap<string, AudioNode>;
+}
 
-/** Whether some graph holds `def` now. */
+export const endpointsOf = (def: GraphNodeDef): Endpoints => ({
+  output: def.output,
+  inputs: new Map(Object.entries(def.inputs)),
+});
+
+const claimed = new WeakMap<GraphNodeDef, Endpoints>();
+
 export const held = (def: GraphNodeDef): boolean => claimed.has(def);
 
-/** Throw the def-in-use error for `id` if some graph holds `def`. */
-export function checkFree(id: string, def: GraphNodeDef): void {
-  if (claimed.has(def)) throw defInUse(id);
+/** Every endpoint once, including a node serving as both input and output. */
+export function endpointNodes(endpoints: Endpoints): Set<AudioNode> {
+  return new Set([endpoints.output, ...endpoints.inputs.values()]);
 }
 
-/** Record `def` as held: called once it is wired in, so a def that failed to attach is never claimed. */
-export function claim(def: GraphNodeDef): void {
-  claimed.add(def);
+export function claim(def: GraphNodeDef, endpoints: Endpoints): void {
+  claimed.set(def, endpoints);
+  for (const node of endpointNodes(endpoints)) endpointOwners.set(node, def);
 }
 
-/** Free `def` once it is released, whether or not its stop or dispose threw. */
 export function unclaim(def: GraphNodeDef): void {
+  const endpoints = claimed.get(def);
+  if (!endpoints) return;
+  for (const node of endpointNodes(endpoints)) endpointOwners.delete(node);
   claimed.delete(def);
 }
 
-/** Throw a structural error for `id` if `def` cannot be wired into a graph on `ctx`: its output and every input must
- *  belong to `ctx`, its output must have an output, and each input node must take one. */
-export function checkAttach(ctx: BaseAudioContext, id: string, def: GraphNodeDef): void {
-  const out = def.output;
-  if (out.context !== ctx) throw cannotAttach(id, 'its output belongs to another context');
-  if (!(out.numberOfOutputs > 0)) throw cannotAttach(id, 'its output node has no output');
-  for (const port of Object.keys(def.inputs)) {
-    const node = def.inputs[port];
+export const nodeInUse = (id: string): Error => cannotAttach(id, 'an input or output node is already in use');
+
+export function checkFree(id: string, def: GraphNodeDef): void {
+  if (held(def)) throw defInUse(id);
+}
+
+export function checkAttach(ctx: BaseAudioContext, id: string, { output, inputs }: Endpoints): void {
+  if (output.context !== ctx) throw cannotAttach(id, 'its output belongs to another context');
+  if (!(output.numberOfOutputs > 0)) throw cannotAttach(id, 'its output node has no output');
+  for (const [port, node] of inputs) {
     if (node.context !== ctx) throw cannotAttach(id, `its input "${port}" belongs to another context`);
     if (!(node.numberOfInputs > 0)) throw cannotAttach(id, `its input "${port}" takes no input`);
   }

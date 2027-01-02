@@ -1,4 +1,3 @@
-import { aliased } from './collect.ts';
 import { Kind, type TdComment, type TdIndex, type TdPart, type TdReflection, type TdType, type TypedocHref } from './json.ts';
 
 /** A type as TypeScript would print it. */
@@ -168,13 +167,13 @@ function indexSignatureText(signature: TdReflection): string {
  * A signature's `new`, type parameters and parameters, then `arrow` and its return type. A constructor type's
  * `abstract` is on its signature, or on the type literal holding it.
  */
-function signatureParts(signature: TdReflection, arrow: string, abstract = false, index?: TdIndex): string {
+function signatureParts(signature: TdReflection, arrow: string, abstract = false): string {
   const construct = signature.kind === Kind.ConstructorSignature ? `${abstract || signature.flags?.isAbstract ? 'abstract ' : ''}new ` : '';
   const generics = signature.typeParameters?.length ? `<${signature.typeParameters.map(typeParameterText).join(', ')}>` : '';
   const parameters = signature.parameters ?? [];
   // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it; then it
   // takes undefined instead.
-  const required = parameters.reduce((last, p, i) => (isRequired(p, index) ? i : last), -1);
+  const required = parameters.reduce((last, p, i) => (isRequired(p) ? i : last), -1);
   const params = parameters.map((p, i) => {
     const defaulted = p.defaultValue !== undefined && !p.flags?.isOptional;
     const optional = p.flags?.isOptional || (defaulted && i > required);
@@ -185,9 +184,9 @@ function signatureParts(signature: TdReflection, arrow: string, abstract = false
 }
 
 /** Whether a call must pass `parameter` something: a rest parameter only where its type is a tuple starting with a required element. */
-function isRequired(parameter: TdReflection, index: TdIndex | undefined): boolean {
+function isRequired(parameter: TdReflection): boolean {
   if (!parameter.flags?.isRest) return !parameter.flags?.isOptional && parameter.defaultValue === undefined;
-  const type = index ? aliased(index, parameter.type) : parameter.type;
+  const type = parameter.type;
   const tuple = type?.type === 'typeOperator' ? (type.target as TdType | undefined) : type;
   const first = tuple?.type === 'tuple' ? tuple.elements?.[0] : undefined;
   return first !== undefined && !first.isOptional && ![first.type, first.element?.type].some((kind) => kind === 'optional' || kind === 'rest');
@@ -200,9 +199,6 @@ function withUndefined(type: TdType | undefined): string {
   if (!type || members.some(takesUndefined)) return typeText(type);
   return `${grouped(type, ['function', 'conditional', INFER_EXTENDS])} | undefined`;
 }
-
-/** A call or construct signature, arrow style. `index` finds the tuple a rest parameter's type alias names. */
-export const signatureText = (signature: TdReflection, index?: TdIndex): string => signatureParts(signature, ' => ', false, index);
 
 const typeParameterText = (t: TdReflection): string => {
   const modifiers = `${t.flags?.isConst ? 'const ' : ''}${t.varianceModifier ? `${t.varianceModifier} ` : ''}`;

@@ -22,7 +22,7 @@ function story(): HTMLElement {
   return document.querySelector('.fg-pc-root') as HTMLElement;
 }
 
-const q = (root: Element, selector: string) => root.querySelector(selector) as HTMLElement;
+const q = (root: ParentNode, selector: string) => root.querySelector(selector) as HTMLElement;
 
 /** The center of `el`'s own text as drawn. */
 function textCenter(el: Element) {
@@ -172,4 +172,54 @@ it('decides text occlusion before applying a group fade', () => {
   expect(contrastAt('live', { within: root, point })).toEqual({ unavailable: 'No text under the aim' });
   cover.style.opacity = '0.5';
   expect(contrastAt('live', { within: root, point })).toHaveProperty('ratio');
+});
+
+describe('generated boxes in the paint stack', () => {
+  const fixture = (rules = '', shadow = false) => {
+    const root = document.createElement('div');
+    root.style.cssText = 'position:relative; width:300px; height:200px; background:white; color:black';
+    document.body.append(root);
+    const tree = shadow ? root.attachShadow({ mode: 'open' }) : root;
+    tree.innerHTML = `<style>
+      .card { position:relative; width:100px; height:80px; background:white }
+      .card::after { content:""; position:absolute; inset:0 -30px 0 50px; background:red; ${rules} }
+      .label { position:absolute; z-index:1; left:60px; top:20px; font-size:24px }
+      </style><div class="card"><span class="label">Hi</span></div>`;
+    return { root, tree, card: q(tree, '.card'), label: q(tree, '.label') };
+  };
+
+  it('distinguishes a generated patch from its own card and finds it beyond the card', () => {
+    const { root, card } = fixture();
+    expect(document.elementsFromPoint(inBox(card, 110, 10).x, inBox(card, 110, 10).y)).toContain(card);
+    expect(colorAt(inBox(card, 70, 10), root)).toEqual({ element: card, undetermined: true });
+    expect(colorAt(inBox(card, 110, 10), root)).toEqual({ element: card, undetermined: true });
+    expect(colorAt(inBox(card, 20, 10), root)).toMatchObject({ element: card, value: 'rgb(255, 255, 255)' });
+  });
+
+  it('composites a translucent generated box behind a positioned child for Contrast', () => {
+    const { root, label } = fixture('opacity:0.5;');
+    const got = contrastAt('live', { within: root, point: textCenter(label) });
+    expect('ratio' in got && got.ratio).toBeCloseTo(8.62, 1);
+  });
+
+  it('leaves generated text undetermined', () => {
+    const { root, card } = fixture('content:"Generated";');
+    expect(colorAt(inBox(card, 60, 10), root)).toEqual({ element: card, undetermined: true });
+  });
+
+  it('includes pointer-transparent generated boxes in open shadow roots and restores the probe state', () => {
+    const { root, tree, card } = fixture('pointer-events:none;', true);
+    const shadow = tree as ShadowRoot;
+    const sheet = new CSSStyleSheet();
+    shadow.adoptedStyleSheets = [sheet];
+    card.setAttribute('style', 'color: black');
+    root.setAttribute('data-fg-color-probe', 'held');
+    const before = [...document.adoptedStyleSheets];
+    expect(colorAt(inBox(card, 110, 10), root)).toEqual({ element: card, undetermined: true });
+    expect(card.getAttribute('style')).toBe('color: black');
+    expect(card.hasAttribute('data-fg-color-part')).toBe(false);
+    expect(root.getAttribute('data-fg-color-probe')).toBe('held');
+    expect(shadow.adoptedStyleSheets).toEqual([sheet]);
+    expect(document.adoptedStyleSheets).toEqual(before);
+  });
 });

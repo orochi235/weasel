@@ -1,6 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { Disabled, ReadOnly } from '@weasel-js/ui/components/Disabled';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
+import { AUTO } from '../config/auto';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
 import { ControlPanel } from './ControlPanel';
@@ -185,5 +187,89 @@ describe('a .dialog row whose enableIf is false', () => {
     );
     open('Note');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('dialog draft access', () => {
+  it.each([
+    ['disabled', Disabled],
+    ['read-only', ReadOnly],
+  ] as const)('blocks a saved setter and Done while the panel is %s', (_, Scope) => {
+    const write = vi.fn();
+    let later: (value: unknown) => void = () => {};
+    const schema = resolveConfigSchema(
+      f.schema({
+        note: f.string('initial').dialog(({ value, setValue }) => {
+          later = setValue;
+          return <output>{String(value)}</output>;
+        }),
+        tags: f.list(['initial']),
+      }),
+    );
+    const panel = (held: boolean) => (
+      <Scope when={held}>
+        <ControlPanel
+          {...{ schema }}
+          config={{ note: 'initial', tags: ['initial'] }}
+          setConfig={write}
+        />
+      </Scope>
+    );
+    const { rerender } = renderWithIcons(panel(false));
+    open('Note');
+    act(() => later('draft'));
+    const savedSetter = later;
+    rerender(panel(true));
+    act(() => savedSetter('blocked'));
+    expect(within(screen.getByRole('dialog')).getByText('draft')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(write).not.toHaveBeenCalled();
+    const cancel = screen.queryByRole('button', { name: 'Cancel' });
+    if (cancel) fireEvent.click(cancel);
+    rerender(panel(false));
+    open('Tags');
+    fireEvent.change(screen.getByDisplayValue('initial'), { target: { value: 'draft tag' } });
+    rerender(panel(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('writes the final draft outcome with owner-tracked Auto %s', (owner) => {
+    const leaf = f
+      .number(12)
+      .auto(() => 18)
+      .initial(AUTO)
+      .dialog(({ setAuto, setValue }) => (
+        <>
+          <button type="button" onClick={() => setValue(24)}>
+            Set to 24
+          </button>
+          <button type="button" onClick={() => setAuto(false)}>
+            Choose pinned
+          </button>
+          <button type="button" onClick={() => setAuto(true)}>
+            Choose Auto
+          </button>
+        </>
+      ));
+    const write = vi.fn();
+    renderWithIcons(
+      <ControlPanel
+        schema={resolveConfigSchema(f.schema({ gap: leaf }))}
+        config={{ gap: 12 }}
+        auto={owner ? new Set(['gap']) : undefined}
+        setConfig={write}
+      />,
+    );
+    open('Gap');
+    fireEvent.click(screen.getByRole('button', { name: 'Set to 24' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Auto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(write).not.toHaveBeenCalled();
+    open('Gap');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose pinned' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set to 24' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(write.mock.calls).toEqual([['gap', 24]]);
   });
 });

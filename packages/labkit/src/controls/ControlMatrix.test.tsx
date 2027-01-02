@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
+import { I18nProvider } from '@weasel-js/ui/field-locale';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
-import { f } from '../config/builder';
+import { EnumNode, f } from '../config/builder';
+import { withConfigValueAt } from '../config/path';
 import { resolveConfigSchema } from '../config/resolve';
 import { ControlMatrix, type ControlMatrixColumn } from './ControlMatrix';
 
@@ -126,6 +131,47 @@ describe('<ControlMatrix>', () => {
     expect(setConfig).toHaveBeenCalledWith('looks.window.background', false);
   });
 
+  it('keeps focus on a switch that pins its inherited value', async () => {
+    const write = vi.fn();
+    function Owner() {
+      const [auto, setAuto] = useState<ReadonlySet<string>>(new Set(['looks.window.background']));
+      return (
+        <ControlMatrix
+          {...{ schema, config, rows, columns, auto }}
+          setConfig={(path, value) => {
+            write(path, value);
+            setAuto(new Set());
+          }}
+        />
+      );
+    }
+    render(<Owner />);
+    const control = screen.getByRole('switch', { name: /^Window Background/ });
+    control.focus();
+    await userEvent.keyboard(' ');
+    expect(write).toHaveBeenCalledWith('looks.window.background', false);
+    expect(screen.getByRole('switch', { name: 'Window Background' })).toBe(control);
+    expect(control).toHaveFocus();
+  });
+
+  it('formats a number summary using the editor locale', () => {
+    const fractional = withConfigValueAt(config, 'looks.window.glow', 0.5);
+    render(
+      <I18nProvider locale="de-DE">
+        <ControlMatrix {...{ schema, rows, columns }} config={fractional} setConfig={vi.fn()} />
+      </I18nProvider>,
+    );
+    expect(cell('Window Glow')).toHaveTextContent('0,5');
+  });
+
+  it('shows a saved CSS color in its inline picker', () => {
+    setup({
+      auto: new Set(),
+      config: withConfigValueAt(config, 'looks.window.fill', 'rgb(255, 0, 0)'),
+    });
+    expect(cell('Window Fill')).toHaveValue('#ff0000');
+  });
+
   it('opens a color picker in place, which pins it', () => {
     const { setConfig } = setup();
     const swatch = cell('Window Fill') as HTMLInputElement;
@@ -189,6 +235,76 @@ describe('<ControlMatrix>', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it.each(['{Enter}', ' '])(
+    'leaves arrow navigation open until %s activates the selected radio',
+    async (key) => {
+      const options = resolveConfigSchema(
+        f.schema({
+          looks: f.group({
+            window: f.group({
+              shading: f.enum('flat', ['flat', 'soft', 'glossy']).label('Shading'),
+            }),
+          }),
+        }),
+      );
+      const writes = vi.fn();
+      function Owner() {
+        const [value, setValue] = useState(config);
+        return (
+          <ControlMatrix
+            schema={options}
+            config={value}
+            columns={[columns[1]]}
+            rows={[{ key: 'shading' }]}
+            setConfig={(path, next) => {
+              writes(path, next);
+              setValue((before) => withConfigValueAt(before, path, next));
+            }}
+          />
+        );
+      }
+      render(<Owner />);
+      await userEvent.click(cell('Window Shading'));
+      screen.getByRole('radio', { name: 'flat' }).focus();
+      await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+      expect(writes.mock.calls).toEqual([
+        ['looks.window.shading', 'soft'],
+        ['looks.window.shading', 'glossy'],
+      ]);
+      expect(screen.getByRole('radio', { name: 'glossy' })).toHaveFocus();
+      await userEvent.keyboard(key);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(writes).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('closes after clearing an enum with Unset', () => {
+    const clearable = resolveConfigSchema(
+      f.schema({
+        looks: f.group({
+          window: f.group({
+            shading: new EnumNode('flat', {
+              clearable: true,
+              options: [
+                { value: 'flat', label: 'flat' },
+                { value: 'soft', label: 'soft' },
+              ],
+            }).label('Shading'),
+          }),
+        }),
+      }),
+    );
+    const { setConfig } = setup({
+      schema: clearable,
+      columns: [columns[1]],
+      rows: [{ key: 'shading' }],
+    });
+    fireEvent.click(cell('Window Shading'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Unset' }));
+    expect(setConfig).toHaveBeenCalledWith('looks.window.shading', undefined);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('draws an enum cell asking for segments as segments in its popover', () => {
     const segmented = resolveConfigSchema(
       f.schema({
@@ -213,6 +329,7 @@ describe('<ControlMatrix>', () => {
     expect(dialog.querySelector('input[type="radio"]')).toBeNull();
     fireEvent.click(within(dialog).getByRole('radio', { name: 'right' }));
     expect(setConfig).toHaveBeenCalledWith('looks.window.side', 'right');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('unpins from the popover with Inherit, disabled while already inherited', () => {
@@ -338,6 +455,26 @@ describe('<ControlMatrix>', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Window' }));
     expect(onColumnClick).toHaveBeenCalledWith(columns[1]);
   });
+
+  it.each([undefined, 'Editing is paused'])(
+    'holds column header callbacks under Disabled (%s)',
+    (reason) => {
+      const onColumnClick = vi.fn();
+      render(
+        <Disabled reason={reason}>
+          <ControlMatrix
+            {...{ schema, columns, rows, config, onColumnClick }}
+            setConfig={vi.fn()}
+          />
+        </Disabled>,
+      );
+      const header = screen.getByRole('button', { name: 'Window' });
+      if (reason) expect(header).toHaveAttribute('aria-disabled', 'true');
+      else expect(header).toBeDisabled();
+      fireEvent.click(header);
+      expect(onColumnClick).not.toHaveBeenCalled();
+    },
+  );
 
   it('draws plain headers without onColumnClick', () => {
     setup();

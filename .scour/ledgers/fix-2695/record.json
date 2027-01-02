@@ -1,0 +1,487 @@
+{
+ "run": 2695,
+ "areas": [
+  {
+   "area": "forge.vite.stories",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/specReader.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/specReader.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/specReader.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/topLevel.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/specReader.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/specReader.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/specReader.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/topLevel.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/storyGlob.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/storyIndex.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/storyIndex.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/storyIndex.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/tsProjects.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/propTypes.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/tsProjects.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/storySpec.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/storySpec.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/moduleInfo.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/trace.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/index.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/typedoc/index.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/titleReport.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typeDefs.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/apiRef.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "not a defect",
+       "line": "[D61] Assigned native meta tags and isolation (scour) | not a defect (no longer applies). The current index reads both assignments from the exported meta.",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "not a defect",
+       "line": "[D67] Enumerable CSF function annotations from `defineProperty` (scour) | not a defect (no longer applies). The current index reads the literal descriptor’s story name.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] Earlier writes to an `Object.assign` target (scour) | not a defect (no longer applies). The current index preserves the target’s isolation when it applies the sources.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Story properties captured by a spread (scour) | not a defect (no longer applies). The current index includes the write before the spread and excludes the write after it.",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Repeated `var` initializers change an earlier alias (scour) | fixed f11a8583b7, 57179e4e35",
+       "sha": "f11a8583b7"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] A known conditional branch loses isolation (scour) | fixed f4e74f7491",
+       "sha": "f4e74f7491"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] An unreachable fallback erases the story name (scour) | fixed f4e74f7491",
+       "sha": "f4e74f7491"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] An unreadable factory return bypasses isolation agreement (scour) | fixed 76a9f9c990, 0328777319",
+       "sha": "76a9f9c990"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Destructuring defaults hide story metadata (scour) | fixed 46177b2669",
+       "sha": "46177b2669"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A class base default loses its earlier type argument (scour) | fixed f8635bca52",
+       "sha": "f8635bca52"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Generic TypeDoc aliases lose argument bindings (scour) | fixed 431603c505, 12c82ca829",
+       "sha": "431603c505"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] TypeDoc reads handle members from the payload (scour) | fixed f8635bca52",
+       "sha": "f8635bca52"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] An indexed mapped type reads the outer map’s docs (scour) | fixed f8635bca52",
+       "sha": "f8635bca52"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A union alias loses common `keyof` keys (scour) | fixed 48bfb7bbd9",
+       "sha": "48bfb7bbd9"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] An intersection alias loses `keyof` keys (scour) | fixed 48bfb7bbd9",
+       "sha": "48bfb7bbd9"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Escaped glob directories resolve to the wrong path (scour) | fixed 90b95c0f8b, 564b138c34",
+       "sha": "90b95c0f8b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] A pending batch reuses an outdated helper (scour) | fixed a3948df750. Pending batches retain distinct watcher paths and event kinds until retry or completion.",
+       "sha": "a3948df750"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A helper edit is lost during first resolution (scour) | fixed a3948df750. Each pending batch checks the recorded events against the dependencies it resolved.",
+       "sha": "a3948df750"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Restart changes the winner of a duplicate URL (scour) | fixed e01c1af591. Each story add sorts the indexed file paths once.",
+       "sha": "e01c1af591"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Nested TypeScript project references are skipped (scour) | fixed 086fc46aec",
+       "sha": "086fc46aec"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] New ambient declarations stay out of the prop reader (scour) | fixed 411b95028f. File-set changes trigger one membership scan on the next read, and the server watches external include directories.",
+       "sha": "411b95028f"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A restored file stays in the fallback project (scour) | fixed 411b95028f. The same membership scan refreshes cached misses.",
+       "sha": "411b95028f"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Frozen CSF parameters lose their isolation reason (scour) | fixed 3c3c6671a3, 3502744170",
+       "sha": "3c3c6671a3"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A Map override leaves inherited CSF isolation in place (scour) | fixed 3c3c6671a3, 3502744170",
+       "sha": "3c3c6671a3"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] A default namespace-member export hides a wrapper (scour) | fixed 32c2f53373",
+       "sha": "32c2f53373"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] A namespace re-export hides a wrapper (scour) | fixed 32c2f53373",
+       "sha": "32c2f53373"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A longer foreign TypeDoc suffix wins over the matching package (scour) | fixed 20d63bf373",
+       "sha": "20d63bf373"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] TypeDoc replaces instantiated ref overloads (scour) | fixed 44114df686, ca0ee8780e. The live reader owns overload text and type links, as recorded in `docs/unruled.md`.",
+       "sha": "44114df686"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Retitling can leave a duplicate story ID (scour) | fixed 10bb88bf02",
+       "sha": "10bb88bf02"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] A qualified enum member lacks its enum definition link (scour) | fixed 03861aa4a3, 915348625c",
+       "sha": "03861aa4a3"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Later ref overloads lack type definition links (scour) | fixed ce0eddbd85",
+       "sha": "ce0eddbd85"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2695-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 74,
+       "total": 74
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.4240859781249995,
+     "minutes": 31.49432083333333
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.loupe.lenses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/paintedColor.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Generated paint is attributed to the originating box (scour) | fixed be2a5114e5. Each color probe reads pseudo-element styles for hit elements and repeats hit testing for generated boxes. Contrast composites solid generated paint, and Token reports it as undetermined, as recorded in `docs/unruled.md`.",
+       "sha": "be2a5114e5"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2695-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 74,
+       "total": 74
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.07819632187499999,
+     "minutes": 1.0159458333333333
+    }
+   ]
+  }
+ ],
+ "commit": "ddbb5e4c56bde8349458dfa8ee3692284548c748",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T23:50:21.428Z"
+}

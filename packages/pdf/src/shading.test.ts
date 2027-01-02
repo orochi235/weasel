@@ -275,6 +275,27 @@ describe('paintShading', () => {
     expect((await render(group('world'), view)).content).toContain('W\nn\n1.5 0 0 1.5 -5 -10 cm\n/Sh1 sh');
   });
 
+  it.each([
+    { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 } },
+    { kind: 'radial-gradient', center: { x: 5, y: 5 }, radius: 8 },
+  ] as const)('keeps a local $kind in the enclosing frame', async (paint) => {
+    const parent = Float64Array.from([2, 0, 0, 0, 2, 0, 15, 20, 1]);
+    const placement = Float64Array.from([2, 0, 0, 0, 4, 0, 10, 20, 1]);
+    const { content, skipped } = await render([{
+      kind: 'group',
+      transform: parent,
+      children: [{
+        kind: 'group',
+        transform: placement,
+        keepPaintFrame: true,
+        children: [filled({ ...paint, units: 'local' as const, stops: redBlue })],
+      }],
+    }]);
+    expect(skipped).toEqual([]);
+    expect(content).toContain('2 0 0 4 10 20 cm');
+    expect(content).toContain('W\nn\n0.5 0 0 0.25 -5 -5 cm\n/Sh1 sh');
+  });
+
   /** The type 2 functions of an RGB shading in order, with the bounds between them. */
   const ramp = (s: string) => {
     const color = /<<\/ShadingType[^\n]*\/DeviceRGB[^\n]*/.exec(s)![0];

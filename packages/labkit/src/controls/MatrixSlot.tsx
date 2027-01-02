@@ -5,6 +5,7 @@ import type { MatrixTarget } from './matrixTarget';
 /** One crossing of a `ControlMatrix`: a dash where the column has no such setting, nothing where a `showIf`
  *  hides it, and otherwise the cell. */
 export function MatrixSlot({
+  locale,
   cell,
   shown,
   value,
@@ -20,6 +21,7 @@ export function MatrixSlot({
   setConfig,
   onOpen,
 }: {
+  locale: string;
   cell: MatrixTarget | undefined;
   shown: boolean;
   value: unknown;
@@ -52,6 +54,7 @@ export function MatrixSlot({
   return (
     <td className={inherited ? 'lk-control-matrix__cell is-inherited' : 'lk-control-matrix__cell'}>
       <MatrixCell
+        locale={locale}
         path={cell.at}
         leaf={cell.leaf}
         value={value}

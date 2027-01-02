@@ -50,6 +50,15 @@ describe('planLayerSample', () => {
     expect(plan.commands.flatMap((c) => (c.kind === 'group' ? c.children : [c]))).toEqual([near]);
   });
 
+  it('composites sampled group members without drawing the rest of the group', () => {
+    const plan = planLayerSample({
+      layers: [{ ...screenLayer([rect(9, 19, 4, 4)]), id: 'scene:marks' }],
+      layerGroups: [{ id: 'opacity', alpha: 0.5, layers: ['scene', 'chrome'] }],
+      ...at(10, 20),
+    });
+    expect(plan?.commands).toEqual([expect.objectContaining({ kind: 'group', alpha: 0.5 })]);
+  });
+
   it('uses the rounded backing-store density along each axis', () => {
     const plan = planLayerSample({
       layers: [screenLayer([])],

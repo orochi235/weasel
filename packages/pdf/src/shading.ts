@@ -58,7 +58,11 @@ export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState
 
 /** Paint space to the current frame, resolving `units` as the renderer's `gradientSpaceInverse` does. */
 export function paintToFrame(ctx: PageCtx, paint: { units?: CommandPaintUnits }, state: DrawState): GlMat3 | null {
-  if (paint.units === 'local') return mat3.identity();
+  if (paint.units === 'local') {
+    if (!state.paintFrame) return mat3.identity();
+    const inverse = mat3.invert(state.frame);
+    return inverse && mat3.multiply(inverse, state.paintFrame);
+  }
   const fromPage = mat3.invert(state.transform);
   if (!fromPage) return null;
   return paint.units === 'world' && ctx.view ? mat3.multiply(fromPage, ctx.view) : fromPage;

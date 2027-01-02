@@ -179,6 +179,7 @@ export function drawGroupWithEffects(
   const groupId = cmd.pickId ?? ctx.state.pickId;
   const composited = ctx.state.pushIsolated({
     transform: cmd.transform,
+    keepPaintFrame: cmd.keepPaintFrame,
     alpha: cmd.alpha,
     colorMatrix: cmd.colorMatrix,
     pickId: cmd.pickId,

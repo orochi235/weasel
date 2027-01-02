@@ -15,30 +15,26 @@ import {
   PrefWords,
   prefDrawsActionRow,
   prefDrawsNoControl,
-  withRowControl,
 } from '@weasel-js/ui/components/Prefs';
 import {
-  PropertyControl,
-  type PropertyControlProps,
-  PropertyField,
   PropertyRow,
   type PropertyRowLayout,
   PropertySpan,
   RowScope,
-  type RowScopeProps,
 } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
-import { drawsOwn, entryAt } from '../config/drawsOwn';
+import { drawsOwn, entryAt, schemaEditorAt } from '../config/drawsOwn';
 import { configValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { aliasTargetsOf, isRowActive } from '../config/visible';
 import { CompoundRow } from './CompoundRow';
 import { CurveRow } from './CurveRow';
-import { type ControlPack, spansGrid } from './controlPack';
+import type { ControlPack } from './controlPack';
+import { FieldRow, spanned } from './FieldRow';
 import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
-import { inDialog, summarizeLeaf } from './inDialog';
+import { inDialog } from './inDialog';
 import { type LabConfigInput, labReader, labRowContext } from './labSource';
 import { useRowAuto } from './rowAuto';
 import { UnwiredRow } from './rows';
@@ -93,7 +89,16 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   const targets = aliasTargetsOf(resolved, props.shown, over);
   const target = targets.shown(alias);
   if (target) {
-    const row = <TargetRow {...props} {...target} over={over} inside={over && targets} />;
+    const external = over !== undefined && over !== resolved.group;
+    const row = (
+      <TargetRow
+        key={`${external ? 'over' : 'local'}:${target.path}`}
+        {...props}
+        {...target}
+        over={over}
+        inside={over && targets}
+      />
+    );
     // A `field` leaf there names a setting of the schema it lives in, not of the panel's.
     return over ? <FieldChoicesFrom schema={over}>{row}</FieldChoicesFrom> : row;
   }
@@ -120,7 +125,13 @@ function TargetRow<TC extends Record<string, unknown>>(
   props: ControlRowProps<TC> & { inside?: PrefAliasTargets },
 ) {
   const { leaf, resolved, renderers } = props;
-  const custom = drawsOwn(resolved, renderers, props.path, leaf);
+  const custom = drawsOwn(
+    resolved,
+    renderers,
+    props.path,
+    leaf,
+    props.over !== resolved.group && props.inside !== undefined,
+  );
   if (prefDrawsNoControl(leaf) && !custom) {
     return (
       <PropertySpan className="lk-control-words">
@@ -163,11 +174,12 @@ function customRow(
   renderers: Record<string, LeafRenderer> | undefined,
   path: string,
   leaf: PrefLeaf,
+  external: boolean,
 ): LeafRenderer | undefined {
-  const dialog = entryAt(resolved.dialogs, path);
+  const dialog = schemaEditorAt(resolved.dialogs, path, external);
   return (
     entryAt(renderers, path) ??
-    entryAt(resolved.renderers, path) ??
+    schemaEditorAt(resolved.renderers, path, external) ??
     (dialog ? inDialog(dialog.body, dialog) : undefined) ??
     entryAt(renderers, leaf.kind)
   );
@@ -178,11 +190,6 @@ const withoutAuto = (leaf: PrefLeaf): PrefLeaf => {
   const { auto: _auto, ...rest } = leaf;
   return rest as PrefLeaf;
 };
-
-const spanned = (row: ReactNode): ReactNode =>
-  row === null || row === undefined || row === false ? null : (
-    <PropertySpan className="lk-control-custom">{row}</PropertySpan>
-  );
 
 /** An action leaf's row: an icon alone, which the row's label names. Not a `<label>`: that would hand a click on
  *  its text to the button. */
@@ -267,7 +274,13 @@ function LeafRow<TC extends Record<string, unknown>>({
   const { value, setAuto, readout: autoReadout, props: autoProps } = rowAuto;
 
   const changed = changedPaths?.has(path) === true;
-  const custom = customRow(resolved, renderers, path, leaf);
+  const custom = customRow(
+    resolved,
+    renderers,
+    path,
+    leaf,
+    over !== resolved.group && inside !== undefined,
+  );
   // The grid cannot see what a custom row draws, so the row takes the whole width rather than half a pair.
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
@@ -301,30 +314,17 @@ function LeafRow<TC extends Record<string, unknown>>({
       />
     );
 
-  // Too much for a row, so the row opens it in a dialog.
-  if (prefIsCompound(leaf)) {
-    const summary = summarizeLeaf(leaf, value);
-    const dialog = { label, summary, readout: autoReadout, layout, description, disabled };
+  if (prefIsCompound(leaf))
     return (
       <RowScope {...state}>
         <CompoundRow
-          dialog={dialog}
-          control={{
-            path,
-            leaf,
-            resolved,
-            // Its conditions read the values in effect, an auto sibling's resolved one, as the panel's rows do.
-            config: shown,
-            renderers,
-            over,
-            external: inside !== undefined,
-          }}
+          dialog={{ ...row, disabled }}
+          control={{ ...at, config: shown, renderers, external: inside !== undefined }}
           value={value}
           setValue={write}
         />
       </RowScope>
     );
-  }
 
   if (leaf.kind === 'curve')
     return (
@@ -334,6 +334,7 @@ function LeafRow<TC extends Record<string, unknown>>({
           value={value}
           write={write}
           draft={draft}
+          cancel={cancel}
           disabled={disabled}
           row={row}
         />
@@ -355,48 +356,4 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (field === null)
     return <UnwiredRow label={label} kind={leaf.kind} description={description} />;
   return <FieldRow field={field} block={leaf.block === true} pack={pack} row={row} state={state} />;
-}
-
-/** A built-in leaf's row: its field under its label, or for a `block` leaf its control alone across the row, named
- *  by the leaf. */
-function FieldRow({
-  field,
-  block,
-  pack,
-  row,
-  state,
-}: {
-  field: PropertyControlProps;
-  block: boolean;
-  pack: ControlPack;
-  row: {
-    label: string;
-    description: string | undefined;
-    layout: PropertyRowLayout | undefined;
-    readout: ReactNode;
-  };
-  state: Omit<RowScopeProps, 'children'>;
-}) {
-  if (block)
-    return spanned(
-      <RowScope {...state}>
-        <PropertyControl {...field} name={row.label} />
-      </RowScope>,
-    );
-  switch (field.kind) {
-    case 'string':
-    case 'number':
-    case 'enum':
-      return (
-        <RowScope {...state}>
-          <PropertyField {...field} {...row} span={spansGrid(field, pack)} />
-        </RowScope>
-      );
-    default:
-      return (
-        <RowScope {...state}>
-          <PropertyField {...withRowControl(field, 'lab')} {...row} />
-        </RowScope>
-      );
-  }
 }
