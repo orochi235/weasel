@@ -15,6 +15,8 @@ import { scenePickIds } from '../pixelReads/scenePickIds';
 import type { ViewRegistry } from '../subviews/viewRegistry';
 import type { PickView, UseScenePickersArgs } from './useScenePickers';
 
+const noHits = (): string[] => [];
+
 /** A pick view that names a whole camera, or null. */
 export function cameraOf(v: Pick<PickView, 'scale' | 'x' | 'y'> | null): View | null {
   return v && typeof v.x === 'number' && typeof v.y === 'number'
@@ -52,7 +54,6 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   // `pose.rotation` directly (the kit's one rotation convention), so rotated
   // shapes pick against their rendered, rotated body without a per-demo override.
   const walk = useMemo(() => {
-    if (!sceneSlotEnabled) return (): string[] => [];
     const overrideAlpha = pickEveryProp ? composeAlphaFor(scene) : undefined;
     return (world: WorldPoint, view?: PickView | null): string[] => {
       if (pickEveryProp) {
@@ -101,14 +102,14 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
       const pointQuery = scenePointQuery<TPose>(d as PoseDescriptor<unknown>, shapePicking, pickTolerancePx);
       return pickWalk<TPose>(src, pointQuery(world.x, world.y, asked?.scale ?? { x: 1, y: 1 }));
     };
-  }, [scene, sceneSlotEnabled, pickEveryProp, shapePicking, pickTolerancePx, getView,
+  }, [scene, pickEveryProp, shapePicking, pickTolerancePx, getView,
       alphaOf, layerIsPainted, layerRanks, d, readIds, lod, viewRegistry]);
   const wiredHitBody = useMemo(() => {
     if (!isPointerInteractive) return walk;
     return (world: WorldPoint, view?: PickView | null): string[] =>
       walk(world, view).filter((id) => isPointerInteractive(id) !== false);
   }, [walk, isPointerInteractive]);
-  return wiredHitBody;
+  return sceneSlotEnabled ? wiredHitBody : noHits;
 }
 
 /** `hits` less what the shape walk passes over and an id frame cannot know: a locked node, one
