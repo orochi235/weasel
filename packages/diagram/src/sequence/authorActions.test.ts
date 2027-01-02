@@ -202,7 +202,7 @@ describe('the Message and Note actions', () => {
     commitSequence(scene as never, 'seq', setSequenceText(data, { step: 'n1' }, 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight'), 'Edit text');
     handle.onEnd!(ctxAt(end), 'commit');
     const { steps } = dataOf(scene);
-    expect(steps[3]).toMatchObject({ kind: 'fragment', id: 'f2', sections: [{ steps: data.steps.slice(3, 3 + held) }] });
+    expect(steps[3]).toMatchObject({ kind: 'fragment', id: 'f2', sections: [{ id: '0', steps: data.steps.slice(3, 3 + held) }] });
     expect(steps).toHaveLength(data.steps.length + 1 - held);
   });
 

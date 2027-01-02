@@ -199,17 +199,21 @@ it('keeps the activation of an unchanged mark in copied data', () => {
 
 it.each([false, true])('keeps a surviving section label when copying data is %s', (copy) => {
   const seq: SequenceData = { ...data, steps: [{ kind: 'fragment', id: 'alt', type: 'alt', sections: [
-    { label: 'Success', steps: [] }, { label: 'Failure', steps: [] },
+    { id: '0', label: 'Success', steps: [] }, { id: '1', label: 'Failure', steps: [] },
   ] }] };
   const scene = sceneOf(seq);
   scene.setHidden('seq/frag:alt/label:0' as never, true);
   const attached = follower(scene, 'seq/frag:alt/label:1');
   const next = removeSection(seq, 'alt', 0);
   commitSequence(scene, 'seq', copy ? structuredClone(next) : next, 'Remove section');
-  const label = partNodesOf(scene, 'seq').get('frag:alt/label:0');
+  expect(scene.get('seq/frag:alt/label:0' as never)).toBeUndefined();
+  const label = partNodesOf(scene, 'seq').get('frag:alt/label:1');
   expect(label).toBe('seq/frag:alt/label:1');
   expect(scene.isHidden(label as never)).toBe(false);
   expect(scene.get(attached as never)?.dependsOn).toEqual([label]);
+  scene.undo();
+  expect(scene.get('seq/frag:alt/label:0' as never)).toBeDefined();
+  expect(scene.get('seq/frag:alt/label:1' as never)).toBeDefined();
 });
 
 it('stores the drawn participant order so a head move uses the displayed columns', () => {

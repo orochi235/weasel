@@ -45,7 +45,7 @@ describe('writeMermaidSequence', () => {
       participants: [{ id: 'A', outline: 'hexagon', colors: { fill: 'red' } }, { id: 'B' }],
       steps: [
         { kind: 'message', id: 'm1', from: 'A', to: 'B', line: 'solid', head: 'cross', both: true },
-        { kind: 'fragment', id: 'f1', type: 'loop', sections: [{ steps: [] }, { steps: [] }] },
+        { kind: 'fragment', id: 'f1', type: 'loop', sections: [{ id: '0', steps: [] }, { id: '1', steps: [] }] },
       ],
     }));
     expect(warnings).toHaveLength(4);
@@ -134,7 +134,7 @@ describe('writing a sequence box\'s or region\'s fill', () => {
     const out = writeMermaidSequence(page({
       participants: [{ id: 'A' }],
       boxes: [{ id: 'b', label: 'Team', members: ['A'], colors: { fill: 'var(--brand)' } }],
-      steps: [{ kind: 'fragment', id: 'f', type: 'region', colors: { fill: 'oklch(70% 0.1 200)' }, sections: [{ steps: [] }] }],
+      steps: [{ kind: 'fragment', id: 'f', type: 'region', colors: { fill: 'oklch(70% 0.1 200)' }, sections: [{ id: '0', steps: [] }] }],
     } as SequenceData));
     expect(out.warnings).toContain('Mermaid box and rect colors are hex, rgb(), hsl(), or a color name; others were dropped.');
     expect(pageOf(out.text).data.boxes![0]!.label).toBe('Team');
@@ -184,7 +184,7 @@ describe('writing sequence boxes and regions', () => {
   });
 
   it('writes a region with no fill so it reads back with none', () => {
-    const out = writeMermaidSequence(page({ participants: [{ id: 'A' }], steps: [{ kind: 'fragment', id: 'f', type: 'region', sections: [{ steps: [] }] }] }));
+    const out = writeMermaidSequence(page({ participants: [{ id: 'A' }], steps: [{ kind: 'fragment', id: 'f', type: 'region', sections: [{ id: '0', steps: [] }] }] }));
     expect(pageOf(out.text).data.steps[0]).not.toHaveProperty('colors');
   });
 
@@ -210,7 +210,7 @@ describe('writing sequence boxes and regions', () => {
   it('tells a region or box with no fill from one filled transparent, both ways', () => {
     const region = (fill?: string): SequenceData => ({
       participants: [{ id: 'A' }], boxes: [{ id: 'b1', label: 'Team', members: ['A'], ...(fill !== undefined ? { colors: { fill } } : {}) }],
-      steps: [{ kind: 'fragment', id: 'f1', type: 'region', sections: [{ steps: [] }], ...(fill !== undefined ? { colors: { fill } } : {}) }],
+      steps: [{ kind: 'fragment', id: 'f1', type: 'region', sections: [{ id: '0', steps: [] }], ...(fill !== undefined ? { colors: { fill } } : {}) }],
     });
     const fills = (data: SequenceData) => [data.boxes![0]!.colors?.fill, (data.steps[0] as { colors?: { fill?: string } }).colors?.fill];
     const unfilled = writeMermaidSequence(page(region()));

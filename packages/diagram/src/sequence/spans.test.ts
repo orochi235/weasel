@@ -21,7 +21,7 @@ function randomSequence(seed: number): SequenceData {
   const step = (nest: boolean): SeqStep => {
     const id = `s${n++}`;
     const kind = next();
-    if (nest && kind < 0.08) return { kind: 'fragment', id, type: 'loop', sections: [{ steps: [step(false), step(false)] }] };
+    if (nest && kind < 0.08) return { kind: 'fragment', id, type: 'loop', sections: [{ id: '0', steps: [step(false), step(false)] }] };
     if (kind < 0.2) return { kind: pick(['activate', 'activate', 'deactivate']), participant: pick(IDS) };
     if (kind < 0.35) return { kind: 'note', id, over: [pick(IDS)], side: pick(['left', 'right']), text: 'n'.repeat(next() * 30) };
     const flags: Pick<SeqMessage, 'activate' | 'deactivate'> = next() < 0.6 ? { activate: pick(['from', 'to']) } : next() < 0.3 ? { deactivate: pick(['from', 'to']) } : {};

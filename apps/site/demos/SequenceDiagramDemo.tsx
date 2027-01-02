@@ -17,12 +17,12 @@ const DATA: SequenceData = {
     { kind: 'message', id: 'post', from: 'web', to: 'api', text: 'POST /orders', line: 'solid', head: 'arrow' },
     {
       kind: 'fragment', id: 'card', type: 'alt', sections: [
-        { label: 'card accepted', steps: [
+        { id: '0', label: 'card accepted', steps: [
           { kind: 'message', id: 'insert', from: 'api', to: 'db', text: 'insert', line: 'solid', head: 'arrow' },
           { kind: 'message', id: 'ok', from: 'db', to: 'api', text: 'ok', line: 'dashed', head: 'arrow' },
           { kind: 'message', id: 'done', from: 'web', to: 'shopper', text: 'Confirmation', line: 'dashed', head: 'arrow' },
         ] },
-        { label: 'declined', steps: [
+        { id: '1', label: 'declined', steps: [
           { kind: 'message', id: 'declined', from: 'api', to: 'web', text: '402', line: 'dashed', head: 'cross' },
           { kind: 'message', id: 'refused', from: 'web', to: 'shopper', text: 'Card declined', line: 'dashed', head: 'arrow' },
         ] },

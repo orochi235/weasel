@@ -42,7 +42,7 @@ describe('insertMessage', () => {
 describe('insertStep', () => {
   it('refuses a fragment holding a step whose id is taken, or two steps sharing one', () => {
     const msg = (id: string): SeqStep => ({ kind: 'message', id, from: 'a', to: 'b', line: 'solid', head: 'arrow' });
-    const frag = (...steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id: 'fx', type: 'loop', sections: [{ steps }] });
+    const frag = (...steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id: 'fx', type: 'loop', sections: [{ id: '0', steps }] });
     expect(insertStep(data, frag(msg('m1')), top(0))).toBe(data);
     expect(insertStep(data, frag(msg('mx'), msg('mx')), top(0))).toBe(data);
     expect(insertStep(data, frag(msg('mx')), top(0)).steps[0]).toEqual(frag(msg('mx')));
@@ -75,7 +75,7 @@ describe('insertNote and insertMark', () => {
 });
 
 describe('inserting a mark that would draw nothing', () => {
-  const inSection = (...steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id: 'fx', type: 'loop', sections: [{ steps }] });
+  const inSection = (...steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id: 'fx', type: 'loop', sections: [{ id: '0', steps }] });
   const create = (participant: string): SeqStep => ({ kind: 'create', participant });
   const deactivate = (participant: string): SeqStep => ({ kind: 'deactivate', participant });
 
@@ -144,7 +144,7 @@ describe('fragments', () => {
     const next = wrapSteps(data, null, 2, 4, { type: 'loop', label: 'every minute' });
     expect(ids(next.steps)).toEqual(['m1', 'f1', 'f2', 'm5']);
     expect(findStep(next.steps, 'f2')).toEqual({
-      kind: 'fragment', id: 'f2', type: 'loop', sections: [{ label: 'every minute', steps: [data.steps[2], data.steps[3]] }],
+      kind: 'fragment', id: 'f2', type: 'loop', sections: [{ id: '0', label: 'every minute', steps: [data.steps[2], data.steps[3]] }],
     });
     const empty = wrapSteps(data, { fragment: 'f1', section: 0 }, 1, 1, { type: 'opt', id: 'o' });
     const f1 = findStep(empty.steps, 'f1');

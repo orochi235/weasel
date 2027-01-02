@@ -17,7 +17,8 @@ import { diagramThemeFrom, roleEdgeStyle, roleStyle, themeFont } from '../theme/
 import type { DiagramTheme } from '../theme/types';
 import { sequenceLayout, type SequenceLayout } from './layout';
 import { SEQ } from './metrics';
-import { seqPartId } from './partId';
+import { escapeSeqId, seqPartId } from './partId';
+import { withSectionIds } from './sectionIds';
 import type { SeqPartKind, SeqPartTrait, SequenceGeometry } from './trait';
 import type { SeqMarkRef, SeqMessage, SeqStep, SeqTextTarget, SequenceData } from './types';
 import { flatSteps } from './columns';
@@ -212,15 +213,17 @@ function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequen
       continue;
     }
     at.sections.forEach((sec, k) => {
+      const section = s.sections[k]!;
+      const sectionKey = escapeSeqId(section.id);
       if (k > 0) {
-        out.line(seqPartId('frag', s.id, `/divider:${k}`), 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
+        out.line(seqPartId('frag', s.id, `/divider:${sectionKey}`), 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
           { paint: { color: style.stroke }, width, dash: DASH });
       }
       const center = k === 0
         ? at.box.x + (at.tab?.width ?? 0) + SEQ.tabPad * 2 + out.font.fontSize
         : at.box.x + at.box.width / 2;
       const label = sec.label ?? emptyLabel(center, sec.y + (k === 0 ? 2 : 0), out.font.fontSize);
-      out.text(seqPartId('frag', s.id, `/label:${k}`), label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
+      out.text(seqPartId('frag', s.id, `/label:${sectionKey}`), label, section.label ?? '', style.text, { fragment: s.id, section: section.id });
     });
     if (at.tab) {
       const dash = style.dash !== undefined && style.dash.length > 0 ? { dash: style.dash } : {};
@@ -259,7 +262,7 @@ const crossGrip = (x: number, y: number): Rect => {
   return { x: x - c / 2, y: y - c / 2, width: c, height: c };
 };
 
-function assertUniqueIds(entities: Iterable<{ id: string }>, kind: 'participants' | 'boxes'): void {
+function assertUniqueIds(entities: Iterable<{ id: string }>, kind: 'participants' | 'boxes' | 'sections'): void {
   const ids = new Set<string>();
   for (const { id } of entities) {
     if (ids.has(id)) throw new Error(`sequenceSpecs: two ${kind} share the id "${id}"`);
@@ -277,11 +280,13 @@ function assertUniqueIds(entities: Iterable<{ id: string }>, kind: 'participants
  * participants or two boxes do.
  */
 export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData, opts: SequenceSpecsOptions<TLayer>): DiagramSpec<TLayer>[] {
+  data = withSectionIds(data);
   assertUniqueIds(data.participants, 'participants');
   if (data.boxes !== undefined) assertUniqueIds(data.boxes, 'boxes');
   data = normalizeBoxMembership(data);
   const stepIds = new Set<string>();
   for (const s of flatSteps(data.steps)) {
+    if (s.kind === 'fragment') assertUniqueIds(s.sections, 'sections');
     if (s.kind === 'note' && s.side !== undefined && s.over.length !== 1) {
       throw new Error(`sequenceSpecs: note "${s.id}" stands ${s.side} of ${s.over.length} participants; a side note names one`);
     }

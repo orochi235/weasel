@@ -210,7 +210,7 @@ export function wrapSteps(data: SequenceData, parent: StepPlace['parent'], start
   const lo = Math.max(0, Math.min(start, end, list.length));
   const hi = Math.max(lo, Math.min(Math.max(start, end), list.length));
   const frag: SeqFragment = {
-    kind: 'fragment', id, type: f.type, sections: [{ ...(f.label ? { label: f.label } : {}), steps: list.slice(lo, hi) }],
+    kind: 'fragment', id, type: f.type, sections: [{ id: '0', ...(f.label ? { label: f.label } : {}), steps: list.slice(lo, hi) }],
   };
   return { ...data, steps: withList(data.steps, parent, (l) => [...l.slice(0, lo), frag, ...l.slice(hi)]) };
 }
@@ -230,12 +230,20 @@ function withFragment(data: SequenceData, id: string, fn: (f: SeqFragment) => Se
   return steps === data.steps ? data : { ...data, steps };
 }
 
+let sectionSerial = 0;
+
+function freshSectionId(fragment: SeqFragment): string {
+  let id: string;
+  do { id = `s${++sectionSerial}`; } while (fragment.sections.some((section) => section.id === id));
+  return id;
+}
+
 /** An empty section added to an alt, par, or critical, at `index` among its sections (default last). Other types hold one. */
 export function addSection(data: SequenceData, id: string, label?: string, index?: number): SequenceData {
   return withFragment(data, id, (f) => {
     if (!SEQ_MULTI_SECTION.has(f.type)) return f;
     const at = Math.max(0, Math.min(index ?? f.sections.length, f.sections.length));
-    const section = { ...(label ? { label } : {}), steps: [] };
+    const section = { id: freshSectionId(f), ...(label ? { label } : {}), steps: [] };
     return { ...f, sections: [...f.sections.slice(0, at), section, ...f.sections.slice(at)] };
   });
 }

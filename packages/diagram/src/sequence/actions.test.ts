@@ -217,7 +217,7 @@ describe('createSequenceDragAction', () => {
     const call = message('m1', 'a', 'b', { activate: 'to' });
     const reply = message('m2', 'b', 'a', { deactivate: 'from' });
     const inFragment = (steps: SequenceData['steps']): SequenceData =>
-      ({ ...data, steps: [{ kind: 'fragment', id: 'f1', type: 'loop', sections: [{ steps }] }] });
+      ({ ...data, steps: [{ kind: 'fragment', id: 'f1', type: 'loop', sections: [{ id: '0', steps }] }] });
 
     it('moves a bar whole with a fragment holding both its ends, flags or marks, nested or not', () => {
       const marks = inFragment([{ kind: 'activate', participant: 'b' }, message('m1', 'a', 'b'), { kind: 'deactivate', participant: 'b' }]);
@@ -279,7 +279,7 @@ describe('createSequenceDragAction', () => {
       const rows = (n: string) => [1, 2, 3].map((k) => message(`${n}${k}`, 'a', 'b', { text: 'row' }));
       const scene = sceneOf({ ...data, steps: [
         message('m0', 'a', 'b'),
-        { kind: 'fragment', id: 'f1', type: 'loop', sections: [{ steps: [...rows('p'), { kind: 'fragment', id: 'f2', type: 'opt', sections: [{ steps: rows('q') }] }] }] },
+        { kind: 'fragment', id: 'f1', type: 'loop', sections: [{ id: '0', steps: [...rows('p'), { kind: 'fragment', id: 'f2', type: 'opt', sections: [{ id: '0', steps: rows('q') }] }] }] },
         { kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }, message('m9', 'a', 'b'),
       ] });
       const g = geometry(scene);

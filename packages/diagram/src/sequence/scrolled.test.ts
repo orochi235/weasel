@@ -130,6 +130,6 @@ describe('a sequence in a scrolled container', () => {
     const { handle, ctxAt } = begin(createWrapFragmentAction(), scene, shown(scene, 60, top[0]!.y));
     scene.scroll.set(FRAME, { x: 0, y: 60 });
     handle.onEnd!(ctxAt(shown(scene, 60, top[1]!.y)), 'commit');
-    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'fragment', sections: [{ steps: [data.steps[0]] }] });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'fragment', sections: [{ id: '0', steps: [data.steps[0]] }] });
   });
 });

@@ -12,7 +12,7 @@ const read = (text: string) => {
   return { data: (document.pages[0] as SequencePage).data, warnings };
 };
 const call: SeqMessage = { kind: 'message', id: 'm1', from: 'A', to: 'B', line: 'solid', head: 'arrow' };
-const region = (colors: object): SeqStep => ({ kind: 'fragment', id: 'f', type: 'region', sections: [{ steps: [] }], colors });
+const region = (colors: object): SeqStep => ({ kind: 'fragment', id: 'f', type: 'region', sections: [{ id: '0', steps: [] }], colors });
 
 describe('what the Mermaid sequence writer lost without a word', () => {
   it('warns of a region\'s colors other than its fill, where they are drawn', () => {
@@ -55,8 +55,8 @@ describe('what the Mermaid sequence writer reported and had not lost', () => {
       participants: [{ id: 'A', style: 'default', colors: {} }],
       boxes: [{ id: 'b', members: ['A'], colors: { strokeWidth: 3 } }],
       steps: [
-        { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [] }], colors: {} },
-        { kind: 'fragment', id: 'r', type: 'region', sections: [{ label: '', steps: [] }] },
+        { kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', steps: [] }], colors: {} },
+        { kind: 'fragment', id: 'r', type: 'region', sections: [{ id: '0', label: '', steps: [] }] },
       ],
     }).warnings).toEqual([]);
   });

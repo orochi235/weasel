@@ -22,7 +22,7 @@ it('the Mermaid sequence writer does what its tables say', () => {
 
 it('the Mermaid sequence writer carries a region\'s fill, which its colors rule says', () => {
   const written = (colors: Partial<NodeStyle>) => DIAGRAM_MERMAID.write!({
-    pages: [{ kind: 'sequence', id: 'p', width: 9, height: 9, data: { participants: [{ id: 'a' }], steps: [{ kind: 'fragment', id: 'f', type: 'region', sections: [{ steps: [] }], colors }] } }],
+    pages: [{ kind: 'sequence', id: 'p', width: 9, height: 9, data: { participants: [{ id: 'a' }], steps: [{ kind: 'fragment', id: 'f', type: 'region', sections: [{ id: '0', steps: [] }], colors }] } }],
   });
   expect(written({ fill: '#123456' }).warnings).toEqual(written({}).warnings);
   expect(written({ fill: '#123456' }).text).not.toBe(written({}).text);

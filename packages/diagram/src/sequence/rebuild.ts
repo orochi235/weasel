@@ -6,7 +6,6 @@
 import { worldPoses, type AnyScene, type RectPose } from '@weasel-js/core';
 import type { DiagramSpec } from '../dataTypes';
 import { sequenceCorrespondence } from './correspondence';
-import { seqPartId } from './partId';
 import { partNodesOf, sequencePartIds } from './parts';
 import { sequencePartOf, sequenceRootOf, type SeqPartTrait } from './trait';
 import type { SequenceData, StepPlace } from './types';
@@ -38,13 +37,6 @@ function partsKept(scene: AnyScene, id: string, data: SequenceData, parts: reado
     if (part.part === 'activation') {
       const opener = activationKey(part, pairs.mark);
       to = opener === undefined ? '' : bars.get(opener) ?? '';
-    } else {
-      const suffix = /\/(label|divider):(\d+)$/.exec(key);
-      const fragment = part.target && 'fragment' in part.target ? part.target.fragment : part.id;
-      if (key.startsWith('frag:') && suffix !== null && fragment !== undefined) {
-        const section = pairs.section(fragment, Number(suffix[2]));
-        to = section === undefined ? '' : `${id}/${seqPartId('frag', fragment, `/${suffix[1]}:${section}`)}`;
-      }
     }
     if (next.has(to)) kept.set(node, to);
   }

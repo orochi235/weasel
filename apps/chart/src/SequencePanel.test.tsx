@@ -12,7 +12,7 @@ const DATA: SequenceData = {
   participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
   steps: [
     { kind: 'message', id: 'm1', from: 'a', to: 'b', text: 'hi', line: 'solid', head: 'arrow' },
-    { kind: 'fragment', id: 'f1', type: 'alt', sections: [{ label: 'ok', steps: [{ kind: 'message', id: 'm2', from: 'b', to: 'a', line: 'dashed', head: 'arrow' }] }] },
+    { kind: 'fragment', id: 'f1', type: 'alt', sections: [{ id: '0', label: 'ok', steps: [{ kind: 'message', id: 'm2', from: 'b', to: 'a', line: 'dashed', head: 'arrow' }] }] },
     { kind: 'message', id: 'm3', from: 'b', to: 'c', line: 'solid', head: 'arrow' },
   ],
 };
@@ -106,9 +106,9 @@ describe('SequencePanel', () => {
     const scene = createScene<ChartData, ChartLayer, ChartPose>({
       systemLayers: CHART_LAYERS, registry: CHART_REGISTRY,
       initial: sequenceSpecs({ ...DATA, steps: [
-        { kind: 'fragment', id: 'f0', type: 'opt', sections: [{ steps: [] }] },
+        { kind: 'fragment', id: 'f0', type: 'opt', sections: [{ id: '0', steps: [] }] },
         ...DATA.steps,
-        { kind: 'fragment', id: 'f2', type: 'alt', sections: [{ steps: [] }] },
+        { kind: 'fragment', id: 'f2', type: 'alt', sections: [{ id: '0', steps: [] }] },
       ] }, { id: 'seq', layer: 'shapes' }) as never,
     });
     panel(scene, ['seq/frag:f0', 'seq/frag:f1', 'seq/frag:f2']);
@@ -173,7 +173,7 @@ describe('SequencePanel', () => {
   });
 
   describe('with parts of two sequences selected', () => {
-    const SECTIONS: SequenceData = { ...DATA, steps: [{ kind: 'fragment', id: 'f1', type: 'alt', sections: [{ steps: [] }, { steps: [] }] }, ...DATA.steps.filter((s) => s.kind === 'message')] };
+    const SECTIONS: SequenceData = { ...DATA, steps: [{ kind: 'fragment', id: 'f1', type: 'alt', sections: [{ id: '0', steps: [] }, { id: '1', steps: [] }] }, ...DATA.steps.filter((s) => s.kind === 'message')] };
     const twoSequences = () => createScene<ChartData, ChartLayer, ChartPose>({
       systemLayers: CHART_LAYERS, registry: CHART_REGISTRY,
       initial: [

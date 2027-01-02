@@ -11,8 +11,8 @@ export const SEQ_FIXTURE: SequenceData = {
     { kind: 'message', id: 'm1', from: 'a', to: 'b', text: 'Hello Bob, how are you today?', line: 'solid', head: 'arrow', activate: 'to' },
     {
       kind: 'fragment', id: 'f1', type: 'alt', sections: [
-        { label: 'is well', steps: [{ kind: 'message', id: 'm2', from: 'b', to: 'a', text: 'Fine', line: 'dashed', head: 'arrow' }] },
-        { label: 'is sick', steps: [{ kind: 'message', id: 'm3', from: 'b', to: 'a', text: 'Not so good', line: 'dashed', head: 'open' }] },
+        { id: '0', label: 'is well', steps: [{ kind: 'message', id: 'm2', from: 'b', to: 'a', text: 'Fine', line: 'dashed', head: 'arrow' }] },
+        { id: '1', label: 'is sick', steps: [{ kind: 'message', id: 'm3', from: 'b', to: 'a', text: 'Not so good', line: 'dashed', head: 'open' }] },
       ],
     },
     { kind: 'note', id: 'n1', over: ['a', 'b'], text: 'A typical exchange' },

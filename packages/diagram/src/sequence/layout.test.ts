@@ -120,8 +120,8 @@ describe('sequenceLayout', () => {
     const l = sequenceLayout({
       participants: [{ id: 'a' }, { id: 'b' }],
       steps: [{ kind: 'fragment', id: 'f', type: 'alt', sections: [
-        { label: 'ok', steps: [msg('m1', 'a', 'b')] },
-        { label: 'a guard far wider than the fragment its short contents give', steps: [msg('m2', 'b', 'a')] },
+        { id: '0', label: 'ok', steps: [msg('m1', 'a', 'b')] },
+        { id: '1', label: 'a guard far wider than the fragment its short contents give', steps: [msg('m2', 'b', 'a')] },
       ] }],
     });
     const f = l.fragments[0]!;
@@ -156,8 +156,8 @@ it('contains nested fragments and activations in the root bounds', () => {
   const participants = [{ id: 'a' }];
   const fragments = sequenceLayout({
     participants,
-    steps: [{ kind: 'fragment', type: 'region', id: 'outer', sections: [{ steps: [
-      { kind: 'fragment', type: 'region', id: 'inner', sections: [{ steps: [msg('m', 'a', 'a')] }] },
+    steps: [{ kind: 'fragment', type: 'region', id: 'outer', sections: [{ id: '0', steps: [
+      { kind: 'fragment', type: 'region', id: 'inner', sections: [{ id: '0', steps: [msg('m', 'a', 'a')] }] },
     ] }] }],
   });
   const bars = sequenceLayout({
@@ -216,7 +216,7 @@ it('includes the entire autonumber badge in the message grip', () => {
 it('starts a fragment\'s first activation inside its border, not at the message before it', () => {
   const l = sequenceLayout({
     participants: [{ id: 'a' }, { id: 'b' }],
-    steps: [msg('m0', 'a', 'b'), { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [{ kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')] }] }],
+    steps: [msg('m0', 'a', 'b'), { kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', steps: [{ kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')] }] }],
   });
   const bar = l.activations.find((a) => a.participant === 'b')!;
   expect(bar.box.y).toBeGreaterThan(l.fragments[0]!.box.y);
@@ -360,7 +360,7 @@ it('reserves nothing for a box holding no participant of the sequence', () => {
 
 describe('the margin at the left and right edges', () => {
   const nested = (depth: number, inner: SequenceData['steps']): SequenceData['steps'] => Array.from({ length: depth }).reduce<SequenceData['steps']>(
-    (steps, _, i) => [{ kind: 'fragment', id: `f${i}`, type: 'loop', sections: [{ steps }] }], inner,
+    (steps, _, i) => [{ kind: 'fragment', id: `f${i}`, type: 'loop', sections: [{ id: '0', steps }] }], inner,
   );
   const participants = [{ id: 'a' }, { id: 'b' }];
   const note = (side: 'left' | 'right', over: string) => ({ kind: 'note', id: `n-${side}`, over: [over], side, text: 'a note beside the lifeline' }) as const;
@@ -413,7 +413,7 @@ it('gathers interleaved box members and gives a shared member to its first box',
 it.each([false, true])('contains nested activation bars, message endpoints, and a final cross (nested: %s)', (nested) => {
   const marks = (kind: 'activate' | 'deactivate', count: number): SeqStep[] =>
     Array.from({ length: count }, () => ({ kind, participant: 'b' }));
-  const fragment = (id: string, steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id, type: 'region', sections: [{ steps }] });
+  const fragment = (id: string, steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id, type: 'region', sections: [{ id: '0', steps }] });
   const within = (id: string, steps: SeqStep[]) => fragment(id, nested ? [fragment(`${id}-inner`, steps)] : steps);
   const l = sequenceLayout({
     participants: [{ id: 'a' }, { id: 'b' }],

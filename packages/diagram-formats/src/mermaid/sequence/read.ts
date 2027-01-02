@@ -12,7 +12,7 @@ import { FRAGMENTS, parseSequence, type SeqStmt } from './parse';
 import { CLEAR, TRANSPARENT, TYPE_OUTLINES, clearSpelling, leadingColor, plainText } from './syntax';
 import { getOwn, Warnings } from '@weasel-js/registry';
 
-type Draft = Omit<SeqFragment, 'sections'> & { sections: { label?: string; steps: SeqStep[] }[] };
+type Draft = Omit<SeqFragment, 'sections'> & { sections: { id: string; label?: string; steps: SeqStep[] }[] };
 type Open = { kind: 'fragment'; frag: Draft; line: number } | { kind: 'box'; box: SeqBox & { members: string[] }; line: number };
 
 /** A box's or a rect's color, and the box's label after it. A bare word is a color only where it names one; a color
@@ -89,7 +89,7 @@ class SequenceReader {
         this.list.push({ kind: s.kind, participant: this.named(s.participant) });
         return;
       case 'fragment': {
-        const frag: Draft = { kind: 'fragment', id: this.id('f'), type: s.word, sections: [{ ...(s.label ? { label: plainText(s.label) } : {}), steps: [] }] };
+        const frag: Draft = { kind: 'fragment', id: this.id('f'), type: s.word, sections: [{ id: '0', ...(s.label ? { label: plainText(s.label) } : {}), steps: [] }] };
         this.list.push(frag);
         this.open.push({ kind: 'fragment', frag, line: s.line });
         return;
@@ -97,7 +97,7 @@ class SequenceReader {
       case 'rect': {
         // A rect holds nothing but its color, so a word that names none is one a diagram cannot draw.
         const { color } = leadingColor(s.color) === undefined ? { color: mermaidColor(s.color || undefined, this.warnings) } : colorAndLabel(s.color, this.warnings, 'rect');
-        const frag: Draft = { kind: 'fragment', id: this.id('f'), type: 'region', sections: [{ steps: [] }], ...(color ? { colors: { fill: color } } : {}) };
+        const frag: Draft = { kind: 'fragment', id: this.id('f'), type: 'region', sections: [{ id: '0', steps: [] }], ...(color ? { colors: { fill: color } } : {}) };
         this.list.push(frag);
         this.open.push({ kind: 'fragment', frag, line: s.line });
         return;
@@ -136,7 +136,7 @@ class SequenceReader {
     if (top?.kind !== 'fragment' || FRAGMENTS[top.frag.type as keyof typeof FRAGMENTS] !== s.word) {
       throw lineError('Mermaid', s.line, `"${s.word}" is not inside ${s.word === 'else' ? 'an alt' : s.word === 'and' ? 'a par' : 'a critical'}`);
     }
-    top.frag.sections.push({ ...(s.label ? { label: plainText(s.label) } : {}), steps: [] });
+    top.frag.sections.push({ id: String(top.frag.sections.length), ...(s.label ? { label: plainText(s.label) } : {}), steps: [] });
   }
 
   numbering(args: readonly string[], line: number): void {

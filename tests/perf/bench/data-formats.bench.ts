@@ -41,8 +41,8 @@ const steps: SequenceData = {
   participants: list(20, (i) => ({ id: `P${i}`, label: `Part ${i}`, ...(i % 3 === 0 ? { outline: 'actor' } : {}) })),
   boxes: [{ id: 'b', label: 'Front', members: ['P0', 'P1'] }],
   steps: list(N / 10, (k): SeqStep => (k % 4 === 0
-    ? { kind: 'fragment', id: `f${k}`, type: 'alt', sections: [{ label: 'yes', steps: list(5, (i) => step(k * 10 + i)) }, { label: 'no', steps: list(5, (i) => step(k * 10 + 5 + i)) }] }
-    : { kind: 'fragment', id: `f${k}`, type: 'region', colors: { fill: '#ddeeff' }, sections: [{ steps: list(10, (i) => step(k * 10 + i)) }] })),
+    ? { kind: 'fragment', id: `f${k}`, type: 'alt', sections: [{ id: '0', label: 'yes', steps: list(5, (i) => step(k * 10 + i)) }, { id: '1', label: 'no', steps: list(5, (i) => step(k * 10 + 5 + i)) }] }
+    : { kind: 'fragment', id: `f${k}`, type: 'region', colors: { fill: '#ddeeff' }, sections: [{ id: '0', steps: list(10, (i) => step(k * 10 + i)) }] })),
 };
 const sequence: DiagramDocument = { pages: [{ kind: 'sequence', id: 'p', width: 800, height: 600, data: steps }] };
 

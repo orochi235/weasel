@@ -4,6 +4,7 @@
  * it draws.
  */
 import type { SeqMessagePlace, SeqSlot, SequenceLayoutOptions } from './layout';
+import { withSectionIds } from './sectionIds';
 import type { SeqMarkRef, SeqTextTarget, SequenceData } from './types';
 import type { Rect } from '@weasel-js/geom';
 
@@ -59,12 +60,19 @@ const traitOf = (node: { data: unknown }): Record<string, unknown> | null => {
 /** The sequence a root node holds, or `null` for any other node. */
 export function sequenceRootOf(node: { data: unknown }): SequenceRootTrait | null {
   const trait = traitOf(node);
-  return trait !== null && 'sequence' in trait && 'geometry' in trait ? (trait as unknown as SequenceRootTrait) : null;
+  if (trait === null || !('sequence' in trait) || !('geometry' in trait)) return null;
+  const held = trait as unknown as SequenceRootTrait;
+  const sequence = withSectionIds(held.sequence);
+  return sequence === held.sequence ? held : { ...held, sequence };
 }
 
 /** The stored trait of a node drawn for a sequence. Its root ID records where the part was generated. */
 export function sequencePartOf(node: { data: unknown; parent?: string | null }): SeqPartTrait | null {
   const seq = traitOf(node)?.seq as SeqPartTrait | null | undefined;
   if (seq === null || typeof seq !== 'object' || typeof seq.root !== 'string') return null;
+  const target = seq.target;
+  if (target !== undefined && 'fragment' in target && typeof target.section === 'number') {
+    return { ...seq, target: { ...target, section: String(target.section) } };
+  }
   return seq;
 }
