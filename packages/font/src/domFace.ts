@@ -186,7 +186,7 @@ export function cssFontFamilyLoading(
  */
 export function cssOutlineFaceOutcome(
   family: string, weight = 400, style: FontStyle = 'normal', doc: Document | undefined = ownDocument(),
-): FaceOutcome | Promise<FaceOutcome> | null {
+): 'loaded' | 'fallback' | Promise<'loaded' | 'fallback'> | null {
   const { key, failed } = domFamily(family, weight, style, doc);
   if (failed) return 'fallback';
   const entry = key === null || !doc ? undefined : facesIn(doc).get(key);

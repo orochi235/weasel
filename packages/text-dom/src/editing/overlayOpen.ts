@@ -37,12 +37,14 @@ export function holdForFaces(
     else faces.set(key, { face, samples: [sample] });
   });
   const pending: Promise<'loaded' | 'fallback'>[] = [];
+  let failed = false;
   for (const { face, samples } of faces.values()) {
     const outcome = cssOutlineFaceOutcome(face.fontFamily, face.fontWeight, face.fontStyle, doc)
       ?? cssFaceLoading(doc, face, samples.join(''));
-    if (outcome === 'fallback') return outcome;
-    if (outcome !== null && outcome !== 'loaded') pending.push(outcome);
+    if (outcome === 'fallback') failed = true;
+    else if (outcome !== null && outcome !== 'loaded') pending.push(outcome);
   }
+  if (failed) return 'fallback';
   return pending.length === 0 ? null : Promise.all(pending)
     .then((outcomes) => outcomes.includes('fallback') ? 'fallback' : 'loaded');
 }
