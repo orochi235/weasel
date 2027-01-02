@@ -27,7 +27,9 @@ export interface ContributionFrameCtx {
   /** The frame's timestamp, on `performance.now()`'s clock. Both phases of one
    *  frame see the same value. */
   readonly time: number;
-  /** The surface camera this frame paints with. */
+  /** The exact camera when the hook runs, as `api.getView()` answers. Paint can snap its
+   *  translation by up to half a device pixel while the camera moves. A layer that
+   *  needs the drawn camera can use the view passed to its draw callback. */
   readonly view: View;
   /** Ask for another frame. A hook animating something calls this every frame
    *  it still has work for, and stops calling it to let the loop go idle. */

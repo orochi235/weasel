@@ -133,8 +133,8 @@ export interface CanvasExtensionApi {
    * suspension as one step. Returns an unsubscribe.
    */
   subscribeResume(fn: () => void): () => void;
-  /** The current view. Readable mid-frame — this is the value the next paint
-   *  will use, not a value from the last React commit. */
+  /** The exact live camera, readable mid-frame. Paint can snap its translation
+   *  by up to half a device pixel while the camera moves. */
   getView(): View;
   /**
    * Set the view without a React render: the ref updates now and the next
