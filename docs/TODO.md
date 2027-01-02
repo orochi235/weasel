@@ -837,7 +837,7 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   synchronously right before `toDataURL`), and have `@weasel-js/loupe`'s `CanvasSource` redraw path register it.
   Closes when exporting an annotated capture of `LensOverlay.stories.tsx`'s on-demand WebGL story shows its drawn
   frame.
-- **(P3) [agent] prefs `afterTaken` (`packages/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
+- **(P3) [agent] prefs `afterTaken` (`packages/prefs/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
   source slot it finds, so when a copy and its original share one origin at submission and the host gives them
   separate slots, reopening the moved original restores the copy's callback.** Give each submitted node its own
   identity in the packed draft, beside the origin it points into, and pair `originsTaken` per node rather than per

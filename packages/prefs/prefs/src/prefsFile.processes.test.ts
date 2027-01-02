@@ -8,7 +8,7 @@ import { tempFile, type TempFile } from './prefsFile.fixture';
 
 const run = promisify(execFile);
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const ROOT = resolve(HERE, '../../..');
+const ROOT = resolve(HERE, '../../../..');
 let file: TempFile;
 afterEach(() => file.clean());
 

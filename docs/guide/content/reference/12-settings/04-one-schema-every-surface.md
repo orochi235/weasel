@@ -363,7 +363,7 @@ In `packages/ui/src/components/Prefs/`: `index.ts`, `PrefsForm.tsx`, `PrefsDialo
 `prefs/schema.ts` (`themePrefsSchema`), `hooks/panels.ts`, and `themes/win9x.theme.json` and
 `themes/mac-classic.theme.json`; `packages/editor/src/usePageGrid.ts` and `useEditorRulers.ts`;
 `packages/guides/src/rulers/settings.ts`; `packages/path-tools/src/pathEdit/aidSettings.ts`;
-`packages/prefs/src/hooks.ts` (`PrefsFormBinding`); the `package.json` of `prefs`, `prefs-schema`, `ui-canvas`,
+`packages/prefs/prefs/src/hooks.ts` (`PrefsFormBinding`); the `package.json` of `prefs`, `prefs-schema`, `ui-canvas`,
 `labkit`, `theme`, `editor`, `guides`, and `path-tools`; `apps/site/demos/PageGridDemo.tsx`; and
 `docs/conventions.md`, "Panel labels" (2026-12-13).
 

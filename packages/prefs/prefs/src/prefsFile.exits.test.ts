@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { pause, tempFile, type TempFile, until } from './prefsFile.fixture';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const ROOT = resolve(HERE, '../../..');
+const ROOT = resolve(HERE, '../../../..');
 let running: { kill(): void; file: TempFile }[] = [];
 afterEach(() => {
   for (const { kill, file } of running) {

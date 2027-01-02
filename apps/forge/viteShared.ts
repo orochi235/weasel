@@ -5,7 +5,7 @@ export const stories = [
   'packages/ui/src/**/*.stories.{ts,tsx}',
   'apps/ui-lab/src/**/*.stories.{ts,tsx}',
   'packages/ui-canvas/src/**/*.stories.{ts,tsx}',
-  'packages/prefs-editor/src/**/*.stories.{ts,tsx}',
+  'packages/prefs/prefs-editor/src/**/*.stories.{ts,tsx}',
   'apps/draw/src/**/*.stories.{ts,tsx}',
   'packages/labkit/src/**/*.stories.{ts,tsx}',
   'packages/forge/src/**/*.stories.{ts,tsx}',

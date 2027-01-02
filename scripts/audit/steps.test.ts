@@ -15,7 +15,7 @@ describe('rerunStep', () => {
   });
 
   it('runs check:unnameable over those packages, built first', () => {
-    expect(rerunStep('npm run check:unnameable', log)).toBe('npm run -s check:unnameable -- --build $(ls -d packages/diagram packages/*/diagram apps/diagram 2>/dev/null)');
+    expect(rerunStep('npm run check:unnameable', log)).toBe('npm run -s check:unnameable -- --build $(ls packages/diagram/package.json packages/*/diagram/package.json apps/diagram/package.json 2>/dev/null)');
   });
 
   it('gives none for another step, or when no package is named', () => {

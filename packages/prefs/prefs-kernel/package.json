@@ -1,17 +1,13 @@
 {
-  "name": "@weasel-js/prefs-schema",
+  "name": "@weasel-js/prefs-kernel",
   "version": "2.1.0",
-  "description": "The declaration half of @weasel-js/prefs: pref builders, leaf, group and section types, units, conditions and leaf status, and repairing a value against a leaf. No store, no storage, no React.",
+  "description": "A preferences schema with no dependencies: plain leaves, groups and sections, units, conditions, leaf status, scoped values, and repairing a stored value against a leaf, with a registry for the kinds a layer above adds.",
   "weasel": {
     "tier": "base"
   },
   "license": "MIT",
   "type": "module",
-  "sideEffects": [
-    "./src/index.ts",
-    "./src/kinds.ts",
-    "./dist/*.js"
-  ],
+  "sideEffects": false,
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -31,17 +27,10 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/orochi235/weasel.git",
-    "directory": "packages/prefs-schema"
+    "directory": "packages/prefs/prefs-kernel"
   },
   "bugs": {
     "url": "https://github.com/orochi235/weasel/issues"
-  },
-  "dependencies": {
-    "@weasel-js/icons": "2.1.0",
-    "@weasel-js/paint": "2.1.0",
-    "@weasel-js/prefs-kernel": "2.1.0",
-    "@weasel-js/quantity": "2.1.0",
-    "@weasel-js/registry": "2.1.0"
   },
   "engines": {
     "node": ">=24"
@@ -51,9 +40,12 @@
     "README.md",
     "LICENSE"
   ],
+  "devDependencies": {
+    "@weasel-js/registry": "*"
+  },
   "scripts": {
     "build": "tsup",
-    "test": "node ../../scripts/package-test.mjs"
+    "test": "node ../../../scripts/package-test.mjs"
   },
   "publishConfig": {
     "access": "public",

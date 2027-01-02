@@ -18,7 +18,8 @@
     "node": ">=24.11.0"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "packages/prefs/*"
   ],
   "scripts": {
     "dev": "concurrently -n kit,draw,forge -c green,blue,yellow \"npm:dev:kit\" \"npm:dev:draw\" \"npm:dev:forge\"",

@@ -1,15 +1,13 @@
 {
-  "name": "@weasel-js/prefs-editor",
+  "name": "@weasel-js/prefs",
   "version": "2.1.0",
-  "description": "An editor for preferences schemas: build a schema's sections, fields, conditions, and kinds by hand, preview the form it draws, and export it.",
+  "description": "A preferences schema, a store that loads, validates, migrates and persists values against it, and React hooks over the store.",
   "weasel": {
     "tier": "other"
   },
   "license": "MIT",
   "type": "module",
-  "sideEffects": [
-    "*.css"
-  ],
+  "sideEffects": false,
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -18,7 +16,22 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./style.css": "./dist/style.css",
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./edit": {
+      "types": "./dist/edit.d.ts",
+      "import": "./dist/edit.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    },
     "./package.json": "./package.json"
   },
   "author": "orochi235",
@@ -26,7 +39,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/orochi235/weasel.git",
-    "directory": "packages/prefs-editor"
+    "directory": "packages/prefs/prefs"
   },
   "bugs": {
     "url": "https://github.com/orochi235/weasel/issues"
@@ -40,34 +53,34 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json && node ../../scripts/dts-extensions.mjs dist",
-    "test": "node ../../scripts/package-test.mjs"
+    "build": "tsup",
+    "test": "node ../../../scripts/package-test.mjs"
   },
   "dependencies": {
     "@weasel-js/geom": "2.1.0",
-    "@weasel-js/gestures": "2.1.0",
-    "@weasel-js/icons": "2.1.0",
-    "@weasel-js/prefs": "2.1.0",
+    "@weasel-js/history": "2.1.0",
+    "@weasel-js/paint": "2.1.0",
     "@weasel-js/prefs-kernel": "2.1.0",
+    "@weasel-js/prefs-schema": "2.1.0",
     "@weasel-js/quantity": "2.1.0",
     "@weasel-js/react": "2.1.0",
     "@weasel-js/registry": "2.1.0",
-    "@weasel-js/routing": "2.1.0",
-    "@weasel-js/ui": "2.1.0",
-    "@weasel-js/ui-canvas": "2.1.0",
-    "@weasel-js/ui-input": "2.1.0",
-    "react-aria-components": "1.23.0"
+    "@weasel-js/storage": "2.1.0"
   },
   "peerDependencies": {
-    "@weasel-js/core": "2.1.0",
     "react": ">=18",
-    "react-dom": ">=18"
+    "vite": ">=6.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
-  },
-  "devDependencies": {
-    "@weasel-js/editing": "2.1.0"
   }
 }

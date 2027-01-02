@@ -10,12 +10,13 @@ export const unnameablePackagesIn = (text) =>
 
 /**
  * The command running failed step `step` alone, or null where none is known. `check:unnameable` runs over the packages
- * the gate's log says failed, built first; with none named it would build every package, so it gives none.
+ * the gate's log says failed, built first, each found by its manifest, as a family's directory can carry a package's
+ * name; with none named it would build every package, so it gives none.
  */
 export const rerunStep = (step, text) => {
   if (step !== 'npm run check:unnameable') return null;
   const names = unnameablePackagesIn(text);
   if (!names.length) return null;
-  const dirs = names.map((n) => `$(ls -d packages/${n} packages/*/${n} apps/${n} 2>/dev/null)`).join(' ');
+  const dirs = names.map((n) => `$(ls packages/${n}/package.json packages/*/${n}/package.json apps/${n}/package.json 2>/dev/null)`).join(' ');
   return `npm run -s check:unnameable -- --build ${dirs}`;
 };

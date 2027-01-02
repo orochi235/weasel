@@ -28,9 +28,11 @@ export function packageDirs(root = repoRoot) {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
-/** The absolute directory of the package called `name`, without its scope; where a flat one would be if there is none. */
-export const packageDir = (name, root = repoRoot) =>
-  packageDirs(root).find((p) => p.name === name)?.dir ?? join(root, 'packages', name);
+/** The directory, from the root, of the package called `name`, without its scope; where a flat one would be if there is none. */
+export const packagePath = (name, root = repoRoot) => packageDirs(root).find((p) => p.name === name)?.path ?? `packages/${name}`;
+
+/** `packagePath`, absolute. */
+export const packageDir = (name, root = repoRoot) => join(root, packagePath(name, root));
 
 let ownNested;
 const nestedHere = () => (ownNested ??= new Set(packageDirs().map((p) => p.path).filter((p) => p.split('/').length === 3)));

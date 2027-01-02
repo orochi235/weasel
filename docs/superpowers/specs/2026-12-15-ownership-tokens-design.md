@@ -110,7 +110,7 @@ dispatchers running one press. The widget half is not. Each widget writes its ow
 
 None crosses a shadow root, though `gestures` has `composedParentOf` for exactly that walk.
 
-**DOM attributes.** `claimAttributes` (`packages/prefs/src/hostAttributes.ts`) lets several owners set one
+**DOM attributes.** `claimAttributes` (`packages/prefs/prefs/src/hostAttributes.ts`) lets several owners set one
 attribute and restores what was there first. Only `KitSettingsFromPrefs` can reach it. `inert` is claimed
 by two unrelated helpers, both named `inertOutside`: ui's (`ContainedModal.tsx`) counts holds, labkit's
 (`lightbox/modal.ts`) does not.

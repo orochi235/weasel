@@ -410,12 +410,12 @@ makes a node dropped into the preview of a form or a toolbar the selection. `lay
 
 ## Read from
 
-`packages/prefs-editor/package.json`, `README.md`, `src/index.ts`; `src/PrefSchemaEditor/PrefSchemaEditor.tsx`,
+`packages/prefs/prefs-editor/package.json`, `README.md`, `src/index.ts`; `src/PrefSchemaEditor/PrefSchemaEditor.tsx`,
 `AssetEditor.tsx`, `editorActions.ts`, `editorPrefs.tsx`, `EditorNotice.tsx`, `useRowMarks.tsx`, and the doc comments
 and labels of `ExportPanel.tsx`, `useAssetChanges.ts`, `EditorBar.tsx`, `StructurePane.tsx`, `SettingsTree.tsx`,
 `Palette.tsx`, `Shelf.tsx`, `PreviewPane.tsx`, `UnplacedTree.tsx`, `ActionList.tsx`, `AssetList.tsx`, and
 `IconPicker.tsx`; `src/PrefConditionEditor/PrefConditionEditor.tsx` and `ConditionClipboard.tsx`; `src/KindEditor/`.
-`packages/prefs/package.json`, `src/edit.entry.ts`, and the exported signatures, types, and doc comments of every
+`packages/prefs/prefs/package.json`, `src/edit.entry.ts`, and the exported signatures, types, and doc comments of every
 file under `src/edit/`; `draft.ts` in part (2026-12-13).
 
 Not yet covered here, and still to be read from the source: how a draft packs code-bearing attributes and carries a
