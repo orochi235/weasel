@@ -1,6 +1,6 @@
 ---
-"@weasel-js/font": patch
-"@weasel-js/text-dom": patch
+"@weasel-js/font": minor
+"@weasel-js/text-dom": minor
 ---
 
 The text editor reports failed font loads as fallback, including when an open edit moves to another document.

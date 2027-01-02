@@ -283,9 +283,9 @@ export async function caseStrays(
   Story: ComponentType,
   { kit, mounted, wrap: Wrap = Bare }: { kit: Kit; mounted: Set<unknown>; wrap?: ComponentType<{ children: ReactNode }> },
 ): Promise<string[]> {
-  return withStoryHost(async (host, mounted) => {
+  return withStoryHost(async (host, rememberView) => {
     host.setAttribute('data-font-probe', '');
-    mounted(render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons }));
+    rememberView(render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons }));
     await settle(host);
     mountedTypes(host, mounted);
     return drawnRoots(host).flatMap((node) => strays(node, kit));
