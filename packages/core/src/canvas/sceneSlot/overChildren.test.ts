@@ -3,6 +3,8 @@ import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { isOverChildren, overChildren, splitOverChildren } from './overChildren';
+import { buildSceneLayer } from './buildSceneLayer';
+import { buildSceneLayer } from './buildSceneLayer';
 import { wrapNodeOutput } from './wrapNodeOutput';
 import type { View } from 'core/viewport/view';
 import type { Node, RectPose } from 'core/scene/types';
@@ -111,4 +113,13 @@ it('splits a marker with a generated command list', () => {
   const command = mark('segment');
   const commands = Array<DrawCommand>(200_000).fill(command);
   expect(splitOverChildren([overChildren(commands)]).over).toHaveLength(commands.length);
+});
+it.each([1, 0.5])('keeps flat slot command order at alpha %s', (alpha) => {
+  const layer = buildSceneLayer({
+    objects: [{ id: 'flat' }],
+    drawOne: () => [overChildren([mark('background')]), mark('foreground')],
+    alphaFor: () => alpha,
+  }, undefined, undefined, () => null);
+  expect(paintOrder(layer.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 })))
+    .toEqual(['background', 'foreground']);
 });

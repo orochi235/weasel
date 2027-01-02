@@ -20,8 +20,9 @@ export function wrapNodeOutput(
   cmds: DrawCommand[],
   pose: unknown,
   alpha: number,
+  hasTree = true,
 ): DrawCommand[] {
-  const split = splitMarkedChildren(cmds);
+  const split = hasTree ? splitMarkedChildren(cmds) : undefined;
   if (!split) return wrapPart(cmds, pose, alpha);
   const { under, over } = split;
   const wrapped = wrapPart(under, pose, alpha);

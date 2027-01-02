@@ -28,6 +28,7 @@ export function sceneSlotWalk<TNode extends { id: string }, TPose>(
   const toPose = cfg.toPose
     ?? ((obj: TNode) => (adapter ? adapter.getPose(obj.id) : (obj as unknown as TPose)));
   const { drawOne, derivedPathOf } = withAdapterDerivedPaths(cfg, adapter, toPose);
+  const hasTree = adapter !== undefined && cfg.objects === undefined;
   const ctxIn = paintCtxFor(cfg.shapes);
   return {
     toPose,
@@ -36,7 +37,7 @@ export function sceneSlotWalk<TNode extends { id: string }, TPose>(
     paint(obj, pose, view, { dpr, rung, viewKey }) {
       const ctx = ctxIn(view, dpr, rung);
       const cmds = drawOne(obj, pose, view, viewKey ? { ...ctx, viewKey } : ctx);
-      return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
+      return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1, hasTree);
     },
   };
 }
