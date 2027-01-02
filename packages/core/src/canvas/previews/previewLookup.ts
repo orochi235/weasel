@@ -9,7 +9,7 @@ import type { GesturePreviewSource } from '../frame/gestureBounds';
 export function previewedBy(source: GesturePreviewSource): ReadonlySet<string> | null {
   const ids = source.previewIds?.();
   if (!ids) return null;
-  return ids instanceof Set ? ids : new Set(ids);
+  return new Set(ids);
 }
 
 /** The first answer `read` gives for `id` from a source in `owners` that previews it, read in order, past each
@@ -62,12 +62,26 @@ export function previewLookupFor(
   };
 }
 
+function readIn(
+  sources: readonly GesturePreviewSource[], id: string,
+  read: (source: GesturePreviewSource, id: string) => unknown,
+  answers: (value: unknown) => boolean, none: null | undefined,
+): unknown {
+  for (const source of sources) {
+    const ids = source.previewIds?.();
+    if (!ids || !(ids instanceof Set ? ids.has(id) : ids.includes(id))) continue;
+    const value = read(source, id);
+    if (answers(value)) return value;
+  }
+  return none;
+}
+
 /** The first `previewPose(id)` from a source among `sources` previewing `id`, or `null`. */
 export function previewPoseIn(sources: readonly GesturePreviewSource[], id: string): unknown {
-  return previewLookup(sources).pose(id);
+  return readIn(sources, id, poseOf, posed, null);
 }
 
 /** The first `previewData(id)` from a source among `sources` previewing `id`, `null` included, or `undefined`. */
 export function previewDataIn(sources: readonly GesturePreviewSource[], id: string): unknown {
-  return previewLookup(sources).data(id);
+  return readIn(sources, id, dataOf, given, undefined);
 }
