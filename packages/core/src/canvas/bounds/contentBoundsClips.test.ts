@@ -104,6 +104,24 @@ describe('sceneContentBounds under clips', () => {
     expect(read()).toEqual(box(0, 0, 200, 100));
   });
 
+  it('derives an outline clip from the supplied drawing poses', () => {
+    const scene = make();
+    const driver = mark(scene, undefined, box(0, 0, 40, 40));
+    const clipper = scene.add({
+      kind: 'mark', layer: 'main', pose: box(0, 0, 0, 0), data: {}, clip: 'outline',
+      dependsOn: [driver],
+      derivePath: (_node, deps) => {
+        const at = deps[0]?.pose;
+        return at ? { kind: 'rect', ...at } : null;
+      },
+    });
+    const child = mark(scene, clipper, box(10, 10, 20, 20));
+    const moved = box(110, 10, 20, 20);
+    expect(sceneContentBounds(scene, () => moved, (node) => ({
+      ...node.pose, x: node.pose.x + 100,
+    }), { of: [child] })).toEqual(moved);
+  });
+
   it('takes no clip from `clipFromPose` answering null', () => {
     const scene = make();
     const g = add(scene, { at: box(0, 0, 100, 100), clip: null });

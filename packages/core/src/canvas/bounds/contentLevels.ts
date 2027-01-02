@@ -7,6 +7,7 @@
  * is cut content to carry, never a transform.
  */
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
+import { scenePaintPathAt } from '../nodeDraw/derivedPath';
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
@@ -56,7 +57,7 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
 
   constructor(
     private readonly scene: Scene<TData, TLayer, TPose>,
-    private readonly poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
+    private readonly poseOf: ((node: Node<TData, TLayer, TPose>) => TPose) | undefined,
     private readonly reads: Pick<ContentBoundsOptions, 'scale' | 'planeOf' | 'clips'>,
   ) {}
 
@@ -85,14 +86,21 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
 
   private clipBoxOf(node: Node<TData, TLayer, TPose>): Bounds | null {
     const { planeOf } = this.reads;
-    const pose = this.poseOf(node);
+    const pose = this.poseOf ? this.poseOf(node) : node.pose;
     const scale = scaleInPlane(this.reads, node.layer);
-    const clip = (this.readClip ??= sceneClipOf(this.scene))(node, pose, typeof scale === 'object' ? meanScale(scale) : scale);
+    const clip = (this.readClip ??= this.outlineReader())(node, pose, typeof scale === 'object' ? meanScale(scale) : scale);
     return clipBox(clip, planeOf, node.layer);
   }
 
+  private outlineReader(): ReturnType<typeof sceneClipOf<TData, TLayer, TPose>> {
+    const { scene, poseOf } = this;
+    if (!poseOf) return sceneClipOf(scene);
+    let pathOf: ReturnType<typeof scenePaintPathAt<TData, TLayer, TPose>> | undefined;
+    return sceneClipOf(scene, undefined, (node, pose) => (pathOf ??= scenePaintPathAt(scene, poseOf))(node, pose));
+  }
+
   private copiesOf(node: Node<TData, TLayer, TPose>): readonly Affine[] {
-    const own = ownCopiesOf<TPose>(nodeAsShown(this.scene.overrides, node) as never, this.poseOf(node));
+    const own = ownCopiesOf<TPose>(nodeAsShown(this.scene.overrides, node) as never, this.poseOf ? this.poseOf(node) : node.pose);
     const { planeOf } = this.reads;
     if (!planeOf) return own;
     const carry = copyCarrier(planeOf);

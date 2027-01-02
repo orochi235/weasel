@@ -233,6 +233,13 @@ export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
 ): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | null | undefined {
   const depOf = sceneDepLookup(scene, toPose);
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
+  return derivedPathReader(scene, depOf, slot, toPose);
+}
+
+function derivedPathReader<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, depOf: (id: NodeId) => DerivedDep<TPose> | undefined,
+  slot: string | NodeMemoScope | undefined, toPose?: ToPose<TData, TLayer, TPose>,
+): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | null | undefined {
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   const derived = (node: Node<TData, TLayer, TPose>): Path | null =>
     resolveDerivedPath(nodeAsShown(scene.overrides, node), depOf, childrenOf, slot, scene);
@@ -285,7 +292,22 @@ export function scenePaintPathOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: ToPose<TData, TLayer, TPose>,
 ): (node: Node<TData, TLayer, TPose>, pose: TPose) => Path | null | undefined {
-  const derivedPathOf = sceneDerivedPathOf(scene, toPose);
+  return paintPathReader(scene, sceneDerivedPathOf(scene, toPose), toPose);
+}
+
+/** Paint paths against world poses already resolved by the caller. */
+export function scenePaintPathAt<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, at: ToPose<TData, TLayer, TPose>,
+): (node: Node<TData, TLayer, TPose>, pose: TPose) => Path | null | undefined {
+  const { lookup, slot } = sceneDepLookupAt(scene, at);
+  return paintPathReader(scene, derivedPathReader(scene, lookup, slot));
+}
+
+function paintPathReader<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  derivedPathOf: ReturnType<typeof sceneDerivedPathOf<TData, TLayer, TPose>>,
+  toPose?: ToPose<TData, TLayer, TPose>,
+): (node: Node<TData, TLayer, TPose>, pose: TPose) => Path | null | undefined {
   const ownPoseOf = composesFrames(scene.composition) ? shownLocalPoseOf(scene, toPose) : null;
   return (node, pose) => {
     let path = derivedPathOf(node, pose);

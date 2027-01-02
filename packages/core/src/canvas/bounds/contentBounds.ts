@@ -59,7 +59,7 @@ export interface ContentBoundsOptions {
 export function sceneContentBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   boxOf: (id: NodeId) => Bounds | null,
-  poseOf: (node: Node<TData, TLayer, TPose>) => TPose = (node) => node.pose,
+  poseOf?: (node: Node<TData, TLayer, TPose>) => TPose,
   opts: ContentBoundsOptions = {},
 ): Bounds | null {
   const draws = opts.layerDraws ?? shownLayers(scene);
