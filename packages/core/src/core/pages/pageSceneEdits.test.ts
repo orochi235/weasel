@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { createScene } from '../scene/scene';
+import { expect, it, vi } from 'vitest';
+import { createScene, loadScene } from '../scene/scene';
 import { asNodeId, type RectPose } from '../scene/types';
 import { IDENTITY_POSE_COMPOSITION } from '../scene/posing/composeFrame';
 import { createPageRun, pageNodeOf, placedPagesOf } from './pageNodes';
@@ -190,4 +190,52 @@ it('swaps page IDs during spec reconciliation', () => {
   reconcileSpecs(scene, previous, next);
   expect(pageNodeOf(scene, 'a')).toBe(second);
   expect(pageNodeOf(scene, 'b')).toBe(first);
+});
+
+it('retries stated IDs during scene construction', () => {
+  const ids = ['stated', 'stated', 'minted'].map(asNodeId);
+  const spec = { layer: 'ink', pose, data: null };
+  const scene = createScene({
+    systemLayers: [{ id: 'ink' }],
+    generateId: () => ids.shift()!,
+    initial: [spec, { ...spec, id: asNodeId('stated') }],
+  });
+  expect(scene.roots).toEqual(['minted', 'stated']);
+});
+
+it('repairs conflicting saved declarations and preserves valid crossed aliases', () => {
+  const scene = makeScene();
+  const run = createPageRun(scene, [paper, { ...paper, id: 'b' }, { ...paper, id: 'c' }]);
+  const other = scene.add({ kind: 'group', layer: 'ink', pose, data: null });
+  const saved = scene.toJSON();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const nodes = saved.nodes.map((node) => {
+      if (node.id === 'a') return { ...node, page: { id: 'b' } };
+      if (node.id === 'b' || node.id === 'c') return { ...node, page: { id: 'a' } };
+      if (node.id === other) return { ...node, pageRun: {} };
+      return node;
+    });
+    const loaded = loadScene({ ...saved, nodes }, {});
+    expect(pageNodeOf(loaded, 'a')).toBe('b');
+    expect(pageNodeOf(loaded, 'b')).toBe('a');
+    expect(pageNodeOf(loaded, 'c')).toBe('c');
+    expect(loaded.get(run)?.pageRun).toBeDefined();
+    expect(loaded.get(other)?.pageRun).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(2);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('skips an undo that would restore a conflicting page ID', () => {
+  const scene = makeScene();
+  createPageRun(scene, [paper, { ...paper, id: 'b' }]);
+  const a = asNodeId('a');
+  const b = asNodeId('b');
+  scene.setPage(a, { id: 'cover' });
+  scene.untracked(() => scene.setPage(b, { id: 'a' }));
+  scene.undo();
+  expect(pageNodeOf(scene, 'cover')).toBe(a);
+  expect(pageNodeOf(scene, 'a')).toBe(b);
 });
