@@ -14,6 +14,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { cli } from './lib/help.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 export const CAPS = { lines: 400, fn: 120 };
 
@@ -86,8 +87,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const over = [];
   const stale = [];
   const seen = new Set();
-  for (const pkg of readdirSync(join(ROOT, 'packages')).sort()) {
-    const src = join(ROOT, 'packages', pkg, 'src');
+  for (const { dir } of packageDirs(ROOT)) {
+    const src = join(dir, 'src');
     if (!existsSync(src) || !statSync(src).isDirectory()) continue;
     for (const file of walk(src)) {
       const rel = relative(ROOT, file);

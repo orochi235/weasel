@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cli } from '../../scripts/lib/help.mjs';
+import { packagePath, packagePathsAt } from '../../scripts/lib/package-dirs.mjs';
 
 const { values, positionals } = cli(import.meta.url, {
   summary: 'Runs a bench against two versions of some packages\' sources by turns, then prints each case\'s medians.',
@@ -26,12 +27,19 @@ const runs = Number(values.runs);
 const sides = ['base', 'branch'];
 
 function run() {
-  const dirs = values.packages.split(',').map((p) => `packages/${p}/src`);
+  const names = values.packages.split(',');
+  const dirs = names.map((p) => `${packagePath(p)}/src`);
+  // A package may have moved into its family since the base.
+  const then = packagePathsAt(base);
+  const baseDirs = names.map((p) => `${then.get(p) ?? packagePath(p)}/src`);
   rmSync('.ab', { recursive: true, force: true });
   mkdirSync('.ab/base', { recursive: true });
-  execFileSync('git', ['archive', '-o', '.ab/base.tar', base, ...dirs]);
+  execFileSync('git', ['archive', '-o', '.ab/base.tar', base, ...baseDirs]);
   execFileSync('tar', ['-xf', '.ab/base.tar', '-C', '.ab/base']);
-  for (const d of dirs) cpSync(d, `.ab/branch/${d}`, { recursive: true });
+  dirs.forEach((d, i) => {
+    cpSync(d, `.ab/branch/${d}`, { recursive: true });
+    if (baseDirs[i] !== d) cpSync(`.ab/base/${baseDirs[i]}`, `.ab/base/${d}`, { recursive: true });
+  });
   const use = (side) => {
     for (const d of dirs) {
       rmSync(d, { recursive: true });

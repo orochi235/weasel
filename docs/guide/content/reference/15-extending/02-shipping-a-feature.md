@@ -266,8 +266,8 @@ The checks that hold the line. All but `check:unnameable` run in `prepublishOnly
 (`requires`, `params`) and `src/internal.ts`; `packages/path-tools/src/kitSettings.ts`, `presets.ts`, and its
 slice and pen readers; `packages/editing/src/engine.ts`, `presets.ts`, and its actions' `requires`;
 `packages/guides/src/grid/preset.ts`; `packages/measure/src/measureContribution.ts`; `packages/replay/src/index.ts`,
-`canvas.ts`, and `package.json`; `packages/prefs/src/index.ts`, `edit.entry.ts`, and `package.json`;
-`packages/prefs-editor/src/index.ts`; `packages/prefs-schema/src/internal.ts`; `packages/svg/src/internal.ts`;
+`canvas.ts`, and `package.json`; `packages/prefs/prefs/src/index.ts`, `edit.entry.ts`, and `package.json`;
+`packages/prefs/prefs-editor/src/index.ts`; `packages/prefs/prefs-schema/src/internal.ts`; `packages/svg/src/internal.ts`;
 `packages/text-tools/src/presets.ts`; the root `CLAUDE.md` ("What gets its own package"); `scripts/check-package-tiers.mjs`,
 `scripts/lib/package-tiers.mjs`, `scripts/check-unnameable-types.mjs` and its allow list, `scripts/audit-jsdoc.mjs`,
 `scripts/check-reexported-deps.mjs`, `scripts/check-react-free.mjs`, `scripts/react-free-entries.mjs`,

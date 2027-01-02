@@ -225,7 +225,7 @@ package's tier and entries; `packages/core/src/index.ts`, `barrel/canvas.ts`, `b
 `canvas/SceneCanvas/presets/`, `canvas/sceneView/SceneViewCanvas.tsx`, `canvas/surface/useSurfaceSize.ts`, `canvas/renderWorker/stack/WorkerSceneView.tsx`,
 `canvas/subviews/CanvasView.tsx`,
 `core/selection/viewerSelection.ts`, and `core/selection/readOnlySelection.ts`; `packages/renderer/src/index.ts`;
-`packages/editing/src/presets.ts`; `packages/prefs/src/edit.entry.ts`; `packages/headless/README.md`;
+`packages/editing/src/presets.ts`; `packages/prefs/prefs/src/edit.entry.ts`; `packages/headless/README.md`;
 `scripts/check-treeshake.mjs`, `check-react-free.mjs`, `react-free-entries.mjs`, `check-package-needs.mjs`,
 `check-bundled-deps.mjs`, `smoke-consumer-bundle.mjs`, and `smoke-consumer-install.mjs`; the pages
 [§16.1](01-in-this-repository.md), [§16.2](02-outside-it.md), and [§15.2](../15-extending/02-shipping-a-feature.md);

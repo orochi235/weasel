@@ -53,6 +53,66 @@
    "at": "2026-12-20T04:53:19.401Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5699495000000001,
+   "minutes": 3.26055,
+   "at": "2026-12-27T20:49:48.589Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.44936679999999996,
+   "minutes": 2.2789333333333333,
+   "at": "2026-12-27T20:52:08.097Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.45523769999999997,
+   "minutes": 2.5037666666666665,
+   "at": "2026-12-27T20:54:43.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5458558,
+   "minutes": 2.59815,
+   "at": "2026-12-27T20:57:22.746Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5339624000000001,
+   "minutes": 2.4943833333333334,
+   "at": "2026-12-27T20:59:55.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -240,6 +300,396 @@
      3
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "couldClaim lets a context-dependent handler reject a paste or file drop that the handler would accept",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:243 (couldClaim)",
+   "severity": "medium",
+   "scenario": "A canvas registers a CSV predicate with `types: ['text/csv']` whose match also requires an insertion point or checks `ctx.scene`. For a CSV file dropped on that canvas, captureDrop already exposes the file as a materialized item. The ingest action's enabled check calls the predicate without its context and refuses the binding if this is its only matching handler. The actual ingest context would let the handler claim the file. A materialized paste has the same problem for predicates that inspect scene state.",
+   "size": "design",
+   "cause": "context-free preflight treats a predicate rejection as definitive",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/edit/ingest.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A replacement made by a registry subscriber during registration can strand the displaced handler",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:163 (registerContentHandler)",
+   "severity": "medium",
+   "scenario": "Subscribe to contentHandlerRegistry and, when handler A appears, synchronously register B under the same id with replace enabled. The batch publishes A before its disposer is in BY_ID, so B cannot retire it. Disposing B then reveals A again and A retains its MIME admission, although replacement promises to retire A and make its disposer inert.",
+   "size": "function",
+   "cause": "registry notification precedes registration bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The handler-registration error recommends a MIME check that paste and drop cannot make",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:125 (assertBareMimes)",
+   "severity": "low",
+   "scenario": "A handler registering a custom clipboard flavor with a charset parameter gets an error telling it to name the bare MIME and check the parameters inside its predicate. Drop capture and clipboard materialization strip parameters before constructing the string item. The predicate sees only the bare MIME even when the arrival carried the requested parameter.",
+   "size": "line",
+   "cause": "diagnostic assumes predicates receive raw MIME metadata",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A browser-blocked file picker leaves its promise pending and its input in the page",
+   "where": "packages/core/src/domains/ingestion/openFilePicker.ts:50 (openFilePicker)",
+   "severity": "medium",
+   "scenario": "A click handler consumes transient user activation before calling the picker, for example by opening a new window. The browser can ignore the input click without reporting change or cancel. If the page stays focused, the focus fallback never starts, so the awaiting caller stays pending and each blocked call keeps its own input and window listener.",
+   "size": "function",
+   "cause": "opening failure has no cleanup or settlement path",
+   "confidence": "likely",
+   "recurs": "D5",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Invoking a mode trigger action directly can enter the mode on an excluded kind",
+   "where": "packages/core/src/domains/modes/modeTriggers.ts:53 (triggerAction)",
+   "severity": "medium",
+   "scenario": "A consumer declares a mode whose entry targets only text, installs its trigger contribution, and calls the registered `mode.note.trigger` action with a world point over an image. The named invocation goes through the action's enabled gate but bypasses default binding matching. With the documented default canEnter, the action enters on the image, while a double-click at the same point cannot enter that mode.",
+   "size": "function",
+   "cause": "target kind enforced only by default binding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A committed picker change can leave hover callbacks one node behind",
+   "where": "packages/core/src/domains/chrome-caps/useHoverTracking.ts:95 (useHoverTracking)",
+   "severity": "medium",
+   "scenario": "A component using the exported hook reports hover on A, then changes its nodeAtClientPoint prop to a picker that returns B at the same coordinates, for example after switching the active layer filter. With the pointer still and no scene or camera event, getHover immediately returns B but onChange last reported A. A tooltip driven by onChange stays on A until an unrelated subscribed change or pointer move.",
+   "size": "function",
+   "cause": "committing a replacement picker updates the getter but never republishes the hover",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An effect with no painted text can keep a hidden source's edit open",
+   "where": "packages/core/src/domains/pathEffects/effectSources.ts:47 (effectsShowing)",
+   "severity": "medium",
+   "scenario": "Open an edit on hidden text rendered by a text-along effect on an open spine. Change the spine in the scene so it is too short for even the first glyph center, with the effect's default clipping. Text derivation emits no parts and the effect has no path. effectsShowing still returns the effect based on its source reference, so useEndWhenUneditable sees the hidden text as shown and leaves the edit open instead of committing it when the text disappears.",
+   "fix": [
+    "packages/text-tools/src/editor/openEdit.ts"
+   ],
+   "size": "function",
+   "cause": "source relationship used as proof of rendered output",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A registry removal notice fires while the removed handler's MIME is still admitted",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:178 (registerContentHandler)",
+   "severity": "low",
+   "scenario": "A subscriber recomputes the materialized custom string flavors as soon as the last CSV handler is removed. The registry already reports no handler, but CSV is still retained because its MIME release runs after notification, with no later handler notification to correct the subscriber's result.",
+   "size": "line",
+   "cause": "removal publishes before MIME release",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Captured pointer movement can report hover outside the canvas",
+   "where": "packages/core/src/domains/chrome-caps/useHoverTracking.ts:68 (useHoverTracking)",
+   "severity": "medium",
+   "scenario": "A canvas captures a pointer for a drag, and the user moves past the canvas edge over a scene node just outside the viewport. Captured pointermove events still reach the canvas and ordinary pointerleave is suppressed during capture. The hook picks that off-canvas node and reports it as hovered, so hover-dependent chrome or eligibility can remain active while the pointer is outside.",
+   "size": "function",
+   "cause": "assumes delivery of pointermove implies physical containment",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Equivalent transparent mode colors disagree on whether the fallback tint shows",
+   "where": "packages/core/src/domains/modes/modeLayers.ts:90 (createWorkspaceTintLayer)",
+   "severity": "low",
+   "scenario": "While a group-scope fallback tint is active, enter a mode whose workspace tint is transparent. The fallback remains visible with the CSS color transparent, but setting the equivalent color rgba(0, 0, 0, 0) uses the mode visual and suppresses the fallback. Hosts changing only the spelling of the same color get different workspace output.",
+   "size": "line",
+   "cause": "one spelling of a transparent paint is treated as an absent visual",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Hover stays empty when a canvas appears under a stationary pointer",
+   "where": "packages/core/src/domains/chrome-caps/useHoverTracking.ts:76 (useHoverTracking)",
+   "severity": "low",
+   "scenario": "A view mounts or moves under a stationary mouse, generating a pointerenter without a pointermove → getHover and onChange have no position to pick, even through subsequent scene or camera notifications. The node under the pointer should be picked on entry.",
+   "size": "line",
+   "cause": "pointer position is seeded only by pointermove",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "File picker completion depends on the hidden input still being mounted",
+   "where": "packages/core/src/domains/ingestion/openFilePicker.ts:35 (openFilePicker)",
+   "severity": "low",
+   "scenario": "A host replaces its body contents during navigation while a file picker is open → the input is detached, and the next focus, change, or cancel completion returns early. The promise is left pending and the window focus listener stays registered. Completion should clean up and settle even after the input is detached.",
+   "size": "line",
+   "cause": "DOM connectivity used as completion flag",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An effect with a missing source can be reported as showing its other source",
+   "where": "packages/core/src/domains/pathEffects/effectSources.ts:30 (effectSourceFor)",
+   "severity": "low",
+   "scenario": "A scene declares a text-along effect whose path is already present and whose text id will be added later, as allowed by Scene.setDependsOn. With hideSources enabled, effectsShowing reports that effect for the path before the text arrives → effectParts returns null because the text dependency is absent, so the effect paints nothing and should not be included among the effects that show the path.",
+   "size": "function",
+   "cause": "only the requested source slot is checked",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A second pointer leaving clears hover for a pointer still over the canvas",
+   "where": "packages/core/src/domains/chrome-caps/useHoverTracking.ts:72 (useHoverTracking)",
+   "severity": "low",
+   "scenario": "On a touch laptop, park the mouse over a node, then drag and lift a finger elsewhere on the canvas. The touch move overwrites the mouse position and the touch leave clears it, so hover rules lose the stationary mouse until it moves again. Each pointer's events should affect its own tracking state.",
+   "size": "function",
+   "cause": "shared position and unconditional leave handling across pointer IDs",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An explicitly named binary MIME is dropped when it carries a string flavor",
+   "where": "packages/core/src/domains/ingestion/contentHandlers.ts:119 (namedMimes)",
+   "severity": "low",
+   "scenario": "An application drag source uses DataTransfer.setData('application/octet-stream', encodedPayload) and registers an exact handler for that MIME. The registration skips the admission, so the drop and paste readers discard the flavor before the handler can match it. A file's fallback MIME does not prevent an app from explicitly naming the same string flavor.",
+   "size": "line",
+   "cause": "one MIME is treated as reserved for file items",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A subview reports multi-selection chrome while drawing single-node handles",
+   "where": "packages/core/src/domains/chrome-caps/useChromeCaps.ts:56 (surfaceRuleCtx)",
+   "severity": "medium",
+   "scenario": "Select two nodes on different layers and hide one layer in a CanvasView. The view's chrome state filters the selection to one and uses single-node handles, but ruleInputs passes the shared two-node selection. The multiActive condition still returns true, so a resize-handle rule of `not(multiActive)` hides the single-node handles.",
+   "fix": [
+    "packages/core/src/canvas/useViewDispatcher.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "design",
+   "cause": "rule context derives handle mode from unfiltered selection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The advertised path-edit overlay visibility rule has no effect on its layer",
+   "where": "packages/core/src/domains/chrome-caps/defaults.ts:56 (defaultVisibilityRules)",
+   "severity": "low",
+   "scenario": "Set chromeVisibility['path-edit.overlay'] to never and enter anchor editing. The path editing overlay still paints, because its layer evaluates only path-edit.anchors. Consumers see a shipped rule for the overlay that has no paint or hit-test consumer.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+    "packages/core/src/canvas/affordanceAt.ts"
+   ],
+   "size": "design",
+   "cause": "overlay and anchors have separate ids for one visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A get-only scene adapter loses the actual scene's item painter",
+   "where": "packages/core/src/domains/pathEffects/effectSources.ts:36 (effectSourceFor)",
+   "severity": "low",
+   "scenario": "A host exposes the declared get-only scene contract as { get: id => scene.get(id) }. The real scene has a locally registered text painter and a text-along effect hiding its sources. Querying the effect's items with the scene gives the text id, but querying with the get-only adapter returns null. Both return the same nodes, but nodeShapesOf keys on the adapter object and falls back to global painters there, so the adapter cannot resolve the painter the effect uses.",
+   "size": "design",
+   "cause": "painter registry identity missing from the input contract",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -263,7 +713,7 @@
  },
  "lines": 1430,
  "firstArea": "core.domains_1",
- "reviewAt": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
+ "reviewAt": "20771a99452cc2c9394f78f60d69da16d911c0f8",
  "fixMoves": [
   {
    "run": 571,
@@ -278,6 +728,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
    "changed": true
+  },
+  {
+   "run": 781,
+   "after": 3,
+   "from": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
+   "to": "9e1d2197689ed439b3afe1000254e802c7a99de6",
+   "changed": true
   }
  ],
  "drifts": [
@@ -286,6 +743,12 @@
    "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.994
+  },
+  {
+   "after": 3,
+   "from": "9e1d2197689ed439b3afe1000254e802c7a99de6",
+   "to": "20771a99452cc2c9394f78f60d69da16d911c0f8",
+   "kept": 0.932
   }
  ]
 }

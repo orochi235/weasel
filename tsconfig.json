@@ -38,7 +38,7 @@
   // core silently breaks them otherwise. The Playwright suites under
   // tests/e2e, the rest of tests/perf and tests/visual drive the app over a wire and
   // don't.
-  "include": ["apps", "tests/perf/bench", "tests/consumers", "packages/*/src", "packages/labkit/examples"],
+  "include": ["apps", "tests/perf/bench", "tests/consumers", "packages/*/src", "packages/*/*/src", "packages/labkit/examples"],
   // Browser tests are typechecked by packages/tsconfig.json, which says why.
   // prefs-kernel-app names the kernel's icon type for itself, as weasel does in this program; its own typecheck is
   // smoke-consumer-install.mjs's.

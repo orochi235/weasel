@@ -1,5 +1,6 @@
 [
   "@weasel-js/lottie",
+  "@weasel-js/prefs-kernel",
   "@weasel-js/replay",
   "@weasel-js/scale",
   "@weasel-js/tiles"

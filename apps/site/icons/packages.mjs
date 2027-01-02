@@ -1,6 +1,6 @@
 import { chevron } from '../../../packages/icons/scripts/lib/base.mjs';
 import { planet } from './planet.mjs';
-import { cylinder } from '../../../packages/diagram/icons/network.mjs';
+import { cylinder } from '../../../packages/diagram/diagram/icons/network.mjs';
 
 // One badge per published package, keyed by its unscoped name in camelCase: the Releases filter's
 // package chips. Each fills the glyph, with no frame around it (ruled 2026-12-12).

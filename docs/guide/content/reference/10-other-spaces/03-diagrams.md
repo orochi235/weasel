@@ -435,7 +435,7 @@ is hidden. Hover is `onHover(id | null)`; an edge answers only while edges are p
 
 ## Read from
 
-`packages/diagram/package.json`, `README.md` (headings), and `src/` (`index.ts`, `layout.entry.ts`,
+`packages/diagram/diagram/package.json`, `README.md` (headings), and `src/` (`index.ts`, `layout.entry.ts`,
 `effect.entry.ts`, `effect-audio.entry.ts`, `types.ts`, `trait.ts`, `ports.ts`, `portLabels.ts`, `portLayer.ts`,
 `portAffordance.ts`, `edge.ts`, `edgeTrait.ts`, `routers.ts`, `route.ts`, `selfLoop.ts`, `polyline.ts`,
 `buildBody.ts`, `body.ts`, `bodyNode.ts`, `bodyRules.ts`, `bodyFit.ts`, `outline.ts`, `connect.ts`,
@@ -453,7 +453,7 @@ is hidden. Hover is `onHover(id | null)`; an edge answers only while edges are p
 `routeWrites.ts`, `live.ts`, `layered.ts`, `force.ts`, `force3.ts`, `radial.ts`, `tree.ts`, `grid.ts`, `chain.ts`,
 `passOrder.ts`, `sequence/` (`index.ts`, `types.ts`, the headers of `layout.ts` and `specs.ts`), and `effect/`
 (`types.ts`, `looks.ts`, the headers of `draw.ts`, `EffectChart.tsx`, `EffectEditor.tsx`, `check.ts`, `docShape.ts`,
-`runner/runPipeline.ts`, `runner/runner.ts`, `audio/plan.ts`, `audio/liveRunner.ts`)); `packages/diagram-elk/package.json`
+`runner/runPipeline.ts`, `runner/runner.ts`, `audio/plan.ts`, `audio/liveRunner.ts`)); `packages/diagram/diagram-elk/package.json`
 and `src/` (`index.ts`, `elkPlan.ts`, `toElk.ts`, `fromElk.ts`); and `scripts/react-free-entries.mjs` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: each `DataNode`, `DataEdge`, `DataCluster`, and

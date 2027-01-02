@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
 import { isVitestFile } from './lib/vitest-files.mjs';
+import { workspaceOf } from './lib/package-dirs.mjs';
 
 cli(import.meta.url, {
   summary:
@@ -118,7 +119,7 @@ if (orphans.length > 0) {
 
 const perDir = new Map();
 for (const [file, owners] of byFile) {
-  const dir = file.split('/').slice(0, 2).join('/');
+  const dir = workspaceOf(file) ?? file.split('/').slice(0, 2).join('/');
   if (!perDir.has(dir)) perDir.set(dir, { files: 0, owners: new Set() });
   const entry = perDir.get(dir);
   entry.files += 1;

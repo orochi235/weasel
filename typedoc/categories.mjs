@@ -28,7 +28,7 @@ export const RULES = [
   ['packages/pdf/src', 'Rendering'],
   ['packages/dither/src', 'Rendering'],
   ['packages/core/src/canvas', 'Rendering'],
-  ['packages/prefs-kernel/src/presets', 'Rendering'],
+  ['packages/prefs/prefs-kernel/src/presets', 'Rendering'],
 
   ['packages/core/src/tools', 'Tools & gestures'],
   ['packages/core/src/input', 'Tools & gestures'],
@@ -72,8 +72,8 @@ export const RULES = [
   ['packages/text/src', 'Text'],
   ['packages/text-dom/src', 'Text'],
   // Reached through core's type re-exports of the sibling types its signatures name.
-  ['packages/prefs-kernel/src', 'Extension points'],
-  ['packages/prefs-schema/src', 'Extension points'],
+  ['packages/prefs/prefs-kernel/src', 'Extension points'],
+  ['packages/prefs/prefs-schema/src', 'Extension points'],
   ['packages/animator/src', 'Rendering'],
   ['packages/modes/src', 'Tools & gestures'],
   ['packages/select/src', 'Selection & actions'],

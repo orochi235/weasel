@@ -1,8 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sourceLinkOptions } from './typedoc/sourceLinks.mjs';
-
-const PACKAGES = join(import.meta.dirname, 'packages');
+import { packageDirs } from './scripts/lib/package-dirs.mjs';
 
 /** The package most readers want, listed ahead of the alphabet. */
 const FIRST = 'core';
@@ -10,15 +9,13 @@ const FIRST = 'core';
 /** Every published package, each converted with the `typedoc.config.mjs` beside it. */
 function publishedPackages() {
   const dirs = [];
-  const names = readdirSync(PACKAGES).sort();
-  for (const name of [FIRST, ...names.filter((n) => n !== FIRST)]) {
-    const manifest = join(PACKAGES, name, 'package.json');
-    if (!existsSync(manifest)) continue;
-    if (JSON.parse(readFileSync(manifest, 'utf8')).private) continue;
-    if (!existsSync(join(PACKAGES, name, 'typedoc.config.mjs'))) {
-      throw new Error(`packages/${name} is published but has no typedoc.config.mjs`);
+  const all = packageDirs(import.meta.dirname);
+  for (const { dir, path } of [...all.filter((p) => p.name === FIRST), ...all.filter((p) => p.name !== FIRST)]) {
+    if (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).private) continue;
+    if (!existsSync(join(dir, 'typedoc.config.mjs'))) {
+      throw new Error(`${path} is published but has no typedoc.config.mjs`);
     }
-    dirs.push(`packages/${name}`);
+    dirs.push(path);
   }
   return dirs;
 }

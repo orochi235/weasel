@@ -12,8 +12,9 @@ import { parseAst, type Plugin } from 'vite';
 import MagicString from 'magic-string';
 import { walk } from 'estree-walker';
 import type { FunctionExpression, Node, Property } from 'estree';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { packageDirs } from '../../scripts/lib/package-dirs.mjs';
 
 interface Options {
   /** Absolute directory paths whose modules are rewritten. */
@@ -152,10 +153,8 @@ function offsetToLineCol(
 /** Every workspace package's `src` directory: tools and actions are declared across
  *  the packages, not in one or two of them. */
 export function packageSourceDirs(repoRoot: string): readonly string[] {
-  const packages = resolve(repoRoot, 'packages');
-  return readdirSync(packages, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => resolve(packages, d.name, 'src'))
+  return packageDirs(repoRoot)
+    .map(({ dir }) => resolve(dir, 'src'))
     .filter((dir) => existsSync(dir));
 }
 

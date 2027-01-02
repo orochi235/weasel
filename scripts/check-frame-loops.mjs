@@ -14,6 +14,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { judgeUses, matchLines, sourceFiles } from './lib/allowlisted-uses.mjs';
 import { cli } from './lib/help.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 /** Paths that may name `requestAnimationFrame` or `setInterval`, and why. `[why, uses]` covers more than one use. */
 const ALLOWED = new Map([
@@ -61,11 +62,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     summary: 'Fails on a bare `requestAnimationFrame` or `setInterval` in package or app source that its allowlist does not cover; route the loop through `useVisibleRaf`.',
   });
   const ROOT = fileURLToPath(new URL('..', import.meta.url));
-  const PACKAGES = join(ROOT, 'packages');
-
   const APPS = join(ROOT, 'apps');
   const roots = [
-    ...readdirSync(PACKAGES).map((pkg) => join(PACKAGES, pkg, 'src')),
+    ...packageDirs(ROOT).map(({ dir }) => join(dir, 'src')),
     // An app is a reference implementation, held to the same rule, and keeps its source at its root or under src/.
     ...readdirSync(APPS).map((app) => join(APPS, app)),
   ];

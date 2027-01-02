@@ -158,7 +158,7 @@ export const isChecked = (p: string) =>
 
 /** A kit's own component source: not a story, a test, a component's lab, or a test helper. */
 export const isCheckedSource = (p: string) =>
-  /^packages\/[^/]+\/src\/.*\.tsx$/.test(p) && !/\.(stories|story|test)\./.test(p) && !/\/(lab|testing)\//.test(p.replace(/^packages\/labkit\/src\/lab\//, ''));
+  /^packages\/(?:[^/]+\/){1,2}src\/.*\.tsx$/.test(p) && !/\.(stories|story|test)\./.test(p) && !/\/(lab|testing)\//.test(p.replace(/^packages\/labkit\/src\/lab\//, ''));
 
 if (process.argv[1]?.endsWith('check-fonts.ts')) {
   cli(import.meta.url, {

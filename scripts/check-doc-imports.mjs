@@ -4,7 +4,7 @@
  *
  * A README or guide is what a consumer copies first, and nothing else compiles its examples: an
  * export that moves to another package or entry leaves the snippet naming it broken in silence.
- * Reads `packages/*\/README.md`, `packages/*\/docs/**\/*.md` and `docs/*.md`; resolves each
+ * Reads every package's `README.md` and `docs/**\/*.md`, and `docs/*.md`; resolves each
  * specifier through the generated `paths` in core's tsconfig.paths.json, so an entry a package does not
  * export fails too.
  *
@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -75,10 +76,10 @@ function markdownFiles() {
       else if (e.name.endsWith('.md')) files.push(p);
     }
   };
-  for (const pkg of readdirSync(join(ROOT, 'packages'))) {
-    const readme = join(ROOT, 'packages', pkg, 'README.md');
+  for (const { dir } of packageDirs(ROOT)) {
+    const readme = join(dir, 'README.md');
     if (existsSync(readme)) files.push(readme);
-    walk(join(ROOT, 'packages', pkg, 'docs'));
+    walk(join(dir, 'docs'));
   }
   for (const f of readdirSync(join(ROOT, 'docs'))) if (f.endsWith('.md')) files.push(join(ROOT, 'docs', f));
   return files;

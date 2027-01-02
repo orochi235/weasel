@@ -3,10 +3,11 @@
 // entry points and reports which ones lack a JSDoc block at their definition
 // site. Run `node scripts/audit-jsdoc.mjs --help` for options.
 import { Project, Node } from 'ts-morph';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { packageDirs, workspaceNameOf } from './lib/package-dirs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -118,23 +119,28 @@ function docTextOf(node) {
     .trim();
 }
 
+// Only the entries are added, and what they import follows from them: the root tsconfig's whole file list, every
+// test and app with it, runs the checker out of heap.
 const project = new Project({
   tsConfigFilePath: join(ROOT, 'tsconfig.json'),
-  skipAddingFilesFromTsConfig: false,
+  skipAddingFilesFromTsConfig: true,
 });
 
-const packageDirs = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name)
-  .filter((name) => (only ? name === only : true))
-  .sort();
+const selected = packageDirs(ROOT).filter(({ name }) => (only ? name === only : true));
+
+// Added together and before any is read: a file added later makes the checker start over.
+const entriesOf = new Map();
+for (const { name, dir } of selected) {
+  const entries = await entryPoints(dir);
+  entriesOf.set(name, entries);
+  for (const entry of entries) project.addSourceFileAtPathIfExists(entry);
+}
 
 const records = [];
 const perPackage = [];
 
-for (const name of packageDirs) {
-  const pkgDir = join(ROOT, 'packages', name);
-  const entries = await entryPoints(pkgDir);
+for (const { name } of selected) {
+  const entries = entriesOf.get(name);
   if (entries.length === 0) { perPackage.push({ pkg: name, entries: 0, total: 0, undocumented: 0, note: 'no resolvable src entry points' }); continue; }
 
   const seen = new Set();
@@ -142,7 +148,7 @@ for (const name of packageDirs) {
   let undocumented = 0;
 
   for (const entry of entries) {
-    const sf = project.addSourceFileAtPathIfExists(entry) ?? project.getSourceFile(entry);
+    const sf = project.getSourceFile(entry);
     if (!sf) continue;
     for (const [symbol, decls] of sf.getExportedDeclarations()) {
       for (const decl of decls) {
@@ -172,7 +178,7 @@ for (const name of packageDirs) {
           entry: relative(ROOT, entry),
           file: relative(ROOT, file),
           line,
-          definedIn: relative(ROOT, file).split('/')[1] ?? '?',
+          definedIn: workspaceNameOf(relative(ROOT, file)) ?? '?',
           documented: doc.length > 0,
           internal: /@internal\b/.test(doc),
         };

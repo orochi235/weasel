@@ -1,0 +1,541 @@
+{
+ "run": 2657,
+ "areas": [
+  {
+   "area": "react.dom-sync",
+   "ledgerCommit": "616592659507112a773f0d9ace03a741ef58a47b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c59274679b0aef6f87283df75c82302f677ca98",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/kitSettings.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/kitSettings.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/kitSettings.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/assignRef.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/assignRef.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/adoptCss.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/containingBlock.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/containingBlock.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/react/package.json",
+        "packages/react/README.md",
+        "docs/guide/content/reference/12-settings/03-kit-settings.md"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/slowRecheck.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Slotted content inside a kept branch (scour) | fixed 4ddb7b1815. Resource cost for the shared inert fix is ancestry checks on observed mutations and one-second ticks, plus sibling ancestry checks when rebuilding the plan.",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Slotted content outside a scoped root (scour) | fixed 4ddb7b1815",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Nested kept element moves into an inert branch (scour) | fixed 4ddb7b1815",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Detached modal root retains inert claims (scour) | fixed 4ddb7b1815",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A renamed slot projects into an inert branch (scour) | fixed 4ddb7b1815",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Modal returns through an unobserved shadow root (scour) | fixed 4ddb7b1815. Documented the roughly one-second recovery interval in visible documents.",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] An earlier slot takes over the modal (scour) | fixed 4ddb7b1815",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Manual slot reassignment leaves the new branch inert (scour) | fixed 4ddb7b1815",
+       "sha": "4ddb7b1815"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Inert root in a bodyless SVG document (scour) | fixed fa96f37c1d. Verified with a throwaway probe.",
+       "sha": "fa96f37c1d"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] An inert attribute reaction dismisses the modal (scour) | fixed 7f4f7e3e34",
+       "sha": "7f4f7e3e34"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Settings overrides with unreadable keys (scour) | fixed a027ba2a1b. Recorded the shared key rule in `docs/unruled.md`.",
+       "sha": "a027ba2a1b"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Empty settings path segments lose their separator (scour) | fixed ec1a41fcca. Verified with a throwaway probe.",
+       "sha": "ec1a41fcca"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] An override equal to the inherited value sends a notice (scour) | fixed 6b9cb820b6",
+       "sha": "6b9cb820b6"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Ref forwarding instructions lose callback cleanup (scour) | fixed 0caaf5d07c. The instructions now use `relayRef`.",
+       "sha": "0caaf5d07c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Relay refs return cleanup to React 18 (scour) | fixed cf2d7928b1",
+       "sha": "cf2d7928b1"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] A stylesheet write misses an adopted shadow root (scour) | fixed e421319d51. Resource cost is a scan of the root’s adopted sheets on each constructed stylesheet write.",
+       "sha": "e421319d51"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A hidden element is reported as a containing block (scour) | fixed 5cd3b863d7",
+       "sha": "5cd3b863d7"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] An inline ancestor is reported as an in-flow containing block (scour) | fixed 5cd3b863d7",
+       "sha": "5cd3b863d7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A timestamp collision after changing clocks skips an update (scour) | fixed b4c15830f0",
+       "sha": "b4c15830f0"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] A synchronous clock paints before its update finishes (scour) | fixed 2ef69b5f18",
+       "sha": "2ef69b5f18"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Importing the settings store loads React (scour) | fixed e0436506f1. The new subpath runs without React and shares the root’s TypeScript augmentations. The runtime closure check covers the subpath.",
+       "sha": "e0436506f1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A throwing placement check interrupts its peers (scour) | fixed f0139f64fa",
+       "sha": "f0139f64fa"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2657-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1016,
+       "total": 1016
+      },
+      "gui": true,
+      "flaky": [
+       "packages/icons-plugin/src/plugin.build.test.ts",
+       "packages/icons-plugin/src/watch.build.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.5569344625,
+     "minutes": 26.680534375,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "react.testing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c59274679b0aef6f87283df75c82302f677ca98",
+     "defects": [
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] A media list first subscribed during dispatch misses the event (scour) | fixed 89cf69b9da. Resource cost grows with all lists created while the stub or its setter is retained.",
+       "sha": "89cf69b9da"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Media change events lack the native event class (scour) | fixed c6a4bfb71c",
+       "sha": "c6a4bfb71c"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Media preference stubs ignore negation (scour) | fixed f3060d92a4",
+       "sha": "f3060d92a4"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Reduced-motion `no-preference` never matches (scour) | fixed f3060d92a4",
+       "sha": "f3060d92a4"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2657-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1016,
+       "total": 1016
+      },
+      "gui": true,
+      "flaky": [
+       "packages/icons-plugin/src/plugin.build.test.ts",
+       "packages/icons-plugin/src/watch.build.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.46489717500000005,
+     "minutes": 4.85100625,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c59274679b0aef6f87283df75c82302f677ca98",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transform-again/memory.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transform-again/memory.ts",
+        "packages/editing/src/actions/move/action.ts",
+        "packages/editing/src/actions/edit/nudge.ts",
+        "packages/core/src/core/geometry/poseDescriptor.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transform-again/memory.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/cutJoin.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/pathCommands/pathNodes.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/resample/resample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Scrolling hides an undone duplicate placement (scour) | fixed dd8a3ac835",
+       "sha": "dd8a3ac835"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Moving copies after undo counts an undone move (scour) | fixed dd8a3ac835. Resource cost is one document pose read per copy for a translation that can fold into a duplicate.",
+       "sha": "dd8a3ac835"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Duplicate placement memory grows beyond undo history (scour) | fixed dd8a3ac835. Recording a placement reads the scene’s undo stack.",
+       "sha": "dd8a3ac835"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Path operands are compared in different parallax planes (scour) | fixed be23ba89b2. Cross-plane comparisons transform geometry in proportion to its size.",
+       "sha": "be23ba89b2"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Group operands skip their editable paths (scour) | fixed cec09d8d34",
+       "sha": "cec09d8d34"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Live derivations override in-place path edits (scour) | fixed d61c4b772f. Recorded the distinction between in-place edits and copies in `docs/unruled.md`.",
+       "sha": "d61c4b772f"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2657-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1016,
+       "total": 1016
+      },
+      "gui": true,
+      "flaky": [
+       "packages/icons-plugin/src/plugin.build.test.ts",
+       "packages/icons-plugin/src/watch.build.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6973457625000001,
+     "minutes": 7.276509375000001,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "0c59274679b0aef6f87283df75c82302f677ca98",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T12:47:53.003Z",
+ "landing": "main merged d1a6ff0a29 by hand",
+ "finished": "2027-01-01T14:27:52.351Z",
+ "landedAt": "2027-01-02T02:30:53.000Z"
+}

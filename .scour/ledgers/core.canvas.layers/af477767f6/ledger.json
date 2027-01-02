@@ -1,0 +1,1065 @@
+{
+ "area": "core.canvas.layers",
+ "commit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+ "files": [
+  "packages/core/src/canvas/layers/layerOrder.ts",
+  "packages/core/src/canvas/layers/layerSlots.ts",
+  "packages/core/src/canvas/layers/overlayRoleStrokes.ts",
+  "packages/core/src/canvas/layers/paintedCursorLayer.ts",
+  "packages/core/src/canvas/layers/pathOverlay.ts",
+  "packages/core/src/canvas/layers/slopsDebugLayer.ts",
+  "packages/core/src/canvas/layers/useExtraLayers.ts",
+  "packages/core/src/canvas/layers/useLayerStack.ts",
+  "packages/core/src/canvas/layers/usePaintedCursor.ts",
+  "packages/core/src/canvas/layers/useToolCursor.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.44867689999999993,
+   "minutes": 2.2228833333333333,
+   "at": "2027-01-01T19:26:45.157Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4717038,
+   "minutes": 2.244566666666667,
+   "at": "2027-01-01T19:29:04.226Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3550181,
+   "minutes": 1.3933833333333334,
+   "at": "2027-01-01T19:30:32.667Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44150870000000003,
+   "minutes": 2.0987999999999998,
+   "at": "2027-01-01T19:32:51.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "after: '' counts as an anchor in the both-anchors check but not in placement",
+   "where": "packages/core/src/canvas/layerOrder.ts:47 (composeOrderedLayers)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D5",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Painted cursor averages signed view scales, so a mirrored view shrinks or hides a world-sized cursor",
+   "where": "packages/core/src/canvas/paintedCursorLayer.ts:86 (createPaintedCursorLayer draw)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D11",
+     "sightings": [
+      4,
+      12,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "LayersMap accepts slot configs under arbitrary custom names",
+   "where": "packages/core/src/canvas/layerSlots.ts:108 (LayersMap)",
+   "severity": "medium",
+   "scenario": "A SceneCanvas layer map with a misspelled selectionOverlay key and a valid selection-overlay config typechecks via the string index. The config is discarded by builtLayersOf, so the requested customization never takes effect. Only the named standard slots can consume these configs.",
+   "size": "design",
+   "cause": "custom-key index accepts standard-slot config types",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+    "packages/core/src/canvas/layers/layerOrder.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D40",
+    "sightings": [
+     8,
+     9
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "A custom layer can collide with its per-layer scene anchor",
+   "where": "packages/core/src/canvas/layerOrder.ts:83 (composeOrderedLayers)",
+   "severity": "low",
+   "scenario": "A scene has layer main, a custom entry is keyed scene:main and anchored after grid, and another custom anchors after scene:main. The second custom is emitted beside the first, before the actual scene layer. Both the arbitrary custom key and the documented per-layer anchor typecheck, so the anchor silently resolves according to traversal order.",
+   "fix": [
+    "packages/core/src/canvas/layerSlots.ts"
+   ],
+   "size": "design",
+   "cause": "custom keys and generated scene anchor names share a namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D43",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A custom layer entry can typecheck with two incompatible anchors",
+   "where": "packages/core/src/canvas/layerSlots.ts:26 (CustomLayerEntry)",
+   "severity": "low",
+   "scenario": "Declare a custom layer with after: 'grid' and before: 'scene' to specify its position between those slots. The entry satisfies CustomLayerEntry but the layer composer throws while building the canvas. The type should express the single-anchor choice the composer requires.",
+   "size": "design",
+   "cause": "independent optional fields represent mutually exclusive anchor choices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D46",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An override for a built-in path-overlay role drops its unspecified style",
+   "where": "packages/core/src/canvas/pathOverlay.ts:87 (createPathOverlay)",
+   "severity": "low",
+   "scenario": "A tool supplies a custom fill for the built-in remove role, using the documented per-role styles over the kit's styles. The overlay loses its outline because the override replaces the whole style object, although the tool supplied no stroke override.",
+   "size": "function",
+   "cause": "role styles replace defaults wholesale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D50",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Layer position options are silently ignored on standard slots",
+   "where": "packages/core/src/canvas/layerSlots.ts:87 (LayersMap)",
+   "severity": "low",
+   "scenario": "Set `grid: { layer: myGrid, after: 'scene' }`. This typechecks because the slot takes CustomLayerEntry, whose after option promises an insertion position. composeOrderedLayers skips anchor processing for standard keys and still draws the grid before the scene. Standard-slot entries need a type that refuses positioning options, while custom entries keep them.",
+   "fix": [
+    "packages/core/src/canvas/layerOrder.ts"
+   ],
+   "size": "design",
+   "cause": "standard slots reuse the positionable custom entry type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D63",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A view's hit-test of the layers it paints is gated by the surface's layerVisibility, but the view's paint ignores it, so hits and paint disagree",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:63 (hitTestExtrasIn), via packages/core/src/canvas/useViewPicking.ts:56 (affordanceAt)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D3",
+      "sightings": [
+       2,
+       4,
+       6,
+       7,
+       9,
+       13,
+       18
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Root view markers are memoized on the registry version while a marker's target is read live, so a marker retargeted to or from the root paints in the wrong frame",
+   "where": "packages/core/src/canvas/useLayerStack.ts:78 (useComposedLayers), packages/core/src/canvas/viewMarkers.ts:61 (markerLayers)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D4",
+      "sightings": [
+       2,
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A static cursor spec that resolveCursor rejects throws out of the canvas render, while the thunk form's throw is caught",
+   "where": "packages/core/src/canvas/useToolCursor.ts:10 (resolveToolsCursor)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D7",
+      "sightings": [
+       3,
+       15,
+       22
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A view's hit test of registered/slot layers is given the surface's chrome-caps predicate while its paint uses the view's, so hits and paint disagree on chrome layers",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:63 (hitTestExtrasIn)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D12",
+      "sightings": [
+       6,
+       7,
+       9,
+       13,
+       18,
+       21
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Re-registering a layer object already held by another owner moves it to the top of draw and hit order, and it stays there after that owner releases it",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:37 (registerLayer)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D13",
+      "sightings": [
+       6,
+       12,
+       17
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Hit-testing of registered and slot layers ignores the order set by layerOrder, so the topmost painted layer is not tested first",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:61 (hitTestExtrasIn)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D20",
+      "sightings": [
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A slot layer painted above a view cannot claim input over it",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:66 (paintedExtras)",
+   "severity": "medium",
+   "scenario": "Give a custom slot layer a hitTest and use the surface layerOrder to paint it above an interactive picture-in-picture view. The slot draws over the view, but claimsAbove checks only registered extras and the view receives the press through the visible slot.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/useViewRegistrySurface.ts"
+   ],
+   "size": "function",
+   "cause": "occlusion excludes slot layers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D34",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A failing layer subscription leaks earlier subscriptions in the composed layer stack",
+   "where": "packages/core/src/canvas/useLayerStack.ts:94 (useComposedLayers)",
+   "severity": "low",
+   "scenario": "Place a subscribed layer before a custom layer whose subscribe throws. The canvas effect exits before returning cleanup, so the earlier layer retains its listener. A failing unsubscribe likewise prevents later layers from being released.",
+   "fix": [
+    "packages/core/src/canvas/useLayerStack.ts"
+   ],
+   "size": "function",
+   "cause": "subscription loop has no rollback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D44",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Root layer hits can resolve a slot that the full stack replaced",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:90 (hitTestExtrasIn)",
+   "severity": "medium",
+   "scenario": "Give a hit-testable custom slot an id also used by a later CanvasView and name it in layerOrder → paint chooses the later viewport layer, but CanvasExtensionApi.hitTestExtras builds a stack without views and can return the invisible slot's hit.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx"
+   ],
+   "size": "function",
+   "cause": "hit testing projects away layers before resolving order and id collisions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D56",
+    "sightings": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A layer shadowed by a later overlay can still report that it paints",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:83 (isLayerPainted)",
+   "severity": "medium",
+   "scenario": "Register a layer with the same id as a later debug or cursor layer and include that id in layerOrder → the full stack paints the later layer, but isLayerPainted checks only slots and registrations and tells the registered layer's owner it can take keys.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/useExtraLayers.ts",
+    "packages/core/src/canvas/useViewRegistrySurface.ts",
+    "packages/core/src/canvas/viewRegistry.tsx"
+   ],
+   "size": "design",
+   "cause": "membership checked against an incomplete paint stack",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D57",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "CanvasLayers accepts a split scene value under a custom key and then throws",
+   "where": "packages/core/src/canvas/layers/layerSlots.ts:137 (CanvasLayers)",
+   "severity": "low",
+   "scenario": "A caller factors a split scene into a typed value and passes layers={{ preview: splitScene }} to Canvas. The index signature accepts SceneSlotLayers under preview, but composeOrderedLayers rejects it because it lacks a singular layer field. The type should require a custom entry under preview.",
+   "fix": [
+    "packages/core/src/canvas/surface/canvasProps.ts"
+   ],
+   "size": "design",
+   "cause": "scene-only value allowed by the custom-key index signature",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The mode decoration can paint underneath an ordinary custom layer",
+   "where": "packages/core/src/canvas/layers/useLayerStack.ts:34 (useSlotLayers)",
+   "severity": "medium",
+   "scenario": "Give Canvas layers={{ decorationLayer: null, annotation: { layer: annotationLayer } }} and a decorationLayer prop. Overwriting decorationLayer preserves its original insertion position, so the unanchored annotation draws over the mode decoration. CanvasProps documents the mode decoration above every custom layer.",
+   "fix": [
+    "packages/core/src/canvas/layers/layerOrder.ts",
+    "packages/core/src/canvas/layers/useLayerStack.ts"
+   ],
+   "size": "function",
+   "cause": "decoration inherits the replaced entry's key order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Editing a returned role's dash pattern changes future overlays",
+   "where": "packages/core/src/canvas/layers/overlayRoleStrokes.ts:29 (overlayRoleStroke)",
+   "severity": "low",
+   "scenario": "A consumer starts from the exported helper's cut stroke and changes its dash array with stroke.dash?.splice(0, 2, 2, 2) for a local preview. The next cut preview elsewhere now also uses [2, 2]. The returned stroke has a mutable dash array shared with the module-wide default.",
+   "size": "line",
+   "cause": "shallow copy aliases the default dash array",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The slops debug layer shows resize and anchor hit regions after their chrome layers are hidden",
+   "where": "packages/core/src/canvas/layers/slopsDebugLayer.ts:48 (createSlopsDebugLayer)",
+   "severity": "low",
+   "scenario": "In SceneCanvas, select a resizable node, turn on debug.slops, and hide the selection-overlay render layer by id via layerVisibility. The slops layer still paints the resize halos because the chrome state and per-affordance visibility are unchanged. The press hit-test uses paintsChrome and skips those affordances once that carrier drops out of the painted stack, so the halos claim pixels that cannot grab a handle.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+    "packages/core/src/canvas/subviews/useViewRegistrySurface.ts",
+    "packages/core/src/canvas/hitTargets/affordanceAt.ts"
+   ],
+   "size": "design",
+   "cause": "debug draw omits the owning layer visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A filtered-out painted cursor still suppresses the native cursor",
+   "where": "packages/core/src/canvas/layers/usePaintedCursor.ts:33 (usePaintedCursor)",
+   "severity": "medium",
+   "scenario": "Use a world-sized brush tool on SceneCanvas with an explicit layerOrder that lists the document and chrome layers but omits painted-cursor. While the pointer moves over the canvas, the sink writes CSS cursor none, and the order filter drops the only layer that would draw the brush cursor. The resolved cursor's CSS fallback should show when its painted layer is absent. Explicitly hiding that layer via layerVisibility has the same effect.",
+   "fix": [
+    "packages/core/src/canvas/surface/Canvas.tsx",
+    "packages/core/src/canvas/layers/useLayerStack.ts"
+   ],
+   "size": "design",
+   "cause": "cursor sink treats store presence as painted layer visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Switching to a worker canvas loses the active tool's cursor",
+   "where": "packages/core/src/canvas/layers/useToolCursor.ts:45 (useToolCursor)",
+   "severity": "medium",
+   "scenario": "Mount an attached Canvas with a crosshair tool, then enable its worker surface while retaining the same tool and style. CanvasSurface replaces its host canvas with the worker stack's top canvas. The element dependency Canvas passes to useToolCursor remains null for attached surfaces, so setBase does not run for the new element and the active crosshair is gone.",
+   "fix": [
+    "packages/core/src/canvas/surface/Canvas.tsx",
+    "packages/core/src/canvas/surface/useCanvasElements.ts"
+   ],
+   "size": "function",
+   "cause": "effect tracks detached inputs only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An after-scene layer can draw between members of the scene group",
+   "where": "packages/core/src/canvas/layers/layerOrder.ts:96 (composeOrderedLayers)",
+   "severity": "low",
+   "scenario": "A Canvas caller supplies scene.layers with a base keyed scene, as in Canvas.decorationLayer.test.tsx, and a second pass keyed scene:ink. A custom entry with after: 'scene' draws immediately after the base because the inner emitAfter('scene') consumes it. The documented group anchor places it after both scene passes.",
+   "size": "line",
+   "cause": "member key consumes the group-level after anchor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A separately mounted painted cursor layer does not request frames",
+   "where": "packages/core/src/canvas/layers/paintedCursorLayer.ts:70 (createPaintedCursorLayer)",
+   "severity": "medium",
+   "scenario": "Create a painted cursor store and mount its layer on a canvas via a custom layer entry. After an initial frame, call `state.setPointer(x, y)` while a painted cursor is active. The store emits, but the layer has no subscribe method for useComposedLayers to attach, so an idle canvas keeps the old cursor position until an unrelated redraw. The built-in cursor works because its hook subscribes out of band.",
+   "fix": [
+    "packages/core/src/canvas/layers/usePaintedCursor.ts"
+   ],
+   "size": "line",
+   "cause": "external state subscription missing from layer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "core.canvas.part2_1",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "20771a99452cc2c9394f78f60d69da16d911c0f8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2279998,
+    "minutes": 0.11945,
+    "at": "2026-12-04T04:46:14.507Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.221854,
+    "minutes": 0.162,
+    "at": "2026-12-04T13:58:08.800Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1776732,
+    "minutes": 0.16285,
+    "at": "2026-12-24T05:39:21.846Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.47234370000000003,
+    "minutes": 1.4051833333333335,
+    "at": "2026-12-24T05:40:50.142Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5497352999999999,
+    "minutes": 1.7417333333333334,
+    "at": "2026-12-24T05:42:37.412Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5977877,
+    "minutes": 1.9311166666666666,
+    "at": "2026-12-24T05:44:35.492Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5684514,
+    "minutes": 1.99005,
+    "at": "2026-12-24T05:46:37.435Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6619736,
+    "minutes": 2.7661666666666664,
+    "at": "2026-12-27T20:47:20.462Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.7439199,
+    "minutes": 3.78425,
+    "at": "2026-12-27T20:51:15.953Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 1.019867,
+    "minutes": 5.16565,
+    "at": "2026-12-27T20:56:31.796Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 1.1623299,
+    "minutes": 5.427466666666667,
+    "at": "2026-12-27T21:02:04.221Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.9486108000000001,
+    "minutes": 4.08825,
+    "at": "2026-12-27T21:06:14.219Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 7,
+  "lines": 2425,
+  "earlier": [
+   {
+    "area": "core.canvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.14374299999999998,
+      "minutes": 0.23045,
+      "at": "2026-11-25T10:52:05.578Z",
+      "findings": 2
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 1.2007038,
+      "minutes": 3.0037166666666666,
+      "at": "2026-11-25T10:55:10.055Z",
+      "findings": 6
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 1.0654396,
+      "minutes": 2.130133333333333,
+      "at": "2026-11-25T10:57:17.924Z",
+      "findings": 3
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 0.7150877999999999,
+      "minutes": 2.7239,
+      "at": "2026-11-25T11:00:01.426Z",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 0.6457264,
+      "minutes": 2.5859,
+      "at": "2026-11-25T11:02:36.645Z",
+      "findings": 6
+     },
+     {
+      "n": 6,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/06-claude.md",
+      "costUsd": 0.5931196,
+      "minutes": 2.57035,
+      "at": "2026-11-25T11:05:10.929Z",
+      "findings": 5
+     },
+     {
+      "n": 7,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/07-claude.md",
+      "costUsd": 0.49005119999999996,
+      "minutes": 1.9622000000000002,
+      "at": "2026-11-25T11:07:08.725Z",
+      "findings": 4
+     },
+     {
+      "n": 8,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/08-claude.md",
+      "costUsd": 0.8821802000000001,
+      "minutes": 2.67755,
+      "at": "2026-11-25T11:09:49.443Z",
+      "findings": 5
+     },
+     {
+      "n": 9,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/09-claude.md",
+      "costUsd": 0.5478118000000001,
+      "minutes": 2.2278333333333333,
+      "at": "2026-11-25T11:12:03.178Z",
+      "findings": 3
+     },
+     {
+      "n": 10,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/10-claude.md",
+      "costUsd": 0.5726554000000001,
+      "minutes": 2.1688666666666663,
+      "at": "2026-11-25T11:14:13.380Z",
+      "findings": 6
+     },
+     {
+      "n": 11,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/11-claude.md",
+      "costUsd": 0.5474898000000001,
+      "minutes": 2.1862,
+      "at": "2026-11-25T11:16:24.620Z",
+      "findings": 5
+     },
+     {
+      "n": 12,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/12-claude.md",
+      "costUsd": 0.5445916,
+      "minutes": 1.9907,
+      "at": "2026-11-25T11:18:24.122Z",
+      "findings": 6
+     },
+     {
+      "n": 13,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/13-claude.md",
+      "costUsd": 0.5168146,
+      "minutes": 1.9397000000000002,
+      "at": "2026-11-25T11:20:20.565Z",
+      "findings": 5
+     },
+     {
+      "n": 14,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/14-claude.md",
+      "costUsd": 0.8639312,
+      "minutes": 3.3939,
+      "at": "2026-11-25T11:23:44.262Z",
+      "findings": 3
+     }
+    ],
+    "after": 14,
+    "lines": 3822,
+    "kept": 0.662
+   }
+  ],
+  "kept": 0
+ },
+ "reviewAt": "28c079f79a9fea20e6fd6f687c07c2bcb4e75260",
+ "fixMoves": [
+  {
+   "run": 2655,
+   "after": 0,
+   "from": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "to": "385e15c790646ba170b8d693b24ab9d150649523",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "385e15c790646ba170b8d693b24ab9d150649523",
+   "to": "28c079f79a9fea20e6fd6f687c07c2bcb4e75260",
+   "kept": 1
+  }
+ ],
+ "lines": 926
+}
