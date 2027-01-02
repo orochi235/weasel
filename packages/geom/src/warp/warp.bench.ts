@@ -1,6 +1,7 @@
 /**
  * What a pin warp costs a frame, whole and split into the solve and the refit, what its first frame costs, and what
- * placing points off the shape does, on the hard cases in `foldCases` and an easy star. Run on the fleet:
+ * placing points off the shape does. `refitMs` includes the lazy interpolation ordinates by using a fresh map.
+ * Older records exclude those ordinates. `frameMs` includes map construction and refitting, on the hard cases in `foldCases` and an easy star. Run on the fleet:
  * `onto do --kind bench -- npx tsx packages/geom/src/warp/warp.bench.ts --label <what changed>`.
  * Prints each case as it finishes and appends every run's raw timings, with
  * the machine and its load, to `warp.bench.runs.jsonl` beside this file.
@@ -71,7 +72,14 @@ function solveCase(c: FoldCase) {
 function refitCase(c: FoldCase) {
   const map = pinWarpMap(c.shape, c.pins);
   const anchors = pathToAnchors(warpPath(c.shape, map)).anchors.reduce((n, a) => n + a.length, 0);
-  return { anchors, refitMs: timed(REFITS, () => warpPath(c.shape, map)) };
+  const refitMs: number[] = [];
+  for (let run = 0; run < WARMUP + REFITS; run++) {
+    const fresh = pinWarpMap(c.shape, c.pins);
+    const start = performance.now();
+    warpPath(c.shape, fresh);
+    if (run >= WARMUP) refitMs.push(performance.now() - start);
+  }
+  return { anchors, refitMs };
 }
 
 const nudged = ({ pins }: FoldCase, by: number) =>
