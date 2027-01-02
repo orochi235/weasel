@@ -253,7 +253,7 @@ export const kneadAction = defineAction({
         previewPose: (id: string) => shapeOf(id)?.pose ?? null,
         previewData: (id: string) => {
           const shape = shapeOf(id);
-          return shape ? { base: live.shapes.get(id)?.node.data, value: shape.data } : undefined;
+          return shape ? { base: live.shapes.get(id)?.node.shown.data, value: shape.data } : undefined;
         },
       };
     },

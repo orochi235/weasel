@@ -226,7 +226,7 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
           previewPose: (id: string) => current.get(id)?.shape.pose ?? null,
           previewData: (id: string) => {
             const entry = current.get(id);
-            return entry && { base: entry.target.node.data, value: entry.shape.data };
+            return entry && { base: entry.target.node.shown.data, value: entry.shape.data };
           },
         };
       },

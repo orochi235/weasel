@@ -150,7 +150,7 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
           previewPose: (id: string) => shapeOf(id)?.pose ?? null,
           previewData: (id: string) => {
             const shape = shapeOf(id);
-            return shape ? { base: current.get(id)?.node.data, value: shape.data } : undefined;
+            return shape ? { base: current.get(id)?.node.shown.data, value: shape.data } : undefined;
           },
           ...(spec.overlaysSource ? { previewHidesSource: false } : {}),
         };
