@@ -14,7 +14,7 @@ export interface RenderOrderState<TData, TLayer extends string, TPose> {
 }
 
 export interface RenderOrder<TData, TLayer extends string, TPose> {
-  ids(): NodeId[];
+  ids(): readonly NodeId[];
   nodes(): Node<TData, TLayer, TPose>[];
   nodesOnLayer(layer: TLayer): readonly Node<TData, TLayer, TPose>[];
   /** Call on every structural edit; see the cache note below. */
@@ -42,7 +42,7 @@ export function createRenderOrder<TData, TLayer extends string, TPose>(
    * the order moved.
    */
   let orderCache: {
-    ids?: NodeId[];
+    ids?: readonly NodeId[];
     nodes?: Node<TData, TLayer, TPose>[];
     byLayer?: Map<TLayer, Node<TData, TLayer, TPose>[]>;
   } = {};
@@ -54,7 +54,7 @@ export function createRenderOrder<TData, TLayer extends string, TPose>(
   return {
     ids() {
       const c = orderCache;
-      return (c.ids ??= walkIds(state));
+      return (c.ids ??= Object.freeze(walkIds(state)));
     },
     nodes() {
       const c = orderCache;
