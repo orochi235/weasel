@@ -57,14 +57,14 @@ export function useSceneCanvasPathEdit<TData, TLayer extends string, TPose>(args
     extendClickLocked: () => pathEditState.getEditingId() !== '',
   }), [selectTool, pathEditState]);
 
-  // Writes only what differs from the stored id, masked or not: closing with no path stored is no write, so a host's
-  // mode machine is left where it is, and closing a masked path clears it rather than letting it reopen.
+  // A close also cancels an opening the host has yet to commit.
   const setPathEdit = useCallback<SceneCanvasApi['setPathEdit']>((opening) => {
     if (opening) {
       const anchors = new Set(opening.anchors ?? []);
-      if (pathEditState.getStoredId() === opening.id) pathEditState.setSelectedAnchors(anchors);
-      else pathEditState.setEditingId(opening.id, { anchors });
-    } else if (pathEditState.getStoredId() !== '') {
+      if (pathEditState.getStoredId() === opening.id && pathEditState.getEditTarget() === opening.id) {
+        pathEditState.setSelectedAnchors(anchors);
+      } else pathEditState.setEditingId(opening.id, { anchors });
+    } else if (pathEditState.getStoredId() !== '' || pathEditState.getEditTarget() !== '') {
       pathEditState.setEditingId(null);
     }
   }, [pathEditState]);
