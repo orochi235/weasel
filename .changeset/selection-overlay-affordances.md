@@ -1,6 +1,6 @@
 ---
-"@weasel-js/core": patch
-"@weasel-js/editing": patch
+"@weasel-js/core": minor
+"@weasel-js/editing": minor
 ---
 
 Selection handles hidden by the overlay cannot start a drag.

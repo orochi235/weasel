@@ -119,7 +119,7 @@ export function useWorkerStack(
   const canvases = useRef(new Map<number, HTMLCanvasElement>());
   const leases = useRef(new Map<number, CanvasRendererLease>());
   const restoredOff = useRef(new Map<number, () => void>());
-  const joinLodSkips = useMemo(createLodSkipsJoiner, []);
+  const joinLodSkips = useMemo(() => createLodSkipsJoiner(), []);
   const clients = useRef(new Map<number, AnyRenderWorker>());
   const memory = useRef<StackMemory>({ frames: new Map(), warnedGroups: new Set() });
   const surfaceRef = useLatest(surface);
