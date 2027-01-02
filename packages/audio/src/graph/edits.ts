@@ -1,12 +1,12 @@
 import type { Timers } from '../audioTime';
-import { checkParam } from '../param';
+import { getOwn } from '@weasel-js/registry';
 import { blocked, drop, findLive, logical, reaches, touches, type Edge } from './edges';
 import { createFader } from './fader';
 import { replaceDef } from './replace';
 import type { GraphNodeDef, GraphTarget } from './types';
-import { checkAttach, checkFree, held } from './claims';
+import { held } from './claims';
 import { closesCycle, duplicateNode, noNode, noParam, noPort } from './errors';
-import { viewNode, type GraphView } from './validate';
+import { checkedRamp, viewNode, type GraphView } from './validate';
 import { createWrapper, releaseWrapper, runEach, type NodeWrapper } from './wrapper';
 
 export interface EditsDeps {
@@ -34,6 +34,11 @@ function viewOf(
   ctx: BaseAudioContext, nodes: ReadonlyMap<string, NodeWrapper>, edges: readonly Edge[], fadeMs: number,
 ): GraphView {
   const closing = new Set<string>();
+  const inHook = new Set<GraphNodeDef>();
+  for (const w of nodes.values()) {
+    if (w.run.hook) inHook.add(w.run.def);
+    for (const old of w.outgoing) if (old.run.hook) inHook.add(old.run.def);
+  }
   for (const e of edges) {
     if (e.state !== 'closing') continue;
     for (const w of [e.from, e.to]) if (w && nodes.get(w.id) === w) closing.add(w.id);
@@ -41,7 +46,8 @@ function viewOf(
   return {
     context: ctx,
     held,
-    nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def))])),
+    inHook,
+    nodes: new Map([...nodes].map(([id, w]) => [id, viewNode(w.run.def, [...w.outgoing].map((o) => o.run.def), w.ins.keys())])),
     edges: edges.filter(logical).map((e) => ({ from: e.from.id, to: e.to?.id ?? null, port: e.port })),
     fade: fadeMs,
     closing,
@@ -134,8 +140,6 @@ export function createEdits(deps: EditsDeps) {
       [...nodes.values(), ...leaving].some((w) => w.outgoing.size > 0),
     add(id: string, def: GraphNodeDef): void {
       if (nodes.has(id)) throw duplicateNode(id);
-      checkFree(id, def);
-      checkAttach(ctx, id, def);
       const w = createWrapper(ctx, timers, id, def);
       nodes.set(id, w);
       deps.onAdd(w);
@@ -152,17 +156,32 @@ export function createEdits(deps: EditsDeps) {
       ], (step) => step());
     },
     /** Crossfade `id` into `def`; edges into a port `def` lacks close with it. */
-    replace(id: string, def: GraphNodeDef, playing: boolean): void {
+    replace(id: string, def: GraphNodeDef): void {
       const w = live(id);
-      checkFree(id, def);
-      checkAttach(ctx, id, def);
       try {
-        replaceDef(ctx, timers, w, def, fade(), playing, {
-          closePorts: (ports) => {
-            // A deferred edge goes first and at once, so no sweep a close runs wires it into a port that is gone.
-            const doomed = edges.filter((x) => x.to === w && ports.includes(x.port));
-            for (const e of doomed) if (e.state === 'deferred') drop(edges, e);
-            runEach(doomed.filter((e) => e.state !== 'deferred'), close);
+        replaceDef(ctx, timers, w, def, fade(), {
+          start: () => deps.onAdd(w),
+          retirePorts: (ports) => {
+            if (ports.length === 0) return;
+            const retiring: Edge[] = [];
+            for (const e of edges.filter((x) => x.to === w && ports.includes(x.port))) {
+              if (e.state === 'deferred') drop(edges, e);
+              else if (e.state === 'open') {
+                e.state = 'closing';
+                retiring.push(e);
+              }
+            }
+            if (retiring.length === 0) return;
+            return () => {
+              try {
+                runEach(retiring, (e) => {
+                  drop(edges, e);
+                  e.fader?.cut();
+                });
+              } finally {
+                sweep();
+              }
+            };
           },
           onSettle: deps.onSettle,
         });
@@ -192,9 +211,10 @@ export function createEdits(deps: EditsDeps) {
     },
     set(id: string, param: string, value: number, rampMs?: number): void {
       const w = live(id);
-      if (!Object.hasOwn(w.run.def.params, param)) throw noParam(id, param);
-      checkParam(value, rampMs);
-      w.run.def.params[param](value, rampMs ?? fade());
+      const def = w.run.def;
+      const write = getOwn(def.params, param);
+      if (!write) throw noParam(id, param);
+      write.call(def.params, value, checkedRamp(def, param, value, rampMs, rampMs ?? fade()));
     },
     /** Cut every edge, canceling its close, then release every def. */
     dispose(): void {

@@ -85,6 +85,7 @@ export function drawGroup(ctx: DrawContext, cmd: GroupDrawCommand): void {
   if (newId) flushBatch(ctx);
   ctx.state.push({
     transform: cmd.transform,
+    keepPaintFrame: cmd.keepPaintFrame,
     alpha: cmd.alpha,
     colorMatrix: cmd.colorMatrix,
     pickId: cmd.pickId,

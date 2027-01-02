@@ -13048,3 +13048,28 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): When an animator owner unmounts or disposes, it stops
   motion of its override targets even if another animator is moving them. Override subscribers
   hear the cleanup once before the owner silently clears any overrides they wrote in reply.
+
+## Edits from audio graph batch hooks
+
+- 2027-01-01 (the fixer's call): structural edits, parameter writes, and nested batches requested by a hook
+  during `apply` run in request order after the batch's patches. Transport calls take effect immediately.
+  Disposing the graph ends the batch and drops its queued edits. Refusing hook edits was the alternative.
+
+## Reusing released audio graph definitions
+
+- 2027-01-01 (the fixer's call): a graph can take a released definition again. A definition may supply an
+  `attach` hook to restore resources that its `dispose` released, paired with one disposal per attachment.
+  Making a released definition single-use was the alternative.
+
+## Audio graph endpoint ownership
+
+- 2027-01-01 (the fixer's call): an input or output node belongs to one graph definition or insert slot
+  at a time, including during its fade. Reusing a node in several ports of the same definition is allowed.
+  Sharing one node between routes was the alternative.
+
+## Paint frames on placed marker outlines
+
+- 2027-01-01 (the fixer's call): a draw group can keep the enclosing local paint frame while placing
+  its children. Screen-sized marker outlines that use the line's paint carry their original numeric
+  widths through that group, using the placement resolved for the marker. Resolving their widths again
+  as independent screen lengths was the alternative.

@@ -1,3 +1,4 @@
+import { useDisabled } from '@weasel-js/ui/components/Disabled';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import type { ReactElement } from 'react';
 import type { ControlMatrixColumn } from './ControlMatrix';
@@ -39,6 +40,7 @@ export function ColumnHeader({
   onClick?: (column: ControlMatrixColumn) => void;
 }) {
   const name = columnNameOf(column);
+  const { disabled, reason } = useDisabled();
   if (!onClick) {
     return column.title && column.title !== column.label ? (
       <abbr title={column.title} className="lk-control-matrix__head-text">
@@ -55,12 +57,17 @@ export function ColumnHeader({
           type="button"
           className="lk-control-matrix__head-button"
           aria-label={name}
-          onClick={() => onClick(column)}
+          disabled={disabled && !reason}
+          aria-disabled={(disabled && Boolean(reason)) || undefined}
+          aria-description={reason}
+          onClick={() => {
+            if (!disabled) onClick(column);
+          }}
         >
           {column.label}
         </button>
       </Focusable>
-      <Tooltip>{name}</Tooltip>
+      <Tooltip>{reason ?? name}</Tooltip>
     </TooltipTrigger>
   );
 }

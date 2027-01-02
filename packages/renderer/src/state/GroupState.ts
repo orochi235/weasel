@@ -67,7 +67,7 @@ export class GroupState {
         )
       : this.colorMatrix;
     this.transformStack.push(nextTransform);
-    this.paintFrameStack.push(frame.keepPaintFrame ? this.paintFrame : nextTransform);
+    this.paintFrameStack.push(frame.keepPaintFrame || !frame.transform ? this.paintFrame : nextTransform);
     this.alphaStack.push(nextAlpha);
     this.colorMatrixStack.push(nextCM);
     this.pickIdStack.push(frame.pickId ?? this.pickId);
@@ -89,7 +89,7 @@ export class GroupState {
     const current = this.transform;
     const next = frame.transform ? mat3.multiply(current, frame.transform) : current;
     this.transformStack.push(next);
-    this.paintFrameStack.push(frame.keepPaintFrame ? this.paintFrame : next);
+    this.paintFrameStack.push(frame.keepPaintFrame || !frame.transform ? this.paintFrame : next);
     this.alphaStack.push(1);
     this.colorMatrixStack.push(IDENTITY_COLOR_MATRIX);
     this.pickIdStack.push(frame.pickId ?? this.pickId);

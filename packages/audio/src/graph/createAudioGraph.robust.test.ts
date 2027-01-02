@@ -86,6 +86,61 @@ describe('createAudioGraph sources whose start throws', () => {
   });
 });
 
+describe('edits made from source hooks', () => {
+  it('runs an edit from a stop hook after all preflighted patches have landed', () => {
+    const { ctx, graph } = harness({ running: false });
+    const a = testNode(ctx, [], true);
+    const b = testNode(ctx);
+    a.stop.mockImplementation(() => graph.remove('b'));
+    graph.add('a', a.def);
+    graph.add('b', b.def);
+    graph.start();
+    graph.apply([{ kind: 'remove', id: 'a' }, { kind: 'set', id: 'b', param: 'level', value: 0.5 }]);
+    expect(b.level).toHaveBeenCalledWith(0.5, 0);
+    expect(graph.ids()).toEqual([]);
+  });
+
+  it('refuses to free a definition in a batch from within its own source hook', () => {
+    const { ctx, graph } = harness({ running: false });
+    const a = testNode(ctx, [], true);
+    a.start.mockImplementation(() => {
+      expect(() => graph.apply([
+        { kind: 'remove', id: 'a' },
+        { kind: 'add', id: 'b', def: a.def },
+      ])).toThrow(/already in a graph/);
+    });
+    graph.add('a', a.def);
+    graph.start();
+    expect(graph.ids()).toEqual(['a']);
+    expect(a.dispose).not.toHaveBeenCalled();
+  });
+
+  it('does not start a replacement after the old definition stops the graph', () => {
+    const { ctx, graph } = harness({ running: false });
+    const a = testNode(ctx, [], true);
+    const b = testNode(ctx, [], true);
+    a.dispose.mockImplementation(() => graph.stop());
+    graph.add('a', a.def);
+    graph.start();
+    graph.replace('a', b.def);
+    expect(graph.isPlaying()).toBe(false);
+    expect(b.start).not.toHaveBeenCalled();
+  });
+
+  it('releases the tap when a source disconnects itself during stop', async () => {
+    const { ctx, graph } = harness({ running: false });
+    const a = testNode(ctx, [], true);
+    a.stop.mockImplementation(() => a.output.disconnect());
+    graph.add('a', a.def);
+    const tap = graph.tap('a');
+    graph.start();
+    graph.remove('a');
+    expect((tap.node as never as { connectedFrom: unknown[] }).connectedFrom).toHaveLength(0);
+    expect(a.dispose).toHaveBeenCalledOnce();
+    await expect(graph.settled()).resolves.toBeUndefined();
+  });
+});
+
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('createAudioGraph settling on a connection', () => {

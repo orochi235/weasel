@@ -90,7 +90,7 @@ function bezier(p0: MeshPoint, p1: MeshPoint, p2: MeshPoint, p3: MeshPoint, t: n
 }
 
 /** The edge leaving corner `i`, as its four control points. */
-function edge(patch: MeshPatch<unknown>, i: number): [MeshPoint, MeshPoint, MeshPoint, MeshPoint] {
+export function patchEdge(patch: MeshPatch<unknown>, i: number): [MeshPoint, MeshPoint, MeshPoint, MeshPoint] {
   const p = patch.points;
   const a = (i & 3) * 3;
   return [p[a], p[a + 1], p[a + 2], p[((i + 1) & 3) * 3]];
@@ -108,10 +108,10 @@ export function evalPatch(patch: MeshPatch<unknown>, u: number, v: number): Mesh
 }
 
 function evalCoons(patch: MeshPatch<unknown>, u: number, v: number): MeshPoint {
-  const [b0, b1, b2, b3] = edge(patch, 0);        // corner 0 → 1, along u at v=0
-  const [r0, r1, r2, r3] = edge(patch, 1);        // corner 1 → 2, along v at u=1
-  const [t0, t1, t2, t3] = edge(patch, 2);        // corner 2 → 3, along u at v=1
-  const [l0, l1, l2, l3] = edge(patch, 3);        // corner 3 → 0, along v at u=0
+  const [b0, b1, b2, b3] = patchEdge(patch, 0);        // corner 0 → 1, along u at v=0
+  const [r0, r1, r2, r3] = patchEdge(patch, 1);        // corner 1 → 2, along v at u=1
+  const [t0, t1, t2, t3] = patchEdge(patch, 2);        // corner 2 → 3, along u at v=1
+  const [l0, l1, l2, l3] = patchEdge(patch, 3);        // corner 3 → 0, along v at u=0
 
   const bottom = bezier(b0, b1, b2, b3, u);
   const top = bezier(t0, t1, t2, t3, 1 - u);      // walks 2 → 3, so reverse it
@@ -283,7 +283,7 @@ function weighNet(values: readonly number[], wu: readonly number[], wv: readonly
 }
 
 /** Control point `k` of the cubic `c` cut to `[a, b]`: its blossom at `a` taken `3 − k` times and `b` `k` times. */
-function blossomAt(c: readonly MeshPoint[], k: number, a: number, b: number): MeshPoint {
+export function blossomAt(c: readonly MeshPoint[], k: number, a: number, b: number): MeshPoint {
   const ts = [k > 2 ? b : a, k > 1 ? b : a, k > 0 ? b : a];
   let pts = c;
   for (const t of ts) {

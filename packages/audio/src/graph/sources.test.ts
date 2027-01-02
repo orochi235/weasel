@@ -321,6 +321,51 @@ describe('a file source restarted ahead of a booked stop', () => {
     expect(ctx._sources[3].offsets[0]).toBeCloseTo(2.5, 9);
   });
 
+  it('resumes at the earlier of two booked handoffs', () => {
+    const ctx = setup();
+    const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });
+    node.start!(0);
+    node.stop!(5);
+    node.start!(5);
+    ctx._advance(1000);
+    node.stop!(8);
+    node.start!(3);
+    expect(ctx._sources[0].stopped).toEqual([5, 3]);
+    expect(ctx._sources[1].connectedTo).toHaveLength(0);
+    expect(ctx._sources[2].offsets).toEqual([3]);
+  });
+
+  it('stops the predecessor and cancels a start booked after the stop', () => {
+    const ctx = setup();
+    const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });
+    node.start!(0);
+    node.stop!(5);
+    node.start!(3);
+    node.stop!(2);
+    expect(ctx._sources[0].stopped.at(-1)).toBe(2);
+    expect(ctx._sources[1].connectedTo).toHaveLength(0);
+    node.start!(4);
+    expect(ctx._sources[2].offsets).toEqual([2]);
+  });
+
+  it('rebooks a pending run with its stop and its instantaneous ramp rate', () => {
+    const ctx = setup();
+    const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });
+    node.start!(0);
+    node.stop!(2);
+    node.start!(2);
+    node.stop!(4);
+    ctx._advance(500);
+    node.params.rate(3, 2000);
+    ctx._advance(500);
+    node.params.rate(1, 2000);
+    const latest = ctx._sources.at(-1)!;
+    expect(latest.started).toEqual([2]);
+    expect(latest.stopped).toEqual([4]);
+    expect(latest.playbackRate.holds.at(-1)).toEqual({ at: 1, value: 1.5 });
+    expect(latest.offsets[0]).toBeCloseTo(2.5);
+  });
+
   it('a rate write before a first start booked ahead leaves its offset at 0', () => {
     const ctx = setup();
     const node = createFileSourceNode(ctx as never, { buffer: tenSeconds(ctx) as never });

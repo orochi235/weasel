@@ -106,6 +106,41 @@ describe('replace', () => {
     expect(d3.dispose).not.toHaveBeenCalled();
   });
 
+  it('keeps every overlap at unity across three successive replacements', () => {
+    const { ctx, graph, dest, b } = chain();
+    const added = [testNode(ctx), testNode(ctx), testNode(ctx)];
+    const origin = ctx.currentTime;
+    const step = FADE / 4;
+    const sample = (param: FakeGain['gain'], at: number, closing: boolean): number => {
+      let previous = param.holds.at(-1)!;
+      const points = closing ? param.ramps.slice(-1) : param.ramps;
+      for (const point of points) {
+        if (at <= point.at) {
+          const t = (at - previous.at) / (point.at - previous.at);
+          return previous.value + (point.value - previous.value) * t;
+        }
+        previous = point;
+      }
+      return previous.value;
+    };
+
+    graph.replace('b', added[0].def);
+    for (let i = 1; i < added.length; i += 1) {
+      ctx._advance(step);
+      const outgoing = outFaderOf(added[i - 1], dest).gain;
+      // The fake AudioParam records automation without advancing its current value.
+      outgoing.value = sample(outgoing, ctx.currentTime, false);
+      graph.replace('b', added[i].def);
+    }
+    const closing = [b, ...added.slice(0, -1)].map((node) => outFaderOf(node, dest).gain);
+    const opening = outFaderOf(added[2], dest).gain;
+    for (let ms = 2 * step; ms <= FADE + 2 * step; ms += 1) {
+      const at = origin + ms / 1000;
+      const total = closing.reduce((sum, gain) => sum + sample(gain, at, true), sample(opening, at, false));
+      expect(total).toBeCloseTo(1, 10);
+    }
+  });
+
   it('starts a replacement source when the graph is playing', () => {
     const { ctx, graph, settle } = harness();
     const old = testNode(ctx, [], true);
@@ -160,9 +195,12 @@ describe('replace', () => {
     graph.add('b', b.def);
     graph.connect('a', { node: 'b', port: 'side' });
     graph.connect('b', { output: true });
+    settle();
+    const edge = allPaths(a.output, b.inputs.side)[0][3] as FakeGain;
     const next = testNode(ctx, ['in']);
     graph.replace('b', next.def);
     expect(() => graph.connect('a', { node: 'b', port: 'side' })).toThrow(/"side"/);
+    expect(edge.gain.ramps.map(({ value }) => value)).toEqual([1]);
     settle();
     expect(allPaths(a.output, dest)).toHaveLength(0);
     // a.output → its out fader → its stable out, and nothing past that.

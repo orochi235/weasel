@@ -167,6 +167,25 @@ describe('the effect adapters', () => {
     expect(loop.connectedTo).toHaveLength(0);
   });
 
+  it('restores delay feedback after removing and reattaching the definition', () => {
+    const ctx = setup();
+    const graph = createAudioGraph(ctx, ctx.destination as never, { fadeMs: 0 });
+    const delayDef = createDelayNode(ctx, { feedback: 0.5 });
+    const delay = (delayDef.inputs.in as never as FakeNode).connectedTo[1] as never as FakeDelay;
+    const loop = delay.connectedTo[1] as FakeGain;
+    graph.add('d', delayDef);
+    graph.apply([{ kind: 'remove', id: 'd' }, { kind: 'add', id: 'e', def: delayDef }]);
+    expect(loop.connectedTo).toEqual([delay]);
+    expect(loop.gain.value).toBe(0.5);
+    graph.remove('e');
+    expect(loop.connectedTo).toEqual([]);
+    const other = createAudioGraph(ctx, ctx.destination as never, { fadeMs: 0 });
+    other.add('d', delayDef);
+    expect(loop.connectedTo).toEqual([delay]);
+    other.dispose();
+    graph.dispose();
+  });
+
   it('leaves dispose unset for an effect without one', () => {
     expect(createFilterNode(setup(), {}).dispose).toBeUndefined();
   });
@@ -231,6 +250,11 @@ describe('a graph check on a built-in param', () => {
     for (const [param, value] of [['release', 2000], ['attack', -1], ['ratio', 0.5], ['knee', 41], ['threshold', 1]] as const) {
       expect(() => graph.check([{ kind: 'set', id: 'comp', param, value }])).toThrow(RangeError);
     }
+    const patch = { kind: 'set', id: 'comp', param: 'ratio', value: 25 } as const;
+    expect(() => graph.set('comp', 'ratio', 25)).toThrow(RangeError);
+    expect(() => graph.check([patch])).toThrow(RangeError);
+    expect(() => graph.apply([patch])).toThrow(RangeError);
+    expect(() => comp.params.ratio(25, 0)).toThrow(RangeError);
     graph.check([{ kind: 'set', id: 'comp', param: 'release', value: 1000 }, { kind: 'set', id: 'comp', param: 'makeup', value: 4 }]);
   });
 

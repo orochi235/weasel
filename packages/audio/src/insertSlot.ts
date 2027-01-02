@@ -1,3 +1,4 @@
+import { endpointOwners } from './endpointClaims';
 import type { InsertEffect, InsertSlot } from './inserts';
 import { writeParam } from './param';
 
@@ -22,19 +23,15 @@ export interface Slot {
   bypassEnd: number;
 }
 
-// Across every chain: the nodes a slot routes through, held from its add until it is retired, since the nodes stay
-// wired through a fade-out. One node in two slots would sum both routes' signals and feed both.
-const held = new WeakSet<AudioNode>();
-
 /** Whether neither node is held by a slot in any chain. */
 export function endpointsFree(input: AudioNode, output: AudioNode): boolean {
-  return !held.has(input) && !held.has(output);
+  return !endpointOwners.has(input) && !endpointOwners.has(output);
 }
 
 /** Hold a slot's nodes until `retireSlot`. */
 export function claimEndpoints(s: Slot): void {
-  held.add(s.input);
-  held.add(s.output);
+  endpointOwners.set(s.input, s);
+  endpointOwners.set(s.output, s);
 }
 
 /** Ramp a built slot's wet and dry to match its `bypassed` flag over `ms`. */
@@ -88,8 +85,8 @@ export function retireSlot(s: Slot): void {
   try {
     destroy(s);
   } finally {
-    held.delete(s.input);
-    held.delete(s.output);
+    endpointOwners.delete(s.input);
+    endpointOwners.delete(s.output);
   }
   s.effect.dispose?.();
 }
