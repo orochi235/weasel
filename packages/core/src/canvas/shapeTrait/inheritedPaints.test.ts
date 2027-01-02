@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INHERIT, type Fill, type PaintedStroke, type Stroke } from '@weasel-js/paint';
+import { INHERIT, type Fill, type PaintedFill, type PaintedStroke, type Stroke } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
@@ -12,7 +12,7 @@ import { withInheritedPaints, withInheritedPaintBounds } from './inheritedPaints
 import { drawnBoundsOf } from '../bounds/drawnBounds';
 
 const RED: Fill = { paint: { kind: 'solid', color: '#ff0000' } };
-const BLUE: Fill = { paint: { kind: 'solid', color: '#0000ff' } };
+const BLUE: PaintedFill = { paint: { kind: 'solid', color: '#0000ff' } };
 const LINE: Stroke = { paint: { kind: 'solid', color: '#000000' }, width: 4 };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const BOX = { x: 0, y: 0, width: 40, height: 40 };

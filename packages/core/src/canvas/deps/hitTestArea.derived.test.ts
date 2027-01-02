@@ -41,6 +41,9 @@ function edgeScene(
   return scene as unknown as Scene<unknown, string, unknown>;
 }
 
+const plainScene = () =>
+  createScene<unknown, string, P>({ systemLayers: [{ id: 'default' }] }) as unknown as Scene<unknown, string, unknown>;
+
 const around = (x: number, y: number) => [
   { x, y }, { x: x + 10, y }, { x: x + 10, y: y + 10 }, { x, y: y + 10 },
 ];
@@ -142,7 +145,7 @@ it.each(['plain', 'parts'])('uses the view axes for pixel strokes in marquee and
   const stroke = { paint: { color: '#026' }, width: { px: 8 } };
   const scene = kind === 'parts'
     ? edgeScene(() => pathFromParts([{ path, stroke, fill: null }])!)
-    : createScene<unknown, string, unknown>({ systemLayers: [{ id: 'default' }] });
+    : plainScene();
   const id = kind === 'parts' ? 'edge' : scene.add({ kind: 'mark', layer: 'default', pose: path, data: { stroke, fill: null } });
   const opts = { camera: { x: 0, y: 0, scale: { x: 4, y: 1 } } };
   expect(hitTestRect(scene, { x: 19, y: -3.5, width: 2, height: 0.5 }, opts)).toContain(id);
@@ -152,7 +155,7 @@ it.each(['plain', 'parts'])('uses the view axes for pixel strokes in marquee and
 });
 
 it.each(['plain', 'marker', 'parts'])('tests pixel ink in a sheared copy (%s)', (kind) => {
-  const scene = createScene<unknown, string, unknown>({ systemLayers: [{ id: 'default' }] });
+  const scene = plainScene();
   const parent = scene.add({
     kind: 'group', layer: 'default', pose: box(0, 0), data: {},
     copiesFromPose: () => [[1, 0, 2, 1, 100, 0]],
