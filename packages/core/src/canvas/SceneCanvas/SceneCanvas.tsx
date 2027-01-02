@@ -153,7 +153,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   });
   const sampling = useSceneViewSampling(layered.sceneLayers, scene, canvasApiRef, props);
   const viewInputs = useSurfaceViewInputs({ picking, scene: scene as Scene<unknown, string, unknown>, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
-    descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, sampling,
+    descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, policy: layered.policy, sampling,
   });
 
   return (

@@ -24,12 +24,13 @@ export function useSurfaceViewInputs(args: {
   descriptor: PoseDescriptor<unknown>;
   chromeCaps: ChromeCaps;
   selection: SelectionApi;
+  policy?: SurfaceViewInputs['policy'];
   rotationBadge: SurfaceViewInputs['rotationBadge'];
   resizeHandles: SurfaceViewInputs['resizeHandles'];
   selectionChrome: SurfaceViewInputs['selectionChrome'];
   sampling: SurfaceViewInputs['sampling'];
 }): SurfaceViewInputs {
-  const { picking, scene, descriptor, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome, sampling } = args;
+  const { picking, scene, descriptor, chromeCaps, selection, rotationBadge, policy, resizeHandles, selectionChrome, sampling } = args;
   const { adapter, boundsOf, boundsOfPose, planeOfNode, pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow } = picking;
   return useMemo<SurfaceViewInputs>(() => ({
     scene,
@@ -47,10 +48,11 @@ export function useSurfaceViewInputs(args: {
     ...(sampling ? { sampling } : {}),
     selectionApi: selection,
     rotationBadge,
+    policy,
     resizeHandles,
     ...(selectionChrome ? { selectionChrome } : {}),
   }), [scene, adapter, descriptor, boundsOf, boundsOfPose, planeOfNode,
-       pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome, sampling]);
+       pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow, chromeCaps, selection, rotationBadge, policy, resizeHandles, selectionChrome, sampling]);
 }
 
 export function useSceneViewSampling(

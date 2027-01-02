@@ -11,6 +11,8 @@ import { targetCanRotate } from '../rotationHandleGeometry';
 /** Options for `createRotationAffordance` — how thick the rotate band is
  *  outside the selection, and how (or whether) it is painted. */
 export interface RotationAffordanceOptions {
+  /** Read the currently suppressed handle targets. */
+  getSuppressedIds?: (() => ReadonlySet<string>) | undefined;
   /** Minimum screen-space thickness of the rotate-zone band outside the selection AABB, so
    *  the zone stays hoverable at any zoom and any selection size. Default 24. */
   bandPx?: number;
@@ -94,7 +96,7 @@ export function createRotationAffordance(
     id: 'selection.rotation-handle',
     regions(state: ChromeState): readonly AffordanceRegion[] {
       const target = pickTarget(state);
-      if (!target) return [];
+      if (!target || opts.getSuppressedIds?.().has(target.id)) return [];
       const b = target.bounds;
       const ringPaint = paintIn(state);
 
