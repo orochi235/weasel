@@ -4,7 +4,9 @@ import { coveredBox, coveredBoxes } from './finite';
 import type { SpacingEdge, SpacingMatchResult } from './types';
 import { maxOf, minOf } from '@weasel-js/geom';
 
-const EPS = 1e-6;
+const noise = (a: number, b: number): number => 1e-12 * Math.max(Math.abs(a), Math.abs(b));
+const samePlace = (a: number, b: number): boolean => Math.abs(a - b) <= noise(a, b);
+const before = (a: number, b: number): boolean => b - a > noise(a, b);
 type Axis = 'x' | 'y';
 
 const lo = (b: Bounds, a: Axis): number => (a === 'x' ? b.x : b.y);
@@ -19,9 +21,9 @@ const rangeOf = (b: Bounds, a: Axis): Range => [lo(b, a), hi(b, a)];
 function sharedRange(a: Range, b: Range): Range | null {
   const min = Math.max(a[0], b[0]);
   const max = Math.min(a[1], b[1]);
-  if (max - min > EPS) return [min, max];
-  const flat = a[1] - a[0] <= EPS || b[1] - b[0] <= EPS;
-  return flat && max - min >= -EPS ? [min, Math.max(min, max)] : null;
+  if (before(min, max)) return [min, max];
+  const flat = samePlace(a[0], a[1]) || samePlace(b[0], b[1]);
+  return flat && !before(max, min) ? [min, Math.max(min, max)] : null;
 }
 
 /** The shared range of two boxes on `axis`. */
@@ -29,7 +31,7 @@ const overlap = (a: Bounds, b: Bounds, axis: Axis): Range | null => sharedRange(
 
 /** Whether `b` covers any of the strip a gap marks out. */
 function hitsStrip(g: SpacingGap, b: Bounds, span: Range): boolean {
-  return lo(b, g.axis) < g.max - EPS && hi(b, g.axis) > g.min + EPS && sharedRange(span, rangeOf(b, cross(g.axis))) !== null;
+  return before(lo(b, g.axis), g.max) && before(g.min, hi(b, g.axis)) && sharedRange(span, rangeOf(b, cross(g.axis))) !== null;
 }
 
 /** A side of a box along an axis: `'before'` its min edge, or `'after'` its max. */
@@ -42,15 +44,15 @@ const sidesOf = (edge: SpacingEdge): readonly Side[] => (edge === 'both' ? ['bef
 function neighborsOf(b: Bounds, axis: Axis, side: Side, targets: readonly Bounds[]): Bounds[] {
   // The second test tells a line at an edge from a line on a line, which is past it on neither side.
   const past = side === 'after'
-    ? (t: Bounds) => lo(t, axis) >= hi(b, axis) - EPS && hi(t, axis) > lo(b, axis) + EPS
-    : (t: Bounds) => hi(t, axis) <= lo(b, axis) + EPS && lo(t, axis) < hi(b, axis) - EPS;
+    ? (t: Bounds) => !before(lo(t, axis), hi(b, axis)) && before(lo(b, axis), hi(t, axis))
+    : (t: Bounds) => !before(lo(b, axis), hi(t, axis)) && before(lo(t, axis), hi(b, axis));
   const beside = targets.filter((t) => t !== b && past(t) && overlap(t, b, cross(axis)) !== null);
   if (side === 'after') {
     const near = minOf(beside, (t) => lo(t, axis));
-    return beside.filter((t) => lo(t, axis) <= near + EPS);
+    return beside.filter((t) => samePlace(lo(t, axis), near));
   }
   const near = maxOf(beside, (t) => hi(t, axis));
-  return beside.filter((t) => hi(t, axis) >= near - EPS);
+  return beside.filter((t) => samePlace(hi(t, axis), near));
 }
 
 /** The gaps from `b` to its neighbors on `side` where no other box stands in the strip between. A neighbor that
@@ -61,7 +63,7 @@ function neighborGaps(b: Bounds, axis: Axis, side: Side, targets: readonly Bound
     const [p, q] = side === 'after' ? [b, n] : [n, b];
     const span = overlap(p, q, cross(axis))!;
     const gap: SpacingGap = { axis, min: hi(p, axis), max: lo(q, axis), at: (span[0] + span[1]) / 2 };
-    if (gap.max - gap.min > EPS && !targets.some((t) => t !== p && t !== q && hitsStrip(gap, t, span))) out.push({ gap, span });
+    if (before(gap.min, gap.max) && !targets.some((t) => t !== p && t !== q && hitsStrip(gap, t, span))) out.push({ gap, span });
   }
   return out;
 }
@@ -106,7 +108,7 @@ export function measureGapSpans(targets: readonly Bounds[], axis: Axis): Measure
 }
 
 const sameGap = (g: SpacingGap, h: SpacingGap): boolean =>
-  Math.abs(g.min - h.min) <= EPS && Math.abs(g.max - h.max) <= EPS && Math.abs(g.at - h.at) <= EPS;
+  samePlace(g.min, h.min) && samePlace(g.max, h.max) && samePlace(g.at, h.at);
 
 /** `sorted`, ordered by gap `min`, less each gap a kept one already marks: identical boxes stacked in place give
  *  one gap, not one per copy. `merge` picks what stands for the two; by default the one kept. */
@@ -115,7 +117,7 @@ function distinctGaps<T>(sorted: readonly T[], gapOf: (item: T) => SpacingGap, m
   for (const item of sorted) {
     const g = gapOf(item);
     let dup = false;
-    for (let i = kept.length - 1; i >= 0 && gapOf(kept[i]!).min >= g.min - EPS; i--) {
+    for (let i = kept.length - 1; i >= 0 && !before(gapOf(kept[i]!).min, g.min); i--) {
       if (sameGap(gapOf(kept[i]!), g)) { kept[i] = merge(kept[i]!, item); dup = true; break; }
     }
     if (!dup) kept.push(item);
@@ -130,9 +132,9 @@ export interface SpacingOffer { delta: number; size: number }
  *  the nearest: the ones it can cross, and the first it cannot. `dir` is 1 for edges before the box, -1 for after. */
 function facing(edges: readonly number[], at: number, dir: 1 | -1, reach: number): number[] {
   const ahead = edges.map((e) => (at - e) * dir);
-  // Past `EPS` as well, so the first is beside the box wherever it goes.
-  const nearest = minOf(ahead.filter((d) => d > reach + 2 * EPS), (d) => d);
-  return [...new Set(edges.filter((_, i) => ahead[i]! >= -reach - EPS && ahead[i]! <= nearest))];
+  // Past the rounding margin, so the first edge is beside the box wherever it goes.
+  const nearest = minOf(ahead.filter((d) => d > reach + 2 * noise(at, at - d * dir)), (d) => d);
+  return [...new Set(edges.filter((edge, i) => ahead[i]! >= -reach - noise(at, edge) && ahead[i]! <= nearest))];
 }
 
 /** Where `b` could go on `axis`, within `reach`, to keep an equal gap: each of `sizes` beside every target it could
@@ -152,14 +154,14 @@ function placements(b: Bounds, axis: Axis, edge: SpacingEdge, targets: readonly 
     }
     for (const L of lefts) for (const R of rights) {
       const g = (R - L - (bHi - bLo)) / 2;
-      if (g > EPS) add(L + g - bLo, g);
+      if (g > noise(L, R)) add(L + g - bLo, g);
     }
     return out;
   }
   const fixed = neighborGaps(b, axis, edge === 'max' ? 'before' : 'after', targets).map((m) => m.gap.max - m.gap.min);
   for (const g of new Set([...sizes, ...fixed])) {
-    if (edge === 'max') { for (const R of rights) if (R - g > bLo + EPS) add(R - g - bHi, g); }
-    else for (const L of lefts) if (L + g < bHi - EPS) add(L + g - bLo, g);
+    if (edge === 'max') { for (const R of rights) if (before(bLo, R - g)) add(R - g - bHi, g); }
+    else for (const L of lefts) if (before(L + g, bHi)) add(L + g - bLo, g);
   }
   return out;
 }
@@ -167,7 +169,7 @@ function placements(b: Bounds, axis: Axis, edge: SpacingEdge, targets: readonly 
 /** How far two boxes run into each other along `axis`; negative when they stand apart. */
 const depth = (a: Bounds, b: Bounds, axis: Axis): number => Math.min(hi(a, axis), hi(b, axis)) - Math.max(lo(a, axis), lo(b, axis));
 /** Whether they do. A line has no extent to share, so it counts where it stands inside the other. */
-const collide = (a: Bounds, b: Bounds, axis: Axis): boolean => lo(a, axis) < hi(b, axis) - EPS && hi(a, axis) > lo(b, axis) + EPS;
+const collide = (a: Bounds, b: Bounds, axis: Axis): boolean => before(lo(a, axis), hi(b, axis)) && before(lo(b, axis), hi(a, axis));
 
 /** Whether taking `b` to `placed` along `axis` for the gaps `kept` runs it into a target it stood clear of, or, in
  *  the row of every one of those gaps, deeper into one it already overlapped. */
@@ -175,7 +177,7 @@ function runsInto(b: Bounds, placed: Bounds, axis: Axis, kept: readonly Measured
   const c = cross(axis);
   const hit = targets.filter((t) => overlap(t, b, c) !== null && collide(placed, t, axis));
   if (hit.some((t) => !collide(b, t, axis))) return true;
-  const deeper = hit.filter((t) => depth(placed, t, axis) > depth(b, t, axis) + EPS);
+  const deeper = hit.filter((t) => depth(placed, t, axis) - depth(b, t, axis) > noise(lo(t, axis), hi(t, axis)));
   return kept.every((m) => deeper.some((t) => sharedRange(m.span, rangeOf(t, c)) !== null));
 }
 
@@ -226,8 +228,8 @@ function bestAxis(
   return best;
 }
 
-/** Whether `g` is `size` long, as far as `sameGap` tells gaps apart: each of its two ends within `EPS`. */
-const isSize = (g: SpacingGap, size: number): boolean => Math.abs(g.max - g.min - size) <= 2 * EPS;
+/** Whether `g` is `size` long, as far as `sameGap` tells gaps apart: allowing rounding at both ends. */
+const isSize = (g: SpacingGap, size: number): boolean => Math.abs(g.max - g.min - size) <= 2 * noise(g.min, g.max);
 
 /** Every gap of `size` on `axis` once the box sits at `b`, `edge` of it having moved: the matching
  *  measured gaps it does not stand inside (`referenceGaps`), plus the box's own gaps to its neighbors; none when
@@ -243,7 +245,7 @@ export function equalGaps(
 ): SpacingGap[] {
   const refs = measured.filter(({ gap, span }) => isSize(gap, size) && !hitsStrip(gap, b, span));
   const sameOpening = (a: MeasuredGap, b: MeasuredGap): boolean =>
-    Math.abs(a.gap.min - b.gap.min) <= EPS && Math.abs(a.gap.max - b.gap.max) <= EPS &&
+    samePlace(a.gap.min, b.gap.min) && samePlace(a.gap.max, b.gap.max) &&
     sharedRange(a.span, b.span) !== null;
   const own = (side: Side) => neighborGaps(b, axis, side, targets)
     .filter((m) => isSize(m.gap, size) && !refs.some((r) => sameOpening(m, r)));
