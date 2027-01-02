@@ -92,6 +92,27 @@ describe('drawnBoundsOf', () => {
   });
 });
 
+it.each([undefined, Math.PI / 4])('omits members without a pose (rotation: %s)', (rotation) => {
+  const group = asNodeId('g');
+  const valid = asNodeId('valid');
+  const invalid = asNodeId('invalid');
+  const groupPose = { ...BOX, rotation };
+  const validPose = { ...BOX, x: 200 };
+  const scene = sceneWith([
+    { id: group, kind: 'group', data: {}, pose: groupPose },
+    { id: valid, parent: group, data: { shape: 'rect' }, pose: validPose },
+    { id: invalid, parent: group, data: { shape: 'rect' }, pose: BOX },
+  ]);
+  const reference = sceneWith([
+    { id: group, kind: 'group', data: {}, pose: groupPose },
+    { id: valid, parent: group, data: { shape: 'rect' }, pose: validPose },
+  ]);
+  const withoutInvalid = contentBoxes(reference, (id) => reference.get(id)?.pose);
+  const boxes = contentBoxes(scene, (id) => id === invalid ? undefined : scene.get(id)?.pose);
+  expect(boxes.boxOf(group)).toEqual(withoutInvalid.boxOf(group));
+  expect(boxes.childrenBoxOf(group)).toEqual(validPose);
+});
+
 describe('drawnBoundsOf, a { px } stroke on screen', () => {
   const STRETCH = { x: 4, y: 1 };
 

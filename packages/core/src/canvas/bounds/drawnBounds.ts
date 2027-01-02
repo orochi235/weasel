@@ -205,18 +205,24 @@ function membersExtents(
   // Where the parent is turned, its members' corners in world are not those in its frame.
   const turned: Bounds[] | null = childrenBoxes !== undefined && !xf.identity ? [] : null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const m of members) {
-    const box = drawnBoundsOf(scene, m, worldPoseOf(m), opts);
-    turned?.push(box);
+  member: for (const m of members) {
+    const pose = worldPoseOf(m);
+    if (pose == null) continue;
+    const box = drawnBoundsOf(scene, m, pose, opts);
     const memberLayer = planeOf ? scene.get(m)?.layer : undefined;
     const map = memberLayer === undefined ? null : planeToPlane(planeOf?.(memberLayer) ?? null, parentPlane);
+    let left = x0, top = y0, right = x1, bottom = y1;
     for (const c of targetCorners(box, targetTransformOf(box))) {
       const corner = map ? toPlane(map, c) : c;
       const p = worldToLocal(xf, corner.x, corner.y);
+      const point = p ?? corner;
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue member;
       if (!p) continue;
-      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
-      x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+      left = Math.min(left, p.x); top = Math.min(top, p.y);
+      right = Math.max(right, p.x); bottom = Math.max(bottom, p.y);
     }
+    x0 = left; y0 = top; x1 = right; y1 = bottom;
+    turned?.push(box);
   }
   const reached = x0 === Infinity ? null : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
   childrenBoxes?.set(id, turned === null ? reached : unionAabb(turned));
