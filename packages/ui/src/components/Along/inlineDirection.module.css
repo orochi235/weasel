@@ -1,0 +1,11 @@
+/* The physical colors swap when direction changes. A generated box keeps the signal out of the row's items. */
+@layer {
+  :where([data-weasel-inline-flow])::before {
+    content: '';
+    position: absolute;
+    writing-mode: horizontal-tb;
+    border-inline-start-color: red;
+    border-inline-end-color: transparent;
+    transition: border-color 1ms;
+  }
+}

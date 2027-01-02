@@ -66,7 +66,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
       if (pressed) markPressed(pressed, false);
       const track = at.trackRef.current;
       // A press that became a drag is not also a click on what the region drew.
-      if (how === 'commit' && track) swallowNextClick(track);
+      if (how === 'commit' && track) swallowNextClick(track, { pointerId: press.event.pointerId });
       run.end(how, release, why);
     },
   };

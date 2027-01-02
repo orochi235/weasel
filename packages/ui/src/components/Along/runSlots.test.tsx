@@ -18,10 +18,10 @@ const ChipSlots = createContext<RunSlots | null>(null);
 const OtherSlots = createContext<RunSlots | null>(null);
 
 /** A host that renders none of its chips: they come in as children and find their places by key. */
-function Row({ children, tag: Tag = 'div' }: { children: ReactNode; tag?: 'div' | 'section' }) {
+function Row({ children, tag: Tag = 'div', along = run }: { children: ReactNode; tag?: 'div' | 'section'; along?: typeof run }) {
   const root = useRef<HTMLDivElement>(null);
   const slots = useMemo(() => createRunSlots(), []);
-  useRunSlotHost({ slots, root, run, gap: 10, align: 'start' });
+  useRunSlotHost({ slots, root, run: along, gap: 10, align: 'start' });
   return (
     <Tag ref={root} {...{ [RUN_HOST]: '' }}>
       <ChipSlots.Provider value={slots}>{children}</ChipSlots.Provider>
@@ -54,6 +54,38 @@ describe('run slots', () => {
       </Row>,
     );
     expect(['a', 'b', 'c'].map(x)).toEqual(['10px', '40px', '70px']);
+  });
+
+  test('a slot held at the end reports that endpoint’s inside edge', () => {
+    const ending = trackRun(arcShape({ center: { x: 100, y: 100 }, radius: 25, start: 0, end: 89, direction: 'cw' }));
+    render(<Row along={ending}><Chip id="a" /><Chip id="b" /><Chip id="c" /></Row>);
+    const item = screen.getByTestId('c');
+    expect(item).toHaveAttribute('data-clipped', 'past');
+    expect(Number(item.getAttribute('data-run-at'))).toBeCloseTo(70);
+    expect(item).toHaveAttribute('data-inside', insideOf(ending, 1));
+    expect(insideOf(ending, 70 / ending.length)).not.toBe(insideOf(ending, 1));
+  });
+
+  test('a detached root withdraws its places until it returns', () => {
+    const slots = createRunSlots();
+    function Host({ shown }: { shown: boolean }) {
+      const root = useRef<HTMLDivElement>(null);
+      const host = useRunSlotHost({ slots, root, run, gap: 10, align: 'start' });
+      return (
+        <>
+          <output data-testid="keys">{host.keys.join(',')}</output>
+          {shown && <div ref={root}><span data-run-slot="a">a</span></div>}
+        </>
+      );
+    }
+    const { rerender } = render(<Host shown />);
+    expect(slots.current()?.has('a')).toBe(true);
+    rerender(<Host shown={false} />);
+    expect(slots.current()).toBeNull();
+    expect(screen.getByTestId('keys')).toBeEmptyDOMElement();
+    rerender(<Host shown />);
+    expect(slots.current()?.has('a')).toBe(true);
+    expect(screen.getByTestId('keys')).toHaveTextContent('a');
   });
 
   test('a replacement root observes later DOM reorders', async () => {

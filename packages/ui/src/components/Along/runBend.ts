@@ -1,16 +1,30 @@
-import { clamp, measurePath, runPlaceAt, type PathStation, type PathTrackShape, type Point, type TrackRun } from '@weasel-js/geom';
+import { clamp, type Point, type TrackRun } from '@weasel-js/geom';
 import { pathThrough } from '../../pathThrough';
+import { runBreaks, sampleRunStretch } from './runStretch';
 
 /** Which way a run bends at `g`: `1` toward its items' up, `-1` away from it, `0` where it runs straight. Past either
  *  end it reads the run carried on as an item placed there follows it: round an arc, straight off an open path. */
 export function bendAt(run: TrackRun, g: number): -1 | 0 | 1 {
   const on = g >= 0 && g <= 1;
-  const a = on ? clamp(g - 0.01, 0, 1) : g - 0.01;
-  const b = on ? clamp(g + 0.01, 0, 1) : g + 0.01;
+  let a = on ? clamp(g - 0.01, 0, 1) : g - 0.01;
+  let b = on ? clamp(g + 0.01, 0, 1) : g + 0.01;
+  let pa: Point | undefined;
+  let pb: Point | undefined;
+  const center = g * run.length;
+  for (const lift of runBreaks(run, a * run.length, b * run.length, 'follow', false)) {
+    if (lift.distance < center) {
+      a = lift.distance / run.length;
+      pa = lift.after.point;
+    } else {
+      b = lift.distance / run.length;
+      pb = lift.before.point;
+      break;
+    }
+  }
   if (a === b) return 0;
   const open = { open: !on };
-  const pa = run.at(a, open).point;
-  const pb = run.at(b, open).point;
+  pa ??= run.at(a, open).point;
+  pb ??= run.at(b, open).point;
   const { point: pm, normal } = run.at((a + b) / 2, open);
   const toward = ((pa.x + pb.x) / 2 - pm.x) * normal.x + ((pa.y + pb.y) / 2 - pm.y) * normal.y;
   if (Math.abs(toward) <= 1e-6 * Math.hypot(pb.x - pa.x, pb.y - pa.y)) return 0;
@@ -29,45 +43,14 @@ export function insideOf(run: TrackRun, g: number, past: 'extend' | 'follow' | '
 /** SVG path data for the stretch `from..to` px along `run`, moved `shift` px along its items' up: a polyline a point
  *  every 4 px or so, since a stretch moved off a curve is no longer the curve's own kind. */
 export function runStretchD(run: TrackRun, from: number, to: number, shift = 0): string {
-  const { shape } = run;
-  const measure = shape.kind === 'path' && 'path' in shape ? measurePath((shape as PathTrackShape).path) : null;
-  const start = run.toShape(0);
-  const span = run.toShape(1) - start;
-  const forward = (to >= from) === (span > 0);
-  const lifts = span === 0 || !measure ? [] : measure.breaks.filter((station) => station.lift).map((station) => ({
-    at: ((station.s / measure.length - start) / span) * run.length,
-    arrive: forward ? station.before : station.after,
-    leave: forward ? station.after : station.before,
-  })).filter(({ at }) => at >= Math.min(from, to) && at <= Math.max(from, to));
-  if (!forward) lifts.reverse();
-
-  const parts: string[] = [];
-  const shifted = ({ point, tangent }: PathStation) => {
-    const side = run.flipped ? -shift : shift;
-    return { x: point.x + side * tangent.y, y: point.y - side * tangent.x };
-  };
-  const pointAt = (distance: number) => runPlaceAt(run, distance, shift, 'follow').point;
-  let at = from;
-  let first = pointAt(from);
-  for (const lift of lifts) {
-    if (at !== lift.at) parts.push(sampleStretch(at, lift.at, first, shifted(lift.arrive), pointAt));
-    at = lift.at;
-    first = shifted(lift.leave);
-  }
-  if (at !== to || parts.length === 0) parts.push(sampleStretch(at, to, first, pointAt(to), pointAt));
-  return parts.join(' ');
-}
-
-function sampleStretch(
-  from: number,
-  to: number,
-  first: Point,
-  last: Point,
-  pointAt: (distance: number) => Point,
-): string {
-  const steps = Math.max(1, Math.ceil(Math.abs(to - from) / 4));
-  const points = [first];
-  for (let i = 1; i < steps; i++) points.push(pointAt(from + ((to - from) * i) / steps));
-  if (from !== to) points.push(last);
-  return pathThrough(points);
+  const strokes: Point[][] = [];
+  let points: Point[] = [];
+  sampleRunStretch(run, from, to, 4, shift, 'follow', (point, _, move) => {
+    if (move) {
+      points = [];
+      strokes.push(points);
+    }
+    points.push(point);
+  });
+  return strokes.map(pathThrough).join(' ');
 }

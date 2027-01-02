@@ -1,14 +1,17 @@
 import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
-import { createEmitter, createPart } from '@weasel-js/registry';
 import type { TrackRun, TrackShape } from '@weasel-js/geom';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
 import { useListenOn } from '@weasel-js/react';
+import { listenForFlowSignal } from '../../useFlowSignal';
 import { watchStyled } from '../../watchStyled';
 import { rowRun } from './rowRun';
+import './inlineDirection.module.css';
+
+const FLOW = 'data-weasel-inline-flow';
 
 /**
  * `root`'s computed `direction`, `'ltr'` until it has mounted. Read after every commit, before the paint, and again
- * whenever a `dir` attribute anywhere in the document changes, since an ancestor's can change with no commit here.
+ * whenever the generated flow signal sees the browser change direction.
  */
 export function useInlineDirection(root: RefObject<HTMLElement | null>): RovingDirection {
   const [direction, setDirection] = useState<RovingDirection>('ltr');
@@ -19,30 +22,16 @@ export function useInlineDirection(root: RefObject<HTMLElement | null>): RovingD
   });
   useListenOn(root, (el) => {
     const read = (): void => setDirection(inlineDirection(el));
-    const stopDirection = dirChangesIn(el.ownerDocument)(read);
-    const stopStyle = watchStyled(el, read);
+    if (!el.ownerDocument.defaultView?.CSS?.supports('border-inline-start-color', 'red')) return watchStyled(el, read);
+    el.setAttribute(FLOW, '');
+    const stop = listenForFlowSignal(el, read, '::before');
     return () => {
-      stopDirection();
-      stopStyle();
+      stop();
+      el.removeAttribute(FLOW);
     };
   });
   return direction;
 }
-
-/** One observer per document of every `dir` attribute in it, shared by every row: subscribe a listener, get its unsubscribe. */
-const dirChangesIn = createPart((doc: Document): ((listener: () => void) => () => void) => {
-  const changed = createEmitter();
-  const View = doc.defaultView as (Window & typeof globalThis) | null;
-  const watch = View?.MutationObserver ? new View.MutationObserver(() => changed.emit()) : null;
-  return (listener) => {
-    if (changed.size === 0) watch?.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['dir'] });
-    const stop = changed.subscribe(listener);
-    return () => {
-      stop();
-      if (changed.size === 0) watch?.disconnect();
-    };
-  };
-});
 
 /** {@link rowRun} for a row under `root`, in `root`'s computed `direction`. */
 export function useRowRun(root: RefObject<HTMLElement | null>, shape: TrackShape): TrackRun {

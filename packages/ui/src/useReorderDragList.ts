@@ -299,7 +299,7 @@ const rowDrag = ({ container: list, pressed, refused, opts, show, autoScroll }: 
           // The pointer was captured on the container, so the release's click may still reach the row,
           // which `onPress` has already reported.
           try { onPress(id, mods); }
-          finally { swallowNextClick(container, { keepDefault: true }); }
+          finally { swallowNextClick(container, { keepDefault: true, pointerId: event.pointerId }); }
         }
       },
     };

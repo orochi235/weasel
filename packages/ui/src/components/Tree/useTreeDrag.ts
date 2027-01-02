@@ -264,7 +264,7 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
           }
           if (why !== 'click' || linked) return;
           try { o.current.onPress(id, mods); }
-          finally { swallowNextClick(box, { keepDefault: true }); }
+          finally { swallowNextClick(box, { keepDefault: true, pointerId: event.pointerId }); }
         },
         // A tree that stops dragging its rows ends the drag, as it would refuse the press that began it.
         live: () => o.current.enabled || !carried?.length,

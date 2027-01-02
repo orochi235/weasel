@@ -3,7 +3,7 @@ import { useListenOn } from '@weasel-js/react';
 import type { RunAlign, TrackRun } from '@weasel-js/geom';
 import { createEmitter } from '@weasel-js/registry';
 import { ownMatches } from '@weasel-js/gestures';
-import { maxOf } from '@weasel-js/geom';
+import { clamp, maxOf } from '@weasel-js/geom';
 import { insideOf } from './runBend';
 import { rewatch, useItemLengths, type RunItemsOf, type RunKeyOf, type Watch } from './useItemLengths';
 import { useRunRow, type RunItemPlace, type RunOverflow, type RunRow } from './useRunRow';
@@ -125,7 +125,7 @@ export interface RunSlotHost extends RunRow {
  * takes its place.
  */
 export function useRunSlotHost({ slots, root, run, gap, align, overflow, ownsPress }: RunSlotHostArgs): RunSlotHost {
-  const [seen, setSeen] = useState<Seen>({ items: [], keys: [], thickness: 0 });
+  const [seen, setSeen] = useState(EMPTY_SEEN);
   // A slot can grow taller with no commit here, as when a font lands; the item lengths only follow its width.
   const sizes = useRef<Watch | null>(null);
   useLayoutEffect(() => {
@@ -163,9 +163,10 @@ export function useRunSlotHost({ slots, root, run, gap, align, overflow, ownsPre
   const places = new Map<string, RunSlotProps>();
   for (const key of seen.keys) {
     const at = placeOf(key)!;
-    places.set(key, { [RUN_SLOT]: key, className: at.className, style: at.style, 'data-clipped': at.clipped, 'data-run-at': at.at * run.length, 'data-inside': insideOf(run, at.at, at.past) });
+    const drawnAt = at.past === 'hold' && at.clipped === 'past' ? clamp(at.at, 0, 1) : at.at;
+    places.set(key, { [RUN_SLOT]: key, className: at.className, style: at.style, 'data-clipped': at.clipped, 'data-run-at': at.at * run.length, 'data-inside': insideOf(run, drawnAt, at.past) });
   }
-  useLayoutEffect(() => slots.publish(places));
+  useLayoutEffect(() => slots.publish(root.current === null ? null : places));
   useLayoutEffect(() => () => slots.publish(null), [slots]);
   return { ...row, keys: seen.keys, thickness: seen.thickness, placeOf, lengthOf: (key) => (index.has(key) ? (lengths.get(key) ?? 0) : 0) };
 }
@@ -178,9 +179,11 @@ interface Seen {
   thickness: number;
 }
 
+const EMPTY_SEEN: Seen = { items: [], keys: [], thickness: 0 };
+
 /** The slots under `el` and the tallest one's height, or `prev` itself when none of them has changed. */
 function seenUnder(el: HTMLElement | null, prev: Seen): Seen {
-  if (el === null) return prev;
+  if (el === null) return EMPTY_SEEN;
   const items = slotItems(el) as HTMLElement[];
   const keys = items.map((item) => keyOf(item)!);
   const thickness = Math.max(0, maxOf(items, (item) => item.offsetHeight));

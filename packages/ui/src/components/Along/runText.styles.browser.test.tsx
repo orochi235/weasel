@@ -233,6 +233,30 @@ test('draws the selected part of a copy in the selection color, and drops it whe
   expect(text!.textContent).toBe('Selectable');
 });
 
+test('nested copies keep inherited and local selection colors', async () => {
+  const local = 'rgb(0, 0, 255)';
+  sheet(`.sel::selection { color: ${SELECTED}; } .local::selection { color: ${local}; }`);
+  const { getByTestId } = render(
+    <div className="sel">
+      <Straight>
+        <span data-testid="outer">
+          {'Save '}<strong data-testid="inherited">as</strong>{' '}<em className="local" data-testid="local">draft</em>
+          <span data-testid="straight" style={{ writingMode: 'vertical-rl' }}>!</span>
+        </span>
+      </Straight>
+    </div>,
+  );
+  await settle();
+  const outer = getByTestId('outer');
+  const inherited = getByTestId('inherited');
+  const own = getByTestId('local');
+  const tail = own.firstChild!;
+  getSelection()!.setBaseAndExtent(outer.firstChild!, 0, tail, tail.textContent!.length);
+  await expect.poll(() => [inherited, own].map((label) => textsOf(label)[0]?.querySelector('tspan')?.style.fill))
+    .toEqual([SELECTED, local]);
+  expect(getComputedStyle(getByTestId('straight'), '::selection').color).toBe(SELECTED);
+});
+
 test('draws a selection across both lines of a wrapped label', async () => {
   sheet(`.sel::selection { color: ${SELECTED}; }`);
   const { getByTestId } = render(<Straight><span data-testid="label" className="sel" style={{ display: 'inline-block', width: 20 }}>alpha beta</span></Straight>);
@@ -254,4 +278,119 @@ test('lays a long uppercase, tracked label whole along its path', async () => {
   const text = textsOf(label)[0]!;
   const path = copyOf(label).shadowRoot!.querySelector('path')!;
   expect(text.getComputedTextLength()).toBeLessThanOrEqual(path.getTotalLength());
+});
+
+test('moves a fixed-size label when a stylesheet changes its alignment', async () => {
+  const rules = sheet('.aligned { text-align: left; }');
+  render(<Straight><span className="aligned" style={{ display: 'block', width: 160 }}>Aligned</span></Straight>);
+  await settle();
+  const before = paths();
+  rules.sheet!.deleteRule(0);
+  rules.sheet!.insertRule('.aligned { text-align: right; }');
+  await expect.poll(paths).not.toBe(before);
+});
+
+test('keeps vertical writing in its source and drops a horizontal copy when the writing mode changes', async () => {
+  const rules = sheet('.flow { writing-mode: horizontal-tb; }');
+  const { getByTestId } = render(<Straight><span data-testid="flow" className="flow" style={{ display: 'block', width: 90, height: 90 }}>縦書き</span></Straight>);
+  const label = getByTestId('flow');
+  await expect.poll(() => label.hasAttribute('data-run-text-hides')).toBe(true);
+  rules.sheet!.deleteRule(0);
+  rules.sheet!.insertRule('.flow { writing-mode: vertical-rl; }');
+  await expect.poll(() => label.hasAttribute('data-run-text-hides')).toBe(false);
+  expect(copyOf(label)).toBeNull();
+});
+
+test('updates a masked text shadow and respects an explicitly unshadowed child', async () => {
+  sheet('.live-shadow { text-shadow: 2px 2px red; } .other-shadow { text-shadow: 3px 3px blue; }');
+  const { getByTestId } = render(
+    <Straight><span className="live-shadow" data-testid="parent">Parent<b data-testid="child" style={{ textShadow: 'none' }}>Child</b></span></Straight>,
+  );
+  const parent = getByTestId('parent');
+  const shadow = (el: Element) => getComputedStyle(copyOf(el)).textShadow;
+  expect(shadow(getByTestId('child'))).toBe('none');
+  parent.className = 'other-shadow';
+  await expect.poll(() => shadow(parent)).toContain('rgb(0, 0, 255)');
+  parent.style.textShadow = '4px 4px green';
+  await expect.poll(() => shadow(parent)).toContain('rgb(0, 128, 0)');
+  parent.style.removeProperty('text-shadow');
+  parent.className = '';
+  await expect.poll(() => shadow(parent)).toBe('none');
+  expect(parent.style.textShadow).toBe('');
+});
+
+test('uses one ellipsis for a row split across inline children', async () => {
+  const { getByTestId } = render(
+    <Straight><span data-testid="label" style={{ ...ELLIPSIZED, width: 74, font: '16px monospace', letterSpacing: 2 }}>Read <strong>more words</strong><em> today</em></span></Straight>,
+  );
+  const label = getByTestId('label');
+  await settle();
+  const drawn = [...label.querySelectorAll('[data-run-text-bend]')].flatMap((copy) =>
+    [...copy.shadowRoot!.querySelectorAll('textPath')].map((text) => text.textContent)).join('');
+  expect(drawn.match(/…/g)).toHaveLength(1);
+  expect(drawn).toMatch(/^Read/);
+  expect(drawn).not.toContain('today');
+});
+
+test('clips the visual left of Latin text in an RTL label', async () => {
+  const { getByTestId } = render(<Straight><span data-testid="label" dir="rtl" style={ELLIPSIZED}>Illustrator</span></Straight>);
+  const label = getByTestId('label');
+  await settle();
+  const shown = textsOf(label).map((text) => text.textContent).join('').replace('…', '');
+  expect(shown).not.toBe('');
+  expect(shown).not.toBe('Illustrator');
+  expect('Illustrator'.endsWith(shown)).toBe(true);
+});
+
+test('drops clipped leading glyphs when a label scrolls', async () => {
+  const { getByTestId } = render(
+    <Straight><span data-testid="label" style={{ ...ELLIPSIZED, position: 'relative', width: 48, textOverflow: 'clip', font: '16px monospace' }}>ABCDEFGHIJ</span></Straight>,
+  );
+  const label = getByTestId('label');
+  await settle();
+  const drawn = () => textsOf(label).map((text) => text.textContent).join('');
+  expect(drawn()).toMatch(/^ABC/);
+  label.scrollLeft = 30;
+  await expect.poll(drawn).toMatch(/^[DE]/);
+  expect(drawn()).not.toContain('A');
+});
+
+test.each([[1, 'ABCD'], [2, 'AB']] as const)('clips a positioned label scaled by %s through every overflow ancestor', async (scale, expected) => {
+  const { getByTestId } = render(
+    <Straight>
+      <span style={{ display: 'block', width: 42, overflow: 'hidden' }}>
+        <span style={{ display: 'block', width: 80, overflow: 'hidden' }}>
+          <span data-testid="label" style={{ display: 'inline-block', position: 'relative', transform: `scale(${scale})`, transformOrigin: 'left top', font: '16px monospace' }}>ABCDEFGHIJ</span>
+        </span>
+      </span>
+    </Straight>,
+  );
+  await settle();
+  expect(textsOf(getByTestId('label')).map((text) => text.textContent).join('')).toBe(expected);
+});
+
+test('retains glyphs that fit inside the padding of a clipping block', async () => {
+  const { getByTestId } = render(
+    <Straight>
+      <span data-testid="label" style={{ ...ELLIPSIZED, width: 31, paddingRight: 20, textOverflow: 'clip', font: '16px monospace' }}>ABCDE</span>
+    </Straight>,
+  );
+  await settle();
+  expect(textsOf(getByTestId('label'))[0]!.textContent).toBe('ABCDE');
+});
+
+test('copies an ellipsized label from an iframe document', async () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const container = frame.contentDocument!.body.appendChild(frame.contentDocument!.createElement('div'));
+  const view = render(
+    <Straight><span data-testid="label" style={ELLIPSIZED}>Something rather long</span></Straight>,
+    { container },
+  );
+  try {
+    const label = view.getByTestId('label');
+    await expect.poll(() => copyOf(label)?.shadowRoot?.querySelector('text')?.textContent).toMatch(/…$/);
+  } finally {
+    view.unmount();
+    frame.remove();
+  }
 });

@@ -12,10 +12,10 @@
   -webkit-text-fill-color: transparent !important;
 }
 
-/* Selection colors inherit, so a child with no `::selection` rule of its own is given its own color back. */
+/* Restore the selection ink children would inherit from the source's unmasked highlight. */
 :where([data-run-text-hides]) > *::selection {
-  color: currentColor;
-  -webkit-text-fill-color: currentColor;
+  color: var(--weasel-run-selection-color, currentColor);
+  -webkit-text-fill-color: var(--weasel-run-selection-fill, currentColor);
 }
 
 /* A source's own text shadow is taken off inline, since the copy draws it; its children and generated content take
@@ -28,14 +28,10 @@
 
 /* Where the browser has no custom highlights: a transparent fill on the element, its children and generated content,
  * a field's value among them, given their glyphs back. */
-[data-run-text-fill-hides] {
-  -webkit-text-fill-color: transparent;
-}
-
-:where([data-run-text-fill-hides]) *,
+:where([data-run-text-fill-hides]) > *,
 :where([data-run-text-fill-hides])::before,
 :where([data-run-text-fill-hides])::after {
-  -webkit-text-fill-color: currentColor;
+  -webkit-text-fill-color: var(--weasel-run-text-fill);
 }
 
 .bend {

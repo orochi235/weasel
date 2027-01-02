@@ -1,4 +1,5 @@
 import { createPart } from '@weasel-js/registry';
+import { HIDES, releaseChildSelection, restoreChildSelection } from './runTextSelection';
 
 /**
  * How `useRunText` hides the straight glyphs its curved copies stand in for, without changing any element's inherited
@@ -11,12 +12,11 @@ import { createPart } from '@weasel-js/registry';
 
 /** The custom highlight every bent text node's glyphs are hidden under. */
 export const MASK = 'weasel-run-text';
-/** Marks an element whose own text has a copy along the run. */
-export const HIDES = 'data-run-text-hides';
 /** Marks such an element hidden by a transparent text fill, where the browser has no custom highlights. */
 export const FILL_HIDES = 'data-run-text-fill-hides';
 /** The shadow a source's children and generated content take back from it while its own is taken away. */
-const SHADOW_VAR = '--weasel-run-text-shadow';
+const SHADOW = { property: 'text-shadow', hidden: 'none', inherited: '--weasel-run-text-shadow' };
+const FILL = { property: '-webkit-text-fill-color', hidden: 'transparent', inherited: '--weasel-run-text-fill' };
 
 interface HighlightSet { add(range: AbstractRange): unknown; delete(range: AbstractRange): boolean }
 interface HighlightRegistry { get(name: string): unknown; set(name: string, highlight: unknown): unknown }
@@ -56,48 +56,74 @@ export function unmaskNode(mask: NodeMask, parent: Element, last: boolean, doc: 
   if (!last) return;
   parent.removeAttribute(HIDES);
   parent.removeAttribute(FILL_HIDES);
-  unshadow(parent);
+  release(parent as HTMLElement, SHADOW);
+  release(parent as HTMLElement, FILL);
+  releaseChildSelection(parent as HTMLElement);
 }
 
-/** What a source's own inline `text-shadow` was before it was taken away, to give back. */
+interface MaskProperty { property: string; hidden: string; inherited: string }
 interface Saved { value: string; priority: string }
-const saved = new WeakMap<Element, Saved>();
 
-/**
- * Takes `parent`'s text shadow off its own glyphs, which the copy draws instead, and hands it to its children and
- * generated content. A `text-shadow` written to its inline style since is taken in: kept to give back, and handed on.
- */
-export function maskShadow(parent: HTMLElement | SVGElement): void {
-  const style = parent.style;
-  const mine = saved.has(parent) && style.getPropertyValue('text-shadow') === 'none' && style.getPropertyPriority('text-shadow') === 'important';
-  if (mine) return;
-  // Not masked yet, or the consumer wrote over the mask: what shows now is the consumer's.
-  const shadow = getComputedStyle(parent).textShadow;
-  if (!shadow || shadow === 'none') {
-    if (saved.has(parent)) unshadow(parent);
-    return;
-  }
-  saved.set(parent, { value: style.getPropertyValue('text-shadow'), priority: style.getPropertyPriority('text-shadow') });
-  style.setProperty(SHADOW_VAR, shadow);
-  style.setProperty('text-shadow', 'none', 'important');
+const shadowStyles = new WeakMap<Element, Saved>();
+const fillStyles = new WeakMap<Element, Saved>();
+
+function write(style: CSSStyleDeclaration, property: string, value: string, priority = ''): void {
+  if (style.getPropertyValue(property) === value && style.getPropertyPriority(property) === priority) return;
+  if (value === '') style.removeProperty(property);
+  else style.setProperty(property, value, priority);
 }
 
-function unshadow(parent: Element): void {
+function ownsMask(style: CSSStyleDeclaration, mask: MaskProperty): boolean {
+  return style.getPropertyValue(mask.property) === mask.hidden && style.getPropertyPriority(mask.property) === 'important';
+}
+
+function release(parent: HTMLElement | SVGElement, mask: MaskProperty): void {
+  const saved = mask === SHADOW ? shadowStyles : fillStyles;
   const was = saved.get(parent);
   if (was === undefined) return;
   saved.delete(parent);
-  const { style } = parent as HTMLElement;
-  style.removeProperty(SHADOW_VAR);
-  if (was.value === '') style.removeProperty('text-shadow');
-  else style.setProperty('text-shadow', was.value, was.priority);
+  const { style } = parent;
+  if (ownsMask(style, mask)) write(style, mask.property, was.value, was.priority);
+  style.removeProperty(mask.inherited);
 }
 
-/**
- * The fill a source's glyphs show in, for its copy: `currentColor` where the source fills with its own color (so the
- * copy follows a color change live) or is hidden by the fill mask, else the fill it set.
- */
-export function sourceFill(parent: Element): string {
-  if (parent.hasAttribute(FILL_HIDES)) return 'currentColor';
+/** Flushes a mask write without leaving a transition between the hidden and author values. */
+function readStyle(parent: Element, mask: MaskProperty): CSSStyleDeclaration {
+  const cs = getComputedStyle(parent);
+  if (/[1-9]/.test(cs.transitionDuration)) {
+    for (const animation of parent.getAnimations?.() ?? []) {
+      if ('transitionProperty' in animation && animation.transitionProperty === mask.property) animation.cancel();
+    }
+  }
+  return cs;
+}
+
+function maskProperty(parent: HTMLElement | SVGElement, mask: MaskProperty): string {
+  const saved = mask === SHADOW ? shadowStyles : fillStyles;
+  const { style } = parent;
+  let was = saved.get(parent);
+  if (was !== undefined && ownsMask(style, mask)) {
+    write(style, mask.property, was.value, was.priority);
+  } else {
+    was = { value: style.getPropertyValue(mask.property), priority: style.getPropertyPriority(mask.property) };
+    saved.set(parent, was);
+  }
+  const cs = readStyle(parent, mask);
+  const actual = cs.getPropertyValue(mask.property);
+  const inherited = mask === SHADOW ? actual || 'none' : !actual || actual === cs.color ? 'currentColor' : actual;
+  write(style, mask.inherited, inherited);
+  if (mask !== SHADOW || inherited !== 'none') {
+    write(style, mask.property, mask.hidden, 'important');
+    readStyle(parent, mask);
+  }
+  return inherited;
+}
+
+/** Masks the source's own ink and returns the authored fill for the SVG copy. */
+export function maskInk(parent: HTMLElement | SVGElement): string {
+  restoreChildSelection(parent);
+  maskProperty(parent, SHADOW);
+  if (parent.hasAttribute(FILL_HIDES)) return maskProperty(parent, FILL);
   const cs = getComputedStyle(parent);
   const fill = cs.webkitTextFillColor;
   return !fill || fill === cs.color ? 'currentColor' : fill;

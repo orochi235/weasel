@@ -8,6 +8,7 @@ import { useKitSetting, useLatest, useListenOn, usePrefersReducedMotion, useVisi
 import { activeNear } from '../../focusNear';
 import { holdPointer } from '../../holdPointer';
 import { boxPoint } from './boxPoint';
+import { followRunPointer } from './followRunPointer';
 import { screenDirection } from './rowRun';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
 
@@ -19,7 +20,6 @@ const LAND = 0.25;
 
 /** The attribute a scrolling row's root carries, which `useRunRow` sets through its `rootProps`. */
 export const SCROLLS = 'data-scrolls';
-export const RUN_ROW = 'data-run-row';
 
 const NO_DRAGS: readonly ControlDrag[] = [];
 
@@ -72,7 +72,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placemen
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
   const dragPx = useKitSetting('gestures.dragPx');
-  const latest = useLatest({ max, offset, run, placements, keyOf, itemsOf, modReorders, ownsPress, dragPx });
+  const latest = useLatest({ max, offset, run, total, placements, keyOf, itemsOf, modReorders, ownsPress, dragPx });
   const still = usePrefersReducedMotion();
   // Where the handlers last sent the run, ahead of the render it asks for, so two wheel events in one frame both count.
   const moved = useRef(0);
@@ -143,6 +143,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placemen
   useControlDrags(root, drags);
 
   const pending = useRef<Node | null>(null);
+  const previous = useRef<typeof latest.current | null>(null);
   const reveal = (target: Node): void => {
     const el = root.current;
     const { max: most, offset: placed, run: along, placements: where, keyOf: keyed, itemsOf: found } = latest.current;
@@ -155,25 +156,54 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placemen
       return;
     }
     if (most <= 0) return;
-    const half = spot.length / 2;
-    // The spots are where the last commit placed the run, which lags where it is going mid-glide or before a move renders.
-    const center = spot.center + placed - now();
-    const lo = center - half;
-    const hi = center + half;
-    if (half * 2 > along.length) {
-      if (lo > 0) scrollTo(now() + lo);
-      else if (hi < along.length) scrollTo(now() + hi - along.length);
-    } else if (lo < 0) scrollTo(now() + lo);
-    else if (hi > along.length) scrollTo(now() + hi - along.length);
+    // Committed placements lag a glide or a move that has yet to render.
+    const targetOffset = now();
+    const travel = revealTravel(spot, placed - targetOffset, along.length);
+    if (travel !== 0) scrollTo(targetOffset + travel);
   };
 
   useLayoutEffect(() => {
     const target = pending.current;
     pending.current = null;
-    if (target !== null && activeNear(root.current) === target) reveal(target);
+    const before = previous.current;
+    previous.current = latest.current;
+    const el = root.current;
+    if (el === null) return;
+    const rangeChanged = before !== null && (before.run.length !== run.length || before.total !== total);
+    if (target === null && !rangeChanged) return;
+    const focused = activeNear(el);
+    if (focused === null) return;
+    if (target === focused) {
+      reveal(focused);
+      return;
+    }
+    if (max > 0 && rangeChanged && wasFullyOnRun(before, runKeyAt(el, keyOf, focused, itemsOf))) reveal(focused);
   });
 
   return { offset, onFocusCapture: (e) => reveal(e.target as Node), reveal };
+}
+
+function revealTravel(spot: RunPlacement, shift: number, length: number): number {
+  const half = spot.length / 2;
+  const center = spot.center + shift;
+  const lo = center - half;
+  const hi = center + half;
+  if (spot.length > length) {
+    if (lo > 0) return lo;
+    if (hi < length) return hi - length;
+  } else {
+    if (lo < 0) return lo;
+    if (hi > length) return hi - length;
+  }
+  return 0;
+}
+
+function wasFullyOnRun(before: Pick<RunScrollArgs, 'placements' | 'run'> | null, key: string | null): boolean {
+  if (before === null || key === null) return false;
+  const spot = before.placements.get(key);
+  if (spot === undefined) return false;
+  const half = spot.length / 2;
+  return spot.center - half >= 0 && spot.center + half <= before.run.length;
 }
 
 /** What a run's drag works with, as last rendered. */
@@ -199,7 +229,7 @@ function scrollDrag(host: () => ScrollDragHost): ControlDrag {
       const el = root.current;
       const { max, run, modReorders, ownsPress, keyOf, itemsOf } = now();
       if (max <= 0 || el === null || (modReorders && modHeld(event)) || ownsPress?.(element)) return null;
-      const nested = element.closest(`[${RUN_ROW}], [${SCROLLS}]`);
+      const nested = element.closest(`[${SCROLLS}]`);
       if (nested !== null && nested !== el && el.contains(nested)) return null;
       if (!frame?.current?.contains(element) && runKeyAt(el, keyOf, element, itemsOf) === null) return null;
       const mine = {};
@@ -233,7 +263,7 @@ function scrollDrag(host: () => ScrollDragHost): ControlDrag {
           if (holder !== mine) return;
           holder = null;
           if (!letGo) return;
-          if (release) swallowNextClick(el.ownerDocument);
+          if (release) swallowNextClick(el.ownerDocument, { pointerId: event.pointerId });
           else if (why === 'escape') host().scrollTo(from);
         },
       };
@@ -250,22 +280,29 @@ const client = (p: { x: number; y: number }): { clientX: number; clientY: number
  */
 export function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: { clientX: number; clientY: number }, along: TrackRun) => number {
   let base = run;
-  let at = continuousPositionAt(across, base, press) ?? 0;
-  let s0 = at;
-  let last = { clientX: press.clientX, clientY: press.clientY };
+  let at = continuousPositionAt(across, base, press);
+  let travel = 0;
+  let last = press;
   return (ev, along) => {
-    if (along !== base) {
-      const prior = continuousPositionAt(across, along, last);
-      if (prior === null) return at - s0;
-      s0 = prior - (at - s0);
-      at = prior;
+    if (at === null || along !== base) {
+      at = continuousPositionAt(across, along, last);
+      if (at === null) {
+        last = ev;
+        return travel;
+      }
       base = along;
     }
-    const next = continuousPositionAt(across, along, ev, at);
-    if (next === null) return at - s0;
-    last = { clientX: ev.clientX, clientY: ev.clientY };
+    let next: number | null;
+    if (along.kind === 'path' && along.length > 0) {
+      const from = boxPoint(across, last.clientX, last.clientY);
+      const to = boxPoint(across, ev.clientX, ev.clientY);
+      next = from === null || to === null ? null : followRunPointer(along, from, to, at);
+    } else next = continuousPositionAt(across, along, ev, at);
+    if (next === null) return travel;
+    travel += next - at;
+    last = ev;
     at = next;
-    return at - s0;
+    return travel;
   };
 }
 

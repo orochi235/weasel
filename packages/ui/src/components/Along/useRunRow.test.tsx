@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
-import { lineShape, trackRun, trackShapeD, type TrackRun } from '@weasel-js/geom';
+import { arcShape, lineShape, trackRun, trackShapeD, type RunAlign, type TrackRun } from '@weasel-js/geom';
 import { RunBand, RunEnds, shownOf, useRunRow, type RunOverflow } from './useRunRow';
 
 afterEach(() => {
@@ -14,9 +14,9 @@ const run = trackRun(shape);
 const keyOf = (el: Element): string | null => el.getAttribute('data-chip');
 
 /** A row that is not a bar: chips 20 long, 10 apart, keyed by an attribute of its own. */
-function Chips({ count, overflow, length = 20, on = run }: { count: number; overflow?: RunOverflow; length?: number; on?: TrackRun }) {
+function Chips({ count, overflow, length = 20, on = run, align = 'start' }: { count: number; overflow?: RunOverflow; length?: number; on?: TrackRun; align?: RunAlign }) {
   const root = useRef<HTMLDivElement>(null);
-  const row = useRunRow({ root, keyOf, keys: Array.from({ length: count }, (_, i) => `c${i}`), run: on, lengths: Array.from({ length: count }, () => length), gap: 10, align: 'start', overflow });
+  const row = useRunRow({ root, keyOf, keys: Array.from({ length: count }, (_, i) => `c${i}`), run: on, lengths: Array.from({ length: count }, () => length), gap: 10, align, overflow });
   return (
     <div ref={root} data-testid="row" {...row.rootProps}>
       <RunBand row={row} run={on} />
@@ -79,6 +79,22 @@ describe('useRunRow', () => {
     // 140 of chips on a run 100 long scroll at most 40; the first, wholly past the start, waits there.
     expect(xs(root)).toEqual(['0px', '0px', '30px', '60px', '90px']);
     expect(root.querySelector('[data-more-past="start"]')).not.toBeNull();
+    expect(root.querySelector('[data-more-past="end"]')).toBeNull();
+  });
+
+  test('reserves the seam gap when deciding whether a closed row scrolls', () => {
+    const ring = trackRun(arcShape({ center: { x: 20, y: 20 }, radius: 100 / (2 * Math.PI), start: 0, end: 0 }));
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const { getByTestId } = render(<Chips count={3} length={25} on={ring} align="end" />);
+    const root = getByTestId('row');
+    expect(root).toHaveAttribute('data-scrolls');
+    const lastX = () => Number.parseFloat(xs(root).at(-1)!);
+    expect(lastX()).toBeCloseTo(ring.at(0.825).point.x);
+    act(() => {
+      root.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true, cancelable: true }));
+      vi.advanceTimersByTime(1000);
+    });
+    expect(lastX()).toBeCloseTo(ring.at(0.775).point.x);
     expect(root.querySelector('[data-more-past="end"]')).toBeNull();
   });
 

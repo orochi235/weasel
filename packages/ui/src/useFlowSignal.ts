@@ -9,13 +9,13 @@ export function useFlowSignal<E extends HTMLElement>(
   useLayoutEffect(() => {
     if (ref.current) latest.current(ref.current);
   });
-  useListenOn(ref, (el) => {
-    const onRun = (event: TransitionEvent) => {
-      if (event.target === el && event.pseudoElement === pseudoElement && event.propertyName.startsWith('border-')) {
-        latest.current(el);
-      }
-    };
-    el.addEventListener('transitionrun', onRun);
-    return () => el.removeEventListener('transitionrun', onRun);
-  });
+  useListenOn(ref, (el) => listenForFlowSignal(el, () => latest.current(el), pseudoElement));
+}
+
+export function listenForFlowSignal(el: HTMLElement, read: () => void, pseudoElement: string): () => void {
+  const onRun = (event: TransitionEvent) => {
+    if (event.target === el && event.pseudoElement === pseudoElement && event.propertyName.startsWith('border-')) read();
+  };
+  el.addEventListener('transitionrun', onRun);
+  return () => el.removeEventListener('transitionrun', onRun);
 }

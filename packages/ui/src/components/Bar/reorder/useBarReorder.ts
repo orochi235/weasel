@@ -135,7 +135,7 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
           clearDragging();
           dropMark?.removeAttribute(BAR_DROP);
           if (!release || p === undefined) return;
-          swallowNextClick(el);
+          swallowNextClick(el, { pointerId: event.pointerId });
           const got = read();
           if (got === null) return;
           const { units, from, to } = got;
