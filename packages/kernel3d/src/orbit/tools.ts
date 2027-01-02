@@ -65,7 +65,7 @@ function cameraStepper<P>(
     const now = dep.get();
     const shown = written.findIndex((c) => sameCamera(c, now));
     if (shown >= 0) {
-      written = written.slice(shown);
+      if (shown > 0) written.splice(0, shown);
     } else if (caughtUp || !prior || !sameCamera(now, prior)) {
       origin = now;
       from = reached;
@@ -74,6 +74,8 @@ function cameraStepper<P>(
     prior = now;
     const next = step(origin, relative(at, from), dep);
     reached = at;
+    const last = written.at(-1) ?? now;
+    if (sameCamera(last, next)) return;
     written.push(next);
     dep.set(next);
     // A write equal to what the dep showed already says nothing of when its writes land.
