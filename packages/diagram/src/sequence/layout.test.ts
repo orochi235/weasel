@@ -261,6 +261,7 @@ it('sends a self-call that opens a nested bar from the outer bar and returns it 
   const self = l.messages.find((q) => q.id === 'm2')!;
   expect(self.x1).toBeCloseTo(b + SEQ.barWidth / 2);
   expect(self.x2).toBeCloseTo(b + SEQ.barWidth / 2 + SEQ.barStep);
+  expect(l.activations.find((a) => 'message' in a.opener && a.opener.message === 'm2')?.box.y).toBe(self.loopY);
 });
 
 it('sizes a tall note so the box below its fold holds its measured text', () => {

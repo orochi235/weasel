@@ -164,11 +164,11 @@ class RowWalk {
     const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
     const self = s.from === s.to;
     const opener = { message: s.id, flag: 'activate' } as const;
-    if (s.activate !== undefined) this.open(s[s.activate], lineY, opener);
     const x1 = this.cx(s.from) + span.x1;
     const x2 = this.cx(s.to) + span.x2;
     const place: SeqMessagePlace = { id: s.id, y: lineY, x1, x2 };
     if (self) place.loopY = lineY + SEQ.loopHeight;
+    if (s.activate !== undefined) this.open(s[s.activate], s.activate === 'to' ? place.loopY ?? lineY : lineY, opener);
     if (text !== null) {
       const [left, right] = [this.cx(s.from), this.cx(s.to)].sort((p, q) => p - q);
       const x = self ? x1 + SEQ.textGap + 2 : (left! + span.clear[0] + right! + span.clear[1] - text.width) / 2;
