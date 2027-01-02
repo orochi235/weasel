@@ -63,6 +63,21 @@ it('steps on touch tap or hold and leaves a canceled touch alone', () => {
   expect(input).toHaveValue('3');
 });
 
+it('never repeats a held touch under an endless delay, and still steps on its tap', () => {
+  vi.useFakeTimers();
+  render(
+    <KitSettingsProvider value={{ numberField: { repeatDelayMs: Infinity } }}><Host /></KitSettingsProvider>,
+  );
+  const button = screen.getByRole('button', { name: /^Increase/ });
+  const input = screen.getByRole('spinbutton', { name: 'Count' });
+  const touch = { pointerType: 'touch', pointerId: 1, button: 0, buttons: 1, isPrimary: true };
+  fireEvent.pointerDown(button, touch);
+  act(() => { vi.advanceTimersByTime(REPEAT_DELAY_MS + REPEAT_EVERY_MS); });
+  expect(input).toHaveValue('0');
+  fireEvent.pointerUp(button, { ...touch, buttons: 0 });
+  expect(input).toHaveValue('1');
+});
+
 it('ends a repeat when the enclosing fieldset becomes disabled', () => {
   vi.useFakeTimers();
   const { rerender } = render(<fieldset><Host /></fieldset>);

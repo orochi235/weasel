@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createStepRepeat, REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
 import { onPointerEnd } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
+import { after } from '@weasel-js/registry';
 import { useEditTarget } from '../../editTarget';
 import type {} from '../../kitSettings';
 
@@ -30,10 +31,10 @@ export function useStepRepeat(
   const everyMs = useLatest(useKitSetting('numberField.repeatEveryMs') ?? REPEAT_EVERY_MS);
   const [hold] = useState(() => {
     let held: { key: StepKey; pointerId: number; button: HTMLButtonElement; touch: boolean; unlisten: () => void } | null = null;
-    let touchDelay: ReturnType<typeof setTimeout> | undefined;
+    let cancelTouchDelay: (() => void) | undefined;
     const end = (): void => {
-      clearTimeout(touchDelay);
-      touchDelay = undefined;
+      cancelTouchDelay?.();
+      cancelTouchDelay = undefined;
       held?.unlisten();
       held = null;
       repeat.stop();
@@ -58,7 +59,7 @@ export function useStepRepeat(
         if (button.matches(':disabled') || spent.current(key)) return;
         const touch = down.pointerType === 'touch';
         held = { key, pointerId, button, touch, unlisten: onPointerEnd(down, (event) => {
-          const tap = touchDelay !== undefined && event?.type === 'pointerup'
+          const tap = cancelTouchDelay !== undefined && event?.type === 'pointerup'
             && event.composedPath().includes(button) && !button.matches(':disabled') && !spent.current(key);
           end();
           if (tap) spin.current(key);
@@ -67,11 +68,11 @@ export function useStepRepeat(
           repeat.start(key);
           return;
         }
-        touchDelay = setTimeout(() => {
-          touchDelay = undefined;
+        cancelTouchDelay = after(delayMs.current, () => {
+          cancelTouchDelay = undefined;
           if (button.matches(':disabled') || spent.current(key)) end();
           else repeat.start(key);
-        }, delayMs.current);
+        });
       },
       leave: (pointerId: number): void => {
         if (held?.pointerId === pointerId) end();
