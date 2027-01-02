@@ -156,8 +156,8 @@ export function findShapeSilhouette<TData, TPose>(
     const held = nodeMemo(node as { data?: unknown }, slotFor(VARYING_SILHOUETTE_SLOT, shapes), pose,
       (): VaryingSilhouette => ({ generation, key, path: build() }));
     if (held.generation !== generation || held.key !== key) {
-      held.generation = generation; held.key = key;
       held.path = build();
+      held.generation = generation; held.key = key;
     }
     return held.path;
   }
@@ -325,7 +325,7 @@ function trimmedOutlineOf<TData, TPose>(
   // `sil` is rebuilt when a varying painter's generation or key moves, so the outline follows it.
   const held = nodeMemo(node as { data?: unknown }, slotFor(TRIM_PICK_SLOT, shapes), pose,
     (): TrimmedPick => ({ sil, outline: build() }), strokeTrimKey(trim));
-  if (held.sil !== sil) { held.sil = sil; held.outline = build(); }
+  if (held.sil !== sil) { held.outline = build(); held.sil = sil; }
   return held.outline;
 }
 

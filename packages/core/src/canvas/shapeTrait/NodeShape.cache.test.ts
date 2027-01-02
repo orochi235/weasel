@@ -309,3 +309,26 @@ it('keeps path poses and unsupported poses in separate painter categories', () =
     }
   }
 });
+it('retries a silhouette rebuild when its painter throws', () => {
+  const shapes = createNodeShapes();
+  const node = makeNode({}, POSE);
+  const next = { kind: 'rect' as const, x: 2, y: 2, width: 5, height: 5 };
+  let generation = 0;
+  let fail = false;
+  shapes.register({
+    id: 'varying',
+    matches: () => true,
+    paint: () => [],
+    geometryGeneration: () => generation,
+    silhouette: () => {
+      if (fail) throw new Error('outline unavailable');
+      return generation === 0 ? { kind: 'rect', ...POSE } : next;
+    },
+  }, { priority: 'high' });
+  findShapeSilhouette(node, POSE, { shapes });
+  generation++;
+  fail = true;
+  expect(() => findShapeSilhouette(node, POSE, { shapes })).toThrow('outline unavailable');
+  fail = false;
+  expect(findShapeSilhouette(node, POSE, { shapes })).toEqual(next);
+});
