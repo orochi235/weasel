@@ -1,4 +1,4 @@
-import { asNodeId } from '../types';
+import { asNodeId, type NodeId } from '../types';
 
 /** The layer-record field the predicates below read. */
 export interface AnnotationFlag {
@@ -27,10 +27,10 @@ export function annotationLayerIds(layers: readonly AnnotationFlag[] | undefined
 export function isAnnotationNode(
   scene: {
     readonly layers?: readonly AnnotationFlag[];
-    get(id: never): { readonly layer: string } | undefined;
+    readonly get: (id: NodeId) => { readonly layer: string } | undefined;
   },
   id: string,
 ): boolean {
-  const layer = scene.get(asNodeId(id) as never)?.layer;
+  const layer = scene.get(asNodeId(id))?.layer;
   return layer !== undefined && isAnnotationLayer(scene.layers?.find((l) => l.id === layer));
 }
