@@ -59,7 +59,7 @@ describe('useTextEdit — an edit ends only itself', () => {
 
   it('keeps the draft when deciding whether to save plain text throws', () => {
     const h = makeHarness({ a: 'hi' });
-    let refuse = true;
+    let refuse = false;
     h.opts.isPlain = () => {
       if (refuse) throw new Error('unavailable');
       return false;
@@ -67,6 +67,7 @@ describe('useTextEdit — an edit ends only itself', () => {
     const { result } = renderHook(() => useTextEdit(h.opts));
     act(() => result.current.startEdit('a'));
     getOverlay(h.container)!.textContent = 'hello';
+    refuse = true;
     expect(() => act(() => result.current.commitEdit())).toThrow('unavailable');
     refuse = false;
     act(() => result.current.commitEdit());
