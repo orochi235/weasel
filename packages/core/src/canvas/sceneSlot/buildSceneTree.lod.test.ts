@@ -167,3 +167,29 @@ it('paints a full stand-in whose copy cannot be judged at the source pose', () =
   });
   expect(painted(commands)).toContainEqual({ label: 'g:full', dx: -100 });
 });
+it.each([false, true])('leaves kept proposals and their descendants out of ID paint during fade %s', (fading) => {
+  const nodes: TNode[] = [
+    { id: 'g', layer: 'a', kind: 'group', parent: null, pose: box },
+    { id: 'proposal', layer: 'a', kind: 'group', parent: 'g', pose: box },
+    { id: 'child', layer: 'a', kind: 'mark', parent: 'proposal', pose: box },
+  ];
+  const adapter = adapterOf(nodes, [{ id: 'a', visible: true }]);
+  adapter.pickIdOf = (id) => id === 'proposal' ? undefined : id === 'g' ? 1 : 2;
+  const lod = lodFor('g', 'box');
+  lod.pick = (node) => node.id !== 'g' ? null : {
+    rung: 'box', skip: true, keeps: (_node, children) => children,
+    ...(fading ? { fade: { from: { rung: 'full', skip: false }, t: 0.5 } } : {}),
+  };
+  const commands = buildSceneTree(adapter, drawOne, VIEW, { lod });
+  const ids: unknown[] = [];
+  const collect = (list: readonly DrawCommand[], parent?: number): void => {
+    for (const command of list) {
+      if (command.kind === 'group') collect(command.children, command.pickId ?? parent);
+      else if (command.kind === 'path' && (command.fill?.paint as { color: string }).color !== 'g:box'
+        && (command.fill?.paint as { color: string }).color !== 'g:full') ids.push(parent);
+    }
+  };
+  collect(commands);
+  expect(ids.length).toBeGreaterThan(0);
+  expect(ids.every((id) => id === undefined)).toBe(true);
+});

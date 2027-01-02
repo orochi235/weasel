@@ -335,9 +335,12 @@ export function buildSceneTree<
     // One pose for everything the node draws: its rung, its cull, its paint and its clip.
     const drawn = drawnPose ? drawnPose(node, pose) : pose;
     const pick = forced ?? ((own & DRAWS_SELF) !== 0 ? lod?.pick(node, drawn, v) ?? null : null);
+    const ownId = as === null ? undefined : adapter.pickIdOf?.(id);
+    const inheritedId = as === null || (adapter.pickIdOf !== undefined && ownId === undefined) ? null : as;
+    const pickId = inheritedId === null ? undefined : inheritedId ?? ownId;
     if (pick?.fade !== undefined && (pick.skip || pick.fade.from.skip)) {
-      return pushFading(buckets, pick, pick.fade, as === undefined ? adapter.pickIdOf?.(id) : as,
-        (old, at, retiring) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? as : old, at, outgoing || retiring, parentUnscrolled));
+      return pushFading(buckets, pick, pick.fade, pickId,
+        (old, at, retiring) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? inheritedId : old, at, outgoing || retiring, parentUnscrolled));
     }
     const parts = pick === null ? own : partsAtRung(own, pick);
     if (parts === DRAWS_NOTHING) return;
@@ -353,10 +356,9 @@ export function buildSceneTree<
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
     // shape stable. A node's own clip is its children's, so its own paint, over
     // its children or under them, takes only the clips above it.
-    const pickId = as === null ? undefined : as ?? adapter.pickIdOf?.(id);
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, as, outgoing);
+    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, inheritedId, outgoing);
     if (bucket && standInCopies) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
     if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, pickId ?? null, outgoing);
