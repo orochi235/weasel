@@ -62,10 +62,10 @@ describe('holdForFaces', () => {
     };
     const doc = { fonts } as unknown as Document;
     const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc, '日本語');
-    expect(hold).not.toBeNull();
+    if (!hold || hold === 'fallback') throw new Error('expected a pending font load');
     expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'), '日本語');
     let done = false;
-    void hold!.then(() => { done = true; });
+    void hold.then(() => { done = true; });
     await Promise.resolve();
     expect(done).toBe(false);
     loaded();

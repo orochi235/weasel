@@ -101,7 +101,7 @@ onOutlineRemoved((registration) => {
     const loaded = faces.get(key);
     if (loaded?.from !== registration) continue;
     if (loaded.face) doc.fonts?.delete(loaded.face);
-    faces.get(key)?.finish('fallback');
+    loaded.finish('fallback');
     faces.delete(key);
   }
 });

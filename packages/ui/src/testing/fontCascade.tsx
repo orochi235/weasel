@@ -140,7 +140,8 @@ function portaledByKit(text: Text, kit: Kit): boolean {
   for (let at = fiberOf(text)?.return; at; at = at.return) {
     if (at.tag === HOST_COMPONENT) return false;
     if (at.tag === HOST_PORTAL) return ownedByKit(maker ?? at.return, kit);
-    if (nameOf(at.type)) maker ??= at;
+    const type = at.type as { $$typeof?: symbol } | null;
+    if (typeof type === 'function' || type?.$$typeof === REACT_MEMO || type?.$$typeof === REACT_FORWARD_REF) maker ??= at;
   }
   return false;
 }
