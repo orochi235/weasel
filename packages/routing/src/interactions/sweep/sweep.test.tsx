@@ -97,6 +97,25 @@ describe('createSweepAction', () => {
     expect(entered).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
 
+  it('cancels when entering an item during release fails', () => {
+    const failure = new Error('entry failed');
+    const end = vi.fn();
+    const { at } = setup({ sweep: {
+      begin: () => ({ enter: ({ key }) => { if (key === 'c') throw failure; }, end }),
+    } });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      act(() => {
+        pointer(at(5), 'pointerdown', 5);
+        pointer(at(5), 'pointermove', 13);
+        pointer(at(5), 'pointerup', 25);
+      });
+      expect(end).toHaveBeenCalledExactlyOnceWith('cancel');
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it('commits a release the page never saw at its last held point, entering nothing on the way back', () => {
     const entered: string[] = [];
     const end = vi.fn();

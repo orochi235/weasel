@@ -173,9 +173,15 @@ function sweepDriver<K>(
       try {
         if (firstEnter) run.enter(first);
         if (!ended()) travel(at);
-      } finally {
-        finish(how);
+      } catch (error) {
+        try {
+          finish('cancel');
+        } catch (cleanupError) {
+          console.error(cleanupError);
+        }
+        throw error;
       }
+      finish(how);
     },
   };
 }
