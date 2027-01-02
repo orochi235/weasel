@@ -63,7 +63,7 @@ export { startCarry } from '@weasel-js/routing';
 export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from '@weasel-js/routing';
 export { createSweepAction, SWEEP_SPEC } from '@weasel-js/routing';
 export { BETWEEN_GESTURES } from '@weasel-js/routing';
-export type { SweepItem, SweepOptions, SweepPress, SweepRun } from '@weasel-js/routing';
+export type { SweepBinding, SweepItem, SweepOptions, SweepPress, SweepRun, SweepSpec } from '@weasel-js/routing';
 export { enumerateAnchors, withCoord, type PathAnchor } from '../interactions/actions/edit-anchors/geometry';
 export {
   locksOf, type EditAnchorsParams, type HandleLock, type HandleLocks,

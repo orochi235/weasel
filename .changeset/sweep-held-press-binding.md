@@ -1,4 +1,5 @@
 ---
+"@weasel-js/core": minor
 "@weasel-js/routing": major
 ---
 
