@@ -742,3 +742,49 @@ export const Plain = {};
     expect(() => foreignCallees('export const = ;', FILE)).toThrow(`${FILE}: `);
   });
 });
+
+describe('static story metadata', () => {
+  const native = "import { meta, story } from '@weasel-js/forge'; export default meta({title:'Demo'});";
+  const csf = "export default { title: 'Demo' };";
+  const entries = (code: string) => indexFile(code, '/demo.stories.js', 'Auto');
+
+  it('reads a var alias from the initializer that ran when it was copied', () => {
+    const stories = entries(csf + "var spec = {name:'First'}; var spec = {name:'Second'}; var copy = spec; var spec = {name:'Third'}; export { copy as Primary };");
+    expect(stories.map(({ name }) => name)).toEqual(['Second']);
+  });
+
+  it('uses the single reachable arm of conditional and short-circuit expressions', () => {
+    const conditional = entries(native + "const yes = true; export const Primary = story(yes ? {isolate:'Own frame'} : {});");
+    expect(conditional[0]?.isolate).toBe('Own frame');
+    const fallback = entries(csf + "const primary = {name:'Keyboard navigation'}; export const Demo = primary || {name:'Fallback'};");
+    expect(fallback[0]?.name).toBe('Keyboard navigation');
+    const shortCircuit = entries(native + "export const Primary = story({isolate:'Own frame'}) ?? story({isolate:'Fallback'});");
+    expect(shortCircuit[0]?.isolate).toBe('Own frame');
+  });
+
+  it('refuses isolation when a candidate factory return is unreadable', () => {
+    const factory = "function choose(arg) { return Math.random() ? arg : story({isolate:'Own frame'}); }";
+    expect(() => entries(native + factory + 'export const Primary = choose(story({}));')).toThrow('Primary: isolate must be a string literal');
+    const inline = entries(native + factory.replace("isolate:'Own frame'", "name:'Alternative'") + 'export const Primary = choose(story({}));');
+    expect(inline[0]).toMatchObject({ name: 'Primary' });
+  });
+
+  it('reads destructuring defaults for missing and undefined source members', () => {
+    const stories = entries(native + `
+      const fallback = story({name:'Example', isolate:'Own frame'});
+      export const { Primary = fallback, Secondary = fallback, Other = fallback } =
+        { Primary: undefined, Other: story({name:'Actual'}) };
+    `);
+    expect(stories.map(({ name, isolate }) => [name, isolate])).toEqual([['Example', 'Own frame'], ['Example', 'Own frame'], ['Actual', undefined]]);
+  });
+
+  it('reads isolation through a frozen parameter and clears it through a nonplain override', () => {
+    const stories = entries(`
+      export default { title:'Demo', parameters: { forge: Object.freeze({ isolate:'Own frame' }) } };
+      export const Primary = {};
+      export const Inline = { parameters: { forge: new Map() } };
+      export const Isolated = { parameters: { forge: Object.seal({isolate:'Own styles'}) } };
+    `);
+    expect(stories.map(({ isolate }) => isolate)).toEqual(['Own frame', undefined, 'Own styles']);
+  });
+});

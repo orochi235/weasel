@@ -92,6 +92,64 @@ describe('createStoryIndex', () => {
     expect(unique).toMatchObject({ indexChanged: true, importablesChanged: false });
   });
 
+  it('keeps the same duplicate id winner after adding an earlier file and restarting', async () => {
+    const { index } = indexIn({ 'z.stories.tsx': story('ui/Button', 'Primary') });
+    index.index();
+    const added = join(dir, 'a.stories.tsx');
+    writeFileSync(added, story('ui/Button', 'Primary'));
+    expect((await index.update(added, 'add', resolveImport))?.index[0]?.file).toBe(added);
+    index.reset();
+    expect(index.index()[0]?.file).toBe(added);
+  });
+
+  it('discovers escaped external glob roots and assigns their auto titles on add', async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-story-glob-')));
+    const root = join(dir, 'app');
+    const shared = join(dir, 'shared[ui]');
+    mkdirSync(root);
+    mkdirSync(shared);
+    writeFileSync(join(shared, 'Existing.stories.tsx'), 'export default {}; export const Primary = {};');
+    const index = createStoryIndex({
+      stories: ['../shared\\[ui\\]/**/*.stories.tsx'], root: () => root, logger: () => undefined, logError: (error) => { throw error; },
+    });
+    expect(index.index().map(({ title }) => title)).toEqual(['Existing']);
+    const added = join(shared, 'Added.stories.tsx');
+    writeFileSync(added, 'export default {}; export const Primary = {};');
+    expect((await index.update(added, 'add', resolveImport))?.index.map(({ title }) => title)).toEqual(['Added', 'Existing']);
+  });
+
+  it.each(['startup', 'update'])('retries pending wrapper decisions after a newer helper edit during %s', async (when) => {
+    const source = "import { meta, make } from './helper'; export default meta({title:'Demo'}); export const Primary = make();";
+    const helperCode = (name: string) =>
+      `import { story } from '@weasel-js/forge'; export { meta } from '@weasel-js/forge'; export const make = () => story({name:'${name}'});`;
+    const { index } = indexIn({
+      'a.stories.tsx': source, 'b.stories.tsx': source.replace("title:'Demo'", "title:'Other'"),
+      'helper.ts': helperCode('Before'), 'forge.ts': 'export const meta = () => null, story = () => null;',
+    });
+    const helper = join(dir, 'helper.ts');
+    const resolve = async (spec: string) => spec === './helper' ? helper : spec === '@weasel-js/forge' ? join(dir, 'forge.ts') : null;
+    if (when === 'update') await index.settleAll(resolve);
+    let released = () => {};
+    let reached = () => {};
+    const gate = new Promise<void>((done) => { released = done; });
+    const ready = new Promise<void>((done) => { reached = done; });
+    let calls = 0;
+    const delayed = async (spec: string) => {
+      if (++calls === 3) {
+        reached();
+        await gate;
+      }
+      return resolve(spec);
+    };
+    const pending = when === 'startup' ? index.settleAll(delayed) : index.update(helper, 'change', delayed);
+    await ready;
+    writeFileSync(helper, helperCode('After'));
+    await index.update(helper, 'change', resolve);
+    released();
+    await pending;
+    expect(index.index().map(({ name }) => name)).toEqual(['After', 'After']);
+  });
+
   it('skips a dangling symlink the story globs match', () => {
     const { index } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });
     symlinkSync(join(dir, 'gone.tsx'), join(dir, 'dangling.stories.tsx'));
