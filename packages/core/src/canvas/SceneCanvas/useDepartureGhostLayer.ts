@@ -33,9 +33,11 @@ import type { BuiltSceneSlot } from './useSceneSlotLayers';
 const shownAsRemoved = createPart((r: RemovedNode<unknown, { data?: unknown }>): object =>
   withShownData(r.hidden === undefined ? r.node : { ...r.node, hidden: r.hidden }, 'data' in r ? r.data : r.node.data));
 
+type ResolvedFrame<TPose> = { pose: TPose } | null;
+
 /** Where a removal's parent last placed it, and what of the containers above it the ghost reads. */
 interface Held<TNode, TPose> {
-  frame: TPose | null;
+  frame: ResolvedFrame<TPose>;
   levels: readonly DepartureLevel[];
   containers: readonly TNode[];
 }
@@ -48,7 +50,7 @@ function heldUnder<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, parent: NodeId, child: Node<TData, TLayer, TPose>, poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
   slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>,
 ): Held<Node<TData, TLayer, TPose>, TPose> {
-  let frame: TPose | null = null;
+  let frame: ResolvedFrame<TPose> = null;
   if (composesFrames(scene.composition)) {
     const localPoseOf = shownLocalPoseOf(scene, slot.sourceToPose ?? slot.toPose);
     const frames = viewPoseAdapter(scene, {
@@ -58,9 +60,9 @@ function heldUnder<TData, TLayer extends string, TPose>(
     } as PoseAdapter<TPose>);
     const frameId = frameAtOrAbove(frames, parent);
     if (frameId !== null) {
-      frame = child.scrollWithParent === false
+      frame = { pose: child.scrollWithParent === false
         ? composeWorldPose(frames, frameId, scene.composition.compose)
-        : composeChildFrame(frames, frameId, scene.composition.compose);
+        : composeChildFrame(frames, frameId, scene.composition.compose, child.id) };
     }
   }
   const containers = [...sceneAncestors((id: never) => scene.get(id), { parent } as Node<TData, TLayer, TPose>)];
@@ -125,16 +127,16 @@ function heldThrough<TData, TLayer extends string, TPose>(
   }
   const { compose } = scene.composition;
   const framed = composesFrames(scene.composition);
-  let frame: TPose | null = null;
-  let unscrolled: TPose | null = null;
+  let frame: ResolvedFrame<TPose> = null;
+  let unscrolled: ResolvedFrame<TPose> = null;
   const levels: DepartureLevel[] = [];
   for (const reading of [...chain].reverse()) {
     const { node, pose } = reading;
     const parentFrame = node.scrollWithParent === false ? unscrolled : frame;
-    const world: TPose = parentFrame === null ? pose : compose(parentFrame, pose);
+    const world: TPose = parentFrame === null ? pose : compose(parentFrame.pose, pose);
     if (framed && definesFrame(node)) {
-      unscrolled = world;
-      frame = reading.scroll && scene.composition.scroll ? scene.composition.scroll(world, reading.scroll) : world;
+      unscrolled = { pose: world };
+      frame = reading.scroll && scene.composition.scroll ? { pose: scene.composition.scroll(world, reading.scroll) } : unscrolled;
     }
     if (!node.copiesFromPose && !node.clipFromPose && !node.clip && !slot?.clipOf) continue;
     const drawn = slot?.drawnPose ? slot.drawnPose(node, world) : world;
@@ -157,11 +159,12 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
   const { compose } = scene.composition;
   const composes = composesFrames(scene.composition);
   const scrolls = scrolledFrames(scene) !== undefined;
-  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, localPose: TPose, parentFrame: TPose | null, fade: number, parentUnscrolled = parentFrame): GhostNode<N, TPose> => {
+  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, localPose: TPose, parentFrame: ResolvedFrame<TPose>, fade: number, parentUnscrolled = parentFrame): GhostNode<N, TPose> => {
     const framed = composes && definesFrame(r.node);
+    const unscrolled = framed ? { pose } : parentUnscrolled;
     const frame = !composes ? null
       : !framed ? parentFrame
-      : r.scroll && scrolls && scene.composition.scroll ? scene.composition.scroll(pose, r.scroll) : pose;
+      : r.scroll && scrolls && scene.composition.scroll ? { pose: scene.composition.scroll(pose, r.scroll) } : unscrolled;
     const alpha = fade * (r.alpha ?? 1);
     return {
       node: 'data' in r || r.hidden !== undefined ? shownAsRemoved(r as RemovedNode<unknown, { data?: unknown }>) as N : r.node,
@@ -171,9 +174,8 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
       alpha: alpha === 1 ? undefined : alpha,
       ...(r.path ? { path: r.path, pathPose: r.pose } : {}),
       children: r.children.length === 0 ? NONE : r.children.map((c) => {
-        const unscrolled = framed ? pose : parentUnscrolled;
         const childFrame = c.node.scrollWithParent === false ? unscrolled : frame;
-        return ghostOf(c, childFrame !== null ? compose(childFrame, c.pose) : c.pose, c.pose, frame, fade, unscrolled);
+        return ghostOf(c, childFrame !== null ? compose(childFrame.pose, c.pose) : c.pose, c.pose, frame, fade, unscrolled);
       }),
     };
   };
@@ -242,7 +244,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           const last = batches.at(-1);
           const batch = last !== undefined && last.levels.at(-1)?.container === levels.at(-1)?.container ? last : { levels, roots: [] };
           if (batch !== last) batches.push(batch);
-          batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, pose, frame, together ? 1 : clamp01(alpha)));
+          batch.roots.push(ghostOf(removal, frame !== null ? compose(frame.pose, pose) : pose, pose, frame, together ? 1 : clamp01(alpha)));
         }
         const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE, (viewId, id) => {
           for (const { removal } of leaving) {

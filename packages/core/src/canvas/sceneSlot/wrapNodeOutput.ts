@@ -10,7 +10,7 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { wrapWithPoseRotation } from '../shapeTrait/poseRotation';
-import { carryKitLabel, overChildren, splitOverChildren } from './overChildren';
+import { carryKitLabel, overChildren, splitMarkedChildren } from './overChildren';
 
 /** Rotate `cmds` about the pose's AABB center and multiply by `alpha`.
  *  Both wraps are skipped when they would be no-ops (zero/absent rotation,
@@ -20,8 +20,11 @@ export function wrapNodeOutput(
   cmds: DrawCommand[],
   pose: unknown,
   alpha: number,
+  hasTree = true,
 ): DrawCommand[] {
-  const { under, over } = splitOverChildren(cmds);
+  const split = hasTree ? splitMarkedChildren(cmds) : undefined;
+  if (!split) return wrapPart(cmds, pose, alpha);
+  const { under, over } = split;
   const wrapped = wrapPart(under, pose, alpha);
   // What a painter asked to draw over the node's children is wrapped apart, so it is still over them.
   return over.length > 0 ? [...wrapped, overChildren(carryKitLabel(over, wrapPart(over, pose, alpha), pose))] : wrapped;

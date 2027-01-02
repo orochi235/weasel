@@ -75,6 +75,18 @@ export function composesFrames(composition: { closure: PoseClosure }): boolean {
   return composition.closure !== 'identity';
 }
 
+/** The containing frame's identity and world pose. The pose itself may be null. */
+export interface WorldFrame<TPose> { id: string; world: TPose }
+
+/** Compose a child using the frame it receives from its container. */
+export function composeInFrame<TPose>(
+  compose: (parent: TPose, child: TPose) => TPose,
+  childFrame: PoseAdapter<TPose>['childFrame'],
+  frameId: string, world: TPose, id: string, local: TPose,
+): TPose {
+  return compose(childFrame === undefined ? world : childFrame(frameId, world, id), local);
+}
+
 /**
  * Walk `id`'s parent chain and fold local poses into a world pose via
  * `compose`. Cycle-safe.
@@ -98,10 +110,9 @@ export function composeWorldPose<TPose>(
   }
   // chain is [id, parent, grandparent, ..., root]; fold from the root down.
   let world = adapter.getPose(chain[chain.length - 1]);
-  const childFrame = adapter.childFrame;
+  const childFrame = adapter.childFrame?.bind(adapter);
   for (let i = chain.length - 2; i >= 0; i--) {
-    const frame = childFrame === undefined ? world : childFrame.call(adapter, chain[i + 1], world, chain[i]);
-    world = compose(frame, adapter.getPose(chain[i]));
+    world = composeInFrame(compose, childFrame, chain[i + 1], world, chain[i], adapter.getPose(chain[i]));
   }
   return world;
 }

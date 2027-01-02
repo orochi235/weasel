@@ -13265,3 +13265,20 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2725): A move rebases a derived node's authored pose only when
   that pose preserves the intended displayed result. A stored offset that would change the displayed result stays
   in place (core.core.pages D48, D59).
+## Scene slot geometry ownership (2027-01-02)
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): SceneCanvas takes clips, derived paths, shown-node flags,
+  and painters from the scene. Its slot type rejects overrides of those readers so paint, picking, reach, and
+  ghosts keep the same geometry. Bare canvas adapters can still supply their own readers.
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): bare tiled slots use their painter and bake readers as
+  dependencies. An inline painter rebakes those tiles on a render, like a new painter on a wired scene. Ghost
+  membership on a wired scene reports damage only for the IDs that start or stop being hidden.
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): a tiled layer draws live if an ancestor on another zoom plane
+  can change which descendants it draws by choosing a rung. A plane that only pans differently leaves rung sizes
+  alone. Custom tile plane callbacks follow the same eligibility rule.
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): children shared by both rungs of a fade draw once at full
+  strength, above both self paints and below both over-children paints. The incoming rung sets their picking IDs.
+  A node's own retiring and incoming paint still blends by layering the two drawings.

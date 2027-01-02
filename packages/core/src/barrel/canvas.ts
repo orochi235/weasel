@@ -19,7 +19,7 @@ export {
 export { defaultDrawOne, defaultPaintBounds } from '../canvas/nodeDraw/defaultDrawOne';
 export { overChildren, isOverChildren, splitOverChildren } from '../canvas/sceneSlot/overChildren';
 export type { PaintBoundsFn } from '../canvas/nodeDraw/paintCull';
-export type { SceneCanvasProps, SceneCanvasHit, SceneCanvasLayers, SceneCanvasLongPress } from '../canvas/SceneCanvas/SceneCanvas';
+export type { SceneCanvasProps, SceneCanvasHit, SceneCanvasLayers, SceneCanvasLongPress, SceneCanvasSlot } from '../canvas/SceneCanvas/SceneCanvas';
 export type { SceneCanvasActionProps } from '../canvas/SceneCanvas/actionProps';
 export type { SceneCanvasPointerProps } from '../canvas/SceneCanvas/pointerProps';
 export type { SceneCanvasToolProps } from '../canvas/SceneCanvas/toolProps';

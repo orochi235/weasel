@@ -43,7 +43,8 @@ export interface TileOptions {
   damage?: TileDamage;
   /** Where the layer shows, for now, something no bake of it holds, such as a node a gesture would add:
    *  the boxes, in world units, or `'all'`. The layer is drawn live in place of the tiles there, every
-   *  frame that answers any. `view` and `dims` are the frame's. */
+   *  frame that answers any. On a scene layer these regions add to the kit's proposal coverage.
+   *  `view` and `dims` are the frame's. */
   over?: (view: View, dims: LayerDims) => 'all' | readonly TileBox[];
   /** The view the layer's own plane is seen through when the canvas's is `view`, for a layer that moves
    *  against the camera: its tiles are kept in that plane's world, so a pan slides them. The layer's

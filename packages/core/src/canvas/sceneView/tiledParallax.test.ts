@@ -7,6 +7,8 @@ import { asNodeId as id, type RectPose } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { drawOne, paintBounds, quadsIn, SIZE, tiledView, xsIn } from './tiledView.fixture';
+import { buildSceneLayers } from '../sceneSlot/buildSceneLayer';
+import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { sceneViewFrame } from './sceneViewRender';
 
 const FAR: ParallaxOptions = { pan: 0.5, zoom: 0.5, anchor: { x: 10, y: 20 } };
@@ -129,4 +131,44 @@ describe('a tiled parallax layer', () => {
     expect(quadsIn(out)).toBeGreaterThan(0);
     expect(placed(out, v.baker).get(50)![0]).toBeCloseTo((50 - VIEW.x) * VIEW.scale.x, 2);
   });
+});
+
+it.each([false, true])('draws cross-plane clips live with a custom plane (bare: %s)', (bare) => {
+  const scene = sceneOf();
+  const box = scene.add({
+    kind: 'group', layer: 'far', pose: at(30, 30), data: null,
+    clipFromPose: () => ({ kind: 'rect', ...at(30, 30), width: 100, height: 100 }),
+  });
+  scene.add({ id: id('kid'), kind: 'mark', layer: 'near', parent: box, pose: at(70, 40), data: null });
+  const tiles = { near: { ...TILES.far, plane: (view: View) => view } };
+  for (const view of [VIEW, { ...VIEW, x: 45, scale: { x: 4, y: 4 } }]) {
+    if (bare) {
+      const layer = buildSceneLayers({ drawOne, tiles }, sceneToAdapter(scene), undefined, () => null)
+        .find(({ key }) => key === 'scene:near')!.layer;
+      expect(layer.tiles?.plane?.(view)).toBeNull();
+    } else {
+      const tiled = tiledView(scene, tiles);
+      const cmds = tiled.settle(view);
+      const live = sceneViewFrame({ scene, view, ...SIZE, drawOne: drawOne as never, paintBounds: paintBounds as never });
+      expect(quadsIn(cmds)).toBe(0);
+      expect(clipsIn(cmds)).toEqual(clipsIn(live));
+    }
+  }
+});
+
+it('draws a tiled child live when its container picks a rung at a different zoom', () => {
+  const scene = sceneOf();
+  scene.setLayerParallax('far', { pan: 1, zoom: 0 });
+  const box = scene.add({
+    kind: 'group', layer: 'far', pose: at(30, 30), data: null,
+    lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 30 }],
+  });
+  scene.add({ id: id('kid'), kind: 'mark', layer: 'near', parent: box, pose: at(70, 40), data: null });
+  const tiled = tiledView(scene, { near: TILES.far });
+  for (const view of [VIEW, { ...VIEW, x: 45, scale: { x: 4, y: 4 } }]) {
+    const cmds = tiled.settle(view);
+    const live = sceneViewFrame({ scene, view, ...SIZE, drawOne: drawOne as never, paintBounds: paintBounds as never });
+    expect(quadsIn(cmds)).toBe(0);
+    expect(xsIn(cmds)).toEqual(xsIn(live));
+  }
 });

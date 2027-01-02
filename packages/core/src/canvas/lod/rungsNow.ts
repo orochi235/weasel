@@ -14,7 +14,7 @@ import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import { overlaidLabelOf } from '../shapeTrait/overlaidLabel';
-import { splitOverChildren } from '../sceneSlot/overChildren';
+import { splitMarkedChildren } from '../sceneSlot/overChildren';
 import { pixelScaleCtx } from '../headless/pixelScale';
 import { wrapNodeOutput } from '../sceneSlot/wrapNodeOutput';
 import type { LodDrawn, LodPick } from './lodState';
@@ -84,7 +84,7 @@ export function rungsNow<TData, TLayer extends string, TPose>(
       if (d.node.kind === 'group' && overlaidLabelOf(d.shown as never) === undefined) return undefined;
       const rung = pickOf(id)?.rung;
       const own = defaultDrawOne(d.shown, d.pose, d.view, { ...pixelScaleCtx(d.view, dpr), shapes, ...(rung === undefined ? {} : { rung }) });
-      const { over } = splitOverChildren(wrapNodeOutput(own, d.pose, 1));
+      const over = splitMarkedChildren(wrapNodeOutput(own, d.pose, 1))?.over ?? [];
       return over.length > 0 ? over : undefined;
     },
   };

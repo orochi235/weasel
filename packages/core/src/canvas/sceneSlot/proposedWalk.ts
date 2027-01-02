@@ -1,3 +1,5 @@
+import type { LodOptions } from '../lod/lodWalk';
+import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 /**
  * The nodes a scene's overrides propose (`PoseOverrides.proposed`), drawn by the walk that paints the scene: each in
  * its place among its siblings, under their clips and copies. A walk is handed them for one frame and keeps nothing.
@@ -12,7 +14,7 @@ import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { HierarchicalAdapter, SubtreeCullFor } from './buildSceneTree';
 import { sceneDerivedPathOf, scenePaintPathOf, sceneShownToPose } from '../nodeDraw/derivedPath';
 import { drawnScenePoseOf } from '../bounds/drawnScenePose';
-import { crossesPlanes, layerPlanes } from '../reach/planeCrossings';
+import { crossesPlanes, layerPlanes, layerZooms } from '../reach/planeCrossings';
 
 /** What a walk over a scene takes proposed nodes through. */
 export interface ProposedWalk<TNode, TPose> {
@@ -23,7 +25,7 @@ export interface ProposedWalk<TNode, TPose> {
   /** A walk of the proposed nodes and the containers they are in alone. */
   readonly only: SubtreeCullFor;
   /** Whether a proposed node on `layer` is clipped or copied by a container on another parallax plane. */
-  crossesPlanes(layer: string): boolean;
+  crossesPlanes(layer: string, lod?: LodOptions): boolean;
   /** Whether `id` is a proposed node the walk draws. */
   has(id: string): boolean;
 }
@@ -76,12 +78,12 @@ export function proposedWalkOf<TData, TLayer extends string, TPose>(
   if (accepted === null) return null;
   const { tree, source } = accepted;
   const local = toPose ? sceneShownToPose(source, toPose) : (node: Node<TData, TLayer, TPose>) => effectivePose(source, node);
-  return { ...walkOver(tree, local), crossesPlanes: (layer) => proposesCrossing(source, tree, layer, toPose) };
+  return { ...walkOver(tree, local), crossesPlanes: (layer, lod) => proposesCrossing(source, tree, layer, toPose, lod) };
 }
 
 function proposesCrossing<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, tree: ProposedTree<Node<TData, TLayer, TPose>>, layer: string,
-  toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
+  toPose?: (node: Node<TData, TLayer, TPose>) => TPose, lod?: LodOptions,
 ): boolean {
   const planes = layerPlanes(scene.layers);
   if (planes === null) return false;
@@ -89,8 +91,9 @@ function proposesCrossing<TData, TLayer extends string, TPose>(
   const nodeAt = lookup as (id: string) => Node<unknown, string, unknown> | undefined;
   const drawn = drawnScenePoseOf(scene, toPose, lookup) as (node: Node<unknown, string, unknown>) => unknown;
   const shown = (node: Node<unknown, string, unknown>) => nodeAsShown(scene.overrides, node);
+  const rungs = { zooms: layerZooms(scene.layers), shapes: nodeShapesOf(scene), lod };
   for (const node of tree.nodes()) {
-    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt, drawn, shown)) return true;
+    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt, drawn, shown, rungs)) return true;
   }
   return false;
 }

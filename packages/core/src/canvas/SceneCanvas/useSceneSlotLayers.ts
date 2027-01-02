@@ -40,6 +40,7 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   /** Ids an in-flight gesture is ghosting; their committed paint is left out
    *  so the source does not show through the ghost. */
   previewIds: () => Iterable<string> | null;
+  previewChanges?: ((update: () => void) => () => void) | undefined;
   /** What the canvas drew each node as last frame, shared with its picking. */
   lodState?: LodState;
   /** `<SceneCanvas tiles>`, laid over the slot's own. */
@@ -52,23 +53,41 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   /** Absent when the slot is empty or carries no `drawOne`; a pre-built layer is the whole slot. */
   layers: SceneSlotLayers | undefined;
 } {
-  const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, lodState } = args;
+  const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, previewChanges, lodState } = args;
   const tiles = useTilesByContent(args.tiles);
 
   const own = slot && !isCustomEntry(slot) ? slot as SceneSlotConfig<Node<TData, TLayer, TPose>, TPose> : null;
   const paintBounds = tilePaintBounds(own?.drawOne, own?.paintBounds);
   const drawOne = own?.drawOne;
   const toPose = own?.toPose;
+  const lodCollapse = own?.lod?.collapseBelowPx;
   // Kept apart from the wiring so a new `alphaFor` or override does not box the whole scene again.
   const tiled = own?.tiles !== undefined || tiles !== undefined;
   const latestOverrides = useLatest(paintOverrides);
   const tileSources = useMemo(
-    () => (tiled ? createSceneTileSources(scene, paintBounds, toPose, () => latestOverrides.current) : undefined),
+    () => (tiled ? createSceneTileSources(scene, paintBounds, toPose, () => latestOverrides.current, { collapseBelowPx: lodCollapse }) : undefined),
     // Fresh sources stale every tile, which another painter's hold.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tiled, scene, drawOne, paintBounds, toPose, latestOverrides],
+    [tiled, scene, drawOne, paintBounds, toPose, latestOverrides, lodCollapse],
   );
   useTiledAlphas(scene, alphaFor, args.redrawOn, tileSources?.repaint);
+  useEffect(() => {
+    if (!tileSources || !previewChanges) return;
+    let previous = new Set<string>();
+    const update = () => {
+      const current = new Set(previewIds() ?? []);
+      const changed = [...previous].filter((id) => !current.has(id));
+      for (const id of current) if (!previous.has(id)) changed.push(id);
+      previous = current;
+      if (changed.length > 0) tileSources.repaint(changed);
+    };
+    const unsubscribe = previewChanges(update);
+    update();
+    return () => {
+      unsubscribe();
+      if (previous.size > 0) tileSources.repaint(previous);
+    };
+  }, [previewChanges, previewIds, tileSources]);
 
   const config = useMemo<BuiltSceneSlot<TData, TLayer, TPose>>(() => {
     if (!slot || isCustomEntry(slot)) return slot;

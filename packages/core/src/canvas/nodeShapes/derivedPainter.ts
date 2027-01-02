@@ -226,7 +226,7 @@ export function partsCover(
 /** Whether the painted parts together satisfy a marquee or lasso. */
 export function regionTakesParts(
   node: { data?: unknown }, parts: readonly DerivedPart[], pose: unknown, region: SelectRegion,
-  mode: 'intersect' | 'enclosed', scale: number | undefined, inherited: InheritedPaint | undefined,
+  mode: 'intersect' | 'enclosed', scale: DashScale, inherited: InheritedPaint | undefined,
 ): boolean {
   const frame = poseFrameOf(pose);
   const enclosed = mode === 'enclosed';
@@ -257,7 +257,7 @@ export function regionTakesParts(
 
 /** The world regions the strokes of a derived path in `parts` paint, each part's in its own stroke. */
 export function partsStrokeRegions(
-  node: { data?: unknown }, parts: readonly DerivedPart[], pose: unknown, scale: number | undefined, inherited: InheritedPaint | undefined,
+  node: { data?: unknown }, parts: readonly DerivedPart[], pose: unknown, scale: DashScale, inherited: InheritedPaint | undefined,
 ): Path[] {
   const frame = poseFrameOf(pose);
   return parts.flatMap((part) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INHERIT, type Fill, type PaintedStroke, type Stroke } from '@weasel-js/paint';
+import { INHERIT, type Fill, type PaintedFill, type PaintedStroke, type Stroke } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
@@ -8,10 +8,11 @@ import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { pickWalk, scenePickSource } from '../picking/pickWalk';
 import { scenePointQuery } from '../SceneCanvas/scenePointQuery';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
+import { withInheritedPaints, withInheritedPaintBounds } from './inheritedPaints';
 import { drawnBoundsOf } from '../bounds/drawnBounds';
 
 const RED: Fill = { paint: { kind: 'solid', color: '#ff0000' } };
-const BLUE: Fill = { paint: { kind: 'solid', color: '#0000ff' } };
+const BLUE: PaintedFill = { paint: { kind: 'solid', color: '#0000ff' } };
 const LINE: Stroke = { paint: { kind: 'solid', color: '#000000' }, width: 4 };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const BOX = { x: 0, y: 0, width: 40, height: 40 };
@@ -143,4 +144,20 @@ describe('paintAbove', () => {
     expect(above.fill).toBe(RED);
     expect(above.stroke).toBe(LINE);
   });
+});
+
+it('passes the same context to painters and bounds when inherited paint is supplied', () => {
+  const { scene } = setup({ fill: INHERIT });
+  const node = scene.get(asNodeId('c'))!;
+  const ctx = { inherited: { fill: BLUE, stroke: null } };
+  const paint = withInheritedPaints(scene, (_node, _pose, _view, shown) => {
+    expect(shown).toBe(ctx);
+    return [];
+  });
+  const bounds = withInheritedPaintBounds(scene, (_node, _pose, _view, shown) => {
+    expect(shown).toBe(ctx);
+    return null;
+  });
+  paint(node, BOX, VIEW, ctx);
+  bounds(node, BOX, VIEW, ctx);
 });

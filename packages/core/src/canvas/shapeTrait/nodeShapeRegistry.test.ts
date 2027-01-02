@@ -7,6 +7,7 @@ import { asNodeId } from 'core/scene/types';
 import { findNodeShape, findShapeSilhouette, nodeShapeEntries, registerNodeShape, shapeCoversPoint } from './NodeShape';
 import { createNodeShapes, defaultNodeShapes, nodeShapesOf, resetNodeShapesForTests, scopedShapeClaims } from './nodeShapeRegistry';
 import type { NodeShapeEntry } from './nodeShapeTypes';
+import { nodeMemoSlotCount } from 'core/scene/nodeState/nodeMemo';
 import { pathFromD } from '@weasel-js/geom';
 
 const isGem = (data: unknown) => typeof data === 'object' && data !== null && 'gem' in data;
@@ -133,4 +134,24 @@ it('keeps shared built-ins while the default registry replaces one', () => {
   }
   expect(defaultNodeShapes.entries()).toContain(builtIn);
   expect(independent.entries()).toContain(builtIn);
+});
+
+it('rejects a parent without the registry state installed by the factory', () => {
+  const { parent, register, entries } = defaultNodeShapes;
+  const wrapper = { parent, register, entries };
+  expect(() => {
+    // @ts-expect-error Only registries made by the factory are valid parents.
+    createNodeShapes({ parent: wrapper });
+  }).toThrow('parent must be a NodeShapes registry');
+});
+
+it('keeps temporary registry memo slots off a long-lived node', () => {
+  const pose = (node as { pose: unknown }).pose;
+  const before = nodeMemoSlotCount(node);
+  for (let i = 0; i < 20; i++) {
+    const registry = createNodeShapes({ parent: null });
+    findNodeShape(node, registry);
+    findShapeSilhouette(node, pose, { shapes: registry });
+  }
+  expect(nodeMemoSlotCount(node)).toBe(before);
 });

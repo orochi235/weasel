@@ -1,7 +1,7 @@
 /**
  * The scene slot: an adapter's tree as render layers, one per scene layer.
  */
-import { getOwn } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { Path } from '@weasel-js/geom';
 import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
@@ -9,7 +9,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/nodeFields/drawnParts';
-import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
+import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from '../sceneView/proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
@@ -25,6 +25,7 @@ import { createLodWalk, type LadderNode, type LodOptions } from '../lod/lodWalk'
 import { paintAtRung } from '../lod/fade';
 import type { LodState } from '../lod/lodState';
 import { SCENE_TILE_DAMAGE, type TileDamage, type TileOptions } from 'core/layers/tiles';
+import { sceneTilePlane } from './sceneSlotTilePlanes';
 import type { TileBox } from '@weasel-js/tiles';
 
 /** Scene slot config — describes how to draw one object with its effective pose. */
@@ -49,7 +50,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  node *paints*, this one the clip it *imposes*. A scene-aware caller
    *  supplies it; left out, both are resolved off the adapter. */
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null | undefined;
-  /** The clip the scene shows at the node's painted pose and layer scale. */
+  /** A bare canvas adapter's clip at the node's painted pose and layer scale. In `SceneCanvas`,
+   *  declare it on the node with `clip` or `clipFromPose`. */
   clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path | null) => Path | null;
   /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
@@ -70,7 +72,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    * Commands are world-space — `drawLayers` applies the view transform afterward. Clip
    * nesting is capped at 7 levels; a wrapping group with `clip` consumes one. The
    * preview ghost (drag preview) is not post-processed. Keep this callback stable
-   * for tiled layers: replacing it invalidates every tile.
+   * for tiled layers: replacing it invalidates every tile. Each bake walks the full layer before
+   * trimming the processed commands, since this callback can move paint anywhere.
    */
   postProcess?: (cmds: DrawCommand[], view: View, dims: Dims) => DrawCommand[];
   /**
@@ -104,8 +107,9 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   /** Scene layers kept as tile pyramids, by id: see `TileOptions`. A tiled layer is baked into
    *  tiles at power-of-two scales and drawn from them, its tiles staled by the boxes each edit moves.
    *  A parallax layer's are kept in its plane's world, which its view of the camera slides. A layer holding a
-   *  node clipped or copied by a container on another plane, a node a gesture would add included, draws live:
-   *  its picture moves with the camera. */
+   *  node clipped or copied by a container on another plane, or kept by a rung that can differ by plane, draws live:
+   *  its picture moves with the camera. With `postProcess`, edits stale the whole layer, and the floor
+   *  is pinned only when you provide `bounds`. */
   tiles?: Readonly<Record<string, TileOptions>>;
   /**
    * Keep each scene layer's commands while nothing it paints from changed, so a layer that holds
@@ -169,7 +173,8 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const finish = (cmds: DrawCommand[], view: View, dims: LayerDims): DrawCommand[] => (culls(dims)
     ? cullDrawCommands(cmds, viewToMat3(view), { x: 0, y: 0, width: dims.width, height: dims.height }, dims.dpr)
     : cmds);
-  const paintBoundsIn = (dims: LayerDims) => (culls(dims) ? cfg.paintBounds : undefined);
+  const paintBoundsIn = (dims: LayerDims) =>
+    culls(dims) && !(dims.bake && postProcess !== undefined) ? cfg.paintBounds : undefined;
   const culledIn = (view: View, dims: LayerDims) => {
     const paintBounds = paintBoundsIn(dims);
     return paintBounds ? paintMissesView(paintBounds, view, { x: 0, y: 0, width: dims.width, height: dims.height }) : undefined;
@@ -262,6 +267,26 @@ function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | nul
   });
 }
 
+const wholeLayerDamage = createPart((damage: TileDamage): TileDamage => ({
+  since() {
+    const hit = damage.since();
+    return hit === 'all' || hit.length > 0 ? 'all' : hit;
+  },
+}));
+
+function addOverlay(
+  custom: TileOptions['over'], proposed: TileOptions['over'],
+): TileOptions['over'] {
+  if (!custom || !proposed) return custom ?? proposed;
+  return (view, dims) => {
+    const a = custom(view, dims);
+    if (a === 'all') return a;
+    const b = proposed(view, dims);
+    if (b === 'all' || a.length === 0) return b;
+    return b.length === 0 ? a : [...a, ...b];
+  };
+}
+
 /**
  * The scene slot as one canvas layer **per scene layer** — keyed `scene:<layerId>` — so
  * consumers can interleave custom layers *between* scene layers via the standard slot
@@ -287,23 +312,28 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
-      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
-      layer.deps = () => bakeDeps;
-      const sceneDamage = source?.damage;
+      const bakeDeps: unknown[] = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
+      if (!source) {
+        bakeDeps.push(cfg.drawOne, cfg.toPose, cfg.alphaFor, cfg.derivedPathOf, cfg.clipOf, cfg.paintBounds, cfg.flagsOf, adapter);
+      }
+      layer.deps = source ? () => bakeDeps : () => {
+        const hidden = hideIds();
+        return hidden?.size ? [...bakeDeps, ...[...hidden].sort()] : bakeDeps;
+      };
+      const unbounded = cfg.postProcess !== undefined;
+      const sceneDamage = unbounded && source ? wholeLayerDamage(source.damage) : source?.damage;
+      const bounds = opts.bounds ?? (source && !unbounded ? () => source.bounds() : undefined);
+      const over = addOverlay(opts.over, cfg.proposed
+        ? (view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)
+        : undefined);
       layer.tiles = {
         ...opts,
-        ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
+        ...(bounds ? { bounds } : {}),
         ...(sceneDamage ? opts.damage ? { [SCENE_TILE_DAMAGE]: sceneDamage } : { damage: sceneDamage } : {}),
-        ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
+        ...(over ? { over } : {}),
         // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
         live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),
-        plane: opts.plane ?? ((view) => {
-          const camera = cfg.cameraFor ? cfg.cameraFor(view) : view;
-          const shown = adapter!.getLayers();
-          if (camera === null || !shown.some((l) => l.parallax)) return view;
-          if (source?.crossesPlanes?.() || cfg.proposed?.()?.crossesPlanes(id)) return null;
-          return viewOfPlane(view, camera, shown.find((l) => l.id === id)?.parallax);
-        }),
+        plane: sceneTilePlane(cfg, walk.adapter!, id, source, opts.plane),
       };
     }
     return { key: sceneLayerKey(id), layer };

@@ -98,12 +98,28 @@ describe('defaultDrawOne', () => {
     expect(splitOverChildren(cmds).over).toEqual([expect.objectContaining({ kind: 'text' })]);
   });
 
-  it('text branch: does not paint a label overlay (text content is its own label)', () => {
-    const cmds = defaultDrawOne(
-      node({ text: 'Hi', label: 'IGNORED' }),
-      POSE,
-    );
-    expect(cmds).toHaveLength(1);
+  it('lets a painter opt out of the label overlay', () => {
+    const commands: DrawCommand[] = [{ kind: 'group', children: [] }];
+    const dispose = registerNodeShape({
+      id: 'test:text', matches: () => true, paint: () => commands, drawsLabel: true,
+    }, { priority: 'high' });
+    try {
+      expect(defaultDrawOne(node({ text: 'Hi', label: 'IGNORED' }), POSE)).toBe(commands);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('lays out an overlay when text is application data', () => {
+    const data = { label: 'Gate', text: '' };
+    const mark = node(data);
+    for (const candidate of [mark, { ...mark, kind: 'group' } as typeof mark]) {
+      expect(splitOverChildren(defaultDrawOne(candidate, POSE)).over).toHaveLength(1);
+    }
+  });
+
+  it('leaves non-string label fields as application data', () => {
+    expect(splitOverChildren(defaultDrawOne(node({ label: 42 }), POSE)).over).toEqual([]);
   });
 
   it('does not mutate the array its painter returned', () => {

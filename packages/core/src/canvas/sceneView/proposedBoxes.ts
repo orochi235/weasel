@@ -29,6 +29,10 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
   let unbounded = false;
   const drawOne = (obj: TNode, pose: TPose, v: View): DrawCommand[] => {
     if (!proposed.has(obj.id) || hidden?.has(obj.id) || cfg.alphaFor?.(obj.id) === 0) return [];
+    if (cfg.postProcess !== undefined) {
+      unbounded = true;
+      return [];
+    }
     const rungs = rungsNodeCanShow(obj, cfg.shapes);
     if (rungs === null) return walk.paint(obj, pose, v, { dpr: dims.dpr });
     if ((obj as { copiesFromPose?: unknown }).copiesFromPose !== undefined) {

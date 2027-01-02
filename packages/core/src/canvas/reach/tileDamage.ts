@@ -1,3 +1,4 @@
+import type { LodOptions } from '../lod/lodWalk';
 /**
  * What a tiled scene layer learns from the scene: where its content lies, for the floor, and the
  * boxes each change moved, before and after, for the tiles to mark stale. A reach tree of its own
@@ -60,6 +61,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   paintBounds: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
   paintOverrides?: () => PaintOverrides | undefined,
+  lod?: LodOptions,
 ): SceneTileSources {
   const made = new Map<string, SceneTileSource>();
   const queues = new Map<string, (Float64Array | 'all')[]>();
@@ -72,7 +74,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   };
   const reach = withReachPx(sourceAt(BOX_SCALE), sourceAt(COARSE_SCALE));
   const reachOfBox = new WeakMap<Float64Array, number>();
-  const crossings = createPlaneCrossings(scene, toPose);
+  const crossings = createPlaneCrossings(scene, toPose, lod);
   const asked = withAsked(withCrossings(reach.source, crossings));
   const animated = createAnimatedPaintChanges();
   const tree = createReachTree({

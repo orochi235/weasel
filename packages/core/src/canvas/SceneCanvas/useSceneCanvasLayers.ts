@@ -130,6 +130,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     paintOverrides: args.paintOverrides,
     boundsOf: args.boundsOf,
     previewIds: args.previewIds,
+    previewChanges: dispatcher.subscribe,
     ...(args.lodState ? { lodState: args.lodState } : {}),
     ...(args.tiles ? { tiles: args.tiles } : {}),
     ...(args.redrawOn ? { redrawOn: args.redrawOn } : {}),

@@ -51,17 +51,21 @@ export function takeKitLabel(over: readonly DrawCommand[], node: object, pose: u
   return over.length === 1 && over[0] === cmd && labeled === node && at === pose;
 }
 
-const NOTHING: DrawCommand[] = [];
+/** Partition only when a tree painter marked commands to paint over its children. */
+export function splitMarkedChildren(cmds: DrawCommand[]): { under: DrawCommand[]; over: DrawCommand[] } | undefined {
+  if (!cmds.some(isOverChildren)) return undefined;
+  const under: DrawCommand[] = [];
+  const over: DrawCommand[] = [];
+  for (const cmd of cmds) {
+    if (isOverChildren(cmd)) {
+      for (const child of (cmd as GroupDrawCommand).children) over.push(child);
+    } else under.push(cmd);
+  }
+  return { under, over };
+}
 
 /** `cmds` as what paints under the node's children and what paints over them.
  *  A list asking for nothing over comes back as `under` itself. */
 export function splitOverChildren(cmds: DrawCommand[]): { under: DrawCommand[]; over: DrawCommand[] } {
-  if (!cmds.some(isOverChildren)) return { under: cmds, over: NOTHING };
-  const under: DrawCommand[] = [];
-  const over: DrawCommand[] = [];
-  for (const cmd of cmds) {
-    if (isOverChildren(cmd)) over.push(...(cmd as GroupDrawCommand).children);
-    else under.push(cmd);
-  }
-  return { under, over };
+  return splitMarkedChildren(cmds) ?? { under: cmds, over: [] };
 }

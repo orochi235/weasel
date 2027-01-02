@@ -56,12 +56,18 @@ export interface BridgeAdapter {
  *  use sites multiply by `DeviceProfile.targetScale`. */
 export const DEFAULT_HANDLE_SIZE = HANDLE_BASE_PX;
 
+/** The scene slot's config on `<SceneCanvas>`: every field optional, and none of those the scene answers itself. */
+export type SceneCanvasSlot<TNode extends { id: string }, TPose> = {
+  [K in keyof SceneSlotConfig<TNode, TPose>]?:
+    K extends 'clipOf' | 'derivedPathOf' | 'flagsOf' | 'shapes' ? never : SceneSlotConfig<TNode, TPose>[K];
+};
+
 /** `<SceneCanvas layers>`: a {@link LayersMap} whose scene slot may be partial,
  *  since the defaults fill in whatever it leaves out. */
 export type SceneCanvasLayers<TNode extends { id: string }, TPose> = LayersMap<
   TNode,
   TPose,
-  Partial<SceneSlotConfig<TNode, TPose>>
+  SceneCanvasSlot<TNode, TPose>
 >;
 
 import type { SceneCanvasPaintedBy } from './workerProps';

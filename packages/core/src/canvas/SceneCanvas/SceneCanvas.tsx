@@ -244,6 +244,6 @@ export { DEFAULT_HANDLE_SIZE } from './props';
 export { VIEW_TOOLS } from './builtinToolSets';
 export { mergeLayersWithDefaults } from './mergeLayers';
 export type {
-  SceneCanvasProps, SceneCanvasHit, SceneCanvasLayers, SceneCanvasLongPress, BuiltinToolId,
+  SceneCanvasProps, SceneCanvasHit, SceneCanvasLayers, SceneCanvasLongPress, SceneCanvasSlot, BuiltinToolId,
 } from './props';
 export type { CoordTraceEntry } from './coordTrace';

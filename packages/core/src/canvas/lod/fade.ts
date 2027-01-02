@@ -45,34 +45,14 @@ export function paintAtRung<TNode, TPose>(
   return crossFaded(old, to, fadeShares(wasGone, gone, t), oldOnTop);
 }
 
-/** Put what `draw` pushes into each of `buckets` in one group at `alpha`; at nothing, it is not drawn. */
-export function underAlpha(buckets: ReadonlyMap<string, DrawCommand[]>, alpha: number, draw: () => void): void {
-  if (alpha <= 0) return;
-  if (alpha >= 1) {
-    draw();
-    return;
-  }
+/** Finish the commands emitted in each layer while drawing one share of a fade. */
+export function startAlpha(buckets: ReadonlyMap<string, DrawCommand[]>, alpha: number): () => void {
   const from = [...buckets.values()].map((bucket) => bucket.length);
-  draw();
-  let i = 0;
-  for (const bucket of buckets.values()) {
-    const drawn = bucket.splice(from[i++]!);
-    if (drawn.length > 0) bucket.push({ kind: 'group', alpha, children: drawn });
-  }
-}
-
-/** A node whose change of rung adds or removes what it holds: both drawings, the new over the old, or the old over the new
- *  after a change turned back. The new one is what is hit already, so the old carries `pickId`, the node's own,
- *  throughout, or none where the node is going; drawn on top, it carries none either, so it hides none of the new
- *  drawing's ids. `visit` draws the node at a rung, its pixels named by what it is handed or, for undefined, as they would be. */
-export function pushFading(
-  buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick, { from, t, oldOnTop }: NonNullable<LodPick['fade']>, pickId: number | null | undefined,
-  visit: (pickId: number | null | undefined, at: LodPick, outgoing: boolean) => void,
-): void {
-  const gone = to.rung === 'none';
-  const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
-  const drawOld = () => underAlpha(buckets, old, () => visit(gone || oldOnTop ? null : pickId ?? null, from, true));
-  const drawNew = () => underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }, false));
-  if (oldOnTop) { drawNew(); drawOld(); }
-  else { drawOld(); drawNew(); }
+  return () => {
+    let i = 0;
+    for (const bucket of buckets.values()) {
+      const drawn = bucket.splice(from[i++]!);
+      if (drawn.length > 0) bucket.push({ kind: 'group', alpha, children: drawn });
+    }
+  };
 }

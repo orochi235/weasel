@@ -35,7 +35,8 @@ export function withInheritedPaints<TData, TLayer extends string, TPose>(
 ): SceneViewDrawOne<TData, TLayer, TPose> {
   const inheritedOf = sceneInheritedPaintOf(scene);
   return (node, pose, view, ctx) => {
-    const inherited = ctx?.inherited ?? inheritedOf(node);
+    if (ctx?.inherited !== undefined) return drawOne(node, pose, view, ctx);
+    const inherited = inheritedOf(node);
     return inherited === undefined ? drawOne(node, pose, view, ctx) : drawOne(node, pose, view, { ...ctx, inherited });
   };
 }
@@ -52,7 +53,8 @@ export function withInheritedPaintBounds<TData, TLayer extends string, TPose>(
 ): PaintBoundsFn<Node<TData, TLayer, TPose>, TPose> {
   const inheritedOf = sceneInheritedPaintOf(scene);
   return (node, pose, view, ctx) => {
-    const inherited = ctx?.inherited ?? inheritedOf(node);
+    if (ctx?.inherited !== undefined) return paintBounds(node, pose, view, ctx);
+    const inherited = inheritedOf(node);
     return paintBounds(node, pose, view, inherited === undefined ? ctx : { ...ctx, inherited });
   };
 }

@@ -1,7 +1,7 @@
 import type { Node } from 'core/scene/types';
 
-/** The `data.label` the kit lays over a node a painter does not label, or none for a text node. */
+/** The nonempty string in a node's application data that can be drawn as a label. */
 export function overlaidLabelOf(node: Node<unknown, string, unknown>): string | undefined {
-  const data = node.data as { label?: string; text?: string } | null;
-  return data?.label && data.text == null ? data.label : undefined;
+  const label = (node.data as { label?: unknown } | null)?.label;
+  return typeof label === 'string' && label.length > 0 ? label : undefined;
 }

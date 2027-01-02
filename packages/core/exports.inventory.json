@@ -1543,6 +1543,7 @@
     "SceneCanvasSampleProps": "type",
     "SceneCanvasSceneProps": "type",
     "SceneCanvasSelectTool": "type",
+    "SceneCanvasSlot": "type",
     "SceneCanvasSnap": "type",
     "SceneCanvasToolOptions": "type",
     "SceneCanvasToolProps": "type",

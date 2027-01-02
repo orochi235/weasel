@@ -1,4 +1,4 @@
-import { INHERIT } from '@weasel-js/paint';
+import { INHERIT, solid } from '@weasel-js/paint';
 import { pathFromParts } from 'core/scene/derived/derivedParts';
 /**
  * A derived node's pose is a placeholder; marquee and lasso test the path it
@@ -7,6 +7,7 @@ import { pathFromParts } from 'core/scene/derived/derivedParts';
 import { describe, it, expect } from 'vitest';
 import { linePath, pathFromD, type Path } from '@weasel-js/geom';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
+import { nodeShapesOf, shapeCoversPoint } from '../shapeTrait/NodeShape';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 
@@ -39,6 +40,9 @@ function edgeScene(
   });
   return scene as unknown as Scene<unknown, string, unknown>;
 }
+
+const plainScene = () =>
+  createScene<unknown, string, P>({ systemLayers: [{ id: 'default' }] }) as unknown as Scene<unknown, string, unknown>;
 
 const around = (x: number, y: number) => [
   { x, y }, { x: x + 10, y }, { x: x + 10, y: y + 10 }, { x, y: y + 10 },
@@ -109,4 +113,70 @@ it.each([false, true])('tests the painted contours of a mixed derived path (part
   expect(hitTestLassoPolygon(scene, openRun, 'intersect')).toContain('edge');
   expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).not.toContain('edge');
   expect(hitTestLassoPolygon(sceneWith('close'), openRun, 'intersect')).toContain('edge');
+});
+
+it.each([undefined, 'box' as NodeId])('picks the winning painter over multipart source ink (clip: %s)', (parent) => {
+  const fill = { paint: { color: '#026' } };
+  const derived = pathFromParts([
+    { path: { kind: 'rect', x: 20, y: 495, width: 20, height: 10 }, fill },
+    { path: { kind: 'rect', x: 100, y: 495, width: 20, height: 10 }, fill },
+  ])!;
+  const silhouette: Path = { kind: 'rect', x: 60, y: 495, width: 10, height: 10 };
+  const scene = edgeScene(() => derived, parent);
+  const registry = nodeShapesOf(scene);
+  registry.register({
+    id: 'test:custom-edge',
+    matches: (node) => node.id === 'edge',
+    paint: () => [{ kind: 'path', path: silhouette, fill }],
+    silhouette: () => silhouette,
+    ink: () => ({ filled: true, outset: 0, inset: 0 }),
+  }, { priority: 'high' });
+  const node = scene.get('edge' as NodeId)!;
+  expect(shapeCoversPoint(node, node.pose, 65, 500, { derivedPath: derived, shapes: registry })).toBe(true);
+  expect(shapeCoversPoint(node, node.pose, 30, 500, { derivedPath: derived, shapes: registry })).toBe(false);
+  expect(hitTestRect(scene, { x: 64, y: 499, width: 2, height: 2 })).toContain('edge');
+  expect(hitTestRect(scene, { x: 29, y: 499, width: 2, height: 2 })).not.toContain('edge');
+  const enclosure = [{ x: 58, y: 492 }, { x: 72, y: 492 }, { x: 72, y: 508 }, { x: 58, y: 508 }];
+  expect(hitTestLassoPolygon(scene, enclosure, 'enclosed')).toContain('edge');
+});
+
+it.each(['plain', 'parts'])('uses the view axes for pixel strokes in marquee and lasso (%s)', (kind) => {
+  const path = { kind: 'rect' as const, x: 0, y: 0, width: 40, height: 20 };
+  const stroke = { paint: { color: '#026' }, width: { px: 8 } };
+  const scene = kind === 'parts'
+    ? edgeScene(() => pathFromParts([{ path, stroke, fill: null }])!)
+    : plainScene();
+  const id = kind === 'parts' ? 'edge' : scene.add({ kind: 'mark', layer: 'default', pose: path, data: { stroke, fill: null } });
+  const opts = { camera: { x: 0, y: 0, scale: { x: 4, y: 1 } } };
+  expect(hitTestRect(scene, { x: 19, y: -3.5, width: 2, height: 0.5 }, opts)).toContain(id);
+  expect(hitTestLassoPolygon(scene, [
+    { x: 19, y: -3.5 }, { x: 21, y: -3.5 }, { x: 20, y: -3 },
+  ], 'intersect', opts)).toContain(id);
+});
+
+it.each(['plain', 'marker', 'parts'])('tests pixel ink in a sheared copy (%s)', (kind) => {
+  const scene = plainScene();
+  const parent = scene.add({
+    kind: 'group', layer: 'default', pose: box(0, 0), data: {},
+    copiesFromPose: () => [[1, 0, 2, 1, 100, 0]],
+  });
+  const stroke = { paint: { color: '#026' }, width: { px: 8 } };
+  const rect = { kind: 'rect' as const, x: 0, y: 0, width: 40, height: 20 };
+  const path = linePath({ x: 0, y: 0 }, { x: 40, y: 0 });
+  const marker = { key: 'test-area-arrow', drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: solid('#026') } };
+  const dep = scene.add({ kind: 'mark', layer: 'default', pose: box(-100, -100), data: {} });
+  const id = scene.add({
+    kind: 'mark', layer: 'default', parent,
+    pose: kind === 'marker' ? { ...rect, height: 0 } : rect,
+    data: kind === 'marker' ? { path, fill: null, stroke: { ...stroke, paint: null, markerEnd: marker } }
+      : { fill: null, stroke },
+    ...(kind === 'parts' ? { dependsOn: [dep], derivePath: () => pathFromParts([{ path: rect, stroke, fill: null }]) } : {}),
+  });
+  const opts = { camera: { x: 0, y: 0, scale: { x: 4, y: 1 } } };
+  const at = kind === 'marker' ? { x: 135, y: 7 } : { x: 113.5, y: -3.25 };
+  const { x, y } = at;
+  expect(hitTestRect(scene, { x: x - 0.1, y: y - 0.1, width: 0.2, height: 0.2 }, opts)).toContain(id);
+  expect(hitTestLassoPolygon(scene, [
+    { x: x - 0.1, y: y - 0.1 }, { x: x + 0.1, y: y - 0.1 }, { x, y: y + 0.1 },
+  ], 'intersect', opts)).toContain(id);
 });

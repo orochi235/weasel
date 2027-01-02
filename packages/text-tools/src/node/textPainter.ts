@@ -91,6 +91,7 @@ const NO_INDEX_OVERFLOW = Object.freeze({});
 /** The node shape that paints a text node: one whose data carries a `text` string, drawn at its box pose. */
 export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:text',
+  drawsLabel: true,
   snapsToBox: true,
   overflowBounds: (node, pose, ctx) => {
     const d = node.data as TextNodeData;
