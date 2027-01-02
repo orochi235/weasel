@@ -61,3 +61,13 @@ describe('sweepAcross', () => {
     ]);
   });
 });
+
+it('releases on the document when the last move removes the hit target', () => {
+  const el = document.body.appendChild(document.createElement('div'));
+  document.elementFromPoint = () => el.isConnected ? el : null;
+  el.addEventListener('pointermove', () => el.remove());
+  const released: number[] = [];
+  document.addEventListener('pointerup', (event) => released.push(event.buttons), { once: true });
+  sweepAcross([el, el]);
+  expect(released).toEqual([0]);
+});
