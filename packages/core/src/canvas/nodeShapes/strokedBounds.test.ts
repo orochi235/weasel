@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, ellipsePath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, PathBuilder, pathFromD, transformPath, translatePath } from '@weasel-js/geom';
 import { poseOutlineDrawnBounds, strokedBounds, strokedPathBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
@@ -176,3 +176,23 @@ it('holds a marker when trim moves it around a bend and past the original box', 
   expect(animated.x).toBeCloseTo(-20);
   expect(strokedPosePathBounds({}, path, stroke, 1)!.x).toBeLessThanOrEqual(animated.x);
 });
+
+it.each([LINE, { ...pathFromD('M0 0 Q50 30 100 0'), origin: { x: 10, y: 20 } }] as const)(
+  'keeps stroke bounds the same size when translating a path',
+  (path) => {
+    const stroke = { paint: PAINT, width: 1, cap: 'butt' } as const;
+    const dx = 100000;
+    const moved = translatePath(path, dx, 0);
+    const original = strokedBounds(path, stroke, 100)!;
+    const measured = strokedBounds(moved, stroke, 100)!;
+    expect(measured.x - dx).toBeCloseTo(original.x, 4);
+    expect(measured.y).toBeCloseTo(original.y, 4);
+    expect(measured.width).toBeCloseTo(original.width, 4);
+    expect(measured.height).toBeCloseTo(original.height, 4);
+    const node = {};
+    strokedPosePathBounds(node, path, stroke, 100);
+    const cached = strokedPosePathBounds(node, moved, stroke, 100)!;
+    const fresh = strokedPosePathBounds({}, moved, stroke, 100)!;
+    for (const key of ['x', 'y', 'width', 'height'] as const) expect(fresh[key]).toBeCloseTo(cached[key], 4);
+  },
+);

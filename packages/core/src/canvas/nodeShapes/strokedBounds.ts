@@ -1,4 +1,4 @@
-import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
+import { boundsOfPath, isPathMove, pathMapFor, PATH_C, PATH_Q, resolveCorners, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
   alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
@@ -29,7 +29,7 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
   if (!widthHasInk(width)) return null;
   const box = new Box();
   const align = stroke.align ?? 'center';
-  const tolerance = flattenFor(path, scale, screen);
+  const tolerance = flattenFor(path, scale, screen, stroke);
   if (align !== 'inner' && stroke.paint != null) {
     const insets = strokeInsets(sized, width);
     const mesh = tessellateStroke(
@@ -70,14 +70,17 @@ const FINEST = 2 ** -24;
  * goes, tens of thousands of pieces each, to place points far finer than its
  * own float32 coordinates are.
  */
-function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined): { flatten: number; pad: number } {
+function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined, stroke: Stroke): { flatten: number; pad: number } {
   // Match the renderer's tolerance at device pixel ratio 1.
   const view = worldFlattenTolerance(undefined, screenMatrix(screen ?? [scale, 0, 0, scale]));
-  const b = boundsOfPath(path);
+  const local = path.kind === 'polygon' && path.origin ? { ...path, origin: { x: 0, y: 0 } } : path;
+  const b = boundsOfPath(local);
   const size = Math.max(Math.abs(b.x), Math.abs(b.y), Math.abs(b.x + b.width), Math.abs(b.y + b.height));
   const finest = size * FINEST;
   if (!Number.isFinite(finest) || finest <= view) return { flatten: view, pad: 0 };
-  return { flatten: finest, pad: finest };
+  const rounded = stroke.cap === 'round' || stroke.join === 'round';
+  const curved = local.kind === 'polygon' && resolveCorners(local).commands.some((command) => command === PATH_C || command === PATH_Q);
+  return { flatten: finest, pad: rounded || curved ? finest : 0 };
 }
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
