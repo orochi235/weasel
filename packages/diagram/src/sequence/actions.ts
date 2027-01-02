@@ -4,7 +4,7 @@
  * parts it carries and, on release, hands one edit of the root's data to
  * `commit`, which by default replaces it in the scene as one undo entry.
  */
-import { worldPoses, type Action, type InvocationCtx, type OngoingHandle, type RectPose, type SurfaceContribution, type Vec2, type AnyScene } from '@weasel-js/core';
+import { scenePoseFrame, worldPoses, type Action, type InvocationCtx, type OngoingHandle, type RectPose, type SurfaceContribution, type Vec2, type AnyScene } from '@weasel-js/core';
 import { findStep, hasId, isInside, moveParticipant, moveStep, placeOf, reconnectMessage } from './edit';
 import { intoSlot, nearestIndex, sequenceHitOf, slotNear } from './authorPlace';
 import { flatSteps } from './columns';
@@ -89,13 +89,14 @@ function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: V
   const carried = new Map<string, Carried>();
   const steps = scratch.part === 'step' ? stepsMoved(held.sequence, scratch.id) : new Set<string>();
   const world = worldPoses(scene, 'document');
+  const frames = scenePoseFrame(scene);
   for (const id of sequencePartIds(scene, scratch.root)) {
     const child = scene.get(id)!;
     const part = sequencePartOf(child);
     const edges = part === null ? null : carries(scratch, part, steps);
     if (edges === null) continue;
-    const parent = child.parent;
-    if (parent == null || parent === scratch.root) {
+    const parent = child.parent === scratch.root ? child.parent : frames.frame(id);
+    if (parent === null || parent === scratch.root) {
       carried.set(id, { pose: child.pose as RectPose, edges });
       continue;
     }

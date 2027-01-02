@@ -3,7 +3,7 @@
  * part that stays keeps its node, so what the scene holds on it (hidden, its
  * layer) and what depends on it stay too.
  */
-import { worldPoses, type AnyScene, type RectPose } from '@weasel-js/core';
+import { scenePoseFrame, worldPoses, type AnyScene, type RectPose } from '@weasel-js/core';
 import type { DiagramSpec } from '../dataTypes';
 import { sequenceCorrespondence } from './correspondence';
 import { partNodesOf, sequencePartIds } from './parts';
@@ -84,6 +84,7 @@ export function rebuildParts(scene: AnyScene, id: string, [own, ...parts]: reado
   const nodeOf = new Map([...kept].map(([node, generated]) => [generated, node]));
   const drawn: string[] = [];
   const world = worldPoses(scene, 'document');
+  const frames = scenePoseFrame(scene);
   const reused = new Set<string>();
   for (const spec of parts) {
     const preferred = spec.id as string;
@@ -98,7 +99,9 @@ export function rebuildParts(scene: AnyScene, id: string, [own, ...parts]: reado
         drawn.push(existing);
         reused.add(existing);
       } else {
-        const pose = scene.composition.decompose(world(parent), scene.composition.compose(world(id as never), spec.pose));
+        const frame = frames.frame(existing as never);
+        const pose = frame === id || frame === null ? spec.pose
+          : scene.composition.decompose(world(frame), scene.composition.compose(world(id as never), spec.pose));
         if (pose !== null) scene.setPose(existing as never, pose);
       }
       scene.update(existing as never, { data: spec.data });
