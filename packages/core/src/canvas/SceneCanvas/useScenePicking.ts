@@ -27,7 +27,7 @@ import type { PickingView } from 'core/adapters/types';
 
 type PickingProps<TData, TLayer extends string, TPose> = Pick<
   SceneCanvasProps<TData, TLayer, TPose>,
-  'geometry' | 'alphaFor' | 'layerVisibility' | 'layerOrder' | 'isPointerInteractive' | 'enteredGroup'
+  'geometry' | 'layerVisibility' | 'layerOrder' | 'isPointerInteractive' | 'enteredGroup'
 >;
 
 /**
@@ -39,6 +39,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   selection: SelectionApi;
   descriptor: PoseDescriptor<TPose>;
   props: PickingProps<TData, TLayer, TPose>;
+  alphaFor?: ((id: string) => number) | undefined;
   viewRef: RefObject<View>;
   selectTool: UseScenePickersArgs<TData, TLayer, TPose>['selectTool'];
   kinds: NodeKinds<TData>;
@@ -49,7 +50,8 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
 }) {
   const { scene, selection, descriptor, viewRef, canvasApiRef, workerLodRef } = args;
   const readIds = useCallback(() => canvasApiRef.current?.readIdsSync ?? null, [canvasApiRef]);
-  const { geometry, alphaFor, layerVisibility, layerOrder, isPointerInteractive } = args.props;
+  const { alphaFor } = args;
+  const { geometry, layerVisibility, layerOrder, isPointerInteractive } = args.props;
   const { kindOf, kindOfNode } = args.kinds;
 
   // The painted alpha of a node in this view: the caller's `alphaFor` times any per-node

@@ -17,6 +17,7 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type React from 'react';
 import { forwardRef, useMemo, useRef } from 'react';
+import { isCustomEntry } from '../layers/layerSlots';
 import type { TileOptions } from 'core/layers/tiles';
 import { DeviceProfileProvider, useDeviceProfile } from '../../core/device/useDeviceProfile';
 import { Canvas } from '../surface/Canvas';
@@ -95,8 +96,14 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     host: props.pathEdit, opening: props.defaultPathEdit, getActiveMode, scene, selection,
     extensions: enabled.pathEdit, selectTool: selectToolOpts,
   });
+  const sceneSlot = props.layers?.scene === undefined ? enabled.layers.scene : props.layers.scene;
+  const slotAlpha = sceneSlot && !isCustomEntry(sceneSlot) ? sceneSlot.alphaFor : undefined;
+  const canvasAlpha = props.alphaFor;
+  const alphaFor = useMemo(() => slotAlpha && canvasAlpha
+    ? (id: string) => slotAlpha(id) * canvasAlpha(id)
+    : slotAlpha ?? canvasAlpha, [slotAlpha, canvasAlpha]);
   const workerLodRef = useRef<WorkerLod | null>(null);
-  const picking = useScenePicking({ scene, selection, descriptor, props, viewRef, selectTool: selectToolWithDefaults, kinds, canvasApiRef, workerLodRef });
+  const picking = useScenePicking({ scene, selection, descriptor, props, alphaFor, viewRef, selectTool: selectToolWithDefaults, kinds, canvasApiRef, workerLodRef });
   const { adapter, boundsOf, planeOfNode } = picking;
   const getNodeAtPointRef = useLatest(picking.getNodeAtPoint);
   const tools = useSceneCanvasTools({
@@ -111,7 +118,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
 
   const layered = useSceneCanvasLayers({
     props, canvasRef: internalCanvasRef, presetLayers: enabled.layers, targetScale: deviceProfile.targetScale, scene, adapter, poseDescriptor: descriptor,
-    enteredGroup: picking.enteredGroup, alphaFor: props.alphaFor, paintOverrides: props.animator, boundsOf, planeOfNode,
+    enteredGroup: picking.enteredGroup, alphaFor, paintOverrides: props.animator, boundsOf, planeOfNode,
     previewIds: previewIdsExtra, dispatcher, snapReadout: props.snap?.readout !== false, snapReadoutStyle: props.snap?.readoutStyle, pathEditState,
     slops: debug !== undefined && debug !== false && debug.slops === true,
     boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.worker ? undefined : props.tiles as Readonly<Record<string, TileOptions>> | undefined, redrawOn: props.redrawOn,
