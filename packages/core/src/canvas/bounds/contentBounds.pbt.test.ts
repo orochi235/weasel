@@ -63,19 +63,17 @@ function modelCopies(levels: readonly Level[], upTo: number): Affine[] {
   return all.slice(1);
 }
 
-const near = (a: readonly number[], b: readonly number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, 6));
 
 describe('copiesWithin', () => {
-  it('is every choice of copy at every level above, composed outermost first', async () => {
+  it('retains the nonempty levels of copies, outermost first', async () => {
     let many = 0;
     await fc.assert(fc.property(chain, (levels) => {
       const scene = build(levels);
       for (let i = 0; i < levels.length; i++) {
         const got = copiesWithin(scene, groupId(i), (n) => n.pose);
-        const want = modelCopies(levels, i);
-        expect(got.length).toBe(want.length);
-        got.forEach((m, k) => near(m, want[k]!));
-        if (got.length >= 4) many++;
+        const want = levels.slice(0, i + 1).map(({ copies }) => copies).filter((copies) => copies.length > 0);
+        expect(got).toEqual(want);
+        if (modelCopies(levels, i).length >= 4) many++;
       }
       expect(copiesWithin(scene, null, (n) => n.pose)).toEqual([]);
     }), runs(RUNS));
@@ -110,7 +108,7 @@ describe('sceneContentBounds', () => {
       }
       expect(got).not.toBeNull();
       for (const { lv, i } of shown) {
-        const all = [[1, 0, 0, 1, 0, 0] as Affine, ...copiesWithin(scene, groupId(i), (n) => n.pose)];
+        const all = [[1, 0, 0, 1, 0, 0] as Affine, ...modelCopies(levels, i)];
         if (all.length > 1) copied++;
         for (const m of all) {
           const b = cornersBox(lv.leaf, m);

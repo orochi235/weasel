@@ -161,7 +161,7 @@ style decision. `overlaysOf(handle)` answers a list either way, empty with none.
 | `'lasso'` | `vertices`, `current`, `shiftHeld` | `'action.lasso'` |
 | `'polyline'` | `points` (two or more), `role?: OverlayRole` | `'action.polyline'` |
 | `'brush'` | `points` (one or more, the last is the brush now), `radiusPx` in screen pixels | `'action.brush'` |
-| `'insertPreview'` | `shape`, `bounds`, `extras`, `lands?`, `anchorPoint?`, `copies?` | `'action.insert-preview'` |
+| `'insertPreview'` | `shape`, `bounds`, `extras`, `lands?`, `anchorPoint?`, `copyLevels?` | `'action.insert-preview'` |
 | `'reason'` | `at`, `text`: why the gesture cannot land here, shown beside the pointer | `'action.reason'` |
 
 `OverlayRole` names what a polyline means: `'chrome'` (the default), `'cut'`, `'connector'`, `'falloff'`,

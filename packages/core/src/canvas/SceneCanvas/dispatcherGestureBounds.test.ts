@@ -86,7 +86,7 @@ describe('dispatcherInsertBounds', () => {
     const handle: OngoingHandle = {
       overlay: (): OngoingOverlay => ({
         kind: 'insertPreview', shape: 'rect', bounds: { x: 0, y: 0, width: 10, height: 10 }, extras: {},
-        copies: [[1, 0, 0, 1, 100, 0], [2, 0, 0, 2, 0, 50]],
+        copyLevels: [[[1, 0, 0, 1, 100, 0], [2, 0, 0, 2, 0, 50]]],
       }),
     };
     expect(dispatcherInsertBounds(makeDispatcher([handle]))).toEqual([
@@ -160,7 +160,7 @@ it('bounds a rotated copy of a diagonal insert by its drawn line', () => {
     overlay: () => ({
       kind: 'insertPreview', shape: 'line', bounds: { x: 0, y: 0, width: 10, height: 10 },
       extras: { a: { x: 0, y: 0 }, b: { x: 10, y: 10 } },
-      copies: [[c, c, -c, c, 30, 0]],
+      copyLevels: [[[c, c, -c, c, 30, 0]]],
     }),
   };
   const [, copy] = dispatcherInsertBounds(makeDispatcher([handle]));

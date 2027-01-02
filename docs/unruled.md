@@ -13283,3 +13283,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (scour fix 2746, core.canvas.surface D8, D9, and D17): Coordinate overrides are declared together.
   Detached panes declare both dimensions and the input prop. A target or input element can be `null` during mounting.
   Worker painting requires an attached canvas and uses its own backend.
+
+## Copy levels in insertion previews
+
+- 2027-01-02 (scour fix 2746, core.canvas.bounds D8): Insert overlays carry outermost-first copy levels
+  so one placement can share the nested content. Bounds enumerate up to 4,096 placements, then carry
+  an enclosure through one level at a time.

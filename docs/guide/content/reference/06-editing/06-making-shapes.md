@@ -385,4 +385,4 @@ and `scene/posing/minSize.ts`; `packages/core/src/domains/paths/shapeGenerator.t
 Not yet covered here, and still to be read from the source: how the dispatcher's overlay layer paints each
 preview kind (`packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts`); the span snap in full
 (`createSpanSnap`, `packages/core/src/domains/snap/spanSnap.ts`); how `insertLanding` measures a quantized
-landing; and the `copies` a container draws content under (`copiesWithin`).
+landing; and the `copyLevels` that place content under each copying container, outermost first (`copiesWithin`).

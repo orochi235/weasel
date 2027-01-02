@@ -6,7 +6,7 @@
  * A ghost starts at its root: what is above the root only places it. Its adapter answers no `pickIdOf`, so a ghost never
  * enters an id frame, and its level of detail reads what the view last drew and records nothing.
  */
-import { meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { meanScale, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
@@ -18,7 +18,7 @@ import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
 import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
-import { composedCopies, contentUnderCopies, type CopyLevel } from '../bounds/copiesAbove';
+import { contentAtCopyLevels, contentUnderCopies, type CopyLevel } from '../bounds/copiesAbove';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
 import { chromeStateFrom, slotViewFacts, viewIdFrom, viewKeyAt } from '../nodeDraw/drawEnvelope';
 import { createLodWalk, type LadderNode, type LodWalk } from '../lod/lodWalk';
@@ -247,8 +247,8 @@ export function underCopiesAbove(
   if (levels.length === 0) return commands;
   // A container makes its copies in its own plane's world, and these commands are in the camera's.
   const carry = copyCarrier(createLayerPlaneLookup(ctx.layers, ctx.view));
-  const copies: Affine[] = composedCopies(levels, (copy, layer) => carry(copy, layer, undefined));
-  return commands.flatMap((layer) => [layer, ...contentUnderCopies(copies, [layer])]);
+  const placements = levels.map(({ layer, copies }) => copies.map((copy) => carry(copy, layer, undefined)));
+  return commands.flatMap((layer) => contentAtCopyLevels([layer], placements));
 }
 
 /** A departure keeps the clip at each copying level in its original stacking position. */

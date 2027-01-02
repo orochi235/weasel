@@ -18,8 +18,9 @@ import { ownCopiesOf } from './copiesAbove';
 import { scaleInPlane } from './drawnBounds';
 import { clipCarrier, copyCarrier } from '../picking/planeClips';
 
-/** The most places a box is carried to one by one: a symmetry group's own copies, at their most. */
-const MAX_PLACES = 4096;
+import { carriedBounds, carriedUpright, MAX_COPY_PLACES as MAX_PLACES } from 'core/geometry/copyBounds';
+
+export { carriedBounds } from 'core/geometry/copyBounds';
 
 /** What a container puts on its content, with what the containers above it do up to the nearest clip. */
 export interface ContentLevel {
@@ -175,27 +176,4 @@ export function cutEach(boxes: readonly (Bounds | null)[], clip: Bounds): Bounds
     }
   }
   return out;
-}
-
-/** The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. */
-export function carriedBounds(b: Bounds, m: Affine): Bounds | null {
-  const frame = poseFrameOf(b);
-  return carriedUpright(b, frame === null ? m : multiply(m, frame));
-}
-
-/** {@link carriedBounds} for a box already upright. A selection asks this for every copy of every node in it, so the
- *  corners are never put in an array; one that is not a number is passed over, as `boundsOfCoords` does. */
-function carriedUpright({ x, y, width, height }: Bounds, m: Affine): Bounds | null {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (let corner = 0; corner < 4; corner++) {
-    const cx = (corner & 1) === 0 ? x : x + width;
-    const cy = (corner & 2) === 0 ? y : y + height;
-    const px = m[0] * cx + m[2] * cy + m[4];
-    const py = m[1] * cx + m[3] * cy + m[5];
-    if (px < minX) minX = px;
-    if (px > maxX) maxX = px;
-    if (py < minY) minY = py;
-    if (py > maxY) maxY = py;
-  }
-  return minX <= maxX && minY <= maxY ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
 }
