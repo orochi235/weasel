@@ -179,8 +179,10 @@ class RowWalk {
     this.y += SEQ.rowGap;
     const { text, number } = span;
     const badge = number?.width ?? 0;
-    const labelGap = Math.max(SEQ.textGap, badge / 2 + (badge > 0 ? SEQ.textGap : 0));
-    const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
+    const raised = badge > 0 && s.both && s.head !== 'none';
+    const badgeAbove = raised ? badge + Math.max(SEQ.textGap, SEQ.messageCross / 2) : badge / 2;
+    const labelGap = badgeAbove + SEQ.textGap;
+    const lineY = this.y + Math.max(badgeAbove, text === null ? 0 : text.height + labelGap, 6);
     const self = s.from === s.to;
     const opener = { message: s.id, flag: 'activate' } as const;
     const x1 = this.cx(s.from) + span.x1;
@@ -195,7 +197,7 @@ class RowWalk {
       this.touchBox(place.text);
     }
     if (number !== undefined) {
-      place.number = { n: number.n, box: { x: x1 - badge / 2, y: lineY - badge / 2, width: badge, height: badge } };
+      place.number = { n: number.n, box: { x: x1 - badge / 2, y: lineY - badgeAbove, width: badge, height: badge } };
       this.touchBox(place.number.box);
     }
     this.out.messages.push(place);
@@ -211,7 +213,7 @@ class RowWalk {
     const destroys = this.spans.ends.get(s.to)?.row === this.at;
     if (s.deactivate !== undefined) this.close(s[s.deactivate], endY, { message: s.id, flag: 'deactivate' }, destroys && s[s.deactivate] === s.to);
     if (destroys) this.destroy(s.to, endY);
-    this.y = Math.max(endY, lineY + badge / 2);
+    this.y = raised ? endY : Math.max(endY, lineY + badge / 2);
     this.last = { y: endY, ends: [s.from, s.to] };
   }
 

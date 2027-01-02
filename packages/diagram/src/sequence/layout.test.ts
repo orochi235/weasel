@@ -187,6 +187,16 @@ it('sizes a number badge for the height of the number', () => {
   expect(l.messages[0]!.number!.box.height).toBeGreaterThanOrEqual(text.height + 6);
 });
 
+it.each(['arrow', 'cross'] as const)('keeps the number above a bidirectional %s sender head', (head) => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [{ ...msg('m', 'a', 'b'), head, both: true }], autonumber: 1,
+  });
+  const message = l.messages[0]!;
+  const badge = message.number!.box;
+  expect(badge.y + badge.height).toBeLessThanOrEqual(message.y - SEQ.messageCross / 2);
+});
+
 it('keeps the number badge clear of a self-message label', () => {
   const layout = sequenceLayout({ participants: [{ id: 'a' }], autonumber: 100, steps: [msg('m', 'a', 'a', 'retry')] });
   const { number, text } = layout.messages[0]!;
