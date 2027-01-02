@@ -55,7 +55,7 @@ export function createCameraDep<TData, TLayer extends string>(
       if (pending.length === 0) pending = [latest];
       if (sameCamera(latest, camera)) pending[pending.length - 1] = camera;
       else pending.push(camera);
-      if (pending.length > MAX_PENDING_CAMERAS) pending.shift();
+      if (pending.length > MAX_PENDING_CAMERAS) pending.splice(1, 1);
       const accepted = opts.set(camera);
       if (accepted !== undefined) {
         const shown = vp().camera;

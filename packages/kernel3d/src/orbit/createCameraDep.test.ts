@@ -168,3 +168,27 @@ it.each([false, true])('keeps the latest write when a camera value recurs (copy:
   shown = copy ? { ...last } : last;
   expect(dep.get()).toBe(last);
 });
+
+it('keeps answering the newest write if the viewport stays at its original camera', () => {
+  const shown = createCamera({ yaw: 0 });
+  const dep = createCameraDep({ viewport: () => ({ camera: shown, width: 10, height: 10 }) }, { set: () => {} });
+  for (let i = 1; i < 300; i++) {
+    const next = createCamera({ yaw: i / 100 });
+    dep.set(next);
+    expect(dep.get()).toBe(next);
+  }
+});
+
+it('answers with the accepted camera and then honors a refusal', () => {
+  const shown = createCamera({ yaw: 0 });
+  const accepted = createCamera({ yaw: 1 });
+  let accept = true;
+  const dep = createCameraDep({ viewport: () => ({ camera: shown, width: 10, height: 10 }) }, {
+    set: () => accept ? accepted : false,
+  });
+  dep.set(createCamera({ yaw: 2 }));
+  expect(dep.get()).toBe(accepted);
+  accept = false;
+  dep.set(createCamera({ yaw: 3 }));
+  expect(dep.get()).toBe(shown);
+});
