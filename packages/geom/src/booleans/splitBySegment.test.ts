@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { splitPathBySegment, splitPathByPolyline, snipPathByPolyline } from './splitBySegment';
+import { pathCrossings } from '../intersect/pathCrossings';
 import { pathFromD } from '../paths/pathFromD';
 import { PathBuilder, rectPath, polygonFromPoints } from '../paths/builder';
 import { extractPolylines } from '../tessellate/polyline';
@@ -42,7 +43,10 @@ const segmentsOf = (p: PolygonPath): Seg[] => {
     } else if (cmd === PATH_C) {
       const e = { x: c[k + 4], y: c[k + 5] };
       out.push({ cmd, pts: [cur, { x: c[k], y: c[k + 1] }, { x: c[k + 2], y: c[k + 3] }, e] }); cur = e; k += 6;
-    } else if (cmd === PATH_Z) { cur = start; }
+    } else if (cmd === PATH_Z) {
+      if (cur.x !== start.x || cur.y !== start.y) out.push({ cmd: PATH_L, pts: [cur, start] });
+      cur = start;
+    }
   }
   return out;
 };
@@ -705,4 +709,55 @@ it.each(['nonzero', 'evenodd'] as const)('cuts a small cubic lobe under %s fill'
     const pieces = splitPathBySegment({ ...path, fillRule }, { x, y: -scale }, { x, y: scale });
     expect(pieces?.length).toBeGreaterThan(1);
   }
+});
+
+it('cuts every chord of a closed knife that exits and enters at a shared corner', () => {
+  const path = pathFromD('M0 0H10V10H0Z M10 10H20V20H10Z');
+  const cut = [{ x: 5, y: 5 }, { x: 25, y: 25 }, { x: 25, y: -5 }, { x: 5, y: -5 }];
+  for (const direction of [cut, [...cut].reverse()]) {
+    for (let start = 0; start < cut.length; start++) {
+      const ring = [...direction.slice(start), ...direction.slice(0, start)];
+      expect(splitPathByPolyline(path, [...ring, ring[0]])).toHaveLength(4);
+    }
+  }
+});
+
+it('pairs closed knife chords cyclically when every exit is also an entry', () => {
+  const path = pathFromD('M0 0H10V10H0Z M10 10H20V20H10Z M20 0H30V10H20Z M10 -10H20V0H10Z');
+  const cut = [{ x: 5, y: 5 }, { x: 15, y: 15 }, { x: 25, y: 5 }, { x: 15, y: -5 }, { x: 5, y: 5 }];
+  expect(splitPathByPolyline(path, cut)).toHaveLength(8);
+});
+
+it.each([
+  [[{ x: 5, y: 0 }, { x: 8, y: 5 }, { x: 5, y: 10 }, { x: 2, y: 5 }, { x: 5, y: 0 }], [30, 35, 35]],
+  [[{ x: 3, y: 0 }, { x: 7, y: 0 }, { x: 7, y: 10 }, { x: 3, y: 10 }, { x: 3, y: 0 }], [30, 30, 40]],
+] as const)('returns connected remainders when the loop touches opposite sides', (cut, areas) => {
+  expect(splitPathByPolyline(rectPath(0, 0, 10, 10), cut)?.map(area).sort((a, b) => a - b)).toEqual(areas);
+});
+
+it('traces a loop remainder across its contacts with the outline and a hole', () => {
+  const path = pathFromD('M0 0H20V20H0Z M8 4V12H12V4Z');
+  const loop = [{ x: 10, y: 0 }, { x: 13, y: 2 }, { x: 10, y: 4 }, { x: 7, y: 2 }, { x: 10, y: 0 }];
+  expect(splitPathByPolyline(path, loop)?.map(area)).toEqual([356, 12]);
+});
+
+it('returns islands the knife missed together after the loop pieces', () => {
+  const path = pathFromD('M0 0H10V10H0Z M20 0H30V10H20Z M40 0H50V10H40Z');
+  const ring = [{ x: 22, y: 2 }, { x: 26, y: 2 }, { x: 26, y: 6 }, { x: 22, y: 6 }, { x: 22, y: 2 }];
+  expect(splitPathByPolyline(path, ring)?.map(area)).toEqual([84, 16, 200]);
+  const chordAndRing = [{ x: -1, y: 5 }, { x: 11, y: 5 }, { x: 18, y: -2 }, ...ring];
+  expect(splitPathByPolyline(path, chordAndRing)?.map(area)).toEqual([50, 50, 84, 16, 100]);
+});
+
+it('resolves a small self-intersecting cubic loop before tracing the knife', () => {
+  const path = pathFromD('M0 0 C.1 .1 -.1 .1 .02 0 Z');
+  const pieces = splitPathBySegment(path, { x: -0.2, y: 0.05 }, { x: 0.2, y: 0.05 });
+  expect(pieces).toHaveLength(3);
+  for (const piece of pieces!) expect(pathCrossings([piece])).toEqual([]);
+});
+
+it('keeps the filled even-odd strips where contours share edges', () => {
+  const path = { ...pathFromD('M0 0H10V4H0Z M2 0H12V4H2Z'), fillRule: 'evenodd' } as const;
+  const pieces = splitPathBySegment(path, { x: -1, y: 2 }, { x: 13, y: 2 });
+  expect(pieces?.map(area)).toEqual([4, 4, 4, 4]);
 });

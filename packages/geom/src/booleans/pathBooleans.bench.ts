@@ -16,7 +16,9 @@ import { circle, rect, rng, shape } from './curveShapes.fixtures';
 import { DIGITS, glyphCell } from './glyphCell.fixture';
 import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
 
-type Geom = typeof Ops & typeof Split;
+type Geom = Omit<typeof Ops, 'pathFaceArrangement'> & typeof Split & {
+  pathFaceArrangement?: typeof Ops.pathFaceArrangement;
+};
 
 const SAMPLES = 15;
 const SAMPLE_MS = 60;
@@ -57,7 +59,12 @@ const huge = [ripple(0, 0, 100, 2500), ripple(40, 10, 100, 2500)];
 const twelve = random(99, 12), row = Array.from({ length: 40 }, (_, i) => circle(i * 6, 0, 10));
 const digits = glyphCell(DIGITS);
 
-const CASES: Record<string, (g: Geom) => unknown> = {
+interface BenchCase {
+  run: (g: Geom) => unknown;
+  requires: keyof Geom;
+}
+
+const CASES: Record<string, ((g: Geom) => unknown) | BenchCase> = {
   'union, two circles': (g) => g.pathUnion(circle(0, 0, 10), circle(12, 3, 8)),
   'all four ops, 20 random pairs': (g) => {
     for (const [a, b] of pairs) { g.pathUnion(a, b); g.pathIntersect(a, b); g.pathSubtract(a, b); g.pathExclude(a, b); }
@@ -68,7 +75,10 @@ const CASES: Record<string, (g: Geom) => unknown> = {
   'union, two rings of 2500 cubics (clipper)': (g) => g.pathUnion(...huge),
   'trim, 40 circles': (g) => g.pathTrim(...row),
   'divide, 12 random shapes': (g) => g.pathDividePieces(...twelve),
-  'face arrangement, 10 glyphs': (g) => g.pathFaceArrangement(digits),
+  'face arrangement, 10 glyphs': {
+    run: (g) => g.pathFaceArrangement?.(digits),
+    requires: 'pathFaceArrangement',
+  },
   'divide, 256 circles and a rect': (g) => g.pathDividePieces(grid, rect(5, 5, 80, 80)),
   'knife, 256 circles': (g) => g.splitPathBySegment(grid, { x: -20, y: 31 }, { x: 200, y: 62 }),
 };
@@ -80,7 +90,12 @@ const load = async (dir: string): Promise<Geom> => ({
 const [base, here] = await Promise.all(process.argv.slice(2, 4).map(load));
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1]!;
 process.stdout.write(`${JSON.stringify({ host: hostname(), cpu: cpus()[0]?.model, load: loadavg(), node: process.version, at: new Date().toISOString() })}\n`);
-for (const [name, run] of Object.entries(CASES)) {
+for (const [name, entry] of Object.entries(CASES)) {
+  if (typeof entry !== 'function' && (typeof base?.[entry.requires] !== 'function' || typeof here?.[entry.requires] !== 'function')) {
+    process.stdout.write(`${JSON.stringify({ name, skipped: `missing ${entry.requires}` })}\n`);
+    continue;
+  }
+  const run = typeof entry === 'function' ? entry : entry.run;
   const time = (g: Geom, calls: number) => {
     const t0 = performance.now();
     for (let i = 0; i < calls; i++) run(g);

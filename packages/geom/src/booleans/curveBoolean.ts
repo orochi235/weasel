@@ -8,9 +8,9 @@
 import type { Path, PathFillRule, PolygonPath } from '../path';
 import { PATH_C, PATH_Q } from '../commands';
 import { resolveCorners } from '../paths/corners';
-import { type Contour, type Seg, clockwiseFirst, reverseContour } from './contourSegments';
+import { type Contour, clockwiseFirst, reverseContour } from './contourSegments';
 import { parseContours } from './contours';
-import { writePath } from './cutRegions';
+import { toPath } from './cutRegions';
 import { type Edge, cutEdges } from './curveEdges';
 import { type CoveredEdge, coverEdges, reversed } from './curveClassify';
 import { traceLoops } from './curveTrace';
@@ -24,13 +24,6 @@ const MAX_SEGMENTS = 4096;
 function hasCurve(path: Path): boolean {
   const p = resolveCorners(path);
   return p.kind === 'polygon' && p.commands.some((c) => c === PATH_C || c === PATH_Q);
-}
-
-/** Drop a loop's closing line where it ends at the loop's start, so `Z` draws it. */
-function closingTrimmed(loop: Seg[]): Seg[] {
-  if (loop.length < 2) return loop;
-  const last = loop[loop.length - 1];
-  return last.length === 2 ? loop.slice(0, -1) : loop;
 }
 
 /** The operands' outlines cut at every crossing, each piece knowing which operands cover its two sides. */
@@ -108,7 +101,7 @@ export function curveRegions(cut: CurveCut, label: (inside: boolean[]) => number
 /** `loops` as a nonzero path, turned clockwise when `clockwise`, closing lines left to `Z`. */
 export function writeLoops(loops: readonly Contour[], clockwise: boolean): PolygonPath {
   const turned = clockwise ? loops.map(reversedFromFirst) : loops;
-  return writePath(turned.map((l) => ({ segs: closingTrimmed(l), closed: true })), 'nonzero');
+  return toPath(turned, 'nonzero');
 }
 
 /**

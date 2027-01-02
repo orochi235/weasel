@@ -47,11 +47,42 @@ export function chordLinks(boundaries: readonly Contour[], enter: Crossing, exit
   return [...chain(enter, exit, spine, left), ...chain(exit, enter, [...spine].reverse(), right)];
 }
 
+/** Join the boundary into the cut ring at contacts on the ring's filled side. */
+export function loopLinks(boundaries: readonly Contour[], ring: Contour): Map<Crossing, Link> {
+  const touches: Touch[] = [];
+  for (const [contour, segs] of boundaries.entries()) {
+    const contacts = meetings(segs, ring, true);
+    for (const { from, to, before, after } of passes({ segs, closed: true }, { segs: ring, closed: true }, contacts)) {
+      if (before !== 1 || after !== 1) continue;
+      const station = ({ a, b, pt }: Contact): Crossing =>
+        ({ contour, seg: Math.floor(a), t: a - Math.floor(a), pt, s: b, enters: false });
+      const leave = station(to);
+      touches.push({ leave, arrive: from === to ? leave : station(from), toward: heading(segs[leave.seg], leave.t, 1)! });
+    }
+  }
+  orderTouches(touches);
+  const links = new Map<Crossing, Link>();
+  for (let i = 0; i < touches.length; i++) {
+    const { arrive } = touches[i];
+    const { leave } = touches[(i + 1) % touches.length];
+    const end = leave.s + (leave.s < arrive.s || i + 1 === touches.length && leave.s === arrive.s ? ring.length : 0);
+    const run = [arrive.pt];
+    for (let v = Math.floor(arrive.s + SAME_AT) + 1; v < end - SAME_AT; v++) run.push(ring[v % ring.length][0]);
+    if (end > arrive.s || leave.pt.x !== arrive.pt.x || leave.pt.y !== arrive.pt.y) run.push(leave.pt);
+    links.set(arrive, { to: leave, run });
+  }
+  return links;
+}
+
+function orderTouches(touches: Touch[]): void {
+  touches.sort((p, q) => (Math.abs(p.leave.s - q.leave.s) > SAME_AT ? p.leave.s - q.leave.s
+    : p.toward.x * q.toward.y - p.toward.y * q.toward.x > 0 ? 1 : -1));
+}
+
 /** One side of a chord run from `from` to `to`, the touches there taken in turn. */
 function chain(from: Crossing, to: Crossing, spine: Point[], touches: Touch[]): [Crossing, Link][] {
   // Of two that leave from one point, the first met is the one turned furthest back.
-  touches.sort((p, q) => (Math.abs(p.leave.s - q.leave.s) > SAME_AT ? p.leave.s - q.leave.s
-    : p.toward.x * q.toward.y - p.toward.y * q.toward.x > 0 ? 1 : -1));
+  orderTouches(touches);
   const out: [Crossing, Link][] = [];
   let at = from;
   let s = 0;
@@ -72,7 +103,7 @@ function chain(from: Crossing, to: Crossing, spine: Point[], touches: Touch[]): 
 }
 
 /** Every place the closed `contour` meets `line`, once each. */
-function meetings(contour: Contour, line: readonly Seg[]): Contact[] {
+function meetings(contour: Contour, line: readonly Seg[], closed = false): Contact[] {
   const out: Contact[] = [];
   const boxes = line.map(boxOf);
   contour.forEach((seg, i) => {
@@ -83,7 +114,8 @@ function meetings(contour: Contour, line: readonly Seg[]): Contact[] {
       for (const { ta, tb, x, y } of segmentCrossings(seg, other)) {
         const joint = Math.round(i + ta);
         const onJoint = Math.abs(i + ta - joint) <= SAME_AT;
-        const a = onJoint ? joint % contour.length : i + ta, b = j + tb;
+        const a = onJoint ? joint % contour.length : i + ta;
+        const b = closed && j + tb >= line.length - SAME_AT ? 0 : j + tb;
         if (out.some((c) => Math.abs(c.a - a) <= SAME_AT && Math.abs(c.b - b) <= SAME_AT)) continue;
         out.push({ a, b, pt: onJoint ? contour[a]![0]! : { x, y } });
       }

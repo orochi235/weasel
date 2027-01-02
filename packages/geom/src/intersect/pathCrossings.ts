@@ -56,7 +56,7 @@ interface Entry {
 const SCAN_MAX = 64;
 
 /** The entries whose boxes meet a segment's own, by index in `all` and in no set order, for `asking` such questions. */
-function nearFinder(all: readonly Entry[], asking: number): (box: PathSegment['box'], hit: (id: number) => void) => void {
+export function nearFinder(all: readonly { seg: { box: PathSegment['box'] } }[], asking: number): (box: PathSegment['box'], hit: (id: number) => void) => void {
   if (asking <= SCAN_MAX) {
     return (box, hit) => { for (let id = 0; id < all.length; id++) if (boxesNear(box, all[id]!.seg.box)) hit(id); };
   }

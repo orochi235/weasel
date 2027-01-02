@@ -9,7 +9,7 @@ import { bridge, type MeshEdge } from './meshOutline';
 import { coverageBoundary, mergeNear } from './coverageBoundary';
 import { componentReach, coverageVertices } from './coverageReach';
 import { crossingsOf } from './edgeCrossings';
-import { heldAsFloat32, onEdgeWithin, vertexTree, verticesNear } from './meshJunctions';
+import { heldAsFloat32, vertexTree, verticesNear } from './meshJunctions';
 import type { PolygonPath } from '../path';
 
 /**
@@ -79,7 +79,7 @@ function touching(rings: readonly ArrayLike<number>[]): number[][] {
       const px = ring[i * 2]!, py = ring[i * 2 + 1]!, dx = ring[j * 2]! - px, dy = ring[j * 2 + 1]! - py;
       out.push(px, py);
       const hits: { v: number; t: number }[] = [];
-      verticesNear(tree, flat, px, py, dx, dy, onEdgeWithin(px, py, dx, dy, f32), (v, t) => { hits.push({ v, t }); });
+      verticesNear(tree, flat, px, py, dx, dy, f32, (v, t) => { hits.push({ v, t }); });
       hits.sort((a, b) => a.t - b.t);
       for (const { v } of hits) out.push(flat[v * 2]!, flat[v * 2 + 1]!);
     }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { PathBuilder } from '../paths/builder';
 import { pathFromD } from '../paths/pathFromD';
-import { contoursIntersect, orientBoundaries, parseContours } from './contours';
+import { contoursIntersect } from './contourCrossings';
+import { orientBoundaries, parseContours } from './contours';
 
 const squares = (...boxes: [number, number, number][]) => {
   const b = new PathBuilder();

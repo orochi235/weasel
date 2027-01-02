@@ -8,6 +8,11 @@
  * solve cost its cube.
  */
 
+import { solveBorder } from './normalBorder';
+
+interface Reader { row: number; slot: number }
+const HUB_DEGREE = 32;
+
 /** A row's position in `order` for each row, and the rows in that order. */
 function reverseCuthillMcKee(neighbors: readonly number[][]): { order: Int32Array; rank: Int32Array } {
   const m = neighbors.length;
@@ -37,6 +42,8 @@ export class NormalSystem {
   private readonly cols: Int32Array[];
   private readonly vals: Float64Array[];
   private readonly mobility: Float64Array;
+  private readonly hubs?: Map<number, Reader[]>;
+  private lastBorder: { y: Float64Array; products: ReadonlyMap<number, number> } | undefined;
   private readonly rank: Int32Array;
   /** For each row in envelope order, the first column its envelope holds, and where its entries start. */
   private readonly first: Int32Array;
@@ -53,19 +60,24 @@ export class NormalSystem {
    * is 0 here is dropped. `mobility` is read again at every solve, so a
    * coordinate may be stilled for a step by zeroing it.
    */
-  constructor(rowCols: readonly Int32Array[], mobility: Float64Array) {
+  constructor(rowCols: readonly Int32Array[], mobility: Float64Array, hubDegree = HUB_DEGREE) {
     this.mobility = mobility;
     this.cols = rowCols.map((c) => Int32Array.from(new Set(c)).filter((v) => mobility[v] > 0));
     this.vals = this.cols.map((c) => new Float64Array(c.length));
     const m = this.cols.length;
-    const readers = new Map<number, { row: number; slot: number }[]>();
+    const readers = new Map<number, Reader[]>();
     this.cols.forEach((c, row) => c.forEach((v, slot) => {
       let list = readers.get(v);
       if (!list) readers.set(v, (list = []));
       list.push({ row, slot });
     }));
     const linked = Array.from({ length: m }, () => new Set<number>());
-    for (const list of readers.values()) {
+    for (const [coordinate, list] of readers) {
+      if (list.length > hubDegree) {
+        (this.hubs ??= new Map()).set(coordinate, list);
+        readers.delete(coordinate);
+        continue;
+      }
       for (const a of list) for (const b of list) if (a.row !== b.row) linked[a.row].add(b.row);
     }
     const { rank } = reverseCuthillMcKee(linked.map((s) => [...s]));
@@ -118,6 +130,7 @@ export class NormalSystem {
 
   /** Zero every entry of `J`. */
   clear(): void {
+    this.lastBorder = undefined;
     for (const v of this.vals) v.fill(0);
   }
 
@@ -127,6 +140,7 @@ export class NormalSystem {
     for (let k = 0; k < c.length; k++) {
       if (c[k] === v) {
         this.vals[row][k] += d;
+        if (this.lastBorder) this.lastBorder = undefined;
         return;
       }
     }
@@ -134,7 +148,26 @@ export class NormalSystem {
 
   /** `y` for `(J M Jᵀ + λI) y = b`, or null when the matrix will not factor. */
   solve(b: Float64Array, lambda: number): Float64Array | null {
-    const { env, first, offset, pairs, vals, rank, mobility } = this;
+    if (!this.factor(lambda)) return this.hubs ? this.solveInEnvelope(b, lambda) : null;
+    const z = new Float64Array(this.m);
+    for (let p = 0; p < this.m; p++) z[this.rank[p]] = b[p];
+    this.forward(z);
+    const active = this.hubs && this.whitenedHubs(this.hubs);
+    const border = active?.length ? solveBorder(active.map(({ column }) => column), z) : null;
+    if (active?.length && !border) return this.solveInEnvelope(b, lambda);
+    this.backward(z);
+    const y = new Float64Array(this.m);
+    for (let p = 0; p < this.m; p++) y[p] = z[this.rank[p]];
+    if (border && active) {
+      const products = new Map(active.map(({ v, scale }, i) => [v, border[i] / scale]));
+      this.lastBorder = { y, products };
+      if (!this.checkSolution(y, b, lambda)) return this.solveInEnvelope(b, lambda);
+    }
+    return y;
+  }
+
+  private factor(lambda: number): boolean {
+    const { env, first, offset, pairs, vals, mobility } = this;
     const m = this.m;
     env.fill(0);
     for (let k = 0; k < pairs.pos.length; k++) {
@@ -150,23 +183,64 @@ export class NormalSystem {
         for (let k = Math.max(fi, fj); k < j; k++) s -= env[offset[i] + k - fi] * env[offset[j] + k - fj];
         if (j < i) env[offset[i] + j - fi] = s / env[offset[j + 1] - 1];
         else if (s > 0) env[offset[i + 1] - 1] = Math.sqrt(s);
-        else return null;
+        else return false;
       }
     }
-    const z = new Float64Array(m);
-    for (let p = 0; p < m; p++) z[rank[p]] = b[p];
+    return true;
+  }
+
+  private forward(z: Float64Array): void {
+    const { env, first, offset, m } = this;
     for (let i = 0; i < m; i++) {
       let s = z[i];
       for (let k = first[i]; k < i; k++) s -= env[offset[i] + k - first[i]] * z[k];
       z[i] = s / env[offset[i + 1] - 1];
     }
+  }
+
+  private backward(z: Float64Array): void {
+    const { env, first, offset, m } = this;
     for (let i = m - 1; i >= 0; i--) {
       z[i] /= env[offset[i + 1] - 1];
       for (let k = first[i]; k < i; k++) z[k] -= env[offset[i] + k - first[i]] * z[i];
     }
-    const y = new Float64Array(m);
-    for (let p = 0; p < m; p++) y[p] = z[rank[p]];
-    return y;
+  }
+
+  private whitenedHubs(hubs: ReadonlyMap<number, Reader[]>) {
+    const active: { v: number; scale: number; column: Float64Array }[] = [];
+    for (const [v, readers] of hubs) {
+      const scale = Math.sqrt(this.mobility[v]);
+      if (scale === 0) continue;
+      const column = new Float64Array(this.m);
+      for (const { row, slot } of readers) column[this.rank[row]] = this.vals[row][slot] * scale;
+      this.forward(column);
+      active.push({ v, scale, column });
+    }
+    return active;
+  }
+
+  private checkSolution(y: Float64Array, b: Float64Array, lambda: number): boolean {
+    const step = this.step(y);
+    let worst = 0, largest = 0;
+    for (let i = 0; i < this.m; i++) {
+      let reading = lambda * y[i];
+      let scale = Math.abs(reading) + Math.abs(b[i]);
+      const cols = this.cols[i];
+      for (let k = 0; k < cols.length; k++) {
+        const d = this.vals[i][k] * step[cols[k]];
+        reading -= d;
+        scale += Math.abs(d);
+      }
+      worst = Math.max(worst, Math.abs(reading - b[i]));
+      largest = Math.max(largest, scale);
+    }
+    return worst <= 1e-8 * largest;
+  }
+
+  private solveInEnvelope(b: Float64Array, lambda: number): Float64Array | null {
+    const fallback = new NormalSystem(this.cols, this.mobility, Infinity);
+    this.cols.forEach((cols, row) => cols.forEach((v, slot) => fallback.add(row, v, this.vals[row][slot])));
+    return fallback.solve(b, lambda);
   }
 
   /** The step `-M Jᵀ y` over every coordinate the mobility names. */
@@ -175,6 +249,8 @@ export class NormalSystem {
     this.cols.forEach((c, p) => c.forEach((v, k) => {
       delta[v] -= this.mobility[v] * this.vals[p][k] * y[p];
     }));
+    const products = this.lastBorder?.y === y ? this.lastBorder.products : undefined;
+    if (products) for (const [v, product] of products) delta[v] = -this.mobility[v] * product;
     return delta;
   }
 }

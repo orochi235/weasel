@@ -13169,3 +13169,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.previews D9): The pencil preview
   and gesture bounds use the fitted path the insert will store. Fit the stroke in its drawing plane
   before carrying it to the destination plane.
+
+## Input after canvas adoption
+
+- 2027-01-01 (scour fix 2659): When a canvas moves to another document, its page input follows as soon as the
+  existing root observer sees the move. If the canvas was detached before adoption and no observed root sees
+  the move, its next canvas event reattaches page input. Adoption cancels held input from the previous document
+  (routing.interactions.dispatcher.attach-input D37).

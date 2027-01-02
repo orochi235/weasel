@@ -235,6 +235,24 @@ describe('constrainPathsEdit', () => {
     expect(anchor.inHandle!.y).toBeLessThan(o);
   });
 
+  it.each([false, true])('holds a handle dragged by two stored steps (vertical join: %s)', (vertical) => {
+    const o = 1_000_000;
+    const at = (along: number, across: number): [number, number] =>
+      vertical ? [o + across, along] : [along, o + across];
+    const path = new PathBuilder().setOrigin(0, 0).moveTo(...at(-50, 0))
+      .curveTo(...at(-40, 0), ...at(-10, 0), ...at(0, 0))
+      .curveTo(...at(10, 0), ...at(40, 0), ...at(50, 0)).build() as PolygonPath;
+    const [x, y] = at(10, 0.125);
+    const edit = editAnchorSetTracked(path, (set) => moveHandleTo(set, 1, 'out', x, y, true))!;
+    const result = constrainPathsEdit([
+      { before: path, after: edit.path, constraints: [{ kind: 'tangent', anchor: 1 }], origins: edit.origins },
+    ]);
+    expect(result.converged).toBe(true);
+    const anchor = pathAnchorPoints(result.items[0].path)[1];
+    expect(anchor.outHandle).toEqual({ x, y });
+    expect(vertical ? anchor.inHandle!.x : anchor.inHandle!.y).toBeCloseTo(o - 0.125, 3);
+  });
+
   it('leaves a path the edit left alone where it is while the dragged anchor alone can keep the link', () => {
     const sq = square();
     const other = poly([0, 0], [-50, 0], [-50, -50]);
@@ -416,4 +434,14 @@ it('keeps a reversed loop link failing when its ends were named through separate
   ], [link]);
   expect(r.links).toEqual([{ constraint: link.constraint, satisfied: false }]);
   expect(r.items.map((it) => it.path)).toEqual([probe, edit.path]);
+});
+
+it('keeps an on-path constraint that held within the old rounding across a locked rebase', () => {
+  const path = (origin: number, y: number) => new PathBuilder().setOrigin(origin, 0)
+    .moveTo(99_999, -1).lineTo(100_001, 1).moveTo(100_000, y).lineTo(100_000, 1).build() as PolygonPath;
+  const before = path(0, 0.0035);
+  const constraints: PathConstraint[] = [{ kind: 'onPath', anchor: 2, segment: [0, 1] }];
+  const edit = (y: number) => constrainPathsEdit([{ before, after: path(100_000, y), constraints, locked: true }]);
+  expect(edit(0.0035).converged).toBe(true);
+  expect(edit(0.03).items[0].unsatisfied).toEqual([0]);
 });

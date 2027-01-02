@@ -4,7 +4,7 @@
 import type { Path } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { pathCrossings, type PathStop } from '../intersect/pathCrossings';
-import { derivSeg, evalSeg, nearestOnSeg, type Seg, type Station } from './contourSegments';
+import { derivSeg, evalSeg, nearestOnSeg, subSeg, type Seg, type Station } from './contourSegments';
 import { parseSubpaths, type Subpath } from './contours';
 
 /** Two places this share of their coordinates apart are one, whichever curves they were computed on. */
@@ -104,12 +104,14 @@ export function passes(one: Subpath, other: Subpath, contacts: readonly Contact[
     if (last && c.a - last[0]!.a <= SAME_AT) last.push(c);
     else places.push([c]);
   }
+  const sides = sidesByContact(other, contacts);
   const branch = (i: number, c: Contact, dir: 1 | -1): Branch | null => {
     const next = i + dir;
     const to = places[next]?.[0]!.a ?? (one.closed ? places[next < 0 ? places.length - 1 : 0]![0]!.a + dir * n : dir > 0 ? n : 0);
     const way = Math.abs(to - c.a);
     if (way <= SAME_AT) return null;
-    const look = (k: number) => sideOf(other, c.b, pointAt(one, c.a + dir * way * 0.5 ** k));
+    const sideAt = sides.get(c)!;
+    const look = (k: number) => sideAt(pointAt(one, c.a + dir * way * 0.5 ** k));
     // The two meet nowhere on the way, so where they are together at the middle they are together throughout.
     if (look(1) === null) return 'along';
     for (let k = LOOKS; k > 0; k--) {
@@ -145,34 +147,60 @@ function pointAt({ segs, closed }: Subpath, at: number): Point {
   return evalSeg(segs[seg]!, u - seg);
 }
 
-/** The side of `sub` that `p` lies on, where it passes `at`, or null for a point on it. Only the segment there counts,
- *  and past its end the next: the rest may run back over it. */
-function sideOf({ segs, closed }: Subpath, at: number, p: Point): -1 | 0 | 1 | null {
-  const n = segs.length;
-  const mid = Math.min(Math.floor(at), n - 1);
-  const wrap = (i: number): number => (closed ? (i + n) % n : i);
-  const near = [{ i: mid, on: nearestOnSeg(segs[mid]!, p) }];
-  const beside = wrap(near[0]!.on.t <= SAME_AT ? mid - 1 : near[0]!.on.t >= 1 - SAME_AT ? mid + 1 : mid);
-  if (beside !== mid && segs[beside]) near.push({ i: beside, on: nearestOnSeg(segs[beside]!, p) });
-  const least = Math.min(...near.map(({ on }) => on.distance));
-  const slack = placeSlack(p);
-  if (least <= slack) return null;
-  let side: -1 | 0 | 1 | null = null;
-  for (const { i, on } of near) {
-    if (on.distance > least + slack) continue;
-    const t = on.t <= SAME_AT ? 0 : on.t >= 1 - SAME_AT ? 1 : on.t;
-    const before = t === 0 ? heading(segs[wrap(i - 1)], 1, -1) : null;
-    const after = t === 1 ? heading(segs[wrap(i + 1)], 0, 1) : null;
-    // From the corner itself, not the place beside it: both its sides are asked.
-    const q = evalSeg(segs[i]!, before || after ? t : on.t);
-    const v = { x: p.x - q.x, y: p.y - q.y };
-    const own = heading(segs[i]!, t, t > 0 ? -1 : 1)!;
-    const here = before ? sideOfCorner(before, own, v) : after ? sideOfCorner(own, after, v) : leftOf(own, v);
-    // Beside a stretch run out and back, both sides are one.
-    if (side !== null && side !== here) return -1;
-    side = here;
+function sidesByContact(other: Subpath, contacts: readonly Contact[]) {
+  const sides = new Map<Contact, (p: Point) => -1 | 0 | 1 | null>();
+  const alongOther = [...contacts].sort((p, q) => p.b - q.b);
+  for (let lo = 0, hi = 0; lo < alongOther.length; lo = hi) {
+    const at = alongOther[lo].b;
+    while (hi < alongOther.length && alongOther[hi].b - at <= SAME_AT) hi++;
+    const n = other.segs.length;
+    const before = alongOther[lo - 1]?.b ?? (other.closed ? alongOther[alongOther.length - 1].b - n : 0);
+    const after = alongOther[hi]?.b ?? (other.closed ? alongOther[0].b + n : n);
+    const { pt } = alongOther[lo];
+    const revisits = (limit: number) => {
+      const q = pointAt(other, limit);
+      return Math.hypot(pt.x - q.x, pt.y - q.y) <= placeSlack(pt);
+    };
+    const side = contactSides(other, at,
+      revisits(before) ? (at + before) / 2 : before,
+      revisits(after) ? (at + after) / 2 : after);
+    for (let i = lo; i < hi; i++) sides.set(alongOther[i], side);
   }
-  return side;
+  return sides;
+}
+
+/** The branches reaching and leaving a contact before either reaches another contact or joint. */
+function contactSides(sub: Subpath, at: number, before: number, after: number) {
+  const { segs, closed } = sub;
+  const n = segs.length;
+  const branch = (dir: -1 | 1, limit: number): Seg | null => {
+    const i = dir < 0 ? Math.ceil(at) - 1 : Math.floor(at);
+    if (!closed && (i < 0 || i >= n)) return null;
+    const seg = segs[(i + n) % n];
+    const from = dir < 0 ? Math.max(0, limit - i) : at - i;
+    const to = dir < 0 ? at - i : Math.min(1, limit - i);
+    if (from === 0 && to === 1) return seg;
+    return subSeg(seg, from, to, evalSeg(seg, from), evalSeg(seg, to));
+  };
+  const incoming = branch(-1, before), outgoing = branch(1, after);
+  const d0 = heading(incoming ?? undefined, 1, -1), d1 = heading(outgoing ?? undefined, 0, 1);
+  const corner = d0 && d1 && (leftOf(d0, d1) !== 0 || d0.x * d1.x + d0.y * d1.y < 0);
+  const origin = pointAt(sub, at);
+  let slack = placeSlack(origin);
+  for (const p of incoming ?? []) slack = Math.max(slack, placeSlack(p));
+  for (const p of outgoing ?? []) slack = Math.max(slack, placeSlack(p));
+  return (p: Point): -1 | 0 | 1 | null => {
+    const a = incoming && nearestOnSeg(incoming, p);
+    const b = outgoing && nearestOnSeg(outgoing, p);
+    const least = Math.min(a?.distance ?? Infinity, b?.distance ?? Infinity);
+    if (least <= Math.max(slack, placeSlack(p))) return null;
+    if (corner) return sideOfCorner(d0, d1, { x: p.x - origin.x, y: p.y - origin.y });
+    const near = a && a.distance === least ? a : b;
+    const seg = near === a ? incoming : outgoing;
+    if (!near || !seg) return 0;
+    const q = evalSeg(seg, near.t);
+    return leftOf(heading(seg, near.t, near.t > 0 ? -1 : 1)!, { x: p.x - q.x, y: p.y - q.y });
+  };
 }
 
 const leftOf = (d: Point, v: Point): -1 | 0 | 1 => {
