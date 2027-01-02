@@ -33,6 +33,19 @@ export function unwarpPoint(
     }
     return null;
   };
+  const probe = () => {
+    const radius = Math.max(miss, Math.max(Math.abs(p.x), Math.abs(p.y), 1) * 1e-6);
+    for (let scale = 1; scale <= 16; scale *= 2) {
+      for (const distance of [radius / scale, radius * scale]) {
+        for (let direction = 0; direction < 8; direction++) {
+          const angle = direction * Math.PI / 4;
+          const next = shorten(distance * Math.cos(angle), distance * Math.sin(angle));
+          if (next) return next;
+        }
+      }
+    }
+    return null;
+  };
   for (let k = 0; k < 50 && miss > tolerance; k++) {
     // Each axis steps by its own scale, so a far-off x does not coarsen the derivative along y.
     const dx = 1e-6 * Math.max(1, Math.abs(p.x)), dy = 1e-6 * Math.max(1, Math.abs(p.y));
@@ -47,7 +60,7 @@ export function unwarpPoint(
     const newton = shorten((j11 * e.x - j01 * e.y) / det, (j00 * e.y - j10 * e.x) / det);
     // Where the map folds flat here, Newton's step is noise: the least-squares step goes along the one direction it still moves in.
     const flat = shorten((j00 * e.x + j10 * e.y) / size, (j01 * e.x + j11 * e.y) / size);
-    const next = newton && flat ? (flat.miss < newton.miss ? flat : newton) : newton ?? flat;
+    const next = newton && flat ? (flat.miss < newton.miss ? flat : newton) : newton ?? flat ?? probe();
     if (!next) break;
     ({ p, e, miss } = next);
   }
