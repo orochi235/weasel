@@ -180,7 +180,7 @@ describe('hostSceneRender', () => {
     frame({ animations: calls({ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'glow' }) });
     expect(played).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledTimes(1);
-    expect(out).toContainEqual({ type: 'drawn', id: 1, painted: true, taken: expect.any(Number) });
+    expect(out).toContainEqual({ type: 'drawn', id: 1, painted: true, taken: expect.any(Number), lod: { replace: true } });
     expect(out).toContainEqual({ type: 'error', message: expect.stringMatching(/nope/) });
   });
 
