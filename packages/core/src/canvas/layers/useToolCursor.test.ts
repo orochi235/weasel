@@ -32,6 +32,29 @@ describe('useToolCursor', () => {
     expect(second.style.cursor).toBe('none');
   });
 
+  it('restores the detached input cursor whenever the tool supplies none', () => {
+    const input = document.createElement('div');
+    input.style.cursor = 'text';
+    const element = { current: document.createElement('canvas') as HTMLElement };
+    const sink = createCursorSink({ element: () => element.current, painted: () => undefined });
+    const state: { tools?: ToolsApi; rest: string | null } = { rest: 'crosshair' };
+    const { rerender } = renderHook(() => useToolCursor(sink, state.tools, element, state.rest));
+    expect(element.current.style.cursor).toBe('crosshair');
+
+    element.current = input;
+    state.rest = null;
+    rerender();
+    expect(input.style.cursor).toBe('text');
+
+    state.tools = toolsWith('grab');
+    rerender();
+    expect(input.style.cursor).toBe('grab');
+
+    state.tools = undefined;
+    rerender();
+    expect(input.style.cursor).toBe('text');
+  });
+
   it('writes the base again when only a painted cursor\'s mark changes', () => {
     const setBase = vi.fn();
     const sink: CursorSink = { setBase, setOverride: vi.fn() };

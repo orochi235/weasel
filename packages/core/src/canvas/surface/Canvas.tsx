@@ -196,7 +196,7 @@ function CanvasInner<TPose>(
   }, readIdsRef, handleWorker);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
-  useToolCursor(cursorSink, tools, canvasRef, style?.cursor, cursorLayerPainted);
+  useToolCursor(cursorSink, tools, canvasRef, detached ? null : style?.cursor, cursorLayerPainted);
 
   if (detached) return null;
   return <CanvasSurface {...props} stack={stack} setCanvas={elements.setOwnCanvas} />;
