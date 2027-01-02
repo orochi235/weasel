@@ -6,6 +6,7 @@ import type { View } from 'core/viewport/view';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { composeAlphaFor } from '../sceneSlot/sceneSlotWiring';
 import { scenePointQuery } from './scenePointQuery';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { WorldPoint } from '@weasel-js/routing';
@@ -50,6 +51,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   // `pose.rotation` directly (the kit's one rotation convention), so rotated
   // shapes pick against their rendered, rotated body without a per-demo override.
   const walk = useMemo(() => {
+    const overrideAlpha = pickEveryProp ? composeAlphaFor(scene) : undefined;
     return (world: WorldPoint, view?: PickView | null): string[] => {
       if (pickEveryProp) {
         const gate = view?.layerIsPainted ?? layerIsPainted;
@@ -63,7 +65,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
         if (r == null) return [];
         const hits = Array.isArray(r) ? r : [r];
         // The caller is handed the layer gate but not the alpha gate, so that one is applied here.
-        const alpha = view?.alphaOf ?? alphaOf;
+        const alpha = view?.alphaOf ?? alphaOf ?? overrideAlpha;
         return alpha ? hits.filter((id) => alpha(id) > 0) : hits;
       }
       const own = getView?.() ?? null;
