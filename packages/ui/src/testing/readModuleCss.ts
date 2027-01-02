@@ -37,7 +37,7 @@ function statementEnd(text: string, from: number): number {
     else if (text[i] === ')') depth = Math.max(0, depth - 1);
     else if (text[i] === ';' && depth === 0) return i;
   }
-  return -1;
+  return text.length;
 }
 
 /** `text` with each comment outside a string turned into a space. */
@@ -124,8 +124,7 @@ function assemble(file: string, importers: string[], chain: string[], seen: Seen
     }
     const start = i;
     const end = statementEnd(text, start + 7);
-    if (end < 0) break;
-    i = text[end + 1] === '\n' ? end + 2 : end + 1;
+    i = end === text.length ? end : text[end + 1] === '\n' ? end + 2 : end + 1;
     const target = importTarget(withoutComments(text.slice(start + 7, end)).trim());
     if (!target || !/^\.\.?\//.test(target[0])) continue;
     const [rel, conditions] = target;
