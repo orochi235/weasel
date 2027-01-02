@@ -3,7 +3,7 @@ import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { GesturePreviewSource } from '../frame/gestureBounds';
 
-type Fields = Record<string, unknown>;
+type Fields = Record<PropertyKey, unknown>;
 
 export interface PreviewDataSnapshot {
   origin: unknown;
@@ -62,17 +62,20 @@ export function previewDataAsShown<TData, TLayer extends string, TPose>(
   return samplePreviewData(scene, source, id, value, node.data).apply(shown);
 }
 
-const sameField = (a: Fields, b: Fields, key: string): boolean =>
-  Object.hasOwn(a, key) === Object.hasOwn(b, key) && Object.is(getOwn(a, key), getOwn(b, key));
+const enumerable = (record: Fields, key: PropertyKey): boolean =>
+  Object.prototype.propertyIsEnumerable.call(record, key);
+
+const sameField = (a: Fields, b: Fields, key: PropertyKey): boolean =>
+  enumerable(a, key) === enumerable(b, key) && (!enumerable(a, key) || Object.is(getOwn(a, key), getOwn(b, key)));
 
 /** `key` of `out` as `from` holds it, or gone where `from` has none. */
-function takeField(out: Fields, from: Fields, key: string): void {
-  if (Object.hasOwn(from, key)) setOwn(out, key, getOwn(from, key));
+function takeField(out: Fields, from: Fields, key: PropertyKey): void {
+  if (enumerable(from, key)) setOwn(out, key, getOwn(from, key));
   else delete out[key];
 }
 
-const changedFields = (a: Fields, b: Fields): string[] =>
-  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !sameField(a, b, key));
+const changedFields = (a: Fields, b: Fields): PropertyKey[] =>
+  [...new Set([...Reflect.ownKeys(a), ...Reflect.ownKeys(b)])].filter((key) => !sameField(a, b, key));
 
 /** `origin` with each field `value` changes to what the node stores `now`, where the handle's value for it moved there
  *  since `previous`: a write made mid-gesture that the handle read back. A field `previous` already held at that value
