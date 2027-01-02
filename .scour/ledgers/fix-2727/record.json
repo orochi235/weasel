@@ -1,0 +1,504 @@
+{
+ "run": 2727,
+ "areas": [
+  {
+   "area": "core.canvas.lod",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6a1607e0a1976407ec7298b8593028cb55fe2245",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/ladder.ts",
+        "packages/core/src/canvas/lod/lodWalk.ts",
+        "packages/core/src/canvas/nodeDraw/defaultDrawOne.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/ladder.ts",
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/ladder.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/lod/ladder.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodSkips.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodSkips.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/fade.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodBox.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previews/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/ladder.ts",
+        "packages/core/src/canvas/nodeDraw/defaultDrawOne.ts",
+        "packages/core/src/canvas/reach/sceneVisibility.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts",
+        "packages/core/src/canvas/reach/sceneVisibility.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts",
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/lod/rungsNow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Reserved rung paint callbacks (scour) — fixed 5152a0d496",
+       "sha": "5152a0d496"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Child retention on the none rung (scour) — fixed 5152a0d496",
+       "sha": "5152a0d496"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Child retention on walking rungs (scour) — fixed 5152a0d496",
+       "sha": "5152a0d496"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Empty threshold list returns an invalid index (scour) — fixed a18076db55, verified with a throwaway probe",
+       "sha": "a18076db55"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Fractional previous index escapes selection (scour) — fixed a18076db55, verified with a throwaway probe",
+       "sha": "a18076db55"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Overlapping margins cause flicker (scour) — fixed cb091992af",
+       "sha": "cb091992af"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Replay mutates live records (scour) — fixed 89d860a6a5",
+       "sha": "89d860a6a5"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Worker and local records disagree on duplicate nodes (scour) — fixed be8c56f8df. Enumerating records from multiple walks uses a temporary set proportional to the number of recorded nodes.",
+       "sha": "be8c56f8df"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Indexed over-paint leaves a stale loose entry (scour) — fixed 5250aab90e",
+       "sha": "5250aab90e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Overlapping walks suppress a needed delta (scour) — fixed 71184e475f",
+       "sha": "71184e475f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Empty replacement leaves stale worker rungs (scour) — fixed df94224fb6",
+       "sha": "df94224fb6"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Worker membership changes leave the generation stale (scour) — fixed 12d45072db",
+       "sha": "12d45072db"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Retiring children keep their pick IDs (scour) — fixed 334ea134f0",
+       "sha": "334ea134f0"
+      },
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] Shared descendants multiply nested fade walks (scour) — question (how to emit shared descendants once in incoming order while preserving clip, copy, and alpha composition). The duplicate walk remains and needs a render-walk change with visit-count and compositing verification.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Signed boxes shift bounds-relative fills (scour) — fixed 800411d556",
+       "sha": "800411d556"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Departure snapshots drop active fade blends (scour) — fixed 204daea12d",
+       "sha": "204daea12d"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A 2D rung pick can omit its view (scour) — fixed fed156c740",
+       "sha": "fed156c740"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Duplicate rung names disagree on child policy (scour) — fixed 57d2fc22cc",
+       "sha": "57d2fc22cc"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Affine-scaled poses use unscaled dimensions (scour) — fixed 7e756e36c0. Transformed poses evaluate projected edge lengths during the walk.",
+       "sha": "7e756e36c0"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Stretched views mix unrelated dimensions and scales (scour) — fixed 7e756e36c0. Transformed poses evaluate projected edge lengths during the walk.",
+       "sha": "7e756e36c0"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Ladder replacement selects the wrong hysteresis band (scour) — fixed f5edf615d6",
+       "sha": "f5edf615d6"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Removing thresholds bypasses the fade to full detail (scour) — fixed 61cc88c420",
+       "sha": "61cc88c420"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Current options override the replayed rung (scour) — fixed 204daea12d",
+       "sha": "204daea12d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Replay resizes a node previously measured at infinity (scour) — fixed 61cc88c420. Infinity-sized nodes with a ladder now write one existing pick reference per walk.",
+       "sha": "61cc88c420"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Infinite size loses full-rung hysteresis history (scour) — fixed 61cc88c420. Infinity-sized nodes with a ladder now write one existing pick reference per walk.",
+       "sha": "61cc88c420"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A duration change rewinds an active fade (scour) — fixed 6563beb8dc",
+       "sha": "6563beb8dc"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Worker fallback measures stored data (scour) — fixed 9aa02fb83b",
+       "sha": "9aa02fb83b"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2727-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3569,
+       "total": 3569
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6277466064516133,
+     "minutes": 28.308841935483876
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.SceneCanvas.sceneHooks",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6a1607e0a1976407ec7298b8593028cb55fe2245",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts",
+        "packages/editing/src/chrome/selectionChrome.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+        "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts",
+        "packages/core/src/canvas/SceneCanvas/useSurfaceViewInputs.ts",
+        "packages/core/src/canvas/useViewPicking.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/CanvasView.tsx",
+        "packages/core/src/canvas/viewRegistry.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/workerProps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Outline-only handles can start a resize (scour) — fixed aec0e3ae54. Affordance queries read live suppression and merge the sets when both sources suppress targets.",
+       "sha": "aec0e3ae54"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Suppressed handles can start a resize (scour) — fixed aec0e3ae54. Affordance queries read live suppression and merge the sets when both sources suppress targets.",
+       "sha": "aec0e3ae54"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Inset camera motion leaves hover stale (scour) — fixed e6b8fe1975. With `onHover` and a held pointer position, each painted frame can add one hit test.",
+       "sha": "e6b8fe1975"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Override animation leaves hover stale (scour) — fixed e6b8fe1975. With `onHover` and a held pointer position, each painted frame can add one hit test.",
+       "sha": "e6b8fe1975"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Worker scene slots accept page-only fields (scour) — fixed 173025d3e7",
+       "sha": "173025d3e7"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2727-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3569,
+       "total": 3569
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3130281935483871,
+     "minutes": 5.4440080645161295
+    }
+   ]
+  }
+ ],
+ "commit": "6a1607e0a1976407ec7298b8593028cb55fe2245",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T07:52:33.092Z",
+ "queuedAt": "2027-01-02T09:00:33.022Z",
+ "finished": "2027-01-02T09:00:33.930Z"
+}

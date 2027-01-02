@@ -1,0 +1,1657 @@
+{
+ "area": "core.canvas.lod",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/canvas/lod/fade.ts",
+  "packages/core/src/canvas/lod/ladder.ts",
+  "packages/core/src/canvas/lod/lodBox.ts",
+  "packages/core/src/canvas/lod/lodSkips.ts",
+  "packages/core/src/canvas/lod/lodState.ts",
+  "packages/core/src/canvas/lod/lodWalk.ts",
+  "packages/core/src/canvas/lod/rungsNow.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.43122570000000005,
+   "minutes": 2.4651166666666664,
+   "at": "2027-01-02T07:30:07.127Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4124976,
+   "minutes": 1.9475166666666666,
+   "at": "2027-01-02T07:32:06.781Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.46982850000000004,
+   "minutes": 2.09445,
+   "at": "2027-01-02T07:34:15.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.48040700000000003,
+   "minutes": 2.6861166666666665,
+   "at": "2027-01-02T07:37:00.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5726692,
+   "minutes": 3.2489333333333335,
+   "at": "2027-01-02T07:40:19.498Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A marquee selects a partially clipped node when the only part of the node inside the marquee is clipped away, because the clip is tested against node and marquee independently",
+   "where": "packages/core/src/canvas/pickReach.ts:46 (reaches)",
+   "severity": "medium",
+   "scenario": "With a clip of two disjoint islands, one meets the node outside the marquee and the other meets the marquee outside the node, so all checks pass though no visible part of the node is covered",
+   "cause": "The clip is tested against the node and the marquee independently, never for a shared overlap of all three",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.canvas.picking",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "collapsedAbove is documented as the nearest collapsed ancestor but implemented as the outermost",
+   "where": "packages/core/src/canvas/lod/lodState.ts:17 (LodState.collapsedAbove), :50 (createLodState)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D4",
+      "sightings": [
+       2,
+       6,
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A scene layer's LOD record outlives the layer's walks, so stale picks answer rungOf/skips for nodes the view no longer draws that way",
+   "where": "packages/core/src/canvas/lod/lodState.ts:42 (createLodState find, begin/end)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D9",
+      "sightings": [
+       3,
+       4,
+       6,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Under a zero-scale view a ladder sized Infinity picks the coarsest rung instead of the finest",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:139 (createLodWalk pick)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D15",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A node lod naming the same rung twice resolves prev to the first occurrence, breaking hysteresis",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:136 (createLodWalk → pick)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D18",
+      "sightings": [
+       8,
+       14
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A group never reads its painter's ladder, so groups only ever get collapseBelowPx rungs",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:127 (createLodWalk pick)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D19",
+      "sightings": [
+       10,
+       11,
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A one-rung lod override is discarded by the fewer-than-two-rungs guard, so the configured box rung never applies and children are visited",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:135 (createLodWalk)",
+   "severity": "low",
+   "scenario": "Group with node override lod: [{ as: 'box', fromPx: 0 }]; the walk resolves the rung, then returns no choice because the list has fewer than two rungs, so the group's ordinary content renders instead of the box",
+   "size": "line",
+   "cause": "fewer-than-two-rungs guard drops single-rung ladders",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D15",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "byCollapse caches a ladder for every distinct collapseBelowPx with no bound on its size",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:59, :79 (collapseRungs)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D7",
+      "sightings": [
+       2,
+       3,
+       4,
+       5,
+       6,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "paintLodBox memoizes the box fill without keying on inherited, so an 'inherit' fill goes stale",
+   "where": "packages/core/src/canvas/lod/lodBox.ts:33 (paintLodBox)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D10",
+      "sightings": [
+       4,
+       5,
+       6,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A group ladder declaring a none rung without children: 'skip' hides the group and its children, but the children stay pickable",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:48 (resolve)",
+   "severity": "medium",
+   "scenario": "A group painter whose ladder declares a none rung and omits children vanishes at low zoom, while its children still respond to selection at their authored positions",
+   "cause": "resolve records skip: true only for an explicit children: 'skip', while the render walk exits on none before visiting children",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Sampling a worker frame during an LOD fade returns the destination color",
+   "where": "packages/core/src/canvas/lod/lodState.ts:81 (readingLodState)",
+   "severity": "medium",
+   "scenario": "Zoom a worker canvas so a gray box rung fades into a colored full rung, then sample an opaque part of the box at the start of the fade. The frame being displayed still has the gray box. The sampler redraws the destination rung immediately and reads its color because the read-only record exposes only the destination pick and drops all fade state.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts",
+    "packages/core/src/canvas/renderWorker/sampleScene.ts"
+   ],
+   "size": "design",
+   "cause": "replay record omits transition progress",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D22",
+     "sightings": [
+      4,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A worker's old collapsed rung can suppress children after their container moves to a hidden layer",
+   "where": "packages/core/src/canvas/lod/rungsNow.ts:59 (rungsNow)",
+   "severity": "medium",
+   "scenario": "A worker drew a group at a children-skipping rung. Hide the group's layer while a child stays on a visible layer and pick before the worker sends its next record. The worker's old rung is accepted before checking the current layer gate. The live scene walk lets the visible child through a container whose own layer is off, while the fallback pick still treats the container as collapsed.",
+   "size": "function",
+   "cause": "worker rung bypasses current scene gates",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D24",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A single full rung cannot replace its children",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:182 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "Register a container painter with one rung, { id: 'full', fromPx: 0, children: 'skip' }, to draw the container in place of its children at every zoom. The walk returns null for the single full rung and visits its children anyway. Its keeps callback is also lost.",
+   "size": "line",
+   "cause": "single-rung shortcut ignores child policy",
+   "confidence": "sure",
+   "recurs": "D15",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Reversing a rung fade partway can abruptly swap an opaque surface",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:124 (fadeNow)",
+   "severity": "medium",
+   "scenario": "Zoom into a group that fades from a solid box to its detailed drawing, then zoom back halfway through. Reversing mirrors the elapsed time and swaps the two paints. At the midpoint both paints are opaque, so swapping their stacking order immediately replaces the top drawing in their overlap.",
+   "fix": [
+    "packages/core/src/canvas/lod/fade.ts",
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/lod/lodState.ts"
+   ],
+   "size": "design",
+   "cause": "reversal swaps compositing order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D29",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A painter's box rung can draw live children over the stand-in box",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:67 (resolve)",
+   "severity": "medium",
+   "scenario": "A custom painter declares a two-rung ladder with `box` and `full`, relying on the documented built-in box behavior. Zoom out to `box`. The default painter draws the box, but the walk still visits the children unless the custom rung repeats `children: 'skip'`. The same box rung in a node's threshold list suppresses children when it comes from the built-in ladder.",
+   "size": "line",
+   "cause": "reserved box behavior depends on rung source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D32",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A worker-backed pick can use a different custom rung from the one painted",
+   "where": "packages/core/src/canvas/lod/rungsNow.ts:63 (rungsNow)",
+   "severity": "medium",
+   "scenario": "A custom ladder has a coarse rung that walks children and draws a compact title. After zooming just above the full rung's threshold, the worker stays on the coarse rung inside the hysteresis band. Since neither rung skips children, its delta omits the choice. The page recomputes the rung without hysteresis and uses the full rung's paint to test over-child hits.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodSkips.ts",
+    "packages/core/src/canvas/lod/lodState.ts",
+    "packages/core/src/canvas/renderWorker/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "worker synchronization only carries skipping rungs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D34",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A third rung interrupts an active fade with a visible jump",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:159 (fadeNow)",
+   "severity": "medium",
+   "scenario": "A ladder has three visibly different rungs and a 300 ms fade. Zoom from its lowest rung to the middle rung, then reach the highest rung 50 ms later. The last frame is still mainly the lowest drawing. The next fade starts with the middle drawing fully visible and drops the lowest drawing immediately, causing an abrupt change during a continuous zoom.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodState.ts",
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/lod/fade.ts"
+   ],
+   "size": "design",
+   "cause": "retargeting starts from the previous target rather than the visible composite",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D41",
+     "sightings": [
+      8,
+      9,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A box rung can stay blank after its pattern tile becomes ready",
+   "where": "packages/core/src/canvas/lod/lodBox.ts:43 (paintLodBox)",
+   "severity": "medium",
+   "scenario": "A box rung uses a tile fill whose first rasterization is deferred by the tile budget. commandFill returns null and nodeMemo saves the resulting fill-less command. The tile-ready notification requests a redraw, but the unchanged node, pose, and inherited paint hit the same memo, so that rung stays blank until something invalidates its memo.",
+   "size": "function",
+   "cause": "deferred paint resolution is cached without its readiness signal",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D93",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D44",
+     "sightings": [
+      8
+     ]
+    }
+   },
+   "firstOccasion": 5,
+   "reach": "occasional"
+  },
+  {
+   "id": "D19",
+   "claim": "A node that switches to the finest rung with Infinity loses its previous rung during replay",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:224 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "A ladder sizes a node by its box until an edit makes it screen-sized and sizeOf returns Infinity. When that node previously showed box, the walk returns before consulting or recording the previous pick. It jumps to full without the configured fade. A replay likewise bypasses the recorded pick if sizeOf now returns Infinity.",
+   "size": "function",
+   "cause": "finest-rung shortcut bypasses the stateful rung transition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D95",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D53",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An empty threshold list returns a nonexistent rung index",
+   "where": "packages/core/src/canvas/lod/ladder.ts:91 (rungIndexAt)",
+   "severity": "medium",
+   "scenario": "Call rungIndexAt([], 20, -1). It returns 0, although there is no rung at that index. Represent the empty case with the existing no-rung sentinel or require a nonempty threshold list.",
+   "size": "design",
+   "cause": "search starts at index zero even for empty input",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Bounds-relative box patterns anchor at the wrong corner on signed rectangles",
+   "where": "packages/core/src/canvas/lod/lodBox.ts:41 (paintLodBox)",
+   "severity": "low",
+   "scenario": "Paint a box rung at x=100 with width=-40 and a bounds-relative pattern whose origin is zero. The rung's bounds start at x=60, but commandFill receives the signed pose and anchors the pattern at x=100. A pattern whose period does not divide 40 visibly shifts relative to the same box expressed with positive width.",
+   "size": "line",
+   "cause": "paint mapping uses raw pose instead of normalized bounds",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An empty first replacement can leave stale rungs on the receiving side",
+   "where": "packages/core/src/canvas/lod/lodSkips.ts:44 (createLodSkipsDiff)",
+   "severity": "medium",
+   "scenario": "The receiving side holds a previous sender's box rung for a group. A fresh sender publishes a whole record after drawing the group in full. The new record has no entries and the sender has never named any, so it sends no replacement. The receiver still tells picking that the group's children are collapsed.",
+   "size": "line",
+   "cause": "replacement is suppressed using sender-local history",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The worker's first-frame fallback measures stored data even when painting uses overridden data",
+   "where": "packages/core/src/canvas/lod/rungsNow.ts:67 (rungsNow)",
+   "severity": "medium",
+   "scenario": "Before the first worker frame, pick a group whose data override changes the size returned by its ladder's sizeOf from below the collapse threshold to above it. The fallback passes the stored node to the ladder and hides the children from picks. The paint walk passes the shown node and chooses the expanded rung.",
+   "size": "line",
+   "cause": "rung selection drops the shown node",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Replay can mutate the record of the frame it replays",
+   "where": "packages/core/src/canvas/lod/lodState.ts:108 (readingLodState)",
+   "severity": "medium",
+   "scenario": "Wrap a populated state and call keep([]) on the replay state. Its copied keep method drops the original frame's picks and changes the original generation. Similarly, keepWithin removes original view records and within creates missing ones. A frame replay is documented to leave the record untouched.",
+   "size": "design",
+   "cause": "replay wrapper forwards live state mutators",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A replaced ladder can transfer hysteresis to the wrong threshold",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:159 (prevIndexIn)",
+   "severity": "medium",
+   "scenario": "Give a group a painter ladder with box at 0, full at 30, and full at 100 with children skipped. Reach the top rung at size 150, shrink to 80, and replace the painter ladder with an equivalent new ladder object. The corresponding top rung still qualifies by hysteresis down to 67, but the fallback matches the lower full rung and expands the group at 80.",
+   "size": "design",
+   "cause": "previous rung matched by name alone after cache identity changes",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/lod/lodState.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Returning a ladder to plain full can bypass the configured fade",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:234 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "Set a group's view fade to 300 ms and draw the group at box. Edit its node thresholds to a single plain full rung. The walk returns null before reading the previous box pick, so the children appear in one frame while the box disappears. The same zoom-driven box-to-full change fades.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts",
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "function",
+   "cause": "plain-full fast path runs before consulting previous picks",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Altering the configured fade duration can rewind a fade in progress",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:255 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "At 60 ms into a 100 ms fade between visible rungs, increase the view fade duration to 200 ms. The next frame computes progress near 0.3 from the original start time. Paint that was fully faded in becomes translucent again and paint retiring underneath gets stronger. The fade should continue from its current progress.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts",
+    "packages/core/src/canvas/lod/lodState.ts"
+   ],
+   "size": "design",
+   "cause": "elapsed time is divided by the live duration",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A documented infinite size loses full-rung history",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:240 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "A ladder returns Infinity while a mark uses screen-sized text and a finite size when it switches to world units. With a full threshold of 100, switch to a measured size of 80. The previous full rung should hold down to 67. The Infinity shortcut left no previous pick, so the mark immediately drops to the lower representation and starts no fade.",
+   "size": "function",
+   "cause": "full-rung fast path omits history for a dynamic size",
+   "confidence": "sure",
+   "reach": "occasional",
+   "recurs": "D19",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A none rung accepts child retention that the walk cannot honor",
+   "where": "packages/core/src/canvas/lod/ladder.ts:37 (Rung.keeps)",
+   "severity": "medium",
+   "scenario": "Declare a none rung with children set to skip and a keeps callback naming a title child. Rung accepts and documents keeps for skip rungs, but partsAtRung ends the entire visit at none before the callback can run. The reserved no-drawing rung should reject keeps in its type.",
+   "fix": [
+    "packages/core/src/canvas/lod/ladder.ts",
+    "packages/core/src/canvas/lod/lodWalk.ts"
+   ],
+   "size": "design",
+   "cause": "one rung type advertises child retention for the no-drawing variant",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Overlapping hysteresis margins alternate rungs at a fixed zoom",
+   "where": "packages/core/src/canvas/lod/ladder.ts:96 (rungIndexAt)",
+   "severity": "high",
+   "scenario": "Set a boundary at 100 with up=0.8 and down=1.2. At a constant size of 100 a coarse previous rung climbs because 100 is above 80, and the fine rung drops on the next walk because 100 is below 120. Repaint repeatedly and the node flickers without moving. The margins must describe one dead band.",
+   "size": "design",
+   "cause": "independently configurable margins allow contradictory crossing rules",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Reserved rungs accept paint callbacks the default painter ignores",
+   "where": "packages/core/src/canvas/lod/ladder.ts:21 (Rung.paint)",
+   "severity": "medium",
+   "scenario": "Declare a full rung with a paint callback that draws a detailed overlay omitted by the shape's ordinary paint. The rung's public type accepts the callback and describes it as the drawing for the rung. The walk elides a lone plain full rung and defaultDrawOne also dispatches full directly to the shape's ordinary paint in multi-rung ladders. Box and none likewise take their reserved behavior regardless of the callback. The reserved rung types should reflect their fixed drawing behavior.",
+   "fix": [
+    "packages/core/src/canvas/lod/ladder.ts",
+    "packages/core/src/canvas/lod/lodWalk.ts",
+    "packages/core/src/canvas/nodeDraw/defaultDrawOne.ts"
+   ],
+   "size": "design",
+   "cause": "custom painter fields are exposed on built-in rung variants",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Unchanged generation can leave the worker's copy stuck on the wrong rung",
+   "where": "packages/core/src/canvas/lod/lodState.ts:235 (lodStateWith)",
+   "severity": "medium",
+   "scenario": "Begin two walks for one key while it holds `g: box`. End the first with `g: full` and send that delta. Then end the second with `g: box`. It compares against the map from its own begin and leaves the generation unchanged, so `createLodSkipsDiff` suppresses the delta even though the committed record has changed back to box.",
+   "size": "function",
+   "cause": "generation compares against the read snapshot instead of the record being replaced",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Removing a worker can change joined rung answers without changing their generation",
+   "where": "packages/core/src/canvas/lod/lodSkips.ts:79 (joinLodSkips)",
+   "severity": "medium",
+   "scenario": "Join workers A and B at generations 10 and 11, with only A reporting `g: box`. Rebuild the join with only B after A leaves the stack. The joined lookup drops g's box but both generations are 11, so a reader caching by generation can retain A's answer.",
+   "size": "design",
+   "cause": "maximum generation encodes recent updates but omits the membership of the joined record",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Affine-scaled poses cross LOD thresholds at their unscaled size",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:148 (poseSizeOf)",
+   "severity": "medium",
+   "scenario": "Use a 10 by 10 rect pose with a 10× affine scale in a 1× view, with `collapseBelowPx: 50`. Its paint is transformed to 100 by 100 pixels, but the default size stays 10 and the group collapses to a box. The default should measure the pose as transformed.",
+   "size": "function",
+   "cause": "the default measurement ignores the pose frame",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Small collapse thresholds show children below the two-pixel cutoff",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:109 (collapseRungs)",
+   "severity": "medium",
+   "scenario": "Set collapseBelowPx to 1 and start a frame with a group measuring 1.5 device pixels. Both box and full start at 1, so the walk chooses full. The documented two-pixel cutoff says the group should draw nothing.",
+   "size": "function",
+   "cause": "only the box threshold is clamped",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A replay can replace unrecorded full paint with a coarser rung",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:236 (createLodWalk)",
+   "severity": "medium",
+   "scenario": "Use a ladder with box and full whose sizeOf returns Infinity for a screen-sized item. The original walk takes the implicit full path without recording a pick. If the same item has a finite small size by the time a replay reads it, the replay chooses box from the new size. The replay contract says the last rendered rung should be used.",
+   "size": "function",
+   "cause": "absent replay picks fall through to live sizing",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Retiring children can remain ID-pickable when their parent has no pick ID",
+   "where": "packages/core/src/canvas/lod/fade.ts:74 (pushFading)",
+   "severity": "medium",
+   "scenario": "An adapter assigns IDs to leaves but not groups. Fade a group from full to box. While the retiring children still draw, the outgoing visit receives undefined for the group's ID and the children keep their own IDs. An ID-buffer read can select a child the incoming box rung already replaced.",
+   "size": "line",
+   "cause": "undefined means use each node's own pick ID",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Duplicate rung names can pair one rung's child policy with another's paint",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:79 (resolve)",
+   "severity": "medium",
+   "scenario": "Declare two custom rungs named preview, the first at 0 with a small badge and skipped children, and the second at 100 with a different painter and walked children. At 150 pixels the walk takes the second rung's child policy, but the draw and bounds lookup both find the first declaration by name. The second painter never runs.",
+   "fix": [
+    "packages/core/src/canvas/lod/ladder.ts",
+    "packages/core/src/canvas/nodeDraw/defaultDrawOne.ts",
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "design",
+   "cause": "selection distinguishes entries by index but drawing identifies them by name",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Walking rungs accept a kept-child callback that can never run",
+   "where": "packages/core/src/canvas/lod/ladder.ts:37 (Rung)",
+   "severity": "medium",
+   "scenario": "Declare a custom rung with `children: 'walk'` and a `keeps` callback that returns only its header. The caller can also omit `children`, which defaults to walking. The scene walk visits every child and never calls the callback, since the callback is only read with DRAWS_STAND_IN. The rung type should restrict that callback to rungs that stand in for their children.",
+   "size": "design",
+   "cause": "independent child policy and kept-child fields",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A departure snapshot loses an in-progress rung fade",
+   "where": "packages/core/src/canvas/lod/lodState.ts:203 (snapshotPicks)",
+   "severity": "medium",
+   "scenario": "Delete a group halfway through a full-to-box fade with a departure animation enabled. The snapshot gives the departure ghost a bare box pick, immediately dropping the partially visible full drawing and its children. Deleting halfway through a fade to none can make the ghost invisible from its first frame. The ghost should start from the last painted blend.",
+   "fix": [
+    "packages/core/src/canvas/previews/ghostTree.ts"
+   ],
+   "size": "function",
+   "cause": "snapshotPicks copies settled picks and omits the separate fade record",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Nested rungs that keep the same child duplicate its fade walk at every level",
+   "where": "packages/core/src/canvas/lod/fade.ts:76 (pushFading)",
+   "severity": "high",
+   "scenario": "Nest groups whose full rung walks their single child and whose summary rung keeps that same child. Give them the same transition threshold and measured size, and cross the threshold in one zoom. On a frame where both shares are positive, pushFading visits that child twice. Each child is changing too and repeats the two visits, so a chain of 20 groups can invoke the bottom painter over a million times in one frame and stall rendering. The two paints need to reuse shared descendant work.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "the two fading representations independently expand the same nested transition",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The worker delta and local state disagree when two walks record one node",
+   "where": "packages/core/src/canvas/lod/lodState.ts:183 (rungs)",
+   "severity": "medium",
+   "scenario": "End walk A with a node at box and then walk B with the same node at none. The local state finds A first and answers box. The worker diff processes both entries and retains the last, so the receiving state answers none. This also occurs when the first record is plain full, since rungs omits it and emits the conflicting second record.",
+   "size": "function",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Replay discards a saved rung when current settings eliminate the ladder",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:234 (createLodWalk.pick)",
+   "severity": "medium",
+   "scenario": "A view last drew a small group at box. Replay its record after collapseBelowPx is unset, with the same node and view. The walk returns null before consulting the replay record and draws the full group. The saved pick should take precedence when replaying a recorded node.",
+   "size": "line",
+   "cause": "current ladder eligibility precedes recorded replay",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The previous-rung argument can return a fractional rung index",
+   "where": "packages/core/src/canvas/lod/ladder.ts:97 (rungIndexAt)",
+   "severity": "medium",
+   "scenario": "Call the public helper with thresholds [0, 10, 20], size 15, and prev = 0.5. Both threshold reads use fractional subscripts, and the function returns 0.5, which cannot select a rung. The previous-rung input should represent an actual index or the explicit no-rung case.",
+   "size": "design",
+   "cause": "index domain is wider than the set of indices",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A 2D walk accepts picks with no view and reuses an unrelated scale",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:18 (LodWalk.pick)",
+   "severity": "medium",
+   "scenario": "Create a walk without pixelsPerUnitAt and omit view when picking a node. Its size is treated as zero if this is the first pick, or measured at the previous pick's scale otherwise. The public signature should require a view for a walk that has no other source of scale.",
+   "size": "design",
+   "cause": "the required scale source is absent from the type",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A stretched view can make a subpixel group choose full detail",
+   "where": "packages/core/src/canvas/lod/lodWalk.ts:245 (createLodWalk.pick)",
+   "severity": "medium",
+   "scenario": "Draw a group 0.1 world units wide and 100 units high in a view scaled 10 horizontally and 0.01 vertically, at DPR 1. Its on-screen box is 1 by 1 pixel. With collapseBelowPx = 20 it picks full because the independently largest dimension and largest scale multiply to 1000 pixels. The default pose-box measurement should pair each extent with its projected direction.",
+   "size": "function",
+   "cause": "the maximum extent and scale can come from different axes",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Replacing loose over-paint with indexed paint leaves a stale loose entry",
+   "where": "packages/core/src/canvas/lod/lodState.ts:230 (recordOver)",
+   "severity": "low",
+   "scenario": "In one walk record a node with loose over-paint, then record newer indexed commands for the same ID and end the walk. paintedOver returns the newer indexed commands, but overPaints still yields the earlier loose commands. Picking can still add a broad-phase candidate from the old geometry despite recordOver's indexed flag.",
+   "size": "line",
+   "cause": "indexed writes do not remove a prior loose entry",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "core.canvas.part2_1",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "20771a99452cc2c9394f78f60d69da16d911c0f8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2279998,
+    "minutes": 0.11945,
+    "at": "2026-12-04T04:46:14.507Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.221854,
+    "minutes": 0.162,
+    "at": "2026-12-04T13:58:08.800Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1776732,
+    "minutes": 0.16285,
+    "at": "2026-12-24T05:39:21.846Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.47234370000000003,
+    "minutes": 1.4051833333333335,
+    "at": "2026-12-24T05:40:50.142Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5497352999999999,
+    "minutes": 1.7417333333333334,
+    "at": "2026-12-24T05:42:37.412Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5977877,
+    "minutes": 1.9311166666666666,
+    "at": "2026-12-24T05:44:35.492Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5684514,
+    "minutes": 1.99005,
+    "at": "2026-12-24T05:46:37.435Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6619736,
+    "minutes": 2.7661666666666664,
+    "at": "2026-12-27T20:47:20.462Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.7439199,
+    "minutes": 3.78425,
+    "at": "2026-12-27T20:51:15.953Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 1.019867,
+    "minutes": 5.16565,
+    "at": "2026-12-27T20:56:31.796Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 1.1623299,
+    "minutes": 5.427466666666667,
+    "at": "2026-12-27T21:02:04.221Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.9486108000000001,
+    "minutes": 4.08825,
+    "at": "2026-12-27T21:06:14.219Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 7,
+  "lines": 2425,
+  "earlier": [
+   {
+    "area": "core.canvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.14374299999999998,
+      "minutes": 0.23045,
+      "at": "2026-11-25T10:52:05.578Z",
+      "findings": 2
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 1.2007038,
+      "minutes": 3.0037166666666666,
+      "at": "2026-11-25T10:55:10.055Z",
+      "findings": 6
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 1.0654396,
+      "minutes": 2.130133333333333,
+      "at": "2026-11-25T10:57:17.924Z",
+      "findings": 3
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 0.7150877999999999,
+      "minutes": 2.7239,
+      "at": "2026-11-25T11:00:01.426Z",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 0.6457264,
+      "minutes": 2.5859,
+      "at": "2026-11-25T11:02:36.645Z",
+      "findings": 6
+     },
+     {
+      "n": 6,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/06-claude.md",
+      "costUsd": 0.5931196,
+      "minutes": 2.57035,
+      "at": "2026-11-25T11:05:10.929Z",
+      "findings": 5
+     },
+     {
+      "n": 7,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/07-claude.md",
+      "costUsd": 0.49005119999999996,
+      "minutes": 1.9622000000000002,
+      "at": "2026-11-25T11:07:08.725Z",
+      "findings": 4
+     },
+     {
+      "n": 8,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/08-claude.md",
+      "costUsd": 0.8821802000000001,
+      "minutes": 2.67755,
+      "at": "2026-11-25T11:09:49.443Z",
+      "findings": 5
+     },
+     {
+      "n": 9,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/09-claude.md",
+      "costUsd": 0.5478118000000001,
+      "minutes": 2.2278333333333333,
+      "at": "2026-11-25T11:12:03.178Z",
+      "findings": 3
+     },
+     {
+      "n": 10,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/10-claude.md",
+      "costUsd": 0.5726554000000001,
+      "minutes": 2.1688666666666663,
+      "at": "2026-11-25T11:14:13.380Z",
+      "findings": 6
+     },
+     {
+      "n": 11,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/11-claude.md",
+      "costUsd": 0.5474898000000001,
+      "minutes": 2.1862,
+      "at": "2026-11-25T11:16:24.620Z",
+      "findings": 5
+     },
+     {
+      "n": 12,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/12-claude.md",
+      "costUsd": 0.5445916,
+      "minutes": 1.9907,
+      "at": "2026-11-25T11:18:24.122Z",
+      "findings": 6
+     },
+     {
+      "n": 13,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/13-claude.md",
+      "costUsd": 0.5168146,
+      "minutes": 1.9397000000000002,
+      "at": "2026-11-25T11:20:20.565Z",
+      "findings": 5
+     },
+     {
+      "n": 14,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/14-claude.md",
+      "costUsd": 0.8639312,
+      "minutes": 3.3939,
+      "at": "2026-11-25T11:23:44.262Z",
+      "findings": 3
+     }
+    ],
+    "after": 14,
+    "lines": 3822,
+    "kept": 0.662
+   }
+  ],
+  "kept": 0.918
+ },
+ "reviewAt": "3a0b3a526788dd1be2e05dc1fa8208eb80a6549b",
+ "fixMoves": [
+  {
+   "run": 2655,
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "385e15c790646ba170b8d693b24ab9d150649523",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "385e15c790646ba170b8d693b24ab9d150649523",
+   "to": "3a0b3a526788dd1be2e05dc1fa8208eb80a6549b",
+   "kept": 0.952
+  }
+ ],
+ "lines": 869
+}
