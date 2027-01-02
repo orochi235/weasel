@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NumberField } from './NumberField';
@@ -248,4 +249,34 @@ it('keeps an active draft when a reset is canceled', async () => {
   });
   expect(input()).toHaveValue('30');
   expect(new FormData(formOf()).get('w')).toBe('30');
+});
+
+it('serializes the same value before and after an accepting caller settles a draft', () => {
+  fc.assert(fc.property(
+    fc.integer({ min: 1, max: 100 }),
+    fc.constantFrom('', 'unreadable', '+=5', '30'),
+    fc.boolean(),
+    (initial, draft, composing) => {
+      const onSent = vi.fn();
+      function Host() {
+        const [value, set] = useState(initial);
+        return <Form onSent={onSent} value={value} onInput={set} onChange={set} />;
+      }
+      const { unmount } = render(<Host />);
+      try {
+        act(() => input().focus());
+        fireEvent.change(input(), { target: { value: String(initial + 1) } });
+        fireEvent.change(input(), { target: { value: draft } });
+        if (composing) {
+          fireEvent.compositionStart(input());
+          fireEvent.change(input(), { target: { value: '200' } });
+        }
+        const snapshot = new FormData(formOf()).get('w');
+        act(() => formOf().requestSubmit());
+        expect(onSent).toHaveBeenCalledExactlyOnceWith(snapshot);
+      } finally {
+        unmount();
+      }
+    },
+  ), { numRuns: 20 });
 });
