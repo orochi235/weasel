@@ -26,6 +26,7 @@ export function cameraOf(v: Pick<PickView, 'scale' | 'x' | 'y'> | null): View | 
  *  walk, less whatever `isPointerInteractive` rejects. */
 export function usePointPick<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
+  sceneSlotEnabled: boolean;
   d: PoseDescriptor<TPose>;
   pickEveryProp: SceneCanvasGeometry['pickEvery'];
   shapePicking: boolean;
@@ -40,7 +41,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   viewRegistry: Pick<ViewRegistry, 'get'> | null;
 }): (world: WorldPoint, view?: PickView | null) => string[] {
   const {
-    scene, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
+    scene, sceneSlotEnabled, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
     alphaOf, layerIsPainted, layerRanks, isPointerInteractive, readIds, lod, viewRegistry,
   } = args;
   // Default pickEvery: walk renderOrder() forward (back-to-front) and collect
@@ -51,6 +52,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   // `pose.rotation` directly (the kit's one rotation convention), so rotated
   // shapes pick against their rendered, rotated body without a per-demo override.
   const walk = useMemo(() => {
+    if (!sceneSlotEnabled) return (): string[] => [];
     const overrideAlpha = pickEveryProp ? composeAlphaFor(scene) : undefined;
     return (world: WorldPoint, view?: PickView | null): string[] => {
       if (pickEveryProp) {
@@ -99,7 +101,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
       const pointQuery = scenePointQuery<TPose>(d as PoseDescriptor<unknown>, shapePicking, pickTolerancePx);
       return pickWalk<TPose>(src, pointQuery(world.x, world.y, asked?.scale ?? { x: 1, y: 1 }));
     };
-  }, [scene, pickEveryProp, shapePicking, pickTolerancePx, getView,
+  }, [scene, sceneSlotEnabled, pickEveryProp, shapePicking, pickTolerancePx, getView,
       alphaOf, layerIsPainted, layerRanks, d, readIds, lod, viewRegistry]);
   const wiredHitBody = useMemo(() => {
     if (!isPointerInteractive) return walk;

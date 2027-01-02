@@ -103,7 +103,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     ? (id: string) => slotAlpha(id) * canvasAlpha(id)
     : slotAlpha ?? canvasAlpha, [slotAlpha, canvasAlpha]);
   const workerLodRef = useRef<WorkerLod | null>(null);
-  const picking = useScenePicking({ scene, selection, descriptor, props, alphaFor, viewRef, selectTool: selectToolWithDefaults, kinds, canvasApiRef, workerLodRef });
+  const picking = useScenePicking({ scene, selection, descriptor, props, alphaFor, sceneSlotEnabled: sceneSlot !== null, viewRef, selectTool: selectToolWithDefaults, kinds, canvasApiRef, workerLodRef });
   const { adapter, boundsOf, planeOfNode } = picking;
   const getNodeAtPointRef = useLatest(picking.getNodeAtPoint);
   const tools = useSceneCanvasTools({

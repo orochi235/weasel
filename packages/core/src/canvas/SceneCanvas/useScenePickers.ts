@@ -100,6 +100,7 @@ export interface UseScenePickersArgs<TData, TLayer extends string, TPose> {
   /** `<SceneCanvas isPointerInteractive>`: a node it rejects is left out of every hit, so
    *  whatever is beneath it answers instead. */
   isPointerInteractive?: (id: string) => boolean;
+  sceneSlotEnabled?: boolean;
   /** The surface's id frames, which `geometry.picking: 'pixels'` reads. Where
    *  they cannot be read at once (WebGPU), the pick walks the shapes instead. */
   readIds?: () => CanvasExtensionApi['readIdsSync'] | null;
@@ -175,7 +176,7 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
     scene, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
     alphaOf, layerIsPainted, layerRanks, isPointerInteractive,
     readIds: picking === 'pixels' ? readIds : undefined,
-    lod, viewRegistry,
+    lod, viewRegistry, sceneSlotEnabled: args.sceneSlotEnabled !== false,
   });
 
   // Read through a ref: what is keyed on these would otherwise be rebuilt every render by an inline `getView`.

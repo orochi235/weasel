@@ -39,6 +39,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   selection: SelectionApi;
   descriptor: PoseDescriptor<TPose>;
   props: PickingProps<TData, TLayer, TPose>;
+  sceneSlotEnabled?: boolean;
   alphaFor?: ((id: string) => number) | undefined;
   viewRef: RefObject<View>;
   selectTool: UseScenePickersArgs<TData, TLayer, TPose>['selectTool'];
@@ -50,7 +51,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
 }) {
   const { scene, selection, descriptor, viewRef, canvasApiRef, workerLodRef } = args;
   const readIds = useCallback(() => canvasApiRef.current?.readIdsSync ?? null, [canvasApiRef]);
-  const { alphaFor } = args;
+  const { alphaFor, sceneSlotEnabled = true } = args;
   const { geometry, layerVisibility, layerOrder, isPointerInteractive } = args.props;
   const { kindOf, kindOfNode } = args.kinds;
 
@@ -68,8 +69,8 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   const consumerInteractive = useLatest(isPointerInteractive);
   const reachable = useMemo(() => {
     const scope = createEnteredGroupScope({ entered: enteredGroup, scene });
-    return (id: string) => scope.isPointerInteractive(id) && consumerInteractive.current?.(id) !== false;
-  }, [enteredGroup, scene, consumerInteractive]);
+    return (id: string) => sceneSlotEnabled && scope.isPointerInteractive(id) && consumerInteractive.current?.(id) !== false;
+  }, [enteredGroup, scene, sceneSlotEnabled, consumerInteractive]);
 
   const surfaceViewRegistry = useOptionalViewRegistry();
   const viewLayerGate = useViewLayerGate(
@@ -126,6 +127,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     ...(alphaFor ? { alphaOf: composedAlphaFor } : {}),
     ...viewLayerGate,
     isPointerInteractive: reachable,
+    sceneSlotEnabled,
     readIds,
     lod: lodNow,
     selectTool: args.selectTool,
