@@ -13067,3 +13067,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D59): Bounds and paths may use the default
   descriptor. Other poses must supply their descriptor so the alignment calculation can read their bounds.
+
+## Alignment bounds for groups across parallax planes
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D47): A mixed-plane group contributes the union
+  of its painted members in the camera's world, with each stroke measured on its own plane. A common plane keeps the
+  group's existing bounds calculation.
