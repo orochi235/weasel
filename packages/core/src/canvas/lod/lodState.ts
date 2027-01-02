@@ -229,7 +229,8 @@ function lodStateWith(owed: Emitter): LodState {
         },
         recordOver: (id, commands, indexed) => {
           (over ??= new Map()).set(id, commands);
-          if (indexed !== true) (unboxed ??= new Map()).set(id, commands);
+          if (indexed === true) unboxed?.delete(id);
+          else (unboxed ??= new Map()).set(id, commands);
         },
         end: () => {
           if (moved || next.size !== (before?.size ?? 0)) generation = nextLodGeneration();
@@ -237,7 +238,7 @@ function lodStateWith(owed: Emitter): LodState {
           else fades.set(key, fading);
           if (over === null) overs.delete(key);
           else overs.set(key, over);
-          if (unboxed === null) loose.delete(key);
+          if (!unboxed?.size) loose.delete(key);
           else loose.set(key, unboxed);
           if (next.size === 0) walks.delete(key);
           else walks.set(key, next);
