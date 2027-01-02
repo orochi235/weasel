@@ -251,8 +251,8 @@ it('keeps an active draft when a reset is canceled', async () => {
   expect(new FormData(formOf()).get('w')).toBe('30');
 });
 
-it('serializes the same value before and after an accepting caller settles a draft', () => {
-  fc.assert(fc.property(
+it('serializes the same value before and after an accepting caller settles a draft', async () => {
+  await fc.assert(fc.property(
     fc.integer({ min: 1, max: 100 }),
     fc.constantFrom('', 'unreadable', '+=5', '30'),
     fc.boolean(),
