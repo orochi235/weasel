@@ -209,6 +209,8 @@ function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
     if (subject.holds !== false) ends.push(
       ['becoming disabled', () => hold({ disabled: true })],
       ['press while disabled', () => hold({})],
+      ['becoming read-only', () => hold({ readOnly: true })],
+      ['press while read-only', () => hold({})],
     );
     for (const [name, end] of ends) {
       pointer.press();
