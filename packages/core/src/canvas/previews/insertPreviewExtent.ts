@@ -11,7 +11,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { finiteOr } from '@weasel-js/registry';
 import { planeMatrix, planeToPlane, rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, rectBetween, schneiderFit, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, schneiderFit, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
 
 /** The fields of an `insertPreview` overlay this needs. `canvas/deps/insert`
@@ -127,7 +127,12 @@ function transformed(e: InsertPreviewExtent, m: Affine, bounds: Bounds): InsertP
 }
 
 function positiveBox({ x, y, width, height }: Bounds): Bounds {
-  return rectBetween(x, y, x + width, y + height);
+  return {
+    x: width < 0 ? x + width : x,
+    y: height < 0 ? y + height : y,
+    width: Math.abs(width),
+    height: Math.abs(height),
+  };
 }
 
 function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
