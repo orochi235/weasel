@@ -186,7 +186,8 @@ export interface CanvasExtensionApi {
   readonly canvasKey: object;
   /**
    * The `pickId` (`GroupDrawCommand.pickId`) of what the canvas last painted
-   * at a point, CSS pixels from its surface's top-left; 0 where nothing that
+   * at a point, in CSS pixels from the top-left of the rectangle this canvas paints. A point on a
+   * shared surface must first subtract the x and y from `getSurfaceRect()`. Returns 0 where nothing that
    * carries one painted. `null` when there is no frame to read: before the
    * first paint, while the context is lost, or where a render worker gave no
    * answer. It draws that frame again
@@ -199,8 +200,8 @@ export interface CanvasExtensionApi {
    */
   pickAt(x: number, y: number, options?: CanvasIdReadOptions): Promise<number | null>;
   /**
-   * The ids the canvas last painted over `rect`, CSS pixels from its surface's
-   * top-left, one per device pixel it touches: {@link pickAt} for an area.
+   * The ids the canvas last painted over `rect`, one per device pixel it touches. The rectangle uses the
+   * same CSS-pixel origin as {@link pickAt}, including when painting into a shared surface.
    * `null` when there is no frame to read, as for `pickAt`. Where a worker
    * paints part of the canvas, it reads every canvas of the stack, and a pixel
    * takes the id of the highest one that painted there; `null` when any of

@@ -13265,3 +13265,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2725): A move rebases a derived node's authored pose only when
   that pose preserves the intended displayed result. A stored offset that would change the displayed result stays
   in place (core.core.pages D48, D59).
+
+## ID coordinates on a shared canvas
+
+- 2027-01-02 (scour fix 2746, core.canvas.surface D21): ID reads take CSS coordinates relative to the
+  rectangle the canvas paints. Subtract the origin returned by `getSurfaceRect()` from shared-surface
+  coordinates before reading IDs.
