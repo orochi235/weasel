@@ -13055,3 +13055,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   ref signature and its type links, including overloads. TypeDoc supplies documentation and links to
   its pages. Using TypeDoc's declaration signatures instead would discard the component's concrete
   type arguments or restore overloads combined by the live reader (`forge.vite.stories` D58).
+
+## Audit scour fix 2695 (2027-01-01): Forge loupe generated paint
+
+- 2027-01-01 (the ruling's direction, scour fix 2695): Contrast composites a generated box's
+  solid paint. Token reports undetermined when the topmost paint is generated because it cannot
+  resolve a pseudo-element's declaration. Generated text and image content are undetermined
+  (`forge.shell.loupe.lenses` D57).
