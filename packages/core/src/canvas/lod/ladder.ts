@@ -80,7 +80,8 @@ export interface Ladder<TData = unknown, TPose = unknown> {
  *
  * From rung *i* it climbs to *j* once the size reaches `from[j] × up`, and drops once the size falls
  * below `from[i] × down`, leaving a dead band around each threshold so a zoom parked on one does not
- * flicker. With no previous rung it takes the highest rung the size reaches.
+ * flicker. With no valid previous index it takes the highest rung the size reaches.
+ * An empty list returns -1.
  */
 export function rungIndexAt(
   from: readonly number[],
@@ -89,7 +90,8 @@ export function rungIndexAt(
   h: LodHysteresis = DEFAULT_HYSTERESIS,
 ): number {
   const n = from.length;
-  if (prev < 0 || prev >= n) {
+  if (n === 0) return -1;
+  if (!Number.isInteger(prev) || prev < 0 || prev >= n) {
     let i = 0;
     while (i + 1 < n && sizePx >= from[i + 1]!) i++;
     return i;
