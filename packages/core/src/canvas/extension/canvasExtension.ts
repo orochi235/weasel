@@ -94,7 +94,7 @@ export interface CanvasExtensionApi {
    * px — the rect the renderer is confined to. Under `paintInto` that is the
    * pane's `x`/`y` and this canvas's size; otherwise the whole canvas at the
    * origin. A point measured against {@link element} sits at
-   * `(x + px, y + py)` on the surface, which is where a readback must look.
+   * `(x + px, y + py)` on the surface, which is where a direct readback of the shared canvas must look.
    * Read live: the value is the one the next paint uses.
    */
   getSurfaceRect(): Rect;
@@ -186,7 +186,7 @@ export interface CanvasExtensionApi {
   readonly canvasKey: object;
   /**
    * The `pickId` (`GroupDrawCommand.pickId`) of what the canvas last painted
-   * at a point, CSS pixels from its surface's top-left; 0 where nothing that
+   * at a point, CSS pixels from this pane's top-left; 0 where nothing that
    * carries one painted. `null` when there is no frame to read: before the
    * first paint, while the context is lost, or where a render worker gave no
    * answer. It draws that frame again
@@ -199,7 +199,7 @@ export interface CanvasExtensionApi {
    */
   pickAt(x: number, y: number, options?: CanvasIdReadOptions): Promise<number | null>;
   /**
-   * The ids the canvas last painted over `rect`, CSS pixels from its surface's
+   * The ids the canvas last painted over `rect`, CSS pixels from this pane's
    * top-left, one per device pixel it touches: {@link pickAt} for an area.
    * `null` when there is no frame to read, as for `pickAt`. Where a worker
    * paints part of the canvas, it reads every canvas of the stack, and a pixel
