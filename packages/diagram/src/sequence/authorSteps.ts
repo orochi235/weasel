@@ -6,7 +6,7 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
-import { flatSteps, idleDeactivates } from './columns';
+import { flatSteps, idleMarks } from './columns';
 import { findStep, hasId, keepingCreates, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqStep, SequenceData, StepPlace } from './types';
 
@@ -63,18 +63,18 @@ function idsFree(data: SequenceData, step: SeqStep): boolean {
   return true;
 }
 
-/** Whether `step`, standing in `data`, is or holds a `deactivate` that ends nothing there. */
+/** Whether `step`, standing in `data`, is or holds a mark that draws nothing there. */
 function endsNothing(data: SequenceData, step: SeqStep): boolean {
   const start = [...flatSteps(data.steps)].indexOf(step);
   const end = start + [...flatSteps([step])].length;
-  return [...idleDeactivates(data)].some((at) => at >= start && at < end);
+  return [...idleMarks(data)].some((at) => at >= start && at < end);
 }
 
 /**
  * `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, where an id
  * the step holds, its own or one inside it, is taken or used twice, or where a mark would draw nothing: a `create`
  * left below a step that names its participant or below another `create` of it, whichever of them is the new one, or an
- * inserted `deactivate` with no activation open there.
+ * inserted `deactivate` with no activation open there, an activation mark after destruction, or a repeated destroy.
  */
 export function insertStep(data: SequenceData, step: SeqStep, at: StepPlace): SequenceData {
   const list = stepListOf(data.steps, at.parent);

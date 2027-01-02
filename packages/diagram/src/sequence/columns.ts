@@ -52,31 +52,52 @@ export function effectiveCreates(data: SequenceData): Map<string, number> {
 
 export const createdHeads = (data: SequenceData): Set<string> => new Set(effectiveCreates(data).keys());
 
-/**
- * The places among `flatSteps` of `data`'s `deactivate` marks that end nothing, no activation being open on their
- * participant there. A message starts its activation before it ends one, as layout reads it.
- */
-export function idleDeactivates(data: SequenceData): Set<number> {
+export interface LifelineEnd { mark: number; row: number }
+
+/** The first destroy ends a lifeline at the next message it receives, or at the mark itself. */
+export function lifelineEnds(steps: readonly SeqStep[], known: { has(id: string): boolean }): Map<string, LifelineEnd> {
+  const ends = new Map<string, LifelineEnd>();
+  let at = -1;
+  for (const step of flatSteps(steps)) {
+    at++;
+    if (step.kind === 'destroy' && known.has(step.participant) && !ends.has(step.participant)) {
+      ends.set(step.participant, { mark: at, row: at });
+    } else if (step.kind === 'message' && known.has(step.from)) {
+      const end = ends.get(step.to);
+      if (end !== undefined && end.row === end.mark) end.row = at;
+    }
+  }
+  return ends;
+}
+
+/** The places of marks that draw nothing because the lifeline ended or there is no activation to close. */
+export function idleMarks(data: SequenceData): Set<number> {
   const known = new Set(data.participants.map((p) => p.id));
+  const ends = lifelineEnds(data.steps, known);
   const open = new Map<string, number>();
   const idle = new Set<number>();
-  const start = (id: string) => open.set(id, (open.get(id) ?? 0) + 1);
-  const end = (id: string): boolean => {
-    const depth = open.get(id) ?? 0;
-    if (depth > 0) open.set(id, depth - 1);
-    return depth > 0;
-  };
   let at = -1;
+  const start = (id: string) => {
+    if (at <= (ends.get(id)?.row ?? Infinity)) open.set(id, (open.get(id) ?? 0) + 1);
+  };
+  const close = (id: string): boolean => {
+    const depth = open.get(id) ?? 0;
+    if (at > (ends.get(id)?.row ?? Infinity) || depth === 0) return false;
+    open.set(id, depth - 1);
+    return true;
+  };
   for (const s of flatSteps(data.steps)) {
     at++;
     const drawn = drawnOn(s, known).length > 0;
-    if (s.kind === 'deactivate' && !(drawn && end(s.participant))) idle.add(at);
+    if (s.kind === 'deactivate' && !(drawn && close(s.participant))) idle.add(at);
     if (!drawn) continue;
-    if (s.kind === 'activate') start(s.participant);
-    else if (s.kind === 'message') {
+    if (s.kind === 'activate') {
+      if (at > (ends.get(s.participant)?.row ?? Infinity)) idle.add(at);
+      else start(s.participant);
+    } else if (s.kind === 'message') {
       if (s.activate !== undefined) start(s[s.activate]);
-      if (s.deactivate !== undefined) end(s[s.deactivate]);
-    }
+      if (s.deactivate !== undefined) close(s[s.deactivate]);
+    } else if (s.kind === 'destroy' && ends.get(s.participant)?.mark !== at) idle.add(at);
   }
   return idle;
 }

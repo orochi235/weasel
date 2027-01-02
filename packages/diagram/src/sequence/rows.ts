@@ -78,8 +78,6 @@ class RowWalk {
   readonly created: Set<string>;
   readonly lifeline = new Map<string, Lifeline>();
   readonly bars = new Map<string, { y: number; opener: SeqMarkRef }[]>();
-  /** Lifelines a `destroy` ends at the next message to them, each with where it ends if none comes: the mark's own row. */
-  readonly destroying = new Map<string, number>();
   readonly frames: Rect[][] = [];
   last: { y: number; ends: readonly string[] } | null = null;
   /** The place among `flatSteps` of the step being placed. */
@@ -118,6 +116,7 @@ class RowWalk {
   }
 
   open(id: string, y: number, opener: SeqMarkRef): void {
+    if (this.at > (this.spans.ends.get(id)?.row ?? Infinity)) return;
     const stack = this.bars.get(id) ?? [];
     stack.push({ y, opener });
     this.bars.set(id, stack);
@@ -133,6 +132,13 @@ class RowWalk {
     const x = this.cx(id) + barEdge(depth + 1, -1);
     const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, atCross ? start : start + 8) - start };
     this.out.activations.push({ participant: id, depth, box, opener: bar.opener, ...(closer ? { closer } : {}) });
+  }
+
+  destroy(id: string, y: number): void {
+    const line = this.lifeline.get(id);
+    if (line !== undefined) line.y1 = y;
+    const stack = this.bars.get(id);
+    while (stack !== undefined && stack.length > 0) this.close(id, y, undefined, true);
   }
 
   steps(list: readonly SeqStep[], parent: StepPlace['parent']): void {
@@ -183,13 +189,10 @@ class RowWalk {
     this.touch(this.headRect(s.from));
     this.touch(this.headRect(s.to));
     if (self) this.touch({ x: x1, y: lineY, width: SEQ.loopWidth, height: 0 });
-    if (s.deactivate !== undefined) this.close(s[s.deactivate], self ? place.loopY! : lineY, { message: s.id, flag: 'deactivate' });
-    // A destruction ends its lifeline at the next message to it; one the participant sends leaves it alive.
-    if (this.destroying.delete(s.to)) {
-      const line = this.lifeline.get(s.to);
-      if (line !== undefined) line.y1 = self ? place.loopY! : lineY;
-    }
     const endY = place.loopY ?? lineY;
+    const destroys = this.spans.ends.get(s.to)?.row === this.at;
+    if (s.deactivate !== undefined) this.close(s[s.deactivate], endY, { message: s.id, flag: 'deactivate' }, destroys && s[s.deactivate] === s.to);
+    if (destroys) this.destroy(s.to, endY);
     this.y = Math.max(endY, lineY + badge / 2);
     this.last = { y: endY, ends: [s.from, s.to] };
   }
@@ -224,7 +227,7 @@ class RowWalk {
     if (s.kind === 'activate') this.open(s.participant, y, { place: at });
     else if (s.kind === 'deactivate') this.close(s.participant, y, { place: at });
     else if (s.kind === 'destroy') {
-      this.destroying.set(s.participant, y);
+      if (this.spans.ends.get(s.participant)?.row === this.at) this.destroy(s.participant, y);
       const line = this.lifeline.get(s.participant);
       if (line !== undefined) (line.destroyedBy ??= []).push(at);
     } else if (this.created.has(s.participant) && this.out.heads.every((h) => h.id !== s.participant)) {
@@ -287,14 +290,8 @@ export function walkRows(data: SequenceData, m: SeqMeasure, spans: StepSpans, co
   const walk = new RowWalk(data, m, spans, cols, top);
   walk.steps(data.steps, null);
   const bottom = walk.y + SEQ.rowGap;
-  for (const [id, fallback] of walk.destroying) {
-    const line = walk.lifeline.get(id);
-    if (line !== undefined) line.y1 = fallback;
-  }
-  // A bar still open where its lifeline was destroyed ends at the cross; the rest run to the foot.
   for (const [id, stack] of walk.bars) {
-    const cross = walk.lifeline.get(id)?.y1 ?? null;
-    while (stack.length > 0) walk.close(id, cross ?? bottom + SEQ.footer, undefined, cross !== null);
+    while (stack.length > 0) walk.close(id, bottom + SEQ.footer);
   }
   // Bars close inner first; drawn in that order an outer bar would cover the one nested in it. Outer ones go first.
   walk.out.activations.sort((p, q) => p.depth - q.depth);

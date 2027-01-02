@@ -241,6 +241,43 @@ it('ends a bar opened by the destroying message at the cross, however short', ()
   expect(bar.box.y + bar.box.height).toBeCloseTo(line.y1);
 });
 
+it('ends activations once, even when saved steps deactivate or destroy again', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      { kind: 'activate', participant: 'b' },
+      { kind: 'destroy', participant: 'b' },
+      { ...msg('m1', 'a', 'b'), activate: 'to', deactivate: 'to' },
+      { kind: 'deactivate', participant: 'b' },
+      { kind: 'destroy', participant: 'b' },
+      msg('m2', 'a', 'b'),
+    ],
+  });
+  const first = l.messages[0]!;
+  const line = l.lifelines.find((entry) => entry.id === 'b')!;
+  expect(line.y1).toBe(first.y);
+  expect(line.destroyedBy).toHaveLength(2);
+  expect(l.activations).toHaveLength(2);
+  for (const bar of l.activations) expect(bar.box.y + bar.box.height).toBe(first.y);
+});
+
+it('closes a lifeline at a destroy with no incoming message', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      { kind: 'activate', participant: 'b' },
+      { kind: 'destroy', participant: 'b' },
+      msg('m1', 'a', 'a'),
+      { kind: 'deactivate', participant: 'b' },
+      { kind: 'activate', participant: 'b' },
+    ],
+  });
+  const line = l.lifelines.find((entry) => entry.id === 'b')!;
+  expect(l.activations).toHaveLength(1);
+  const bar = l.activations[0]!;
+  expect(bar.box.y + bar.box.height).toBe(line.y1);
+});
+
 it('keeps a head at the top when its creation comes below a message to it', () => {
   const l = sequenceLayout({
     participants: [{ id: 'a' }, { id: 'b' }],

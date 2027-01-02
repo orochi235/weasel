@@ -3,7 +3,7 @@
  * the next. A no-op returns the data it was given, so a caller can tell
  * nothing changed by identity.
  */
-import { effectiveCreates, idleDeactivates } from './columns';
+import { effectiveCreates, idleMarks } from './columns';
 import type { SeqFragment, SeqStep, SeqTextTarget, SequenceData, StepPlace } from './types';
 
 /** Whether two places are in the same list. */
@@ -110,7 +110,7 @@ type MarkEffects = Map<SeqStep, boolean[]>;
 
 function markEffects(data: SequenceData, kind: MarkKind): Map<string, MarkEffects> {
   const creates = kind === 'create' ? effectiveCreates(data) : undefined;
-  const idle = kind === 'deactivate' ? idleDeactivates(data) : undefined;
+  const idle = kind === 'deactivate' ? idleMarks(data) : undefined;
   const lists = new Map<string, MarkEffects>();
   let at = -1;
   const visit = (steps: readonly SeqStep[], key: string) => {
