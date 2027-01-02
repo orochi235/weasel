@@ -62,12 +62,9 @@ export function sequenceRootOf(node: { data: unknown }): SequenceRootTrait | nul
   return trait !== null && 'sequence' in trait && 'geometry' in trait ? (trait as unknown as SequenceRootTrait) : null;
 }
 
-/**
- * The part trait a node drawn for a sequence carries, or `null`. Its `root` is the node's own parent where it has one:
- * a copied sequence's parts still name the root they were copied from.
- */
+/** The stored trait of a node drawn for a sequence. Its root ID records where the part was generated. */
 export function sequencePartOf(node: { data: unknown; parent?: string | null }): SeqPartTrait | null {
   const seq = traitOf(node)?.seq as SeqPartTrait | null | undefined;
   if (seq === null || typeof seq !== 'object' || typeof seq.root !== 'string') return null;
-  return typeof node.parent === 'string' && node.parent !== seq.root ? { ...seq, root: node.parent } : seq;
+  return seq;
 }

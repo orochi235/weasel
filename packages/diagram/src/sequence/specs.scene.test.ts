@@ -6,6 +6,7 @@ import { DIAGRAM_THEMES } from '../theme/themes';
 import { dataKeyReader } from '../trait';
 import { commitSequence, foldSequenceText } from './commit';
 import { moveStep } from './edit';
+import { sequenceDeletes } from './select';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf } from './trait';
@@ -138,6 +139,13 @@ describe('editing a sequence in a scene', () => {
     scene.undo();
     expect(sequenceRootOf(scene.get('seq' as never)!)?.sequence).toEqual(data);
     expect((scene.get('seq/msg:m5' as never)!.pose as RectPose).y).toBeGreaterThan((scene.get('seq/msg:m1' as never)!.pose as RectPose).y);
+  });
+
+  it('treats a separately pasted part as standalone', () => {
+    const scene = sceneOf();
+    const original = scene.get('seq/msg:m1' as never)!;
+    const copy = scene.add({ kind: 'mark', layer: 'main', pose: original.pose, data: original.data } as never);
+    expect(sequenceDeletes(scene, [copy])).toEqual({ edits: [], rest: [copy] });
   });
 
   it('retains an editable message label after clearing it', () => {

@@ -3,10 +3,35 @@
  * part's node under its root (`seq/msg:m1`); a copied sequence's nodes hold
  * ids the scene minted, so they are told apart by what their traits say.
  */
-import type { AnyScene } from '@weasel-js/core';
+import type { AnyScene, NodeId } from '@weasel-js/core';
 import { escapeSeqId } from './partId';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf, type SeqPartTrait } from './trait';
+
+type PartNode = NonNullable<ReturnType<AnyScene['get']>>;
+
+/** The part trait with its current owner, or null for a detached or unrelated node. */
+export function ownedSequencePart(scene: AnyScene, node: PartNode): SeqPartTrait | null {
+  const part = sequencePartOf(node);
+  if (part === null) return null;
+  for (let id = node.parent; id != null;) {
+    const parent = scene.get(id);
+    if (parent === undefined) return null;
+    if (sequenceRootOf(parent) !== null) return part.root === id ? part : { ...part, root: id };
+    id = parent.parent;
+  }
+  return null;
+}
+
+/** The parts under a root, including grouped parts and excluding nested sequences. */
+export function* sequencePartIds(scene: AnyScene, root: string): Iterable<NodeId> {
+  for (const id of scene.childrenOf(root as NodeId)) {
+    const node = scene.get(id)!;
+    if (sequenceRootOf(node) !== null) continue;
+    if (sequencePartOf(node) !== null) yield id;
+    if (scene.childrenOf(id).length > 0) yield* sequencePartIds(scene, id);
+  }
+}
 
 /** What a part draws, as a key two parts share only where one step draws both (a lost message's line and its cross). */
 const drawnBy = (node: { data: unknown }): string => {
@@ -36,7 +61,7 @@ function namedNow(key: string, part: SeqPartTrait): boolean {
 export function partNodesOf(scene: AnyScene, id: string): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
   const copied: string[] = [];
-  for (const child of scene.childrenOf(id as never) as readonly string[]) {
+  for (const child of sequencePartIds(scene, id)) {
     const part = sequencePartOf(scene.get(child as never)!);
     if (part === null) continue;
     const key = child.startsWith(`${id}/`) ? child.slice(id.length + 1) : null;

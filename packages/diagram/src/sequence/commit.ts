@@ -11,7 +11,8 @@ import { sequenceLocked } from './layer';
 import { sequenceLayout, type SequenceLayout } from './layout';
 import { rebuildParts } from './rebuild';
 import { sequenceSpecs } from './specs';
-import { sequencePartOf, sequenceRootOf } from './trait';
+import { sequenceRootOf } from './trait';
+import { ownedSequencePart } from './parts';
 import type { SequenceData } from './types';
 
 /** How a scene's sequences are drawn when an edit builds their parts again. */
@@ -120,7 +121,7 @@ export interface SequenceEdit {
 export function foldSequenceText(scene: AnyScene, textId: string, wrote: boolean, commit: (edit: SequenceEdit) => void): void {
   if (!wrote) return;
   const node = scene.get(textId as never);
-  const part = node === undefined ? null : sequencePartOf(node);
+  const part = node === undefined ? null : ownedSequencePart(scene, node);
   const root = part === null ? undefined : scene.get(part.root as never);
   const held = root === undefined ? null : sequenceRootOf(root);
   if (part === null || held === null || part.target === undefined) return;

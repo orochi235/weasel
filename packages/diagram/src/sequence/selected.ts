@@ -4,7 +4,8 @@
  * host's panel reads to offer the edits that apply to a selection.
  */
 import type { AnyScene } from '@weasel-js/core';
-import { sequencePartOf, sequenceRootOf } from './trait';
+import { sequenceRootOf } from './trait';
+import { ownedSequencePart } from './parts';
 import type { SequenceData } from './types';
 
 /** A selection read as one sequence's parts. Each list is in selection order, without repeats. */
@@ -42,7 +43,7 @@ export function sequenceSelectionsOf(scene: AnyScene, ids: readonly string[]): S
   for (const id of ids) {
     const node = scene.get(id as never);
     if (node === undefined) continue;
-    const part = sequencePartOf(node);
+    const part = ownedSequencePart(scene, node);
     if (part === null) {
       if (sequenceRootOf(node) !== null) selectionIn(id);
       continue;
