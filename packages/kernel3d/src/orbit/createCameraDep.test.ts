@@ -154,3 +154,17 @@ describe('createCameraDep', () => {
     expect(dep.home!()).toBe(next);
   });
 });
+
+it.each([false, true])('keeps the latest write when a camera value recurs (copy: %s)', (copy) => {
+  const a = createCamera({ yaw: 1 });
+  const b = createCamera({ yaw: 2 });
+  const last = { ...a };
+  let shown = a;
+  const dep = createCameraDep({ viewport: () => ({ camera: shown, width: 10, height: 10 }) }, { set: () => {} });
+  dep.set(b);
+  dep.set(last);
+  shown = copy ? { ...b } : b;
+  expect(dep.get()).toBe(last);
+  shown = copy ? { ...last } : last;
+  expect(dep.get()).toBe(last);
+});

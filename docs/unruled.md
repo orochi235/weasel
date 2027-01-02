@@ -13103,3 +13103,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): a touch press on a UnitField stepper acts on release over the button, or
   begins stepping after the repeat delay. A pan that cancels the press before the delay leaves the value alone
   (ui.components.NumberField.components D40).
+- 2027-01-01 (the ruling's direction): a camera shown by a lagging viewport acknowledges its unique pending
+  object when there is one, otherwise the oldest pending value it equals (kernel3d.orbit D4).
