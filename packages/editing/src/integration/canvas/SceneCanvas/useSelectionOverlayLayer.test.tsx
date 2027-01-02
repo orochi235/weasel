@@ -20,7 +20,7 @@ describe('useSelectionOverlayLayer', () => {
   });
 
   it('builds nothing for a slot switched off', () => {
-    expect(build(null)).toEqual({ layer: null, rotationBadge: null });
+    expect(build(null)).toEqual({ layer: null, rotationBadge: null, policy: { handles: false } });
   });
 
   it('paints a pre-built layer in place of its own, with no rotate badge', () => {
