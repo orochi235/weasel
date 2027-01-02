@@ -72,6 +72,8 @@ export function swallowNextClick(target: EventTarget, opts: SwallowClickOptions 
   const timer = setTimeout(lift, RELEASE_CLICK_MS);
   view.addEventListener('pointerdown', lift, { capture: true });
   view.addEventListener('keydown', lift, { capture: true });
+  // The guard records releases per pointer, including those whose press it never heard.
+  // eslint-disable-next-line no-restricted-syntax
   view.addEventListener('pointerup', onUp, { capture: true });
 }
 
