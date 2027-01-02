@@ -1073,8 +1073,9 @@ with its rung. The same `LodState`, on `World3d.lod`, is what its ray picks, mar
 **Fading.** A change of rung is made in one frame unless something says how long it takes: `Ladder.fadeMs` for one kind
 of node, dropped under `prefers-reduced-motion`, or `lod.fadeMs` for everything a view draws, kept under it. The new
 drawing fades in over the old, which then fades out from under it, so an opaque node never shows what is behind it on the
-way; a translucent one is denser at the middle. Both are drawn meanwhile, subtree included. What is hit is the new one
-from the first frame, and what is on its way to nothing is not hit. The view keeps asking for frames while its record is
+way. A translucent node's own paint is denser at the middle. Children drawn by both rungs paint once at full strength,
+above both rungs' own paint and below their over-children paint. A child drawn by only one rung fades with that rung.
+What is hit is the new drawing from the first frame, and what is on its way to nothing is not hit. The view keeps asking for frames while its record is
 `fading()`, and a zoom back turns the fade round where it stands. A tile and an export show the settled rung.
 
 A `<CanvasView>` draws the same layers through its own camera, so it has a record of its own inside the canvas's

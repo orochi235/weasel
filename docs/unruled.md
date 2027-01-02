@@ -13251,3 +13251,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2737): a tiled layer draws live if an ancestor on another zoom plane
   can change which descendants it draws by choosing a rung. A plane that only pans differently leaves rung sizes
   alone. Custom tile plane callbacks follow the same eligibility rule.
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): children shared by both rungs of a fade draw once at full
+  strength, above both self paints and below both over-children paints. The incoming rung sets their picking IDs.
+  A node's own retiring and incoming paint still blends by layering the two drawings.

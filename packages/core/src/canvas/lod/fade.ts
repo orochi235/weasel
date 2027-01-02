@@ -56,24 +56,3 @@ export function startAlpha(buckets: ReadonlyMap<string, DrawCommand[]>, alpha: n
     }
   };
 }
-
-/** Queue the two drawings of a fade, with the child walk inside each share. */
-export function queueFading(
-  pending: { push(step: () => void): number }, buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick,
-  { from, t, oldOnTop }: NonNullable<LodPick['fade']>, pickId: number | undefined,
-  visit: (pickId: number | null | undefined, at: LodPick, outgoing: boolean) => void,
-): void {
-  const gone = to.rung === 'none';
-  const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
-  const enqueue = (alpha: number, id: number | null | undefined, at: LodPick, outgoing: boolean) => {
-    if (alpha <= 0) return;
-    pending.push(() => {
-      if (alpha < 1) pending.push(startAlpha(buckets, alpha));
-      visit(id, at, outgoing);
-    });
-  };
-  const previous = () => enqueue(old, gone || oldOnTop ? null : pickId ?? null, from, true);
-  const current = () => enqueue(fresh, undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }, false);
-  if (oldOnTop) { previous(); current(); }
-  else { current(); previous(); }
-}
