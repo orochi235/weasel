@@ -199,7 +199,7 @@ it.each([LINE, { ...pathFromD('M0 0 Q50 30 100 0'), origin: { x: 10, y: 20 } }] 
 
 it.each([
   { kind: 'rect', x: 0, y: 0, width: 100, height: 100 } as const,
-  ellipsePath(0, 0, 50, 30),
+  ellipsePath({ x: 0, y: 0, width: 50, height: 30 }),
   pathFromD('M0 0 L100 0 L100 100 Z'),
 ])('omits start and end marker envelopes from closed contours', (path) => {
   const stroke = { paint: PAINT, width: 2 };
