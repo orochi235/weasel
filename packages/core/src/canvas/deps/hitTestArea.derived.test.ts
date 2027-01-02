@@ -1,4 +1,4 @@
-import { INHERIT } from '@weasel-js/paint';
+import { INHERIT, solid } from '@weasel-js/paint';
 import { pathFromParts } from 'core/scene/derived/derivedParts';
 /**
  * A derived node's pose is a placeholder; marquee and lasso test the path it
@@ -148,5 +148,32 @@ it.each(['plain', 'parts'])('uses the view axes for pixel strokes in marquee and
   expect(hitTestRect(scene, { x: 19, y: -3.5, width: 2, height: 0.5 }, opts)).toContain(id);
   expect(hitTestLassoPolygon(scene, [
     { x: 19, y: -3.5 }, { x: 21, y: -3.5 }, { x: 20, y: -3 },
+  ], 'intersect', opts)).toContain(id);
+});
+
+it.each(['plain', 'marker', 'parts'])('tests pixel ink in a sheared copy (%s)', (kind) => {
+  const scene = createScene<unknown, string, unknown>({ systemLayers: [{ id: 'default' }] });
+  const parent = scene.add({
+    kind: 'group', layer: 'default', pose: box(0, 0), data: {},
+    copiesFromPose: () => [[1, 0, 2, 1, 100, 0]],
+  });
+  const stroke = { paint: { color: '#026' }, width: { px: 8 } };
+  const rect = { kind: 'rect' as const, x: 0, y: 0, width: 40, height: 20 };
+  const path = linePath({ x: 0, y: 0 }, { x: 40, y: 0 });
+  const marker = { key: 'test-area-arrow', drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: solid('#026') } };
+  const dep = scene.add({ kind: 'mark', layer: 'default', pose: box(-100, -100), data: {} });
+  const id = scene.add({
+    kind: 'mark', layer: 'default', parent,
+    pose: kind === 'marker' ? { ...rect, height: 0 } : rect,
+    data: kind === 'marker' ? { path, fill: null, stroke: { ...stroke, paint: null, markerEnd: marker } }
+      : { fill: null, stroke },
+    ...(kind === 'parts' ? { dependsOn: [dep], derivePath: () => pathFromParts([{ path: rect, stroke, fill: null }]) } : {}),
+  });
+  const opts = { camera: { x: 0, y: 0, scale: { x: 4, y: 1 } } };
+  const at = kind === 'marker' ? { x: 135, y: 7 } : { x: 113.5, y: -3.25 };
+  const { x, y } = at;
+  expect(hitTestRect(scene, { x: x - 0.1, y: y - 0.1, width: 0.2, height: 0.2 }, opts)).toContain(id);
+  expect(hitTestLassoPolygon(scene, [
+    { x: x - 0.1, y: y - 0.1 }, { x: x + 0.1, y: y - 0.1 }, { x, y: y + 0.1 },
   ], 'intersect', opts)).toContain(id);
 });
