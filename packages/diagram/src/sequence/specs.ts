@@ -244,6 +244,14 @@ const crossGrip = (x: number, y: number): Rect => {
   return { x: x - c / 2, y: y - c / 2, width: c, height: c };
 };
 
+function assertUniqueIds(entities: Iterable<{ id: string }>, kind: 'participants' | 'boxes'): void {
+  const ids = new Set<string>();
+  for (const { id } of entities) {
+    if (ids.has(id)) throw new Error(`sequenceSpecs: two ${kind} share the id "${id}"`);
+    ids.add(id);
+  }
+}
+
 /**
  * The root and parts of a sequence diagram: its root at `at`, sized to the
  * layout, holding `data`; boxes, fragments, lifelines, activations, messages,
@@ -254,6 +262,8 @@ const crossGrip = (x: number, y: number): Rect => {
  * participants or two boxes do.
  */
 export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData, opts: SequenceSpecsOptions<TLayer>): DiagramSpec<TLayer>[] {
+  assertUniqueIds(data.participants, 'participants');
+  if (data.boxes !== undefined) assertUniqueIds(data.boxes, 'boxes');
   data = normalizeBoxMembership(data);
   const stepIds = new Set<string>();
   for (const s of flatSteps(data.steps)) {

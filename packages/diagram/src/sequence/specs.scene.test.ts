@@ -9,7 +9,7 @@ import { moveStep } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf } from './trait';
-import type { SeqStep } from './types';
+import type { SeqStep, SequenceData } from './types';
 
 const sceneOf = () => createScene<unknown, 'main', RectPose>({
   systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } }) as never, registry: withDiagramRegistry(),
@@ -20,9 +20,16 @@ type Painted = { stroke?: { paint: { color: string } }; text?: string };
 describe('sequenceSpecs', () => {
   const specs = sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } });
 
-  it('refuses data two of whose participants share an id', () => {
-    const clash = { participants: [{ id: 'A' }, { id: 'A' }], steps: [] };
-    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('"seq/life:A"');
+  it.each<SequenceData>([
+    { participants: [{ id: 'A' }, { id: 'A' }], steps: [] },
+    { participants: [{ id: 'A' }, { id: 'A' }], steps: [{ kind: 'create', participant: 'A' }] },
+  ])('refuses duplicate participant IDs before drawing parts', (clash) => {
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two participants share the id "A"');
+  });
+
+  it('refuses duplicate box IDs even when one box draws nothing', () => {
+    const clash = { participants: [{ id: 'A' }], steps: [], boxes: [{ id: 'box', members: [] }, { id: 'box', members: ['A'] }] };
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two boxes share the id "box"');
   });
 
   it('draws every part of ids that spell another part\'s, or an escaped one', () => {
