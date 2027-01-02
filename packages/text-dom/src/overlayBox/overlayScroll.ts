@@ -41,6 +41,8 @@ export interface OverlayScroll {
    *  it since the edit opened. Run on every selection change, and after an
    *  edit re-places the overlay. */
   reveal(): void;
+  /** Reveal a caret the host explicitly placed, even before the user touches the text. */
+  revealExplicit(): void;
   /** Focus the overlay, where focusing would scroll its box to the start. */
   focus(): void;
   /** The scroll to carry to another container's controller. */
@@ -119,6 +121,10 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       if (box.scrollTop !== seen.y) offset.y = box.scrollTop - base.y;
       if (box.scrollLeft !== seen.x) offset.x = box.scrollLeft - base.x;
       look();
+    },
+    revealExplicit() {
+      armed = true;
+      api.reveal();
     },
     state: () => ({ offset, armed }),
     seed(carried) {

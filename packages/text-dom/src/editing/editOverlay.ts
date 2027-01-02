@@ -114,7 +114,7 @@ export function openEditOverlay(
     overlay, boxes, draft, place,
     moveCaret(to) {
       moveCaret(overlay, to, boxes.scroller.focus);
-      boxes.scroller.reveal();
+      boxes.scroller.revealExplicit();
     },
     remove() {
       held = false;
