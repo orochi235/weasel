@@ -206,11 +206,12 @@ describe('containers in a scene', () => {
   });
 
   it.each([
-    ['container', 0], ['container', Math.PI / 2], ['pool', 0], ['pool', Math.PI / 2],
+    ['container', 0], ['container', Math.PI / 2], ['pool-rows', 0], ['pool-rows', Math.PI / 2],
   ] as const)('keeps the %s header title fixed and editable at rotation %s', (stencilId, rotation) => {
     const scene = makeScene();
-    const root = build(scene, stencilId, { x: 0, y: 0, width: 480, height: 240, rotation });
-    const region = (stencilId === 'pool' ? lanesOf(scene as never, root)[0]! : root) as NodeId;
+    const root = build(scene, stencilId, { x: 0, y: 0, width: 480, height: 240 }) as NodeId;
+    if (rotation !== 0) scene.setPose(root, { ...scene.get(root)!.pose, rotation });
+    const region = (stencilId === 'pool-rows' ? lanesOf(scene as never, root)[0]! : root) as NodeId;
     const title = titleIdOf(region) as NodeId;
     const frame = scenePoseFrame(scene as never);
     const before = frame.world(title) as RectPose;
