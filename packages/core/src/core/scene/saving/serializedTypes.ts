@@ -48,7 +48,7 @@ export interface SerializedNode<TData, TLayer extends string, TPose> {
   /** Mirrors `SceneNode.pickable`. Omitted when the node is pickable. */
   pickable?: boolean;
   /** Mirrors `SceneNode.scrollWithParent`. Omitted when the node scrolls. */
-  scrollWithParent?: false;
+  scrollWithParent?: boolean;
   /** Mirrors `SceneNode.hidden`. Omitted when the node is shown. */
   hidden?: boolean;
   /** Mirrors `SceneNode.locked`. Omitted when the node is unlocked. */

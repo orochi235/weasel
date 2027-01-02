@@ -48,7 +48,7 @@ export interface PosedNode<TPose> {
   dependsOn?: readonly NodeId[] | 'children';
   /** Read under a composing strategy, to find the frame its pose is in. */
   parent?: NodeId | null;
-  scrollWithParent?: false;
+  scrollWithParent?: boolean;
   derivePose?: DerivePoseFn<TPose>;
   /** Read only when something asks a dependency for its `path`. */
   derivePath?: DerivePathFn<TPose>;

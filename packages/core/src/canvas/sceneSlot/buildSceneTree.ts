@@ -249,7 +249,7 @@ function prepareLayers(
  * null no layer is a plane, and every node draws at its world pose.
  */
 export function buildSceneTree<
-  TNode extends { id: string; layer: string; hidden?: boolean; consumesChildren?: boolean; scrollWithParent?: false },
+  TNode extends { id: string; layer: string; hidden?: boolean; consumesChildren?: boolean; scrollWithParent?: boolean },
   TPose,
 >(
   adapter: HierarchicalAdapter<TNode, TPose>,

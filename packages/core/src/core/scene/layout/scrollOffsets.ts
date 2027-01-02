@@ -112,7 +112,7 @@ function memoScroll<TPose>(composition: Scrolling<TPose>, frame: TPose, offset: 
 export interface ScrollSource<TPose> {
   readonly overrides?: unknown;
   readonly scroll?: ScrollOffsets;
-  get?(id: NodeId): { scrollWithParent?: false } | undefined;
+  get?(id: NodeId): { scrollWithParent?: boolean } | undefined;
   readonly composition?: PoseComposition<TPose>;
 }
 
@@ -139,7 +139,7 @@ export function scrolledFrames<TPose>(
 }
 
 /** Read an unscrolled adapter through the view, applying scroll offsets to its child frames. */
-export function viewPoseAdapter<TPose>(scene: ScrollSource<TPose>, adapter: PoseAdapter<TPose>, childOf?: (id: string) => { scrollWithParent?: false } | undefined): PoseAdapter<TPose> {
+export function viewPoseAdapter<TPose>(scene: ScrollSource<TPose>, adapter: PoseAdapter<TPose>, childOf?: (id: string) => { scrollWithParent?: boolean } | undefined): PoseAdapter<TPose> {
   const childFrame = scrolledFrames(scene, childOf);
   if (childFrame === undefined) return adapter;
   // A spread alone drops the methods a class instance holds on its prototype, so the adapter's own are bound in.

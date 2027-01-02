@@ -39,7 +39,7 @@ export interface NodeBase<TData, TLayer extends string, TPose> {
    *  still select it by id. */
   readonly pickable?: boolean;
   /** Set to `false` to stay in the parent's frame when its content scrolls. */
-  readonly scrollWithParent?: false;
+  readonly scrollWithParent?: boolean;
   /** Not drawn, with its whole subtree: picking, area selection, select-all,
    *  snapping and the selection pass over it, and an SVG export writes it with
    *  `display="none"`. Absent means shown; `Scene.isHidden` folds in its

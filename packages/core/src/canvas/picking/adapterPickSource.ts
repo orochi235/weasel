@@ -18,7 +18,7 @@ export interface PickAdapter<TPose> extends ComposingAdapter<TPose> {
 }
 
 /** The flags the gates read, off the adapter's own node so its accessors run on it. */
-interface GateFlags { scrollWithParent?: false; hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
+interface GateFlags { scrollWithParent?: boolean; hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
 
 /** Each adapter's candidates, one per node object and ID, so a node's memoized shape outlives a walk. */
 const candidatesOf = createPart((_adapter: object) => new WeakMap<object, Map<string, PickCandidate<unknown>>>());

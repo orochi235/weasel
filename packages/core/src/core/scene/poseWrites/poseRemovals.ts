@@ -17,7 +17,7 @@ export interface RemovalView<TPose, TNode> {
 
 interface Parented { id: NodeId; parent: NodeId | null }
 
-const fixedToParent = (node: unknown): boolean => (node as { scrollWithParent?: false }).scrollWithParent === false;
+const fixedToParent = (node: unknown): boolean => (node as { scrollWithParent?: boolean }).scrollWithParent === false;
 
 export interface RemovalLog<TPose, TNode> {
   /** Read what removing `roots` and their descendants among `nodes` takes off

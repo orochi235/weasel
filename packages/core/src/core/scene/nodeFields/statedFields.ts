@@ -6,7 +6,7 @@ import type { NodeLod } from '../nodeState/nodeLod';
 /** The plain optional fields a node or an `AddNodeSpec` may state. */
 export interface StatedNodeFields {
   pickable?: boolean;
-  scrollWithParent?: false;
+  scrollWithParent?: boolean;
   hidden?: boolean;
   locked?: boolean;
   units?: UnitScope;
