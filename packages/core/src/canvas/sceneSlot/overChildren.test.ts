@@ -107,3 +107,8 @@ it('keeps empty public split results independent', () => {
   splitOverChildren([]).over.push(mark('badge'));
   expect(splitOverChildren([]).over).toEqual([]);
 });
+it('splits a marker with a generated command list', () => {
+  const command = mark('segment');
+  const commands = Array<DrawCommand>(200_000).fill(command);
+  expect(splitOverChildren([overChildren(commands)]).over).toHaveLength(commands.length);
+});

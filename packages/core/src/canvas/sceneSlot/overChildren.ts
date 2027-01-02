@@ -57,8 +57,9 @@ export function splitMarkedChildren(cmds: DrawCommand[]): { under: DrawCommand[]
   const under: DrawCommand[] = [];
   const over: DrawCommand[] = [];
   for (const cmd of cmds) {
-    if (isOverChildren(cmd)) over.push(...(cmd as GroupDrawCommand).children);
-    else under.push(cmd);
+    if (isOverChildren(cmd)) {
+      for (const child of (cmd as GroupDrawCommand).children) over.push(child);
+    } else under.push(cmd);
   }
   return { under, over };
 }
