@@ -1,4 +1,4 @@
-import { RIGID_POSE_COMPOSITION, createScene, worldPoses, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
+import { ActionDisabledReason, RIGID_POSE_COMPOSITION, createScene, worldPoses, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
@@ -435,8 +435,13 @@ describe('picking and deleting parts', () => {
     const scene = sceneOf();
     scene.setLocked('seq/msg:m5' as never, true);
     const commit = vi.fn();
-    run(createSequenceDeleteAction({ commit }), { scene, operands: { ...selectionOf(['seq/head:a']), adapterMethods: {} } }, {});
+    const held = ['seq/head:a'];
+    const deps = { scene, operands: { ...selectionOf(held), adapterMethods: {} } };
+    const action = createSequenceDeleteAction({ commit });
+    expect(action.enabled?.(deps as never)).toBe(ActionDisabledReason.Locked);
+    run(action, deps, {});
     expect(commit).not.toHaveBeenCalled();
+    expect(held).toEqual(['seq/head:a']);
   });
 
   it('empties the operands Delete read when a host commits the edit and others only removes', () => {

@@ -5,11 +5,11 @@
  * from their root's data, one edit per root, and the rest of the selection as
  * core's delete would.
  */
-import { commitOps, defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
+import { ActionDisabledReason, commitOps, defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
 import { removeBox, removeParticipant } from './author';
 import { removeMarks, removeStep } from './authorSteps';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
-import { sequenceScratchOf, type SequenceScratch } from './layer';
+import { sequenceLocked, sequenceScratchOf, type SequenceScratch } from './layer';
 import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf } from './trait';
@@ -108,6 +108,22 @@ export function createSequenceDeleteAction(opts: SequenceDeleteOptions = {}): Ac
   const commit = sequenceCommitOf(opts);
   const others = opts.others ?? commitDeleteToScene;
   return createDeleteAction({
+    canCommit: (ids, deps) => {
+      const scene = deps.scene as AnyScene;
+      const checked = new Set<string>();
+      for (const id of ids) {
+        const node = scene.get(id);
+        if (node === undefined) continue;
+        const part = sequencePartOf(node);
+        if (part === null || checked.has(part.root)) continue;
+        checked.add(part.root);
+        const root = scene.get(part.root as never);
+        if (root !== undefined && sequenceRootOf(root) !== null && sequenceLocked(scene, part.root)) {
+          return ActionDisabledReason.Locked;
+        }
+      }
+      return true;
+    },
     commit: (ids, deps) => {
       const scene = deps.scene as AnyScene | undefined;
       if (scene === undefined) return;

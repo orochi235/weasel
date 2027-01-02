@@ -6,7 +6,7 @@ import { claimable, INGEST_REQUIRES, ingestFromEvent } from '../edit/ingest';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { icon } from '../../icons.gen';
 import type {} from '@weasel-js/core';
-import { commitDeleteToScene, deleteEnabled, type DeleteActionOptions } from '../delete/delete';
+import { commitDeleteToScene, deleteCommitEnabled, type DeleteActionOptions } from '../delete/delete';
 import { CLIPBOARD_GROUP } from '../../actionGroups';
 
 /** `gate`, behind a check that a clipboard is wired: without one, Copy and Cut have nowhere to put the copy. */
@@ -63,14 +63,14 @@ export function createClipboardCutAction(opts: DeleteActionOptions = {}): Action
       run: (deps) => {
         if (!deps.clipboard || !deps.operands || !deps.scene) return;
         const ids = deps.operands.get() as readonly NodeId[];
-        if (ids.length === 0 || deleteEnabled(deps) !== true) return;
+        if (ids.length === 0 || deleteCommitEnabled(deps, opts) !== true) return;
         // Page structure stays, so it is not copied; the commit gets the operands Delete's would.
         // Snapshot before removal — `snapshotSelection` reads live nodes.
         if (!deps.clipboard.copy(withoutPageStructure(deps.scene, ids))) return;
         commit(ids, deps);
       },
     },
-    enabled: withClipboard(deleteEnabled),
+    enabled: withClipboard((deps) => deleteCommitEnabled(deps, opts)),
   };
 }
 

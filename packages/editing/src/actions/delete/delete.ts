@@ -104,8 +104,13 @@ export function deleteEnabled(deps?: ActionDeps): true | ActionDisabledReason {
 
 /** Delete's own `enabled`: {@link deleteEnabled}, standing aside while the key addresses the anchors of an open
  *  path, even where their delete is refused. Cut does not share this gate. */
-function keyDeleteEnabled(deps?: ActionDeps): true | ActionDisabledReason {
-  return unlessAnchorsAddressed(deps, () => deleteEnabled(deps));
+function keyDeleteEnabled(deps: ActionDeps | undefined, opts: DeleteActionOptions): true | ActionDisabledReason {
+  return unlessAnchorsAddressed(deps, () => deleteCommitEnabled(deps, opts));
+}
+
+export function deleteCommitEnabled(deps: ActionDeps | undefined, opts: DeleteActionOptions): true | ActionDisabledReason {
+  const enabled = deleteEnabled(deps);
+  return enabled === true ? opts.canCommit?.(deps!.operands!.get(), deps!) ?? true : enabled;
 }
 
 /** Options for {@link createDeleteAction}. */
@@ -113,6 +118,8 @@ export interface DeleteActionOptions {
   /** Runs in place of the default, {@link commitDeleteToScene}. Give `createClipboardCutAction` the same one, so
    *  Cut removes the way Delete does. */
   commit?: (ids: readonly NodeId[], deps: ActionDeps) => void;
+  /** Whether the commit can remove the operands. Delete and Cut both enforce this gate. */
+  canCommit?: (ids: readonly NodeId[], deps: ActionDeps) => true | ActionDisabledReason;
 }
 
 /** The default commit: removes `ids`, their dependents, and the sources a
@@ -150,11 +157,11 @@ export function createDeleteAction(opts: DeleteActionOptions = {}): Action & { r
       run: (deps) => {
         if (!deps.operands || !deps.scene) return;
         const ids = deps.operands.get();
-        if (ids.length === 0 || keyDeleteEnabled(deps) !== true) return;
+        if (ids.length === 0 || keyDeleteEnabled(deps, opts) !== true) return;
         commit(ids, deps);
       },
     },
-    enabled: keyDeleteEnabled,
+    enabled: (deps) => keyDeleteEnabled(deps, opts),
   };
 }
 
