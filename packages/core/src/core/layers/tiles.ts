@@ -15,13 +15,13 @@ export interface TileDamage {
   reachPx?(box: TileBox): number;
 }
 
+export const SCENE_TILE_DAMAGE = Symbol('scene tile damage');
+
 /**
  * How a layer is kept as a tile pyramid: its pixels baked into square tiles at power-of-two
  * scales in its own world space, so a zoom draws tiles it holds and bakes only what is missing,
  * under a frame budget, a coarser tile standing in meanwhile. See `docs/concepts.md`, "Tiled layers".
  */
-export const SCENE_TILE_DAMAGE = Symbol('scene tile damage');
-
 export interface TileOptions {
   [SCENE_TILE_DAMAGE]?: TileDamage;
   /** A tile's side in texels. Default 512. */

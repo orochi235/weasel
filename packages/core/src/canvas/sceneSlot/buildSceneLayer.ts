@@ -24,7 +24,7 @@ import { sceneSlotWalk, slotTreeGeometry, type SceneSlotWalk } from './sceneSlot
 import { createLodWalk, type LadderNode, type LodOptions } from '../lod/lodWalk';
 import { paintAtRung } from '../lod/fade';
 import type { LodState } from '../lod/lodState';
-import { SCENE_TILE_DAMAGE, type TileDamage, TileOptions } from 'core/layers/tiles';
+import { SCENE_TILE_DAMAGE, type TileDamage, type TileOptions } from 'core/layers/tiles';
 import type { TileBox } from '@weasel-js/tiles';
 
 /** Scene slot config — describes how to draw one object with its effective pose. */
