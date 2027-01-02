@@ -78,6 +78,66 @@
    "at": "2026-12-05T20:57:45.258Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5137832999999999,
+   "minutes": 2.3855500000000003,
+   "at": "2026-12-27T21:03:40.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6237351,
+   "minutes": 3.009533333333333,
+   "at": "2026-12-27T21:06:53.063Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5125763999999999,
+   "minutes": 2.9282166666666667,
+   "at": "2026-12-27T21:09:55.931Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5793097,
+   "minutes": 3.2373000000000003,
+   "at": "2026-12-27T21:13:17.467Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5515914000000001,
+   "minutes": 3.0012333333333334,
+   "at": "2026-12-27T21:16:27.359Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -652,6 +712,365 @@
      6
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "Canceling a curve drag leaves an auto setting pinned",
+   "where": "packages/labkit/src/controls/CurveRow.tsx:48 (CurveRow)",
+   "severity": "medium",
+   "scenario": "In a panel with draft writes, drag a point on an auto curve and press Escape. The point returns to its starting position, but the setting remains pinned and stops following its resolver. The panel should restore the stored value and its auto state.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx"
+   ],
+   "size": "function",
+   "cause": "missing cancellation callback between the curve field and the panel draft writer",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Done pins a dialog edit even when the body explicitly chose Auto",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:116 (done)",
+   "severity": "medium",
+   "scenario": "Open an auto setting's custom dialog, change its draft value, and explicitly return the draft to Auto. Done writes the value through the panel's pinning writer. Since the opening was already auto, it skips the subsequent unpin, so the leaf stops following its resolver despite the body's final choice.",
+   "size": "function",
+   "cause": "comparing the requested auto state before the value write changes it",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A dialog can commit drafts after its enclosing scope becomes read-only",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:54 (DraftDialogRow)",
+   "severity": "medium",
+   "scenario": "Edit a compound setting in a dialog, then switch a surrounding `ReadOnly` scope on without closing the dialog. The body controls become read-only, but clicking Done publishes the draft. A body that kept an async setter can also update the draft while the scope is active. The draft should take no writes and Done should leave the setting alone.",
+   "size": "function",
+   "cause": "the draft gate checks local flags only",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Clearing an enum leaves its matrix popover open",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:71 (MatrixEditor)",
+   "severity": "low",
+   "scenario": "Put a prefs enum with `clearable: true` in a matrix and open its radio editor. Selecting an ordinary option commits and closes the popover. Selecting the Unset option commits through `onClear` and leaves it open, even though either choice completes the edit.",
+   "size": "function",
+   "cause": "only the regular option callback is wrapped to close",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Block fields suppress their validation errors",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:377 (FieldRow)",
+   "severity": "medium",
+   "scenario": "Use `f.string('').label('Note').block()` and pass `errors={{ note: 'A note is required' }}` to ControlPanel. The alert disappears as soon as the field uses block layout. The panel promises the error under the field, including when its control spans the row.",
+   "size": "function",
+   "cause": "the block branch puts row state around a bare control with no row to render the error",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A matrix boolean with a custom editor displays the encoded storage value",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:66 (summaryOf)",
+   "severity": "low",
+   "scenario": "Use the sibling-dependent boolean encoding from ControlMatrix.cells.test.tsx, with stored `on: 'x'` and sibling `want: 'x'`. Give the boolean its own editor without a summary. The matrix reads the value as on, but the button shows `x` instead of the decoded boolean state. Without the custom editor the same value draws as an on switch.",
+   "size": "line",
+   "cause": "the fallback summary ignores the decoded boolean field",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A compound row drops its disabled reason",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:304 (LeafRow)",
+   "severity": "low",
+   "scenario": "Supply an object preference with an enableIf and a disabledReason through f.prefs, then turn its condition off → the compound dialog trigger becomes natively disabled and loses the explanation, while an equally configured number or curve row remains focusable and explains why.",
+   "size": "line",
+   "cause": "disabledReason omitted from compound dialog props",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A matrix radio editor closes on the first arrow-key move",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:71 (MatrixEditor)",
+   "severity": "medium",
+   "scenario": "Open a matrix cell for a default-select enum such as round, miter, bevel with round selected and focus the selected radio. Press Right to navigate toward bevel → the radio group selects miter and the handler immediately closes the editor. The keyboard user should be able to navigate past miter without committing it and losing the option list.",
+   "size": "design",
+   "cause": "radio focus-driven changes are treated as completed choices",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Disabled matrices still activate column header callbacks",
+   "where": "packages/labkit/src/controls/MatrixHeads.tsx:58 (ColumnHeader)",
+   "severity": "medium",
+   "scenario": "Wrap the interactive ControlMatrix story in Disabled while keeping onColumnClick set, then click or keyboard-activate the Window column heading → the cells honor the hold but the heading button still changes the story's focused column. The enclosing disabled scope should hold the heading button too.",
+   "size": "function",
+   "cause": "native heading button bypasses the disabled scope",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Matrix number summaries ignore the locale used by their editors",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:58 (summaryOf)",
+   "severity": "low",
+   "scenario": "On an English browser, put the matrix under the documented German I18nProvider and show a numeric input holding 1.5 → the closed cell and its tooltip show 1.5, then the popover input shows 1,5 for the same value. The summary should follow the effective field locale.",
+   "fix": [
+    "packages/labkit/src/controls/inDialog.tsx"
+   ],
+   "size": "function",
+   "cause": "summary formatting omits the locale override",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Matrix enum editors drop the leaf's full-width layout",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:66 (MatrixEditor)",
+   "severity": "low",
+   "scenario": "Declare an enum with several long segment labels using f.enum(...).toggle().block() → ControlRow draws the segments across the full row, but opening the same setting in a matrix draws a separate label alongside the segments and squeezes them into the control column. The popover should honor the declared full-width layout.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx"
+   ],
+   "size": "function",
+   "cause": "enum-specific editor bypasses FieldRow's block handling",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Done writes the old value before saving an edited value when pinning an auto setting",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:120 (done)",
+   "severity": "medium",
+   "scenario": "Open an auto .dialog field showing 18, use the dialog's setAuto(false) toggle, edit the draft to 24, and press Done. The panel's setRowAuto(false) writes 18, then setValue writes 24. A normal value write already pins the leaf, so Done should send only the settled value. A writer that records each call sees two edits.",
+   "size": "line",
+   "cause": "redundant pin write before value commit",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An open matrix dialog can save an old alias target's draft into its new target",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:79 (MatrixEditor)",
+   "severity": "medium",
+   "scenario": "Open the editor for a matrix cell aliasing a compound setting, open its nested dialog, and edit the draft. Replace the schema while keeping the matrix row and column keys, changing the alias to another compound setting. The editor retains the same mounted ControlRow and DraftDialogRow while updating the destination path. Done saves the first setting's draft into the second. The target change should discard the old draft.",
+   "size": "line",
+   "cause": "editor identity ignores resolved target path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Inline matrix swatches misrepresent valid CSS colors",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:260 (colorCell)",
+   "severity": "medium",
+   "scenario": "A matrix uses an opaque color setting with a saved CSS value such as rgb(255, 0, 0), which PrefColor explicitly supports. toHex8 returns the non-hex string unchanged, and slicing it produces rgb(255, which the native color input cannot display. The swatch should show the saved red.",
+   "size": "function",
+   "cause": "truncating CSS colors as if they were normalized hex",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Pinning an inherited matrix switch replaces its focused button, so keyboard focus is lost",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:195 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Tab to an inherited Boolean cell and press Space. The write pins it, removing its inheritance hint. MatrixCell changes from a tooltip-wrapped switch to a bare switch, so React unmounts the focused button and keyboard focus falls off the cell. The switch should retain focus across the pin.",
+   "size": "function",
+   "cause": "conditional tooltip changes control identity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An external alias can pick up an unrelated local leaf's renderer",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:267 (LeafRow)",
+   "severity": "medium",
+   "scenario": "The panel's own schema defines size with a custom renderer and a separate again alias targeting size in an over schema. The external size is a plain built-in control. ControlRow resolves again to the external leaf but looks up the renderer for size in the panel's resolved schema, so the alias runs the renderer of the local size. It should draw the external leaf's built-in control.",
+   "fix": [
+    "packages/labkit/src/controls/matrixTarget.ts"
+   ],
+   "size": "function",
+   "cause": "renderer lookup loses the target schema",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -670,7 +1089,8 @@
     "at": "2026-11-26T05:09:46.372Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4682
  },
  "lines": 851,
  "spotFixes": [
@@ -684,6 +1104,23 @@
    "changed": true
   }
  ],
- "reviewAt": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
- "firstArea": "labkit.controls_3"
+ "reviewAt": "b9f6d6d76e90adf64a3bba698e0440f6652e4224",
+ "firstArea": "labkit.controls_3",
+ "fixMoves": [
+  {
+   "run": 504,
+   "after": 6,
+   "from": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "to": "7c7730cfa6a05ebb9764b85b460d7415898cda3f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "7c7730cfa6a05ebb9764b85b460d7415898cda3f",
+   "to": "b9f6d6d76e90adf64a3bba698e0440f6652e4224",
+   "kept": 0.904
+  }
+ ]
 }
