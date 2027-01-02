@@ -4,7 +4,7 @@ import { messageReach } from './layer';
 import { sequenceLayout } from './layout';
 import { contentBox } from '../outline';
 import { SEQ, seqMeasure } from './metrics';
-import type { SequenceData } from './types';
+import type { SeqStep, SequenceData } from './types';
 
 const msg = (id: string, from: string, to: string, text = '') =>
   ({ kind: 'message', id, from, to, text, line: 'solid', head: 'arrow' }) as const;
@@ -397,4 +397,30 @@ it('gathers interleaved box members and gives a shared member to its first box',
   expect(layout.columns.map(({ id }) => id)).toEqual(['a', 'c', 'b']);
   const [first, second] = layout.boxes;
   expect(first!.box.x + first!.box.width).toBeLessThan(second!.box.x);
+});
+
+
+it.each([false, true])('contains nested activation bars, message endpoints, and a final cross (nested: %s)', (nested) => {
+  const marks = (kind: 'activate' | 'deactivate', count: number): SeqStep[] =>
+    Array.from({ length: count }, () => ({ kind, participant: 'b' }));
+  const fragment = (id: string, steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id, type: 'region', sections: [{ steps }] });
+  const within = (id: string, steps: SeqStep[]) => fragment(id, nested ? [fragment(`${id}-inner`, steps)] : steps);
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      within('activations', [...marks('activate', 10), msg('inside', 'a', 'a'), ...marks('deactivate', 10)]),
+      ...marks('activate', 12),
+      within('incoming', [msg('deep', 'a', 'b')]),
+      within('destroy', [{ kind: 'destroy', participant: 'b' }]),
+      msg('after', 'a', 'a'),
+    ],
+  });
+  const inner = nested ? '-inner' : '';
+  const box = (id: string) => l.fragments.find((entry) => entry.id === id + inner)!.box;
+  const bar = l.activations.find((entry) => entry.depth === 9 && entry.box.y < box('incoming').y)!;
+  const incoming = l.messages.find((entry) => entry.id === 'deep')!;
+  const cross = l.lifelines.find((entry) => entry.id === 'b')!.y1;
+  expect(box('activations').x + box('activations').width).toBeGreaterThanOrEqual(bar.box.x + bar.box.width);
+  expect(box('incoming').x + box('incoming').width).toBeGreaterThanOrEqual(incoming.x2);
+  expect(box('destroy').y + box('destroy').height).toBeGreaterThanOrEqual(cross + SEQ.cross / 2);
 });

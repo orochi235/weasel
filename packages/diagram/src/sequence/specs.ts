@@ -139,7 +139,7 @@ export function messagePaths(at: SequenceLayout['messages'][number], msg: Pick<S
       path: at.x2 >= at.x1 ? 'M0 0H1' : 'M1 0H0' };
   const parts = [{ suffix: '', ...line }];
   const cross = (suffix: string, x: number, y: number) => {
-    const c = SEQ.cross * 0.8;
+    const c = SEQ.messageCross;
     parts.push({ suffix, box: { x: x - c / 2, y: y - c / 2, width: c, height: c }, path: 'M0 0L1 1M1 0L0 1' });
   };
   if (msg.head === 'cross') {
